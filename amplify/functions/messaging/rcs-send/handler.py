@@ -470,6 +470,11 @@ def _send_rcs(body: Dict, request_id: str, origin: str) -> Dict:
             resp_body = resp.read().decode()
             result = json.loads(resp_body)
 
+            # Service-alert jobs must reconcile an ambiguous provider response.
+            # Do not manufacture a successful provider ID for these jobs.
+            if str(metadata).startswith("service-alert:") and not result.get("message_id"):
+                return cors_response(502, {"success": False,
+                                           "error": "provider_message_id_missing"}, origin)
             message_id = result.get('message_id', str(uuid.uuid4()))
             logger.info(json.dumps({
                 'event': 'rcs_send_success',
