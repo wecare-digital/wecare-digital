@@ -60,6 +60,9 @@ jobs:
           fi
           node scripts/check_lint_warning_ratchet.mjs
 
+      - name: Nano Climate refinement regression tests (offline)
+        run: node scripts/check_nano_climate_refinement.mjs
+
       - name: Offline release contracts
         run: python scripts/check_release_contracts.py
 

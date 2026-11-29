@@ -17,7 +17,7 @@ export function daylightPosition( now: number, sunrise?: string, sunset?: string
 export default function VayuLokClimateClock( { data }: { data: ClimateClockSnapshot | null } ) {
   const now = data?.now;
   const zone = data?.timeZoneId;
-  const ready = now != null && Boolean( zone );
+  const ready = now != null && Number.isFinite( now ) && Boolean( zone );
   const daylight = ready ? daylightPosition( now as number, data?.sunrise, data?.sunset ) : null;
   const local = ready ? formatLocationClock( now as number, zone as string ) : '';
   const format = ( time: number ) => formatLocationClock( time, zone as string );
@@ -45,8 +45,8 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </svg>
       <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
       <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
-      { daylight && <VayuLokAttribution type="weather" /> }
-      <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
+      { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" /> }
+      <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
         .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}
         .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}

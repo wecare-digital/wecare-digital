@@ -199,7 +199,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ airRateLimited, setAirRateLimited ] = useState( false );
   const airCanLoadExtended = detailTab !== 'air' || Boolean( air );
   const [ refreshNonce, setRefreshNonce ] = useState( 0 );
-  const [ coreFetchedAt, setCoreFetchedAt ] = useState<number | null>( null );
   const [ forecastFetchedAt, setForecastFetchedAt ] = useState<number | null>( null );
   const [ weatherHistoryFetchedAt, setWeatherHistoryFetchedAt ] = useState<number | null>( null );
   const [ mapCandidate, setMapCandidate ] = useState<PlaceState | null>( null );
@@ -362,7 +361,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const resetLocationReadings = useCallback( () => {
     setAir( null );
     setWeather( null );
-    setCoreFetchedAt( null );
     setAirRateLimited( false );
     setDataLoading( Boolean( MAPS_KEY ) );
     setHistoryLoading( false );
@@ -947,7 +945,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       const frame = requestAnimationFrame( () => {
         setAir( cached.air );
         setWeather( cached.weather );
-        setCoreFetchedAt( cached.ts );
         setAirRateLimited( false );
         setDataLoading( false );
       } );
@@ -1056,7 +1053,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( ac.signal.aborted ) return;
         setAir( store.air );
         setWeather( store.weather );
-        setCoreFetchedAt( fetchedAt );
         setAirRateLimited( store.airRateLimited );
         setDataLoading( false );
       } );
