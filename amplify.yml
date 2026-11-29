@@ -1,7 +1,7 @@
 version: 1
 # NOTE: No `backend:` phase. The Amplify Gen2 backend (auth=referenceAuth,
 # data, storage) and the 42+ Python Lambdas are deployed SEPARATELY via boto3
-# scripts (see scripts/deploy_task12.py etc.) and already exist in AWS — they
+# scripts (see scripts/deploy_all_lambdas.py) and already exist in AWS — they
 # are not managed by `ampx pipeline-deploy`. A pipeline-deploy here would
 # collide with those existing resources. Amplify builds only the frontend. The SEO tools Lambda (wecare-seo-tools)
 # is deployed via its own boto3 script.

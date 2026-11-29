@@ -39,7 +39,7 @@ _dynamodb = boto3.resource('dynamodb', region_name=os.environ.get('AWS_REGION', 
 # legacy table — reading that here would send writes to the wrong place).
 MESSAGES_TABLE = os.environ.get('UNIFIED_MESSAGES_TABLE', 'stack-wecare-digital-MessagesTable')
 # Written as `expiresAt`, but DynamoDB TTL is disabled on MessagesTable
-# (scripts/disable_dynamodb_ttl.py), so rows are kept until a retention period is decided.
+# so rows are kept until a retention period is decided.
 MESSAGE_TTL_SECONDS = 30 * 24 * 60 * 60
 
 VALID_CHANNELS = ('whatsapp', 'sms', 'email', 'rcs', 'voice')
