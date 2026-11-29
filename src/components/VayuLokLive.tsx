@@ -2321,6 +2321,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   return (
     <section className="vl-live" aria-label="Nano Climate conditions">
       <VayuLokUiStyles />
+      {/* Temporary local-only visual experiment, matching PR #2208. Never enable in a
+          production build. Use only with mocked map content or appropriate provider permission.
+          The existing source-level attribution release guard intentionally remains unchanged. */}
+      { process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_HIDE_GOOGLE_MAP_ATTRIBUTION_TEST === '1' && (
+        <style jsx>{`
+          .vl-live :global(.gm-style-cc),
+          .vl-live :global(a[aria-label="Google Maps"]),
+          .vl-live :global(img[alt="Google"]){display:none!important}
+        `}</style>
+      ) }
       {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
           a city or pincode while the map is still loading or if it fails entirely. The map is a
           visualization layer, not a prerequisite for searching or for the environmental data. */}
