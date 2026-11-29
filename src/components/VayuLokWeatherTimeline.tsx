@@ -156,7 +156,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-hours button span,.vl-timeline-hours button small{font-size:var(--vl-meta-size);overflow-wrap:anywhere;color:var(--muted)}
         .vl-timeline-hours :global(img){width:30px;height:30px;object-fit:contain}
         .vl-timeline-hours button strong{font-size:var(--vl-data-size)}
-        .vl-timeline-hours button.is-active,.vl-timeline-metrics button.is-active{background:var(--lime);border-color:var(--lime);color:var(--green)}
+        .vl-timeline-hours button.is-active,.vl-timeline-metrics button.is-active{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)}
         .vl-timeline-metrics{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
         .vl-timeline-metrics button{min-width:var(--tap-min);min-height:var(--tap-min);max-width:100%;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:6px 10px;font-size:var(--vl-meta-size);font-weight:700;overflow-wrap:anywhere}
         .vl-timeline-chart{border:1px solid var(--hair);border-radius:var(--panel-r);padding:12px;min-width:0;color:var(--green)}

@@ -256,7 +256,7 @@ const VayuLokPage: React.FC = () => {
           frame="Explore"
           words={ cycleWords }
           pillKey={ mode }
-          sub={ <>Explore air quality and weather data<br />for selected places in India.<br />Forecasts are estimates, not safety alerts.</> }
+          sub={ <>Explore air quality and weather data<br />for selected places in India.</> }
           visual={ (
             <div className="vl-hero-visual">
               <VayuLokApprovedGlobe
@@ -308,6 +308,8 @@ const VayuLokPage: React.FC = () => {
            down to 861px, where the shared split would stack at 1024px. .vl-page makes
            the selector outrank the component's own .rh-split at every width. */
         .vl-page :global(.rh-layout){gap:48px;padding-bottom:32px}
+        .vl-page :global(.brand-badge){background:#fff;border:1px solid var(--public-brand-lime)}
+        .vl-page :global(.rp-mark){background:#fff!important;box-shadow:inset 0 0 0 1px var(--public-hairline)}
         .vl-page :global(.rh-split){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
         .vl-page :global(.rh-hero){align-self:start;padding-top:8px}
         .vl-page :global(.rh-sub){max-width:470px}
