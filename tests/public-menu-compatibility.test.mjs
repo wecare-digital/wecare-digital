@@ -60,7 +60,7 @@ test('public header restores original component radii and shares the Products do
   assert.match(header,/\.nav-dropdown\[data-nav-tight='true'\] \.nav-menu\{[^}]*border-radius:14px/);
   assert.match(header,/\.nav-item\{[^}]*border-radius:var\(--public-nav-radius\)/);
   assert.match(header,/\.nav-trigger\{[^}]*border-radius:10px/);
-  assert.match(header,/\.nav-trigger:hover\{[^}]*border-radius:var\(--public-hover-radius\)/);
+  assert.match(header,/\.nav-trigger:hover\{background:var\(--public-brand-lime\);border-radius:var\(--public-hover-radius\)/);
   assert.match(header,/\.nav-group-link\{[^}]*border-radius:8px/);
   assert.match(header,/\.nav-products-more\{[^}]*border-radius:50%;background:var\(--public-brand-lime\)/);
   assert.match(header,/className="nav-products-more-icon"\s+viewBox=\{ ROW_CHEVRON_VIEW_BOX \}[^>]*>\s*<path d=\{ ROW_CHEVRON_PATH \} \/>/);

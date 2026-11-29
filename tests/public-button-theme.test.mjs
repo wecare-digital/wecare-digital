@@ -61,14 +61,35 @@ test('explicit labelled actions retain the Auth visual contract',()=>{
 test('no wildcard can recolour component-owned controls or override cards',()=>{
   assert.doesNotMatch(css,/button:not\(|--public-card-radius\s*:|--public-hover-radius:\s*6px/);
   assert.doesNotMatch(css,/\.wc-wa\b|\.wc-chip\b|\.ps-action\b|\.pager-arrow\b|\.pp-tab\b|\.vl-ui-icon-action\b|\.eta-send\b/);
-  const header=css.match(/\.hdr-cart\s*\{([^}]+)\}/);
-  assert.ok(header);
-  assert.match(header[1],/--public-hover-radius: var\(--public-option-radius\)/);
-  assert.doesNotMatch(header[1],/background|border-radius|padding|width|height/);
-  assert.match(read('src/components/HeaderCart.tsx'),/background:none;border:0;border-radius:10px/);
+  assert.doesNotMatch(css,/\.hdr-cart\b|\.nav-trigger\b/);
+  const cart=read('src/components/HeaderCart.tsx');
+  const menu=read('src/components/Header.tsx');
+  assert.match(cart,/background:none;border:0;border-radius:10px/);
+  assert.match(cart,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.hdr-cart:hover\{background:var\(--public-brand-lime\);border-radius:var\(--public-hover-radius\)\}/);
+  assert.match(menu,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.nav-trigger:hover\{background:var\(--public-brand-lime\);border-radius:var\(--public-hover-radius\)\}/);
   const support=read('src/components/SupportWidget.tsx');
   assert.match(support,/\.wc-chip\{[^}]*border-radius:9999px;background:transparent/);
   assert.match(support,/\.wc-wa\{[^}]*border-radius:50%/);
   assert.match(read('src/components/Pager.tsx'),/border-radius:50%;background:#fff/);
   assert.ok(read('src/pages/relay-os/index.tsx').includes('className={`pp-tab '));
+});
+
+test('header Cart shares the exact Shop icon with navigation and retains the live count',()=>{
+  const cart=read('src/components/HeaderCart.tsx');
+  const icons=read('src/lib/publicNavigationIcons.ts');
+  const asset=read('public/icons/shopping-bag.svg');
+  const shop=[...icons.matchAll(/^\s*Shop: '([^']+)',/gm)].map(match=>match[1]);
+  assert.equal(shop.length,2);
+  assert.ok(cart.includes("import { NAV_ICON_PATHS, navIconViewBox } from '../lib/publicNavigationIcons';"));
+  assert.ok(cart.includes("viewBox={ navIconViewBox( 'Shop' ) }"));
+  assert.ok(cart.includes('<path d={ NAV_ICON_PATHS.Shop } />'));
+  assert.ok(asset.includes('viewBox="'+shop[1]+'"'));
+  assert.ok(asset.includes('d="'+shop[0]+'"'));
+  assert.match(cart,/\.hdr-cart-glyph svg\{inline-size:36px;block-size:36px;display:block;fill:currentColor\}/);
+  assert.match(cart,/\.hdr-cart-n\{[^}]*left:50%;inset-block-start:74%/);
+  assert.ok(cart.includes('cartCount()'));
+  assert.ok(cart.includes("href=\"/checkout/\""));
+  assert.ok(cart.includes('aria-label={ accessibleName }'));
+  assert.ok(cart.includes('data-wc-no-translate="true"'));
+  assert.ok(cart.includes('const BADGE_CEILING = 99;'));
 });
