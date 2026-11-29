@@ -683,21 +683,22 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
         mapTypeId: 'hybrid',
-        // Pan/zoom the map without changing the selected reading location. Cooperative
-        // gestures preserve ordinary page scrolling; search commits a new location.
-        gestureHandling: 'cooperative',
-        draggable: true,
-        scrollwheel: true,
-        disableDoubleClickZoom: false,
+        // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
+        // on-map controls. Only search/recent-place selection moves the camera (in code).
+        // Google's logo and attribution stay visible as the Maps Platform terms require.
+        gestureHandling: 'none',
+        draggable: false,
+        scrollwheel: false,
+        disableDoubleClickZoom: true,
         disableDefaultUI: true,
-        zoomControl: true,
+        zoomControl: false,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
         scaleControl: false,
         rotateControl: false,
         cameraControl: false,
-        keyboardShortcuts: true,
+        keyboardShortcuts: false,
         clickableIcons: false,
         styles: MAP_STYLES,
       } );
