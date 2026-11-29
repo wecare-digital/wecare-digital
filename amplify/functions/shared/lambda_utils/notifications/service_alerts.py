@@ -92,6 +92,14 @@ def valid_recipient(phone: str) -> str:
         return ""
     return "" if events.is_business_number(value) else value
 
+def resolve_contact(phone: str) -> Mapping:
+    """Use the canonical contact lookup; never trust a webhook opt-in flag."""
+    import boto3
+    from lambda_utils import contact_store, shared_tables
+    table = boto3.resource("dynamodb", region_name=os.environ.get("AWS_REGION", "us-east-1")).Table(
+        shared_tables.contacts_table_name())
+    return contact_store.lookup(table, phone) or {}
+
 def permitted(contact: Mapping, channel: str, now: int) -> bool:
     # Respect an explicit withdrawal across purposes as well as requiring service
     # evidence. An imported phone number or legacy boolean alone is not consent.
@@ -170,6 +178,13 @@ def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
         return skip("invalid_timestamp")
     if cutover <= 0 or timestamp < cutover or timestamp > now + 60:
         return skip("outside_cutover")
+    try:
+        # Re-resolve by the normalized number, not the caller's contact assertion.
+        contact = resolve_contact(destination)
+    except Exception:
+        return skip("contact_lookup_failed")
+    if not contact:
+        return skip("recipient_unverified")
     pair = template_for(event_type)
     # One intent per provider event, irrespective of webhook retry/status ID.
     digest = hashlib.sha256((event_type + "\0" + source_id).encode()).hexdigest()
