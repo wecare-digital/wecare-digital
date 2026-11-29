@@ -2036,6 +2036,7 @@ def _handle_order_status_send(message_id: str, contact_id: str, recipient_phone:
             whatsapp_message_id=whatsapp_message_id,
             phone_number_id=phone_number_id,
             recipient_bsuid=recipient_bsuid,
+            service_alert_recipient=whatsapp_phone,
         )
 
         logger.info(json.dumps({
@@ -4262,7 +4263,8 @@ def _store_message_record(message_id: str, contact_id: str, content: str, status
                           payment_reference_id: str = None,
                           payment_amount_paise: Optional[int] = None,
                           recipient_bsuid: str = None, media_url: str = None,
-                          error_code: int = None, is_direct_send: bool = False) -> None:
+                          error_code: int = None, is_direct_send: bool = False,
+                          service_alert_recipient: str = '') -> None:
     """Store message record in DynamoDB with WABA tracking.
 
     Named `is_direct_send`, not `direct_send`, because this module imports the
@@ -4358,6 +4360,14 @@ def _store_message_record(message_id: str, contact_id: str, content: str, status
         # flag-off row byte-identical to today's.
         'directSend': True if is_direct_send else None,
     }
+    # Only the dedicated server-side order-status producer sets this marker.
+    # The status webhook must match the recipient and real provider message ID.
+    if service_alert_recipient and whatsapp_message_id:
+        from lambda_utils.notifications.service_alerts import flag, FLAG, recipient_hash
+        if flag(FLAG):
+            digest = recipient_hash(service_alert_recipient)
+            if digest:
+                record['serviceAlertRecipientHash'] = digest
     
     try:
         messages_table = dynamodb.Table(MESSAGES_TABLE)
