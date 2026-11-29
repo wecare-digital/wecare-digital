@@ -459,11 +459,44 @@ def test_sms_opt_out_blocks_sms_only():
     assert not any(k.startswith("alert:v1:INBOUND_CONTACT:sms") for k in h.table.items)
 
 
-def test_missing_consent_blocks_by_default():
+def test_missing_consent_allowed_by_default():
+    h = Harness(contacts=FakeContacts())
+    out = h.run(alert())
+    assert out["channels"]["sms"]["status"] == "ACCEPTED"
+    assert out["channels"]["rcs"]["status"] == "ACCEPTED"
+
+
+def test_opted_out_still_blocked_in_implicit_mode():
+    h = Harness(contacts=FakeContacts(_contact("SMS", "OPTED_OUT")))
+    out = h.run(alert())
+    assert out["channels"]["sms"]["reason"] == "opted_out"
+
+
+def test_missing_consent_blocks_in_explicit_mode(monkeypatch):
+    monkeypatch.setenv("NOTIF_ALERT_CONSENT_MODE", "explicit")
     h = Harness(contacts=FakeContacts())
     out = h.run(alert())
     assert out["channels"]["sms"]["reason"] == "no_consent"
     assert out["channels"]["rcs"]["reason"] == "no_consent"
+
+
+def test_unrecognised_consent_mode_is_explicit(monkeypatch):
+    monkeypatch.setenv("NOTIF_ALERT_CONSENT_MODE", "bogus")
+    assert alerts.consent_verdict(PHONE, "sms", contacts_table=FakeContacts(), now=NOW) == "no_consent"
+
+
+@pytest.mark.parametrize("mode", ["implicit", "explicit"])
+def test_opted_in_allowed_in_both_modes(monkeypatch, mode):
+    monkeypatch.setenv("NOTIF_ALERT_CONSENT_MODE", mode)
+    c = FakeContacts(_contact("SMS", "OPTED_IN"))
+    assert alerts.consent_verdict(PHONE, "sms", contacts_table=c, now=NOW) == ""
+
+
+@pytest.mark.parametrize("mode", ["implicit", "explicit"])
+def test_store_error_fails_closed_in_both_modes(monkeypatch, mode):
+    monkeypatch.setenv("NOTIF_ALERT_CONSENT_MODE", mode)
+    c = FakeContacts(fail=True)
+    assert alerts.consent_verdict(PHONE, "sms", contacts_table=c, now=NOW) == "consent_unverifiable"
 
 
 def test_unreadable_consent_fails_closed():
