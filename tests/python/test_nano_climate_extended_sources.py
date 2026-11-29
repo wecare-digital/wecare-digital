@@ -108,6 +108,28 @@ def test_only_pvgis_and_spartan_remain_with_unchanged_caps(monkeypatch):
     assert reloaded.EXTRA_SOURCES == frozenset({"pvgis", "spartan"})
 
 
+@pytest.mark.parametrize("payload", [
+    {"operation": "solar_data_layers", "latitude": 28.6, "longitude": 77.2},
+    {"operation": "dataLayers:get", "latitude": 28.6, "longitude": 77.2},
+    {"operation": "location_context", "latitude": 28.6, "longitude": 77.2,
+     "solarDataLayers": True},
+    {"operation": "location_context", "latitude": 28.6, "longitude": 77.2,
+     "url": "https://solar.googleapis.com/v1/dataLayers:get"},
+])
+def test_solar_data_layers_requests_fail_before_provider_access(monkeypatch, payload):
+    forbidden = Mock(side_effect=AssertionError("provider access"))
+    monkeypatch.setattr(h, "_google_key", forbidden)
+    monkeypatch.setattr(h, "_cached_dispatch", forbidden)
+    response = h.handler({
+        "httpMethod": "POST",
+        "path": "/vayulok/environment",
+        "headers": {"origin": "https://wecare.digital"},
+        "body": payload,
+    }, None)
+    assert response["statusCode"] == 400
+    forbidden.assert_not_called()
+
+
 def test_building_candidate_is_no_longer_accepted():
     with pytest.raises(ValueError, match="unexpected field"):
         h._validate_payload_fields("location_context", {
