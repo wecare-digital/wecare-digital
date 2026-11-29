@@ -26,6 +26,8 @@
   "referencedByCode": false,
   "status": "approved",
   "suggestionCount": 1,
+  "thumbnailImageAlignment": null,
+  "thumbnailUrl": null,
   "title": "Alert",
   "titleLength": 5,
   "type": "rich_card",
