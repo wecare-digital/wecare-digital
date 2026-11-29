@@ -385,16 +385,18 @@ async function verifyF004Journey() {
       viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ignoreHTTPSErrors: snapshot,
     });
     const number = 'WD-ORD-7ZTSG8X7', reference = 'WD-SR-AB1234CD', requestKey = 'a'.repeat(32);
-    const requestPath = '/orders/request/#order=' + number;
+    const legacyRequestPath = '/orders/request/#order=' + number;
+    const requestPath = '/orders/#order=' + number;
+    const freshKey = 'b'.repeat(32), paidReference = 'WD-PAY-FIXTURE';
     const options = { keyId: 'rzp_test_fixture', orderId: 'order_f004_fixture', amountPaise: 7468,
       currency: 'INR', paymentAttemptId: 'qa-f004-attempt' };
     const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: 7468,
       itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
       convenienceFeePaise: 181, convenienceGstPaise: 33 };
-    let phase = 'idle', closed = false, prepares = 0, verifies = 0, rechecks = 0;
+    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, quotes = 0, invoiceReads = 0;
     const state = () => ({ state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey }),
       ...(phase === 'pending' ? { amountPaise: 7468, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
-      ...(phase === 'received' ? { canSubmitAnother: closed } : {}) });
+      ...(phase === 'received' ? { canSubmitAnother: true } : {}) });
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       await context.addInitScript(() => {
@@ -418,6 +420,13 @@ async function verifyF004Journey() {
           orderNumber: number, referenceId: 'qa-order-ref', createdAt: 1700000000,
           amountPaise: 30000, currency: 'INR', currencyUnexpected: false, status: 'captured',
         }], cursor: '' });
+        if (url.pathname === '/api/ecommerce/my-invoice' && method === 'POST') {
+          assert.deepEqual(req.postDataJSON(), { referenceId: 'qa-order-ref', createdAt: 1700000000,
+            format: 'png', serviceReferenceId: paidReference });
+          invoiceReads++;
+          // No signed download or real invoice in this fixture. Verify the exact owned selection and safe unavailable state.
+          return json(route, { available: false });
+        }
         if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
           assert.equal(req.postDataJSON().razorpay_order_id, options.orderId);
           verifies++; phase = 'received';
@@ -427,10 +436,13 @@ async function verifyF004Journey() {
           const body = req.postDataJSON();
           if (body.action === 'request-service-web-summaries') {
             assert.deepEqual(body.orderNumbers, [number]);
-            return json(route, { requestsByOrder: { [number]: [{ reference, status: closed ? 'closed' : 'in_progress',
-              active: !closed, createdAt: 1700000000, updatedAt: 1700003600,
+            return json(route, { requestsByOrder: { [number]: phase === 'received' ? [{ reference, status: 'in_progress',
+              active: true, createdAt: 1700000000, updatedAt: 1700003600,
               updates: [{ text: 'We are reviewing your request.', postedAt: 1700003600 }],
-            }] } });
+            }] : [] }, servicePaymentsByOrder: { [number]: phase === 'received' ? [{
+              referenceId: paidReference, sku: 'RSR7M2P9', currency: 'INR', amountPaise: 7468,
+              paidAt: 1700000000, requestReference: reference, saved: true,
+            }] : [] } });
           }
           assert.equal(body.selectedOrderNumber, number);
           if (body.action === 'request-service-web-status') {
@@ -440,8 +452,12 @@ async function verifyF004Journey() {
             }
             return json(route, state());
           }
-          if (body.action === 'request-service-web-quote') return json(route, { quote: requestQuote, requestKey });
+          if (body.action === 'request-service-web-quote') {
+            quotes++;
+            return json(route, { quote: requestQuote, requestKey: phase === 'received' ? freshKey : requestKey });
+          }
           if (body.action === 'request-service-web-prepare') {
+            assert.equal(body.requestKey, requestKey);
             assert.equal(body.expectedTotalPaise, 7468);
             assert.equal(body.note, 'Synthetic request');
             prepares++; phase = 'pending';
@@ -455,14 +471,15 @@ async function verifyF004Journey() {
         return route.abort();
       });
       const page = await context.newPage();
-      await page.goto(new URL(requestPath, origin).href, { waitUntil: 'domcontentloaded' });
+      await page.goto(new URL(legacyRequestPath, origin).href, { waitUntil: 'domcontentloaded' });
       await page.locator('#auth-code').waitFor();
       assert.equal(new URL(page.url()).hash, '#order=' + number);
       await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === '#order=' + number);
+      await page.waitForURL(url => url.pathname === '/orders/' && url.hash === '#order=' + number);
       await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
+      await page.getByText('GST', { exact: true }).waitFor();
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
       await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
@@ -481,21 +498,35 @@ async function verifyF004Journey() {
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Submit another request', exact: true }).count(), 0);
-      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      // A durable paid request unlocks a fresh draft even while the staff request remains open.
+      await page.getByRole('button', { name: 'Submit another request', exact: true }).click();
+      await page.getByRole('heading', { name: 'Add a note', exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
+      await page.getByText('GST', { exact: true }).waitFor();
+      assert.ok(quotes >= 2);
+      assert.equal(await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).isEnabled(), false);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.getByText('View request', { exact: true }).click();
-      await page.getByText(reference, { exact: true }).waitFor();
+      await page.locator('.order-requests').getByText(reference, { exact: true }).waitFor();
       await page.getByText('We are reviewing your request.', { exact: true }).waitFor();
+      const paidRow = page.locator('.ord-service-row');
+      await paidRow.getByText('Paid', { exact: true }).waitFor();
+      await paidRow.getByRole('button', { name: 'Choose order or request invoice' }).click();
+      const chooser = page.getByRole('region', { name: 'Choose invoice' });
+      await chooser.getByRole('radio', { name: /Submit Request invoice 1/ }).waitFor();
+      assert.equal(await chooser.getByRole('radio', { name: /Submit Request invoice 1/ }).isChecked(), true);
+      await chooser.getByRole('button', { name: 'Download invoice', exact: true }).click();
+      await chooser.getByText('This invoice is not available yet. Check again later.', { exact: true }).waitFor();
+      assert.equal(invoiceReads, 1);
+      await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
-      await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
-      closed = true;
-      await page.getByRole('button', { name: 'Refresh request status', exact: true }).click();
-      await page.getByRole('button', { name: 'Submit another request', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Add a note', exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
       assert.equal(prepares, 1);
       assert.equal(verifies, 1);
       assert.ok(rechecks >= 1);
-      await page.screenshot({ path: join(out, engine+'-f004-request-closed.png') });
-      console.log(JSON.stringify({ engine, f004: true, prepares, verifies, rechecks, syntheticOnly: true }));
+      await page.screenshot({ path: join(out, engine+'-f004-paid-history.png') });
+      console.log(JSON.stringify({ engine, f004: true, prepares, verifies, rechecks, quotes, invoiceReads, syntheticOnly: true }));
     } finally { await context.close(); }
   });
 }
