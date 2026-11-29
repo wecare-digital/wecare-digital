@@ -7,6 +7,11 @@ import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQu
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
+// Only documented pre-provider validation refusals may discard a draft.
+// An arbitrary HTTP 4xx (for example gateway throttling) is not evidence that no payment exists.
+const PRE_PAYMENT_REFUSALS = new Set( [ 'INVALID_REQUEST_FIELDS', 'INVALID_ORDER_NUMBER',
+  'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
+  'SERVICE_PRICE_CHANGED', 'SERVICE_CONTEXT_INVALID' ] );
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
 type State = { state: Phase; orderNumber: string; requestKey?: string; resumeAmount: number; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean };
 type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; resumeAvailable?: unknown; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
@@ -51,6 +56,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   const [ quoteUnavailable, setQuoteUnavailable ] = useState( false );
   const [ paymentState, setPaymentState ] = useState<SubmitRequestPaymentState>( 'idle' );
   const [ generation, setGeneration ] = useState( 0 );
+  const [ failureReason, setFailureReason ] = useState( '' );
   const [ resumeAmount, setResumeAmount ] = useState( 0 );
   const [ attemptAmount, setAttemptAmount ] = useState( 0 );
   const [ supportReference, setSupportReference ] = useState( '' );
@@ -115,6 +121,9 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       requestKey.current = '';
       setQuote( null );
       setQuoteUnavailable( true );
+      setFailureReason( '' );
+      // Remount the note form. A definitively unpaid request is not reusable.
+      setGeneration( value => value + 1 );
     }
     setResumeAmount( state.resumeAmount );
     setAttemptAmount( state.amountPaise );
@@ -321,11 +330,13 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   };
 
   const pay = async ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => {
-    if ( starting.current || checking.current || quoting.current || ambiguous.current
+    if ( ( phaseRef.current !== 'idle' && phaseRef.current !== 'failed' )
+      || starting.current || checking.current || quoting.current || ambiguous.current
       || !requestKey.current || !quote || quote.orderNumber !== orderNumber
       || input.orderNumber !== orderNumber || input.expectedTotalPaise !== quote.totalPayablePaise ) return;
     starting.current = true;
     acceptedKey.current = '';
+    setFailureReason( '' );
     changePhase( 'starting' );
 
     try {
@@ -347,11 +358,14 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       }
       // Only explicit client refusals can unlock a new reviewed payment.
       // Server errors and lost replies may already have created an attempt.
-      if ( !result.ok && result.status >= 400 && result.status < 500 ) {
-        changePhase( 'failed' );
+      if ( !result.ok && [ 400, 404, 409 ].includes( result.status )
+        && typeof result.data.error === 'string' && PRE_PAYMENT_REFUSALS.has( result.data.error ) ) {
         requestKey.current = '';
         setQuote( null );
         setQuoteUnavailable( true );
+        setFailureReason( result.data.error );
+        setGeneration( value => value + 1 );
+        changePhase( 'failed' );
       } else {
         ambiguous.current = true;
         changePhase( 'pending' );
@@ -386,6 +400,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     setPaymentCheck( undefined );
     setLastCheckedAt( 0 );
     setCanSubmitAnother( false );
+    setFailureReason( '' );
     setGeneration( value => value + 1 );
     changePhase( 'idle' );
   };
@@ -396,7 +411,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     <div className="sr-journey">
       { ready ? <>
         <SubmitRequestForm key={ generation } orderNumber={ orderNumber } quote={ quote }
-          quoteUnavailable={ quoteUnavailable } paymentState={ paymentState }
+          quoteUnavailable={ quoteUnavailable } paymentState={ paymentState } failureReason={ failureReason }
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onCheckStatus={ () => { void checkStatus( false, true ); } } onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           resumeAmount={ !modalOpen && !verificationStarted && !waitingForSupport ? resumeAmount : 0 }

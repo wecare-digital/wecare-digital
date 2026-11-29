@@ -78,6 +78,31 @@ def test_membership_and_duplicate_references_fail_closed():
     assert activity_view.payments(parent(activity(), activity(REF, "attempt-b"))) == []
 
 
+def test_paid_activity_cannot_alias_original_invoice_or_reuse_attempt():
+    assert activity_view.payments(parent(activity(PARENT))) == []
+    assert activity_view.payments(parent(activity(REF), activity(REF2, AID))) == []
+
+
+@pytest.mark.parametrize("terminal", [
+    payment_attempt.PAYMENT_FAILED, payment_attempt.PAYMENT_EXPIRED,
+    payment_attempt.PAYMENT_CANCELLED,
+])
+def test_local_expiry_does_not_release_a_website_gateway_order(terminal):
+    attempt = dict(paid_attempt(), status=terminal, websiteSubmissionId="",
+                   checkoutMode="WEBSITE_RAZORPAY_STANDARD", providerOrderId="order_test",
+                   paymentRequestExpiresAt=1)
+    current = state(attempt)
+    assert current["state"] == "pending" and not f004.can_start(current)
+    # Even a contradictory refusal flag cannot release a bound provider order.
+    assert not f004.can_start(state(attempt, sendRefused=True))
+
+
+def test_unpaid_refusal_is_immediate_and_has_no_request_receipt():
+    current = state(sendRefused=True)
+    assert current["state"] == "failed" and f004.can_start(current)
+    assert "resumeAvailable" not in current and "canSubmitAnother" not in current
+
+
 def test_history_is_owner_bound():
     keys = Table({order_keys.ORDER_NUMBER_PREFIX + NUMBER: {"orderIdRef": OID}})
     submissions = Table({SID: saved()})
