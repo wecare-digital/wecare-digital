@@ -723,7 +723,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // No optional Google library is prefetched here. Keeping marker/Places/Geocoding
       // off the critical path reduces JS/network work while the base map is painting.
 
-      // Map gestures move the camera only. Search commits the location for readings.
+      // City selection commits the reading location and reframes the display-only map.
 
       // `tilesloaded` is now a HEALTH/READINESS signal, not a visibility gate. A refused
       // browser key can still construct a Map object while never delivering usable tiles;
@@ -1497,6 +1497,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             position: { lat: place.lat, lng: place.lng },
             map,
             title: place.name,
+            clickable: false,
             icon: LOCATION_MARKER_ICON,
           } );
         }
@@ -1510,7 +1511,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       } | null;
 
       if ( place !== framedPlaceRef.current ) {
-        // A new search selection reframes the map; browsing alone does not change readings.
+        // A new city selection reframes the map; manual camera gestures are disabled.
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
           map.setCenter?.( { lat: place.lat, lng: place.lng } );
