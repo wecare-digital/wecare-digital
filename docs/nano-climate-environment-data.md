@@ -4,7 +4,7 @@ This document describes the data sources Nano Climate uses today. Anything not
 listed here is not implemented.
 
 The page at https://wecare.digital/atmos/nano-climate/ keeps the shared WECARE.DIGITAL
-hero, globe, search, map and Air/Weather tabs. Public PVGIS and SPARTAN panels and automatic location_context requests have been removed. The dormant server adapters retain their existing limits.
+hero, globe, search, map and Air/Weather tabs. The public solar and research-observation panels, their server adapters and the `location_context` operation have been removed.
 
 ## Sources
 
@@ -12,18 +12,14 @@ hero, globe, search, map and Air/Weather tabs. Public PVGIS and SPARTAN panels a
 |---|---|---|
 | Google Maps Platform: Weather, Air Quality, Routes | Current conditions, forecasts, 24-hour history, alerts, air quality, drive routes. Called server-side by the `wecare-vayulok-environment` Lambda with the server key. | Google Maps, shown in the UI |
 | Google Maps JavaScript, Places, Geocoding, Time Zone | Map, search, place details, time zones. Called from the browser with the restricted browser key. | Google Maps, shown in the UI |
-| EC JRC PVGIS 5.3 (server adapter only; not requested by the page) | Regional solar estimate. | Photovoltaic Geographical Information System (PVGIS), European Commission Joint Research Centre |
-| SPARTAN (server adapter only; not requested by the page) | Historical research observations. | SPARTAN network, CC BY 4.0 |
 | Google historical weather (BigQuery) | 30-day modelled weather summary for the selected 0.1 degree grid cell. Served by the Cloud Run service in `gcp/vayulok-weather-insights`. | Google; modelled data, not station observations |
 
-PVGIS and SPARTAN need no provider key. PVGIS is called server-side only.
+### Explicitly excluded
 
-### Explicitly excluded: Google Solar API Data Layers
-
-Google Solar API Data Layers (India SKU `259F-15E4-980A`) is outside the
-Nano Climate product scope. Do not add its endpoint, requests, map overlays,
-source configuration, frontend panels or quota/budget allocation. PVGIS and SPARTAN are no longer displayed or requested by the public page. Their dormant server-side limits remain unchanged. The previously
-removed Google Solar Building Insights integration remains removed.
+Google Solar API Data Layers (India SKU `259F-15E4-980A`), Google Solar Building
+Insights and regional solar or research-observation panels are outside the Nano
+Climate product scope. Do not add their endpoints, requests, map overlays, source
+configuration, frontend panels or quota/budget allocation.
 
 ## Interactive Weather panel
 
@@ -46,50 +42,23 @@ Air forecast and history wait for a current AQI reading before dispatching. A ra
 - A fixed operation allowlist and per-operation field allowlist. Callers cannot
   supply a URL, host, method, key, field mask or provider body. Unknown fields
   are rejected. Coordinates, region codes and page tokens are validated.
-- `location_context` runs the extended sources, PVGIS and SPARTAN, and returns one
-  status per source: `ok`, `no_data`, `budget_limited`, `unavailable` or `disabled`.
-- Redirects are never followed for these sources. Logs contain only the fixed
-  provider host, HTTP status and exception type.
-- Only open-data results are cached in memory (PVGIS 7 days per grid cell, SPARTAN
-  files 24 hours).
+- Provider keys never appear in logs. Responses for selected operations are cached
+  in memory for a short time (`CACHE_TTLS` in the handler).
 
-### Budget and rate limits (fail closed)
+### Retired extended sources: manual cleanup
 
-Before every PVGIS or SPARTAN upstream request the Lambda reserves one attempt in a
-DynamoDB transaction on the existing `stack-wecare-digital-RateLimitTable`
-(string key `id`, prefix `nano-climate:environment:`). The transaction increments a
-UTC-day counter and a calendar-month counter, each with a conditional cap.
+The Lambda no longer reads the rate-limit table or any extended-source setting.
+On the live account an operator should remove the leftovers (no AWS credentials
+were available when the code was removed):
 
-| Source | UTC day | Month |
-|---|---|---|
-| PVGIS | 250 | 7,750 |
-| SPARTAN | 12 | 372 |
+- Lambda `wecare-vayulok-environment`: delete the `VAYULOK_EXT*` environment variables.
+- IAM role `wecare-vayulok-environment-role`: delete the inline policy
+  `NanoClimateExtendedSources`.
+- DynamoDB `stack-wecare-digital-RateLimitTable`: items with the id prefix
+  `nano-climate:environment:` are unused and can be deleted.
+- Amplify branch environment: delete the `NEXT_PUBLIC_VAYULOK_EXT*` variable.
 
-If the table is not configured, a cap is reached, access is denied or the
-transaction fails, no upstream request is made. Failed upstream attempts are not
-refunded. The counters do not depend on table TTL.
-
-### Enabling sources
-
-Sources are off by default. `VAYULOK_EXTENDED_SOURCES` is a comma-separated list
-that accepts only `pvgis` and `spartan`. Other names are ignored.
-`VAYULOK_EXTENDED_BUDGET_TABLE` must equal the rate-limit table name above.
-
-Dry-run the configuration, then apply with an authorized operator:
-
-    python scripts/configure_nano_climate_sources.py --sources pvgis spartan
-    python scripts/configure_nano_climate_sources.py --sources pvgis spartan --apply
-
-The script preserves other environment variables, rewrites the
-`NanoClimateExtendedSources` role policy with one DynamoDB `UpdateItem` statement
-limited to the `nano-climate:environment:*` key prefix, removes any retired
-`VAYULOK_CPCB_*` variables, and configures `$LATEST` only. It prints a rollback
-command that restores the previous PVGIS/SPARTAN selection. Use
-`--disable-all` to turn all extended sources off (dry-run unless `--apply`).
-Validate on `$LATEST` before moving the live alias through the established
-release workflow.
-
-The public page no longer mounts the extended-source hook, regardless of the former NEXT_PUBLIC_VAYULOK_EXTENDED build flag. The server configuration is left unchanged. There is no polling or automatic retry.
+There is no polling or automatic retry.
 
 ### Historical weather (`gcp/vayulok-weather-insights`)
 
@@ -114,13 +83,10 @@ The public page no longer mounts the extended-source hook, regardless of the for
   not change credentials, permissions, quotas or the live alias.
 - The Cloud Run service is deployed separately from `gcp/vayulok-weather-insights`
   (see `cloudbuild.yaml`). Amplify does not deploy it.
-- Tests: `python -m pytest tests/python/test_nano_climate_extended_sources.py -q`,
-  `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- Checks: `npm run typecheck`, `node scripts/check_lint_warning_ratchet.mjs`,
+  `python scripts/check_release_contracts.py`, `npm run build`.
 
 ## Official sources
 
 - https://developers.google.com/maps/documentation/weather
 - https://developers.google.com/maps/documentation/air-quality
-- https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en
-- https://registry.opendata.aws/spartan-cloud/
-- https://www.spartan-network.org/data
