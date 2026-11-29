@@ -310,10 +310,8 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
-:root:has([data-public-auth-button-theme="active"]) .ord-th {
-  background: var(--public-bg);
-  border-block-end: 1px solid var(--public-hairline);
-}
+/* The Orders component owns its heading background and divider. A shared
+ * background rule competes with the pointer-only heading hover after export. */
 :root:has([data-public-auth-button-theme="active"]) .ord-amount {
   font-variant-numeric: tabular-nums;
 }

@@ -54,7 +54,8 @@ test('Orders neutral table headers and icons do not inherit a decorative lime fi
   const orders=read('src/components/orders/OrdersPage.tsx'), foundation=read('src/styles/public-commerce-foundation.css'), menu=read('src/components/orders/OrderActionsMenu.tsx');
   assert.match(foundation,/\.ord-list\s*\{\s*border-color: var\(--public-brand-lime\)/);
   assert.match(orders,/\.ord-list\{[^}]*border:1px solid var\(--public-brand-lime\)/);
-  assert.match(foundation,/\.ord-th\s*\{\s*background: var\(--public-bg\)/);
+  assert.doesNotMatch(foundation,/\.ord-th\b/);
+  assert.match(orders,/^\s*\.ord-th\s*\{[^}]*background:var\(--orders-heading-bg,var\(--public-bg\)\)/m);
   assert.doesNotMatch(orders,/^\s*\.ord-th\s*\{[^}]*background:var\(--public-brand-lime\)/m);
   assert.match(orders,/\.ord-account-action,\.ord-copy,\.ord-inv\{[^}]*background:transparent/);
   assert.match(menu,/\.orm-more\{[^}]*background:transparent/);
@@ -69,7 +70,7 @@ test('My Orders heading strip and action icons use brand lime only on pointer ho
   const orders=read('src/components/orders/OrdersPage.tsx');
   const menu=read('src/components/orders/OrderActionsMenu.tsx');
   assert.match(orders,/\.ord-tr\{background:transparent\}/);
-  assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-table thead tr:hover \.ord-th\{background:var\(--public-brand-lime\)\}/);
+  assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-table thead:hover\{--orders-heading-bg:var\(--public-brand-lime\)\}/);
   assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-copy:hover:not\(:disabled\),\.ord-inv:hover:not\(:disabled\)\{\s*background:var\(--public-brand-lime\)/);
   assert.match(menu,/@media \(hover:hover\) and \(pointer:fine\)\{\.orm-more:hover:not\(:disabled\)\{background:var\(--public-brand-lime\)\}\}/);
   assert.doesNotMatch(orders,/\.ord-tr:hover\s*\{[^}]*background:var\(--public-brand-lime\)/);

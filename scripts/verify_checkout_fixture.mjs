@@ -255,7 +255,11 @@ async function runScenario(browser,width,mode) {
       const background=el=>getComputedStyle(el).backgroundColor;
       const headingColors=()=>page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
       await page.locator('.ord-th:visible').first().hover();
-      assert.ok((await headingColors()).every(bg=>bg===lime),'Orders headings use the same brand lime as header hover');
+      const hoveredHeadings=await headingColors();
+      assert.ok(hoveredHeadings.every(bg=>bg===lime),'Orders headings use the same brand lime as header hover: '+JSON.stringify({
+        colors:hoveredHeadings,
+        hover:await page.locator('.ord-table thead').evaluate(el=>({matches:el.matches(':hover'),token:getComputedStyle(el).getPropertyValue('--orders-heading-bg').trim()}))
+      }));
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on heading hover');
       await page.mouse.move(0,0);
       assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings return to white');

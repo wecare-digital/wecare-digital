@@ -124,7 +124,7 @@ test('public searches and labelled actions share the Auth action design', () => 
     assert.ok(read(path).includes(action), path);
     assert.ok(css.includes('.' + action), action);
   }
-  assert.ok(read('src/components/orders/OrderActionsMenu.tsx').includes('background:var(--public-button-hover)'));
+  assert.match(read('src/components/orders/OrderActionsMenu.tsx'),/\.orm-more:hover:not\(:disabled\)\{background:var\(--public-brand-lime\)\}/);
 });
 
 test('Home closing CTA and shared dock retain their original design instead of Auth action styles', () => {

@@ -1211,7 +1211,7 @@ export default function OrdersPage (): React.ReactElement {
             border-block-start:0;overflow-x:auto;background:transparent;
           }
           .ord-th{
-            padding:10px 12px;background:var(--public-bg);
+            padding:10px 12px;background:var(--orders-heading-bg,var(--public-bg));
             border-block-end:1px solid var(--public-hairline);
             color:var(--public-brand-green);
             font-family:var(--font-sans);font-size:var(--public-meta-size);
@@ -1235,7 +1235,7 @@ export default function OrdersPage (): React.ReactElement {
              hovered, not the order data rows. The heading remains static
              text, without a pointer cursor or an implied sort action. */
           @media (hover:hover) and (pointer:fine){
-            .ord-table thead tr:hover .ord-th{background:var(--public-brand-lime)}
+            .ord-table thead:hover{--orders-heading-bg:var(--public-brand-lime)}
           }
           /* Payment state stays readable as text, with one lime marker instead of
              tinted/grey pills. The firm state remains a weight step. */
