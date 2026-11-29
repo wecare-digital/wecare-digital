@@ -219,7 +219,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             only as an HTTP header and ignore the meta form entirely, so it provided zero
             clickjacking protection while logging "X-Frame-Options may only be set via an
             HTTP header" to the console on EVERY page load of the site. That error was
-            measured on /, /grahak-os/, /vayulok/ and /contact/, and it was the single
+            measured on /, /grahak-os/, /atmos/nano-climate/ and /contact/, and it was the single
             known failing assertion in the browser harness - a real error permanently
             occupying the channel that exists to surface real errors.
             The protection itself is not lost: amplify.yml sets the actual header

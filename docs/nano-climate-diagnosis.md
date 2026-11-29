@@ -1,16 +1,16 @@
-# Nano Climate: why Air and Weather were missing, and the stale solar/SPARTAN cards
+# Nano Climate: why Air and Weather were missing, and the stale solar and research-observation cards
 
 Page: `https://wecare.digital/atmos/nano-climate/`. Checked 2026-11-29 (UTC) from a sandbox with curl and no AWS or GCP credentials.
 
 ## Findings
 
-1. **The solar and SPARTAN cards were already retired in the repo and in the live bundle.**
+1. **The solar and research-observation cards were already retired in the repo and in the live bundle.**
    - PR #2592 and #2593 removed the panels and the `useVayuLokEnvironmentData` mount from `src/components/VayuLokLive.tsx`.
-   - The live page HTML (last modified 2026-11-29 06:44 UTC) and all 12 chunks it loads contain no "Regional solar potential" string and no `NEXT_PUBLIC_VAYULOK_EXTENDED` reference.
+   - The live page HTML (last modified 2026-11-29 06:44 UTC) and all 12 chunks it loads contain no "Regional solar potential" string and no extended-source build flag.
    - The report in the request ("Annual modeled generation 4,250 kWh/year ... No supported reading for this location") matches Kolkata (22.57, 88.36) on the earlier build. A hard refresh or a deploy after #2593 clears it.
 2. **Probable root cause of missing Air and Weather on that earlier build: the 2 rps API gateway throttle.**
    - `POST /vayulok/environment` is throttled at 2 requests per second (burst 4), as recorded in `.agents/tasks/task-nano-climate-audit-activation/audit-report.md`.
-   - The earlier build fired `air_current`, `weather_current`, the `location_context` call (PVGIS plus SPARTAN) and the forecast/history calls at once. Calls beyond the burst return HTTP 429. The old `fetchAir` code ignored non-OK responses silently and `coreError` only fired when both Air and Weather failed, so the cards showed nothing useful.
+   - The earlier build fired `air_current`, `weather_current`, the `location_context` call (solar plus research observations) and the forecast/history calls at once. Calls beyond the burst return HTTP 429. The old `fetchAir` code ignored non-OK responses silently and `coreError` only fired when both Air and Weather failed, so the cards showed nothing useful.
    - Fixed in #2592 (reading queue in `src/components/VayuLokReadingClient.ts` spaces calls 550 ms apart) and #2593 (stops `location_context`, defers forecast/history until current air is loaded, and reports 429 explicitly via `airRateLimited`).
 3. **The upstream providers and the key work.** Evidence from today:
    - `POST https://airquality.googleapis.com/v1/currentConditions:lookup` with the production browser key and `Referer: https://wecare.digital/` returned 200 for Kolkata (AQI 39) and Delhi.
@@ -19,7 +19,7 @@ Page: `https://wecare.digital/atmos/nano-climate/`. Checked 2026-11-29 (UTC) fro
    - Kolkata is inside the India envelope, so the region and bounds checks are not the cause.
    - The CSP on the page is report-only and allows `weather.googleapis.com`, `airquality.googleapis.com` and the API origin in `connect-src`.
 4. **The key is embedded in the live bundle** (`NEXT_PUBLIC_GOOGLE_BROWSER_KEY` is set at build in `amplify.yml`), so a "missing key" build is not the cause today. If a future build fails to read the secret, `amplify.yml` fails the build (`test -n`).
-5. **The backend still serves PVGIS and SPARTAN.** A live `location_context` call returns both sources, so the Lambda is the part left to remove (done in the next change).
+5. **The backend still served the removed sources.** A live `location_context` call returned both, so the Lambda adapters were removed in the following change. The deployed Lambda stays on the old code until the guarded release runs.
 
 ## Current error handling
 
