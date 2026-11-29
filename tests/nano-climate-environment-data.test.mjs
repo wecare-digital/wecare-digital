@@ -24,6 +24,7 @@ test('PVGIS and SPARTAN retain missing, zero and historical semantics', () => {
 test('removed sources are ignored and disabled sources are hidden', () => {
   const items = formatEnvironmentSections({sources:{
     elevation:{status:'ok',elevationM:5}, cpcb:{status:'ok',station:'X'}, solar:{status:'ok',panels:3},
+    solar_data_layers:{status:'ok',imageryQuality:'HIGH'}, solarDataLayers:{status:'ok',imageryQuality:'HIGH'},
     pvgis:{status:'disabled'}, spartan:{status:'no_data'},
   }});
   assert.equal(items.map(x=>x.key).join(','),'spartan');
