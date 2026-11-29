@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 
 const METRICS = [
@@ -30,7 +31,7 @@ export function timelineValue( row: WeatherHour, metric: Metric ): number | null
 
 // A missing sample breaks the line. Never substitute zero or interpolate a missing hour.
 export function weatherTimelineSeries( rows: WeatherHour[], metric: Metric ) {
-  const values = rows.map( row => timelineValue( row, metric ) );
+  const values = rows.map( row => finite( row.time ) ? timelineValue( row, metric ) : null );
   const valid = values.filter( finite );
   const times = rows.map( row => row.time ).filter( finite );
   const start = times.length ? Math.min( ...times ) : 0;
@@ -115,7 +116,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         { rows.map( ( hour, i ) => (
           <button type="button" key={ hour.time + ':' + i } className={ index === i ? 'is-active' : '' } aria-pressed={ index === i } onClick={ () => onSelect( i ) }>
             <span data-wc-no-translate="true">{ formatTime( hour.time ) }</span>
-            { hour.icon && <img src={ hour.icon + '.svg' } alt="" loading="lazy" aria-hidden="true" /> }
+            { hour.icon && <Image src={ hour.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> }
             { finite( hour.temp ) && <strong data-wc-no-translate="true">{ hour.temp }°C</strong> }
             { hour.condition && <small>{ hour.condition }</small> }
             { finite( hour.windSpeed ) && <small data-wc-no-translate="true">{ numberLabel( hour.windSpeed, hour.windUnit || 'km/h' ) }{ hour.windDir ? ' ' + hour.windDir : '' }</small> }
@@ -153,7 +154,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;min-width:0;padding-bottom:8px}
         .vl-timeline-hours button{flex:0 0 104px;min-height:var(--tap-min);display:flex;flex-direction:column;align-items:center;gap:5px;scroll-snap-align:start;border:1px solid var(--hair);border-radius:var(--panel-r);padding:10px 6px;background:#fff;color:var(--heading);text-align:center}
         .vl-timeline-hours button span,.vl-timeline-hours button small{font-size:var(--vl-meta-size);overflow-wrap:anywhere;color:var(--muted)}
-        .vl-timeline-hours img{width:30px;height:30px;object-fit:contain}
+        .vl-timeline-hours :global(img){width:30px;height:30px;object-fit:contain}
         .vl-timeline-hours button strong{font-size:var(--vl-data-size)}
         .vl-timeline-hours button.is-active,.vl-timeline-metrics button.is-active{background:var(--lime);border-color:var(--lime);color:var(--green)}
         .vl-timeline-metrics{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
