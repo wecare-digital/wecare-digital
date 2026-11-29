@@ -678,11 +678,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // FIRST PAINT: only the maps library is allowed to block map construction.
       // Marker, Places and Geocoding are optional for the initial canvas, so loading them
       // serially here made "Loading map…" last for three unrelated network round trips.
-      // The local-only attribution layout experiment also previews a non-interactive map.
-      // Keep the deployed map and ordinary local sessions fully interactive.
-      const staticMapPreview = process.env.NODE_ENV === 'development'
-        && [ 'localhost', '127.0.0.1' ].includes( window.location.hostname )
-        && new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) === '1';
       const map = new MapCtor( host, {
         // Match the approved reference composition: India prominent, Himalaya/China above,
         // Arabian Sea + Bay of Bengal below. The map has worldwide data, but its camera is
@@ -690,21 +685,21 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
         mapTypeId: 'hybrid',
-        // Pan/zoom the map without changing the selected reading location. Cooperative
-        // gestures preserve ordinary page scrolling; search commits a new location.
-        gestureHandling: staticMapPreview ? 'none' : 'cooperative',
-        draggable: !staticMapPreview,
-        scrollwheel: !staticMapPreview,
-        disableDoubleClickZoom: staticMapPreview,
+        // Display-only map: city selection changes the camera, not map gestures.
+        // Keep provider attribution intact and let gestures scroll the page normally.
+        gestureHandling: 'none',
+        draggable: false,
+        scrollwheel: false,
+        disableDoubleClickZoom: true,
         disableDefaultUI: true,
-        zoomControl: !staticMapPreview,
+        zoomControl: false,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
         scaleControl: false,
         rotateControl: false,
         cameraControl: false,
-        keyboardShortcuts: !staticMapPreview,
+        keyboardShortcuts: false,
         clickableIcons: false,
         styles: MAP_STYLES,
       } );
@@ -729,7 +724,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // No optional Google library is prefetched here. Keeping marker/Places/Geocoding
       // off the critical path reduces JS/network work while the base map is painting.
 
-      // Map gestures move the camera only. Search commits the location for readings.
+      // City selection commits the reading location and reframes the display-only map.
 
       // `tilesloaded` is now a HEALTH/READINESS signal, not a visibility gate. A refused
       // browser key can still construct a Map object while never delivering usable tiles;
@@ -1503,6 +1498,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             position: { lat: place.lat, lng: place.lng },
             map,
             title: place.name,
+            clickable: false,
             icon: LOCATION_MARKER_ICON,
           } );
         }
@@ -1516,7 +1512,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       } | null;
 
       if ( place !== framedPlaceRef.current ) {
-        // A new search selection reframes the map; browsing alone does not change readings.
+        // A new city selection reframes the map; manual camera gestures are disabled.
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
           map.setCenter?.( { lat: place.lat, lng: place.lng } );
