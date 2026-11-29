@@ -3089,8 +3089,10 @@ def _website_f004(identity, body, origin, action):
         return answer(404, {"error": "ORDER_NOT_AVAILABLE"})
 
     def state():
-        return website_submit_request.state(keys, _attempts_table(), owner=identity.customer_id,
-                                            order_id=oid, number=number)
+        return website_submit_request.state(
+            keys, _attempts_table(), orders=_orders_table(),
+            submissions=_table(shared_tables.flow_submissions_table_name()),
+            owner=identity.customer_id, order_id=oid, number=number)
 
     if action == "request-service-web-status":
         current = state()
@@ -3110,6 +3112,9 @@ def _website_f004(identity, body, origin, action):
                 keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number)
             if options:
                 current["options"] = options
+        return answer(200, current)
+    current = state()
+    if not website_submit_request.can_start(current):
         return answer(200, current)
     contract = request_service_contracts.request_service_contract(website_submit_request.SERVICE)
     if (contract is None or contract.fulfillment_kind != "flow"
@@ -3194,8 +3199,9 @@ def _website_f004(identity, body, origin, action):
             "websiteRequestNote": note,
         }
         current = website_submit_request.prepare_native(
-            keys=keys, attempts=_attempts_table(), owner=identity.customer_id,
-            order_id=oid, number=number, key=key, note=note, snapshot=snapshot,
+            keys=keys, attempts=_attempts_table(), orders=_orders_table(),
+            submissions=_table(shared_tables.flow_submissions_table_name()),
+            owner=identity.customer_id, order_id=oid, number=number, key=key, note=note, snapshot=snapshot,
             expected_amount=amount, now=now, initiation_enabled=INITIATION_ENABLED,
             create_order=razorpay_orders.create_order,
             find_order_by_receipt=razorpay_orders.find_order_by_receipt,
@@ -3207,7 +3213,7 @@ def _website_f004(identity, body, origin, action):
             website_checkout.CheckoutRejected):
         # Never assert failure after an active reservation exists.
         current = state()
-        if current["state"] in ("pending", "saving"):
+        if not website_submit_request.can_start(current):
             return answer(200, current)
         return answer(409, {"error": "PAYMENT_NOT_READY"})
     except Exception as exc:
@@ -3560,8 +3566,9 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
     if web_f004:
         try:
             won = website_submit_request.reserve(
-                _keys_table(), _attempts_table(), owner=identity.customer_id,
-                order_id=verified_service_context["selectedOrderId"],
+                _keys_table(), _attempts_table(), orders=_orders_table(),
+                submissions=_table(shared_tables.flow_submissions_table_name()),
+                owner=identity.customer_id, order_id=verified_service_context["selectedOrderId"],
                 number=verified_service_context["selectedOrderNumber"],
                 key=verified_service_context["websiteRequestKey"],
                 note=verified_service_context["websiteRequestNote"], amount=amount_paise,

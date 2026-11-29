@@ -54,7 +54,7 @@ const quote = {
   },
 };
 
-function renderReceipt () {
+function renderReceipt ( options = {} ) {
   const reactStub = makeReactStub();
   const { exports } = loadTsxModule( {
     file: 'src/components/cart/CheckoutReceipt.tsx',
@@ -68,7 +68,7 @@ function renderReceipt () {
     },
   } );
   const CheckoutReceipt = exports.default;
-  return renderToText( CheckoutReceipt( { quote } ) );
+  return renderToText( CheckoutReceipt( { quote, ...options } ) );
 }
 
 test( 'CheckoutReceipt surfaces every server charge row from the validated quote', () => {
@@ -108,4 +108,13 @@ test( 'CheckoutReceipt Final total equals the server totalPaise formatted as INR
 test( 'CheckoutReceipt keeps the full-breakup assurance note', () => {
   const text = renderReceipt();
   assert.ok( text.includes( 'Full breakup shown before payment.' ), 'assurance note must appear' );
+} );
+
+test( 'CheckoutReceipt supports a single GST row and SKU for Submit Request', () => {
+  const text = renderReceipt( { consolidateGst: true, itemSku: 'RSR7M2P9' } );
+  assert.match( text, /RSR7M2P9/ );
+  assert.match( text, /\bGST\s+\+/ );
+  assert.equal( ( text.match( /\bGST\b/g ) || [] ).length, 1 );
+  assert.ok( text.includes( formatPaiseINR( quote.charges.supplyGstPaise + quote.charges.convenienceGstPaise, 'INR' ) ) );
+  assert.ok( text.includes( formatPaiseINR( quote.charges.totalPaise, 'INR' ) ) );
 } );

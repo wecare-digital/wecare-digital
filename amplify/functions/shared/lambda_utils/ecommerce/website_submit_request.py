@@ -19,6 +19,7 @@ from lambda_utils.ecommerce import order_keys, payment_attempt
 VERSION = "F004-website-v1"
 SERVICE = "SUBMIT_REQUEST"
 CAPABILITY = "submit_request"
+CLOSED_REQUEST_STATUSES = frozenset(("closed", "cancelled"))
 KEY_RE = re.compile(r"[a-f0-9]{32}")
 NOTE_LIMIT = 300
 
@@ -71,16 +72,54 @@ def _owned_attempt(attempts, pointer):
     return row
 
 
-def state(keys, attempts, *, owner, order_id, number):
+def is_saved_website_request(row):
+    aid = row.get("paymentAttemptId")
+    return bool(aid and row.get("channel") == flow_completion.CHANNEL_WEBSITE
+                and row.get("flowToken") == f"website:f004:{aid}")
+
+
+def _request_closed(submissions, attempt, *, owner, order_id, number):
+    sid = str(attempt.get("websiteSubmissionId") or "")
+    saved = _read(submissions, "submissionId", sid) if sid else {}
+    return (is_saved_website_request(saved)
+            and saved.get("paymentAttemptId") == attempt.get("paymentAttemptId")
+            and saved.get("customerId") == owner and saved.get("orderId") == order_id
+            and saved.get("orderNumber") == number and saved.get("status") in CLOSED_REQUEST_STATUSES)
+
+
+def _has_open_request(orders, submissions, attempts, current_attempt, *, owner, order_id, number):
+    context = dict(owner=owner, order_id=order_id, number=number)
+    current_id = current_attempt.get("paymentAttemptId")
+    if current_attempt.get("websiteSubmissionId") and not _request_closed(submissions, current_attempt, **context):
+        return True
+    # Before the one-open-request rule, the active pointer could be replaced
+    # immediately after a receipt. Inspect the paid order's older F004 activities too.
+    order = _read(orders, "orderId", order_id)
+    for activity in reversed(order.get("serviceActivities") or []):
+        if not isinstance(activity, dict) or activity.get("serviceCode") != SERVICE:
+            continue
+        aid = str(activity.get("paymentAttemptId") or "")
+        if not aid or aid == current_id:
+            continue
+        previous = _read(attempts, "paymentAttemptId", aid)
+        if previous.get("websiteForm") != VERSION:
+            continue
+        if (previous.get("customerId") != owner or previous.get("selectedOrderId") != order_id
+                or previous.get("selectedOrderNumber") != number
+                or not _request_closed(submissions, previous, **context)):
+            return True
+    return False
+
+
+def state(keys, attempts, *, orders, submissions, owner, order_id, number):
     """No note, customer id or provider details escape this projection."""
     pointer = _owned_pointer(keys, owner, order_id, number)
-    if not pointer:
-        return {"state": "idle", "orderNumber": number}
     attempt = _owned_attempt(attempts, pointer)
     status = str(attempt.get("status") or "")
-    if status == payment_attempt.PAYMENT_PAID:
-        # The completion marker is written ONLY after a strong read of the durable
-        # submission. Captured payment on its own is never a successful request.
+    if not pointer:
+        phase = "idle"
+    elif status == payment_attempt.PAYMENT_PAID:
+        # Captured payment on its own is never a successful request.
         phase = "received" if attempt.get("websiteSubmissionId") else "saving"
     elif (pointer.get("sendRefused") is True or
           (payment_attempt.may_retry(attempt)
@@ -88,12 +127,23 @@ def state(keys, attempts, *, owner, order_id, number):
         phase = "failed"
     else:
         phase = "pending"
-    result = {"state": phase, "orderNumber": number, "requestKey": pointer["requestKey"]}
+    result = {"state": phase, "orderNumber": number}
+    if pointer:
+        result["requestKey"] = pointer["requestKey"]
     if phase == "pending":
         options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number)
         if options:
             result.update(resumeAvailable=True, amountPaise=options["amountPaise"])
+    elif phase != "saving":
+        open_request = _has_open_request(orders, submissions, attempts, attempt,
+                                         owner=owner, order_id=order_id, number=number)
+        if open_request or phase == "received":
+            result.update(state="received", canSubmitAnother=not open_request)
     return result
+
+
+def can_start(current):
+    return current["state"] in ("idle", "failed") or current.get("canSubmitAnother") is True
 
 
 def resume_options(keys, attempts, *, owner, order_id, number):
@@ -137,7 +187,7 @@ def resume_options(keys, attempts, *, owner, order_id, number):
         amount_paise=amount, currency="INR", prefill={}, payment_attempt_id=aid)
 
 
-def prepare_native(*, keys, attempts, owner, order_id, number, key, note, snapshot,
+def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, number, key, note, snapshot,
                    expected_amount, now, initiation_enabled, create_order,
                    find_order_by_receipt, account_mode_of, payref_fields,
                    attempt_fields, reserve_attempt, prefill):
@@ -148,8 +198,9 @@ def prepare_native(*, keys, attempts, owner, order_id, number, key, note, snapsh
     caller has already owner-checked the original order and freshly priced its SKU.
     """
     from lambda_utils.ecommerce import website_checkout
-    current = state(keys, attempts, owner=owner, order_id=order_id, number=number)
-    if current["state"] in ("pending", "saving"):
+    context = dict(orders=orders, submissions=submissions, owner=owner, order_id=order_id, number=number)
+    current = state(keys, attempts, **context)
+    if not can_start(current):
         return current
     if not initiation_enabled:
         raise ValueError("PAYMENT_INITIATION_DISABLED")
@@ -162,8 +213,7 @@ def prepare_native(*, keys, attempts, owner, order_id, number, key, note, snapsh
 
     def allocate(aid, amount):
         if amount != expected_amount or not reserve(
-                keys, attempts, owner=owner, order_id=order_id, number=number,
-                key=key, note=note, amount=amount, attempt_id=aid):
+                keys, attempts, key=key, note=note, amount=amount, attempt_id=aid, **context):
             raise website_checkout.CheckoutRejected("F004_REQUEST_ALREADY_RESERVED")
         try:
             reference = order_keys.allocate_payment_reference(
@@ -202,11 +252,11 @@ def prepare_native(*, keys, attempts, owner, order_id, number, key, note, snapsh
             purchased_snapshot=snapshot.frozen_data)
     except website_checkout.CheckoutRejected:
         # A lost claim is not a payment failure. Read the active reservation.
-        current = state(keys, attempts, owner=owner, order_id=order_id, number=number)
-        if current["state"] in ("pending", "saving", "received"):
+        current = state(keys, attempts, **context)
+        if not can_start(current):
             return current
         raise
-    current = state(keys, attempts, owner=owner, order_id=order_id, number=number)
+    current = state(keys, attempts, **context)
     if (allocation and prepared.status == website_checkout.CHECKOUT_OPTIONS_READY
             and current.get("requestKey") == key and current["state"] == "pending"):
         options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number)
@@ -215,7 +265,7 @@ def prepare_native(*, keys, attempts, owner, order_id, number, key, note, snapsh
     return current
 
 
-def reserve(keys, attempts, *, owner, order_id, number, key, note, amount, attempt_id):
+def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key, note, amount, attempt_id):
     """One create right. A competing click or any uncertain write cannot send.
 
     Per-click anchors are never removed, even after a newer request succeeds.
@@ -235,10 +285,10 @@ def reserve(keys, attempts, *, owner, order_id, number, key, note, amount, attem
             raise ValueError("REQUEST_KEY_CONFLICT")
         return False
     previous = _owned_pointer(keys, owner, order_id, number)
-    if previous:
-        current = state(keys, attempts, owner=owner, order_id=order_id, number=number)
-        if current["state"] not in ("received", "failed"):
-            return False
+    current = state(keys, attempts, orders=orders, submissions=submissions,
+                    owner=owner, order_id=order_id, number=number)
+    if not can_start(current):
+        return False
     row = {
         "kind": VERSION, "customerId": owner, "selectedOrderId": order_id,
         "selectedOrderNumber": number, "requestKey": key,

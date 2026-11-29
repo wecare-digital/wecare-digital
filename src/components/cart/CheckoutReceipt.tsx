@@ -3,7 +3,13 @@ import type { CheckoutQuote } from '../../lib/checkoutQuote';
 import { formatPaiseINR } from '../../lib/money';
 
 /** Presentation only: every monetary value comes from the validated server quote. */
-export default function CheckoutReceipt ( { quote }: { quote: CheckoutQuote } ): React.ReactElement {
+interface CheckoutReceiptProps {
+  quote: CheckoutQuote;
+  consolidateGst?: boolean;
+  itemSku?: string;
+}
+
+export default function CheckoutReceipt ( { quote, consolidateGst = false, itemSku }: CheckoutReceiptProps ): React.ReactElement {
   const { charges, items } = quote;
   const money = ( paise: number ) => formatPaiseINR( paise, quote.currency );
   return (
@@ -11,18 +17,24 @@ export default function CheckoutReceipt ( { quote }: { quote: CheckoutQuote } ):
       <ul className="receipt-items" aria-label="Server-verified order items">
         { items.map( ( item, index ) => (
           <li key={ `${index}-${item.name}` }>
-            <div><strong>{ item.name }</strong><small>Qty { item.quantity } · { money( item.unitPricePaise ) } base each</small></div>
+            <div>
+              <strong>{ item.name }</strong>
+              { itemSku && items.length === 1 && <small data-wc-no-translate="true">{ itemSku }</small> }
+              <small>Qty { item.quantity } · { money( item.unitPricePaise ) } base each</small>
+            </div>
             <span data-wc-no-translate="true">{ money( item.totalPaise ) }</span>
           </li>
         ) ) }
       </ul>
       <dl className="receipt-charges">
         <div><dt>{ items.length === 1 ? 'Base price' : 'Base price subtotal' }</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div>
-        <div><dt>Supply GST (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise ) }</dd></div>
+        { !consolidateGst && <div><dt>Supply GST (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise ) }</dd></div> }
         <div><dt>{ charges.discountLabel === 'Delight' ? 'Delight (0.5%)' : ( charges.discountLabel || 'Delight' ) }</dt><dd data-wc-no-translate="true">−{ money( charges.discountPaise ) }</dd></div>
         <div><dt>{ charges.deliveryLabel || 'Delivery' }</dt><dd data-wc-no-translate="true">{ charges.deliveryPaise > 0 ? `+${money( charges.deliveryPaise )}` : money( 0 ) }</dd></div>
         <div><dt>Convenience fee (2.5%)</dt><dd data-wc-no-translate="true">+{ money( charges.convenienceFeePaise ) }</dd></div>
-        <div><dt>GST on convenience fee (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.convenienceGstPaise ) }</dd></div>
+        { consolidateGst
+          ? <div><dt>GST</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise + charges.convenienceGstPaise ) }</dd></div>
+          : <div><dt>GST on convenience fee (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.convenienceGstPaise ) }</dd></div> }
         <div className="receipt-total"><dt>Final total<small>Amount payable</small></dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
       </dl>
       <p className="receipt-note">Full breakup shown before payment.</p>

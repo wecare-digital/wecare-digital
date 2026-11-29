@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 from unittest.mock import Mock, patch
 import ast
 import json
@@ -69,13 +70,22 @@ class Table:
             raise AssertionError(UpdateExpression)
 
 
-def reserve(keys, attempts, key=KEY, aid="attempt-A", note=NOTE):
+def request_tables(orders=None, submissions=None):
+    return dict(orders=orders or Table("orderId"), submissions=submissions or Table("submissionId"))
+
+
+def reserve(keys, attempts, key=KEY, aid="attempt-A", note=NOTE, **tables):
     return web.reserve(keys, attempts, owner=OWNER, order_id=ORDER, number=NUMBER,
-                       key=key, note=note, amount=AMOUNT, attempt_id=aid)
+                       key=key, note=note, amount=AMOUNT, attempt_id=aid, **request_tables(**tables))
 
 
-def state(keys, attempts):
-    return web.state(keys, attempts, owner=OWNER, order_id=ORDER, number=NUMBER)
+def state(keys, attempts, **tables):
+    return web.state(keys, attempts, owner=OWNER, order_id=ORDER, number=NUMBER, **request_tables(**tables))
+
+
+def saved_request(aid, status):
+    return dict(paymentAttemptId=aid, customerId=OWNER, orderId=ORDER, orderNumber=NUMBER,
+                channel="website", flowToken=f"website:f004:{aid}", status=status)
 
 
 def attempt(key=KEY, aid="attempt-A"):
@@ -105,7 +115,7 @@ def test_duplicate_click_and_second_tab_are_not_payable():
     with pytest.raises(ValueError, match="REQUEST_KEY_CONFLICT"):
         reserve(keys, attempts, note="changed")
     with pytest.raises(RuntimeError):
-        web.state(keys, attempts, owner="foreign", order_id=ORDER, number=NUMBER)
+        web.state(keys, attempts, owner="foreign", order_id=ORDER, number=NUMBER, **request_tables())
     assert len(keys.rows) == 2
 
 
@@ -118,10 +128,39 @@ def test_paid_is_saving_until_durable_completion_and_replay_never_charges_again(
     assert state(keys, attempts)["state"] == "saving"
     assert not reserve(keys, attempts, KEY2, "attempt-B")
     row["websiteSubmissionId"] = "WD-SR-FIXTURE"
-    assert state(keys, attempts)["state"] == "received"
-    assert reserve(keys, attempts, KEY2, "attempt-B")
-    assert not reserve(keys, attempts)
+    submissions = Table("submissionId")
+    submissions.rows["WD-SR-FIXTURE"] = saved_request("attempt-A", "open")
+    for status in ("open", "in_progress", "resolved", "escalated"):
+        submissions.rows["WD-SR-FIXTURE"]["status"] = status
+        result = state(keys, attempts, submissions=submissions)
+        assert result["state"] == "received" and result["canSubmitAnother"] is False
+        assert not reserve(keys, attempts, KEY2, "attempt-B", submissions=submissions)
+    submissions.rows["WD-SR-FIXTURE"]["status"] = "closed"
+    assert state(keys, attempts, submissions=submissions)["canSubmitAnother"] is True
+    assert reserve(keys, attempts, KEY2, "attempt-B", submissions=submissions)
+    assert not reserve(keys, attempts, submissions=submissions)
     assert state(keys, attempts)["requestKey"] == KEY2
+
+
+def test_older_open_website_request_still_blocks_after_latest_closes():
+    keys, attempts = Table("orderId"), Table("paymentAttemptId")
+    orders, submissions = Table("orderId"), Table("submissionId")
+    tables = request_tables(orders, submissions)
+    assert reserve(keys, attempts, KEY2, "attempt-B", **tables)
+    for key, aid, status in ((KEY, "attempt-A", "open"), (KEY2, "attempt-B", "closed")):
+        row = attempt(key, aid)
+        row.update(status=payment_attempt.PAYMENT_PAID, websiteSubmissionId="request-" + aid)
+        attempts.rows[aid] = row
+        submissions.rows[row["websiteSubmissionId"]] = saved_request(aid, status)
+    orders.rows[ORDER] = {"serviceActivities": [
+        {"serviceCode": web.SERVICE, "paymentAttemptId": aid}
+        for aid in ("attempt-A", "attempt-B")
+    ]}
+    assert state(keys, attempts, **tables)["canSubmitAnother"] is False
+    assert not reserve(keys, attempts, "c" * 32, "attempt-C", **tables)
+    submissions.rows["request-attempt-A"]["status"] = "cancelled"
+    assert state(keys, attempts, **tables)["canSubmitAnother"] is True
+    assert reserve(keys, attempts, "c" * 32, "attempt-C", **tables)
 
 
 def test_failure_only_releases_after_refusal_or_expired_terminal_state():
@@ -265,7 +304,7 @@ def test_native_prepare_uses_existing_order_and_same_gateway_on_resume():
                 key=KEY, note=NOTE, snapshot=snapshot, expected_amount=amount, now=1,
                 initiation_enabled=True, create_order=provider, find_order_by_receipt=Mock(),
                 account_mode_of=Mock(), payref_fields=payref, attempt_fields=fields,
-                reserve_attempt=persist, prefill={})
+                reserve_attempt=persist, prefill={}, **request_tables())
     with patch.object(checkout, "prepare_checkout", side_effect=engine) as prepare, \
          patch.object(web.order_keys, "allocate_payment_reference", side_effect=allocate), \
          patch.object(web.order_keys, "resolve_gateway_order", return_value=binding), \
@@ -319,3 +358,57 @@ def test_legacy_f004_start_cannot_send_whatsapp_even_for_owned_order():
     assert result["statusCode"] == 409
     assert json.loads(result["body"])["error"] == "WEBSITE_PAYMENT_CLIENT_UPDATE_REQUIRED"
     create.assert_not_called()
+
+
+def test_checkout_routes_show_open_request_without_quoting_or_creating_payment():
+    source = (Path(__file__).resolve().parents[2] /
+              "amplify/functions/ecommerce/checkout/handler.py").read_text()
+    fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "_website_f004")
+    keys, attempts = Table("orderId"), Table("paymentAttemptId")
+    orders, submissions = Table("orderId"), Table("submissionId")
+    keys.rows["ORDERNO#" + NUMBER] = {"orderIdRef": ORDER}
+    orders.rows[ORDER] = {"customerId": OWNER, "orderNumber": NUMBER, "paymentStatus": "captured"}
+    assert reserve(keys, attempts, orders=orders, submissions=submissions)
+    row = attempt()
+    row.update(status=payment_attempt.PAYMENT_PAID, websiteSubmissionId="request-A")
+    attempts.rows["attempt-A"] = row
+    submissions.rows["request-A"] = saved_request("attempt-A", "open")
+    quote = Mock()
+    env = {
+        "_hardened": lambda r: r, "cors_response": lambda code, body, origin: {"code": code, **body},
+        "_keys_table": lambda: keys, "_orders_table": lambda: orders, "_attempts_table": lambda: attempts,
+        "_table": lambda name: submissions, "shared_tables": web.shared_tables, "website_submit_request": web,
+        "order_keys": SimpleNamespace(is_public_order_number=lambda n: n == NUMBER, ORDER_NUMBER_PREFIX="ORDERNO#"),
+        "payment_status": SimpleNamespace(canonical=lambda x: x, CAPTURED="captured"),
+        "_website_f004_ready": lambda: True, "_native_quote": quote,
+    }
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "f004-handler", "exec"), env)
+    for action in ("request-service-web-quote", "request-service-web-prepare"):
+        body = {"action": action, "selectedOrderNumber": NUMBER}
+        if action.endswith("prepare"):
+            body.update(requestKey=KEY2, note=NOTE, expectedTotalPaise=AMOUNT)
+        reply = env["_website_f004"](SimpleNamespace(customer_id=OWNER), body, "", action)
+        assert reply["code"] == 200 and reply["state"] == "received"
+        assert reply["canSubmitAnother"] is False
+        assert "quote" not in reply and "options" not in reply
+    quote.assert_not_called()
+
+
+def test_staff_cannot_reopen_a_closed_website_request():
+    source = (Path(__file__).resolve().parents[2] /
+              "amplify/functions/messaging/whatsapp-business-api/handler.py").read_text()
+    fn = next(n for n in ast.parse(source).body
+              if isinstance(n, ast.FunctionDef) and n.name == "_update_submission_status")
+    submissions = Mock()
+    submissions.get_item.return_value = {"Item": saved_request("attempt-A", "closed")}
+    env = {
+        "Dict": dict, "Optional": Optional, "dynamodb": Mock(),
+        "FLOW_SUBMISSIONS_TABLE": "fixture", "time": time, "website_submit_request": web,
+        "_resp": lambda code, body: {"code": code, **body},
+    }
+    env["dynamodb"].Table.return_value = submissions
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "f004-staff-handler", "exec"), env)
+    reply = env["_update_submission_status"](
+        {"submissionId": "request-A", "status": "open"}, auth={"username": "staff-fixture"})
+    assert reply["code"] == 409 and reply["errorCode"] == "WEBSITE_REQUEST_ALREADY_CLOSED"
+    submissions.update_item.assert_not_called()
