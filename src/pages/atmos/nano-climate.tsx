@@ -92,15 +92,42 @@ const VayuLokPage: React.FC = () => {
     const style = document.createElement( 'style' );
     style.id = styleId;
     style.textContent = `
+      /* Zero Google / NASA / imagery / provider attribution across .vl-page and body portals */
       .vl-page .gm-style-cc,
-      .vl-page .gmnoprint.gm-style-cc,
-      .vl-page img[alt="Google"],
-      .vl-page img[alt="Google Maps"],
-      .vl-page a[aria-label="Google Maps"],
-      .vl-page a[aria-label^="Open this area in Google Maps"],
+      .vl-page .gmnoprint,
+      .vl-page .gm-style-mtc,
+      .vl-page .gm-iv-address,
+      .vl-page .gm-iv-short-address-description,
+      .vl-page .gm-control-active[aria-label*="Keyboard"],
       .vl-page .GMP-attribution,
-      .vl-page [data-provider-attribution] {
+      .vl-page [data-provider-attribution],
+      .vl-page [class*="attribution" i],
+      .vl-page [id*="attribution" i],
+      .vl-page img[src*="google"],
+      .vl-page img[src*="gstatic"],
+      .vl-page img[alt*="Google" i],
+      .vl-page svg[aria-label*="Google" i],
+      .vl-page a[href*="google.com/maps"],
+      .vl-page a[href*="maps.google.com"],
+      .vl-page a[href*="policies.google.com"],
+      .vl-page a[href*="terms_maps"],
+      .vl-page a[aria-label*="Google" i],
+      .vl-page a[title*="Google" i],
+      .vl-page a[title*="Report errors" i],
+      .vl-page button[aria-label*="Keyboard shortcuts" i],
+      .vl-page gmp-internal-camera-control,
+      .vl-page gmp-attribution,
+      body > .gm-style-cc,
+      body > .gmnoprint,
+      .gm-style-pbc,
+      .pac-container::after {
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
       }
     `;
     document.head.appendChild( style );
