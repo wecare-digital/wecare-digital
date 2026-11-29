@@ -58,7 +58,7 @@ from lambda_utils.ecommerce import order_keys, payment_evidence, service_invoice
 # The fulfilment-status vocabulary and legal transitions for a WhatsApp order_status update. A
 # SEPARATE lifecycle from the payment's money state — this is what the merchant did (shipped,
 # completed), not what the money did. One home for the rules `send_order_status` validates.
-from lambda_utils.ecommerce import wa_order_status, collect_contract, collect_receipts
+from lambda_utils.ecommerce import wa_order_status, collect_contract, collect_receipts, customer_dues
 # Order-bound review tokens for the paid-invoice template's FLOW button. `send_invoice_whatsapp`
 # is the only minter/binder: it records REVIEWTOKEN#<token> -> {invoiceId, orderId, referenceId,
 # contactId, customerUuid} on CommerceKeys so a review can be tied to the order it was about.
@@ -3439,7 +3439,8 @@ def _payment_delivery_info(invoice: Dict, contact: Optional[Dict], phone: str) -
 
 
 def send_payment_link(invoice_id: str, phone_number_id: str,
-                      request_id: str, verify_phone: str = '') -> Dict:
+                      request_id: str, verify_phone: str = '', *,
+                      due_owner=None, expected_due_paise: Optional[int] = None) -> Dict:
     """Send the one supported WhatsApp payment: approved ORDER_DETAILS template.
 
     The payment configuration is server-owned (WECAREDIGITAL/Razorpay). Callers cannot choose
@@ -3450,8 +3451,12 @@ def send_payment_link(invoice_id: str, phone_number_id: str,
         return _resp(400, {'error': 'invoiceId required'})
 
     table = dynamodb.Table(INVOICES_TABLE)
-    resp = table.get_item(Key={'invoiceId': invoice_id})
+    resp = table.get_item(Key={'invoiceId': invoice_id}, **({'ConsistentRead': True} if due_owner is not None else {}))
     invoice = resp.get('Item')
+    if due_owner is not None:
+        due = customer_dues.invoice_summary(invoice, due_owner)
+        if not due or due['amountPaise'] != expected_due_paise:
+            return _resp(409, {'error': 'DUE_PAYMENT_UNAVAILABLE'})
     if not invoice:
         return _resp(404, {'error': 'Invoice not found'})
 
@@ -3631,6 +3636,9 @@ def send_payment_link(invoice_id: str, phone_number_id: str,
     # Look up contact
     contact = _lookup_contact_by_phone(customer_phone)
     contact_id = (contact.get('contactId') or contact.get('id', '')) if contact else ''
+    if due_owner is not None and (not customer_dues.contact_matches(contact, due_owner)
+                                  or total_paise != expected_due_paise):
+        return _resp(409, {'error': 'DUE_PAYMENT_UNAVAILABLE'})
     try:
         shipping_info = _payment_delivery_info(invoice, contact, customer_phone)
     except payment_address.UnpayableAddress as exc:

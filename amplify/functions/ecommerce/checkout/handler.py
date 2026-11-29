@@ -108,7 +108,7 @@ from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
-from lambda_utils.ecommerce import f004_customer_view, service_requests, request_service_contracts, website_submit_request
+from lambda_utils.ecommerce import customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
@@ -663,7 +663,8 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
         if explicit in ("create", "status", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
-                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries"):
+                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
+                        "customer-dues-list", "customer-dues-pay"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -911,6 +912,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _hardened(cors_response(410, {"error": "ORDER_DETAILS_RETIRED"}, origin))
         if action == "request-service-start":
             return _request_service_start(identity, body, origin)
+        if action in ("customer-dues-list", "customer-dues-pay"):
+            # Customer-only, explicit POST; do not dispatch to the staff invoice routes.
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
+            return _customer_dues(identity, body, origin, action)
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
@@ -1018,6 +1024,43 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
             continue
         return item
     return None
+
+def _customer_dues(identity, body, origin, action):
+    """Never accept a recipient, amount authority, or contact id from the browser."""
+    def respond(code, payload):
+        return _hardened(cors_response(code, payload, origin))
+
+    if (action == "customer-dues-list" and set(body) != {"action"}
+            or action == "customer-dues-pay" and not customer_dues.valid_payment_selection(body)):
+        return respond(400, {"error": "INVALID_DUES_REQUEST"})
+    try:
+        owner = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
+        # This is the existing unified invoice engine and table, not a second payment path.
+        import invoice_engine as commerce_invoice_engine
+        if action == "customer-dues-list":
+            invoices = customer_dues.list_dues(
+                _table(commerce_invoice_engine.INVOICES_TABLE), owner)
+            return respond(200, {"invoices": invoices})
+        # Engine re-reads the exact invoice and verifies both the owner and the
+        # reviewed total before its existing idempotent payment reservation.
+        sent = commerce_invoice_engine.send_payment_link(
+            body["invoiceId"], wa_payment_request.PHONE_NUMBER_ID_1,
+            str(uuid4()), verify_phone=owner.phone, due_owner=owner,
+            expected_due_paise=body["expectedAmountPaise"])
+        result = json.loads(sent.get("body") or "{}")
+        status = result.get("status")
+        if sent.get("statusCode") == 200 and status == "payment_link_sent":
+            return respond(200, {"status": "PAYMENT_REQUEST_SENT"})
+        if sent.get("statusCode") == 200 and status == "send_in_progress":
+            return respond(200, {"status": "PAYMENT_REQUEST_UNCONFIRMED"})
+        return respond(409, {"error": "DUE_PAYMENT_UNAVAILABLE"})
+    except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
+        return respond(409, {"error": "DUES_UNAVAILABLE"})
+    except Exception as exc:  # No customer or provider details in response/log.
+        logger.error(json.dumps({"event": "customer_dues_unavailable",
+                                 "reason": type(exc).__name__}))
+        return respond(503, {"error": "DUES_UNAVAILABLE"})
+
 
 def _load_owned_address(
         identity: customer_auth.CustomerIdentity) -> Optional[Dict[str, Any]]:
