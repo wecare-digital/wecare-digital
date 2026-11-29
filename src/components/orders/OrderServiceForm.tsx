@@ -127,7 +127,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   if ( action === 'referral' ) return <OrderServiceFrame title="Referral" heading="Refer & earn" description="Request your referral details using your verified account.">
     <p className="osf-notice">Referral details are currently delivered to your verified WhatsApp number.</p>
     <div className="osf-actions"><button type="button" className="osf-action" disabled={ inviteBusy || invitationRequested }
-      onClick={ () => invite( 'referral' ) }>{ invitationRequested ? 'Request initiated' : 'Get referral details' }</button>{ close }</div>
+      onClick={ () => invite( 'referral' ) }>{ invitationRequested ? 'Invitation requested' : 'Get referral details' }</button>{ close }</div>
   </OrderServiceFrame>;
   if ( action === 'view-response' ) {
     const loaded = Boolean( linked && Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) );
@@ -157,7 +157,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       <button type="button" className="osf-action" disabled>{ preview.paid ? 'Review & Pay' : action === 'leave-review' ? 'Submit idea' : 'Submit request' }</button>
       { trackLink && <a href={ trackLink } className="osf-action">Open tracking in WhatsApp</a> }
       { action === 'leave-review' && <button type="button" className="osf-action" disabled={ inviteBusy || invitationRequested }
-        onClick={ () => invite( 'leave-review' ) }>{ invitationRequested ? 'Request initiated' : 'Open review form in WhatsApp' }</button> }
+        onClick={ () => invite( 'leave-review' ) }>{ invitationRequested ? 'Invitation requested' : 'Open review form in WhatsApp' }</button> }
       { close }
     </div>
   </OrderServiceFrame>;

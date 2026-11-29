@@ -13,7 +13,7 @@ Approved Request dropdown names and order are unchanged. Submit Request retains 
 | Subscribe | Verified number, existing CheckoutProfile name, username, organisation, job title and address | Reuses authenticated profile API and existing form validation |
 | Referral | Request referral details | Existing explicit authenticated invitation; no payment |
 | View Response | Linked order, owner-checked published F004 responses | Existing summaries API |
-| Review & Pay | Verified outstanding invoices and amounts | Read-only; Pay disabled until invoice-bound website payment exists |
+| Review & Pay | Verified outstanding invoices, single-invoice selection and amounts | Read-only; Pay disabled until invoice-bound website payment exists |
 | Contribute | Contribution review | Existing website checkout; authoritative price at checkout |
 
 No new payment, upload, staff response, or fulfillment APIs are introduced. Preview fields are disabled so customers cannot accidentally enter sensitive data that the service cannot yet submit. No paid service starts a WhatsApp payment. The only WhatsApp handoffs are explicit legacy non-payment actions. Do not merge or deploy this draft as complete until all website-specific submission/payment integrations are implemented and tested.
