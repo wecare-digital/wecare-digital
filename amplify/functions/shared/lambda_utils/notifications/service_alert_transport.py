@@ -54,26 +54,26 @@ def rcs_binding_matches(template, pair):
 
 def send_sms(delivery, *, request_id=""):
     """Intentionally fail closed until the India SMS contract is verified."""
-    return "permanent", "", "SINCH_SMS_CONTRACT_UNVERIFIED"
+    return "PERMANENT", "", "SINCH_SMS_CONTRACT_UNVERIFIED"
 
 def send_rcs(delivery, *, request_id="", client=None, contact_lookup=None):
     if not (alerts.flag(alerts.FLAG) and alerts.flag("SINCH_RCS_ENABLED")
             and alerts.flag("NOTIF_SINCH_RCS_HEADER_APPROVED")):
-        return "permanent", "", "SERVICE_RCS_NOT_ENABLED"
+        return "PERMANENT", "", "SERVICE_RCS_NOT_ENABLED"
     phone = alerts.valid_recipient(delivery.get("destination", ""))
     if not phone:
-        return "permanent", "", "INVALID_DESTINATION"
+        return "PERMANENT", "", "INVALID_DESTINATION"
     name = delivery.get("templateName")
     pair = next((p for p in alerts.TEMPLATES.values() if p.rcs_name == name), None)
     if pair is None:
-        return "permanent", "", "TEMPLATE_UNVERIFIED"
+        return "PERMANENT", "", "TEMPLATE_UNVERIFIED"
     # Consent may have changed while the outbox job was waiting.
     try:
         contact = (contact_lookup or alerts.resolve_contact)(phone)
         if not alerts.permitted(contact, "rcs", int(time.time())):
-            return "permanent", "", "CONSENT_REQUIRED"
+            return "PERMANENT", "", "CONSENT_REQUIRED"
     except Exception:
-        return "retry", "", "CONTACT_LOOKUP_UNAVAILABLE"
+        return "RETRY", "", "CONTACT_LOOKUP_UNAVAILABLE"
     try:
         if client is None:
             import boto3
@@ -85,11 +85,11 @@ def send_rcs(delivery, *, request_id="", client=None, contact_lookup=None):
                                                 read_timeout=70))
         status, response = _invoke(client, {"action": "templates"})
         if status != 200:
-            return "retry", "", "RCS_TEMPLATE_READ_UNAVAILABLE"
+            return "RETRY", "", "RCS_TEMPLATE_READ_UNAVAILABLE"
         if not any(rcs_binding_matches(t, pair) for t in response.get("templates", [])):
-            return "permanent", "", "RCS_HEADER_OR_TEMPLATE_UNAPPROVED"
+            return "PERMANENT", "", "RCS_HEADER_OR_TEMPLATE_UNAPPROVED"
     except Exception:
-        return "retry", "", "RCS_TEMPLATE_READ_UNAVAILABLE"
+        return "RETRY", "", "RCS_TEMPLATE_READ_UNAVAILABLE"
     # After initiating a send, an exception or unrecognized response is ambiguous.
     # Reconcile rather than retrying an uncertain submission.
     try:
@@ -100,11 +100,11 @@ def send_rcs(delivery, *, request_id="", client=None, contact_lookup=None):
         })
         message_id = result.get("messageId")
         if status == 200 and result.get("success") is True and message_id:
-            return "sent", str(message_id), ""
+            return "SENT", str(message_id), ""
         if status in (400, 401, 403, 404, 422, 429):
             if status == 429:
-                return "retry", "", "RCS_THROTTLED"
-            return "permanent", "", "RCS_PROVIDER_REJECTED"
+                return "RETRY", "", "RCS_THROTTLED"
+            return "PERMANENT", "", "RCS_PROVIDER_REJECTED"
     except Exception:
         pass
-    return "reconcile", "", "RCS_ACCEPTANCE_UNKNOWN"
+    return "RECONCILE", "", "RCS_ACCEPTANCE_UNKNOWN"
