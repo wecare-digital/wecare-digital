@@ -904,3 +904,53 @@ export async function redeemSecureFileDownload ( fileId: string, grantId: string
   );
 }
 
+
+// ============================================================================
+// FRESH START (system-cleanup mode=fresh-start): keep paid customers, delete the rest
+// ============================================================================
+
+/** The preview and the delete each read every target table, so allow the Lambda's full 300s. */
+const FRESH_START_TIMEOUT_MS = 300_000;
+
+export interface FreshStartCount { keep: number; delete: number }
+
+export interface FreshStartPreview {
+  protectedCustomers: Array<{ contactId: string; name: string; phone: string }>;
+  protectedCustomerCount: number;
+  paidReferences: string[];
+  tables: Record<string, FreshStartCount>;
+  prefixes: Record<string, FreshStartCount>;
+  deleteRowTotal: number;
+  deleteObjectTotal: number;
+  absentTables: string[];
+  confirmationToken: string;
+  confirmPhrase: string;
+  warning?: string;
+}
+
+export interface FreshStartResult {
+  success: boolean;
+  /** False when the Lambda ran out of time; run the preview and delete again to finish. */
+  complete: boolean;
+  deletedRows: Record<string, number>;
+  deletedObjects: Record<string, number>;
+  deletedRowTotal: number;
+  deletedObjectTotal: number;
+  errors: string[];
+  protectedCustomers: Array<{ contactId: string; name: string; phone: string }>;
+  restorePointEpoch: number;
+  auditId: string;
+}
+
+/** Read-only. Counts what would be kept and deleted, and returns a single-use token. */
+export async function previewFreshStart (): Promise<ApiResult<FreshStartPreview>> {
+  return apiCallResult<FreshStartPreview>( `${API_BASE}/system-cleanup?mode=fresh-start`, { method: 'GET' }, 0, FRESH_START_TIMEOUT_MS );
+}
+
+/** Deletes. Admin + MFA, the preview's token and the typed phrase. Never retried automatically. */
+export async function applyFreshStart ( confirmationToken: string, confirmPhrase: string ): Promise<ApiResult<FreshStartResult>> {
+  return apiCallResult<FreshStartResult>( `${API_BASE}/system-cleanup`, {
+    method: 'POST',
+    body: JSON.stringify( { mode: 'fresh-start', confirmationToken, confirmPhrase } ),
+  }, 0, FRESH_START_TIMEOUT_MS, false );
+}
