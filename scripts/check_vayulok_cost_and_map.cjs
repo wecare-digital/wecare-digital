@@ -83,7 +83,8 @@ assert(backend.includes("param('lat', 'FLOAT64', gridLat)"),
   'BigQuery query parameters must align with the 0.1-degree cache grid');
 
 // Only the 30-day range is served, from the raw table under the 1 GiB cap.
-assert(backend.includes("range === '30d'") && !/aggregate/i.test(backend),
+assert(/lat === null \|\| lng === null \|\| range !== '30d'/.test(backend) && !/!range\s*===/.test(backend) &&
+  !/aggregate/i.test(backend),
   'weather history must serve only the 30d range from the raw table');
 
 execFileSync(process.execPath, ['--check', 'gcp/vayulok-weather-insights/server.mjs'], {

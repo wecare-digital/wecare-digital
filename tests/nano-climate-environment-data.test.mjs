@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { loadTsxModule } from './helpers/loadTsx.mjs';
 
 const { exports: { formatEnvironmentSections } } = loadTsxModule({
@@ -53,10 +54,11 @@ test('historical weather serves only the 30 day range from the raw table under t
   const server=readFileSync(new URL('../gcp/vayulok-weather-insights/server.mjs',import.meta.url),'utf8');
   assert.match(server, /HARD_MAX_BYTES_PER_QUERY = 1073741824n/);
   assert.match(server, /requested > 0n && requested < ceiling \? requested : ceiling/);
-  assert.match(server, /range === '30d'/);
+  assert.match(server, /lat === null \|\| lng === null \|\| range !== '30d'/);
+  assert.doesNotMatch(server, /!range\s*===/);
   assert.doesNotMatch(server, /'1y'|'5y'|aggregate|AGGREGATE/i);
   assert.match(server, /reserveQueryBudget\(\)/);
-  assert.match(server, /\], RANGE_MAX_BYTES_BILLED\[range\]\);/);
+  assert.match(server, /\], RANGE_MAX_BYTES_BILLED\['30d'\]\);/);
   assert.match(server, /import \{ cleanSummary, decodeRows, parseNumber \} from '\.\/weather-data\.mjs'/);
   const docker=readFileSync(new URL('../gcp/vayulok-weather-insights/Dockerfile',import.meta.url),'utf8');
   assert.match(docker, /COPY package\.json server\.mjs weather-data\.mjs \.\//);
@@ -67,4 +69,29 @@ test('the weather history widget offers only the working 30 day range', () => {
   const ui=readFileSync(new URL('../src/components/VayuLokWeatherInsights.tsx',import.meta.url),'utf8');
   assert.match(ui, /type Range = '30d';/);
   assert.doesNotMatch(ui, /'1y'|'5y'|coveragePartial/);
+});
+
+test('weather-insights server returns 400 for any range other than 30d', async () => {
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const child = spawn(process.execPath, [new URL('../gcp/vayulok-weather-insights/server.mjs', import.meta.url).pathname], {
+    env: { ...process.env, PORT: String(port), ALLOW_ORIGINLESS: '1' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('server did not start')), 10000);
+      child.once('error', reject);
+      child.stdout.once('data', () => { clearTimeout(timer); resolve(); });
+    });
+    const base = `http://127.0.0.1:${port}/v1/weather-insights?lat=28.6&lng=77.2`;
+    for (const range of ['1y', '5y', '7d', 'anything', '30dx']) {
+      const response = await fetch(`${base}&range=${range}`);
+      assert.equal(response.status, 400, `range=${range}`);
+      assert.deepEqual(await response.json(), { error: 'invalid_request' });
+    }
+    const badCoords = await fetch(`http://127.0.0.1:${port}/v1/weather-insights?lat=999&lng=77.2&range=30d`);
+    assert.equal(badCoords.status, 400);
+  } finally {
+    child.kill();
+  }
 });

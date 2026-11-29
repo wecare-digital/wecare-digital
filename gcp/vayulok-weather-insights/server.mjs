@@ -416,7 +416,7 @@ async function handleInsights(req, res, url) {
   const lat = parseNumber(url.searchParams.get('lat'), -90, 90);
   const lng = parseNumber(url.searchParams.get('lng'), -180, 180);
   const range = String(url.searchParams.get('range') || '30d').toLowerCase();
-  if (lat === null || lng === null || !range === '30d') {
+  if (lat === null || lng === null || range !== '30d') {
     return json(res, 400, { error: 'invalid_request' }, origin);
   }
 
@@ -451,7 +451,7 @@ async function handleInsights(req, res, url) {
         param('lat', 'FLOAT64', gridLat),
         param('lng', 'FLOAT64', gridLng),
         param('start_ts', 'TIMESTAMP', startDate() + 'T00:00:00Z'),
-      ], RANGE_MAX_BYTES_BILLED[range]);
+      ], RANGE_MAX_BYTES_BILLED['30d']);
       const summary = cleanSummary(rows[0], range);
       if (!summary) {
         const error = new Error('no_historical_weather_for_location');
