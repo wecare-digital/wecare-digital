@@ -114,7 +114,11 @@ async function runScenario(browser,width,mode) {
         return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR'}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
-      if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){events.push('invoice:mock');return json(route,{available:true,url:invoiceUrl});}
+      if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){
+        assert.deepEqual(req.postDataJSON(),{referenceId:'qa-order-ref',createdAt:1700000000,format:'png'});
+        events.push('invoice:mock');
+        return json(route,{available:true,url:invoiceUrl});
+      }
       if(url.href===invoiceUrl&&method==='GET') {
         // Use real HTTPS response headers in the immutable snapshot. WebKit's
         // intercepted attachment behavior is not evidence of a real download.
@@ -328,11 +332,16 @@ async function runScenario(browser,width,mode) {
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
     // Exercise the signed-link client contract with an intercepted attachment.
     // The file is a fixture marker, not a generated invoice or real bearer URL.
-    const downloaded=page.waitForEvent('download',{timeout:15000});
     await invoice.click();
+    const chooser=page.getByRole('region',{name:'Choose invoice'});
+    await chooser.getByRole('radio',{name:/Order invoice/}).waitFor();
+    assert.equal(await chooser.getByRole('radio',{name:/Order invoice/}).isChecked(),true);
+    assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
+    const downloaded=page.waitForEvent('download',{timeout:15000});
+    await chooser.getByRole('button',{name:'Download invoice',exact:true}).click();
     const attachment=await downloaded;
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
-    assert.ok(events.includes('invoice:mock'));
+    assert.equal(events.filter(event=>event==='invoice:mock').length,1);
     console.log(JSON.stringify({engine,width,mode,events,prepare,verify,native,syntheticOnly:true,invoiceVerified:true}));
   } finally {await context.close();}
 }
