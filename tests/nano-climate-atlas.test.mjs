@@ -42,5 +42,5 @@ test( 'Nano Climate only mounts long-term history and routing when enabled', () 
   assert.match( history, /NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_ENABLED === 'true' && Boolean\( INSIGHTS_URL \)/ );
   assert.match( live, /\{ ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">/ );
   assert.ok( live.includes( 'Last 24 Hours' ) );
-  assert.doesNotMatch( live, /useVayuLokEnvironmentData|Environmental insights/ );
+  assert.doesNotMatch( live, /Environmental insights|useVayuLokEnvironmentData/ );
 });
