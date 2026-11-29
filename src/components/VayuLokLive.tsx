@@ -150,6 +150,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ weatherDayInspectIdx, setWeatherDayInspectIdx ] = useState<number | null>( null );
   const [ weatherDayPeriod, setWeatherDayPeriod ] = useState<'day' | 'night'>( 'day' );
   const [ weatherView, setWeatherView ] = useState<'today' | 'forecast' | 'history'>( 'today' );
+  const [ airView, setAirView ] = useState<'today' | 'forecast' | 'history'>( 'today' );
   const [ weatherHistoryInspectIdx, setWeatherHistoryInspectIdx ] = useState<number | null>( null );
   // Explicit Air-forecast state machine so the section can show loading skeletons, the real
   // strip, an honest "no rows" empty state, or a concise error - instead of silently rendering
@@ -1004,7 +1005,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const fetchWeather = async () => {
       try {
         const res = await fetchVayuLokReading( 'weather_current', place, ac.signal );
-        if ( !res.ok ) return;
+        if ( !res.ok ) { if ( res.status === 429 ) store.airRateLimited = true; return; }
         const d = await res.json();
         const temp = d?.temperature?.degrees;
         const feels = d?.feelsLikeTemperature?.degrees;
@@ -2562,6 +2563,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 { detailTab === 'air' && (
                   air ? (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
+                      <div className="vl-live-weather-views" role="group" aria-label="Air period">
+                        { ( [ [ 'today', 'Today' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ] ] as const ).map( ( [ view, label ] ) => (
+                          <VayuLokCompactPill key={ view } className={ airView === view ? 'is-active' : '' } aria-pressed={ airView === view } onClick={ () => setAirView( view ) }>{ label }</VayuLokCompactPill>
+                        ) ) }
+                      </div>
+                      <div className="vl-live-air-view" hidden={ airView !== 'today' }>
                       <div className="vl-live-air-gauge-row">
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
@@ -2666,6 +2673,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </div>
                       </div>
 
+                      </div>
+                      <div className="vl-live-air-view" hidden={ airView !== 'forecast' }>
                       <div className="vl-live-air-forecast">
                         <div className="vl-live-air-forecast-head">
                           <h2 className="vl-live-air-forecast-title">Air Forecast</h2>
@@ -2757,7 +2766,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <p className="vl-live-air-history-empty">Air forecast appears here once a place is selected.</p>
                         ) }
                       </div>
+                      </div>
 
+                      <div className="vl-live-air-view" hidden={ airView !== 'today' }>
                       {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
                           population-specific text is rendered. Missing groups disappear rather than
                           receiving static/fabricated advice. */}
@@ -2822,7 +2833,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         </div>
                       ) }
+                      </div>
 
+                      <div className="vl-live-air-view" hidden={ airView !== 'history' }>
                       {/* SECTION 3 - HOURLY HISTORY. Reuses the existing airHistory state and
                           historyRange/aqiCategory helpers. An inline-SVG AQI line chart over the
                           loaded points, weekday gridlines, a pinned current-value bubble and
@@ -2993,6 +3006,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             </>
                           );
                         } )() }
+                      </div>
                       </div>
                     </div>
                   ) : (
@@ -3319,7 +3333,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       </>
                     ) : (
                       <>
-                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : hasSelection ? publicActionText( 'blocked' ) : 'Choose a place for weather.' }</p>
+                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather requests are temporarily rate-limited. Please try again later.' : publicActionText( 'blocked' ) }</p>
                         { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                       </>
                     ) }
@@ -4039,6 +4053,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
            rules add only the pieces specific to Weather (the current hero, the metric grid, the
            10-day rows, the history strip, the alerts block). Same tokens, no red. */
         .vl-live-weather-views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+        .vl-live-air-view[hidden]{display:none}
         .vl-live-weather-view{min-width:0}
         .vl-live-weather-view[hidden]{display:none}
         .vl-live-wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 0 var(--vl-section-gap);padding:0;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);overflow:hidden;background:var(--hair)}
