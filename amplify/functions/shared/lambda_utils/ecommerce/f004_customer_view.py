@@ -9,7 +9,6 @@ from lambda_utils.ecommerce import order_keys, website_submit_request
 MAX_ORDERS = 20
 MAX_REQUESTS_PER_ORDER = 12
 MAX_DISPLAY_UPDATES = 8
-MAX_STORED_UPDATES = 40
 MAX_UPDATE_LENGTH = 500
 UPDATE_FIELD = "websiteCustomerUpdates"
 _REQUEST_REFERENCE = re.compile(r"WD-SR-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
@@ -131,7 +130,7 @@ def publish_update(table, item, update, now, *, actor):
             if row.get("text") != text:
                 raise ValueError("CUSTOMER_UPDATE_CONFLICT")
             return False
-    next_updates = previous[-(MAX_STORED_UPDATES - 1):] + [
+    next_updates = previous + [
         {"id": update_id, "text": text, "postedAt": now, "postedBy": actor},
     ]
     values = {

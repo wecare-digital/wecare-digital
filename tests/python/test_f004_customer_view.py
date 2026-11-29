@@ -95,3 +95,15 @@ def test_publish_only_accepts_public_text_on_verified_website_f004():
         f004.publish_update(table, saved, {"id": new_id, "text": "x" * 501}, 1400, actor="staff")
     with pytest.raises(ValueError, match="CUSTOMER_UPDATE_CONFLICT"):
         f004.publish_update(table, saved, {"id": UPDATE_ID, "text": "different"}, 1400, actor="staff")
+
+
+def test_publish_keeps_existing_updates_when_customer_view_is_bounded():
+    _, _, table, saved = tables()
+    previous = [{"id": f"existing-{index}", "text": "Previous update", "postedAt": 1200 + index}
+                for index in range(42)]
+    saved[f004.UPDATE_FIELD] = previous
+    update = {"id": UPDATE_ID, "text": "Latest update"}
+    assert f004.publish_update(table, saved, update, 1400, actor="staff")
+    values = table.update_item.call_args.kwargs["ExpressionAttributeValues"]
+    assert values[":next"][:-1] == previous
+    assert f004._public_updates(values[":next"])[0]["text"] == "Latest update"
