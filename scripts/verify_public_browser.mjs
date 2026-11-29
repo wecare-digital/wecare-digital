@@ -57,7 +57,8 @@ const specialEyebrows = {
   '/contact': 'Requests by WECARE.DIGITAL',
   '/blog': 'Blog',
   '/shop': 'Shop',
-  '/orders': 'Orders',
+  // Signed-out visitors are redirected to /auth?return=/orders/ (F004, #2577).
+  '/orders': 'Account access',
   '/terms': 'Terms of Service — WECARE.DIGITAL',
   '/privacy': 'Privacy Policy — WECARE.DIGITAL',
 };
@@ -90,8 +91,10 @@ const focusedDevices = [
 ];
 const matrix = normalizedRoute || menuOnly || baselineOnly || interactionsOnly ? [...devices, ...focusedDevices] : devices;
 async function assertSharedSearchGeometry(field, name, withFeedback = false) {
-  const geometry = await field.evaluate((el, withFeedback) => {
+  const geometry = await field.evaluate(async (el, withFeedback) => {
     const parent = el.parentElement;
+    // Focus fades the underline shadow in (.2s); sample only the settled style.
+    await Promise.all([...el.getAnimations(), ...parent.getAnimations()].map(animation => animation.finished.catch(() => {})));
     const box = parent.getBoundingClientRect();
     const controls = [el, ...parent.querySelectorAll('button.public-search-clear, button.voice-search-mic')].filter(node => node.getClientRects().length);
     const feedback = withFeedback ? parent.querySelector('.voice-search-status.is-visible') : null;
@@ -460,6 +463,7 @@ try {
           }
 
           // Verify the actual rendered eyebrow, not only source prop text.
+          if (route.path === '/orders/') await page.waitForURL(url => url.pathname.replace(/\/$/, '') === '/auth' && url.searchParams.get('return') === '/orders/', {timeout: 15000});
           const eyebrow = page.locator('.rh-eyebrow .brand-badge');
           if (route.eyebrow === null) {
             assert.equal(await page.locator('.brand-badge').count(), 0, name + ': duplicate home brand badge');
