@@ -129,12 +129,8 @@
   border-radius: var(--public-search-radius);
 }
 
-/* Cart retains its existing scoped hover treatment. Header navigation
- * owns all of its original panel, row, trigger and group-link radii.
- * Its search field still participates in the shared search rule above. */
-:root:has([data-public-auth-button-theme="active"]) .hdr-cart {
-  --public-hover-radius: var(--public-option-radius);
-}
+/* Header controls own their appearance; the shared theme must not override
+ * either Cart or menu trigger hover geometry or resting surfaces. */
 
 /* Only actual public dropdown panels, not arbitrary ui-popover portals. */
 :root:has([data-public-auth-button-theme="active"]) :is(

@@ -80,8 +80,12 @@ try {
         if(width===1440){
           await page.locator('.hdr-cart').hover();
           const hover=await readStyle(page,'.hdr-cart');
-          assert.equal(hover.background,'rgb(242, 249, 222)',route+' cart hover');
-          assert.equal(hover.radius,'6px',route+' cart hover radius');
+          assert.equal(hover.background,hover.lime,route+' cart strong brand lime hover');
+          assert.equal(hover.radius,'13px',route+' cart hover radius');
+          await page.locator('.nav-trigger').hover();
+          const menuHover=await readStyle(page,'.nav-trigger');
+          assert.equal(menuHover.background,hover.background,route+' matching header hover surface');
+          assert.equal(menuHover.radius,hover.radius,route+' matching header hover radius');
           await page.mouse.move(0,0);
           assert.equal((await readStyle(page,'.hdr-cart')).background,'rgba(0, 0, 0, 0)',route+' cart returns to neutral');
         }

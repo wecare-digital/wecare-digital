@@ -1074,7 +1074,11 @@ const Header: React.FC = () => {
            glide, which reads as two events. box-sizing is border-box (measured, not assumed:
            computed 46x46 outer at rest, hover and open), so the thicker border changes nothing
            outside the chip - the header stays 108px and the chip stays at x=210.34. */
-        .nav-trigger:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
+        /* Match the Cart's deliberate strong lime hover; the menu's resting,
+           focus and expanded treatments remain independently owned. */
+        @media (hover:hover) and (pointer:fine){
+          .nav-trigger:hover{background:var(--public-brand-lime);border-radius:var(--public-hover-radius)}
+        }
         .nav-trigger:focus-visible,.nav-trigger[aria-expanded='true']{
           background:var(--public-brand-lime);outline:none;
         }
