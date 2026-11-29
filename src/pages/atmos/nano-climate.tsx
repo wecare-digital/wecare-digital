@@ -86,12 +86,11 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
-  // Opt-in local layout experiment only. Never hide attribution on deployed pages.
-  // Use only with synthetic test content or explicit provider authorization.
+  // Attribution hiding is a localhost-only visual test. It must never hide attribution on
+  // production hostnames: Google Maps Platform terms require the Google logo/attribution
+  // to remain visible in production.
   React.useEffect( () => {
-    if ( process.env.NODE_ENV !== 'development' ) return;
     if ( ![ 'localhost', '127.0.0.1' ].includes( window.location.hostname ) ) return;
-    if ( new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) !== '1' ) return;
 
     const styleId = 'google-attribution-test';
     document.getElementById( styleId )?.remove();
