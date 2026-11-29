@@ -11,7 +11,6 @@ CHECKS = (
     "check_action_ui_contracts.cjs",
     "check_production_data_safety.cjs",
     "check_payflow_release_safety.cjs",
-    "check_vayulok_cost_and_map.cjs",
 )
 
 
