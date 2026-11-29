@@ -2542,15 +2542,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           receiving static/fabricated advice. */}
                       { liveHealthPersonas.length > 0 && (
                         <div className="vl-live-air-health">
-                          <h2 className="vl-live-air-health-title">Health Recommendations</h2>
-                          <ul className="vl-live-health-list">
-                            { liveHealthPersonas.map( persona => (
-                              <li className="vl-live-health-item" key={ persona.id }>
-                                <h3 className="vl-live-air-health-persona">{ persona.label }</h3>
-                                <p className="vl-live-air-health-text">{ persona.recommendation }</p>
-                              </li>
-                            ) ) }
-                          </ul>
+                          <h2 id="vl-live-health-heading" className="vl-live-air-health-title">Health Recommendations</h2>
+                          <div className="vl-live-health-scroll" role="region" aria-labelledby="vl-live-health-heading" tabIndex={ 0 }>
+                            <ul className="vl-live-health-list">
+                              { liveHealthPersonas.map( persona => (
+                                <li className="vl-live-health-item" key={ persona.id }>
+                                  <h3 className="vl-live-air-health-persona">{ persona.label }</h3>
+                                  <p className="vl-live-air-health-text">{ persona.recommendation }</p>
+                                </li>
+                              ) ) }
+                            </ul>
+                          </div>
                         </div>
                       ) }
 
@@ -4365,7 +4367,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
         /* Open, readable sections rather than accordions or hidden profile panels. */
         .vl-live-open-heading{margin:12px 0 10px;color:var(--heading);font-size:var(--vl-subtext-size);font-weight:700;line-height:1.4}
-        .vl-live-health-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+        .vl-live-health-scroll{margin-top:14px;min-width:0;max-height:280px;max-block-size:clamp(12rem,36vh,20rem);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--green) #fff;scrollbar-gutter:stable;padding:2px 6px 2px 2px;border-radius:var(--panel-r);background:#fff;touch-action:pan-y;overscroll-behavior-y:auto}
+        .vl-live-health-scroll:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+        .vl-live-health-scroll::-webkit-scrollbar{width:6px}
+        .vl-live-health-scroll::-webkit-scrollbar-track{background:#fff}
+        .vl-live-health-scroll::-webkit-scrollbar-thumb{background:var(--green);border-radius:6px}
+        .vl-live-health-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+        .vl-live-health-item{min-width:0;overflow-wrap:anywhere}
+        @media(max-width:767px){.vl-live-health-scroll{max-height:240px;max-block-size:clamp(11rem,34vh,16rem)}}
         .vl-live-health-item{padding:12px 14px;border:1px solid var(--hair);border-inline-start:3px solid var(--lime);border-radius:var(--panel-r);background:#fff}
         .vl-live-health-item .vl-live-air-health-persona{margin:0 0 6px}
         .vl-live-air-pollutant-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'label value' 'details details';gap:8px 12px}
