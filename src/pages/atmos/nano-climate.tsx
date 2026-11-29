@@ -86,6 +86,37 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
+  // Opt-in local layout experiment only. Never hide attribution on deployed pages.
+  // Use only with synthetic test content or explicit provider authorization.
+  React.useEffect( () => {
+    if ( process.env.NODE_ENV !== 'development' ) return;
+    if ( ![ 'localhost', '127.0.0.1' ].includes( window.location.hostname ) ) return;
+    if ( new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) !== '1' ) return;
+
+    const styleId = 'google-attribution-test';
+    document.getElementById( styleId )?.remove();
+    const style = document.createElement( 'style' );
+    style.id = styleId;
+    style.textContent = `
+      .vl-page .gm-style-cc,
+      .vl-page .gmnoprint.gm-style-cc,
+      .vl-page img[alt="Google"],
+      .vl-page img[alt="Google Maps"],
+      .vl-page a[aria-label="Google Maps"],
+      .vl-page a[aria-label^="Open this area in Google Maps"],
+      .vl-page .GMP-attribution,
+      .vl-page [data-provider-attribution] {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild( style );
+    console.log( 'Attribution visual test enabled' );
+
+    return () => {
+      style.remove();
+    };
+  }, [] );
+
   const [ mode, setMode ] = React.useState<'air' | 'weather'>( 'air' );
   const [ globeLocation, setGlobeLocation ] = React.useState<{
     name: string;
