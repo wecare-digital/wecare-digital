@@ -14,6 +14,7 @@ import {
   VayuLokUiStyles,
 } from './VayuLokUiPrimitives';
 import { API_BASE } from '../config/constants';
+import { publicActionText } from '../lib/publicActionNotices';
 
 /**
  * Nano Climate LIVE content, appended BELOW the rotating-word hero on /vayulok/.
@@ -2306,13 +2307,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count" role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
           { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
-          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ 'Search unavailable. Try again.' }</p> }
+          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) }</p> }
         </div>
       </div>
 
@@ -3057,11 +3058,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count" role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
+                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       <strong>{ worldFrom.name }</strong>
                       <small className="vl-live-place-selection">{ worldFrom.addr }</small>
@@ -3109,11 +3110,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count" role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
+                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       <strong>{ worldTo.name }</strong>
                       <small className="vl-live-place-selection">{ worldTo.addr }</small>
@@ -3224,11 +3225,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                     <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                                   </li>
                                 ) ) }
-                              </ul><div className="vl-live-suggestion-count" role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</div></div>
+                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
+                            { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                           </div>
                           { selected && (
                             <>
@@ -3255,7 +3256,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       { routeLoading ? 'Checking route…' : 'Check route' }
                     </button>
                     { routeError && (
-                      <span className="vl-live-route-unavailable" role="status">{ 'Data unavailable. Try again.' }</span>
+                      <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
                     ) }
                     { routeResult && routeFrom && routeTo && (
                       <div className="vl-live-route-metrics">
@@ -4161,9 +4162,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
-        .vl-live-suggestion-count{border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px Roboto,Arial,sans-serif;white-space:nowrap}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
+        @media(max-width:560px){.vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:8px}.vl-live-fx-pair .vl-live-tool-swap{justify-self:center;margin:0;transform:rotate(90deg)}}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-mobile-section-size)}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:1fr}}
 

@@ -3,16 +3,16 @@ import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import type { AirPoint } from './VayuLokLive.types';
 import { formatPollutantValue, POLLUTANT_LABELS } from './VayuLokLive.helpers';
 
-type Metric = { key: string; label: string; unit: string; code?: string };
+type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
 export function airChartMetrics( rows: AirPoint[] ): Metric[] {
-  const metrics: Metric[] = [ { key: 'aqi', label: 'AQI', unit: 'AQI' } ];
+  const metrics: Metric[] = [ { key: 'aqi', label: 'AQI', unit: 'AQI', searchText: 'Air quality index' } ];
   const seen = new Set<string>();
   rows.forEach( row => row.pollutants?.forEach( p => {
     if ( !Number.isFinite( p.value ) || !p.unit ) return;
     const key = p.code + ':' + p.unit;
     if ( seen.has( key ) ) return;
     seen.add( key );
-    metrics.push( { key, label: p.label || POLLUTANT_LABELS[ p.code ] || p.code, unit: p.unit, code: p.code } );
+    metrics.push( { key, label: p.label || POLLUTANT_LABELS[ p.code ] || p.code, unit: p.unit, code: p.code, searchText: p.fullName } );
   } ) );
   return metrics;
 }
