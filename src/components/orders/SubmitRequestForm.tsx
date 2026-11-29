@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
 import { serviceByKind } from '../../config/services';
+import { parseCheckoutQuote } from '../../lib/checkoutQuote';
+import CheckoutReceipt from '../cart/CheckoutReceipt';
 
 /**
  * F004 website form. Presentation only: the authenticated Orders controller owns
@@ -34,13 +36,14 @@ export interface SubmitRequestFormProps {
   onResume?: () => void;
   onDone: () => void;
   onNewRequest: () => void;
+  canSubmitAnother?: boolean;
 }
 
 const MAX_NOTE_LENGTH = 300;
 
 export default function SubmitRequestForm ( {
   orderNumber, quote, quoteUnavailable = false, paymentState,
-  onReview, onPay, onCheckStatus, onDone, onNewRequest, resumeAmount = 0, onResume,
+  onReview, onPay, onCheckStatus, onDone, onNewRequest, canSubmitAnother = false, resumeAmount = 0, onResume,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ invalid, setInvalid ] = useState( false );
@@ -56,17 +59,32 @@ export default function SubmitRequestForm ( {
   const failed = paymentState === 'failed';
   const cleanNote = note.trim();
   const noteValid = cleanNote.length > 0 && note.length <= MAX_NOTE_LENGTH;
-  const amounts = quote ? [ quote.itemSubtotalPaise, quote.supplyGstPaise, quote.delightPaise,
-    quote.expressPaise, quote.convenienceFeePaise, quote.convenienceGstPaise ] : [];
-  const price = quote && quote.orderNumber === orderNumber && quote.currency === 'INR'
-    && Number.isSafeInteger( quote.totalPayablePaise ) && quote.totalPayablePaise > 0
-    && amounts.every( amount => Number.isSafeInteger( amount ) && amount >= 0 )
-    && quote.itemSubtotalPaise + quote.supplyGstPaise - quote.delightPaise
-      + quote.expressPaise + quote.convenienceFeePaise + quote.convenienceGstPaise === quote.totalPayablePaise
-    ? formatPaiseINR( quote.totalPayablePaise, quote.currency ) : '';
+  const receipt = quote && quote.orderNumber === orderNumber ? parseCheckoutQuote( {
+    status: 'QUOTE_READY',
+    quote: {
+      currency: quote.currency,
+      items: [ {
+        name: 'Submit Request', quantity: 1,
+        unitPricePaise: quote.itemSubtotalPaise, totalPaise: quote.itemSubtotalPaise,
+      } ],
+      charges: {
+        merchandisePaise: quote.itemSubtotalPaise,
+        supplyGstPaise: quote.supplyGstPaise,
+        discountPaise: quote.delightPaise,
+        deliveryPaise: quote.expressPaise,
+        deliveryLabel: 'Express',
+        convenienceFeePaise: quote.convenienceFeePaise,
+        convenienceGstPaise: quote.convenienceGstPaise,
+        totalPaise: quote.totalPayablePaise,
+      },
+    },
+  } ) : null;
+  const price = receipt ? formatPaiseINR( receipt.charges.totalPaise, receipt.currency ) : '';
   const canPay = Boolean( price && noteValid && !starting && !waiting && !received && !quoteUnavailable );
-  const title = received ? 'Request received'
-    : saving ? 'Saving request' : starting || pending ? 'Complete payment' : 'Add a note';
+  const canResume = pending && resumeAmount > 0 && Boolean( onResume );
+  const pendingTitle = canResume ? 'Continue payment' : 'Payment status pending';
+  const title = received ? ( canSubmitAnother ? 'Request closed' : 'Request received' )
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? pendingTitle : 'Add a note';
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
   useEffect( () => {
@@ -82,14 +100,6 @@ export default function SubmitRequestForm ( {
     onPay( { orderNumber, note: cleanNote, expectedTotalPaise: quote.totalPayablePaise } );
   };
 
-  const priceRows: Array<{ label: string; paise: number; discount?: boolean }> = quote ? [
-    { label: 'Items Subtotal', paise: quote.itemSubtotalPaise },
-    { label: 'Delight', paise: quote.delightPaise, discount: true },
-    { label: 'Express', paise: quote.expressPaise },
-    { label: 'Convenience Fee', paise: quote.convenienceFeePaise },
-    { label: 'GST', paise: quote.supplyGstPaise + quote.convenienceGstPaise },
-  ] : [];
-
   return (
     <section className="sr-form" aria-labelledby={ id + '-heading' }>
       <div className="sr-brand" aria-label="WECARE.DIGITAL" data-wc-no-translate="true">
@@ -102,7 +112,9 @@ export default function SubmitRequestForm ( {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
       <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2>
-      { received ? <p className="sr-copy">Your request has been received and linked for review.</p>
+      { received ? <p className="sr-copy">{ canSubmitAnother
+        ? 'You can submit another request for this order.'
+        : 'There is an open request for this order. You can submit another when it closes.' }</p>
         : !starting && !waiting ? <p className="sr-copy">Tell our team what you need help with.</p> : null }
       <div className="sr-linked">
         <span className="sr-caption">Linked to</span>
@@ -120,29 +132,24 @@ export default function SubmitRequestForm ( {
         { invalid && <p className="sr-error" id={ id + '-error' } role="alert">Enter a note.</p> }
       </> }
       { !received && !starting && !waiting && <>
-        { price && quote && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
-          <table className="sr-items">
-            <thead><tr><th scope="col">Item / SKU</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead>
-            <tbody><tr><td>Submit Request<small data-wc-no-translate="true">{ serviceByKind( 'SUBMIT_REQUEST' )?.sku }</small></td><td>1</td><td data-wc-no-translate="true">{ formatPaiseINR( quote.itemSubtotalPaise, quote.currency ) }</td></tr></tbody>
-          </table>
-          <dl>{ priceRows.map( row => <div key={ row.label }>
-            <dt>{ row.label }</dt><dd data-wc-no-translate="true">{ row.discount ? '−' : '' }{ formatPaiseINR( row.paise, quote.currency ) }</dd>
-          </div> ) }</dl>
-          <div className="sr-total"><span>AMOUNT PAYABLE</span><strong data-wc-no-translate="true">{ price }</strong></div>
+        { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
+          <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ serviceByKind( 'SUBMIT_REQUEST' )?.sku } />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">Payment was not completed.</p> }
       </> }
       { starting && <p className="sr-copy" role="status">Preparing payment…</p> }
-      { pending && <p className="sr-copy" role="status">{ resumeAmount ? 'Continue your existing website payment.' : 'Checking payment status. Do not start another payment.' }</p> }
+      { pending && <p className="sr-copy" role="status">{ canResume ? 'Resume payment for your existing request.' : 'Check the payment status for this order before trying again.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. Saving your request.</p> }
       <div className="sr-actions">
         { received ? <>
           <button type="button" className="sr-action" onClick={ onDone }>Done</button>
-          <button type="button" className="sr-action" onClick={ onNewRequest }>New request</button>
+          { canSubmitAnother
+            ? <button type="button" className="sr-action" onClick={ onNewRequest }>Submit another request</button>
+            : <button type="button" className="sr-action" onClick={ onCheckStatus }>Refresh request status</button> }
         </>
           : starting ? <button type="button" className="sr-action" disabled>Preparing payment…</button>
             : waiting ? <>
-              { pending && resumeAmount > 0 && onResume && <button type="button" className="sr-action" onClick={ onResume }>Continue payment · { formatPaiseINR( resumeAmount, 'INR' ) }</button> }
+              { canResume && <button type="button" className="sr-action" onClick={ onResume }>Continue payment · { formatPaiseINR( resumeAmount, 'INR' ) }</button> }
               <button type="button" className="sr-action" onClick={ onCheckStatus }>Check status</button>
               <button type="button" className="sr-action" onClick={ onDone }>Back to orders</button>
             </>
@@ -168,15 +175,12 @@ export default function SubmitRequestForm ( {
         textarea:focus,textarea[aria-invalid=true]{border-color:var(--public-brand-green);box-shadow:0 0 0 1px var(--public-brand-green)}
         .sr-count{text-align:right;color:#626262;font-size:12px;margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:14px;margin:8px 0 0}
-        .sr-review-note{margin-bottom:20px}.sr-review-note p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0}
-        .sr-pricing{margin-top:20px;padding:12px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);min-width:0}.sr-items{border-collapse:collapse;width:100%;font-size:13px;text-align:left}.sr-items th,.sr-items td{border-bottom:1px solid var(--public-hairline);padding:8px 4px;vertical-align:top}.sr-items th:last-child,.sr-items td:last-child{text-align:right;white-space:nowrap}.sr-items small{display:block;font-size:11px;color:var(--public-muted);overflow-wrap:anywhere}.sr-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 8px;margin-top:12px;background:var(--public-brand-lime);border-radius:var(--public-hover-radius);font-size:13px;font-weight:700;color:var(--public-brand-green)}
-        .sr-total strong{font-size:24px;color:var(--public-brand-green);font-variant-numeric:tabular-nums}
+        .sr-pricing{margin-top:20px;padding:12px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);min-width:0}
         .sr-actions{display:grid;gap:10px;margin-top:26px}
         .sr-action{display:inline-flex;align-items:center;justify-content:center;min-height:52px;width:100%;max-width:100%;box-sizing:border-box;padding:10px 18px;border:0;border-radius:var(--public-hover-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font:700 var(--public-responsive-cta-size)/1.35 var(--font-sans);text-align:center;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .18s,transform .18s,box-shadow .18s,text-decoration-color .18s}
         @media(hover:hover) and (pointer:fine){.sr-action:hover:not(:disabled){background:var(--public-button-hover);text-decoration-color:transparent}}
         .sr-action:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         .sr-action:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
-        dl{margin:12px 0 0;font-size:14px}dl div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--public-hairline)}dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-lime-tint);border-radius:var(--public-hover-radius);color:var(--public-brand-green)}
         @media(min-width:768px){.sr-form{margin:32px auto;padding:24px 32px 32px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius)}.sr-actions{margin-top:32px}}
         @media(max-width:359px){.sr-form{padding-inline:16px}.sr-brand{font-size:18px}h2{font-size:27px}}

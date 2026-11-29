@@ -242,7 +242,7 @@
   border-block-end-style: solid;
   font-size: var(--public-supporting-size);
 }
-:root:has([data-public-auth-button-theme="active"]) :is(.receipt-items li > span,.receipt-charges dd,.sr-total strong,.sr-form dd) {
+:root:has([data-public-auth-button-theme="active"]) :is(.receipt-items li > span,.receipt-charges dd) {
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: anywhere;
@@ -319,21 +319,6 @@
 :root:has([data-public-auth-button-theme="active"]) .sr-form {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-:root:has([data-public-auth-button-theme="active"]) .sr-total {
-  flex-wrap: wrap;
-  background: var(--public-lime-tint);
-  padding: 14px;
-  border: 0;
-  border-radius: var(--public-card-radius);
-}
-:root:has([data-public-auth-button-theme="active"]) .sr-form dl > div {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(0,auto);
-}
-:root:has([data-public-auth-button-theme="active"]) .sr-form dd {
-  white-space: normal;
-  text-align: end;
 }
 @media (max-width: 1023px) {
   :root:has([data-public-auth-button-theme="active"]) .cart-review-grid {

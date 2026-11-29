@@ -57,8 +57,7 @@ test('checkout summary, verified totals, status, Orders and Vault have bounded l
     ['src/components/cart/CheckoutReceipt.tsx','receipt-total'],
     ['src/pages/checkout/status.tsx','co-facts'],
     ['src/components/orders/OrdersPage.tsx','ord-tablewrap'],
-    ['src/components/get/GetPage.tsx','sf-payment-total'],
-    ['src/components/orders/SubmitRequestForm.tsx','sr-total']
+    ['src/components/get/GetPage.tsx','sf-payment-total']
   ]) {
     assert.ok(read(path).includes(marker), path);
     assert.ok(css.includes('.' + marker), marker);

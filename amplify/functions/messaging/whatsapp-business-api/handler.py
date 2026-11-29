@@ -84,7 +84,7 @@ from lambda_utils import live_smoke  # WA_LIVE_SMOKE_TEST recipient lockdown
 # import is correct: it reads no secret and touches no AWS resource, so the lazy-secret rule
 # in lambda-snapstart-deploy does not apply.
 from lambda_utils import direct_send as direct_send_util
-from lambda_utils.ecommerce import return_workflow
+from lambda_utils.ecommerce import return_workflow, website_submit_request
 
 logger = get_logger(__name__)
 
@@ -4398,6 +4398,11 @@ def _update_submission_status(body: Dict, auth: Optional[Dict] = None) -> Dict:
             return _resp(400, {'error': f'Invalid status. Must be one of: {", ".join(valid_statuses)}'})
 
         old_status = str(item.get('status') or 'open')
+        closed_statuses = website_submit_request.CLOSED_REQUEST_STATUSES
+        if (old_status in closed_statuses and new_status not in closed_statuses
+                and website_submit_request.is_saved_website_request(item)):
+            return _resp(409, {'error': 'A closed website request stays closed',
+                               'errorCode': 'WEBSITE_REQUEST_ALREADY_CLOSED'})
         if new_status == old_status:
             return _resp(200, {
                 'submissionId': submission_id,
@@ -5202,8 +5207,10 @@ def _check_sla_and_escalate(params: Dict) -> Dict:
                 try:
                     table.update_item(Key={'submissionId': sub_id},
                         UpdateExpression='SET assignedTo = :a, #st = :s, updatedAt = :u',
+                        ConditionExpression='#st = :open',
                         ExpressionAttributeNames={'#st': 'status'},
-                        ExpressionAttributeValues={':a': default_assignee, ':s': 'in_progress', ':u': Decimal(str(now))})
+                        ExpressionAttributeValues={':a': default_assignee, ':s': 'in_progress',
+                                                   ':open': 'open', ':u': Decimal(str(now))})
                 except Exception:
                     pass
             if days_old >= sla_days and item.get('assignedTo') and item.get('status') != 'escalated':
@@ -5211,8 +5218,10 @@ def _check_sla_and_escalate(params: Dict) -> Dict:
                 try:
                     table.update_item(Key={'submissionId': sub_id},
                         UpdateExpression='SET notes = :n, #st = :s, updatedAt = :u',
+                        ConditionExpression='#st = :open',
                         ExpressionAttributeNames={'#st': 'status'},
-                        ExpressionAttributeValues={':n': f'ESCALATED: Open for {days_old}d', ':s': 'in_progress', ':u': Decimal(str(now))})
+                        ExpressionAttributeValues={':n': f'ESCALATED: Open for {days_old}d', ':s': 'in_progress',
+                                                   ':open': 'open', ':u': Decimal(str(now))})
                 except Exception:
                     pass
         return _resp(200, {'actions': actions, 'checked': len(items)})
@@ -7140,7 +7149,6 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if event.get('internalAction') == 'websiteF004Readiness':
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
             return _resp(403, {'error': 'Internal invocation required'})
-        from lambda_utils.ecommerce import website_submit_request
         from flows.service_flow_launcher import WEBSITE_F004_COMPLETION_VERSION
         return {'version': WEBSITE_F004_COMPLETION_VERSION if
                 WEBSITE_F004_COMPLETION_VERSION == website_submit_request.VERSION else ''}

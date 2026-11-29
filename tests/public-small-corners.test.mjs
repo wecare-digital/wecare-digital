@@ -26,13 +26,12 @@ test('Orders action chooser keeps compact search; F004 uses an upfront bordered 
   assert.ok(form.includes('<section className="sr-pricing" aria-label="Payment summary">'));
   assert.doesNotMatch(form, /<details|<summary/);
   assert.ok(form.includes("serviceByKind( 'SUBMIT_REQUEST' )?.sku"));
-  assert.ok(form.includes("label: 'GST', paise: quote.supplyGstPaise + quote.convenienceGstPaise"));
-  assert.doesNotMatch(form, /label: 'GST on|label: 'Supply GST/);
+  assert.match(form, /<CheckoutReceipt[^>]*consolidateGst/);
   assert.match(form, /\.sr-pricing\{[^}]*border:1px solid var\(--public-hairline\)/);
   const foundation=read('src/styles/public-commerce-foundation.css');
   assert.match(foundation, /\.sr-form textarea\s*\{[^}]*border: 1px solid var\(--public-hairline\)/);
   assert.match(foundation, /\.sr-form textarea\s*\{[^}]*border-radius: var\(--public-hover-radius\)/);
-  assert.ok(form.includes('border-radius:var(--public-card-radius)}.sr-actions'));
+  assert.match(form, /Payment status pending/);
   const journey=read('src/components/orders/SubmitRequestJourney.tsx');
   assert.ok(journey.includes("call( 'request-service-web-quote' )"));
   assert.ok(journey.includes("if ( !ready || ( paymentState !== 'idle' && paymentState !== 'failed' ) )"));
