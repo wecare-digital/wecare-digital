@@ -12,12 +12,16 @@ import hashlib
 import os
 import re
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Mapping
 
 from lambda_utils.comms import numbers
 from lambda_utils.identity import consent
 from . import events, keys, policy, store
+from lambda_utils.logging import get_logger, log_event
+
+logger = get_logger(__name__)
 
 FLAG = "NOTIF_SINCH_SERVICE_ALERTS_ENABLED"
 VERSION = "service-v1"
@@ -204,3 +208,46 @@ def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
         cooldown_key = "service-alert-cooldown:" + hashlib.sha256(destination.encode()).hexdigest()
     return store.claim_event_and_publish(event, decisions, request_id=request_id,
                                          cooldown_key=cooldown_key, cooldown_seconds=cooldown_seconds)
+
+def provider_timestamp(raw) -> int:
+    """Provider-supplied epoch seconds or timezone-aware ISO time; no invented time."""
+    try:
+        if isinstance(raw, bool) or raw in (None, ""):
+            return 0
+        if isinstance(raw, (int, float)) or str(raw).isdigit():
+            n = int(raw)
+            return n if 0 < n < 10000000000 else 0
+        dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        return int(dt.timestamp()) if dt.tzinfo else 0
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+def optout_text(text) -> bool:
+    normalized = re.sub(r"[^a-z ]", " ", str(text or "").lower()).strip()
+    return normalized in {"stop", "unsubscribe", "opt out", "stop all", "cancel", "end", "quit"}
+
+def publish_from_verified_handler(*, event_type, source_id, phone, timestamp,
+                                  text="", automated=False,
+                                  whatsapp_confirmed=False, request_id=""):
+    """Best-effort handler adapter: never delay webhook with provider sends.
+
+    A store failure is logged distinctly for repair; no unsafe direct-send fallback.
+    Only trusted authenticated producer paths may call this helper.
+    """
+    if not flag(FLAG):
+        return {"claimed": False, "reason": "feature_disabled"}
+    try:
+        outcome = enqueue_verified_event(
+            event_type=event_type, source_id=source_id, phone=phone,
+            occurred_at=provider_timestamp(timestamp),
+            opted_out=optout_text(text), automated=automated,
+            whatsapp_confirmed=whatsapp_confirmed, request_id=request_id)
+        log_event(logger, "service_alert_publish", eventType=event_type,
+                  claimed=bool(outcome.get("claimed")), reason=outcome.get("reason", ""),
+                  requestId=request_id)
+        return outcome
+    except Exception as exc:
+        log_event(logger, "service_alert_publish_failed", level="error",
+                  errorType=type(exc).__name__, eventType=event_type,
+                  requestId=request_id)
+        return {"claimed": False, "reason": "publish_failed"}
