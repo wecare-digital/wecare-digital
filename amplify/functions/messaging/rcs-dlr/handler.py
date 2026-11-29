@@ -370,6 +370,7 @@ def _process_inbound(data: Dict, request_id: str):
     # Handle both Sinch inbound formats
     contact_msg = data.get('contact_message', {})
     message = data.get('message', {})
+    channel_identity = {}
     
     if contact_msg:
         # Primary format: contact_message at top level
@@ -455,6 +456,15 @@ def _process_inbound(data: Dict, request_id: str):
         timestamp=now,
     )
     logger.info(f'Inbound RCS stored (canonical): {msg_id} from {identity[-4:] if identity else "?"}')
+    # This branch is reached only for authenticated inbound callbacks. Never
+    # use the legacy clock-derived message ID as an alert claim key.
+    canonical_id = data.get("message_id") or message.get("id")
+    if canonical_id and channel_identity.get("channel") == "RCS":
+        from lambda_utils.notifications.service_alerts import publish_from_verified_handler
+        publish_from_verified_handler(
+            event_type="rcs_message_received", source_id=canonical_id,
+            phone=identity, timestamp=data.get("event_time") or accepted_time,
+            text=content, request_id=request_id)
 
 
 def _process_opt(data: Dict, event_type: str, request_id: str):
