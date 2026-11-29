@@ -4,7 +4,7 @@ This document describes the data sources Nano Climate uses today. Anything not
 listed here is not implemented.
 
 The page at https://wecare.digital/atmos/nano-climate/ keeps the shared WECARE.DIGITAL
-hero, globe, search, map and Air/Weather tabs. The public solar and research-observation panels, their server adapters and the `location_context` operation have been removed.
+hero and search, with a location-aware Climate Clock and Air/Weather tabs. Separate maps are disabled by default. The public solar and research-observation panels, their server adapters and the `location_context` operation have been removed.
 
 ## Sources
 
@@ -90,3 +90,7 @@ There is no polling or automatic retry.
 
 - https://developers.google.com/maps/documentation/weather
 - https://developers.google.com/maps/documentation/air-quality
+
+## Climate Clock redesign
+
+The shared hero text and search are retained; the Climate Clock reads the selected location's returned daily forecast sunrise/sunset and local time. The same location-scoped daily forecast request/cache supplies the ten-day weather panel, including on Air. No independent solar request or fabricated fallback is used. Separate map/heatmap mounting is disabled by default; `NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP=true` is a temporary map rollback switch. Places search remains available. Air history has explicit 24h/7-day/30-day selections (the existing gateway already accepts 24/168/720 hours; eight-page guard retained). Weather history remains 24 hours; guarded BigQuery insights remain separate. Chart metric changes and scrubbers are presentation-only. Missing values and gaps are not interpolated; incompatible AQI scales are not charted together. No cloud configuration, API quota, credential or billing changes are made.

@@ -1,0 +1,40 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import type { AirState } from './VayuLokLive.types';
+
+export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirState['pollutants'][number] } ) {
+  const id = useId();
+  const root = useRef<HTMLSpanElement>( null );
+  const [ open, setOpen ] = useState( false );
+  useEffect( () => {
+    if ( !open ) return;
+    const outside = ( event: PointerEvent ) => { if ( !root.current?.contains( event.target as Node ) ) setOpen( false ); };
+    const escape = ( event: KeyboardEvent ) => { if ( event.key === 'Escape' ) setOpen( false ); };
+    document.addEventListener( 'pointerdown', outside );
+    document.addEventListener( 'keydown', escape );
+    return () => { document.removeEventListener( 'pointerdown', outside ); document.removeEventListener( 'keydown', escape ); };
+  }, [ open ] );
+  return (
+    <span className="vl-pinfo" ref={ root }>
+      <button type="button" aria-label={ 'About ' + pollutant.label } aria-expanded={ open } aria-controls={ id } onClick={ () => setOpen( v => !v ) }><span aria-hidden="true">i</span></button>
+      <span id={ id } className={ open ? 'vl-ptip is-open' : 'vl-ptip' } role="region" aria-label={ pollutant.label + ' information' }>
+        <strong>{ pollutant.fullName || pollutant.label }</strong>
+        { pollutant.sources && <span><b>Sources: </b>{ pollutant.sources }</span> }
+        { pollutant.effects && <span><b>Health effects: </b>{ pollutant.effects }</span> }
+        { !pollutant.sources && !pollutant.effects && <span>No additional information reported.</span> }
+      </span>
+      <style jsx>{`
+        .vl-pinfo{position:relative;grid-area:info;justify-self:end;display:inline-flex;min-width:44px;min-height:44px}
+        .vl-pinfo button{border:0;border-radius:50%;background:transparent;min-width:44px;min-height:44px;color:var(--green);display:grid;place-items:center;padding:0;cursor:pointer}
+        .vl-pinfo button>span{display:grid;place-items:center;border:1px solid var(--hair);border-radius:50%;width:20px;height:20px;font-size:var(--public-meta-size);font-weight:600}
+        .vl-pinfo button:hover>span,.vl-pinfo button:focus-visible>span,.vl-pinfo button[aria-expanded=true]>span{background:var(--lime);border-color:var(--lime)}
+        .vl-pinfo button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+        .vl-ptip{display:none;position:absolute;inset-inline-end:0;top:100%;z-index:40;width:min(260px,calc(100vw - 36px));border-radius:var(--radius-lg);padding:14px;background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(26,58,42,.14);font-size:var(--public-meta-size);line-height:1.45;overflow-wrap:anywhere;text-align:start}
+        .vl-ptip>strong{display:block;color:var(--lime);font-weight:600;margin-bottom:6px}
+        .vl-ptip>span{display:block;margin-top:6px}
+        .vl-ptip.is-open,.vl-pinfo:has(button:focus-visible) .vl-ptip{display:block}
+        @media(hover:hover){.vl-pinfo:hover .vl-ptip{display:block}}
+        @media(max-width:860px){.vl-pinfo .vl-ptip{position:fixed;inset:auto 16px 16px;width:auto;max-width:360px;z-index:2000}}
+      `}</style>
+    </span>
+  );
+}
