@@ -1,3 +1,5 @@
+import { isOrderNumber } from './paymentVocabulary.ts';
+
 /** UI-only service selection. Never initiates payment, a Flow or a send. */
 export const ORDER_REQUESTS = [
   { id: 'submit-request', label: 'Submit Request', description: 'Raise a request for an existing order.' },
@@ -9,6 +11,7 @@ export const ORDER_REQUESTS = [
 ] as const;
 export type OrderRequestId = typeof ORDER_REQUESTS[number]['id'];
 const KEY = 'wecare.orders.requestSelection.v1';
+export const ORDER_REQUEST_SIGN_IN = '/auth?return=/orders/';
 
 /** Bookmarkable UI state only; never an order selector, grant or send intent. */
 export function orderRequestFromHash ( hash: string ): OrderRequestId | null {
@@ -22,7 +25,25 @@ export function orderRequestMenuHref ( label: string, href: string ): string {
   return request ? `/orders/#request=${request.id}` : href;
 }
 
+/** A fragment is only a selection hint. Checkout verifies order ownership. */
+export function selectedOrderNumberFromHash ( hash: string ): string | null {
+  const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
+  const numbers = fields.getAll( 'order' );
+  if ( numbers.length !== 1 || fields.size !== 1 ) return null;
+  const number = numbers[0].toUpperCase();
+  return isOrderNumber( number ) ? number : null;
+}
+
 export function preserveOrderRequest ( destination: string, hash: string ): string {
+  const number = selectedOrderNumberFromHash( hash );
+  if ( number ) {
+    // The auth backend still returns only its allowlisted Orders path. Keep
+    // the order selection in the browser fragment on both sides of sign-in.
+    const selection = `#order=${encodeURIComponent( number )}`;
+    if ( destination === ORDER_REQUEST_SIGN_IN ) return destination + selection;
+    if ( destination === '/orders/' || destination === '/orders' ) return '/orders/request/' + selection;
+    return destination;
+  }
   const id = orderRequestFromHash( hash );
   if ( !id || !destination.startsWith( '/' ) || destination.startsWith( '//' ) ) return destination;
   const url = new URL( destination, 'https://wecare.digital' );

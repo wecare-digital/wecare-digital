@@ -5,7 +5,11 @@ import React, { useEffect, useState } from 'react';
 import PageMeta from '../../components/PageMeta';
 import SubmitRequestJourney from '../../components/orders/SubmitRequestJourney';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
-import { isOrderNumber } from '../../lib/paymentVocabulary';
+import { ORDER_REQUEST_SIGN_IN, preserveOrderRequest, selectedOrderNumberFromHash } from '../../lib/orderRequestSelection';
+
+function signInForOrder ( orderNumber: string ): void {
+  window.location.replace( preserveOrderRequest( ORDER_REQUEST_SIGN_IN, `#order=${encodeURIComponent( orderNumber )}` ) );
+}
 
 /** Private customer-session task, not a public order-detail or payment link.
  * The fragment is only a selection hint. The checkout API owns the order check. */
@@ -16,22 +20,21 @@ export default function OrderRequestPage (): React.ReactElement {
   useEffect( () => {
     let live = true;
     const open = async () => {
-      const fields = new URLSearchParams( window.location.hash.slice( 1 ) );
-      const number = String( fields.get( 'order' ) || '' ).toUpperCase();
-      if ( !isOrderNumber( number ) ) { if ( live ) setMissing( true ); return; }
+      const number = selectedOrderNumberFromHash( window.location.hash );
+      if ( !number ) { if ( live ) setMissing( true ); return; }
       let session = getSession();
       if ( !session ) {
         try { session = await restoreSession(); } catch { session = null; }
       }
       if ( !live ) return;
-      if ( !session ) { window.location.replace( '/auth?return=/orders/' ); return; }
+      if ( !session ) { signInForOrder( number ); return; }
       setSelection( { orderNumber: number, accessToken: session.accessToken } );
     };
     const timer = window.setTimeout( () => { void open(); }, 0 );
     return () => { live = false; window.clearTimeout( timer ); };
   }, [] );
   const done = () => { void router.push( '/orders/' ); };
-  const expire = () => { clearSession(); window.location.replace( '/auth?return=/orders/' ); };
+  const expire = ( orderNumber: string ) => { clearSession(); signInForOrder( orderNumber ); };
   return <>
     <PageMeta title="Submit Request" description="Submit a request for an existing order." path="/orders/request/" />
     <Head><meta name="robots" content="noindex, nofollow" key="robots" /></Head>
@@ -40,7 +43,7 @@ export default function OrderRequestPage (): React.ReactElement {
       <nav aria-label="Orders"><Link href="/orders/">My Orders</Link><span aria-hidden="true"> / </span><span>Submit Request</span></nav>
       { selection ? <SubmitRequestJourney key={ selection.orderNumber }
         orderNumber={ selection.orderNumber } accessToken={ selection.accessToken }
-        onDone={ done } onExpired={ expire } />
+        onDone={ done } onExpired={ () => expire( selection.orderNumber ) } />
         : <section className="request-loading" role="status">
           <p>{ missing ? 'Choose an order from My Orders.' : 'Checking your session…' }</p>
           { missing && <Link href="/orders/">Back to orders</Link> }

@@ -108,7 +108,7 @@ from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
-from lambda_utils.ecommerce import service_requests, request_service_contracts, website_submit_request
+from lambda_utils.ecommerce import f004_customer_view, service_requests, request_service_contracts, website_submit_request
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
@@ -663,7 +663,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
         if explicit in ("create", "status", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
-                        "request-service-web-prepare", "request-service-web-resume"):
+                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -911,6 +911,17 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _hardened(cors_response(410, {"error": "ORDER_DETAILS_RETIRED"}, origin))
         if action == "request-service-start":
             return _request_service_start(identity, body, origin)
+        if action == "request-service-web-summaries":
+            if set(body) != {"action", "orderNumbers"}:
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
+            try:
+                numbers = f004_customer_view.order_numbers(body["orderNumbers"])
+            except ValueError:
+                return _hardened(cors_response(400, {"error": "INVALID_ORDER_NUMBERS"}, origin))
+            result = f004_customer_view.summaries(
+                _keys_table(), _orders_table(), _table(shared_tables.flow_submissions_table_name()),
+                identity.customer_id, numbers)
+            return _hardened(cors_response(200, {"requestsByOrder": result}, origin))
         if action in ("request-service-web-quote", "request-service-web-start", "request-service-web-status",
                       "request-service-web-prepare", "request-service-web-resume"):
             return _website_f004(identity, body, origin, action)
@@ -2958,6 +2969,11 @@ def _website_verify(identity: customer_auth.CustomerIdentity, body: Dict[str, An
         return cors_response(200, {"status": result.status,
                                    "paymentAttemptId": result.payment_attempt_id}, origin)
 
+    return _settle_website_capture(identity, keys, owned, result, origin)
+
+
+def _settle_website_capture(identity, keys, owned, result, origin):
+    """Persist and finalize a capture already verified against the stored gateway order."""
     # ── STEP 1: record the capture, FIRST, so no later failure strands proven money. ──
     try:
         _record_verified_capture(
@@ -3073,7 +3089,11 @@ def _website_f004(identity, body, origin, action):
     allowed = {"action", "selectedOrderNumber"}
     if action in ("request-service-web-start", "request-service-web-prepare"):
         allowed |= {"requestKey", "note", "expectedTotalPaise"}
+    elif action == "request-service-web-status":
+        allowed.add("reconcile")
     if not isinstance(body, dict) or set(body) - allowed:
+        return answer(400, {"error": "INVALID_REQUEST_FIELDS"})
+    if "reconcile" in body and type(body["reconcile"]) is not bool:
         return answer(400, {"error": "INVALID_REQUEST_FIELDS"})
     number = str(body.get("selectedOrderNumber") or "").strip().upper()
     if not order_keys.is_public_order_number(number):
@@ -3094,8 +3114,37 @@ def _website_f004(identity, body, origin, action):
             submissions=_table(shared_tables.flow_submissions_table_name()),
             owner=identity.customer_id, order_id=oid, number=number)
 
+    def recheck_pending(current):
+        def read_capture(attempt):
+            reference = attempt["referenceId"]
+            return razorpay_verify.verifier_for_event(
+                order_id=attempt["providerOrderId"],
+                load_attempt=lambda key: attempt if key == reference else None)(reference)
+
+        def settle(attempt, result):
+            response = _settle_website_capture(identity, keys, attempt, result, origin)
+            return response["statusCode"] == 200
+
+        try:
+            outcome = website_submit_request.recheck_payment(
+                keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
+                now=int(time.time()), active_key=razorpay_orders.public_key_id,
+                read_capture=read_capture, settle=settle)
+        except Exception as error:  # Payment stays locked if the provider or storage is unavailable.
+            logger.warning(json.dumps({"event": "f004_payment_recheck_unavailable",
+                                       "error": type(error).__name__}))
+            outcome = "unavailable"
+        refreshed = state()
+        if refreshed.get("requestKey") == current.get("requestKey") and refreshed["state"] == "pending":
+            refreshed["paymentCheck"] = outcome
+            if outcome not in ("not_captured", "recent"):
+                refreshed.pop("resumeAvailable", None)
+        return refreshed
+
     if action == "request-service-web-status":
         current = state()
+        if body.get("reconcile") is True and current["state"] == "pending":
+            current = recheck_pending(current)
         # Existing attempts stay readable even during a receiver rollback.
         if current["state"] == "idle" and not _website_f004_ready():
             return answer(503, {"error": "WEBSITE_FORM_UNAVAILABLE"})
@@ -3108,10 +3157,13 @@ def _website_f004(identity, body, origin, action):
     if action == "request-service-web-resume":
         current = state()
         if current["state"] == "pending" and INITIATION_ENABLED:
-            options = website_submit_request.resume_options(
-                keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number)
-            if options:
-                current["options"] = options
+            current = recheck_pending(current)
+            if current.get("paymentCheck") == "not_captured":
+                options = website_submit_request.resume_options(
+                    keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
+                    request_key=current["requestKey"])
+                if options:
+                    current["options"] = options
         return answer(200, current)
     current = state()
     if not website_submit_request.can_start(current):

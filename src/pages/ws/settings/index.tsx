@@ -11,11 +11,14 @@
  * unsupported platforms, so it never shows an empty or dead section in a browser.
  * Sign-in & MFA (TotpSetup) lives here too: it was only reachable from SettingsGear, which is
  * mounted nowhere, so staff could not enrol or change an authenticator app.
+ * Fresh start (Admin only) deletes customer/chat/order data while keeping every paid customer;
+ * see components/ws/settings/FreshStartPanel.tsx and operations/system-cleanup mode=fresh-start.
  */
 import React from 'react';
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import PushOptIn from '../../../components/PushOptIn';
+import FreshStartPanel from '../../../components/ws/settings/FreshStartPanel';
 import dynamic from 'next/dynamic';
 // Loaded only on this page and only in the browser: it calls Cognito with the signed-in user's
 // own tokens, so there is nothing to prerender.
@@ -49,6 +52,8 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <h2 id="ws-settings-mfa-title" className="ws-settings-heading">Sign-in &amp; MFA</h2>
             <TotpSetup />
           </section>
+          {/* Admin only (renders nothing otherwise); the server enforces Admin + MFA again. */}
+          <FreshStartPanel />
 
           {/* Mobile fallback: on desktop Sign out is always in the sidebar foot. */}
           <button type="button" className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>

@@ -1,0 +1,119 @@
+import React, { useEffect, useState } from 'react';
+import { isOrderNumber } from '../../lib/paymentVocabulary';
+
+const STATUS_LABELS = new Map( [
+  [ 'open', 'Received' ], [ 'in_progress', 'In progress' ], [ 'resolved', 'Resolved' ],
+  [ 'closed', 'Closed' ], [ 'cancelled', 'Cancelled' ],
+] );
+const EMPTY: Record<string, CustomerRequest[]> = {};
+
+type CustomerUpdate = { text: string; postedAt: number };
+type CustomerRequest = {
+  reference: string;
+  status: string;
+  active: boolean;
+  createdAt: number | null;
+  updatedAt: number | null;
+  updates: CustomerUpdate[];
+};
+
+function timestamp ( value: unknown ): value is number {
+  return typeof value === 'number' && Number.isSafeInteger( value ) && value > 0 && value <= 253402300799;
+}
+
+function parseRequests ( value: unknown ): CustomerRequest[] {
+  if ( !Array.isArray( value ) ) return [];
+  return value.slice( 0, 12 ).flatMap( ( row: Partial<CustomerRequest> | null ) => {
+    if ( !row || typeof row.reference !== 'string' || !/^WD-SR-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.reference )
+      || typeof row.active !== 'boolean' ) return [];
+    const updates = Array.isArray( row.updates ) ? row.updates.slice( 0, 8 ).filter(
+      item => item && typeof item.text === 'string' && item.text.length > 0 && item.text.length <= 500
+        && timestamp( item.postedAt ),
+    ) : [];
+    return [ {
+      reference: row.reference, status: typeof row.status === 'string' ? row.status : '',
+      active: row.active, createdAt: timestamp( row.createdAt ) ? row.createdAt : null,
+      updatedAt: timestamp( row.updatedAt ) ? row.updatedAt : null, updates,
+    } ];
+  } );
+}
+
+export function useCustomerOrderRequests (
+  endpoint: string, token: string, orderNumbersKey: string,
+): Record<string, CustomerRequest[]> {
+  const [ loaded, setLoaded ] = useState<{ token: string; rows: Record<string, CustomerRequest[]> }>();
+  useEffect( () => {
+    if ( !token || !orderNumbersKey ) return undefined;
+    const numbers = [ ...new Set( orderNumbersKey.split( ',' ).filter( isOrderNumber ) ) ];
+    let controller: AbortController | undefined;
+    const refresh = async () => {
+      controller?.abort();
+      const run = new AbortController();
+      controller = run;
+      for ( let index = 0; index < numbers.length && !run.signal.aborted; index += 20 ) {
+        const batch = numbers.slice( index, index + 20 );
+        try {
+          const response = await fetch( endpoint, {
+            method: 'POST', cache: 'no-store', signal: run.signal,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify( { action: 'request-service-web-summaries', orderNumbers: batch } ),
+          } );
+          if ( !response.ok ) return;
+          const body = await response.json() as { requestsByOrder?: Record<string, unknown> };
+          if ( !body.requestsByOrder || run.signal.aborted ) return;
+          const result = Object.fromEntries( batch.map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
+          setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result } } ) );
+        } catch {
+          return;
+        }
+      }
+    };
+    void refresh();
+    window.addEventListener( 'focus', refresh );
+    return () => {
+      controller?.abort();
+      window.removeEventListener( 'focus', refresh );
+    };
+  }, [ endpoint, orderNumbersKey, token ] );
+  return loaded?.token === token ? loaded.rows : EMPTY;
+}
+
+function RequestTime ( { value }: { value: number } ): React.ReactElement {
+  const date = new Date( value * 1000 );
+  return <time dateTime={ date.toISOString() }>{ date.toLocaleString( [], {
+    dateStyle: 'medium', timeStyle: 'short',
+  } ) }</time>;
+}
+
+export default function CustomerOrderRequests ( {
+  id, requests,
+}: { id: string; requests: CustomerRequest[] } ): React.ReactElement {
+  const active = requests.some( request => request.active );
+  return <details className="order-requests" id={ id }>
+    <summary>{ active ? 'View request' : 'Request history' }</summary>
+    <ul>
+      { requests.map( request => <li key={ request.reference }>
+        <div className="request-heading">
+          <strong data-wc-no-translate>{ request.reference }</strong>
+          <span>{ STATUS_LABELS.get( request.status ) || 'Status unavailable' }</span>
+        </div>
+        { request.createdAt && <div>Submitted <RequestTime value={ request.createdAt } /></div> }
+        { request.updatedAt && request.updatedAt !== request.createdAt && <div>Updated <RequestTime value={ request.updatedAt } /></div> }
+        { request.updates.length > 0 && <ul className="customer-updates" aria-label="Request updates">
+          { request.updates.map( ( update, index ) => <li key={ `${update.postedAt}-${index}` }>
+            <RequestTime value={ update.postedAt } />
+            <p>{ update.text }</p>
+          </li> ) }
+        </ul> }
+      </li> ) }
+    </ul>
+    <style jsx>{`
+      .order-requests{margin-block:8px 0;max-inline-size:min(100%,24rem);scroll-margin-top:128px;overflow-wrap:anywhere;color:var(--public-text);font-size:var(--public-supporting-size);font-weight:400}
+      summary{cursor:pointer;color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+      ul{list-style:none;margin:8px 0 0;padding:0}
+      li{padding:8px 0;border-block-start:1px solid var(--public-hairline)}
+      .request-heading{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+      .customer-updates p{margin:4px 0 0;white-space:pre-wrap}
+    `}</style>
+  </details>;
+}

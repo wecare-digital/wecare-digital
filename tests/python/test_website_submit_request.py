@@ -109,7 +109,9 @@ def test_duplicate_click_and_second_tab_are_not_payable():
     assert state(keys, attempts)["state"] == "idle"
     assert reserve(keys, attempts)
     # No attempt row yet: an ambiguous crash remains locked, not idle.
-    assert state(keys, attempts)["state"] == "pending"
+    pending = state(keys, attempts)
+    assert pending["state"] == "pending"
+    assert pending["amountPaise"] == AMOUNT and pending["supportReference"] == NUMBER
     assert not reserve(keys, attempts)
     assert not reserve(keys, attempts, KEY2, "attempt-B")
     with pytest.raises(ValueError, match="REQUEST_KEY_CONFLICT"):
@@ -412,3 +414,41 @@ def test_staff_cannot_reopen_a_closed_website_request():
         {"submissionId": "request-A", "status": "open"}, auth={"username": "staff-fixture"})
     assert reply["code"] == 409 and reply["errorCode"] == "WEBSITE_REQUEST_ALREADY_CLOSED"
     submissions.update_item.assert_not_called()
+
+
+def test_manual_recheck_only_settles_exact_captured_payment_for_bound_attempt():
+    keys, attempts = Table("orderId"), Table("paymentAttemptId")
+    assert reserve(keys, attempts)
+    row = attempt()
+    row.update(status=payment_attempt.PAYMENT_PENDING,
+               providerOrderId="order_fixture", referenceId="WD-PAY-FIXTURE")
+    attempts.rows["attempt-A"] = row
+    capture = Mock(return_value=(False, "", 0, ""))
+    settle = Mock(return_value=True)
+    args = dict(owner=OWNER, order_id=ORDER, number=NUMBER, now=90,
+                active_key=Mock(return_value="rzp_test_fixture"),
+                read_capture=capture, settle=settle)
+    options = {"orderId": "order_fixture", "paymentAttemptId": "attempt-A",
+               "amountPaise": AMOUNT, "keyId": "rzp_test_fixture"}
+    with patch.object(web, "resume_options", return_value=options), \
+         patch.object(attempts, "update_item") as lease:
+        assert web.recheck_payment(keys, attempts, **args) == "not_captured"
+        capture.assert_called_once()
+        settle.assert_not_called()
+        capture.reset_mock()
+        lease.side_effect = ConditionalError
+        assert web.recheck_payment(keys, attempts, **args) == "recent"
+        capture.assert_not_called()
+        lease.side_effect = None
+        capture.return_value = (True, "pay_fixture", AMOUNT + 1, "INR")
+        assert web.recheck_payment(keys, attempts, **args) == "review"
+        settle.assert_not_called()
+        capture.return_value = (True, "pay_fixture", AMOUNT, "INR")
+        assert web.recheck_payment(keys, attempts, **args) == "captured"
+        verified = settle.call_args.args[1]
+        assert verified.gateway_order_id == "order_fixture"
+        assert verified.payment_id == "pay_fixture" and verified.amount_paise == AMOUNT
+        capture.reset_mock()
+        args["active_key"].return_value = "rzp_live_different"
+        assert web.recheck_payment(keys, attempts, **args) == "review"
+        capture.assert_not_called()
