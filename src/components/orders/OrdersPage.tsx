@@ -1031,7 +1031,7 @@ export default function OrdersPage (): React.ReactElement {
                       Anything you buy from us will show up here with its payment status.
                     </p>
                     <PillButton as="a" href="/shop/" action="Shop" />
-                    <button type="button" className="ord-quiet" onClick={ openDues }>Due — View outstanding dues</button>
+                    <button type="button" className="ord-quiet" onClick={ openDues }>Review &amp; Pay — Pay your dues</button>
                     { /* WIDENED on purpose, and the second clause is the load-bearing half:
                          finalization can stage PURCHASED_SNAPSHOT_MISSING and return BEFORE the
                          order write, so a captured payment can leave no order row at all,
