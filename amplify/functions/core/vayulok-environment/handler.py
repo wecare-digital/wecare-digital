@@ -90,7 +90,7 @@ OPERATIONS = frozenset(
 
 _COMMON_FIELDS = frozenset({"operation", "latitude", "longitude", "regionCode"})
 OPERATION_FIELDS = {
-    "location_context": _COMMON_FIELDS | {"buildingCandidate"},
+    "location_context": _COMMON_FIELDS,
     "air_current": _COMMON_FIELDS,
     "air_grid": _COMMON_FIELDS | {"gridSize"},
     "weather_current": _COMMON_FIELDS,
@@ -555,34 +555,19 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
 # credential or an arbitrary caller-supplied URL. Enable only after the live
 # deployment's credentials, provider terms and budget-table permissions are verified.
 # All attempted upstream requests consume a reservation, including HTTP failures.
-EXTRA_SOURCES = frozenset(
-    x.strip() for x in os.environ.get("VAYULOK_EXTENDED_SOURCES", "").split(",")
-    if x.strip()
-)
 EXTRA_BUDGET_TABLE = os.environ.get("VAYULOK_EXTENDED_BUDGET_TABLE", "")
-CPCB_PARAMETER_NAME = "/wecare/nano-climate/cpcb"
-CPCB_PARAMETER = os.environ.get("VAYULOK_CPCB_PARAMETER", "")
-CPCB_KEY_TTL_SECONDS = 300
-_cpcb_key_cache: Dict[str, Any] = {}
 RATE_TABLE = "stack-wecare-digital-RateLimitTable"
 EXTRA_LIMITS = {
-    "elevation": (100, 3100),
-    "cpcb": (24, 744),
     "pvgis": (250, 7750),
-    "solar": (250, 7750),
     "spartan": (12, 372),
 }
+# Unknown names in VAYULOK_EXTENDED_SOURCES are ignored.
+EXTRA_SOURCES = frozenset(
+    x.strip() for x in os.environ.get("VAYULOK_EXTENDED_SOURCES", "").split(",")
+    if x.strip() in EXTRA_LIMITS
+)
 BUDGET_PREFIX = "nano-climate:environment:"
-CPCB_USER_AGENT = "wecare-nano-climate/1.0 (+https://wecare.digital)"
-CPCB_URL = "https://api.data.gov.in/resource/3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69"
-# Official resource Swagger 2.0 declares limit <= 1000.
-CPCB_PAGE_SIZE = 1000
-CPCB_MAX_RECORDS = 10000
-CPCB_MAX_PAGES = 10
-CPCB_SNAPSHOT_SECONDS = 18.0
 PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc"
-ELEVATION_URL = "https://maps.googleapis.com/maps/api/elevation/json"
-BUILDING_INSIGHTS_URL = "https://solar.googleapis.com/v1/buildingInsights:findClosest"
 SPARTAN_BASE = "https://spartan-cloud.s3.us-west-2.amazonaws.com/"
 # These are the three India site/product combinations verified from the actual
 # public S3 listing and CSV headers. The Kanpur product is an estimate, not a
@@ -598,7 +583,6 @@ SPARTAN_SITES = (
 _IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 _extra_cache: Dict[str, tuple[float, Any]] = {}
 _extra_dynamo = None
-_cpcb_ssm = None
 
 
 class ExtraBudgetExhausted(RuntimeError):
@@ -615,7 +599,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def _extra_log_host(url: str) -> str:
     # Only fixed provider hosts may appear in logs, never a caller-supplied
     # hostname, path, query, credentials or upstream message.
-    for endpoint in (CPCB_URL, ELEVATION_URL, PVGIS_URL, BUILDING_INSIGHTS_URL):
+    for endpoint in (PVGIS_URL,):
         if url.startswith(endpoint + "?"):
             return urllib.parse.urlsplit(endpoint).hostname or "unknown"
     if url.startswith(SPARTAN_BASE):
@@ -624,53 +608,36 @@ def _extra_log_host(url: str) -> str:
 
 
 def _extra_read(url: str, headers: Optional[Mapping[str, str]] = None,
-                limit: int = MAX_UPSTREAM_BYTES, *, timeout: Optional[float] = None) -> bytes:
+                limit: int = MAX_UPSTREAM_BYTES) -> bytes:
     request = urllib.request.Request(
         url, headers={"Accept": "*/*", **(headers or {})}, method="GET"
     )
     try:
         with urllib.request.build_opener(_NoRedirect()).open(
-            request, timeout=min(GOOGLE_TIMEOUT_SECONDS, 8.0,
-                                 timeout if timeout is not None else 8.0)
+            request, timeout=min(GOOGLE_TIMEOUT_SECONDS, 8.0)
         ) as response:
             body = response.read(limit + 1)
     except urllib.error.HTTPError as exc:
-        if url.startswith(CPCB_URL + "?"):
-            logger.warning("nano_climate_cpcb_upstream_http status=%d", exc.code)
-        else:
-            logger.warning("nano_climate_upstream_http host=%s code=%d",
-                           _extra_log_host(url), exc.code)
+        logger.warning("nano_climate_upstream_http host=%s code=%d",
+                       _extra_log_host(url), exc.code)
         raise ProviderFailure(404 if exc.code == 404 else 502) from None
     except Exception as exc:
-        if url.startswith(CPCB_URL + "?"):
-            # The reason itself can contain the request URL. Log only types.
-            reason = exc.reason if isinstance(exc, urllib.error.URLError) else None
-            logger.warning("nano_climate_cpcb_transport type=%s reason_type=%s",
-                           type(exc).__name__, type(reason).__name__)
-        else:
-            logger.warning("nano_climate_upstream_error host=%s type=%s",
-                           _extra_log_host(url), type(exc).__name__)
+        # Log only the exception type: the reason can contain the request URL.
+        logger.warning("nano_climate_upstream_error host=%s type=%s",
+                       _extra_log_host(url), type(exc).__name__)
         raise ProviderFailure(502) from None
     if len(body) > limit:
-        if url.startswith(CPCB_URL + "?"):
-            logger.warning("nano_climate_cpcb_response_too_large")
         raise ProviderFailure(502)
     return body
 
 
-def _extra_json(url: str, headers: Optional[Mapping[str, str]] = None,
-                *, timeout: Optional[float] = None) -> Dict[str, Any]:
+def _extra_json(url: str, headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
     try:
-        body = (_extra_read(url, headers) if timeout is None
-                else _extra_read(url, headers, timeout=timeout))
+        body = _extra_read(url, headers)
         data = json.loads(body.decode("utf-8"))
     except (ValueError, UnicodeError):
-        if url.startswith(CPCB_URL + "?"):
-            logger.warning("nano_climate_cpcb_invalid_json")
         raise ProviderFailure(502) from None
     if not isinstance(data, dict):
-        if url.startswith(CPCB_URL + "?"):
-            logger.warning("nano_climate_cpcb_invalid_envelope")
         raise ProviderFailure(502)
     return data
 
@@ -728,8 +695,7 @@ def _extra_cached(key: str, ttl: int) -> Any:
 
 
 def _extra_store(key: str, value: Any) -> None:
-    # Only open data products enter this cache. No Elevation or Solar API
-    # content is stored here or in a persistent browser/server cache.
+    # Only open data products (PVGIS, SPARTAN) enter this cache.
     if len(_extra_cache) >= 128 and key not in _extra_cache:
         _extra_cache.pop(next(iter(_extra_cache)))
     _extra_cache[key] = (time.monotonic(), value)
@@ -751,206 +717,6 @@ def _extra_distance(lat: float, lng: float, other_lat: float, other_lng: float) 
          + math.cos(math.radians(lat)) * math.cos(math.radians(other_lat))
          * math.sin(math.radians(other_lng - lng) / 2) ** 2)
     return 6371.0088 * 2 * math.asin(math.sqrt(max(0.0, min(1.0, a))))
-
-
-def _elevation_context(lat: float, lng: float) -> Dict[str, Any]:
-    key = _google_key()
-    if not key:
-        raise ProviderUnavailable("Google server key unavailable")
-    _reserve_extra("elevation")
-    data = _extra_json(_query(ELEVATION_URL, {
-        "locations": f"{lat},{lng}", "key": key,
-    }))
-    if data.get("status") == "ZERO_RESULTS":
-        return {"status": "no_data"}
-    rows = data.get("results")
-    if data.get("status") != "OK" or not isinstance(rows, list) or len(rows) != 1:
-        raise ProviderFailure()
-    row = rows[0]
-    elevation = _finite(row.get("elevation"), -12000, 10000)
-    if elevation is None:
-        raise ProviderFailure()
-    return {"status": "ok", "elevationM": elevation,
-            "resolutionM": _finite(row.get("resolution"), 0)}
-
-
-def _cpcb_key() -> str:
-    # One fixed SecureString, never a caller-supplied parameter or a plaintext
-    # environment value. No fallback to Secrets Manager or a shared demo key.
-    global _cpcb_ssm
-    if CPCB_PARAMETER != CPCB_PARAMETER_NAME:
-        raise ProviderUnavailable("CPCB parameter not configured")
-    now = time.monotonic()
-    if _cpcb_key_cache.get("key") and now - _cpcb_key_cache.get("at", 0) < CPCB_KEY_TTL_SECONDS:
-        return _cpcb_key_cache["key"]
-    _cpcb_key_cache.clear()
-    try:
-        if _cpcb_ssm is None:
-            _cpcb_ssm = boto3.client("ssm", region_name=REGION)
-        data = _cpcb_ssm.get_parameter(Name=CPCB_PARAMETER_NAME, WithDecryption=True).get("Parameter", {})
-        key = data.get("Value")
-        if (data.get("Name") == CPCB_PARAMETER_NAME and data.get("Type") == "SecureString"
-                and isinstance(key, str) and 16 <= len(key) <= 256
-                and key.isascii() and all(c.isalnum() or c in "_-" for c in key)):
-            _cpcb_key_cache.update({"key": key, "at": now})
-            return key
-    except Exception:
-        # Never log the exception (SDK/provider messages may contain credentials).
-        pass
-    raise ProviderUnavailable("CPCB API key unavailable")
-
-
-def _cpcb_page_int(value: Any, maximum: int) -> Optional[int]:
-    number = _finite(value, 0, maximum)
-    return int(number) if number is not None and number.is_integer() else None
-
-
-def _cpcb_snapshot() -> list:
-    cached = _extra_cached("cpcb:national", 3600)
-    if cached is not None:
-        return cached
-    deadline = time.monotonic() + CPCB_SNAPSHOT_SECONDS
-    # Reserve before decrypting, and reserve every later page separately
-    # against the unchanged shared 24/day and 744/month limits.
-    _reserve_extra("cpcb")
-    key = _cpcb_key()
-    rows: list = []
-    seen: set = set()
-    total: Optional[int] = None
-    revision: Optional[tuple] = None
-    total_bytes = 0
-    for page in range(CPCB_MAX_PAGES):
-        if time.monotonic() >= deadline:
-            raise ProviderFailure()
-        if page:
-            _reserve_extra("cpcb")
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise ProviderFailure()
-        # Fixed official host, named client, documented page size, sequential
-        # offsets only. No retries, caller filters or arbitrary fan-out.
-        response = _extra_json(_query(CPCB_URL, {
-            "api-key": key, "format": "json", "limit": CPCB_PAGE_SIZE, "offset": len(rows),
-        }), headers={"User-Agent": CPCB_USER_AGENT}, timeout=remaining)
-        if time.monotonic() >= deadline:
-            raise ProviderFailure()
-        batch = response.get("records")
-        reported_total = _cpcb_page_int(response.get("total"), CPCB_MAX_RECORDS)
-        count = _cpcb_page_int(response.get("count"), CPCB_PAGE_SIZE)
-        offset = _cpcb_page_int(response.get("offset"), CPCB_MAX_RECORDS)
-        # For multipage reads require consistent provider revision metadata,
-        # count and offset, and reject repeated records. These checks are
-        # defensive; they cannot create a server-side snapshot transaction.
-        current_revision = tuple(
-            (field, str(response[field])) for field in ("updated", "updated_date")
-            if isinstance(response.get(field), (str, int))
-            and not isinstance(response.get(field), bool)
-            and 0 < len(str(response[field])) <= 80
-        )
-        if (response.get("status") != "ok" or not isinstance(batch, list)
-                or reported_total is None or len(batch) > CPCB_PAGE_SIZE
-                or len(rows) + len(batch) > reported_total
-                or ("count" in response and count != len(batch))
-                or ("offset" in response and offset != len(rows))
-                or (total is not None and total != reported_total)
-                or (revision is not None and revision != current_revision)):
-            logger.warning("nano_climate_cpcb_snapshot_invalid page=%d total=%s records=%s",
-                           page + 1, reported_total, len(batch) if isinstance(batch, list) else None)
-            raise ProviderFailure()
-        multipage = page > 0 or len(batch) < reported_total
-        if multipage and (not batch or count != len(batch) or offset != len(rows)
-                          or not current_revision):
-            logger.warning("nano_climate_cpcb_snapshot_invalid reason=page_metadata")
-            raise ProviderFailure()
-        total, revision = reported_total, current_revision
-        for row in batch:
-            if not isinstance(row, dict):
-                raise ProviderFailure()
-            canonical = json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-            total_bytes += len(canonical) + 1
-            # Also detect a repeated station/pollutant/time identity when the
-            # payload differs between pages. Do not log any provider values.
-            identity_fields = ("country", "state", "city", "station", "latitude",
-                               "longitude", "pollutant_id", "last_update")
-            identity = tuple(str(row.get(field)) for field in identity_fields)
-            record_key = ("identity", identity) if all(field in row for field in identity_fields) else ("record", canonical)
-            if total_bytes > MAX_UPSTREAM_BYTES or record_key in seen:
-                logger.warning("nano_climate_cpcb_snapshot_invalid reason=duplicate_or_size")
-                raise ProviderFailure()
-            seen.add(record_key)
-        rows.extend(batch)
-        if len(rows) == total:
-            if time.monotonic() >= deadline:
-                raise ProviderFailure()
-            _extra_store("cpcb:national", rows)
-            logger.info("nano_climate_cpcb_snapshot_complete records=%d pages=%d", total, page + 1)
-            return rows
-    logger.warning("nano_climate_cpcb_snapshot_invalid reason=page_cap")
-    raise ProviderFailure()
-
-
-def _cpcb_timestamp(value: Any) -> Optional[dt.datetime]:
-    if not isinstance(value, str):
-        return None
-    try:
-        return dt.datetime.strptime(value.strip(), "%d-%m-%Y %H:%M:%S").replace(tzinfo=_IST)
-    except ValueError:
-        return None
-
-
-def _cpcb_context(lat: float, lng: float, rows: list,
-                  now: Optional[dt.datetime] = None) -> Dict[str, Any]:
-    now = now or dt.datetime.now(dt.timezone.utc)
-    stations: Dict[tuple, Dict[str, Any]] = {}
-    for row in rows:
-        if not isinstance(row, dict) or str(row.get("country", "")).strip().lower() != "india":
-            continue
-        slat = _finite(row.get("latitude"), 6, 38)
-        slng = _finite(row.get("longitude"), 67, 98)
-        name = row.get("station")
-        city = row.get("city")
-        if slat is None or slng is None or not isinstance(name, str) or not name.strip():
-            continue
-        code = str(row.get("pollutant_id", "")).strip().upper().replace(" ", "")
-        if code not in ("PM2.5", "PM10", "PM25"):
-            continue
-        code = "PM2.5" if code == "PM25" else code
-        observed = _cpcb_timestamp(row.get("last_update"))
-        # The live data.gov.in resource returns avg_value (verified 2026-11-28);
-        # pollutant_avg is the older documented name. "NA" is skipped as missing.
-        average = _finite(row.get("avg_value", row.get("pollutant_avg")), 0)
-        if observed is None or average is None:
-            continue
-        age = (now - observed).total_seconds()
-        if age < -300 or age > 48 * 3600:
-            continue
-        distance = _extra_distance(lat, lng, slat, slng)
-        if distance > 25:
-            continue
-        # The public resource does not guarantee a per-record unit. Display
-        # only units explicitly returned; do not turn a source value into AQI.
-        supplied_unit = str(row.get("unit") or row.get("pollutant_unit") or "").strip()
-        unit = "µg/m³" if supplied_unit.lower().replace(" ", "") in (
-            "ug/m3", "µg/m³", "μg/m³", "µg/m3", "microgramspercubicmeter"
-        ) else None
-        identity = (name.strip()[:200], slat, slng)
-        station = stations.setdefault(identity, {
-            "station": identity[0], "city": city[:120] if isinstance(city, str) else "",
-            "distanceKm": distance, "readings": {},
-        })
-        reading = {
-            "pollutant": code, "average": average, "unit": unit,
-            "observedAt": observed.isoformat(), "stale": age > 3 * 3600,
-        }
-        old = station["readings"].get(code)
-        if old is None or observed > dt.datetime.fromisoformat(old["observedAt"]):
-            station["readings"][code] = reading
-    if not stations:
-        return {"status": "no_data"}
-    closest = min(stations.values(), key=lambda x: x["distanceKm"])
-    return {"status": "ok", "station": closest["station"], "city": closest["city"],
-            "distanceKm": round(closest["distanceKm"], 2),
-            "readings": list(closest["readings"].values())}
 
 
 def _pvgis_summary(data: Mapping[str, Any], lat: float, lng: float) -> Dict[str, Any]:
@@ -994,52 +760,6 @@ def _pvgis_context(lat: float, lng: float) -> Dict[str, Any]:
     result = _pvgis_summary(data, glat, glng)
     _extra_store(cache_key, result)
     return result
-
-
-def _solar_summary(data: Mapping[str, Any], lat: float, lng: float) -> Dict[str, Any]:
-    center = data.get("center") or {}
-    clat = _finite(center.get("latitude"), -90, 90)
-    clng = _finite(center.get("longitude"), -180, 180)
-    potential = data.get("solarPotential") or {}
-    capacity = _finite(potential.get("panelCapacityWatts"), 1)
-    configs = potential.get("solarPanelConfigs") or []
-    if clat is None or clng is None or capacity is None or not isinstance(configs, list):
-        raise ProviderFailure()
-    distance = _extra_distance(lat, lng, clat, clng)
-    if distance > .075:
-        return {"status": "no_data"}
-    valid = []
-    for row in configs:
-        if not isinstance(row, dict):
-            continue
-        panels = _finite(row.get("panelsCount"), 1)
-        energy = _finite(row.get("yearlyEnergyDcKwh"), 0)
-        if panels is not None and panels.is_integer() and energy is not None:
-            valid.append((int(panels), energy))
-    if not valid:
-        return {"status": "no_data"}
-    panels, energy = max(valid, key=lambda x: x[0])
-    imagery = data.get("imageryDate") or {}
-    try:
-        imagery_date = dt.date(imagery["year"], imagery["month"], imagery["day"]).isoformat()
-    except (KeyError, TypeError, ValueError):
-        imagery_date = None
-    return {"status": "ok", "panels": panels, "panelCapacityW": capacity,
-            "annualEnergyDcKwh": energy, "distanceM": round(distance * 1000, 1),
-            "imageryDate": imagery_date, "quality": data.get("imageryQuality")}
-
-
-def _solar_context(lat: float, lng: float) -> Dict[str, Any]:
-    # An explicit server-side source enable plus a successful shared budget
-    # reservation is mandatory BEFORE the sole permitted Solar API operation.
-    key = _google_key()
-    if not key:
-        raise ProviderUnavailable("Google server key unavailable")
-    _reserve_extra("solar")
-    return _solar_summary(_extra_json(_query(BUILDING_INSIGHTS_URL, {
-        "location.latitude": lat, "location.longitude": lng,
-        "requiredQuality": "MEDIUM",
-    }), {"X-Goog-Api-Key": key}), lat, lng)
 
 
 def _spartan_summary(text: str, site: tuple, distance: float) -> Dict[str, Any]:
@@ -1101,15 +821,9 @@ def _spartan_context(lat: float, lng: float) -> Dict[str, Any]:
 
 def _location_context(lat: float, lng: float, region_code: str,
                       payload: Mapping[str, Any]) -> Dict[str, Any]:
-    building = payload.get("buildingCandidate", False)
-    if not isinstance(building, bool):
-        raise ValueError("buildingCandidate must be boolean")
     india = region_code == "IN" and 6 <= lat <= 38 and 67 <= lng <= 98
     operations = {
-        "elevation": lambda: _elevation_context(lat, lng),
-        "cpcb": lambda: _cpcb_context(lat, lng, _cpcb_snapshot()) if india else {"status": "no_data"},
         "pvgis": lambda: _pvgis_context(lat, lng),
-        "solar": lambda: _solar_context(lat, lng) if building else {"status": "select_building"},
         "spartan": lambda: _spartan_context(lat, lng) if india else {"status": "no_data"},
     }
 
@@ -1134,7 +848,7 @@ def _location_context(lat: float, lng: float, region_code: str,
 
     # All fixed operations run independently; failure of one provider must
     # never suppress another. The existing HTTP API route throttle is retained.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         results = dict(pool.map(run, operations))
     return {"sources": results, "latitude": lat, "longitude": lng}
 

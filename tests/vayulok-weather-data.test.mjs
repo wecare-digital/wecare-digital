@@ -34,7 +34,7 @@ test('missing, blank and malformed numbers cannot become environmental readings'
   const summary = cleanSummary({ sample_hours: 1, grid_distance_km: 0,
     mean_temperature_c: '', min_temperature_c: null, max_temperature_c: 0,
     precipitation_mm: false, mean_humidity_pct: 'not a number',
-    monthly: [null, { month: 13, mean_temperature_c: 2 }] }, '1y');
+    monthly: [null, { month: 13, mean_temperature_c: 2 }] }, '30d');
   assert.equal(summary.gridDistanceKm, 0);
   assert.equal(summary.meanTemperatureC, null);
   assert.equal(summary.minTemperatureC, null);
@@ -42,8 +42,8 @@ test('missing, blank and malformed numbers cannot become environmental readings'
   assert.equal(summary.precipitationMm, null);
   assert.equal(summary.meanHumidityPct, null);
   assert.deepEqual(summary.monthly, []);
-  assert.equal(cleanSummary({ sample_hours: 0 }, '5y'), null);
-  assert.equal(cleanSummary({ sample_hours: null }, '5y'), null);
+  assert.equal(cleanSummary({ sample_hours: 0 }, '30d'), null);
+  assert.equal(cleanSummary({ sample_hours: null }, '30d'), null);
 });
 
 test('coordinates reject missing, blank and invalid input but retain legitimate zero', () => {
