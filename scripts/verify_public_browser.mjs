@@ -281,16 +281,20 @@ async function verifySupport(page, name, width, height) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': language clear focus');
   await field.press('ArrowDown');
   assert.ok(await field.evaluate(el => !!document.getElementById(el.getAttribute('aria-activedescendant') || '')), name + ': missing active language');
-  // The focus underline lives on the .wc-search wrapper (the input itself has no border).
-  // It must be the shared public search token (Home lime) on every route, Shop included.
+  // The widget owns one green bottom border on both Home and Shop.
   const underline = await field.evaluate(el => {
-    const wrap = el.closest('.wc-search'), style = getComputedStyle(wrap);
-    return {color: style.borderBottomColor, shadow: style.boxShadow, forced: matchMedia('(forced-colors: active)').matches};
+    const style = getComputedStyle(el.closest('.wc-search'));
+    return {
+      color: style.borderBottomColor,
+      widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+      shadow: style.boxShadow,
+      forced: matchMedia('(forced-colors: active)').matches,
+    };
   });
   if (!underline.forced) {
-    assert.equal(underline.color, 'rgb(209, 244, 112)', name + ': language search underline uses Home lime');
-    assert.match(underline.shadow, /rgb\(209, 244, 112\)/, name + ': focused language search retains bright lime');
-    assert.match(underline.shadow, /rgb\(26, 58, 42\)/, name + ': focused language search retains contrast');
+    assert.equal(underline.color, 'rgb(26, 58, 42)', name + ': language search underline uses brand green');
+    assert.deepEqual(underline.widths, ['0px', '0px', '2px', '0px'], name + ': single bottom underline');
+    assert.equal(underline.shadow, 'none', name + ': focused language search has no second underline');
   }
   if (height >= 390) {
     // Resizing is only a keyboard-size approximation; no native IME claim.
