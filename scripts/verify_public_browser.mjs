@@ -282,8 +282,11 @@ async function verifySupport(page, name, width, height) {
   await field.press('ArrowDown');
   assert.ok(await field.evaluate(el => !!document.getElementById(el.getAttribute('aria-activedescendant') || '')), name + ': missing active language');
   // The widget owns one green bottom border on both Home and Shop.
-  const underline = await field.evaluate(el => {
-    const style = getComputedStyle(el.closest('.wc-search'));
+  const underline = await field.evaluate(async el => {
+    const search = el.closest('.wc-search');
+    getComputedStyle(search).borderBottomColor;
+    await Promise.allSettled(search.getAnimations().map(animation => animation.finished));
+    const style = getComputedStyle(search);
     return {
       color: style.borderBottomColor,
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],

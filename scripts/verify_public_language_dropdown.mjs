@@ -41,6 +41,11 @@ try{
         await field.waitFor({state:'visible'});
         await page.waitForFunction(()=>document.activeElement===document.querySelector('.wc-search input'));
         await page.mouse.move(0,0);
+        // Shop transitions from its resting underline token to the widget's focus color.
+        await panel.locator('.wc-search').evaluate(async el=>{
+          getComputedStyle(el).borderBottomColor;
+          await Promise.allSettled(el.getAnimations().map(animation=>animation.finished));
+        });
         const layout=await panel.evaluate(el=>{
           const p=getComputedStyle(el),r=el.getBoundingClientRect(),search=el.querySelector('.wc-search'),s=getComputedStyle(search),input=search.querySelector('input'),i=getComputedStyle(input),row=el.querySelector('.wc-row[aria-selected="true"]'),q=getComputedStyle(row),b=row.getBoundingClientRect(),footer=getComputedStyle(el.querySelector('.wc-more'));
           return {panel:{radius:p.borderRadius,background:p.backgroundColor,shadow:p.boxShadow,inside:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1},
