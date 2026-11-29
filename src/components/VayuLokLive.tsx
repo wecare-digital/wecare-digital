@@ -1473,7 +1473,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
 
     setWeatherHistory( [] );
-    setWeatherHistoryFetchedAt( null );
     const run = async () => {
       try {
         const url = 'https://weather.googleapis.com/v1/history/hours:lookup?key=' + encodeURIComponent( MAPS_KEY )
@@ -3383,7 +3382,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             />
                           ) : <p className="vl-live-air-history-empty" role="status">Historical readings are not available yet.</p> }
                         </div>
-                        { weatherHistoryFetchedAt && ( () => {
+                        { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
                           const age = relativeAgeLabel( weatherHistoryFetchedAt );
                           return (
                             <div className="vl-live-wx-freshness vl-live-freshness" aria-label={ `History ${age.label.toLowerCase()}` }>
