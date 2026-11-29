@@ -300,6 +300,8 @@ export interface VayuLokExternalLocation {
 }
 
 export interface ClimateClockSnapshot {
+  moonPhase?: string;
+  nextSunrise?: string;
   placeName: string;
   now: number | null;
   timeZoneId?: string;

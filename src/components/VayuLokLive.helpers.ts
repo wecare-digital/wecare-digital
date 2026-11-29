@@ -146,6 +146,7 @@ export function severityFromCategory( category?: string ): Sev | null {
   if ( c.includes( 'unhealthy for sensitive' ) || c.includes( 'poor' ) ) {
     return c.includes( 'very poor' ) ? 'worst' : 'poor';
   }
+  if ( c.includes( 'very unhealthy' ) ) return 'worst';
   if ( c.includes( 'unhealthy' ) ) return 'poor';
   if ( c.includes( 'very poor' ) || c.includes( 'severe' ) || c.includes( 'hazardous' ) ) return 'worst';
   return null;
@@ -334,6 +335,7 @@ export function formatPollutantValue( value: number ): string {
   if ( !Number.isFinite( value ) ) return '';
   if ( value === 0 ) return '0';
   const abs = Math.abs( value );
+  if ( abs < 0.0001 ) return value.toExponential( 1 );
   if ( abs >= 1 ) return String( Math.round( value ) );
   // Sub-1: show enough decimals to carry the first two significant figures, then trim trailing
   // zeros so 0.40 -> "0.4" and 0.04 -> "0.04" without inventing precision the value lacks.
@@ -353,12 +355,16 @@ export function windUnitLabel( unit?: string ): string {
 }
 
 export function n( value: unknown ): number {
-  const out = Number( value );
-  return Number.isFinite( out ) ? out : NaN;
+  return typeof value === 'number' && Number.isFinite( value ) ? value : NaN;
+}
+
+export function apiTimestamp( value: unknown ): number {
+  if ( typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test( value ) || !/(?:Z|[+-]\d{2}:\d{2})$/.test( value ) ) return NaN;
+  return Date.parse( value );
 }
 
 export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | null {
-  const time = new Date( row?.interval?.startTime || row?.dateTime || 0 ).getTime();
+  const time = apiTimestamp( row?.interval?.startTime || row?.dateTime );
   if ( !Number.isFinite( time ) ) return null;
   const out: WeatherHour = { time };
   const temp = n( row?.temperature?.degrees );
@@ -409,7 +415,7 @@ export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | nu
 }
 
 export function airPointFromApi( row: Record<string, any> ): AirPoint | null {
-  const time = new Date( row?.dateTime || row?.period?.startTime || row?.interval?.startTime || 0 ).getTime();
+  const time = apiTimestamp( row?.dateTime || row?.period?.startTime || row?.interval?.startTime );
   if ( !Number.isFinite( time ) ) return null;
   const indexes = Array.isArray( row?.indexes ) ? row.indexes : [];
   const local = indexes.find( ( i: any ) => i?.code && i.code !== 'uaqi' && Number.isFinite( i.aqi ) );
@@ -433,7 +439,7 @@ export function airPointFromApi( row: Record<string, any> ): AirPoint | null {
   return {
     time,
     aqi: Math.round( aqi ),
-    word: typeof idx?.category === 'string' && idx.category.trim() ? idx.category.trim() : aqiCategory( aqi ).word,
+    word: typeof idx?.category === 'string' && idx.category.trim() ? idx.category.trim() : idx?.code === 'ind_cpcb' ? aqiCategory( aqi ).word : 'Category unavailable',
     ...( pm ? { pm25: pm.value } : {} ),
     ...( typeof idx?.dominantPollutant === 'string' ? { dominant: idx.dominantPollutant } : {} ),
     ...( typeof idx?.code === 'string' ? { indexCode: idx.code } : {} ),
@@ -577,7 +583,7 @@ export function airStateFromApiData( data: Record<string, any> | null | undefine
   const idx = localIndex || universalIndex || indexes[ 0 ];
   if ( !idx || !Number.isFinite( idx.aqi ) ) return null;
   const aqi = idx.aqi;
-  const cat = aqiCategory( aqi );
+  const cat = idx.code === 'ind_cpcb' ? aqiCategory( aqi ) : { word: 'Category unavailable', sev: 'mod' as const };
   const pollutants: AirState['pollutants'] = [];
   ( data?.pollutants || [] ).forEach( ( p: {
     code?: string;

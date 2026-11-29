@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ClimateClockSnapshot } from './VayuLokLive.types';
-import { formatLocationClock } from './VayuLokLive.helpers';
+import { formatLocationClock, formatLocationDate, moonPhaseLabel } from './VayuLokLive.helpers';
+import VayuLokAttribution from './VayuLokAttribution';
 
 export function daylightPosition( now: number, sunrise?: string, sunset?: string ) {
   const start = sunrise ? Date.parse( sunrise ) : NaN;
@@ -20,6 +21,11 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const daylight = ready ? daylightPosition( now as number, data?.sunrise, data?.sunset ) : null;
   const local = ready ? formatLocationClock( now as number, zone as string ) : '';
   const format = ( time: number ) => formatLocationClock( time, zone as string );
+  const date = ready ? formatLocationDate( now as number, zone as string ) : '';
+  const nextRise = data?.nextSunrise ? Date.parse( data.nextSunrise ) : NaN;
+  const nextEvent = daylight && now != null ? ( now < daylight.start ? daylight.start : daylight.daytime ? daylight.end : nextRise ) : NaN;
+  const remaining = now != null && Number.isFinite( nextEvent ) && nextEvent >= now ? Math.ceil( ( nextEvent - now ) / 60000 ) : null;
+  const countdown = remaining == null ? ( daylight ? ( daylight.daytime ? 'Daylight' : 'Nighttime' ) : '—' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + ( daylight?.daytime ? 'sunset' : 'sunrise' );
   return (
     <section className="vl-clock" aria-label="Climate Clock">
       <div className="vl-clock-head"><strong>{ data?.placeName || 'Climate Clock' }</strong><span>Climate Clock</span></div>
@@ -32,12 +38,14 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
           <circle r="12" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" />
           <path d="M0 -17V-21M0 17V21M-17 0H-21M17 0H21M-12 -12L-15 -15M12 12L15 15M-12 12L-15 15M12 -12L15 -15" stroke="var(--public-brand-green)" strokeLinecap="round" fill="none" />
         </g> }
+        { daylight && !daylight.daytime && <g transform="translate(150 30)"><circle r="12" fill="var(--public-brand-green)" /><circle cx="6" cy="-5" r="11" fill="var(--public-bg)" /></g> }
         <text x="150" y="85" textAnchor="middle" fontSize="31" fontWeight="600" fill="var(--public-brand-green)">{ local || '—' }</text>
-        <text x="150" y="103" textAnchor="middle" fontSize="11" fill="var(--public-muted)">{ ready ? 'Local time · ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }</text>
-        <text x="150" y="122" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--public-brand-green)">{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm daylight' : 'Daylight unavailable' }</text>
+        <text x="150" y="103" textAnchor="middle" fontSize="11" fill="var(--public-muted)">{ ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable' }</text>
+        <text x="150" y="122" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--public-brand-green)">{ countdown }</text>
       </svg>
       <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
-      <p className="vl-clock-meta">{ daylight ? ( daylight.daytime ? 'Daylight hours' : 'Nighttime' ) + ' · Google Maps weather forecast' : 'Sunrise and sunset appear when reported.' }</p>
+      <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
+      { daylight && <VayuLokAttribution type="weather" /> }
       <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
         .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}
@@ -48,7 +56,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-events{display:flex;justify-content:space-between;gap:12px;margin:0}
         .vl-clock-events div:last-child{text-align:end}
         .vl-clock-events dd{margin:2px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums}
-        .vl-clock-meta{text-align:center;margin:10px 0 0;overflow-wrap:anywhere}
+        .vl-clock-extra{border-top:1px solid var(--public-hairline);margin-top:12px;padding-top:10px}.vl-clock-events dd{overflow-wrap:anywhere}
         .vl-clock-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         @media(max-width:350px){.vl-clock{padding-inline:4px}.vl-clock-head{gap:4px}}
       `}</style>

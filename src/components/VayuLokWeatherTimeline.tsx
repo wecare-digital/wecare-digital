@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 
@@ -42,7 +43,7 @@ export function weatherTimelineSeries( rows: WeatherHour[], metric: Metric ) {
   const times = rows.map( row => row.time ).filter( finite );
   const start = times.length ? Math.min( ...times ) : 0;
   const end = times.length ? Math.max( ...times ) : start;
-  const low = valid.length ? Math.min( ...valid ) : 0;
+  const low = metric === 'rainMm' ? 0 : valid.length ? Math.min( ...valid ) : 0;
   const high = valid.length ? Math.max( ...valid ) : 0;
   const span = high - low;
   let path = '';
@@ -53,8 +54,8 @@ export function weatherTimelineSeries( rows: WeatherHour[], metric: Metric ) {
       previousTime = null;
       return null;
     }
-    const x = end === start ? 160 : 14 + ( row.time - start ) / ( end - start ) * 292;
-    const y = span === 0 ? 58 : 100 - ( value - low ) / span * 84;
+    const x = end === start ? 174 : 42 + ( row.time - start ) / ( end - start ) * 264;
+    const y = span === 0 ? ( metric === 'rainMm' ? 100 : 58 ) : 100 - ( value - low ) / span * 84;
     const connected = previousTime !== null && row.time > previousTime && row.time - previousTime <= 90 * 60 * 1000;
     path += ( connected ? ' L ' : ' M ' ) + x.toFixed( 2 ) + ' ' + y.toFixed( 2 );
     previousTime = row.time;
@@ -123,36 +124,38 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
     if ( row.windDir ) details.push( { label: 'Wind direction', value: row.windDir + ( finite( row.windDeg ) ? ' · ' + row.windDeg + '°' : '' ) } );
     if ( row.precipitationType ) details.push( { label: 'Precipitation type', value: row.precipitationType.replace( /_/g, ' ' ) } );
   }
-  if ( !row || index === null ) return <p className="vl-timeline-empty" role="status">Hourly readings are not available yet.</p>;
+  if ( !row || index === null ) return <p className="vl-timeline-empty" role="status">Hourly data unavailable</p>;
   return (
     <div className="vl-timeline">
       { metric && series && (
         <>
-          <label className="vl-timeline-metric-select"><span>Measurement</span><select value={ metric.key } onChange={ e => setChosenMetric( e.currentTarget.value as Metric ) }>{ available.map( item => <option key={ item.key } value={ item.key }>{ item.label }</option> ) }</select></label>
+          <PublicSearchDropdown label="Metrics" options={ available } value={ metric.key } onChange={ key => setChosenMetric( key as Metric ) } />
           <div className="vl-timeline-chart">
-            <div className="vl-timeline-chart-title"><span>{ history ? metric.label + ' · average of ' + numericValues.length + ' readings' : metric.label + ' · ' + numericValues.length + ' readings' }</span><strong data-wc-no-translate="true">{ history && mean !== null ? numberLabel( mean, metric.unit ) : series.hasValues ? numberLabel( series.low, metric.unit ) + ' – ' + numberLabel( series.high, metric.unit ) : 'Not reported' }</strong></div>
+            <div className="vl-timeline-chart-title"><span>{ history ? metric.label + ' · average of ' + numericValues.length + ' readings' : metric.label + ' · ' + numericValues.length + ' readings' }</span><strong data-wc-no-translate="true">{ history && mean !== null ? numberLabel( mean, metric.unit ) : series.hasValues ? numberLabel( series.low, metric.unit ) + ' – ' + numberLabel( series.high, metric.unit ) : '—' }</strong></div>
             <svg viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false">
-              { [ 16, 58, 100 ].map( y => <line key={ y } x1="14" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /> ) }
+              { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="0" y={ y + 3 } fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, '' ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
-              <path d={ area } fill="var(--lime)" opacity=".45" />
-              <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
-              { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--green)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+              { metric.key === 'rainMm' ? series.points.map( ( point, i ) => point && <rect key={ i } x={ point.x - Math.min( 5, 100 / rows.length ) } y={ point.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, 100 - point.y ) } rx="1" fill={ index === i ? 'var(--green)' : 'var(--lime)' } /> ) : <>
+                <path d={ area } fill="var(--lime)" opacity=".45" />
+                <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
+                { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--green)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+              </> }
             </svg>
             <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>
           </div>
         </>
       ) }
-      <label className="vl-timeline-scrubber">
-        <span>Inspect hour <strong data-wc-no-translate="true">{ index + 1 } / { rows.length }</strong></span>
-        <input type="range" min="0" max={ rows.length - 1 } step="1" value={ index } disabled={ rows.length < 2 } onChange={ event => onSelect( Number( event.currentTarget.value ) ) } aria-valuetext={ formatTime( row.time ) } />
-      </label>
+      <div className="vl-timeline-scrubber">
+        <span>Select time <strong data-wc-no-translate="true">{ index + 1 } / { rows.length }</strong></span>
+        <div className="vl-timeline-nav"><button type="button" aria-label="Previous reading" disabled={ index === 0 } onClick={ () => onSelect( index - 1 ) }><PublicLimeArrow direction="left" /></button><input aria-label="Select time" type="range" min="0" max={ rows.length - 1 } step="1" value={ index } disabled={ rows.length < 2 } onChange={ event => onSelect( Number( event.currentTarget.value ) ) } aria-valuetext={ formatTime( row.time ) } /><button type="button" aria-label="Next reading" disabled={ index === rows.length - 1 } onClick={ () => onSelect( index + 1 ) }><PublicLimeArrow direction="right" /></button></div>
+      </div>
       <div className="vl-timeline-selected" aria-live="polite">
         <strong data-wc-no-translate="true">{ formatTime( row.time ) }</strong>
         { row.icon && <Image src={ row.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> }
         { row.condition && <span>{ row.condition }</span> }
-        { metric && <span data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : 'Not reported' }</span> }
+        { metric && <span data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</span> }
       </div>
-      { details.length ? <ul className="vl-timeline-detail">{ details.map( item => <li key={ item.label }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional readings for this hour.</p> }
+      { details.length ? <ul className="vl-timeline-detail">{ details.map( item => <li key={ item.label }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional data</p> }
       <style jsx>{`
         .vl-timeline{min-width:0;display:grid;gap:12px;margin-top:12px}
         .vl-timeline-hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;min-width:0;padding-bottom:8px}
@@ -203,6 +206,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-chart-title strong{font-size:var(--public-section-size);font-weight:600;letter-spacing:var(--public-section-tracking)}
         .vl-timeline-detail li{border:0;border-top:1px solid var(--hair);border-radius:0;padding:9px 0}
         .vl-timeline-selected{border:0;padding:0}
+        .vl-timeline-nav{display:flex;align-items:center;gap:8px}.vl-timeline-nav button{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--lime);padding:0}.vl-timeline-nav button:disabled{opacity:.4;cursor:default}.vl-timeline-nav input{flex:1;min-width:0}
       `}</style>
     </div>
   );
