@@ -60,6 +60,7 @@ jobs:
           fi
           node scripts/check_lint_warning_ratchet.mjs
 
+      - name: Offline release contracts
         run: python scripts/check_release_contracts.py
 
 
