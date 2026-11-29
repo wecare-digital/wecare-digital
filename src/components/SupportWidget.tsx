@@ -972,16 +972,14 @@ const SupportWidget: React.FC = () => {
            the DOM. Both halves matter: the pill sits at the bottom of the screen so the panel
            has nowhere to go but up, and DOM order is what decides tab order and the order a
            screen reader reads - the trigger should come before the thing it opens. */
-         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:14px;box-shadow:0 14px 40px rgba(16,32,24,.18);overflow-y:auto;overflow-x:hidden}
+         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);overflow-y:auto;overflow-x:hidden}
 
-          .wc-search{display:flex;align-items:center;gap:8px;min-height:44px;flex-shrink:0;padding:0 12px;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;transition:border-color .2s,background-color .2s,box-shadow .2s}
-        /* The focus signal lives on the ROW, not on the input. Deliberate: the input is
-           focused for the entire time the panel exists, so a ring around it conveys no
-           information and just sits there - which is the "reads as permanently focused"
-           defect this palette has already been burned by once. One strong underline under the
-           field says where the typing goes, and nothing shouts. */
-        .wc-search:focus-within{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow);outline:none}
-        @media (hover:hover) and (pointer:fine){.wc-search:hover{background:var(--public-nav-hover)}}
+        /* The search is part of the panel, not a second outlined card.
+           Own these radii and the single focus underline locally, on Home and
+           every other route. Allow the 44px clear button to wrap at stress widths. */
+        .wc-search{--public-hover-radius:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;flex-shrink:0;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:6px 6px 0 0;background:transparent;box-shadow:none;transition:border-color .2s,background-color .2s}
+        .wc-search:focus-within{border-bottom-color:var(--public-brand-green);box-shadow:none;outline:none}
+        @media (hover:hover) and (pointer:fine){.wc-search:hover:not(:focus-within){background:var(--public-nav-hover)}}
         @media (forced-colors: active){.wc-search:focus-within{outline:2px solid Highlight;outline-offset:-2px}}
         .wc-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:#1a3a2a;stroke-width:2.2;stroke-linecap:round;opacity:.45}
 
@@ -1000,7 +998,8 @@ const SupportWidget: React.FC = () => {
            font-size:16px stays for iOS Safari, which zooms the viewport when a focused form
            control is under 16px and does not zoom back out on blur. Layout.css happens to
            force 16px on every input anyway, but this must not depend on that. */
-        .wc-search input{width:100%;min-width:0;min-height:0;height:auto;border:0;border-radius:0;outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a}
+        .wc-search input{flex:1 1 68px;width:auto;min-width:0;min-height:42px;height:auto;border:0;border-radius:0;outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a}
+        .wc-search > :global(.public-search-clear){margin-inline-start:auto}
         .wc-search input:focus{border:0;box-shadow:none;outline:0}
         .wc-search input::placeholder{color:var(--public-muted);font-weight:400}
 
@@ -1019,7 +1018,7 @@ const SupportWidget: React.FC = () => {
            lives in src/styles/inner-ux.css and reads the --scrollbar-* tokens. This line
            stays because Gecko does not inherit scrollbar-width and that block sets it on
            html only. */
-        .wc-rows{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+        .wc-rows{box-sizing:border-box;overflow-y:auto;min-height:0;padding:4px 6px;overscroll-behavior:contain;scrollbar-width:thin}
         /* min-height is DECLARED, not inherited. Measured at 46px before this line, which
            came from a global min-height rule on every button in the shared stylesheet - the
            row happened to clear the touch-target floor by luck. Accidentally correct is how
@@ -1027,7 +1026,7 @@ const SupportWidget: React.FC = () => {
            which also makes the panel's height predictable at 5 rows plus the search field. */
         /* text-align:start, not left: a language row holds a native name, and in Arabic or
            Urdu that name has to begin at the reader's starting edge. */
-        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:var(--public-hover-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a;text-align:start;cursor:pointer;transition:background-color .12s}
+        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:48px;padding:10px 8px;border:0;border-radius:6px;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a;text-align:start;cursor:pointer;transition:background-color .12s}
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
@@ -1038,8 +1037,8 @@ const SupportWidget: React.FC = () => {
         .wc-row-code{flex:0 0 auto;font-size:var(--public-meta-size);font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
         .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1}
 
-        .wc-empty,.wc-more{margin:0;padding:11px 14px;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);background:var(--public-lime-tint)}
-        .wc-more{border-top:1px solid #f1f3ec}
+        .wc-empty,.wc-more{margin:0;padding:8px 12px;font-size:var(--public-meta-size);font-weight:600;color:var(--public-muted);background:var(--public-bg);overflow-wrap:anywhere}
+        .wc-more{flex-shrink:0;border-top:1px solid var(--public-hairline)}
 
         /* ===== TRANSLATING =====
            NO DARK INVERSION. The chip used to flip to a #1a3a2a fill while working, which

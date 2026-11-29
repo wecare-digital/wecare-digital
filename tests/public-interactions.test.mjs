@@ -96,7 +96,7 @@ test('public navigation arrows use the same brand-green token as icons, with sea
     ['src/components/SupportWidget.tsx', 'border-right:2px solid var(--public-nav-arrow)'],
     ['src/pages/auth.tsx', '.country-arrow{color:var(--public-nav-arrow)}'],
   ]) assert.ok(read(path).includes(marker), path);
-  assert.ok(read('src/components/SupportWidget.tsx').includes('.wc-search:focus-within{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow);outline:none}'));
+  assert.ok(read('src/components/SupportWidget.tsx').includes('.wc-search:focus-within{border-bottom-color:var(--public-brand-green);box-shadow:none;outline:none}'));
   assert.ok(read('src/pages/auth.tsx').includes('.country-search input:focus{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow);outline:none}'));
 });
 

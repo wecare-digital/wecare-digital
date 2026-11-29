@@ -120,7 +120,7 @@
 /* Search fields and their actual accessories. The local token also applies
  * to hover/focus rules in styled-jsx without changing the idle surface. */
 :root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-search-field], .wc-search, .vl-live-search-field, .vl-live-utility-search
+  [data-public-search-field], .vl-live-search-field, .vl-live-utility-search
 ) {
   --public-hover-radius: var(--public-search-radius);
 }
@@ -138,14 +138,14 @@
 
 /* Only actual public dropdown panels, not arbitrary ui-popover portals. */
 :root:has([data-public-auth-button-theme="active"]) :is(
-  .wc-panel, .ps-menu, .orm-menu, .ui-popover.public-checkout-select,
+  .ps-menu, .orm-menu, .ui-popover.public-checkout-select,
   .vl-live-search-results, .vl-live-utility-results, .vl-live-utility-empty
 ) {
   border-radius: var(--public-popover-radius);
 }
 :root:has([data-public-auth-button-theme="active"]) :is(
   .orm-item, .orm-family-title,
-  .wc-row, .ps-menu-item, .lgd-toc-link, .lgd-toc-summary, .lgd-toc-group-summary,
+  .ps-menu-item, .lgd-toc-link, .lgd-toc-summary, .lgd-toc-group-summary,
   .public-checkout-select .ui-select-option,
   .vl-live-search-results li, .vl-live-utility-results li
 ) {
