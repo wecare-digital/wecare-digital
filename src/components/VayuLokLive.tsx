@@ -2485,6 +2485,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       { Number.isFinite( weather.feelsLike ) && <span><b>Feels</b> <span data-wc-no-translate="true">{ weather.feelsLike }°</span></span> }
                       { Number.isFinite( weather.humidity ) && <span><b>Humidity</b> <span data-wc-no-translate="true">{ weather.humidity }%</span></span> }
                       { Number.isFinite( weather.windSpeed ) && <span><b>Wind</b> <span data-wc-no-translate="true">{ weather.windSpeed } { weather.windUnit || 'km/h' }</span></span> }
+                      { weatherAge && (
+                        <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( weatherAge.label ) } />
+                      ) }
                     </div>
                   </div>
                 ) : dataLoading ? (
@@ -3010,55 +3013,59 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           ) ) }
                         </div>
                         <div className="vl-live-weather-view" hidden={ weatherView !== 'today' }>
-                        {/* CURRENT CONDITIONS - large primary block, mirroring the Air AQI hero. */}
-                        <div className="vl-live-wx-now">
-                          <div className="vl-live-wx-now-head">
-                            { weather.icon && <img className="vl-live-wx-now-icon" src={ `${weather.icon}.png` } alt="" data-wc-no-translate="true" aria-hidden="true" /> }
-                            <div>
-                              { Number.isFinite( weather.temp ) && <strong className="vl-live-wx-now-temp" data-wc-no-translate="true">{ weather.temp }°</strong> }
-                              { weather.condition && <span className="vl-live-wx-now-cond">{ weather.condition }</span> }
+                        {/* CURRENT CONDITIONS - the same gauge row as the Air card (spine, score, word,
+                            summary chips, age stamp), so both cards render identically. */}
+                        <div className="vl-live-air-gauge-row">
+                          <span className="vl-live-air-aqi-spine" aria-hidden="true" />
+                          <div className="vl-live-air-aqi-score">
+                            <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
+                            <span className="vl-live-air-aqi-unit" aria-hidden="true">Temp</span>
+                          </div>
+                          <div className="vl-live-air-gauge-meta">
+                            <strong className="vl-live-air-gauge-word">{ weather.condition || 'Weather' }</strong>
+                            <div className="vl-live-air-summary-meta">
+                              { Number.isFinite( weather.feelsLike ) && (
+                                <span className="vl-live-air-summary-chip"><strong>Feels</strong> <span data-wc-no-translate="true">{ weather.feelsLike }°</span></span>
+                              ) }
+                              { Number.isFinite( weather.temperatureChange ) && weather.temperatureChange !== 0 && (
+                                <span className="vl-live-air-summary-chip" data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '↑' : '↓' } { Math.abs( weather.temperatureChange as number ) }° / 24h</span>
+                              ) }
+                              { weatherAge && (
+                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( weatherAge.label ) } />
+                              ) }
                             </div>
                           </div>
-                          <div className="vl-live-wx-now-sub">
-                            { Number.isFinite( weather.feelsLike ) && <span>Feels <span data-wc-no-translate="true">{ weather.feelsLike }°</span></span> }
-                            { Number.isFinite( weather.temperatureChange ) && weather.temperatureChange !== 0 && (
-                              <span data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '↑' : '↓' } { Math.abs( weather.temperatureChange as number ) }° / 24h</span>
-                            ) }
-                          </div>
                         </div>
-                        { weatherAge && (
-                          <div className={ `vl-live-wx-freshness vl-live-freshness ${weatherAge.stale ? 'is-stale' : ''}`.trim() } aria-label={ weatherAge.label }>
-                            <svg className="vl-live-freshness-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
-                            <span>{ freshnessTimeLabel( weatherAge.label ) }</span>
-                          </div>
-                        ) }
 
                         {/* CURRENT METRICS - compact grid, only fields Google returned. */}
-                        <ul className="vl-live-wx-grid">
-                          { ( [
-                            Number.isFinite( weather.dayMin ) && Number.isFinite( weather.dayMax ) ? { k: 'Day range', v: `${weather.dayMin}° — ${weather.dayMax}°` } : null,
-                            Number.isFinite( weather.humidity ) ? { k: 'Humidity', v: `${weather.humidity}%` } : null,
-                            Number.isFinite( weather.rainProb ) ? { k: 'Rain', v: `${weather.rainProb}%${Number.isFinite( weather.rainMm ) ? ` · ${weather.rainMm} mm` : ''}` } : null,
-                            Number.isFinite( weather.windSpeed ) ? { k: 'Wind', v: `${weather.windSpeed} ${weather.windUnit || 'km/h'}${weather.windDir ? ` ${weather.windDir}` : ''}${Number.isFinite( weather.windDeg ) ? ` · ${Math.round( weather.windDeg as number )}°` : ''}` } : null,
-                            Number.isFinite( weather.windGust ) ? { k: 'Gust', v: `${weather.windGust} ${weather.windUnit || 'km/h'}` } : null,
-                            Number.isFinite( weather.uv ) ? { k: 'UV', v: `${weather.uv}` } : null,
-                            Number.isFinite( weather.visibilityKm ) ? { k: 'Visibility', v: `${weather.visibilityKm} km` } : null,
-                            Number.isFinite( weather.pressureHpa ) ? { k: 'Pressure', v: `${weather.pressureHpa} mb` } : null,
-                            Number.isFinite( weather.cloudCover ) ? { k: 'Cloud', v: `${weather.cloudCover}%` } : null,
-                            Number.isFinite( weather.dewPoint ) ? { k: 'Dew point', v: `${weather.dewPoint}°` } : null,
-                            Number.isFinite( weather.heatIndex ) ? { k: 'Heat index', v: `${weather.heatIndex}°` } : null,
-                            Number.isFinite( weather.wetBulb ) ? { k: 'Wet bulb', v: `${weather.wetBulb}°` } : null,
-                            Number.isFinite( weather.windChill ) ? { k: 'Wind chill', v: `${weather.windChill}°` } : null,
-                            weather.precipitationType ? { k: 'Precipitation', v: weather.precipitationType.replace( /_/g, ' ' ) } : null,
-                            Number.isFinite( weather.recentQpf ) ? { k: '24h precip', v: `${weather.recentQpf} mm` } : null,
-                            Number.isFinite( weather.stormProb ) && ( weather.stormProb as number ) > 0 ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
-                          ] as ( { k: string; v: string } | null )[] ).filter( Boolean ).map( item => (
-                            <li key={ ( item as { k: string } ).k } className="vl-live-wx-grid-item">
-                              <span className="vl-live-wx-grid-k">{ ( item as { k: string } ).k }</span>
-                              <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ ( item as { v: string } ).v }</span>
-                            </li>
-                          ) ) }
-                        </ul>
+                        <div className="vl-live-air-pollutants">
+                          <h2 className="vl-live-air-pollutants-title">Conditions</h2>
+                          <ul className="vl-live-wx-grid">
+                            { ( [
+                              Number.isFinite( weather.dayMin ) && Number.isFinite( weather.dayMax ) ? { k: 'Day range', v: `${weather.dayMin}° — ${weather.dayMax}°` } : null,
+                              Number.isFinite( weather.humidity ) ? { k: 'Humidity', v: `${weather.humidity}%` } : null,
+                              Number.isFinite( weather.rainProb ) ? { k: 'Rain', v: `${weather.rainProb}%${Number.isFinite( weather.rainMm ) ? ` · ${weather.rainMm} mm` : ''}` } : null,
+                              Number.isFinite( weather.windSpeed ) ? { k: 'Wind', v: `${weather.windSpeed} ${weather.windUnit || 'km/h'}${weather.windDir ? ` ${weather.windDir}` : ''}${Number.isFinite( weather.windDeg ) ? ` · ${Math.round( weather.windDeg as number )}°` : ''}` } : null,
+                              Number.isFinite( weather.windGust ) ? { k: 'Gust', v: `${weather.windGust} ${weather.windUnit || 'km/h'}` } : null,
+                              Number.isFinite( weather.uv ) ? { k: 'UV', v: `${weather.uv}` } : null,
+                              Number.isFinite( weather.visibilityKm ) ? { k: 'Visibility', v: `${weather.visibilityKm} km` } : null,
+                              Number.isFinite( weather.pressureHpa ) ? { k: 'Pressure', v: `${weather.pressureHpa} mb` } : null,
+                              Number.isFinite( weather.cloudCover ) ? { k: 'Cloud', v: `${weather.cloudCover}%` } : null,
+                              Number.isFinite( weather.dewPoint ) ? { k: 'Dew point', v: `${weather.dewPoint}°` } : null,
+                              Number.isFinite( weather.heatIndex ) ? { k: 'Heat index', v: `${weather.heatIndex}°` } : null,
+                              Number.isFinite( weather.wetBulb ) ? { k: 'Wet bulb', v: `${weather.wetBulb}°` } : null,
+                              Number.isFinite( weather.windChill ) ? { k: 'Wind chill', v: `${weather.windChill}°` } : null,
+                              weather.precipitationType ? { k: 'Precipitation', v: weather.precipitationType.replace( /_/g, ' ' ) } : null,
+                              Number.isFinite( weather.recentQpf ) ? { k: '24h precip', v: `${weather.recentQpf} mm` } : null,
+                              Number.isFinite( weather.stormProb ) && ( weather.stormProb as number ) > 0 ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
+                            ] as ( { k: string; v: string } | null )[] ).filter( Boolean ).map( item => (
+                              <li key={ ( item as { k: string } ).k } className="vl-live-wx-grid-item">
+                                <span className="vl-live-wx-grid-k">{ ( item as { k: string } ).k }</span>
+                                <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ ( item as { v: string } ).v }</span>
+                              </li>
+                            ) ) }
+                          </ul>
+                        </div>
 
                         </div>
                         {/* ALERTS - empty/unsupported states stay out of the layout. A provider
@@ -4034,12 +4041,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-weather-views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
         .vl-live-weather-view{min-width:0}
         .vl-live-weather-view[hidden]{display:none}
-        .vl-live-wx-now{display:grid;grid-template-columns:4px auto minmax(0,1fr);align-items:center;gap:14px;margin-bottom:var(--vl-section-gap)}
-        .vl-live-wx-now-head{display:contents}
-        .vl-live-wx-now-icon{grid-column:2;width:52px;height:52px;object-fit:contain}
-        .vl-live-wx-now-temp{display:block;color:var(--heading);font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:1;letter-spacing:var(--public-section-tracking)}
-        .vl-live-wx-now-cond{display:block;margin-top:2px;color:var(--heading);font-size:var(--vl-panel-heading-size);font-weight:var(--vl-panel-heading-weight);line-height:var(--vl-panel-heading-lh);letter-spacing:var(--vl-panel-heading-track)}
-        .vl-live-wx-now-sub{grid-column:3;display:flex;flex-wrap:wrap;gap:6px 10px;color:var(--muted);font-size:var(--vl-subtext-size);font-weight:600;line-height:1.35}
         .vl-live-wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 0 var(--vl-section-gap);padding:0;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);overflow:hidden;background:var(--hair)}
         .vl-live-wx-grid-item{display:flex;align-items:baseline;justify-content:space-between;gap:var(--vl-content-gap);padding:14px;background:#fff;transition:background-color .14s ease}
         .vl-live-wx-grid-k{min-width:0;color:var(--body);font-size:var(--vl-data-size);font-weight:700;line-height:1.35;letter-spacing:-.18px}
