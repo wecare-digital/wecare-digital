@@ -47,8 +47,8 @@ test('legal heading numbers have a real separator and aligned upright title colu
   for (const tag of ['h2', 'h3']) {
     assert.ok(source.includes('<' + tag + ' className="lgd-' + tag + '"><span className="lgd-num">{ section.number }</span>{ \' \' }<span className="lgd-heading-text">{ section.heading }</span></' + tag + '>'));
   }
-  assert.match(source, /\.lgd-h2,\.lgd-h3\{\s*display:grid;grid-template-columns:3\.5rem minmax\(0,1fr\);\s*column-gap:12px;align-items:baseline;text-align:start;font-style:normal;/);
-  assert.ok(source.includes('grid-template-columns:3rem minmax(0,1fr);column-gap:8px'));
+  assert.match(source, /\.lgd-h2,\.lgd-h3\{\s*display:grid;grid-template-columns:4\.25rem minmax\(0,1fr\);\s*column-gap:12px;align-items:baseline;text-align:start;font-style:normal;/);
+  assert.ok(source.includes('grid-template-columns:4.25rem minmax(0,1fr);column-gap:8px'));
 });
 
 test('legal provisions retain statutory safeguards and clear automated processing disclosure', () => {

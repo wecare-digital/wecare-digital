@@ -48,7 +48,8 @@ test( 'weather views reuse existing forecast and history without new provider re
   assert.match( live, /hidden=\{ weatherView !== 'forecast' \}/ );
   assert.match( live, /hidden=\{ weatherView !== 'history' \}/ );
   assert.doesNotMatch( timeline, /\bfetch\s*\(|\bXMLHttpRequest\b|\bsetInterval\s*\(/ );
-  assert.match( live, /hours=96&pageSize=24&unitsSystem=METRIC/ );
-  assert.match( live, /hours=24&pageSize=24&unitsSystem=METRIC/ );
+  assert.match( live, /getJson\( 'weather_hourly', pageToken \)/ );
+  assert.match( live, /fetchVayuLokReading\( 'weather_history', place, ac.signal \)/ );
+  assert.match( live, /page < 2 && !ac.signal.aborted/ );
   assert.equal( ( live.match( /ref=\{ mapHost \}/g ) || [] ).length, 1 );
 });
