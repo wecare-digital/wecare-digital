@@ -2492,7 +2492,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </div>
               ) }
 
-              {/* Full-height details card. On desktop it occupies the adjacent grid column
+              {/* Full-height details card. On desktop it occupies the leading grid column
                   and follows normal page scrolling; on phones/tablets it appears below the
                   whole India map. It must never cover map controls or provider attribution.
                   The static empty state does not trigger extra provider requests. */}
@@ -4069,10 +4069,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-route-check{align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)}
         .vl-live-route-check:disabled{cursor:not-allowed;opacity:.45}
 
-        /* Details are a complete second column, never a clipped overlay or nested
+        /* Details are a complete leading column, never a clipped overlay or nested
            vertical scroll area. The browser page scrolls through every Air/Weather card
            section while the whole India map remains visible beside it on wide screens. */
-        .vl-live-air-card-wrap{position:relative;z-index:12;grid-area:1/2;align-self:start;justify-self:stretch;min-width:0;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;filter:none}
+        .vl-live-air-card-wrap{position:relative;z-index:12;grid-area:1/1;align-self:start;justify-self:stretch;min-width:0;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;filter:none}
         .vl-live-mobile-snapshot{display:none}
         .vl-live-air-card{position:relative;width:100%;overflow:visible;padding:24px;border:1px solid var(--hair);border-radius:var(--panel-r);background:#fff;box-shadow:none;color:var(--body)}
 
@@ -4347,20 +4347,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-air-sev-worst .vl-live-air-history-area{color:#c98a2e}
 
         /* A dedicated map column preserves a real, uncropped Google Maps viewport.
-           Sticky map layers align together while the complete Air/Weather card determines
+           Sticky map layers align in the trailing column while the leading Air/Weather card determines
            document height and scrolls naturally with the page. Resizing reframes India. */
         .vl-live-map-shell{
           --vl-map-height:clamp(500px,calc(100svh - 112px),820px);
-          position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,416px);
+          position:relative;display:grid;grid-template-columns:minmax(320px,416px) minmax(0,1fr);
           column-gap:20px;grid-template-rows:auto;height:auto;
           min-height:var(--vl-map-height);max-height:none;overflow:visible;
           border-radius:var(--panel-r);background:transparent;
           isolation:isolate
         }
-        .vl-live-map-canvas,.vl-live-map-placeholder{position:sticky;top:80px;grid-area:1/1;align-self:start;width:100%;height:var(--vl-map-height);border-radius:var(--panel-r);overflow:hidden}
+        .vl-live-map-canvas,.vl-live-map-placeholder{position:sticky;top:80px;grid-area:1/2;align-self:start;width:100%;height:var(--vl-map-height);border-radius:var(--panel-r);overflow:hidden}
         .vl-live-map-canvas{opacity:0}
         .vl-live-map-canvas.is-ready{opacity:1}
-        .vl-live-weather-visual{position:sticky;top:80px;grid-area:1/1;align-self:start;height:var(--vl-map-height);z-index:5;overflow:hidden;clip-path:inset(0 0 48px 0 round var(--panel-r));border-radius:var(--panel-r);pointer-events:none}
+        .vl-live-weather-visual{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);z-index:5;overflow:hidden;clip-path:inset(0 0 48px 0 round var(--panel-r));border-radius:var(--panel-r);pointer-events:none}
         .vl-live-sky-wash{position:absolute;inset:0;opacity:var(--vl-sky-opacity)}
         .vl-live-weather-visual.is-day .vl-live-sky-wash{background:linear-gradient(180deg,rgba(93,173,226,.64),rgba(187,224,247,.34) 58%,rgba(255,255,255,.06))}
         .vl-live-weather-visual.is-night .vl-live-sky-wash{background:linear-gradient(180deg,rgba(17,32,61,.75),rgba(45,66,96,.46) 60%,rgba(255,255,255,.04))}
@@ -4393,7 +4393,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         @media(max-width:767px){.vl-live-wn3-outlook{padding:14px}.vl-live-wn3-metrics{grid-template-columns:1fr}.vl-live-wn3-metrics li{gap:3px}}
         .vl-live-map-retry{margin-top:10px;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight);cursor:pointer;transition:background-color .2s,transform .16s ease}
         .vl-live-map-retry:hover{background:var(--lime);box-shadow:var(--vl-hover-shadow);transform:translateY(-1px)}
-        .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/1;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
+        .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
         .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,58,42,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
         @keyframes vl-live-map-pulse{to{opacity:.35;transform:scale(.72)}}
         .vl-live-map-fallback button{min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px}

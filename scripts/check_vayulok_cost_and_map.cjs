@@ -12,7 +12,7 @@ const backend = read('gcp/vayulok-weather-insights/server.mjs');
 const gateway = read('scripts/provision_vayulok_environment.py');
 
 // The 2D map has a real, generously-sized viewport and its own column on
-// desktop. The whole Air/Weather card follows normal page scrolling without
+// desktop, to the right of the readings. The whole Air/Weather card follows normal page scrolling without
 // clipping; phones/tablets show the full map before the complete detail card.
 assert(live.includes("fitBounds?.( INDIA_OVERVIEW_BOUNDS, 24 )"), 'India overview fit is missing');
 assert(live.includes("from './VayuLokLive.helpers'"), 'map must use the audited helper module');
@@ -25,17 +25,22 @@ assert(live.includes('--vl-map-height:clamp(460px,77vw,720px)'),
   'tablet map viewport must not be artificially cropped');
 assert(live.includes('--vl-map-height:clamp(440px,112vw,640px)'),
   'phone map viewport must show the whole India overview');
-assert(live.includes('grid-template-columns:minmax(0,1fr) minmax(320px,416px)'),
-  'desktop map must have an unobstructed column alongside the detail card');
+assert(live.includes('grid-template-columns:minmax(320px,416px) minmax(0,1fr)'),
+  'desktop map must have an unobstructed trailing column alongside the leading detail card');
 assert(live.includes('grid-template-rows:var(--vl-map-height) auto'),
   'narrow map must have a separate real grid track before the detail card');
-assert(live.includes('.vl-live-map-canvas,.vl-live-map-placeholder{position:sticky;top:80px;grid-area:1/1;align-self:start;width:100%;height:var(--vl-map-height)'),
+assert(live.includes('.vl-live-map-canvas,.vl-live-map-placeholder{position:sticky;top:80px;grid-area:1/2;align-self:start;width:100%;height:var(--vl-map-height)'),
   'desktop map and placeholder must share a full-size sticky viewport');
-assert(live.includes('.vl-live-weather-visual{position:sticky;top:80px;grid-area:1/1;align-self:start;height:var(--vl-map-height)') &&
+assert(live.includes('.vl-live-weather-visual{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height)') &&
   live.includes('clip-path:inset(0 0 48px 0 round var(--panel-r))'),
   'weather visual must align with the map and leave attribution visible');
-assert(live.includes('.vl-live-air-card-wrap{position:relative;z-index:12;grid-area:1/2;'),
-  'full Air/Weather card must be a separate desktop grid column');
+assert(live.includes('.vl-live-air-card-wrap{position:relative;z-index:12;grid-area:1/1;'),
+  'full Air/Weather card must occupy the leading desktop grid column');
+assert(live.includes('.vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;'),
+  'loading map must occupy the same desktop grid column as the canvas');
+assert(live.includes('.vl-live-map-canvas,.vl-live-map-placeholder,.vl-live-weather-visual,.vl-live-map-fallback{position:absolute;inset:0 0 auto;top:0;grid-area:1/1}') &&
+  live.includes('.vl-live-air-card-wrap{grid-area:2/1;'),
+  'narrow viewports must keep the full map first and readings below');
 assert(!live.includes('max-height:calc(100% - 32px)') &&
   !live.includes('overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable'),
   'Air/Weather card must use page scrolling, not an inner clipped scroll area');
