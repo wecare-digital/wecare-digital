@@ -165,9 +165,9 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
   const count = requests.length + shipments.length + other.length;
 
   const onNavigate = ( event: React.MouseEvent<HTMLAnchorElement>, action: Action ) => {
-    // This row already has an authenticated customer token. Dispatch the
-    // invitation on the deliberate click, not by reloading /orders/ and hoping
-    // a sessionStorage handoff survives. All other actions retain their links.
+    // Open an attached service form on a deliberate row action. No invitation
+    // or payment is dispatched by opening the menu item; the form owns that
+    // explicit follow-up action. Modified clicks retain their links.
     if ( !action.external && action.href === '/orders/' && isPrimaryMenuActivation( event ) ) {
       const request = orderRequestForLabel( action.label );
       if ( request ) {
@@ -182,6 +182,10 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
         event.preventDefault();
         onInvite( sendAction );
       }
+    }
+    if ( action.label === 'Contribute' && isPrimaryMenuActivation( event ) ) {
+      event.preventDefault();
+      onInvite( 'contribute' );
     }
     setOpen( false );
     setSearch( '' );

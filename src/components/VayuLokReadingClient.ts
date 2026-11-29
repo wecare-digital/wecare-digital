@@ -2,7 +2,7 @@ import { API_BASE } from '../config/constants';
 import type { PlaceState } from './VayuLokLive.types';
 
 export type ReadingOperation = 'air_current' | 'weather_current' | 'air_forecast' | 'weather_hourly' | 'weather_daily' | 'weather_alerts' | 'air_history' | 'weather_history';
-type ReadingOptions = { pageToken?: string; hours?: 24 | 168 };
+type ReadingOptions = { pageToken?: string; hours?: 24 | 168 | 720 };
 
 export function readingPayload( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, options: ReadingOptions = {} ) {
   return {

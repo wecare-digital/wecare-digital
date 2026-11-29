@@ -10,7 +10,7 @@ type History = { rows: Record<string, CustomerRequest[]>; payments: Record<strin
 const EMPTY: History = { rows: {}, payments: {} };
 
 type CustomerUpdate = { text: string; postedAt: number };
-type CustomerRequest = {
+export type CustomerRequest = {
   reference: string;
   status: string;
   active: boolean;
@@ -106,10 +106,10 @@ function RequestTime ( { value }: { value: number } ): React.ReactElement {
 }
 
 export default function CustomerOrderRequests ( {
-  id, requests,
-}: { id: string; requests: CustomerRequest[] } ): React.ReactElement {
+  id, requests, initiallyOpen = false,
+}: { id: string; requests: CustomerRequest[]; initiallyOpen?: boolean } ): React.ReactElement {
   const active = requests.some( request => request.active );
-  return <details className="order-requests" id={ id }>
+  return <details className="order-requests" id={ id } open={ initiallyOpen || undefined }>
     <summary>{ active ? 'View request' : 'Request history' }</summary>
     <ul>
       { requests.map( request => <li key={ request.reference }>

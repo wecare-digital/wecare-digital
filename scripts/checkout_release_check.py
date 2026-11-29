@@ -92,21 +92,21 @@ def check_checkout_basket_source():
             or 'claimBasket( session.accessToken, token )' not in body
             or "const SIGN_IN_PATH = '/auth?return=/checkout/';" not in body):
         failures.append('checkout: secure basket claim/sign-in handoff was lost')
-    # One checkout URL, two explicit actions, one reviewed server total.
+    # One website checkout rail. Native WhatsApp/staff routes remain independent.
     backend = (ROOT / 'amplify/functions/ecommerce/checkout/handler.py').read_text(encoding='utf-8')
     quote = (ROOT / 'src/lib/checkoutQuote.ts').read_text(encoding='utf-8')
-    if ('WHATSAPP_CHECKOUT_URL' not in body
-            or "action: isWhatsApp ? 'create' : 'prepare'" not in body
+    if (any(marker in body for marker in ('WHATSAPP_CHECKOUT_URL', 'isWhatsApp',
+                                          'cart-pay-whatsapp', 'Pay on WhatsApp'))
+            or 'fetch( PREPARE_CHECKOUT_URL' not in body
+            or "action: 'prepare'" not in body
             or "void proceed( 'website' )" not in body
-            or "void proceed( 'whatsapp' )" not in body
             or 'expectedTotalPaise' not in body):
-        failures.append('checkout: two payment methods must share the reviewed /checkout/ cart')
-    if not re.search(
-            r"if \( status === 'SEND_FAILED' && data\.sendUnconfirmed === true \)\s*"
-            r"\{\s*if \( data\.paymentAttemptId \)\s*\{\s*"
-            r"goToCheckoutStatus\( String\( data\.paymentAttemptId \), reviewedBasket \);\s*"
-            r"return \{ kind: 'NAVIGATED' \};\s*\}\s*return \{ kind: 'LOST' \};", body):
-        failures.append('checkout: uncertain WhatsApp sends must not invite another payment')
+        failures.append('checkout: website must offer only the reviewed Razorpay payment rail')
+    public_create = backend.partition('        if action == "create":')[2].partition(
+        '        # Unknown operations must never fall through')[0]
+    if ('WEBSITE_WHATSAPP_PAYMENT_RETIRED' not in public_create
+            or 'return _create(' in public_create):
+        failures.append('checkout: retired public WhatsApp action must not create a payment')
     if ('if "expectedTotalPaise" in body:' not in backend
             or 'if reviewed_paise != amount_paise:' not in backend
             or 'if sent != SEND_SENT:' not in backend
