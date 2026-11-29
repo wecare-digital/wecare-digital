@@ -86,11 +86,15 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
-  // Attribution hiding is a localhost-only visual test. It must never hide attribution on
-  // production hostnames: Google Maps Platform terms require the Google logo/attribution
-  // to remain visible in production.
+  // Local visual experiment; a remote test is disabled by default and requires
+  // explicit provider authorization before enabling the build flag.
+  // The URL parameter is an opt-in, not an authentication mechanism.
   React.useEffect( () => {
-    if ( ![ 'localhost', '127.0.0.1' ].includes( window.location.hostname ) ) return;
+    const localTest = [ 'localhost', '127.0.0.1' ].includes( window.location.hostname );
+    const authorizedRemoteTest = process.env.NEXT_PUBLIC_NANO_CLIMATE_AUTHORIZED_ATTRIBUTION_TEST === 'true'
+      && window.location.hostname === 'wecare.digital'
+      && new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) === '1';
+    if ( !localTest && !authorizedRemoteTest ) return;
 
     const styleId = 'google-attribution-test';
     document.getElementById( styleId )?.remove();
@@ -111,7 +115,13 @@ const VayuLokPage: React.FC = () => {
     document.head.appendChild( style );
     console.log( 'Attribution visual test enabled' );
 
+    // Restore the remote preview automatically after one minute.
+    const restoreTimer = localTest ? undefined : window.setTimeout( () => {
+      style.remove();
+    }, 60_000 );
+
     return () => {
+      if ( restoreTimer !== undefined ) window.clearTimeout( restoreTimer );
       style.remove();
     };
   }, [] );
