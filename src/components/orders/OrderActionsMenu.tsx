@@ -184,6 +184,10 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
         onInvite( sendAction );
       }
     }
+    if ( action.label === 'Contribute' && isPrimaryMenuActivation( event ) ) {
+      event.preventDefault();
+      onInvite( 'contribute' );
+    }
     setOpen( false );
     setSearch( '' );
     // Mirror Header's external-link handling in the Capacitor app.

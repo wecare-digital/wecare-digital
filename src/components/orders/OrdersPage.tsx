@@ -19,6 +19,7 @@ import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatus
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerDues from './CustomerDues';
+import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
 import CustomerOrderRequests, { useCustomerOrderRequests } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
@@ -26,7 +27,6 @@ import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
 import { orderRequestById, orderRequestFromHash, preserveOrderRequest, takeOrderRequest, type OrderRequestId } from '../../lib/orderRequestSelection';
-import { whatsappServiceLink } from '../../config/whatsappServiceEntries';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -351,7 +351,8 @@ export default function OrdersPage (): React.ReactElement {
   const [ requestSelection, setRequestSelection ] = useState<OrderRequestId | null>( null );
   const requestPanel = useRef<HTMLDivElement>( null );
   const selectedRequest = orderRequestById( requestSelection );
-  const requestLink = selectedRequest && selectedRequest.id !== 'submit-request' ? whatsappServiceLink( selectedRequest.id ) : undefined;
+  const [ requestOrderNumber, setRequestOrderNumber ] = useState( '' );
+  const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
   const [ duesOpen, setDuesOpen ] = useState( false );
   const requestSummaries = useCustomerOrderRequests(
@@ -473,12 +474,28 @@ export default function OrdersPage (): React.ReactElement {
     setToken( '' );
     setOrders( [] );
     setCursor( '' );
+    setAttachedAction( null );
+    setRequestOrderNumber( '' );
+    setDuesOpen( false );
     window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
   };
 
-  const openDues = () => {
-    setDuesOpen( true );
+  const closeAttached = () => {
+    setAttachedAction( null );
     setRequestSelection( null );
+    setRequestOrderNumber( '' );
+    setDuesOpen( false );
+    if ( orderRequestFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
+  };
+  const openAttached = ( action: AttachedService, number = '' ) => {
+    closeAttached();
+    setRequestOrderNumber( number );
+    setAttachedAction( action );
+    setOrdersAlert( current => current?.source === 'service' ? null : current );
+  };
+  const openDues = () => {
+    closeAttached();
+    setDuesOpen( true );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
 
@@ -697,6 +714,9 @@ export default function OrdersPage (): React.ReactElement {
     const onHashChange = () => {
       const selected = orderRequestFromHash( window.location.hash );
       void takeOrderRequest();
+      setAttachedAction( null );
+      setRequestOrderNumber( '' );
+      setDuesOpen( false );
       setRequestSelection( selected );
     };
     window.addEventListener( 'hashchange', onHashChange );
@@ -783,21 +803,19 @@ export default function OrdersPage (): React.ReactElement {
                    never render together. */ }
               <div className="ord-main">
                 { duesOpen && <CustomerDues key={ token } endpoint={ REQUEST_SUMMARIES_URL } token={ token }
-                  onClose={ () => setDuesOpen( false ) } onExpired={ expire } /> }
+                  onClose={ closeAttached } onExpired={ expire } /> }
                 { selectedRequest?.id === 'submit-request' && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <p>Choose an order and select Submit Request.</p>
                   </div>
                 ) }
-                { selectedRequest && requestLink && (
+                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' ) ) && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <PillButton as="a" href={ requestLink } action={ selectedRequest.label } onClick={ event => {
-                      const capacitor = ( window as typeof window & { Capacitor?: { isNativePlatform?: () => boolean } } ).Capacitor;
-                      if ( !capacitor?.isNativePlatform?.() ) return;
-                      event.preventDefault();
-                      void import( '@capacitor/browser' ).then( ( { Browser } ) => Browser.open( { url: requestLink } ) )
-                        .catch( () => { window.location.href = requestLink; } );
-                    } } />
+                    <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
+                      action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
+                      orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
+                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire }
+                      onInvite={ dispatchInvite } inviteBusy={ inviteBusy } />
                   </div>
                 ) }
           { orders.length > 0 && (
@@ -954,25 +972,13 @@ export default function OrdersPage (): React.ReactElement {
                                     </button>
                                   </>
                                 ) }
-                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest } onInvite={ dispatchInvite } inviteBusy={ inviteBusy }
+                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest }
+                                 onInvite={ action => openAttached( action ) } inviteBusy={ inviteBusy }
                                  onDue={ openDues }
-                                 onResponse={ () => {
-                                   setDuesOpen( false );
-                                   const details = document.getElementById( requestsId );
-                                   if ( details instanceof HTMLDetailsElement ) {
-                                     dismissAlertFor( 'service' );
-                                     details.open = true;
-                                     details.querySelector( 'summary' )?.focus( { preventScroll: true } );
-                                     details.scrollIntoView( { block: 'nearest' } );
-                                   } else {
-                                     const loaded = Object.prototype.hasOwnProperty.call( requestSummaries, order.orderNumber );
-                                     setOrdersAlert( { source: 'service', tone: loaded ? 'info' : 'error',
-                                       message: loaded ? 'No response has been shared for this order yet.'
-                                         : 'Responses could not be checked. Refresh the page and try again.' } );
-                                   }
-                                 } }
+                                 onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
                                 if ( id === 'submit-request' ) {
+                                  closeAttached();
                                   const details = document.getElementById( requestsId );
                                   if ( hasOpenRequest && details instanceof HTMLDetailsElement ) {
                                     details.open = true;
@@ -983,6 +989,8 @@ export default function OrdersPage (): React.ReactElement {
                                   void router.push( `/orders/request/#order=${encodeURIComponent( order.orderNumber )}` );
                                   return;
                                 }
+                                closeAttached();
+                                setRequestOrderNumber( order.orderNumber );
                                 setRequestSelection( id );
                                 window.history.replaceState( window.history.state, '', `/orders/#request=${id}` );
                               } } />
