@@ -915,7 +915,6 @@ export default function OrdersPage (): React.ReactElement {
                                 <span className="ord-id-text">
                                   <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
                                   <span className="ord-subdate">Submit Request · { dateLabel( paid.paidAt ) }</span>
-                                  <span className="ord-subdate" data-wc-no-translate>{ paid.sku }</span>
                                   { paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ paid.requestReference }</span> }
                                 </span>
                               </th>

@@ -216,15 +216,17 @@ export default function CheckoutStatus (): React.ReactElement {
             <h3>Price breakdown</h3>
             <CheckoutReceipt quote={ receipt } paid />
           </section> }
+          { view === 'paid' && !receipt && <p className="co-note" role="status">Your price breakdown is not available yet. You can check again without making another payment.</p> }
           { view === 'paid' && (
             <div className="co-actions">
               { featureFlags.invoiceDownload && <>
                 <button className="co-auth-action co-auth-primary" type="button"
                   disabled={ invoiceBusy || !invoiceIdentity } aria-busy={ invoiceBusy }
                   onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</button>
-                { !invoiceIdentity && <p className="co-note" role="status">Invoice not available yet. Check your orders later.</p> }
+                { !invoiceIdentity && <p className="co-note" role="status">Your invoice is not available yet.</p> }
                 { invoiceNote && <p className="co-note" role="status">{ invoiceNote }</p> }
               </> }
+              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <button className="co-auth-action" type="button" onClick={ () => window.location.reload() }>Check again</button> }
               { vaultReturnFile && (
                 /* A full page load: /vault is rendered without the analytics tags, which a
                    client-side navigation would carry over from this page. */
