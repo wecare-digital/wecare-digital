@@ -19,7 +19,7 @@ Config:
   - Env: SINCH_RCS_ENABLED=true to activate
 
 Templates (approved, Jio, MEDIUM height):
-  - rcsmenu — IVR/call disconnect notifications
+  - wecareivralert — IVR/call disconnect notifications (was rcsmenu)
   - rcsorder — order confirmation notifications
   - waalert — WhatsApp alert notifications
 """
@@ -373,7 +373,7 @@ def send_rcs_card(phone: str, title: str, description: str,
 #: Resolved per call, not at import: a module-scope read is frozen for the life of the
 #: execution environment, so a change would not take effect until every warm sandbox
 #: recycled. Same reasoning as the lazy secret loading in this file.
-DEFAULT_IVR_TEMPLATE = 'rcsmenu'
+DEFAULT_IVR_TEMPLATE = 'wecareivralert'
 
 
 def _ivr_template() -> str:

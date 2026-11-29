@@ -82,7 +82,7 @@ SMS_INDIA_REGION = "ap-south-1"
 SMS_DEFAULT_REGION = "us-east-1"
 
 # --- RCS ----------------------------------------------------------------------
-RCS_INDIA_TEMPLATE = os.environ.get("NOTIF_RCS_TEMPLATE_NAME", "rcsmenu")
+RCS_INDIA_TEMPLATE = os.environ.get("NOTIF_RCS_TEMPLATE_NAME", "wecareivralert")
 
 
 def _flag(name: str, default: bool = False) -> bool:

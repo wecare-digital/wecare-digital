@@ -24,9 +24,11 @@
       "actionTypes": [
         "dialAction"
       ],
+      "application": null,
       "kind": "action",
       "postbackData": "wd_call",
-      "text": "Call us"
+      "text": "Call us",
+      "url": null
     }
   ],
   "bodyLength": 118,
@@ -44,6 +46,8 @@
   "referencedByCode": false,
   "status": "approved",
   "suggestionCount": 3,
+  "thumbnailImageAlignment": null,
+  "thumbnailUrl": null,
   "title": "WECARE.DIGITAL",
   "titleLength": 14,
   "type": "rich_card",
