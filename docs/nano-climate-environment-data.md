@@ -4,8 +4,7 @@ This document describes the data sources Nano Climate uses today. Anything not
 listed here is not implemented.
 
 The page at https://wecare.digital/atmos/nano-climate/ keeps the shared WECARE.DIGITAL
-hero, globe, search, map and Air/Weather tabs. The "Environmental insights" section
-uses the existing detail styles.
+hero, globe, search, map and Air/Weather tabs. Public PVGIS and SPARTAN panels and automatic location_context requests have been removed. The dormant server adapters retain their existing limits.
 
 ## Sources
 
@@ -13,8 +12,8 @@ uses the existing detail styles.
 |---|---|---|
 | Google Maps Platform: Weather, Air Quality, Routes | Current conditions, forecasts, 24-hour history, alerts, air quality, drive routes. Called server-side by the `wecare-vayulok-environment` Lambda with the server key. | Google Maps, shown in the UI |
 | Google Maps JavaScript, Places, Geocoding, Time Zone | Map, search, place details, time zones. Called from the browser with the restricted browser key. | Google Maps, shown in the UI |
-| EC JRC PVGIS 5.3 | Regional solar estimate: 3 kWp, 14% loss, optimized tilt, annual generation and irradiation, optional monthly profile. | Photovoltaic Geographical Information System (PVGIS), European Commission Joint Research Centre |
-| SPARTAN | Historical PM2.5 from the Delhi, Jaipur (filter-based) and Kanpur (daily estimate) sites, only within 50 km of a site. Shows sample dates and hours. Not live. | SPARTAN network, CC BY 4.0 |
+| EC JRC PVGIS 5.3 (server adapter only; not requested by the page) | Regional solar estimate. | Photovoltaic Geographical Information System (PVGIS), European Commission Joint Research Centre |
+| SPARTAN (server adapter only; not requested by the page) | Historical research observations. | SPARTAN network, CC BY 4.0 |
 | Google historical weather (BigQuery) | 30-day modelled weather summary for the selected 0.1 degree grid cell. Served by the Cloud Run service in `gcp/vayulok-weather-insights`. | Google; modelled data, not station observations |
 
 PVGIS and SPARTAN need no provider key. PVGIS is called server-side only.
@@ -23,9 +22,7 @@ PVGIS and SPARTAN need no provider key. PVGIS is called server-side only.
 
 Google Solar API Data Layers (India SKU `259F-15E4-980A`) is outside the
 Nano Climate product scope. Do not add its endpoint, requests, map overlays,
-source configuration, frontend panels or quota/budget allocation. Keep PVGIS
-as the existing regional solar estimate source. This exclusion does not change
-the existing map, Weather/Air controls or the PVGIS/SPARTAN limits. The previously
+source configuration, frontend panels or quota/budget allocation. PVGIS and SPARTAN are no longer displayed or requested by the public page. Their dormant server-side limits remain unchanged. The previously
 removed Google Solar Building Insights integration remains removed.
 
 ## Interactive Weather panel
@@ -36,8 +33,7 @@ measurement or an hour is presentation-only. Missing values are omitted and gaps
 are not interpolated. Precipitation amount and probability are separate measurements.
 The selected-hour cards use metric units; alerts retain their originating-authority
 attribution and remain visible across weather views. Daily rows use page scrolling.
-Existing provider requests, pagination, map layers, optional history guards and
-rate limits are unchanged. Air, PVGIS, SPARTAN and local utilities are unchanged.
+Current conditions, forecast and history use the existing /vayulok/environment gateway with the server credential. Requests are spaced by 550 ms per browser tab; the existing gateway 2 rps / 4 burst limit is unchanged. The existing gateway supplies 48 hourly weather forecast hours (two pages), up to 96 AQI forecast hours (range switches are local), 10 days and 24-hour weather history. Explicit selection resets stale data in all builds. Map pan/zoom changes the camera only; search commits the reading location. Local utilities and guarded optional 30-day weather history are unchanged. No client-side fallback to the browser key for these web services.
 
 ## How the safeguards work
 
@@ -91,9 +87,7 @@ command that restores the previous PVGIS/SPARTAN selection. Use
 Validate on `$LATEST` before moving the live alias through the established
 release workflow.
 
-The frontend section appears only when the build sets
-`NEXT_PUBLIC_VAYULOK_EXTENDED=true`. Selection changes cancel the previous request.
-There is no polling or automatic retry.
+The public page no longer mounts the extended-source hook, regardless of the former NEXT_PUBLIC_VAYULOK_EXTENDED build flag. The server configuration is left unchanged. There is no polling or automatic retry.
 
 ### Historical weather (`gcp/vayulok-weather-insights`)
 
