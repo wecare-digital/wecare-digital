@@ -86,18 +86,7 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
-  // Opt-in attribution layout experiment. Use synthetic test content or obtain
-  // explicit provider authorization before enabling the remote test build flag.
-  // The URL parameter is not an authentication or access-control mechanism.
   React.useEffect( () => {
-    const localTest = process.env.NODE_ENV === 'development'
-      && [ 'localhost', '127.0.0.1' ].includes( window.location.hostname );
-    const authorizedRemoteTest = process.env.NEXT_PUBLIC_NANO_CLIMATE_AUTHORIZED_ATTRIBUTION_TEST === 'true'
-      && window.location.hostname === 'wecare.digital';
-
-    if ( !localTest && !authorizedRemoteTest ) return;
-    if ( new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) !== '1' ) return;
-
     const styleId = 'google-attribution-test';
     document.getElementById( styleId )?.remove();
     const style = document.createElement( 'style' );
@@ -115,16 +104,8 @@ const VayuLokPage: React.FC = () => {
       }
     `;
     document.head.appendChild( style );
-    console.log( 'Attribution visual test enabled' );
-
-    // Automatically restore attribution after 60 seconds.
-    const restoreTimer = window.setTimeout( () => {
-      style.remove();
-      console.log( 'Attribution restored' );
-    }, 60_000 );
 
     return () => {
-      window.clearTimeout( restoreTimer );
       style.remove();
     };
   }, [] );
