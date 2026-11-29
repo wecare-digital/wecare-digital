@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { cartCount, CART_CHANGED_EVENT } from '../lib/cart';
+import { NAV_ICON_PATHS, navIconViewBox } from '../lib/publicNavigationIcons';
 
 /**
  * The Shopping Bag control on the right of the public header.
@@ -15,15 +16,11 @@ import { cartCount, CART_CHANGED_EVENT } from '../lib/cart';
  * trailing slash is load-bearing - next.config.js sets trailingSlash, so /cart would 308 before
  * resolving.
  *
- * THE GLYPH IS INLINE SVG, which is a new pattern in this header (the menu chevron is drawn from
- * two borders). It is the right one here: the bag carries a live numeric badge inside it, so it
- * must inherit `currentColor` and re-paint with the control's state, and an <img> from the media
- * CDN would add a request and a layout shift to the first paint of every public page. A standalone
- * copy of the same artwork is committed at public/icons/shopping-bag.svg for upload to the media
- * prefix; nothing in the code points at a hosted URL, because a URL that 404s is worse than no URL.
- *
- * Artwork: Material Symbols Outlined "shopping_bag", 48px, FILL 0 / wght 400 / GRAD 0 / opsz 48,
- * Apache-2.0, recoloured from the stock #1f1f1f to this site's #1a3a2a.
+ * THE GLYPH IS INLINE SVG, using the exact path and viewBox of the Shop row
+ * in the public navigation. Material Symbols Outlined "local_mall", FILL 0 /
+ * wght 400 / GRAD 0 / opsz 24; the shared lookup is the source of truth.
+ * Keeping it inline avoids a network dependency and lets the glyph inherit
+ * currentColor. The upload copy at public/icons/shopping-bag.svg matches it.
  *
  * THE COUNT IS READ AFTER MOUNT, AND THAT IS NOT LAZINESS. The cart lives in localStorage
  * (src/lib/cart.ts) and these pages are statically exported, so the server render has no cart to
@@ -94,14 +91,11 @@ const HeaderCart: React.FC = () => {
     // eslint-disable-next-line @next/next/no-html-link-for-pages
     <a className="hdr-cart" href="/checkout/" aria-label={ accessibleName }>
       <span className="hdr-cart-glyph" aria-hidden="true">
-        <svg viewBox="0 -960 960 960" focusable="false">
-          <path d="M220-80q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h110v-10q0-63 43.5-106.5T480-880q63 0 106.5 43.5T630-730v10h110q24 0 42 18t18 42v520q0 24-18 42t-42 18H220Zm0-60h520v-520H630v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-90H390v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-90H220v520Zm170-580h180v-10q0-38-26-64t-64-26q-38 0-64 26t-26 64v10ZM220-140v-520 520Z" />
+        <svg viewBox={ navIconViewBox( 'Shop' ) } focusable="false">
+          <path d={ NAV_ICON_PATHS.Shop } />
         </svg>
         { badge && (
-          // data-wide, not a second class name: styled-jsx scopes a STATIC className string, and a
-          // ternary there is a scoping risk for no gain. The attribute is only ever set for the
-          // three-character "99+" case - measured at 22.56px against a 19.5px hollow bag body, so
-          // it needs the tighter rung or it crosses the outline.
+          // Keep the 99+ case slightly smaller so the count fits in the bag.
           <span
             className="hdr-cart-n"
             data-wide={ badge.length > 2 ? 'true' : undefined }
@@ -141,40 +135,22 @@ const HeaderCart: React.FC = () => {
            WCAG 1.4.11 on the sibling control. */
         .hdr-cart:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
 
-        /* 36px of glyph inside the 44px target, up from 30px on owner instruction. 36 is the
-           largest even step that keeps a 4px inset on each side, so the bag still has air inside
-           the hit area and the focus ring is not drawn through the artwork. The 44px target itself
-           does NOT grow: it is the WCAG 2.5.8 floor and it is also what holds .hdr-in's row at the
-           pinned 108px / 96px header height, which Header.test.tsx asserts.
-           The bag is drawn FILL@0, so its body is hollow - which is the whole reason the number can
-           sit inside it rather than on a separate dot pinned to a corner. */
+        /* Preserve the 36px header glyph and 44px interaction target; the
+           menu's shared Shop viewBox gives the same artwork at header size. */
         .hdr-cart-glyph{position:relative;display:inline-flex;flex-shrink:0;inline-size:36px;block-size:36px}
         .hdr-cart-glyph svg{inline-size:36px;block-size:36px;display:block;fill:currentColor}
 
-        /* CENTRED IN THE BAG'S BODY, NOT IN THE ICON BOX. The glyph's viewBox is 0 -960 960 960
-           and the body runs from y=-660 to y=-140, so its centre is at y=-400 - which is 58.3%
-           of the way down the box, not 50%. 60% is that, rounded to the nearest percent the
-           36px box can actually resolve (0.36px steps).
-           Dark green digits on the hollow white interior, never lime: lime means actionable on
-           this site and a page is allowed one lime surface, which /cart/ spends on its
-           Proceed-to-checkout button. tabular-nums so 1 and 11 sit on the same centre. */
+        /* The new bag has a curved handle inside its body. The clear interior
+           below that curve spans y=-400 to -160, centered at -280 (74% of
+           the shared viewBox). Keep the count there so it doesn't cover the
+           artwork. Physical left centers this symmetric glyph in LTR and RTL. */
         .hdr-cart-n{
-          position:absolute;inset-inline-start:50%;inset-block-start:60%;
+          position:absolute;left:50%;inset-block-start:74%;
           transform:translate(-50%,-50%);
-          /* 12px, not the 13.2px a straight 30->36 scale would give: the hollow body is only
-             520/960 of the box wide, which is 19.5px at a 36px glyph, so the box grew by 20% but
-             the room for digits did not grow with the font. Measured at 12px: one digit 7.53px,
-             two 15.05px - both comfortably inside. Three characters do NOT fit at this size; they
-             get the narrower rung below rather than dragging every badge down with them. */
-          font-size:12px;font-weight:700;line-height:1;letter-spacing:-.02em;
+          font-size:10px;font-weight:700;line-height:1;letter-spacing:-.02em;
           font-variant-numeric:tabular-nums;color:currentColor;pointer-events:none;
         }
-        /* THE "99+" CASE ONLY, and the numbers are measured on the built page: at 12px the three
-           characters render 22.56px wide against a hollow body 19.5px across, so they cross the
-           bag's outline by 1.53px on each side. 10px with tighter tracking brings them back inside.
-           One and two digits keep the full 12px - shrinking every badge to fit the rarest one would
-           undo the size increase that was asked for. */
-        .hdr-cart-n[data-wide]{font-size:10px;letter-spacing:-.04em}
+        .hdr-cart-n[data-wide]{font-size:9px;letter-spacing:-.04em}
 
         /* NO LABEL RULES AT ALL ANY MORE. The two clipped text nodes this component used to render
            are deleted, so their rules went with them. The name is an aria-label on the anchor - see

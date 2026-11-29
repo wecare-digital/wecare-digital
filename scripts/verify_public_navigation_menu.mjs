@@ -44,6 +44,12 @@ try{
         }
         await trigger.click();
         await nav.waitFor({state:'visible'});
+        const readIcon=svg=>({viewBox:svg.getAttribute('viewBox'),d:svg.querySelector('path').getAttribute('d')});
+        const shopIcon=nav.locator('a[href="/shop/"] .nav-row-icon').first();
+        const cartIcon=cart.locator('.hdr-cart-glyph svg');
+        assert.deepEqual(await cartIcon.evaluate(readIcon),await shopIcon.evaluate(readIcon),'Cart uses the exact menu Shop artwork');
+        assert.equal(await cartIcon.evaluate(el=>getComputedStyle(el).width),'36px','header icon retains its size');
+
         await page.waitForFunction(()=>document.querySelector('.nav-dropdown')?.hasAttribute('data-nav-tight'));
         const tight=await page.locator('.nav-dropdown').getAttribute('data-nav-tight')==='true';
         assert.equal(await nav.evaluate(el=>getComputedStyle(el).borderRadius),tight?'14px':'24px','original panel radius');
