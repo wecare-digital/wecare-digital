@@ -2385,6 +2385,14 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # Phase O-1: before pricing, a resumed key bound to a superseded service intent.
         _refuse_rebound_service_intent(identity, request_key, body, keys)
         snapshot = _website_snapshot(identity, line_items, now)
+        # Validate the reviewed total before gateway creation. Legacy clients
+        # can omit it until the frontend and backend rollout is complete.
+        if "expectedTotalPaise" in body:
+            reviewed_total = body["expectedTotalPaise"]
+            if type(reviewed_total) is not int or reviewed_total <= 0:
+                return cors_response(400, {"error": "QUOTE_CHANGED"}, origin)
+            if reviewed_total != snapshot.quote.total_payable_paise:
+                return cors_response(409, {"error": "QUOTE_CHANGED"}, origin)
 
         # A services basket's payment reference MUST carry the price of the one service as frozen
         # in the ProductsTable-backed snapshot: a reference recorded with `paise=None` would leave
@@ -4000,7 +4008,38 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
     catalog_event = catalog_analytics.purchase_facts(owned)
     if catalog_event:
         entry['catalogEvent'] = catalog_event
-    return cors_response(200, {"status": entry.get("status"), "attempt": entry}, origin)
+    # Only a captured, owned attempt with a committed order can yield a receipt.
+    if entry.get("orderNumber") and payment_attempt.may_create_order(owned):
+        try:
+            spec = owned.get("invoiceLines")
+            if isinstance(spec, dict):
+                items = _display_lines(spec.get("lines"))
+                amount = finalization.integer_paise(owned.get("amountPaise"))
+                charges = _order_charges(spec, items, amount)
+                if items and charges is not None and owned.get("currency") == "INR":
+                    snapshot = owned.get("purchasedSnapshot") or {}
+                    delivery = snapshot.get("delivery") or {} if isinstance(snapshot, dict) else {}
+                    if isinstance(delivery, dict) and delivery.get("optionId") in ("express", "contribute-express"):
+                        charges["deliveryLabel"] = "Express"
+                    entry["receipt"] = {"currency": "INR", "items": items, "charges": charges}
+            # The order's creation time (not the attempt's) is the invoice key.
+            # Never substitute an attached service's original purchase invoice.
+            order_id = str(owned.get("orderId") or "")
+            if order_id:
+                order = _orders_table().get_item(Key={"orderId": order_id},
+                                                 ConsistentRead=True).get("Item") or {}
+                created_at = finalization.integer_paise(order.get("createdAt"))
+                if (order.get("customerId") == identity.customer_id
+                        and order.get("paymentAttemptId") == attempt_id
+                        and order.get("orderNumber") == entry["orderNumber"]
+                        and order.get("referenceId") == owned.get("referenceId")
+                        and order.get("referenceId") and created_at and created_at > 0):
+                    entry["invoiceIdentity"] = {"referenceId": order["referenceId"],
+                                                "createdAt": created_at}
+        except Exception as error:
+            logger.warning(json.dumps({"event": "checkout_receipt_unavailable",
+                                       "error": type(error).__name__}))
+    return _hardened(cors_response(200, {"status": entry.get("status"), "attempt": entry}, origin))
 
 
 def _display_lines(lines: Any) -> list:

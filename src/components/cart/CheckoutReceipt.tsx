@@ -7,14 +7,15 @@ interface CheckoutReceiptProps {
   quote: CheckoutQuote;
   consolidateGst?: boolean;
   itemSku?: string;
+  paid?: boolean;
 }
 
-export default function CheckoutReceipt ( { quote, consolidateGst = false, itemSku }: CheckoutReceiptProps ): React.ReactElement {
+export default function CheckoutReceipt ( { quote, consolidateGst = false, itemSku, paid = false }: CheckoutReceiptProps ): React.ReactElement {
   const { charges, items } = quote;
   const money = ( paise: number ) => formatPaiseINR( paise, quote.currency );
   return (
     <div className="receipt">
-      <ul className="receipt-items" aria-label="Server-verified order items">
+      <ul className="receipt-items" aria-label="Order items">
         { items.map( ( item, index ) => (
           <li key={ `${index}-${item.name}` }>
             <div>
@@ -35,9 +36,9 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
         { consolidateGst
           ? <div><dt>GST</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise + charges.convenienceGstPaise ) }</dd></div>
           : <div><dt>GST on convenience fee (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.convenienceGstPaise ) }</dd></div> }
-        <div className="receipt-total"><dt>Final total<small>Amount payable</small></dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
+        <div className="receipt-total"><dt>Final total<small>{ paid ? 'Amount paid' : 'Amount payable' }</small></dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
       </dl>
-      <p className="receipt-note">Full breakup shown before payment.</p>
+      
       <style jsx>{`
         .receipt{min-width:0;color:var(--public-text);font-family:var(--font-sans)}
         .receipt-items{list-style:none;margin:0 0 12px;padding:0;background:var(--public-lime-tint);border-radius:var(--public-card-radius)}

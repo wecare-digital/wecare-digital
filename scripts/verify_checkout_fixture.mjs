@@ -94,6 +94,7 @@ async function runScenario(browser,width,mode) {
         assert.equal(lines[0].quantity,1);
         if(body.action==='quote') return profileSaved?json(route,quote(mode==='mismatch'?1:0)):json(route,{error:'PROFILE_REQUIRED'},409);
         if(body.action==='prepare'){
+          assert.equal(body.expectedTotalPaise,amount,'Prepare must carry reviewed total');
           prepare++;
           return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt,options:{keyId:'rzp_test_fixture',orderId:'qa-order',amountPaise:amount,currency:'INR'}});
         }
@@ -111,7 +112,7 @@ async function runScenario(browser,width,mode) {
         return json(route,{status:'VERIFIED_PAID',paymentAttemptId:attempt});
       }
       if (url.pathname==='/api/ecommerce/checkout/status'&&method==='POST'){
-        return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR'}});
+        return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',...(paid?{receipt:quote(0).quote,invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
       if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){events.push('invoice:mock');return json(route,{available:true,url:invoiceUrl});}
@@ -219,6 +220,12 @@ async function runScenario(browser,width,mode) {
     await pay.click();
     await page.waitForFunction(()=>window.__qaRazorpayOpen===2);
     await page.evaluate(()=>window.__qaCapture());
+    await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
+    await page.getByText(order,{exact:true}).waitFor({state:'visible'});
+    await page.getByRole('heading',{name:'Price breakdown'}).waitFor();
+    assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
+    await captureSnapshot('inline-receipt');
+    await page.getByRole('link',{name:'View orders',exact:true}).click();
     await page.waitForURL('**/orders/**',{timeout:30000});
     await page.getByText(order,{exact:true}).waitFor({state:'visible'});
     // Resting table colours are neutral even on a paid-order fixture.
@@ -461,14 +468,14 @@ async function verifyF004Journey() {
       await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === '#order=' + number);
+      await page.waitForURL(url => url.pathname === '/orders/' && url.hash === '#order=' + number);
       await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
       await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
       await page.evaluate(() => window.fixtureDismiss());
       await page.getByRole('button', { name: 'Check status', exact: true }).click();
-      await page.getByText('Razorpay has no captured payment for this attempt.', { exact: false }).waitFor();
+      await page.getByText('Your payment is not confirmed.', { exact: false }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
       await page.getByText('Last checked', { exact: false }).waitFor();
       const second = await context.newPage();

@@ -432,3 +432,18 @@
     outline-offset: 0;
   }
 }
+
+/* Unified checkout: Auth container */
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container {
+  width:min(100%,560px); max-width:100%; margin:0;
+  padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
+  border:0; border-radius:0; background:transparent; box-shadow:none;
+  box-sizing:border-box; min-width:0;
+}
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .cart-review-grid {grid-template-columns:minmax(0,1fr)}
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.cart-contribution-review,.sr-pricing,.sr-linked) {border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt-total {background:transparent;border-radius:0;border-top:1px solid var(--public-hairline);padding-inline:4px}
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:52px}
+@media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
+@media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
+@media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}

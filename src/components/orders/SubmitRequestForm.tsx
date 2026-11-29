@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
-import { serviceByKind } from '../../config/services';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 
@@ -28,11 +27,11 @@ export type SubmitRequestPaymentState = 'idle' | 'starting' | 'pending' | 'savin
 export type PaymentCheck = 'not_captured' | 'unavailable' | 'review' | 'recent' | 'captured';
 
 const PAYMENT_CHECK_TEXT: Record<PaymentCheck, string> = {
-  not_captured: 'Razorpay has no captured payment for this attempt. You can continue the same payment when available.',
-  unavailable: 'Razorpay could not confirm the payment status. Check again or contact support.',
+  not_captured: 'Your payment is not confirmed. You can continue the same payment when available.',
+  unavailable: 'We could not confirm your payment. Check again or contact support.',
   review: 'This payment needs a support review. Share the reference below with us.',
   recent: 'This payment was checked recently. Wait a moment before checking again.',
-  captured: 'Razorpay confirmed your payment. Your request is being saved.',
+  captured: 'Payment confirmed. Your request is being saved.',
 };
 
 export interface SubmitRequestFormProps {
@@ -118,12 +117,12 @@ export default function SubmitRequestForm ( {
   };
 
   return (
-    <section className="sr-form" aria-labelledby={ id + '-heading' }>
+    <section className="sr-form unified-checkout-container" aria-labelledby={ id + '-heading' }>
       <div className="sr-brand" aria-label="WECARE.DIGITAL" data-wc-no-translate="true">
         <span className="sr-mark" aria-hidden="true" />
         <span className="sr-wordmark"><span>WECARE<span className="sr-dot">.</span></span><span>DIGITAL</span></span>
       </div>
-      <div className="sr-accent" aria-hidden="true" />
+      
       <p className="sr-title">Submit Request</p>
       { received && <div className="sr-check" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
@@ -151,7 +150,7 @@ export default function SubmitRequestForm ( {
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
           <h3 className="sr-price-title">Payment summary</h3>
-          <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ serviceByKind( 'SUBMIT_REQUEST' )?.sku } />
+          <CheckoutReceipt quote={ receipt } consolidateGst />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">Payment was not completed. Start a new request.</p> }
         <p className="sr-copy">Your request is created only after payment is confirmed. Cancelling before payment discards this draft.</p>
@@ -160,7 +159,7 @@ export default function SubmitRequestForm ( {
       { pending && <p className="sr-copy" role="status">{ paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ]
         : canResume ? 'Payment is not confirmed. Check its status or complete the same payment.' : 'Checking the existing payment before another request can be started.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. Saving your request.</p> }
-      { waiting && <div className="sr-recovery">
+      { ( waiting || received ) && <div className="sr-recovery">
         { attemptAmount > 0 && <p>Payment amount <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
         { lastCheckedAt > 0 && <p>Last checked <time dateTime={ new Date( lastCheckedAt ).toISOString() }>{ new Date( lastCheckedAt ).toLocaleTimeString( [], { hour: 'numeric', minute: '2-digit' } ) }</time></p> }
         { supportReference && <p>Support reference <strong data-wc-no-translate="true">{ supportReference }</strong> <Link href="/contact/" className="sr-support">Contact support</Link></p> }

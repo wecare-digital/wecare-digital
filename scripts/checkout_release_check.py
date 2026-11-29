@@ -189,7 +189,7 @@ def check_orders_history_source():
         failures.append('orders: static original and paid request rows plus invoice selection are required')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):
         failures.append('orders: static order-number label is missing')
-    if '<OrderActionsMenu' not in jsx or 'MY_INVOICE_URL' not in jsx:
+    if '<OrderActionsMenu' not in jsx or 'fetchInvoiceUrl' not in jsx or 'MY_INVOICE_URL' not in source('src/lib/customerInvoice.ts'):
         failures.append('orders: invoice download and More actions must remain available')
 
     forbidden = (
@@ -216,11 +216,13 @@ def check_orders_history_source():
     helper = re.search(r'export function orderPagePath\s*\([^)]*\)\s*:\s*string\s*\{([^}]*)\}', page_path)
     if not helper or not re.fullmatch(r"\s*return\s+['\"]/orders/['\"];\s*", helper.group(1)):
         failures.append('orders: links must resolve only to /orders/')
-    if (not re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
+    if (re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
+            '<CheckoutStatus' not in source('src/pages/checkout/index.tsx') or
+            '<CheckoutReceipt quote={ receipt } paid' not in checkout_status or
             not re.search(r'href=\{\s*orderPagePath\(', checkout_status) or
             re.search(r"sessionStorage\.setItem\(\s*['\"]wecare\.pendingOrderView", checkout_status) or
             re.search(r'[?&]o=', checkout_status)):
-        failures.append('orders: checkout must return to history without selecting a receipt')
+        failures.append('orders: checkout must retain inline receipt and offer history without selecting an order')
     if re.search(r'\bOrderDetail\b|/orders/\$\{|[?&]o=', actions):
         failures.append('orders: More actions must not open individual-order details')
 

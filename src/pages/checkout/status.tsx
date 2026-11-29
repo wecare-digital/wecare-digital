@@ -1,11 +1,14 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../../components/RotatingHero';
 import { getSession, restoreSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
+import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
+import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
+import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
+import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
@@ -23,6 +26,8 @@ interface AttemptView {
   amountPaise?: number | null;
   currency?: string | null;
   catalogEvent?: PaidCatalogEvent;
+  receipt?: unknown;
+  invoiceIdentity?: { referenceId?: unknown; createdAt?: unknown };
 }
 
 export function viewFor ( status: string | undefined, orderNumber: string | null | undefined ): View {
@@ -38,11 +43,11 @@ function attemptIdFromUrl (): string {
 }
 
 const COPY: Record<View, { title: string; note: string }> = {
-  confirming: { title: 'Confirming payment', note: 'We are checking the payment with the server. Do not pay again while the result is pending.' },
-  paid: { title: 'Payment confirmed', note: 'Your payment has been verified. View your order and payment record below.' },
-  finalizing: { title: 'Payment confirmed', note: 'Your payment was verified. Your order and receipt are being finalized. Avoid making a second payment.' },
-  failed: { title: 'Payment not completed', note: 'The server reports that this attempt is closed. Return to checkout if you wish to try again.' },
-  unavailable: { title: 'Payment status unavailable', note: 'A verified payment result is not available here. Check your Orders before making another payment.' },
+  confirming: { title: 'Confirming payment', note: 'We are checking your payment. Please do not pay again.' },
+  paid: { title: 'Payment confirmed', note: 'Your payment is confirmed. Thank you for your order.' },
+  finalizing: { title: 'Payment confirmed', note: 'Your payment is confirmed. We are preparing your receipt. Please do not pay again.' },
+  failed: { title: 'Payment not completed', note: 'Your payment was not completed. You can try again.' },
+  unavailable: { title: 'Payment status unavailable', note: 'We could not confirm your payment. Check its status before paying again.' },
 };
 
 export default function CheckoutStatus (): React.ReactElement {
@@ -51,8 +56,28 @@ export default function CheckoutStatus (): React.ReactElement {
   const [ amount, setAmount ] = useState( '' );
   const [ stalled, setStalled ] = useState( false );
   const [ vaultReturnFile, setVaultReturnFile ] = useState( '' );
-  const handedOffRef = useRef( false );
-  const router = useRouter();
+  const [ receipt, setReceipt ] = useState<CheckoutQuote | null>( null );
+  const [ invoiceIdentity, setInvoiceIdentity ] = useState<{ referenceId: string; createdAt: number } | null>( null );
+  const [ invoiceBusy, setInvoiceBusy ] = useState( false );
+  const [ invoiceNote, setInvoiceNote ] = useState( '' );
+  const invoiceInFlight = useRef( false );
+  const downloadInvoice = async () => {
+    if ( view !== 'paid' || !featureFlags.invoiceDownload || !invoiceIdentity || invoiceInFlight.current ) return;
+    invoiceInFlight.current = true;
+    setInvoiceBusy( true );
+    setInvoiceNote( '' );
+    try {
+      const session = getSession() || await restoreSession();
+      if ( !session ) { setInvoiceNote( 'Sign in to download your invoice from Orders.' ); return; }
+      const outcome = await fetchInvoiceUrl( session.accessToken, invoiceIdentity.referenceId, invoiceIdentity.createdAt );
+      if ( outcome.kind === 'ok' ) { triggerDownload( outcome.url ); return; }
+      setInvoiceNote( outcome.kind === 'expired' ? 'Sign in to download your invoice from Orders.'
+        : outcome.kind === 'none' ? 'Your invoice is not available yet. Check again later.'
+        : outcome.kind === 'rate' ? 'Please wait a moment before trying again.'
+        : 'Could not download your invoice. Please try again.' );
+    } catch { setInvoiceNote( 'Could not download your invoice. Please try again.' ); }
+    finally { invoiceInFlight.current = false; setInvoiceBusy( false ); }
+  };
 
   useEffect( () => {
     try {
@@ -69,7 +94,8 @@ export default function CheckoutStatus (): React.ReactElement {
       return false;
     }
     if ( !session ) {
-      window.location.replace( '/auth?return=/orders/' );
+      try { window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId ); } catch { /* Orders remains available. */ }
+      window.location.replace( '/auth?return=/checkout/' );
       return true;
     }
 
@@ -82,10 +108,7 @@ export default function CheckoutStatus (): React.ReactElement {
         },
         body: JSON.stringify( { action: 'status', paymentAttemptId: attemptId } ),
       } );
-      if ( response.status === 401 ) {
-        window.location.replace( '/auth?return=/orders/' );
-        return true;
-      }
+      if ( response.status === 401 ) { setView( 'unavailable' ); return true; }
       if ( !response.ok ) {
         setView( current => current === 'finalizing' ? current : 'unavailable' );
         return false;
@@ -98,6 +121,14 @@ export default function CheckoutStatus (): React.ReactElement {
       if ( nextView === 'paid' ) {
         setOrderNumber( String( attempt.orderNumber ) );
         setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
+        const paidReceipt = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
+        setReceipt( paidReceipt && paidReceipt.charges.totalPaise === attempt.amountPaise
+          && attempt.currency === paidReceipt.currency ? paidReceipt : null );
+        const invoice = attempt.invoiceIdentity;
+        setInvoiceIdentity( invoice && typeof invoice.referenceId === 'string'
+          && /^[A-Za-z0-9_-]+$/.test( invoice.referenceId )
+          && typeof invoice.createdAt === 'number' && Number.isSafeInteger( invoice.createdAt ) && invoice.createdAt > 0
+          ? { referenceId: invoice.referenceId, createdAt: invoice.createdAt } : null );
         trackMetaPurchase( attemptId, attempt.catalogEvent );
       }
       setView( nextView );
@@ -109,6 +140,10 @@ export default function CheckoutStatus (): React.ReactElement {
 
   useEffect( () => {
     const attemptId = attemptIdFromUrl();
+    if ( window.location.pathname.replace( /\/$/, '' ) !== '/checkout' ) {
+      window.location.replace( attemptId ? '/checkout/?a=' + encodeURIComponent( attemptId ) : '/checkout/' );
+      return undefined;
+    }
     if ( !attemptId ) {
       setView( 'unavailable' );
       return undefined;
@@ -134,15 +169,6 @@ export default function CheckoutStatus (): React.ReactElement {
     };
   }, [ poll ] );
 
-  useEffect( () => {
-    // A website Vault renewal returns to its own authenticated document instead.
-    // Other completed purchases go to the one compact Orders history; no receipt
-    // expansion or per-order selector is queued.
-    if ( view !== 'paid' || !orderNumber || handedOffRef.current || vaultReturnFile ) return;
-    handedOffRef.current = true;
-    void router.replace( orderPagePath( orderNumber ) ).catch( () => undefined );
-  }, [ orderNumber, router, view, vaultReturnFile ] );
-
   const copy = COPY[ view ];
 
   return (
@@ -152,21 +178,21 @@ export default function CheckoutStatus (): React.ReactElement {
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <RotatingHero
-        badgeLabel="Payment status"
+        badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
-        frame="Review payment"
+        frame="Checkout: review and"
         words={ [
           { word: 'status', tint: '#e0f7c8', dot: '#3da35a' },
           { word: 'confirmation', tint: '#dbeafe', dot: '#2563eb' },
           { word: 'details', tint: '#ede9fe', dot: '#9849e8' },
         ] }
-        sub="Check the verified status of your payment."
+        sub="Review your payment and receipt."
         mobileFoundation
         compact
       >
-        <section className="co-card" role="status" aria-live="polite">
-          <h2 className="co-title">{ copy.title }</h2>
-          <p className="co-note">{ copy.note }</p>
+        <section className="co-card unified-checkout-container" aria-label="Checkout">
+          <div role="status" aria-live="polite"><h2 className="co-title">{ copy.title }</h2>
+          <p className="co-note">{ copy.note }</p></div>
           { view === 'paid'
             ? <div className="co-mark co-mark-paid" aria-hidden="true"><i className="co-tick" /></div>
             : <div className={ `co-mark co-mark-${ view }` } aria-hidden="true" /> }
@@ -186,18 +212,30 @@ export default function CheckoutStatus (): React.ReactElement {
             </dl>
           ) }
 
+          { view === 'paid' && receipt && <section aria-label="Order receipt" className="co-receipt">
+            <h3>Price breakdown</h3>
+            <CheckoutReceipt quote={ receipt } paid />
+          </section> }
           { view === 'paid' && (
             <div className="co-actions">
+              { featureFlags.invoiceDownload && <>
+                <button className="co-auth-action co-auth-primary" type="button"
+                  disabled={ invoiceBusy || !invoiceIdentity } aria-busy={ invoiceBusy }
+                  onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</button>
+                { !invoiceIdentity && <p className="co-note" role="status">Invoice not available yet. Check your orders later.</p> }
+                { invoiceNote && <p className="co-note" role="status">{ invoiceNote }</p> }
+              </> }
               { vaultReturnFile && (
                 /* A full page load: /vault is rendered without the analytics tags, which a
                    client-side navigation would carry over from this page. */
                 <a className="co-auth-action co-auth-primary"
                   href={ `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` }
                   onClick={ () => { try { window.sessionStorage.removeItem( 'wecare.vault.websiteCheckoutReturnFile' ); } catch { /* best effort */ } } }>
-                  Return to Vault · Download
+                  Return to Vault
                 </a>
               ) }
               <Link className="co-auth-action" href={ orderPagePath( orderNumber ) }>View orders</Link>
+              <Link className="co-auth-action" href="/shop/">Continue shopping</Link>
             </div>
           ) }
 
@@ -214,9 +252,14 @@ export default function CheckoutStatus (): React.ReactElement {
             </div>
           ) }
 
+          { view === 'confirming' && !stalled && <div className="co-actions">
+            <button className="co-auth-action" type="button" disabled>Payment in progress</button>
+            <button className="co-auth-action" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
+          </div> }
+
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" href="/checkout/">Retry</Link>
+              <Link className="co-auth-action co-auth-primary" href="/checkout/">Retry payment</Link>
             </div>
           ) }
 
@@ -230,6 +273,7 @@ export default function CheckoutStatus (): React.ReactElement {
 
         <style jsx>{`
           .co-card{width:min(100%,560px);max-width:100%;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:var(--public-card-radius);background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
+          .co-receipt{margin-top:24px}.co-receipt h3{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
           .co-title{margin:0 0 12px;color:var(--public-text);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
           .co-mark{inline-size:56px;block-size:56px;margin-block-end:24px;border-radius:50%}
           .co-mark-confirming,.co-mark-finalizing{border:3px solid rgba(0,0,0,.12);border-block-start-color:#3da35a;animation:co-spin 900ms linear infinite}
@@ -241,7 +285,7 @@ export default function CheckoutStatus (): React.ReactElement {
           .co-facts dt{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--public-muted)}
           .co-facts dd{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
           .co-note{margin:0 0 18px;font-size:var(--public-supporting-size);line-height:1.55;color:var(--public-brand-green);overflow-wrap:anywhere}
-          .co-actions{margin-block-start:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+          .co-actions{margin-block-start:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
           @keyframes co-spin{to{transform:rotate(360deg)}}
           @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-title{margin-bottom:18px;font-size:var(--public-mobile-card-size)}.co-mark{inline-size:48px;block-size:48px;margin-block-end:18px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
           @media(prefers-reduced-motion:reduce){.co-mark-confirming,.co-mark-finalizing{animation:none}}
