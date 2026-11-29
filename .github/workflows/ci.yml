@@ -80,7 +80,7 @@ jobs:
           AWS_DEFAULT_REGION: us-east-1
           AWS_EC2_METADATA_DISABLED: 'true'
           PYTHONPATH: amplify/functions/shared
-        run: python -m pytest -q tests/python/ecommerce/test_customer_dues.py
+        run: python -m pytest -q tests/python/ecommerce/test_customer_dues.py tests/python/ecommerce/test_f004_single_page.py
 
       - name: Stage checkout artifacts offline
         run: python scripts/stage_shop_checkout_packages.py --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/shop-release"

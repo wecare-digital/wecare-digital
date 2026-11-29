@@ -68,7 +68,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 from lambda_utils import customer_auth, customer_session, rate_limit, receipt_links
-from lambda_utils.ecommerce import customer_receipt
+from lambda_utils.ecommerce import customer_receipt, f004_paid_activities
 from lambda_utils.logging import get_logger
 from lambda_utils.response import cors_response, extract_origin, options_response
 
@@ -171,14 +171,14 @@ def _body(event: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return parsed if isinstance(parsed, dict) else None
 
 
-def _validated(body: Dict[str, Any]) -> Tuple[Optional[Tuple[str, int, str]], Optional[str]]:
-    """`((reference_id, created_at, fmt), None)` or `(None, error_code)`.
+def _validated(body: Dict[str, Any]) -> Tuple[Optional[Tuple[str, int, str, str]], Optional[str]]:
+    """`((reference_id, created_at, fmt, service_ref), None)` or `(None, error_code)`.
 
-    A STRICT three-key allowlist: any other key is `UNEXPECTED_FIELD` rather than a silently
+    A strict allowlist (optional serviceReferenceId): any other key is `UNEXPECTED_FIELD` rather than a silently
     ignored field, because a client that believes it sent a filter it did not is how a wrong
     answer gets trusted.
     """
-    unexpected = set(body) - {"referenceId", "createdAt", "format"}
+    unexpected = set(body) - {"referenceId", "createdAt", "format", "serviceReferenceId"}
     if unexpected:
         return None, "UNEXPECTED_FIELD"
 
@@ -201,7 +201,12 @@ def _validated(body: Dict[str, Any]) -> Tuple[Optional[Tuple[str, int, str]], Op
     if not isinstance(fmt, str) or fmt not in ALLOWED_FORMATS:
         return None, "UNSUPPORTED_FORMAT"
 
-    return (reference_id, created_at, fmt), None
+    service_ref = body.get("serviceReferenceId", "")
+    if "serviceReferenceId" in body and (not isinstance(service_ref, str)
+            or not f004_paid_activities.REFERENCE.fullmatch(service_ref)
+            or service_ref == reference_id):
+        return None, "INVALID_BODY"
+    return (reference_id, created_at, fmt, service_ref), None
 
 
 def _owned_order(customer_id: str, reference_id: str,
@@ -223,8 +228,9 @@ def _owned_order(customer_id: str, reference_id: str,
     required in the body precisely so this stays an exact key condition rather than a scan
     of the caller's whole partition.
 
-    Both `referenceId` and `orderNumber` are already in the index's projection, so this needs
-    no follow-up `GetItem` and no projection change.
+    The original reference and order number are in the index projection. For
+    service invoice selection only, the primary key leads to a narrow, strongly
+    consistent parent read; the owner and membership are rechecked.
     """
     result = _table(ORDERS_TABLE).query(
         IndexName=ORDERS_BY_CUSTOMER_INDEX,
@@ -236,15 +242,33 @@ def _owned_order(customer_id: str, reference_id: str,
                  if str(row.get("referenceId") or "") == reference_id), None)
 
 
+def _owned_service_reference(owned, customer_id, parent_ref, created_at, service_ref):
+    # The GSI projects the primary key, not serviceActivities. Re-read exactly
+    # that owned parent with a narrow projection and recheck all identity fields.
+    oid = owned.get("orderId")
+    if not isinstance(oid, str) or not oid:
+        return False
+    row = (_table(ORDERS_TABLE).get_item(
+        Key={"orderId": oid}, ConsistentRead=True,
+        ProjectionExpression="orderId, customerId, orderNumber, referenceId, createdAt, serviceActivities, serviceActivityPaymentIds",
+    ).get("Item") or {})
+    if (row.get("customerId") != customer_id or row.get("referenceId") != parent_ref
+            or row.get("createdAt") != created_at or row.get("orderId") != oid
+            or row.get("orderNumber") != owned.get("orderNumber")):
+        return False
+    return any(p["referenceId"] == service_ref for p in f004_paid_activities.payments(row))
+
+
 def _invoice_id(reference_id: str) -> str:
     """The invoice for a reference, through the existing `referenceId-index`, or `''`."""
     result = _table(INVOICES_TABLE).query(
         IndexName=INVOICES_BY_REFERENCE_INDEX,
         KeyConditionExpression=Key("referenceId").eq(reference_id),
-        Limit=1,
+        Limit=2,
     ) or {}
     rows = [row for row in (result.get("Items") or []) if isinstance(row, dict)]
-    return str(rows[0].get("invoiceId") or "") if rows else ""
+    return (str(rows[0].get("invoiceId") or "") if len(rows) == 1
+            and not result.get("LastEvaluatedKey") and rows[0].get("referenceId") == reference_id else "")
 
 
 #: How many renditions of one invoice image are looked for. The engine numbers re-renders
@@ -335,7 +359,7 @@ def _respond(event: Dict[str, Any], origin: str) -> Dict[str, Any]:
     validated, error = _validated(body)
     if error or validated is None:
         return _no_store(cors_response(400, {"error": error}, origin))
-    reference_id, created_at, fmt = validated
+    reference_id, created_at, fmt, service_ref = validated
 
     try:
         owned = _owned_order(identity.customer_id, reference_id, created_at)
@@ -348,6 +372,10 @@ def _respond(event: Dict[str, Any], origin: str) -> Dict[str, Any]:
             return _available_false(origin)
         order_number = str(owned.get("orderNumber") or "")
 
+        if service_ref:
+            if not _owned_service_reference(owned, identity.customer_id, reference_id, created_at, service_ref):
+                return _available_false(origin)
+            reference_id = service_ref
         invoice_id = _invoice_id(reference_id)
         if not invoice_id:
             logger.info(json.dumps({"event": "invoice_absent",
@@ -392,7 +420,7 @@ def _respond(event: Dict[str, Any], origin: str) -> Dict[str, Any]:
     try:
         url = receipt_links.assert_not_permanent(receipt_links.signed_url(
             _s3_client(), bucket=MEDIA_BUCKET, key=s3_key,
-            filename=_download_name(order_number, reference_id, fmt),
+            filename=_download_name((order_number + "-" + reference_id) if service_ref else order_number, reference_id, fmt),
             ttl_seconds=LINK_TTL_SECONDS))
     except Exception as exc:  # noqa: BLE001
         logger.error(json.dumps({"event": "invoice_sign_failed",

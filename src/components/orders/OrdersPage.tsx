@@ -1,4 +1,3 @@
-import { useRouter } from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
 
 import PageMeta from '../PageMeta';
@@ -20,13 +19,15 @@ import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerDues from './CustomerDues';
 import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
-import CustomerOrderRequests, { useCustomerOrderRequests } from './CustomerOrderRequests';
+import CustomerOrderRequests, { useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
+import SubmitRequestJourney from './SubmitRequestJourney';
+import OrderInvoiceChooser from './OrderInvoiceChooser';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
 import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, takeOrderRequest, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, type OrderRequestId } from '../../lib/orderRequestSelection';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -208,7 +209,7 @@ function isSignedHttpsUrl ( url: unknown ): url is string {
  * Nothing on this path logs. The URL is a bearer grant.
  */
 async function fetchInvoiceUrl (
-  token: string, referenceId: string, createdAt: number,
+  token: string, referenceId: string, createdAt: number, serviceReferenceId?: string,
 ): Promise<InvoiceOutcome> {
   let response: Response;
   try
@@ -216,7 +217,7 @@ async function fetchInvoiceUrl (
     response = await fetch( MY_INVOICE_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${ token }` },
-      body: JSON.stringify( { referenceId, createdAt, format: 'png' } ),
+      body: JSON.stringify( { referenceId, createdAt, format: 'png', ...( serviceReferenceId ? { serviceReferenceId } : {} ) } ),
     } );
   }
   catch
@@ -345,18 +346,20 @@ async function fetchOrders ( token: string, cursor: string ): Promise<Outcome> {
 }
 
 export default function OrdersPage (): React.ReactElement {
-  const router = useRouter();
   const [ view, setView ] = useState<View>( 'loading' );
   const [ token, setToken ] = useState( '' );
   const [ requestSelection, setRequestSelection ] = useState<OrderRequestId | null>( null );
+  const [ submitOrderNumber, setSubmitOrderNumber ] = useState( '' );
+  const [ requestRevision, setRequestRevision ] = useState( 0 );
+  const [ invoiceChoice, setInvoiceChoice ] = useState<{ order: OrderRow; initialRef: string } | null>( null );
   const requestPanel = useRef<HTMLDivElement>( null );
   const selectedRequest = orderRequestById( requestSelection );
   const [ requestOrderNumber, setRequestOrderNumber ] = useState( '' );
   const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
   const [ duesOpen, setDuesOpen ] = useState( false );
-  const requestSummaries = useCustomerOrderRequests(
-    REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ),
+  const { rows: requestSummaries, payments: servicePayments } = useCustomerOrderRequests(
+    REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ), requestRevision,
   );
   const [ cursor, setCursor ] = useState( '' );
   const [ rechecked, setRechecked ] = useState( false );
@@ -425,14 +428,14 @@ export default function OrdersPage (): React.ReactElement {
       ? null : current );
   };
 
-  const downloadInvoice = async ( order: OrderRow ) => {
+  const downloadInvoice = async ( order: OrderRow, serviceRef?: string ) => {
     // The map's key. SAME NAME and same expression as the row callback's local, deliberately:
     // this writes the map and the render reads it, so one grep finds both sides.
-    const invoiceKey = order.referenceId;
-    if ( !token || !invoiceKey || !Number.isInteger( order.createdAt ) ) return;
+    const invoiceKey = serviceRef || order.referenceId;
+    if ( !token || !order.referenceId || !invoiceKey || !Number.isInteger( order.createdAt ) ) return;
     dismissAlertFor( 'invoice', invoiceKey );
     setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'busy' } ) );
-    const outcome = await fetchInvoiceUrl( token, invoiceKey, order.createdAt as number );
+    const outcome = await fetchInvoiceUrl( token, order.referenceId, order.createdAt as number, serviceRef );
     if ( !liveRef.current ) return;
     switch ( outcome.kind )
     {
@@ -474,6 +477,8 @@ export default function OrdersPage (): React.ReactElement {
     setToken( '' );
     setOrders( [] );
     setCursor( '' );
+    setSubmitOrderNumber( '' );
+    setInvoiceChoice( null );
     setAttachedAction( null );
     setRequestOrderNumber( '' );
     setDuesOpen( false );
@@ -481,11 +486,13 @@ export default function OrdersPage (): React.ReactElement {
   };
 
   const closeAttached = () => {
+    setSubmitOrderNumber( '' );
+    setInvoiceChoice( null );
     setAttachedAction( null );
     setRequestSelection( null );
     setRequestOrderNumber( '' );
     setDuesOpen( false );
-    if ( orderRequestFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
+    if ( orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
   };
   const openAttached = ( action: AttachedService, number = '' ) => {
     closeAttached();
@@ -493,6 +500,23 @@ export default function OrdersPage (): React.ReactElement {
     setAttachedAction( action );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
+  const finishSubmitRequest = () => {
+    closeAttached();
+    setRequestRevision( value => value + 1 );
+  };
+
+  const openSubmitRequest = ( number: string ) => {
+    closeAttached();
+    setSubmitOrderNumber( number );
+    dismissAlertFor( 'service' );
+    window.history.replaceState( window.history.state, '', '/orders/#order=' + encodeURIComponent( number ) );
+  };
+
+  const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {
+    setInvoiceChoice( { order, initialRef } );
+    setRequestRevision( value => value + 1 );
+  };
+
   const openDues = () => {
     closeAttached();
     setDuesOpen( true );
@@ -591,7 +615,9 @@ export default function OrdersPage (): React.ReactElement {
       }
       setToken( session.accessToken );
       const selection = takeOrderRequest();
-      if ( selection ) setRequestSelection( selection );
+      const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
+      if ( requestedNumber ) setSubmitOrderNumber( requestedNumber );
+      else if ( selection ) setRequestSelection( selection );
 
       // Start the authorised history request FIRST, before either an explicit
       // Meta invitation or the background profile bootstrap can compete for the
@@ -714,6 +740,8 @@ export default function OrdersPage (): React.ReactElement {
     const onHashChange = () => {
       const selected = orderRequestFromHash( window.location.hash );
       void takeOrderRequest();
+      setSubmitOrderNumber( selectedOrderNumberFromHash( window.location.hash ) || '' );
+      setInvoiceChoice( null );
       setAttachedAction( null );
       setRequestOrderNumber( '' );
       setDuesOpen( false );
@@ -725,11 +753,11 @@ export default function OrdersPage (): React.ReactElement {
 
   const signedIn = Boolean( token );
   useEffect( () => {
-    if ( signedIn && requestSelection && requestPanel.current ) {
+    if ( signedIn && ( requestSelection || submitOrderNumber || attachedAction ) && requestPanel.current ) {
       requestPanel.current.focus( { preventScroll: true } );
       requestPanel.current.scrollIntoView( { block: 'start' } );
     }
-  }, [ signedIn, requestSelection ] );
+  }, [ signedIn, requestSelection, submitOrderNumber, attachedAction ] );
 
 
   return (
@@ -804,6 +832,22 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-main">
                 { duesOpen && <CustomerDues key={ token } endpoint={ REQUEST_SUMMARIES_URL } token={ token }
                   onClose={ closeAttached } onExpired={ expire } /> }
+                { submitOrderNumber && (
+                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
+                    <SubmitRequestJourney key={ token + ':' + submitOrderNumber } orderNumber={ submitOrderNumber } accessToken={ token }
+                      onDone={ finishSubmitRequest } onExpired={ expire } onSaved={ () => setRequestRevision( value => value + 1 ) } />
+                  </div>
+                ) }
+                { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
+                  orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
+                  originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
+                  currency={ invoiceChoice.order.currency } originalAvailable={ INVOICE_ELIGIBLE.has( invoiceChoice.order.status ) }
+                  payments={ servicePayments[ invoiceChoice.order.orderNumber ] || [] }
+                  paymentsReady={ Object.prototype.hasOwnProperty.call( servicePayments, invoiceChoice.order.orderNumber ) }
+                  initialRef={ invoiceChoice.initialRef } busy={ invoiceState }
+                  onRefresh={ () => setRequestRevision( value => value + 1 ) }
+                  onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
+                  onClose={ () => setInvoiceChoice( null ) } /> }
                 { selectedRequest?.id === 'submit-request' && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <p>Choose an order and select Submit Request.</p>
@@ -861,7 +905,7 @@ export default function OrdersPage (): React.ReactElement {
                       const rowId = rowKey( order, index );
                       const invoiceKey = order.referenceId;
                       const requests = requestSummaries[ order.orderNumber ] || [];
-                      const hasOpenRequest = requests.some( request => request.active );
+                      const paidRequests = servicePayments[ order.orderNumber ] || [];
                       const requestsId = `ord-requests-${index}`;
                       const date = dateLabel( order.createdAt );
                       // The ONE ladder for the visible text, the row header's accessible name
@@ -895,7 +939,8 @@ export default function OrdersPage (): React.ReactElement {
                                   : state;
 
                       return (
-                          <tr key={ rowId } className="ord-tr">
+                          <React.Fragment key={ rowId }>
+                          <tr className="ord-tr">
                             { /* Static order label: no hidden receipt/individual-order trigger. */ }
                             <th scope="row" className="ord-td" aria-label={ `${displayId}, ${date}` }>
                               <span className="ord-id-line">
@@ -946,8 +991,7 @@ export default function OrdersPage (): React.ReactElement {
                             </td>
                             <td className="ord-td ord-invoice-cell">
                               <span className="ord-invoice-actions">
-                              { invoiceCell === 'absent' || invoiceCell === 'none'
-                                || invoiceCell === 'ineligible'
+                              { invoiceCell === 'absent' || invoiceCell === 'ineligible'
                                 ? (
                                   <span className="ord-unavailable"
                                     title="Invoice not available yet"
@@ -966,27 +1010,19 @@ export default function OrdersPage (): React.ReactElement {
                                           ? 'Try invoice download again'
                                           : 'Download invoice' }
                                       title={ invoiceCell === 'failed' ? 'Try again' : 'Download invoice' }
-                                      onClick={ () => downloadInvoice( order ) }
+                                      onClick={ () => openInvoiceChoice( order ) }
                                     >
                                       <OrderActionIcon name="download" />
                                     </button>
                                   </>
                                 ) }
-                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest }
+                              <OrderActionsMenu orderNumber={ order.orderNumber }
                                  onInvite={ action => openAttached( action ) } inviteBusy={ inviteBusy }
                                  onDue={ openDues }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
                                 if ( id === 'submit-request' ) {
-                                  closeAttached();
-                                  const details = document.getElementById( requestsId );
-                                  if ( hasOpenRequest && details instanceof HTMLDetailsElement ) {
-                                    details.open = true;
-                                    details.querySelector( 'summary' )?.focus( { preventScroll: true } );
-                                    details.scrollIntoView( { block: 'nearest' } );
-                                    return;
-                                  }
-                                  void router.push( `/orders/request/#order=${encodeURIComponent( order.orderNumber )}` );
+                                  openSubmitRequest( order.orderNumber );
                                   return;
                                 }
                                 closeAttached();
@@ -997,7 +1033,28 @@ export default function OrdersPage (): React.ReactElement {
                               </span>
                             </td>
                           </tr>
-                          
+                          { paidRequests.map( ( paid: ServicePayment ) => (
+                            <tr key={ paid.referenceId } className="ord-tr ord-service-row">
+                              <th scope="row" className="ord-td">
+                                <span className="ord-id-text">
+                                  <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
+                                  <span className="ord-subdate">Submit Request · { dateLabel( paid.paidAt ) }</span>
+                                  <span className="ord-subdate" data-wc-no-translate>{ paid.sku }</span>
+                                  { paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ paid.requestReference }</span> }
+                                </span>
+                              </th>
+                              <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( paid.amountPaise, paid.currency ) }</span></td>
+                              <td className="ord-td"><span className="ord-status ord-status-firm">Paid</span>
+                                { !paid.saved && <span className="ord-subdate">Saving request</span> }</td>
+                              <td className="ord-td ord-invoice-cell">
+                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" title="Choose invoice"
+                                  aria-label="Choose order or request invoice" onClick={ () => openInvoiceChoice( order, paid.referenceId ) }>
+                                  <OrderActionIcon name="download" />
+                                </button> }
+                              </td>
+                            </tr>
+                          ) ) }
+                          </React.Fragment>
                       );
                     } ) }
                   </tbody>
@@ -1096,7 +1153,8 @@ export default function OrdersPage (): React.ReactElement {
           /* One customer history column. No legacy account/receipt panel layout. */
           .ord-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
           .ord-main{display:flex;flex-direction:column;gap:24px;min-inline-size:0}
-          .ord-request-action{scroll-margin-top:128px;display:flex;align-items:center;min-inline-size:0}
+          .ord-request-action{scroll-margin-top:128px;display:flex;align-items:center;min-inline-size:0;margin-bottom:20px}
+           .ord-service-row .ord-subdate{display:block;overflow-wrap:anywhere}
           .ord-request-action:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:2px}
           /* A separate card below the Orders history, inside the same page measure. */
           .ord-policy-section{inline-size:100%;min-inline-size:0}

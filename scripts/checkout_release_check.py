@@ -152,17 +152,19 @@ def check_orders_history_source():
     checkout_backend = source('amplify/functions/ecommerce/checkout/handler.py')
 
     component_dir = ROOT / 'src/components/orders'
-    # The approved service-request checkout is a separate authenticated journey,
-    # not an alternate order-detail/receipt page. Permit only this exact route.
+    # Submit Request is now attached to authenticated Orders. Keep the legacy
+    # static route only as a noindex compatibility redirect; no second form.
     request_dir = ROOT / 'src/pages/orders'
     request_files = {p.relative_to(request_dir).as_posix()
                      for p in request_dir.rglob('*') if p.is_file()}
     if request_files != {'request.tsx'}:
-        failures.append('orders: only the dedicated request checkout route is permitted')
+        failures.append('orders: only the legacy request redirect is permitted')
     request_page = source('src/pages/orders/request.tsx')
-    if ('noindex' not in request_page or 'getSession' not in request_page
-            or 'SubmitRequestJourney' not in request_page or 'OrdersPage' in request_page):
-        failures.append('orders: dedicated request checkout must be authenticated, noindex and separate from history')
+    if ('noindex' not in request_page or 'window.location.replace' not in request_page
+            or '/orders/#order=' not in request_page or 'SubmitRequestJourney' in request_page
+            or 'OrdersPage' in request_page or '<SubmitRequestJourney' not in orders
+            or 'accessToken={ token }' not in orders):
+        failures.append('orders: Submit Request must use the authenticated inline form; legacy route only redirects')
     if component_dir.exists():
         old_details = [p.name for p in component_dir.iterdir()
                        if p.name.lower().startswith(('orderdetail', 'orderreceipt'))]
@@ -181,8 +183,10 @@ def check_orders_history_source():
         re.sub(r"\{\s*/\*[\s\S]*?\*/\s*\}", "", jsx),
     ):
         failures.append('orders: date must appear under the order reference')
-    if not re.search(r'<tr\s+key=\{\s*rowId\s*\}\s+className="ord-tr"\s*>', jsx):
-        failures.append('orders: history row must be static, never clickable or expandable')
+    if (not re.search(r'<React\.Fragment\s+key=\{\s*rowId\s*\}>\s*<tr\s+className="ord-tr"\s*>', jsx)
+            or '<tr key={ paid.referenceId } className="ord-tr ord-service-row">' not in jsx
+            or '<OrderInvoiceChooser' not in jsx):
+        failures.append('orders: static original and paid request rows plus invoice selection are required')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):
         failures.append('orders: static order-number label is missing')
     if '<OrderActionsMenu' not in jsx or 'MY_INVOICE_URL' not in jsx:

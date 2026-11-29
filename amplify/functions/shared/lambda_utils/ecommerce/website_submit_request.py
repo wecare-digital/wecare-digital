@@ -79,41 +79,21 @@ def is_saved_website_request(row):
                 and row.get("flowToken") == f"website:f004:{aid}")
 
 
-def _request_closed(submissions, attempt, *, owner, order_id, number):
+def _request_saved(submissions, attempt, *, owner, order_id, number):
     sid = str(attempt.get("websiteSubmissionId") or "")
     saved = _read(submissions, "submissionId", sid) if sid else {}
     return (is_saved_website_request(saved)
             and saved.get("paymentAttemptId") == attempt.get("paymentAttemptId")
             and saved.get("customerId") == owner and saved.get("orderId") == order_id
-            and saved.get("orderNumber") == number and saved.get("status") in CLOSED_REQUEST_STATUSES)
-
-
-def _has_open_request(orders, submissions, attempts, current_attempt, *, owner, order_id, number):
-    context = dict(owner=owner, order_id=order_id, number=number)
-    current_id = current_attempt.get("paymentAttemptId")
-    if current_attempt.get("websiteSubmissionId") and not _request_closed(submissions, current_attempt, **context):
-        return True
-    # Before the one-open-request rule, the active pointer could be replaced
-    # immediately after a receipt. Inspect the paid order's older F004 activities too.
-    order = _read(orders, "orderId", order_id)
-    for activity in reversed(order.get("serviceActivities") or []):
-        if not isinstance(activity, dict) or activity.get("serviceCode") != SERVICE:
-            continue
-        aid = str(activity.get("paymentAttemptId") or "")
-        if not aid or aid == current_id:
-            continue
-        previous = _read(attempts, "paymentAttemptId", aid)
-        if previous.get("websiteForm") != VERSION:
-            continue
-        if (previous.get("customerId") != owner or previous.get("selectedOrderId") != order_id
-                or previous.get("selectedOrderNumber") != number
-                or not _request_closed(submissions, previous, **context)):
-            return True
-    return False
+            and saved.get("orderNumber") == number)
 
 
 def state(keys, attempts, *, orders, submissions, owner, order_id, number):
-    """No note, customer id or provider details escape this projection."""
+    """No note, customer id or provider details escape this projection.
+
+    A support case may remain open while a new independent paid request is
+    raised. An ambiguous payment still holds the per-order create lock.
+    """
     pointer = _owned_pointer(keys, owner, order_id, number)
     attempt = _owned_attempt(attempts, pointer)
     status = str(attempt.get("status") or "")
@@ -121,7 +101,8 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
         phase = "idle"
     elif status == payment_attempt.PAYMENT_PAID:
         # Captured payment on its own is never a successful request.
-        phase = "received" if attempt.get("websiteSubmissionId") else "saving"
+        phase = "received" if _request_saved(
+            submissions, attempt, owner=owner, order_id=order_id, number=number) else "saving"
     elif (pointer.get("sendRefused") is True or
           (payment_attempt.may_retry(attempt)
            and 0 < int(attempt.get("paymentRequestExpiresAt") or 0) <= int(time.time()))):
@@ -144,11 +125,10 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
                                  request_key=pointer["requestKey"])
         if options:
             result.update(resumeAvailable=True, amountPaise=options["amountPaise"])
-    elif phase != "saving":
-        open_request = _has_open_request(orders, submissions, attempts, attempt,
-                                         owner=owner, order_id=order_id, number=number)
-        if open_request or phase == "received":
-            result.update(state="received", canSubmitAnother=not open_request)
+    elif phase == "received":
+        # A durably saved request is never a lock on future independently paid
+        # requests. Keep the payment pointer until capture + save only.
+        result["canSubmitAnother"] = True
     return result
 
 

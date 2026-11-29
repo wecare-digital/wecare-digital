@@ -100,7 +100,7 @@ export default function SubmitRequestForm ( {
   const canPay = Boolean( price && noteValid && !starting && !waiting && !received && !quoteUnavailable );
   const canResume = pending && resumeAmount > 0 && Boolean( onResume );
   const pendingTitle = canResume ? 'Continue payment' : 'Payment status pending';
-  const title = received ? ( canSubmitAnother ? 'Request closed' : 'Request received' )
+  const title = received ? 'Request received'
     : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? pendingTitle : 'Add a note';
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -131,7 +131,7 @@ export default function SubmitRequestForm ( {
       <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2>
       { received ? <p className="sr-copy">{ canSubmitAnother
         ? 'You can submit another request for this order.'
-        : 'There is an open request for this order. You can submit another when it closes.' }</p>
+        : 'Your request has been received. Return to orders to see its status.' }</p>
         : !starting && !waiting ? <p className="sr-copy">Tell our team what you need help with.</p> : null }
       <div className="sr-linked">
         <span className="sr-caption">Linked to</span>
@@ -150,13 +150,15 @@ export default function SubmitRequestForm ( {
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
+          <h3 className="sr-price-title">Payment summary</h3>
           <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ serviceByKind( 'SUBMIT_REQUEST' )?.sku } />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
-        { failed && <p className="sr-error" role="alert">Payment was not completed.</p> }
+        { failed && <p className="sr-error" role="alert">Payment was not completed. Start a new request.</p> }
+        <p className="sr-copy">Your request is created only after payment is confirmed. Cancelling before payment discards this draft.</p>
       </> }
       { starting && <p className="sr-copy" role="status">Preparing payment…</p> }
       { pending && <p className="sr-copy" role="status">{ paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ]
-        : canResume ? 'Resume payment for your existing request.' : 'Check the payment status for this order before trying again.' }</p> }
+        : canResume ? 'Payment is not confirmed. Check its status or complete the same payment.' : 'Checking the existing payment before another request can be started.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. Saving your request.</p> }
       { waiting && <div className="sr-recovery">
         { attemptAmount > 0 && <p>Payment amount <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
@@ -198,6 +200,7 @@ export default function SubmitRequestForm ( {
         textarea:focus,textarea[aria-invalid=true]{border-color:var(--public-brand-green);box-shadow:0 0 0 1px var(--public-brand-green)}
         .sr-count{text-align:right;color:#626262;font-size:12px;margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:14px;margin:8px 0 0}
+        .sr-price-title{font-size:16px;margin:0 0 12px;color:var(--public-text)}
         .sr-pricing{margin-top:20px;padding:12px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);min-width:0}
         .sr-recovery{font-size:14px;color:var(--public-text);overflow-wrap:anywhere}
         .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery time,.sr-recovery a{margin-inline-start:5px}

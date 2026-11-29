@@ -41,7 +41,7 @@ export function preserveOrderRequest ( destination: string, hash: string ): stri
     // the order selection in the browser fragment on both sides of sign-in.
     const selection = `#order=${encodeURIComponent( number )}`;
     if ( destination === ORDER_REQUEST_SIGN_IN ) return destination + selection;
-    if ( destination === '/orders/' || destination === '/orders' ) return '/orders/request/' + selection;
+    if ( destination === '/orders/' || destination === '/orders' ) return '/orders/' + selection;
     return destination;
   }
   const id = orderRequestFromHash( hash );

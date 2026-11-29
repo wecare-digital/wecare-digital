@@ -5,7 +5,9 @@ const STATUS_LABELS = new Map( [
   [ 'open', 'Received' ], [ 'in_progress', 'In progress' ], [ 'resolved', 'Resolved' ],
   [ 'closed', 'Closed' ], [ 'cancelled', 'Cancelled' ],
 ] );
-const EMPTY: Record<string, CustomerRequest[]> = {};
+export type ServicePayment = { referenceId: string; sku: string; amountPaise: number; currency: 'INR'; paidAt: number; requestReference: string; saved: boolean };
+type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]> };
+const EMPTY: History = { rows: {}, payments: {} };
 
 type CustomerUpdate = { text: string; postedAt: number };
 export type CustomerRequest = {
@@ -38,10 +40,25 @@ function parseRequests ( value: unknown ): CustomerRequest[] {
   } );
 }
 
+function parsePayments ( value: unknown ): ServicePayment[] {
+  if ( !Array.isArray( value ) ) return [];
+  const seen = new Set<string>();
+  return value.flatMap( ( row: Partial<ServicePayment> | null ) => {
+    if ( !row || typeof row.referenceId !== 'string' || !/^WD-PAY-[A-Z0-9]{6,28}$/.test( row.referenceId )
+      || seen.has( row.referenceId ) || row.sku !== 'RSR7M2P9' || row.currency !== 'INR'
+      || typeof row.amountPaise !== 'number' || !Number.isSafeInteger( row.amountPaise ) || row.amountPaise <= 0
+      || !timestamp( row.paidAt ) || typeof row.saved !== 'boolean' ) return [];
+    seen.add( row.referenceId );
+    return [ { referenceId: row.referenceId, sku: row.sku, amountPaise: row.amountPaise,
+      currency: 'INR' as const, paidAt: row.paidAt, saved: row.saved,
+      requestReference: typeof row.requestReference === 'string' && /^WD-SR-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.requestReference ) ? row.requestReference : '' } ];
+  } );
+}
+
 export function useCustomerOrderRequests (
-  endpoint: string, token: string, orderNumbersKey: string,
-): Record<string, CustomerRequest[]> {
-  const [ loaded, setLoaded ] = useState<{ token: string; rows: Record<string, CustomerRequest[]> }>();
+  endpoint: string, token: string, orderNumbersKey: string, revision = 0,
+): History {
+  const [ loaded, setLoaded ] = useState<{ token: string } & History>();
   useEffect( () => {
     if ( !token || !orderNumbersKey ) return undefined;
     const numbers = [ ...new Set( orderNumbersKey.split( ',' ).filter( isOrderNumber ) ) ];
@@ -59,10 +76,13 @@ export function useCustomerOrderRequests (
             body: JSON.stringify( { action: 'request-service-web-summaries', orderNumbers: batch } ),
           } );
           if ( !response.ok ) return;
-          const body = await response.json() as { requestsByOrder?: Record<string, unknown> };
+          const body = await response.json() as { requestsByOrder?: Record<string, unknown>; servicePaymentsByOrder?: Record<string, unknown> };
           if ( !body.requestsByOrder || run.signal.aborted ) return;
           const result = Object.fromEntries( batch.map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
-          setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result } } ) );
+          const paid = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.servicePaymentsByOrder || {}, number ) )
+            .map( number => [ number, parsePayments( body.servicePaymentsByOrder?.[ number ] ) ] ) );
+          setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result },
+            payments: { ...( current?.token === token ? current.payments : {} ), ...paid } } ) );
         } catch {
           return;
         }
@@ -74,8 +94,8 @@ export function useCustomerOrderRequests (
       controller?.abort();
       window.removeEventListener( 'focus', refresh );
     };
-  }, [ endpoint, orderNumbersKey, token ] );
-  return loaded?.token === token ? loaded.rows : EMPTY;
+  }, [ endpoint, orderNumbersKey, token, revision ] );
+  return loaded?.token === token ? loaded : EMPTY;
 }
 
 function RequestTime ( { value }: { value: number } ): React.ReactElement {

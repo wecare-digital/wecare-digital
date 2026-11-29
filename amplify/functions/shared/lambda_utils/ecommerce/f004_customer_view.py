@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from lambda_utils.ecommerce import order_keys, website_submit_request
+from lambda_utils.ecommerce import order_keys, website_submit_request, f004_paid_activities
 
 MAX_ORDERS = 20
 MAX_REQUESTS_PER_ORDER = 12
@@ -65,9 +65,10 @@ def _public_updates(raw):
     return result
 
 
-def summaries(keys, orders, submissions, owner, numbers):
-    """Return recent persisted F004 records linked to this authenticated customer's orders."""
+def history(keys, orders, submissions, owner, numbers):
+    """Recent shared responses plus every verified paid F004 activity on owned orders."""
     result = {}
+    paid = {}
     for number in numbers:
         order_id = _read(keys, "orderId", order_keys.ORDER_NUMBER_PREFIX + number).get("orderIdRef")
         if not isinstance(order_id, str) or not order_id:
@@ -76,8 +77,10 @@ def summaries(keys, orders, submissions, owner, numbers):
         # Order payment status can change after a linked request has been saved.
         if order.get("customerId") != owner or order.get("orderNumber") != number:
             continue
+        paid[number] = f004_paid_activities.payments(order)
         activities = order.get("serviceActivities")
         if not isinstance(activities, list):
+            result[number] = []
             continue
         references = {}
         for activity in reversed(activities):
@@ -103,9 +106,13 @@ def summaries(keys, orders, submissions, owner, numbers):
                 "updatedAt": _timestamp(saved.get("updatedAt")),
                 "updates": _public_updates(saved.get(UPDATE_FIELD)),
             })
-        if requests:
-            result[number] = requests
-    return result
+        result[number] = requests
+    return result, paid
+
+
+def summaries(keys, orders, submissions, owner, numbers):
+    """Compatibility projection for callers that only need recent shared replies."""
+    return history(keys, orders, submissions, owner, numbers)[0]
 
 
 def publish_update(table, item, update, now, *, actor):

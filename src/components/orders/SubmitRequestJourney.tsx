@@ -21,7 +21,7 @@ function parseOptions ( value: unknown, amount: number ): GatewayOptions | null 
     || o.currency !== 'INR' || o.amountPaise !== amount ) return null;
   return o as GatewayOptions;
 }
-type Props = { orderNumber: string; accessToken: string; onDone: () => void; onExpired: () => void };
+type Props = { orderNumber: string; accessToken: string; onDone: () => void; onExpired: () => void; onSaved?: () => void };
 
 function parseState ( reply: Reply, orderNumber: string ): State | null {
   const phase = reply.state;
@@ -44,7 +44,7 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
   };
 }
 
-export default function SubmitRequestJourney ( { orderNumber, accessToken, onDone, onExpired }: Props ): React.ReactElement {
+export default function SubmitRequestJourney ( { orderNumber, accessToken, onDone, onExpired, onSaved }: Props ): React.ReactElement {
   const [ ready, setReady ] = useState( false );
   const [ unavailable, setUnavailable ] = useState( false );
   const [ quote, setQuote ] = useState<SubmitRequestQuote | null>( null );
@@ -77,7 +77,9 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   const ambiguous = useRef( false );
   const phaseRef = useRef<SubmitRequestPaymentState>( 'idle' );
   const expired = useRef( onExpired );
+  const savedCallback = useRef( onSaved );
   useEffect( () => { expired.current = onExpired; }, [ onExpired ] );
+  useEffect( () => { savedCallback.current = onSaved; }, [ onSaved ] );
 
   const changePhase = useCallback( ( phase: SubmitRequestPaymentState ) => {
     phaseRef.current = phase;
@@ -126,7 +128,10 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       }
     }
     setCanSubmitAnother( state.canSubmitAnother );
-    if ( state.state === 'received' && confirmsActivePayment ) toastRef.current( 'success' );
+    if ( state.state === 'received' && confirmsActivePayment ) {
+      toastRef.current( 'success' );
+      savedCallback.current?.();
+    }
     changePhase( state.state );
     return true;
   }, [ changePhase ] );
@@ -148,7 +153,13 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
           else if ( manual ) toastRef.current( 'failure' );
           return;
         }
-        if ( applyState( state ) ) {
+        // A durable prior receipt opens a fresh note and quote directly.
+        // Recovery of pending/saving attempts remains intact.
+        if ( initial && state.state === 'received' && state.canSubmitAnother ) {
+          previousKey.current = state.requestKey || '';
+          changePhase( 'idle' );
+          setLastCheckedAt( Date.now() );
+        } else if ( applyState( state ) ) {
           if ( initial || manual ) setLastCheckedAt( Date.now() );
         } else if ( manual ) toastRef.current( 'blocked' );
         setReady( true );
@@ -171,7 +182,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       checking.current = false;
       if ( mounted.current ) setManualCheck( false );
     }
-  }, [ applyState, call, orderNumber ] );
+  }, [ applyState, call, orderNumber, changePhase ] );
 
   useEffect( () => {
     mounted.current = true;
@@ -276,7 +287,11 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
             if ( mounted.current ) void checkStatus();
           }
         },
-        modal: { ondismiss: close },
+        modal: { ondismiss: () => {
+          close();
+          // Dismissal is not proof of failure; reconcile immediately.
+          if ( mounted.current && !callbackRunning.current ) void checkStatus( false, true );
+        } },
       } );
       gateway.on( 'payment.failed', () => { if ( mounted.current ) void checkStatus(); } );
       gateway.open();

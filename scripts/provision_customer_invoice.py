@@ -193,7 +193,7 @@ def _not_found(exc: ClientError, *codes: str) -> bool:
 def expected_role_policy(acct: str | None = None) -> dict:
     """The one inline policy this role carries. Pure, so create, reconcile and the test agree.
 
-    FIVE statements: four reads plus one counter increment. What is ABSENT is the point —
+    SIX statements: five reads plus one counter increment. What is ABSENT is the point —
     no `PutItem`, `UpdateItem` or `DeleteItem` on any invoice, order or contact row, no
     `Scan`, no `s3:PutObject` and no `s3:DeleteObject` anywhere, no Secrets Manager, no
     `cognito-idp`, no `lambda:InvokeFunction`, no `sns`/`sqs`/`ses`. The function is
@@ -205,11 +205,8 @@ def expected_role_policy(acct: str | None = None) -> dict:
         "Version": "2012-10-17",
         "Statement": [
             {
-                # THE INDEX ARN, NOT THE TABLE ARN. With no permission on the order table
-                # itself, a Scan or a GetItem for `purchasedSnapshot` is an
-                # AccessDeniedException rather than a code review finding. The only read
-                # this role can perform on the order table is a Query through an index whose
-                # partition key is the Cognito subject.
+                # The original ownership lookup stays in the Cognito subject partition.
+                # A separate attribute-limited GetItem follows ONLY for service invoices.
                 "Sid": "QueryOwnOrdersByCustomer",
                 "Effect": "Allow",
                 "Action": ["dynamodb:Query"],
@@ -217,6 +214,19 @@ def expected_role_policy(acct: str | None = None) -> dict:
                     f"arn:aws:dynamodb:{REGION}:{acct}:table/{ORDERS_TABLE}"
                     f"/index/{ORDERS_BY_CUSTOMER_INDEX}"
                 ],
+            },
+            {
+                "Sid": "ReadOwnedOrderServiceActivity",
+                "Effect": "Allow",
+                "Action": ["dynamodb:GetItem"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/{ORDERS_TABLE}"],
+                "Condition": {
+                    "ForAllValues:StringEquals": {
+                        "dynamodb:Attributes": ["orderId", "customerId", "orderNumber", "referenceId",
+                                                "createdAt", "serviceActivities", "serviceActivityPaymentIds"]
+                    },
+                    "Null": {"dynamodb:Attributes": "false"}
+                }
             },
             {
                 # The order -> invoice join, on the index the webhook already uses. Index
