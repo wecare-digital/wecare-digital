@@ -19,6 +19,15 @@ uses the existing detail styles.
 
 PVGIS and SPARTAN need no provider key. PVGIS is called server-side only.
 
+### Explicitly excluded: Google Solar API Data Layers
+
+Google Solar API Data Layers (India SKU `259F-15E4-980A`) is outside the
+Nano Climate product scope. Do not add its endpoint, requests, map overlays,
+source configuration, frontend panels or quota/budget allocation. Keep PVGIS
+as the existing regional solar estimate source. This exclusion does not change
+the existing map, Weather/Air controls or the PVGIS/SPARTAN limits. The previously
+removed Google Solar Building Insights integration remains removed.
+
 ## How the safeguards work
 
 ### Lambda (`amplify/functions/core/vayulok-environment/handler.py`)
