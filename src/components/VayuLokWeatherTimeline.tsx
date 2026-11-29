@@ -161,6 +161,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
                     );
                   } ) }
                 </div>
+                <p className="vl-timeline-rail-hint">Scroll sideways for more hours</p>
               </>
             ) }
             { history && <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>}
@@ -218,6 +219,10 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-selected{border:1px solid var(--hair);border-radius:8px;padding:10px;align-items:center}
         .vl-timeline-detail{grid-template-columns:repeat(2,minmax(0,1fr))}
         @media(max-width:279px){.vl-timeline-metrics,.vl-timeline-detail{grid-template-columns:1fr}}
+        .vl-timeline-bars{scrollbar-color:var(--green) #fff;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
+        .vl-timeline-bars button{flex-basis:56px;min-width:56px}
+        .vl-timeline-bar-track{height:112px;background:repeating-linear-gradient(to top,var(--hair) 0 1px,transparent 1px 25%)}
+        .vl-timeline-rail-hint{margin:5px 0 0;font-size:var(--vl-meta-size);color:var(--muted);line-height:1.4}
       `}</style>
     </div>
   );
