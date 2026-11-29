@@ -723,14 +723,14 @@ def _route_answer(params: dict, request_id: str, trust: str = TRUST_NONE) -> dic
     /plivo/hangup so the customer gets exactly one SMS per call.
 
     The completed pass is SIDE-EFFECTING - it sends a DLT-templated SMS - so it
-    requires TRUST_TOKEN or better. Returning the IVR XML does not, because Plivo
+    requires TRUST_SIGNATURE. Returning the IVR XML does not, because Plivo
     does not sign answer_url fetches and refusing an unsigned one would drop every
     real call. See _verify_provider for why the two are separated.
     """
     status = str(params.get('CallStatus', '')).lower()
     call_uuid = params.get('CallUUID', '')
     if status == 'completed':
-        if trust == TRUST_NONE:
+        if trust != TRUST_SIGNATURE:
             # Refuse the side effect, not the request. An unverified caller must
             # not be able to make us text an arbitrary number.
             log_event(logger, 'plivo_postcall_refused_unverified', level='error',

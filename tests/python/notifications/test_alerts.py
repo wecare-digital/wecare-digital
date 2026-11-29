@@ -140,6 +140,12 @@ class FakeLambda:
                            "payload": json.loads(Payload)})
         if InvocationType == "Event":
             return {"StatusCode": 202}
+        request = json.loads(json.loads(Payload)["body"])
+        if request["action"] == "templates":
+            inventory = [{"name": name, "type": "rich_card", "status": "approved", "component": component}
+                         for name, component in alerts.RCS_SUCCESSOR_REFERENCE.items()]
+            return {"Payload": io.BytesIO(json.dumps({"statusCode": 200,
+                "body": json.dumps({"templates": inventory})}).encode())}
         out = self.rcs.pop(0) if len(self.rcs) > 1 else self.rcs[0]
         if isinstance(out, Exception):
             raise out
@@ -148,7 +154,8 @@ class FakeLambda:
                                                   "body": json.dumps(body)}).encode())}
 
     def rcs_sends(self):
-        return [c for c in self.calls if c["fn"] == "wecare-rcs-send:live"]
+        return [c for c in self.calls if c["fn"] == "wecare-rcs-send:live"
+                and json.loads(c["payload"]["body"]).get("action") == "send"]
 
 
 class FakeContacts:
@@ -177,6 +184,10 @@ def _env(monkeypatch):
     monkeypatch.setenv("NOTIF_ALERT_PRODUCER_ENABLED", "true")
     monkeypatch.setenv("NOTIF_ALERT_SMS_ENABLED", "true")
     monkeypatch.setenv("NOTIF_ALERT_RCS_ENABLED", "true")
+    monkeypatch.setenv("NOTIF_ALERT_RCS_HEADER_APPROVED", "true")
+    monkeypatch.setenv("NOTIF_ALERT_RCS_TEMPLATE_INBOUND", "wecareivralert_v2")
+    monkeypatch.setenv("NOTIF_ALERT_RCS_TEMPLATE_WA_UPDATE", "smsalert_v2")
+    monkeypatch.setattr(alerts, "_record_sms", lambda *a, **kw: None)
     alerts._config_cache.update(value=None, at=0.0)
 
 
@@ -188,7 +199,12 @@ class Harness:
         self.adapter = sinch_sms.SinchSmsAdapter(self.transport if ready else None)
         self.lam = lam or FakeLambda()
         self.ssm = ssm or FakeSSM()
-        self.contacts = contacts or FakeContacts()
+        self.contacts = contacts or FakeContacts({"id": "wa919812345678", "phone": PHONE,
+            "consentLedger": [
+                {"channel": channel, "state": "OPTED_IN", "source": "WEB_FORM",
+                 "at": NOW - 10, "purpose": "SERVICE", "reference": "test"}
+                for channel in ("SMS", "RCS")
+            ]})
 
     def run(self, alert, now=NOW):
         return alerts.process_alert(alert, ssm_client=self.ssm, sms_adapter=self.adapter,
@@ -218,8 +234,9 @@ def test_incoming_events_send_alert_sms_and_wecareivralert_card(source):
     assert req["chainId"] == "1715471547870811008"
     (rcs,) = h.lam.rcs_sends()
     body = json.loads(rcs["payload"]["body"])
-    assert body == {"action": "send", "phoneNumber": PHONE, "template": "wecareivralert",
-                    "language": "en"}
+    assert body["metadata"].startswith("service-alert:")
+    assert {k: v for k, v in body.items() if k != "metadata"} == {
+        "action": "send", "phoneNumber": PHONE, "template": "wecareivralert_v2", "language": "en"}
 
 
 def test_whatsapp_update_sends_alertwa_sms_and_smsalert_card():
@@ -227,7 +244,7 @@ def test_whatsapp_update_sends_alertwa_sms_and_smsalert_card():
     out = h.run(alert(alerts.INTENT_WA_UPDATE, alerts.SOURCE_WHATSAPP_UPDATE, "wamid.1"))
     assert out["channels"]["sms"]["status"] == "ACCEPTED"
     assert h.transport.requests[0]["templateId"] == "1777179461096551225"
-    assert json.loads(h.lam.rcs_sends()[0]["payload"]["body"])["template"] == "smsalert"
+    assert json.loads(h.lam.rcs_sends()[0]["payload"]["body"])["template"] == "smsalert_v2"
 
 
 def test_intent_and_source_must_match():
@@ -382,7 +399,8 @@ def test_permanent_sms_failure_releases_cooldown_and_rcs_independent():
 
 @pytest.mark.parametrize("response,expected", [
     ((429, {"error": "rate"}), "RETRYABLE"),
-    ((503, {"error": "busy"}), "RETRYABLE"),
+    ((503, {"error": "busy"}), "RECONCILIATION_REQUIRED"),
+    ((200, {"success": True}), "RECONCILIATION_REQUIRED"),
     ((500, {"error": "Failed to authenticate with Sinch RCS"}), "RETRYABLE"),
     ((500, {"error": "The read operation timed out"}), "RECONCILIATION_REQUIRED"),
     ((400, {"error": "bad template"}), "FAILED"),
@@ -432,16 +450,17 @@ def _contact(channel, state, purpose="SERVICE"):
 
 
 def test_sms_opt_out_blocks_sms_only():
-    h = Harness(contacts=FakeContacts(_contact("SMS", "OPTED_OUT", "MARKETING")))
+    contact = _contact("SMS", "OPTED_OUT", "MARKETING")
+    contact["consentLedger"] += _contact("RCS", "OPTED_IN")["consentLedger"]
+    h = Harness(contacts=FakeContacts(contact))
     out = h.run(alert())
     assert out["channels"]["sms"] == {"status": "SKIPPED", "reason": "opted_out"}
     assert out["channels"]["rcs"]["status"] == "ACCEPTED"
     assert not any(k.startswith("alert:v1:INBOUND_CONTACT:sms") for k in h.table.items)
 
 
-def test_missing_consent_blocks_when_opt_in_required(monkeypatch):
-    monkeypatch.setenv("NOTIF_ALERT_REQUIRE_OPT_IN", "true")
-    h = Harness()
+def test_missing_consent_blocks_by_default():
+    h = Harness(contacts=FakeContacts())
     out = h.run(alert())
     assert out["channels"]["sms"]["reason"] == "no_consent"
     assert out["channels"]["rcs"]["reason"] == "no_consent"
@@ -633,3 +652,33 @@ def test_old_dlt_keys_are_gone_and_refused():
     assert dlt.known_keys() == ["Alert", "AlertWA"]
     assert not dlt.resolve("ivr-default", allow_registry=False).ok
     assert dlt.resolve("", allow_registry=False).template_id == "1777179463224608235"
+
+def test_rcs_header_gate_refuses_old_template(monkeypatch):
+    monkeypatch.setenv("NOTIF_ALERT_RCS_TEMPLATE_INBOUND", "wecareivralert")
+    h = Harness()
+    assert h.run(alert())["channels"]["rcs"]["reason"] == "RCS_SUCCESSOR_UNVERIFIED"
+    assert not h.lam.rcs_sends()
+
+def test_rcs_live_approval_readback_required(monkeypatch):
+    monkeypatch.setattr(alerts, "rcs_approval_verified", lambda *a: False)
+    h = Harness()
+    assert h.run(alert())["channels"]["rcs"]["reason"] == "RCS_SUCCESSOR_UNVERIFIED"
+    assert not h.lam.rcs_sends()
+    assert not any(k.startswith("alert:v1:INBOUND_CONTACT:rcs:") for k in h.table.items)
+
+def test_claim_key_unchanged_by_template_version():
+    event = alert()
+    assert alerts.claim_key(event, "rcs", "wecareivralert") == alerts.claim_key(event, "rcs", "wecareivralert_v2")
+
+def test_stop_commands_do_not_trigger_alert():
+    assert not alerts.qualifies_whatsapp_message("text", {"text": {"body": "STOP!"}})
+    assert not alerts.qualifies_rcs_inbound({"text_message": {"text": "unsubscribe"}})
+
+def test_worker_own_number_refused():
+    h = Harness()
+    assert h.run(alert(phone="+919330994400"))["reason"] == "business_number"
+    assert not h.transport.requests and not h.lam.calls
+
+def test_sms_missing_provider_id_not_accepted():
+    adapter = sinch_sms.SinchSmsAdapter(lambda req: {"status": "ACCEPTED"})
+    assert adapter.send({})["status"] == "RECONCILIATION_REQUIRED"

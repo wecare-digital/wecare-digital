@@ -32,7 +32,7 @@ DLR Webhook: POST https://wecare.digital/api/webhook/sinch-rcs
 DLR Events: MESSAGE_DELIVERY, EVENT_DELIVERY, MESSAGE_INBOUND, etc.
 
 Templates:
-- "rcsmenu" (Rich Card, approved, Jio, MEDIUM) — IVR/call disconnect notifications
+- "wecareivralert" (Rich Card, approved, SHORT) — IVR/call disconnect notifications (replaced "rcsmenu")
 - "rcsorder" (Rich Card, approved, Jio, MEDIUM) — order confirmation notifications
 - "waalert" (Rich Card, approved, Jio, MEDIUM) — WhatsApp alert notifications
 - Template creation: POST https://api.aclwhatsapp.com/access-api/v1/rcs/{botId}/templates
@@ -303,7 +303,7 @@ def _diagnostics(body: Dict, request_id: str, origin: str) -> Dict:
 def _send_rcs(body: Dict, request_id: str, origin: str) -> Dict:
     """Send RCS message via Sinch Conversation API."""
     phone = body.get('phoneNumber', body.get('to', ''))
-    template_id = body.get('templateId', body.get('template', 'rcsmenu'))
+    template_id = body.get('templateId', body.get('template', 'wecareivralert'))
     parameters = body.get('parameters', {})
     text = body.get('text', '')  # For direct text messages (no template)
     language = body.get('language', 'en')
@@ -470,6 +470,11 @@ def _send_rcs(body: Dict, request_id: str, origin: str) -> Dict:
             resp_body = resp.read().decode()
             result = json.loads(resp_body)
 
+            # Service-alert jobs must reconcile an ambiguous provider response.
+            # Do not manufacture a successful provider ID for these jobs.
+            if str(metadata).startswith("service-alert:") and not result.get("message_id"):
+                return cors_response(502, {"success": False,
+                                           "error": "provider_message_id_missing"}, origin)
             message_id = result.get('message_id', str(uuid.uuid4()))
             logger.info(json.dumps({
                 'event': 'rcs_send_success',

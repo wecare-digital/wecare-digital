@@ -270,12 +270,12 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         These Google long-term weather records describe modelled forecast conditions,
         not independently verified weather-station observations or official alerts.
       </p>
-      { status === 'loading' && <span className="vl-wi-sr" role="status">Loading model data…</span> }
+      { status === 'loading' && <span className="vl-wi-sr" role="status">Loading weather history…</span> }
 
       { status === 'unavailable' && (
         <div className="vl-wi-note" role="status">
           { errorCode === 'query_budget_reached' || errorCode === 'query_cost_cap_exceeded'
-            ? 'History paused to protect the data budget. Try again later.'
+            ? 'History is temporarily unavailable. Try again later.'
             : 'No history here yet.' }
         </div>
       ) }
@@ -283,7 +283,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       { status === 'error' && (
         <div className="vl-wi-note" role="status">
           { errorCode === 'query_budget_reached' || errorCode === 'query_cost_cap_exceeded'
-            ? 'History paused to protect the data budget. Try again later.'
+            ? 'History is temporarily unavailable. Try again later.'
             : 'History unavailable.' }
         </div>
       ) }
@@ -297,8 +297,8 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
           ) }
           { data.coverageStart && data.coverageEnd && (
             <p className="vl-wi-coverage" data-wc-no-translate="true">
-              Model-data coverage: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN' ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN' ) }
-              { Number.isFinite( data.gridDistanceKm ) ? ` · nearest grid ~${Number( data.gridDistanceKm ).toFixed( 1 )} km` : '' }
+              Date range: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN' ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN' ) }
+              { Number.isFinite( data.gridDistanceKm ) ? ` · model location ~${Number( data.gridDistanceKm ).toFixed( 1 )} km` : '' }
             </p>
           ) }
           <div className="vl-wi-grid">
@@ -307,7 +307,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
             <div><span>High</span><strong data-wc-no-translate="true">{ fmt( data.maxTemperatureC, '°C' ) }</strong></div>
             <div><span>Rain</span><strong data-wc-no-translate="true">{ fmt( data.precipitationMm, ' mm' ) }</strong></div>
             <div><span>Humidity</span><strong data-wc-no-translate="true">{ fmt( data.meanHumidityPct, '%' ) }</strong></div>
-            <div><span>Model hours</span><strong data-wc-no-translate="true">{ Number( data.sampleHours || 0 ).toLocaleString( 'en-IN' ) }</strong></div>
+            <div><span>Hours covered</span><strong data-wc-no-translate="true">{ Number( data.sampleHours || 0 ).toLocaleString( 'en-IN' ) }</strong></div>
           </div>
 
           { monthly.length > 1 && (
@@ -373,7 +373,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         .vl-wi-bar{width:min(16px,80%);min-height:6px;border-radius:5px 5px 2px 2px;background:var(--lime)}
         .vl-wi-bar-slot strong{font-size:var(--vl-meta-size,var(--public-meta-size));color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-wi-bar-slot span{font-size:var(--vl-meta-size,var(--public-meta-size));color:var(--public-muted)}
-        .vl-wi-stamp{display:flex;width:fit-content;align-items:center;gap:6px;margin:var(--space-3) auto 0;padding:6px 12px;border-radius:var(--radius-full);background:var(--public-lime-tint);color:var(--public-brand-green);font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:700;line-height:1.4;white-space:nowrap}
+        .vl-wi-stamp{display:flex;width:fit-content;align-items:center;gap:6px;margin:var(--space-3) auto 0;padding:6px 12px;border-radius:var(--radius-full);background:#fff;color:var(--public-brand-green);font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:700;line-height:1.4;white-space:nowrap}
         .vl-wi-stamp-icon{flex:0 0 15px;width:15px;height:15px;fill:var(--public-brand-green)}
         @media(max-width:767px){
           .vl-wi{margin-top:var(--public-mobile-section-gap);padding-top:var(--space-6)}

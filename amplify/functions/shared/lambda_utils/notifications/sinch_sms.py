@@ -101,7 +101,8 @@ class SinchSmsAdapter:
             return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
                     "errorCode": type(exc).__name__}
         status = str(result.get("status") or FAILED)
-        if status not in (ACCEPTED, FAILED, RETRYABLE, RECONCILIATION_REQUIRED):
+        if (status not in (ACCEPTED, FAILED, RETRYABLE, RECONCILIATION_REQUIRED)
+                or (status == ACCEPTED and not result.get("providerMessageId"))):
             status = RECONCILIATION_REQUIRED
         return {"status": status,
                 "providerMessageId": str(result.get("providerMessageId") or ""),

@@ -190,8 +190,8 @@ def _rendering_severity(row: dict) -> str:
 
     This is NOT a way to silence the defect. It stays reported at MEDIUM with the same
     consequence and action text, and it escalates to HIGH automatically the moment a
-    sender names the template — which is exactly when it starts to matter. `rcsmenu`,
-    the one template code does send, is therefore fully covered.
+    sender names the template — which is exactly when it starts to matter. `wecareivralert`
+    and `smsalert` are therefore fully covered.
     """
     return "HIGH" if _reachable(row) else "MEDIUM"
 

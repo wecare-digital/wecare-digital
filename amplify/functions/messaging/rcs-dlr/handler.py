@@ -370,6 +370,7 @@ def _process_inbound(data: Dict, request_id: str):
     # Handle both Sinch inbound formats
     contact_msg = data.get('contact_message', {})
     message = data.get('message', {})
+    channel_identity = {}
     
     if contact_msg:
         # Primary format: contact_message at top level
@@ -463,7 +464,8 @@ def _process_inbound(data: Dict, request_id: str):
     inbound_msg = contact_msg or message.get('contact_message') or {}
     try:
         from lambda_utils.notifications import alerts as _notif_alerts
-        if stable_id and identity and _notif_alerts.qualifies_rcs_inbound(inbound_msg):
+        if (stable_id and identity and channel_identity.get('channel') == 'RCS'
+                and _notif_alerts.qualifies_rcs_inbound(inbound_msg)):
             _notif_alerts.request_alert(
                 _notif_alerts.INTENT_INBOUND, identity,
                 source=_notif_alerts.SOURCE_RCS_INBOUND, source_event_id=stable_id,

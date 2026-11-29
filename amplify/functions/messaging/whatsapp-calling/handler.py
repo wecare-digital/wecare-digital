@@ -953,7 +953,7 @@ def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list,
         # Customer alert (Sinch SMS "Alert" + RCS "wecareivralert"), queued asynchronously
         # so the call answer is never delayed. Incoming calls only; idempotent on call_id,
         # and the per-customer cooldown in the worker stops repeated calls re-alerting.
-        if direction == 'USER_INITIATED' and from_number and call_id:
+        if call.get('direction') == 'USER_INITIATED' and from_number and call_id:
             _queue_call_alert(from_number, call_id, request_id)
 
         # Auto-pickup: IVR mode only — pre_accept → send IVR menu → terminate
@@ -1196,9 +1196,7 @@ def _handle_post_call_sip(event: Dict, request_id: str) -> Dict[str, Any]:
     except Exception as _bce:
         logger.warning(f"post_call_sip breadcrumb failed (non-blocking): {_bce}")
 
-    # Customer alert for the SIP path. Same intent and cooldown as the Graph path, so a call
-    # seen on both paths alerts the customer once.
-    _queue_call_alert(caller_phone, str(event.get('callId') or ''), request_id)
+    # SIP breadcrumb only; no alert without independently authenticated incoming call evidence.
     return {'statusCode': 200, 'body': 'post_call_recorded'}
 
 

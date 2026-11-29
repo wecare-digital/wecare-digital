@@ -103,7 +103,7 @@ def test_worker_alert_retryable_propagates_for_lambda_retry(monkeypatch):
 
 @pytest.mark.parametrize("rel,needles", [
     ("whatsapp-calling/handler.py",
-     ["if direction == 'USER_INITIATED' and from_number and call_id:",
+     ["if call.get('direction') == 'USER_INITIATED' and from_number and call_id:",
       "source=notif_alerts.SOURCE_WHATSAPP_CALL", "source_event_id=call_id"]),
     ("inbound-whatsapp-handler/handler.py",
      ["_notif_alerts.qualifies_whatsapp_message(msg_type, message)",
@@ -165,3 +165,18 @@ def test_proposed_rcs_successors_change_only_media_and_postback():
             assert sa["action"]["openUrlAction"] == sb["action"]["openUrlAction"]
             assert sb["action"]["postbackData"] == f"{name}_v2"
         assert json.loads(prop["createTemplateInvoke"]["text"]) == prop["component"]
+
+def test_no_unverified_sip_alert():
+    src = (FUNCS / "whatsapp-calling" / "handler.py").read_text()
+    sip = src[src.index("def _handle_post_call_sip("):src.index("def _terminate_call(")]
+    assert "_queue_call_alert(" not in sip
+
+def test_unsigned_completed_plivo_answer_cannot_alert(plivo, monkeypatch):
+    calls = _capture(monkeypatch)
+    params = {"CallUUID": "uuid-9", "Direction": "inbound", "From": PHONE_FOR_TEST,
+              "CallStatus": "completed"}
+    out = plivo._route_answer(params, "req", plivo.TRUST_TOKEN)
+    assert out["statusCode"] == 202
+    assert not calls
+
+PHONE_FOR_TEST = "+919812345678"
