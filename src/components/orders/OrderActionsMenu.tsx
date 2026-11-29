@@ -74,7 +74,7 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'referral', keywords: 'refer referral partner earn reward' },
   { label: 'Response', subtitle: 'View shared responses', href: '/orders/',
     icon: 'response', keywords: 'submit request response reply shared updates history' },
-  { label: 'Due', subtitle: 'View outstanding dues', href: '/orders/',
+  { label: 'Review & Pay', subtitle: 'View outstanding dues', href: '/orders/',
     icon: 'rupee', keywords: 'due dues outstanding unpaid invoices balance pay payment' },
   { label: 'Contribute', subtitle: 'Give back', href: CUSTOMER_MENU_HREFS.contribute,
     icon: 'rupee', keywords: 'contribute give back voluntary payment' },
@@ -293,7 +293,7 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                 ) ) }
               </div>
             ) }
-            { other.map( action => action.label === 'Response' || action.label === 'Due' ? (
+            { other.map( action => action.label === 'Response' || action.label === 'Review & Pay' ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
