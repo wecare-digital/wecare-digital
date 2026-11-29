@@ -1,27 +1,16 @@
 import http from 'node:http';
 import { URL } from 'node:url';
 import { cleanSummary, decodeRows, parseNumber } from './weather-data.mjs';
-import { aggregateComplete, aggregateSql, coveragePartial, aggregateDestination } from './aggregate.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const PROJECT = process.env.GOOGLE_CLOUD_PROJECT || process.env.BQ_PROJECT || 'wecaredigitalbw';
 const DATASET = process.env.WEATHER_INSIGHTS_DATASET || 'weather_insights';
 const LOCATION = process.env.BQ_LOCATION || 'US';
 const TABLE_OVERRIDE = process.env.WEATHER_INSIGHTS_TABLE || 'wecaredigitalbw.weather_insights.weather_history_in';
-// Safety first: no VayuLok request may scan more than 1 GiB. In particular, the
-// old 1Y/5Y defaults of 15 GB / 40 GB per visitor could exhaust the free tier.
-// Higher environment values cannot silently bypass this absolute ceiling.
+// Safety first: no VayuLok request may scan more than 1 GiB. Higher environment
+// values cannot silently bypass this absolute ceiling. Only the 30-day range is
+// served; it reads the raw table under this cap.
 const HARD_MAX_BYTES_PER_QUERY = 1073741824n;
-// 1y and 5y summaries are served from a small pre-aggregated table (half-month
-// windows per grid point) built by scripts/build_weather_history_aggregate.sh in
-// resumable, dry-run-checked, under-1-GiB chunks. The raw table is only ever read
-// for the 30d range, still subject to its hard query cap. A missing aggregate fails
-// closed; it never falls back to a raw multi-year scan.
-// Linked Analytics Hub datasets are read-only. Require an explicit destination.
-const AGGREGATE_TABLE = String(process.env.WEATHER_INSIGHTS_AGGREGATE_TABLE || '').trim();
-// Off until the operator verifies the destination and capped raw-window comparison.
-const AGGREGATE_ENABLED = String(process.env.WEATHER_INSIGHTS_AGGREGATE_ENABLED || '').toLowerCase() === 'true';
-const AGGREGATE_MAX_BYTES_BILLED = '134217728'; // 128 MiB, far below the 1 GiB ceiling
 const GLOBAL_MAX_BYTES_BILLED = String(process.env.BQ_MAX_BYTES_BILLED || '');
 function boundedQueryBytes(value, ceiling = HARD_MAX_BYTES_PER_QUERY) {
   try {
@@ -33,8 +22,6 @@ function boundedQueryBytes(value, ceiling = HARD_MAX_BYTES_PER_QUERY) {
 }
 const RANGE_MAX_BYTES_BILLED = {
   '30d': boundedQueryBytes(process.env.BQ_MAX_BYTES_BILLED_30D || GLOBAL_MAX_BYTES_BILLED),
-  '1y': boundedQueryBytes(process.env.BQ_MAX_BYTES_BILLED_1Y || GLOBAL_MAX_BYTES_BILLED, BigInt(AGGREGATE_MAX_BYTES_BILLED)),
-  '5y': boundedQueryBytes(process.env.BQ_MAX_BYTES_BILLED_5Y || GLOBAL_MAX_BYTES_BILLED, BigInt(AGGREGATE_MAX_BYTES_BILLED)),
 };
 // Defence in depth: at most eight query attempts per UTC day per process by
 // default (never more than twelve). This is NOT a project-global quota:
@@ -113,12 +100,10 @@ function rateAllowed(req) {
   return current.count <= RATE_LIMIT_PER_MINUTE;
 }
 
-function startDate(range) {
+function startDate() {
   const now = new Date();
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  if (range === '30d') d.setUTCDate(d.getUTCDate() - 30);
-  else if (range === '1y') d.setUTCFullYear(d.getUTCFullYear() - 1);
-  else d.setUTCFullYear(d.getUTCFullYear() - 5);
+  d.setUTCDate(d.getUTCDate() - 30);
   return d.toISOString().slice(0, 10);
 }
 
@@ -430,8 +415,8 @@ async function handleInsights(req, res, url) {
 
   const lat = parseNumber(url.searchParams.get('lat'), -90, 90);
   const lng = parseNumber(url.searchParams.get('lng'), -180, 180);
-  const range = String(url.searchParams.get('range') || '5y').toLowerCase();
-  if (lat === null || lng === null || !['30d', '1y', '5y'].includes(range)) {
+  const range = String(url.searchParams.get('range') || '30d').toLowerCase();
+  if (lat === null || lng === null || range !== '30d') {
     return json(res, 400, { error: 'invalid_request' }, origin);
   }
 
@@ -456,50 +441,17 @@ async function handleInsights(req, res, url) {
   if (!pending) {
     if (!reserveQueryBudget()) return budgetFallback();
     pending = (async () => {
-      let rows;
-      if (range !== '30d') {
-        const destination = aggregateDestination(AGGREGATE_TABLE, PROJECT, DATASET);
-        if (!AGGREGATE_ENABLED || !destination) {
-          const error = new Error('invalid_weather_insights_aggregate_table');
-          error.code = 'query_cost_cap_exceeded';
-          throw error;
-        }
-        try {
-          // Metadata only: reject linked/external datasets and views before querying.
-          const dataset = await bqFetch('projects/' + encodeURIComponent(destination.project) + '/datasets/' + encodeURIComponent(destination.dataset));
-          if ((dataset.type && dataset.type !== 'DEFAULT') || dataset.linkedDatasetSource || dataset.externalDatasetReference || String(dataset.location || '').toUpperCase() !== LOCATION.toUpperCase()) {
-            throw Object.assign(new Error('invalid_weather_insights_aggregate_dataset'), { code: 'query_cost_cap_exceeded' });
-          }
-          const table = await bqFetch('projects/' + encodeURIComponent(destination.project) + '/datasets/' + encodeURIComponent(destination.dataset) + '/tables/' + encodeURIComponent(destination.table));
-          if (table.type !== 'TABLE') throw Object.assign(new Error('invalid_weather_insights_aggregate_table'), { code: 'query_cost_cap_exceeded' });
-          rows = await runQuery(aggregateSql(AGGREGATE_TABLE), [
-            param('lat', 'FLOAT64', gridLat),
-            param('lng', 'FLOAT64', gridLng),
-            param('start_date', 'DATE', startDate(range)),
-          ], RANGE_MAX_BYTES_BILLED[range]);
-          if (!aggregateComplete(rows[0], startDate(range), new Date().toISOString().slice(0, 10))) {
-            const incomplete = new Error('historical_aggregate_incomplete');
-            incomplete.code = 'historical_aggregate_incomplete';
-            throw incomplete;
-          }
-        } catch (error) {
-          // Missing aggregate table: report the cost cap honestly, never scan raw data.
-          if (/Not found/i.test(String(error?.message || error))) error.code = 'query_cost_cap_exceeded';
-          throw error;
-        }
-      } else {
-        const source = await discoverSource();
-        if (!source.ready) {
-          const error = new Error(source.reason);
-          error.code = source.reason;
-          throw error;
+      const source = await discoverSource();
+      if (!source.ready) {
+        const error = new Error(source.reason);
+        error.code = source.reason;
+        throw error;
       }
-      rows = await runQuery(weatherSql(source), [
+      const rows = await runQuery(weatherSql(source), [
         param('lat', 'FLOAT64', gridLat),
         param('lng', 'FLOAT64', gridLng),
-        param('start_ts', 'TIMESTAMP', startDate(range) + 'T00:00:00Z'),
-      ], RANGE_MAX_BYTES_BILLED[range]);
-      }
+        param('start_ts', 'TIMESTAMP', startDate() + 'T00:00:00Z'),
+      ], RANGE_MAX_BYTES_BILLED['30d']);
       const summary = cleanSummary(rows[0], range);
       if (!summary) {
         const error = new Error('no_historical_weather_for_location');
@@ -511,9 +463,6 @@ async function handleInsights(req, res, url) {
         ...summary,
         coverage_start: summary.coverageStart,
         coverage_end: summary.coverageEnd,
-        // Observed data starting well after the requested range start (for example a raw
-        // table shorter than five years) is reported, never presented as a full range.
-        coveragePartial: range === '30d' ? false : coveragePartial(summary.coverageStart, startDate(range)),
         generatedAt: new Date().toISOString(),
       };
       cache.set(cacheKey, { ts: Date.now(), body });

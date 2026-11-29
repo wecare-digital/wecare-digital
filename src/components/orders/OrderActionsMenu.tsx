@@ -326,7 +326,7 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
           transition:background-color .18s ease;
         }
         .orm-more svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
-        @media (hover:hover) and (pointer:fine){.orm-more:hover:not(:disabled){background:var(--public-button-hover)}}
+        @media (hover:hover) and (pointer:fine){.orm-more:hover:not(:disabled){background:var(--public-brand-lime)}}
         .orm-more[aria-expanded='true']{background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)}
         .orm-more:disabled{opacity:.6;cursor:not-allowed}
         .orm-more:focus-visible{

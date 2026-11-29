@@ -21,7 +21,7 @@
 :root{
   --paper:#f6f2ea; --card:#fffdf8; --ink:#1c2420; --muted:#4f5a54; --line:#d9d2c3;
   --accent:#0b5d57; --accent-ink:#ffffff; --accent-soft:#dcefeb;
-  --live:#0b5d57; --station:#1f4fa3; --research:#6b3fa0; --regional:#8a5200; --sat:#4a5560;
+  --live:#0b5d57; --research:#6b3fa0; --regional:#8a5200;
   --warn-bg:#fff1d6; --warn:#7a4a00; --err-bg:#fde4e1; --err:#8f1d12; --info-bg:#e6edf8; --info:#1f3f7a;
   --radius:14px; --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -55,10 +55,8 @@ h3{font-size:1rem;margin:0}
   padding:6px 9px;border-radius:6px;border:1.5px solid currentColor;background:#fff;white-space:nowrap}
 .stamp::before{content:"";width:10px;height:10px;background:currentColor;flex:none}
 .s-live{color:var(--live)} .s-live::before{border-radius:50%}
-.s-station{color:var(--station)} .s-station::before{clip-path:polygon(50% 0,100% 100%,0 100%)}
 .s-research{color:var(--research)} .s-research::before{transform:rotate(45deg) scale(.8)}
 .s-regional{color:var(--regional)} .s-regional::before{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
-.s-sat{color:var(--sat)} .s-sat::before{border-radius:2px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px)}
 .state{display:inline-block;font:700 11.5px/1 var(--mono);padding:6px 9px;border-radius:6px;background:var(--warn-bg);color:var(--warn)}
 .state.off{background:#ece8de;color:var(--muted)}
 
@@ -87,7 +85,6 @@ button,.btn{font:inherit;min-height:44px;cursor:pointer}
    repeating-linear-gradient(0deg,transparent 0 31px,rgba(28,36,32,.07) 31px 32px),
    repeating-linear-gradient(90deg,transparent 0 31px,rgba(28,36,32,.07) 31px 32px),#e9e4d6}
 .pin{position:absolute;left:62%;top:44%;width:22px;height:22px;margin:-11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ink);border:3px solid #fff}
-.pin.st{left:36%;top:60%;background:var(--station);border-radius:3px;transform:none;width:16px;height:16px;margin:-8px}
 .map-note{position:absolute;left:10px;bottom:10px;right:10px;font:12px/1.4 var(--mono);background:rgba(255,253,248,.94);padding:6px 8px;border-radius:8px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:10px}
 
@@ -131,9 +128,8 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 @media (min-width:900px){
   .grid{grid-template-columns:repeat(12,1fr);gap:20px}
   .c-map{grid-column:span 7}.c-model{grid-column:span 5}
-  .c-st{grid-column:span 6}.c-sol{grid-column:span 6}
+  .c-sol{grid-column:span 6}
   .c-res{grid-column:span 5}.c-hist{grid-column:span 7}
-  .c-fut1,.c-fut2{grid-column:span 6}
   .c-labels{grid-column:span 5}.c-states{grid-column:span 7}
   .toolbar{grid-template-columns:1fr auto;align-items:start}
   .states{grid-template-columns:1fr 1fr}
@@ -148,7 +144,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 <div class="wrap">
 <header class="top">
   <h1><small>VayuLok / Nano Climate</small>Know where each number comes from.</h1>
-  <p class="lede">Air and weather for one place, with every reading stamped by its source: a model, a ground station, historical research, a regional estimate or a satellite.</p>
+  <p class="lede">Air and weather for one place, with every reading stamped by its source: a model, historical research or a regional estimate.</p>
 </header>
 
 <main id="main">
@@ -178,11 +174,11 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
     <!-- MAP -->
     <section class="card c-map" aria-labelledby="h-map">
       <div class="card-head"><h2 id="h-map">Map</h2><span class="state off">Static placeholder</span></div>
-      <div class="map" role="img" aria-label="Placeholder map showing a selected place pin and one ground station pin to the south west">
-        <span class="pin"></span><span class="pin st"></span>
+      <div class="map" role="img" aria-label="Placeholder map showing a selected place pin">
+        <span class="pin"></span>
         <div class="map-note">No real map is loaded in this mock. Positions are illustrative.</div>
       </div>
-      <div class="legend"><span><span class="stamp s-live">Selected place</span></span><span><span class="stamp s-station">Station (sample)</span></span></div>
+      <div class="legend"><span><span class="stamp s-live">Selected place</span></span></div>
     </section>
 
     <!-- MODELLED AQI -->
@@ -198,22 +194,6 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
         <li><b>78 <small>µg/m³</small></b><span>PM10 (coarse particles)</span></li>
       </ul>
       <p class="meta"><b>Freshness:</b> model hour 14:00 (sample), refreshed hourly<br><b>Attribution:</b> Google Air Quality API (modelled, not measured at this spot)</p>
-    </section>
-
-    <!-- CPCB -->
-    <section class="card c-st" aria-labelledby="h-cpcb" data-panel="air">
-      <div class="card-head"><h2 id="h-cpcb">Ground station readings</h2><span class="stamp s-station">Ground station</span></div>
-      <div class="empty">
-        <span class="state off">Not yet enabled</span>
-        <strong style="margin-top:8px">CPCB readings are not switched on for this site.</strong>
-        <span class="muted">When enabled they appear here, separate from the modelled AQI above, and are never blended with it.</span>
-      </div>
-      <p class="muted" style="font-size:13px;margin:12px 0 6px">Preview of the layout (empty sample cells, not data):</p>
-      <table>
-        <thead><tr><th scope="col">Station</th><th scope="col" class="num">Distance</th><th scope="col" class="num">PM2.5</th><th scope="col">Observed</th></tr></thead>
-        <tbody><tr><td>Sample Station A</td><td class="num">– km</td><td class="num">– µg/m³</td><td>– IST</td></tr></tbody>
-      </table>
-      <p class="meta"><b>Freshness:</b> shown as observation timestamp per station<br><b>Attribution:</b> Central Pollution Control Board (CPCB), when enabled</p>
     </section>
 
     <!-- PVGIS -->
@@ -244,8 +224,6 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
       <div class="card-head"><h2 id="h-hist">Historical weather</h2><span class="stamp s-regional">Regional estimate</span></div>
       <div class="tabs" role="tablist" aria-label="History range" id="range-tabs">
         <button role="tab" id="r-30" aria-selected="true" aria-controls="range-panel" tabindex="0" data-r="30">30 days</button>
-        <button role="tab" id="r-1y" aria-selected="false" aria-controls="range-panel" tabindex="-1" data-r="1y">1 year</button>
-        <button role="tab" id="r-5y" aria-selected="false" aria-controls="range-panel" tabindex="-1" data-r="5y">5 years</button>
       </div>
       <div id="range-panel" role="tabpanel" aria-labelledby="r-30" tabindex="0">
         <svg class="spark" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Sample temperature trend line">
@@ -261,35 +239,13 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
       <p class="meta"><b>Freshness:</b> archive lags real time by about 2 days (sample)<br><b>Attribution:</b> Reanalysis archive (sample label). Values are gridded estimates, not a local gauge.</p>
     </section>
 
-    <!-- FUTURE -->
-    <section class="card flat c-fut1" aria-labelledby="h-wn">
-      <div class="card-head"><h2 id="h-wn">Probabilistic forecast</h2><span class="stamp s-live">Live model</span></div>
-      <span class="state off">Unavailable: not connected yet</span>
-      <p style="margin:10px 0 8px"><b>WeatherNext 3</b> will show a range of likely outcomes instead of one number.</p>
-      <table aria-label="Forecast layout preview, no data">
-        <thead><tr><th scope="col">Next 24 h</th><th scope="col" class="num">P10</th><th scope="col" class="num">P50</th><th scope="col" class="num">P90</th></tr></thead>
-        <tbody><tr><td>Temperature</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr></tbody>
-      </table>
-      <p class="muted" style="font-size:13px;margin:8px 0 0">P10 / P50 / P90: a 1-in-10 low, the median, and a 1-in-10 high.</p>
-    </section>
-
-    <section class="card flat c-fut2" aria-labelledby="h-s5">
-      <div class="card-head"><h2 id="h-s5">Satellite columns</h2><span class="stamp s-sat">Satellite column</span></div>
-      <span class="state off">Unavailable: not connected yet</span>
-      <p style="margin:10px 0 8px"><b>Sentinel-5P</b> measures gas in the whole air column above you.</p>
-      <p class="note warn" style="margin-top:0"><b>Not ground-level.</b> It cannot tell you what you breathe at street height, so it will never be shown as an AQI.</p>
-      <p class="muted" style="font-size:13px;margin:8px 0 0">Attribution when enabled: Copernicus Sentinel-5P / ESA.</p>
-    </section>
-
     <!-- LABELS -->
     <section class="card c-labels" aria-labelledby="h-lbl">
       <div class="card-head"><h2 id="h-lbl">Source labels</h2></div>
       <ul class="lbl-list">
         <li><span class="stamp s-live">Live model</span><span class="d">Computed now from data and physics. Not measured at your spot.</span></li>
-        <li><span class="stamp s-station">Ground station</span><span class="d">A real instrument at a named place. Shows distance and time.</span></li>
         <li><span class="stamp s-research">Historical research</span><span class="d">Past lab-analysed samples. Never live.</span></li>
         <li><span class="stamp s-regional">Regional estimate</span><span class="d">Averaged over an area or a long period.</span></li>
-        <li><span class="stamp s-sat">Satellite column</span><span class="d">Whole-atmosphere total. Not ground-level.</span></li>
       </ul>
     </section>
 
@@ -311,7 +267,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 </main>
 
 <footer>
-  <p>Design mock: sample data. All values, places, stations and dates are placeholders for layout review. Real implementation would replace them with live provider responses and keep each source's attribution.</p>
+  <p>Design mock: sample data. All values, places and dates are placeholders for layout review. Real implementation would replace them with live provider responses and keep each source's attribution.</p>
 </footer>
 </div>
 
@@ -330,7 +286,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 
   // Place chips drive the banner state.
   var msgs={
-    unsupported:['info','Unsupported location: no coverage here. Model, station and solar sections would show "not available" instead of values.'],
+    unsupported:['info','Unsupported location: no coverage here. Model and solar sections would show "not available" instead of values.'],
     stale:['warn','Stale data: the newest reading for this place is 9 hours old (sample).'],
     useloc:['info','Location permission is requested only when you press this chip. Nothing is sent in this mock.']
   };
@@ -344,9 +300,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:13px;color
 
   // History tabs (roving tabindex, arrow keys).
   var data={
-    '30':{t:'27.4 °C',r:'62 mm',h:'36.1 °C',c:'Coverage: 30 of 30 days present (sample).',n:'info',p:'0,50 20,44 40,48 60,36 80,40 100,30 120,34 140,26 160,38 180,32 200,22 220,30 240,24 260,34 280,28 300,36'},
-    '1y':{t:'25.9 °C',r:'1,140 mm',h:'41.3 °C',c:'Coverage: 351 of 365 days present (sample). 14 missing days are skipped, not filled in.',n:'warn',p:'0,60 30,48 60,30 90,14 120,20 150,34 180,30 210,38 240,46 270,56 300,62'},
-    '5y':{t:'25.6 °C',r:'5,480 mm',h:'42.0 °C',c:'Coverage: 1,742 of 1,826 days present (sample). Long-range means are smoothed.',n:'warn',p:'0,46 60,40 120,44 180,36 240,38 300,32'}
+    '30':{t:'27.4 °C',r:'62 mm',h:'36.1 °C',c:'Coverage: 30 of 30 days present (sample).',n:'info',p:'0,50 20,44 40,48 60,36 80,40 100,30 120,34 140,26 160,38 180,32 200,22 220,30 240,24 260,34 280,28 300,36'}
   };
   var tabs=$$('#range-tabs [role=tab]');
   function pick(t,focus){

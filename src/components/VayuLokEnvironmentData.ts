@@ -29,10 +29,7 @@ function add( rows: Row[], label: string, value: string ) {
 }
 
 const definitions = [
-  { key: 'elevation', title: 'Elevation', attribution: 'Google Maps', google: true, href: 'https://developers.google.com/maps/documentation/elevation/overview' },
-  { key: 'cpcb', title: 'Nearby CPCB monitoring station', attribution: 'CPCB · Open Government Data India', href: 'https://www.data.gov.in/resource/real-time-air-quality-index-various-locations' },
   { key: 'pvgis', title: 'Regional solar potential', attribution: 'Photovoltaic Geographical Information System (PVGIS), European Commission Joint Research Centre', href: 'https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en' },
-  { key: 'solar', title: 'Nearest mapped building', attribution: 'Google Maps', google: true, href: 'https://developers.google.com/maps/documentation/solar/building-insights' },
   { key: 'spartan', title: 'SPARTAN research observations', attribution: 'SPARTAN network · CC BY 4.0', href: 'https://www.spartan-network.org/data' },
 ] as const;
 
@@ -46,26 +43,8 @@ export function formatEnvironmentSections( value: unknown ): EnvironmentSection[
     let note = '';
     if ( status !== 'ok' ) {
       note = status === 'budget_limited' ? 'Temporarily unavailable within the daily or monthly request budget.'
-        : status === 'select_building' ? 'Building-level data requires a precise selected location. The regional estimate is separate.'
         : status === 'no_data' ? 'No supported reading for this location.'
         : 'Source temporarily unavailable.';
-    } else if ( definition.key === 'elevation' ) {
-      add( rows, 'Above mean sea level', number( data.elevationM, 1, 'm' ) );
-      add( rows, 'Provider resolution', number( data.resolutionM, 1, 'm' ) );
-    } else if ( definition.key === 'cpcb' ) {
-      add( rows, 'Station', str( data.station ) );
-      add( rows, 'Distance', number( data.distanceKm, 2, 'km' ) );
-      if ( Array.isArray( data.readings ) ) {
-        for ( const raw of data.readings ) {
-          const reading = obj( raw );
-          const label = str( reading.pollutant );
-          if ( !['PM2.5', 'PM10'].includes( label ) || !finite( reading.average ) ) continue;
-          const unit = str( reading.unit ) || '(source unit not specified)';
-          add( rows, label + ' reported average', number( reading.average, 2, unit ) );
-          add( rows, label + ' observed (IST)', str( reading.observedAt ).replace( 'T', ' ' ) + ( reading.stale === true ? ' · older reading' : '' ) );
-        }
-      }
-      note = 'Station observations, not the Google modelled AQI for the selected point. Live field instruments may contain errors.';
     } else if ( definition.key === 'pvgis' ) {
       add( rows, 'Annual modeled generation', number( data.annualEnergyKwh, 0, 'kWh/year' ) );
       add( rows, 'Annual plane-of-array irradiation', number( data.annualIrradianceKwhM2, 0, 'kWh/m²/year' ) );
@@ -74,14 +53,6 @@ export function formatEnvironmentSections( value: unknown ): EnvironmentSection[
       }
       if ( finite( data.gridLat ) && finite( data.gridLng ) ) add( rows, 'Regional model coordinates', data.gridLat.toFixed( 2 ) + ', ' + data.gridLng.toFixed( 2 ) );
       note = 'Long-term regional model, not a building survey, electricity bill or production guarantee.';
-    } else if ( definition.key === 'solar' ) {
-      add( rows, 'Modeled panel count', number( data.panels, 0, 'panels' ) );
-      add( rows, 'Panel rating', number( data.panelCapacityW, 0, 'W' ) );
-      add( rows, 'Modeled annual DC energy', number( data.annualEnergyDcKwh, 0, 'kWh/year' ) );
-      add( rows, 'Building center distance', number( data.distanceM, 1, 'm' ) );
-      add( rows, 'Imagery date', str( data.imageryDate ) );
-      add( rows, 'Imagery quality', str( data.quality ) );
-      note = 'Nearest mapped building; verify that it is the intended property. DC energy is not delivered AC generation.';
     } else if ( definition.key === 'spartan' ) {
       add( rows, 'Research site', str( data.site ) + ( str( data.siteCode ) ? ' · ' + str( data.siteCode ) : '' ) );
       add( rows, 'Distance', number( data.distanceKm, 2, 'km' ) );
@@ -96,20 +67,12 @@ export function formatEnvironmentSections( value: unknown ): EnvironmentSection[
   } );
 }
 
-export function isBuildingCandidate( viewport: PlaceState['viewport'] ): boolean {
-  if ( !viewport ) return false;
-  const { north, south, east, west } = viewport;
-  return [north, south, east, west].every( Number.isFinite )
-    && north > south && east > west && north - south <= .003 && east - west <= .003;
-}
-
 export function useVayuLokEnvironmentData( enabled: boolean, place: PlaceState ): Data | null {
   const lat = place.lat;
   const lng = place.lng;
   const region = place.regionCode || '';
-  const building = isBuildingCandidate( place.viewport );
   const active = ENABLED && enabled && Number.isFinite( lat ) && Number.isFinite( lng );
-  const key = active ? [lat, lng, region, building].join( ':' ) : '';
+  const key = active ? [lat, lng, region].join( ':' ) : '';
   const [ result, setResult ] = useState<{ key: string; data: Data } | null>( null );
   useEffect( () => {
     if ( !key ) return;
@@ -120,7 +83,7 @@ export function useVayuLokEnvironmentData( enabled: boolean, place: PlaceState )
         try {
           const response = await fetch( API_BASE + '/vayulok/environment', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify( { operation: 'location_context', latitude: lat, longitude: lng, regionCode: region, buildingCandidate: building } ),
+            body: JSON.stringify( { operation: 'location_context', latitude: lat, longitude: lng, regionCode: region } ),
             signal: controller.signal,
           } );
           if ( !response.ok ) throw new Error( 'unavailable' );
@@ -134,7 +97,7 @@ export function useVayuLokEnvironmentData( enabled: boolean, place: PlaceState )
       } )();
     }, 350 );
     return () => { window.clearTimeout( timer ); controller.abort(); };
-  }, [ key, lat, lng, region, building ] );
+  }, [ key, lat, lng, region ] );
   if ( !active ) return null;
   return result?.key === key ? result.data : loading;
 }

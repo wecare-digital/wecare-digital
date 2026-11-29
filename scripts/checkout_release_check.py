@@ -173,8 +173,14 @@ def check_orders_history_source():
     jsx = orders.split('<style jsx>{`')[0]
     thead = re.search(r'<thead>[\s\S]*?</thead>', jsx)
     headings = re.findall(r'<th\b[^>]*>([^<]*)</th>', thead.group(0)) if thead else []
-    if [x.strip() for x in headings] != ['Order #', 'Date', 'Amount', 'Status', 'Invoice']:
-        failures.append('orders: history must have only five column headings')
+    if [x.strip() for x in headings] != ['Order #', 'Amount', 'Status', 'Actions']:
+        failures.append('orders: history must have Order #, Amount, Status and Actions columns')
+    if not re.search(
+        r'<span className="ord-id-text">\s*<span className="ord-ordno"[^>]*>[^<]*</span>'
+        r'\s*<span className="ord-subdate">\{ date \}</span>\s*</span>',
+        re.sub(r"\{\s*/\*[\s\S]*?\*/\s*\}", "", jsx),
+    ):
+        failures.append('orders: date must appear under the order reference')
     if not re.search(r'<tr\s+key=\{\s*rowId\s*\}\s+className="ord-tr"\s*>', jsx):
         failures.append('orders: history row must be static, never clickable or expandable')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):

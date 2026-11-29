@@ -1,39 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { loadTsxModule } from './helpers/loadTsx.mjs';
 
-const { exports: { formatEnvironmentSections, isBuildingCandidate } } = loadTsxModule({
+const { exports: { formatEnvironmentSections } } = loadTsxModule({
   file: 'src/components/VayuLokEnvironmentData.ts',
   globals: { require: name => name.includes('constants') ? { API_BASE: 'https://unit-test.invalid' } : {} },
 });
 
-test('new sources retain missing, zero and historical semantics', () => {
+test('PVGIS and SPARTAN retain missing, zero and historical semantics', () => {
   const items = formatEnvironmentSections({sources:{
-    elevation:{status:'ok',elevationM:0},
-    cpcb:{status:'ok',station:'Test',readings:[{pollutant:'PM2.5',average:0,observedAt:'2026-11-27T14:00:00+05:30'}]},
-    pvgis:{status:'disabled'},
-    solar:{status:'budget_limited'},
+    pvgis:{status:'budget_limited'},
     spartan:{status:'ok',site:'Delhi',pm25UgM3:41.52,endDate:'2024-03-06',method:'filter'},
   }});
-  assert.equal(items.length,4);
-  assert.equal(items[0].rows[0].value,'0 m');
-  assert.ok(items[1].rows.some(x=>x.value==='0 (source unit not specified)'));
-  assert.equal(items[2].rows.length,0);
-  assert.match(items[2].note,/budget/);
-  assert.match(items[3].note,/Historical scientific/);
-  assert.ok(items[3].rows.some(x=>x.value==='2024-03-06'));
+  assert.equal(items.length,2);
+  assert.equal(items[0].rows.length,0);
+  assert.match(items[0].note,/budget/);
+  assert.match(items[1].note,/Historical scientific/);
+  assert.ok(items[1].rows.some(x=>x.value==='2024-03-06'));
 });
 
-test('only precise positive-area viewports trigger automatic building lookup', () => {
-  assert.equal(isBuildingCandidate(undefined),false);
-  assert.equal(isBuildingCandidate({north:29,south:28,east:78,west:77}),false);
-  assert.equal(isBuildingCandidate({north:28.601,south:28.6,east:77.201,west:77.2}),true);
-  assert.equal(isBuildingCandidate({north:28.6,south:28.6,east:77.2,west:77.2}),false);
+test('removed sources are ignored and disabled sources are hidden', () => {
+  const items = formatEnvironmentSections({sources:{
+    elevation:{status:'ok',elevationM:5}, cpcb:{status:'ok',station:'X'}, solar:{status:'ok',panels:3},
+    pvgis:{status:'disabled'}, spartan:{status:'no_data'},
+  }});
+  assert.equal(items.map(x=>x.key).join(','),'spartan');
+  assert.match(items[0].note,/No supported reading/);
 });
 
 test('source addition preserves the shared hero and original map design', () => {
@@ -50,179 +44,54 @@ test('source addition preserves the shared hero and original map design', () => 
 
 test('environment cards are keyed to the selected coordinates so a new search never shows older place data', () => {
   const source=readFileSync(new URL('../src/components/VayuLokEnvironmentData.ts',import.meta.url),'utf8');
-  assert.match(source, /const key = active \? \[lat, lng, region, building\]\.join\( ':' \)/);
+  assert.match(source, /const key = active \? \[lat, lng, region\]\.join\( ':' \)/);
   assert.match(source, /result\?\.key === key \? result\.data : loading/);
   assert.match(source, /envelope\.latitude !== lat \|\| envelope\.longitude !== lng/);
   assert.match(source, /controller\.abort\(\)/);
 });
 
-test('historical weather 1y and 5y read a bounded aggregate and never scan the raw table', () => {
+test('historical weather serves only the 30 day range from the raw table under the 1 GiB cap', () => {
   const server=readFileSync(new URL('../gcp/vayulok-weather-insights/server.mjs',import.meta.url),'utf8');
-  const build=readFileSync(new URL('../scripts/build_weather_history_aggregate.sh',import.meta.url),'utf8');
-  assert.match(server, /WEATHER_INSIGHTS_AGGREGATE_ENABLED/);
-  assert.match(server, /aggregateComplete\(rows\[0\]/);
-  assert.match(server, /if \(range !== '30d'\) \{[\s\S]*aggregateSql\(AGGREGATE_TABLE\)[\s\S]*\} else \{[\s\S]*weatherSql\(source\)/);
   assert.match(server, /HARD_MAX_BYTES_PER_QUERY = 1073741824n/);
-  assert.match(server, /AGGREGATE_MAX_BYTES_BILLED = '134217728'/);
-  assert.match(server, /error\.code = 'query_cost_cap_exceeded'/);
-  assert.match(build, /--maximum_bytes_billed="\$CAP_BYTES"/);
-  assert.match(build, /MAX_CHUNKS" -le 4/);
-  assert.match(build, /NOT EXISTS/);
-  assert.doesNotMatch(build, /gcloud[^\n]*quota|services quota|apply_quota/i);
+  assert.match(server, /requested > 0n && requested < ceiling \? requested : ceiling/);
+  assert.match(server, /lat === null \|\| lng === null \|\| range !== '30d'/);
+  assert.doesNotMatch(server, /!range\s*===/);
+  assert.doesNotMatch(server, /'1y'|'5y'|aggregate|AGGREGATE/i);
+  assert.match(server, /reserveQueryBudget\(\)/);
+  assert.match(server, /\], RANGE_MAX_BYTES_BILLED\['30d'\]\);/);
+  assert.match(server, /import \{ cleanSummary, decodeRows, parseNumber \} from '\.\/weather-data\.mjs'/);
+  const docker=readFileSync(new URL('../gcp/vayulok-weather-insights/Dockerfile',import.meta.url),'utf8');
+  assert.match(docker, /COPY package\.json server\.mjs weather-data\.mjs \.\//);
+  assert.equal(existsSync(new URL('../gcp/vayulok-weather-insights/aggregate.mjs',import.meta.url)), false);
 });
 
-test('aggregate query reads only the aggregate table and reports coverage', async () => {
-  const { aggregateSql } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  const sql = aggregateSql('p.d.weather_history_in_windows');
-  assert.doesNotMatch(sql, /weather_history_in`/);
-  assert.match(sql, /window_starts/);
-  assert.match(sql, /window_end > @start_date/);
-  for (const name of ['@lat', '@lng', '@start_date']) assert.ok(sql.includes(name), name);
+test('the weather history widget offers only the working 30 day range', () => {
+  const ui=readFileSync(new URL('../src/components/VayuLokWeatherInsights.tsx',import.meta.url),'utf8');
+  assert.match(ui, /type Range = '30d';/);
+  assert.doesNotMatch(ui, /'1y'|'5y'|coveragePartial/);
 });
 
-test('expectedWindows lists every half-month window with a 16 day lag', async () => {
-  const { expectedWindows } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  assert.deepEqual(expectedWindows('2026-08-01', '2026-11-27'), [
-    '2026-08-01', '2026-08-16', '2026-09-01', '2026-09-16', '2026-10-01', '2026-10-16',
-  ]);
-  // a start inside a window excludes that partial window
-  assert.equal(expectedWindows('2026-08-10', '2026-11-27')[0], '2026-08-16');
-  // a December window ends on 1 January
-  assert.ok(expectedWindows('2025-12-01', '2026-03-01').includes('2025-12-16'));
-  assert.equal(expectedWindows('2021-11-27', '2026-11-27').length, 118);
-});
-
-test('aggregate is served only when every expected window is loaded', async () => {
-  const { aggregateComplete, expectedWindows } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  const today = '2026-11-27';
-  const start = '2021-11-27';
-  const all = expectedWindows(start, today);
-  assert.equal(aggregateComplete({ window_starts: all }, start, today), true);
-  // BigQuery DATE values may arrive as plain strings or objects
-  assert.equal(aggregateComplete({ window_starts: all.map((value) => ({ value })) }, start, today), true);
-  // a single missing window in the middle is rejected (no tolerance)
-  const gap = all.filter((_, i) => i !== 40);
-  assert.equal(aggregateComplete({ window_starts: gap }, start, today), false);
-  // newest-first partial load
-  assert.equal(aggregateComplete({ window_starts: all.slice(-9) }, start, today), false);
-  // extra older windows do not mask a missing one
-  assert.equal(aggregateComplete({ window_starts: ['2020-01-01', ...gap] }, start, today), false);
-  // empty or malformed result fails closed
-  assert.equal(aggregateComplete({ window_starts: [] }, start, today), false);
-  assert.equal(aggregateComplete({ window_starts: null }, start, today), false);
-  assert.equal(aggregateComplete(undefined, start, today), false);
-});
-
-test('coveragePartial flags observed data that starts late', async () => {
-  const { coveragePartial } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  assert.equal(coveragePartial('2021-12-05T00:00:00Z', '2021-11-27'), false);
-  assert.equal(coveragePartial('2024-03-01T00:00:00Z', '2021-11-27'), true);
-  assert.equal(coveragePartial(null, '2021-11-27'), true);
-});
-
-test('server exposes coverage fields and the widget renders the partial flag', () => {
-  const server = readFileSync(new URL('../gcp/vayulok-weather-insights/server.mjs', import.meta.url), 'utf8');
-  assert.match(server, /coverage_start: summary\.coverageStart/);
-  assert.match(server, /coveragePartial: range === '30d' \? false : coveragePartial\(/);
-  const ui = readFileSync(new URL('../src/components/VayuLokWeatherInsights.tsx', import.meta.url), 'utf8');
-  assert.match(ui, /data\.coveragePartial/);
-});
-
-test('aggregate builder --verify enforces completeness and raw equality (mocked bq)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fakebq-'));
-  const script = fileURLToPath(new URL('../scripts/build_weather_history_aggregate.sh', import.meta.url));
-  writeFileSync(join(dir, 'bq'), `#!/usr/bin/env bash
-args="$*"
-case "$args" in
-  *"show --format=prettyjson wecaredigitalbw:approved_weather"*)
-    if [ -n "\${FAKE_DATASET:-}" ]; then printf '%s\\n' "$FAKE_DATASET"; else echo '{"datasetReference":{"projectId":"wecaredigitalbw","datasetId":"approved_weather"},"location":"US","type":"DEFAULT"}'; fi
-    exit 0;;
-  *"show "*) exit 0;;
-esac
-case "$args" in
-  *"SELECT CAST(window_start AS STRING) FROM"*) echo window_start; printf '%s\\n' $FAKE_DONE;;
-  *"MAX(window_start) AS STRING"*) echo "a,b"; echo "2026-11-01,2026-11-16";;
-  *"FROM h"*) echo c; echo "10,100,500.5,20.25";;
-  *"COUNT(DISTINCT CONCAT"*"window_start = DATE"*) echo c; echo "$FAKE_AGG";;
-  *) echo "{}";;
-esac
-`, { mode: 0o755 });
-  const today = new Date();
-  const done = [];
-  for (let y = today.getUTCFullYear() - 5, m = 1; y < today.getUTCFullYear() + 1; m++) {
-    if (m === 13) { y++; m = 1; }
-    for (const d of [1, 16]) done.push(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-  }
-  const run = (env) => spawnSync('bash', [script, '--verify'], {
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, WEATHER_INSIGHTS_AGGREGATE_TABLE: 'wecaredigitalbw.approved_weather.weather_history_in_windows', CONFIRM_AGGREGATE_BACKFILL: '1', ...env }, encoding: 'utf8',
+test('weather-insights server returns 400 for any range other than 30d', async () => {
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const child = spawn(process.execPath, [new URL('../gcp/vayulok-weather-insights/server.mjs', import.meta.url).pathname], {
+    env: { ...process.env, PORT: String(port), ALLOW_ORIGINLESS: '1' },
+    stdio: ['ignore', 'pipe', 'inherit'],
   });
   try {
-    const ok = run({ FAKE_DONE: done.join(' '), FAKE_AGG: '10,100,500.5,20.25' });
-    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-    assert.match(ok.stdout, /aggregate matches raw/);
-    const linked = run({ WEATHER_INSIGHTS_AGGREGATE_TABLE: 'wecaredigitalbw.weather_insights.weather_history_in_windows' });
-    assert.notEqual(linked.status, 0);
-    assert.match(linked.stdout, /separate writable dataset/);
-    const metadataLinked = run({ FAKE_DATASET: JSON.stringify({ datasetReference: { projectId: 'wecaredigitalbw', datasetId: 'approved_weather' }, location: 'US', type: 'LINKED' }) });
-    assert.notEqual(metadataLinked.status, 0);
-    assert.match(metadataLinked.stderr, /non-linked/);
-    const unapproved = run({ CONFIRM_AGGREGATE_BACKFILL: '' });
-    assert.notEqual(unapproved.status, 0);
-    assert.match(unapproved.stdout, /CONFIRM_AGGREGATE_BACKFILL/);
-    const bad = run({ FAKE_DONE: done.join(' '), FAKE_AGG: '10,100,999,20.25' });
-    assert.notEqual(bad.status, 0);
-    assert.match(bad.stdout, /aggregate differs from raw/);
-    const missing = run({ FAKE_DONE: done.filter((_, i) => i !== 30).join(' '), FAKE_AGG: '10,100,500.5,20.25' });
-    assert.notEqual(missing.status, 0);
-    assert.match(missing.stdout, /missing windows/);
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('server did not start')), 10000);
+      child.once('error', reject);
+      child.stdout.once('data', () => { clearTimeout(timer); resolve(); });
+    });
+    const base = `http://127.0.0.1:${port}/v1/weather-insights?lat=28.6&lng=77.2`;
+    for (const range of ['1y', '5y', '7d', 'anything', '30dx']) {
+      const response = await fetch(`${base}&range=${range}`);
+      assert.equal(response.status, 400, `range=${range}`);
+      assert.deepEqual(await response.json(), { error: 'invalid_request' });
+    }
+    const badCoords = await fetch(`http://127.0.0.1:${port}/v1/weather-insights?lat=999&lng=77.2&range=30d`);
+    assert.equal(badCoords.status, 400);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    child.kill();
   }
-});
-
-test('aggregate builder marks empty windows and de-duplicates hourly rows', () => {
-  const build = readFileSync(new URL('../scripts/build_weather_history_aggregate.sh', import.meta.url), 'utf8');
-  assert.match(build, /sentinel_sql/);
-  assert.match(build, /QUALIFY ROW_NUMBER\(\)/);
-  assert.match(build, /C_TEMP="\$\{C_TEMP:-temperature_c\}"/);
-  assert.match(build, /MAX_CHUNKS="\$\{MAX_CHUNKS:-4\}"/);
-});
-
-
-test('aggregate SQL rejects invalid table identifiers before interpolation', async () => {
-  const { aggregateSql } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  for (const table of [undefined, '', 'p.d.t`', 'p.d.t; SELECT 1', 'p.d.t\n', 'p.d']) {
-    assert.throws(() => aggregateSql(table), /invalid_weather_insights_aggregate_table/);
-  }
-  assert.ok(aggregateSql('my-project.dataset.weather_history_in_windows').includes('my-project.dataset.weather_history_in_windows'));
-});
-
-test('container includes both historical helpers and long-range caps preserve stricter configuration', () => {
-  const docker = readFileSync(new URL('../gcp/vayulok-weather-insights/Dockerfile', import.meta.url), 'utf8');
-  const server = readFileSync(new URL('../gcp/vayulok-weather-insights/server.mjs', import.meta.url), 'utf8');
-  assert.match(docker, /COPY package\.json server\.mjs weather-data\.mjs aggregate\.mjs \.\//);
-  assert.match(server, /import \{ cleanSummary, decodeRows, parseNumber \} from '\.\/weather-data\.mjs'/);
-  assert.match(server, /requested > 0n && requested < ceiling \? requested : ceiling/);
-  assert.match(server, /boundedQueryBytes\(process\.env\.BQ_MAX_BYTES_BILLED_1Y \|\| GLOBAL_MAX_BYTES_BILLED, BigInt\(AGGREGATE_MAX_BYTES_BILLED\)\)/);
-  assert.match(server, /boundedQueryBytes\(process\.env\.BQ_MAX_BYTES_BILLED_5Y \|\| GLOBAL_MAX_BYTES_BILLED, BigInt\(AGGREGATE_MAX_BYTES_BILLED\)\)/);
-  assert.match(server, /\], RANGE_MAX_BYTES_BILLED\[range\]\);/);
-});
-
-
-test('aggregate destination must be explicit, same-project and separate from linked sources', async () => {
-  const { aggregateDestination } = await import('../gcp/vayulok-weather-insights/aggregate.mjs');
-  for (const name of ['', 'wecaredigitalbw.weather_insights.weather_history_in_windows', 'wecaredigitalbw.weathernext_3.weather_history_in_windows', 'other.approved_weather.weather_history_in_windows', 'wecaredigitalbw.approved_weather.weather_history_in', 'wecaredigitalbw._temporary.weather_history_in_windows']) {
-    assert.equal(aggregateDestination(name, 'wecaredigitalbw', 'weather_insights'), null);
-  }
-  assert.deepEqual(aggregateDestination('wecaredigitalbw.approved_weather.weather_history_in_windows', 'wecaredigitalbw', 'weather_insights'), { project: 'wecaredigitalbw', dataset: 'approved_weather', table: 'weather_history_in_windows' });
-});
-
-test('builder uses BigQuery-compatible geography keys and cluster types with capped queries', () => {
-  const build = readFileSync(new URL('../scripts/build_weather_history_aggregate.sh', import.meta.url), 'utf8');
-  assert.match(build, /PARTITION BY ST_ASBINARY/);
-  assert.match(build, /lat NUMERIC, lng NUMERIC/);
-  assert.match(build, /PARTITION BY window_start CLUSTER BY lat, lng/);
-  assert.match(build, /AGG_CAP_BYTES=134217728/);
-  assert.match(build, /EST_SQL="\$SQL"/);
-  assert.match(build, /CONFIRM_AGGREGATE_BACKFILL/);
 });

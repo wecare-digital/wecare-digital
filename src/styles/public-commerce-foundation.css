@@ -298,7 +298,8 @@
   overflow-wrap: anywhere;
 }
 /* Keep the owner's lime OUTER border; shared commerce cards use a neutral
- * border, but Orders is deliberately outlined. Never tint its header/rows. */
+ * border, but Orders is deliberately outlined. Keep its header and resting
+ * rows white at rest; OrdersPage owns the pointer-only lime heading hover. */
 :root:has([data-public-auth-button-theme="active"]) .ord-list {
   border-color: var(--public-brand-lime);
 }
@@ -309,10 +310,8 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
-:root:has([data-public-auth-button-theme="active"]) .ord-th {
-  background: var(--public-bg);
-  border-block-end: 1px solid var(--public-hairline);
-}
+/* The Orders component owns its heading background and divider. A shared
+ * background rule competes with the pointer-only heading hover after export. */
 :root:has([data-public-auth-button-theme="active"]) .ord-amount {
   font-variant-numeric: tabular-nums;
 }

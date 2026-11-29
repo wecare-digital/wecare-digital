@@ -104,10 +104,11 @@ assert.match(staffOrders, /event\.stopPropagation\(\)/, 'Copy must not navigate 
 assert.match(staffOrders, /aria-label=\{ `Copy full order ID/, 'Staff Copy must be keyboard accessible');
 
 for (const [name, pattern] of Object.entries({
-  'Orders 12px Copy gap': /\.ord-id-line\{[^}]*gap:12px/,
+  'Orders 8px Copy gap': /\.ord-id-line\s*\{[^}]*\bgap:\s*8px\b/,
   'Orders 44px Copy target': /\.ord-copy\{[^}]*inline-size:44px;min-inline-size:44px/,
   'Orders 44px invoice target': /\.ord-account-action,\.ord-copy,\.ord-inv\{[^}]*block-size:44px/,
-  'Orders mobile Invoice alignment': /\.ord-invoice-cell\{vertical-align:top\}/,
+  'Orders action cell shares row alignment': /<td className="ord-td ord-invoice-cell">/,
+  'Orders row contents are vertically centered': /\.ord-td\s*\{[^}]*\bvertical-align:\s*middle\b/,
   'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
   'Orders focusable Copy button': /type="button"\s+className="ord-copy"/,
   'Orders keyboard fallback': /selectText\( document\.getElementById/,
