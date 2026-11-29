@@ -3,6 +3,7 @@ import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
 import { rankNavigation } from '../lib/navigationSearch';
 import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
+import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import { useVayuLokEnvironmentData } from './VayuLokEnvironmentData';
 import {
   VayuLokCompactPill,
@@ -170,7 +171,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ weatherHourInspectIdx, setWeatherHourInspectIdx ] = useState<number | null>( 0 );
   const [ weatherDayInspectIdx, setWeatherDayInspectIdx ] = useState<number | null>( null );
   const [ weatherDayPeriod, setWeatherDayPeriod ] = useState<'day' | 'night'>( 'day' );
-  const [ weatherHistMetric, setWeatherHistMetric ] = useState<'temp' | 'rain' | 'humidity' | 'pressure' | 'wind' | 'cloud'>( 'temp' );
+  const [ weatherView, setWeatherView ] = useState<'today' | 'forecast' | 'history'>( 'today' );
   const [ weatherHistoryInspectIdx, setWeatherHistoryInspectIdx ] = useState<number | null>( null );
   // Explicit Air-forecast state machine so the section can show loading skeletons, the real
   // strip, an honest "no rows" empty state, or a concise error - instead of silently rendering
@@ -1472,6 +1473,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
 
     setWeatherHistory( [] );
+    setWeatherHistoryFetchedAt( null );
     const run = async () => {
       try {
         const url = 'https://weather.googleapis.com/v1/history/hours:lookup?key=' + encodeURIComponent( MAPS_KEY )
@@ -3097,6 +3099,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   <div className="vl-live-air-panel" role="tabpanel" id="vl-live-weather-panel" aria-labelledby="vl-live-weather-tab" aria-label="Weather details">
                     { weather ? (
                       <>
+                        <div className="vl-live-weather-views" role="group" aria-label="Weather period">
+                          { ( [ [ 'today', 'Today' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ] ] as const ).map( ( [ view, label ] ) => (
+                            <VayuLokCompactPill key={ view } className={ weatherView === view ? 'is-active' : '' } aria-pressed={ weatherView === view } onClick={ () => setWeatherView( view ) }>{ label }</VayuLokCompactPill>
+                          ) ) }
+                        </div>
+                        <div className="vl-live-weather-view" hidden={ weatherView !== 'today' }>
                         {/* CURRENT CONDITIONS - large primary block, mirroring the Air AQI hero. */}
                         <div className="vl-live-wx-now">
                           <div className="vl-live-wx-now-head">
@@ -3147,6 +3155,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           ) ) }
                         </ul>
 
+                        </div>
                         {/* ALERTS - empty/unsupported states stay out of the layout. A provider
                             failure remains visible, matching Nano Climate's failure contract; real
                             alerts render with their authority/source attribution as before. */}
@@ -3201,7 +3210,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         ) }
 
-                        {/* HOURLY FORECAST - reuses the Air Forecast strip interaction. */}
+                        <div className="vl-live-weather-view" hidden={ weatherView !== 'forecast' }>
+                        {/* HOURLY FORECAST - uses the already returned forecast rows. */}
+                        { !weatherHourly.length && !weatherDaily.length && <p className="vl-live-air-history-empty" role="status">Forecast readings are not available yet.</p> }
                         { weatherHourly.length > 0 && (
                           <div className="vl-live-air-forecast">
                             <div className="vl-live-air-forecast-head">
@@ -3214,44 +3225,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 ) ) }
                               </div>
                             </div>
-                            <VayuLokHorizontalRail className="vl-live-air-forecast-strip" aria-label={ `Next ${weatherHours} hours weather forecast` }>
-                              { weatherHourly.slice( 0, weatherHours ).map( ( hour, idx ) => (
-                                <VayuLokDataCard key={ hour.time } className={ `vl-live-air-forecast-card ${weatherHourInspectIdx === idx ? 'is-active' : ''}`.trim() } aria-pressed={ weatherHourInspectIdx === idx } onFocus={ e => e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ) } onClick={ e => { setWeatherHourInspectIdx( idx ); e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ); } }>
-                                  <span>{ idx === 0 ? 'Now' : formatHistoryPointLabel( hour.time, displayTimeZoneId, locationZoneLabel ) }</span>
-                                  { hour.icon && <img className="vl-live-wx-hour-icon" src={ `${hour.icon}.svg` } alt="" aria-hidden="true" /> }
-                                  { Number.isFinite( hour.temp ) && <strong data-wc-no-translate="true">{ hour.temp }°</strong> }
-                                  { hour.condition && <small>{ hour.condition }</small> }
-                                  { Number.isFinite( hour.feelsLike ) && <small data-wc-no-translate="true">Feels { hour.feelsLike }°</small> }
-                                  { Number.isFinite( hour.rainProb ) && <small data-wc-no-translate="true">Rain { hour.rainProb }%</small> }
-                                  { Number.isFinite( hour.windSpeed ) && <small data-wc-no-translate="true">Wind { hour.windSpeed } { hour.windUnit || 'km/h' }{ hour.windDir ? ` ${hour.windDir}` : '' }</small> }
-                                </VayuLokDataCard>
-                              ) ) }
-                            </VayuLokHorizontalRail>
-                            { weatherHourInspectIdx != null && weatherHourly[ weatherHourInspectIdx ] && (
-                              <div className="vl-live-air-forecast-detail">
-                                { ( () => {
-                                  const h = weatherHourly[ weatherHourInspectIdx ];
-                                  const bits: { k: string; v: string }[] = [];
-                                  if ( Number.isFinite( h.feelsLike ) ) bits.push( { k: 'Feels', v: `${h.feelsLike}°` } );
-                                  if ( Number.isFinite( h.humidity ) ) bits.push( { k: 'Humidity', v: `${h.humidity}%` } );
-                                  if ( Number.isFinite( h.rainMm ) ) bits.push( { k: 'Rain', v: `${h.rainMm} mm` } );
-                                  if ( Number.isFinite( h.stormProb ) && ( h.stormProb as number ) > 0 ) bits.push( { k: 'Storm', v: `${h.stormProb}%` } );
-                                  if ( Number.isFinite( h.windSpeed ) ) bits.push( { k: 'Wind', v: `${h.windSpeed} ${h.windUnit || 'km/h'}${h.windDir ? ` ${h.windDir}` : ''}${Number.isFinite( h.windDeg ) ? ` · ${Math.round( h.windDeg as number )}°` : ''}` } );
-                                  if ( Number.isFinite( h.windGust ) ) bits.push( { k: 'Gust', v: `${h.windGust} ${h.windUnit || 'km/h'}` } );
-                                  if ( Number.isFinite( h.uv ) ) bits.push( { k: 'UV', v: `${h.uv}` } );
-                                  if ( Number.isFinite( h.visibilityKm ) ) bits.push( { k: 'Visibility', v: `${h.visibilityKm} km` } );
-                                  if ( Number.isFinite( h.pressureHpa ) ) bits.push( { k: 'Pressure', v: `${h.pressureHpa} mb` } );
-                                  if ( Number.isFinite( h.cloudCover ) ) bits.push( { k: 'Cloud', v: `${h.cloudCover}%` } );
-                                  if ( Number.isFinite( h.dewPoint ) ) bits.push( { k: 'Dew point', v: `${h.dewPoint}°` } );
-                                  if ( Number.isFinite( h.heatIndex ) ) bits.push( { k: 'Heat index', v: `${h.heatIndex}°` } );
-                                  if ( Number.isFinite( h.wetBulb ) ) bits.push( { k: 'Wet bulb', v: `${h.wetBulb}°` } );
-                                  if ( Number.isFinite( h.windChill ) ) bits.push( { k: 'Wind chill', v: `${h.windChill}°` } );
-                                  if ( h.precipitationType ) bits.push( { k: 'Precipitation', v: h.precipitationType.replace( /_/g, ' ' ) } );
-                                  if ( Number.isFinite( h.iceThicknessMm ) ) bits.push( { k: 'Ice', v: `${h.iceThicknessMm} mm` } );
-                                  return bits.map( b => <span key={ b.k }><strong>{ b.k }</strong> <span data-wc-no-translate="true">{ b.v }</span></span> );
-                                } )() }
-                              </div>
-                            ) }
+                            <VayuLokWeatherTimeline
+                              rows={ weatherHourly.slice( 0, weatherHours ) }
+                              selectedIndex={ weatherHourInspectIdx }
+                              onSelect={ setWeatherHourInspectIdx }
+                              formatTime={ timestamp => formatHistoryPointLabel( timestamp, displayTimeZoneId, locationZoneLabel ) }
+                            />
                           </div>
                         ) }
                         { forecastFetchedAt && ( () => {
@@ -3389,74 +3368,21 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </section>
                         ) }
 
-                        {/* LAST 24 HOURS - weather history with a metric toggle. */}
-                        { weatherHistory.length > 0 && (
-                          <div className="vl-live-wx-history">
-                            <div className="vl-live-air-forecast-head">
-                              <h2 className="vl-live-air-forecast-title">Last 24 Hours</h2>
-                              <div className="vl-live-air-range" role="group" aria-label="Weather history metric">
-                                { ( [ [ 'temp', 'Temp' ], [ 'rain', 'Rain' ], [ 'humidity', 'Humidity' ], [ 'pressure', 'Pressure' ], [ 'wind', 'Wind' ], [ 'cloud', 'Cloud' ] ] as const ).map( ( [ metric, label ] ) => (
-                                  <VayuLokCompactPill key={ metric } className={ weatherHistMetric === metric ? 'is-active' : '' } aria-pressed={ weatherHistMetric === metric } onClick={ () => setWeatherHistMetric( metric ) }>
-                                    { label }
-                                  </VayuLokCompactPill>
-                                ) ) }
-                              </div>
-                            </div>
-                            <ul className="vl-live-wx-hist-strip" aria-label="Last 24 hours">
-                              { weatherHistory.map( ( hour, idx ) => {
-                                const value = weatherHistMetric === 'temp' ? ( Number.isFinite( hour.temp ) ? `${hour.temp}°` : '' )
-                                  : weatherHistMetric === 'rain' ? ( Number.isFinite( hour.rainMm ) ? `${hour.rainMm} mm` : Number.isFinite( hour.rainProb ) ? `${hour.rainProb}%` : '' )
-                                    : weatherHistMetric === 'humidity' ? ( Number.isFinite( hour.humidity ) ? `${hour.humidity}%` : '' )
-                                      : weatherHistMetric === 'pressure' ? ( Number.isFinite( hour.pressureHpa ) ? `${hour.pressureHpa} mb` : '' )
-                                        : weatherHistMetric === 'wind' ? ( Number.isFinite( hour.windSpeed ) ? `${hour.windSpeed} ${hour.windUnit || 'km/h'}` : '' )
-                                          : ( Number.isFinite( hour.cloudCover ) ? `${hour.cloudCover}%` : '' );
-                                return (
-                                  <li key={ hour.time } className="vl-live-wx-hist-slot">
-                                    <button
-                                      type="button"
-                                      className={ `vl-live-wx-hist-item ${weatherHistoryInspectIdx === idx ? 'is-active' : ''}`.trim() }
-                                      aria-pressed={ weatherHistoryInspectIdx === idx }
-                                      onClick={ () => setWeatherHistoryInspectIdx( weatherHistoryInspectIdx === idx ? null : idx ) }
-                                    >
-                                      <span className="vl-live-wx-hist-t" data-wc-no-translate="true">{ formatHistoryPointLabel( hour.time, displayTimeZoneId, locationZoneLabel ) }</span>
-                                      <span className="vl-live-wx-hist-v" data-wc-no-translate="true">{ value }</span>
-                                    </button>
-                                  </li>
-                                );
-                              } ) }
-                            </ul>
-                            { weatherHistoryInspectIdx != null && weatherHistory[ weatherHistoryInspectIdx ] && (
-                              <div className="vl-live-air-forecast-detail">
-                                { ( () => {
-                                  const h = weatherHistory[ weatherHistoryInspectIdx ];
-                                  const bits: { k: string; v: string; raw?: boolean }[] = [];
-                                  if ( h.condition ) bits.push( { k: 'Condition', v: h.condition } );
-                                  if ( Number.isFinite( h.temp ) ) bits.push( { k: 'Temp', v: `${h.temp}°`, raw: true } );
-                                  if ( Number.isFinite( h.feelsLike ) ) bits.push( { k: 'Feels', v: `${h.feelsLike}°`, raw: true } );
-                                  if ( Number.isFinite( h.humidity ) ) bits.push( { k: 'Humidity', v: `${h.humidity}%`, raw: true } );
-                                  if ( Number.isFinite( h.dewPoint ) ) bits.push( { k: 'Dew point', v: `${h.dewPoint}°`, raw: true } );
-                                  if ( Number.isFinite( h.heatIndex ) ) bits.push( { k: 'Heat index', v: `${h.heatIndex}°`, raw: true } );
-                                  if ( Number.isFinite( h.wetBulb ) ) bits.push( { k: 'Wet bulb', v: `${h.wetBulb}°`, raw: true } );
-                                  if ( Number.isFinite( h.windChill ) ) bits.push( { k: 'Wind chill', v: `${h.windChill}°`, raw: true } );
-                                  if ( Number.isFinite( h.rainProb ) ) bits.push( { k: 'Rain', v: `${h.rainProb}%${Number.isFinite( h.rainMm ) ? ` · ${h.rainMm} mm` : ''}`, raw: true } );
-                                  if ( h.precipitationType ) bits.push( { k: 'Precipitation', v: h.precipitationType.replace( /_/g, ' ' ) } );
-                                  if ( Number.isFinite( h.stormProb ) ) bits.push( { k: 'Storm', v: `${h.stormProb}%`, raw: true } );
-                                  if ( Number.isFinite( h.pressureHpa ) ) bits.push( { k: 'Pressure', v: `${h.pressureHpa} mb`, raw: true } );
-                                  if ( Number.isFinite( h.windSpeed ) ) bits.push( { k: 'Wind', v: `${h.windSpeed} ${h.windUnit || 'km/h'}${h.windDir ? ` ${h.windDir}` : ''}`, raw: true } );
-                                  if ( Number.isFinite( h.windGust ) ) bits.push( { k: 'Gust', v: `${h.windGust} ${h.windUnit || 'km/h'}`, raw: true } );
-                                  if ( Number.isFinite( h.visibilityKm ) ) bits.push( { k: 'Visibility', v: `${h.visibilityKm} km`, raw: true } );
-                                  if ( Number.isFinite( h.cloudCover ) ) bits.push( { k: 'Cloud', v: `${h.cloudCover}%`, raw: true } );
-                                  if ( Number.isFinite( h.iceThicknessMm ) && ( h.iceThicknessMm as number ) > 0 ) bits.push( { k: 'Ice', v: `${h.iceThicknessMm} mm`, raw: true } );
-                                  return bits.map( b => (
-                                    <span key={ b.k }><strong>{ b.k }</strong>{' '}
-                                      { b.raw ? <span data-wc-no-translate="true">{ b.v }</span> : b.v }
-                                    </span>
-                                  ) );
-                                } )() }
-                              </div>
-                            ) }
-                          </div>
-                        ) }
+                        </div>
+                        <div className="vl-live-weather-view" hidden={ weatherView !== 'history' }>
+                        {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
+                        <div className="vl-live-wx-history">
+                          <h2 className="vl-live-air-forecast-title">Last 24 Hours</h2>
+                          { weatherHistory.length ? (
+                            <VayuLokWeatherTimeline
+                              rows={ weatherHistory }
+                              selectedIndex={ weatherHistoryInspectIdx }
+                              onSelect={ setWeatherHistoryInspectIdx }
+                              formatTime={ timestamp => formatHistoryPointLabel( timestamp, displayTimeZoneId, locationZoneLabel ) }
+                              history
+                            />
+                          ) : <p className="vl-live-air-history-empty" role="status">Historical readings are not available yet.</p> }
+                        </div>
                         { weatherHistoryFetchedAt && ( () => {
                           const age = relativeAgeLabel( weatherHistoryFetchedAt );
                           return (
@@ -3476,6 +3402,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           includeUiStyles={ false }
                         /> }
 
+                        </div>
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -4222,6 +4149,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
            Reuses the Air panel's section headings, range pills and forecast strip/detail; these
            rules add only the pieces specific to Weather (the current hero, the metric grid, the
            10-day rows, the history strip, the alerts block). Same tokens, no red. */
+        .vl-live-weather-views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+        .vl-live-weather-view{min-width:0}
+        .vl-live-weather-view[hidden]{display:none}
         .vl-live-wx-now{display:grid;grid-template-columns:4px auto minmax(0,1fr);align-items:center;gap:14px;margin-bottom:var(--vl-section-gap)}
         .vl-live-wx-now-head{display:contents}
         .vl-live-wx-now-icon{grid-column:2;width:52px;height:52px;object-fit:contain}
@@ -4234,7 +4164,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-wx-grid-v{color:var(--muted);font-size:var(--vl-data-size);font-weight:600;line-height:1.35;letter-spacing:-.1px;font-variant-numeric:tabular-nums;text-align:end}
         .vl-live-wx-grid-item:last-child:nth-child(odd){grid-column:1/-1}
         .vl-live-wx-daily{margin-top:var(--vl-section-gap)}
-        .vl-live-wx-daily-list{max-height:430px;margin:var(--vl-heading-gap) 0 0;padding:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;list-style:none}
+        .vl-live-wx-daily-list{margin:var(--vl-heading-gap) 0 0;padding:0;list-style:none}
         .vl-live-wx-daily-row{display:grid;grid-template-columns:68px 30px minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;min-height:48px;padding:12px 14px;border:0;border-top:1px solid var(--hair);border-inline-start:2px solid transparent;border-radius:0;background:#fff;color:var(--body);text-align:start;cursor:pointer;transition:background-color .14s ease,border-color .14s ease}
         .vl-live-wx-daily-list li:first-child .vl-live-wx-daily-row{border-top:0}
         .vl-live-wx-daily-row:hover{background:var(--vl-hover-bg);border-inline-start-color:var(--lime)}
