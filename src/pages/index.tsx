@@ -141,7 +141,7 @@ import RotatingPill from '../components/RotatingPill';
 // owns its own line and the h1's line count is independent of which word is showing -
 // measured constant for every word at all 21 viewports from 320 to 1920, and again
 // through a live rotation. Do not make the pill inline to save a line: the two sibling
-// surfaces that do that, /atmos/nano-climate/ and /grahak-os/, both reflow at narrow widths.
+// surfaces that do that, /vayulok/ and /grahak-os/, both reflow at narrow widths.
 //
 // Every tint/dot pair is reused VERBATIM from the Grahak OS hero and the VayuLok
 // rotation - no new colours. Five words, five distinct tints, so no two consecutive
@@ -186,7 +186,7 @@ const HomePage: React.FC = () => {
     // case and matchMedia is browser-only, so it must not run during the static export.
     //
     // NO VISIBLE WIPE, AND THAT IS PARITY RATHER THAN A LOSS. Measured live on 2026-10-26:
-    // /grahak-os/, /atmos/nano-climate/ and /contact/ show the settled pill from first paint and the
+    // /grahak-os/, /vayulok/ and /contact/ show the settled pill from first paint and the
     // shutter never moves, because 'armed' lands after first paint and 'shown' arrives inside
     // the shutter's .18s transition delay. Before #420 Home armed the same way (a classList
     // call after first paint), so it had no visible wipe either. The wipe it showed after #420
