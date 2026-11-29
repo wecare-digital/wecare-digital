@@ -683,8 +683,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
         mapTypeId: 'hybrid',
-        // Display-only map: city selection changes the camera, not map gestures.
-        // Keep provider attribution intact and let gestures scroll the page normally.
+        // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
+        // on-map controls. Only search/recent-place selection moves the camera (in code).
+        // Google's logo and attribution stay visible as the Maps Platform terms require.
         gestureHandling: 'none',
         draggable: false,
         scrollwheel: false,
