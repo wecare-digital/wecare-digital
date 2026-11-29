@@ -240,11 +240,16 @@ async function runScenario(browser,width,mode) {
       const lime='rgb(209, 244, 112)',neutral='rgba(0, 0, 0, 0)';
       const row=page.locator('.ord-tr').first();
       const background=el=>getComputedStyle(el).backgroundColor;
-      await row.locator('.ord-td-num').hover();
-      assert.equal(await row.evaluate(background),lime,'Orders row uses the same brand lime as header hover');
-      assert.ok((await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during row hover');
+      const headingColors=()=>page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
+      await page.locator('.ord-th:visible').first().hover();
+      assert.ok((await headingColors()).every(bg=>bg===lime),'Orders headings use the same brand lime as header hover');
+      assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on heading hover');
       await page.mouse.move(0,0);
-      assert.equal(await row.evaluate(background),neutral,'Orders row returns to neutral');
+      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings return to white');
+      await row.locator('.ord-td-num').hover();
+      assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
+      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during data row hover');
+      await page.mouse.move(0,0);
       for(const selector of ['.ord-copy','.ord-inv','.orm-more']){
         const button=row.locator(selector);
         await button.hover();

@@ -65,16 +65,17 @@ test('Orders neutral table headers and icons do not inherit a decorative lime fi
   assert.ok(fixture.includes('Orders icon controls must be neutral at rest'));
 });
 
-test('My Orders table uses brand lime only for intentional pointer hover',()=>{
+test('My Orders heading strip and action icons use brand lime only on pointer hover',()=>{
   const orders=read('src/components/orders/OrdersPage.tsx');
   const menu=read('src/components/orders/OrderActionsMenu.tsx');
   assert.match(orders,/\.ord-tr\{background:transparent\}/);
-  assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-tr:hover\{background:var\(--public-brand-lime\);box-shadow:none\}/);
+  assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-table thead tr:hover \.ord-th\{background:var\(--public-brand-lime\)\}/);
   assert.match(orders,/@media \(hover:hover\) and \(pointer:fine\)\{\s*\.ord-copy:hover:not\(:disabled\),\.ord-inv:hover:not\(:disabled\)\{\s*background:var\(--public-brand-lime\)/);
   assert.match(menu,/@media \(hover:hover\) and \(pointer:fine\)\{\.orm-more:hover:not\(:disabled\)\{background:var\(--public-brand-lime\)\}\}/);
-  assert.ok(!orders.includes('.ord-tr:hover{background:transparent}'));
+  assert.doesNotMatch(orders,/\.ord-tr:hover\s*\{[^}]*background:var\(--public-brand-lime\)/);
   const fixture=read('scripts/verify_checkout_fixture.mjs');
-  assert.ok(fixture.includes('Orders row uses the same brand lime as header hover'));
-  assert.ok(fixture.includes('Orders row returns to neutral'));
+  assert.ok(fixture.includes('Orders headings use the same brand lime as header hover'));
+  assert.ok(fixture.includes('Orders headings return to white'));
+  assert.ok(fixture.includes('Orders data rows stay neutral on hover'));
   assert.ok(fixture.includes('Orders table icon returns to neutral'));
 });

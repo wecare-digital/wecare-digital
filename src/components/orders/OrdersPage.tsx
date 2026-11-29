@@ -1247,10 +1247,11 @@ export default function OrdersPage (): React.ReactElement {
             color:var(--public-heading);
           }
           .ord-tr{background:transparent}
-          /* Match the header's strong lime only while a fine pointer tracks
-             a data row. No persistent fill, pointer cursor, or row click. */
+          /* Strong lime belongs to the TOP column heading strip only when
+             hovered, not the order data rows. The heading remains static
+             text, without a pointer cursor or an implied sort action. */
           @media (hover:hover) and (pointer:fine){
-            .ord-tr:hover{background:var(--public-brand-lime);box-shadow:none}
+            .ord-table thead tr:hover .ord-th{background:var(--public-brand-lime)}
           }
           /* Payment state stays readable as text, with one lime marker instead of
              tinted/grey pills. The firm state remains a weight step. */

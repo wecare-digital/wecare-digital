@@ -299,7 +299,7 @@
 }
 /* Keep the owner's lime OUTER border; shared commerce cards use a neutral
  * border, but Orders is deliberately outlined. Keep its header and resting
- * rows white; OrdersPage owns the deliberate pointer-only lime row hover. */
+ * rows white at rest; OrdersPage owns the pointer-only lime heading hover. */
 :root:has([data-public-auth-button-theme="active"]) .ord-list {
   border-color: var(--public-brand-lime);
 }
