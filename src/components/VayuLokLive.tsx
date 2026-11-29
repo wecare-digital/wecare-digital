@@ -4,7 +4,6 @@ import SearchClearButton from './SearchClearButton';
 import { rankNavigation } from '../lib/navigationSearch';
 import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
-import { useVayuLokEnvironmentData } from './VayuLokEnvironmentData';
 import {
   VayuLokCompactPill,
   VayuLokDataCard,
@@ -142,7 +141,7 @@ import {
 // Re-export the public type surface unchanged so existing import sites keep resolving.
 export type { VayuLokExternalLocation };
 
-const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null, atlas = false } ) => {
+const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null } ) => {
   // Load the owner-selected local destination immediately so the map and live panels
   // are useful on first paint; search/recent-place selection replaces this destination.
   const [ place, setPlace ] = useState<PlaceState>( DEFAULT_PLACE );
@@ -183,7 +182,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ historyRange, setHistoryRange ] = useState<24 | 168>( 24 );
   const [ historyLoading, setHistoryLoading ] = useState( false );
   const [ dataLoading, setDataLoading ] = useState( false );
-  const [ coreError, setCoreError ] = useState( false );
+  const [ airRateLimited, setAirRateLimited ] = useState( false );
+  const airCanLoadExtended = detailTab !== 'air' || Boolean( air );
   const [ refreshNonce, setRefreshNonce ] = useState( 0 );
   const [ coreFetchedAt, setCoreFetchedAt ] = useState<number | null>( null );
   const [ forecastFetchedAt, setForecastFetchedAt ] = useState<number | null>( null );
@@ -269,7 +269,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const autocompleteTokenRef = useRef<unknown>( null );
   const geocoder = useRef<unknown>( null );
   // Cache the last fetched values per "lat,lng" so re-selecting a place bills nothing.
-  const cache = useRef<Record<string, { ts: number; air: AirState | null; weather: WeatherState | null }>>( {} );
+  const cache = useRef<Record<string, { ts: number; air: AirState | null; weather: WeatherState | null; airRateLimited: boolean }>>( {} );
   const forecastCache = useRef<Record<string, {
     airTs?: number;
     airHours?: 24 | 48 | 96;
@@ -351,12 +351,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setDetailTab( mode );
   }, [ mode ] );
 
-  const resetAtlasLocationReadings = useCallback( () => {
-    if ( !atlas ) return;
+  const resetLocationReadings = useCallback( () => {
     setAir( null );
     setWeather( null );
     setCoreFetchedAt( null );
-    setCoreError( false );
+    setAirRateLimited( false );
     setDataLoading( Boolean( MAPS_KEY ) );
     setAirForecast( [] );
     setWeatherHourly( [] );
@@ -373,9 +372,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setAirForecastInspectIdx( 0 );
     setWeatherHourInspectIdx( null );
     setWeatherDayInspectIdx( null );
+    setWeatherDayPeriod( 'day' );
     setLocationTime( PENDING_LOCATION_TIME );
     setPollutantTip( null );
-  }, [ atlas ] );
+  }, [] );
 
   useEffect( () => {
     if ( !externalLocation || !Number.isFinite( externalLocation.lat ) || !Number.isFinite( externalLocation.lng ) ) return;
@@ -390,8 +390,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     ++searchRequestSeqRef.current;
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     rememberPlace( next );
-    resetAtlasLocationReadings();
+    resetLocationReadings();
     setPlace( next );
+    setMapViewRequested( true );
     setHasSelection( true );
     setMapCandidate( null );
     setQuery( '' );
@@ -399,7 +400,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setOpen( false );
     setActive( -1 );
     setSearchStatus( 'idle' );
-  }, [ externalLocation, resetAtlasLocationReadings ] );
+  }, [ externalLocation, resetLocationReadings ] );
 
   // Reset inspected history only when its identity really changes. Resetting on every array
   // reference change races with a click that lands as an async history response settles.
@@ -704,21 +705,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
         mapTypeId: 'hybrid',
-        // Static presentation map. Search/recent-place selection is the only camera-control
-        // path; direct drag/pan, pinch/wheel zoom, double-click zoom and keyboard movement are off.
-        gestureHandling: 'none',
-        draggable: false,
-        scrollwheel: false,
-        disableDoubleClickZoom: true,
+        // Browsing the map never changes the selected readings or triggers a location lookup.
+        // Cooperative gestures preserve ordinary page scrolling on touch and desktop.
+        gestureHandling: 'cooperative',
+        draggable: true,
+        disableDoubleClickZoom: false,
         disableDefaultUI: true,
-        zoomControl: false,
+        zoomControl: true,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
         scaleControl: false,
         rotateControl: false,
         cameraControl: false,
-        keyboardShortcuts: false,
+        keyboardShortcuts: true,
         clickableIcons: false,
         styles: MAP_STYLES,
       } );
@@ -743,8 +743,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // No optional Google library is prefetched here. Keeping marker/Places/Geocoding
       // off the critical path reduces JS/network work while the base map is painting.
 
-      // No direct map-selection listeners: the canvas is intentionally non-interactive.
-      // Search/recent-place selection owns all location and camera changes.
+      // Panning/zooming is allowed, but no map-motion event requests environmental data.
+      // Search selection remains the explicit action that changes the reading location.
 
       // `tilesloaded` is now a HEALTH/READINESS signal, not a visibility gate. A refused
       // browser key can still construct a Map object while never delivering usable tiles;
@@ -995,19 +995,19 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         setAir( cached.air );
         setWeather( cached.weather );
         setCoreFetchedAt( cached.ts );
-        setCoreError( false );
+        setAirRateLimited( cached.airRateLimited );
         setDataLoading( false );
       } );
       return () => cancelAnimationFrame( frame );
     }
 
     setDataLoading( true );
-    setCoreError( false );
+    setAirRateLimited( false );
     setAir( null );
     setWeather( null );
     const ac = new AbortController();
-    const store: { air: AirState | null; weather: WeatherState | null } = {
-      air: null, weather: null,
+    const store: { air: AirState | null; weather: WeatherState | null; airRateLimited: boolean } = {
+      air: null, weather: null, airRateLimited: false,
     };
 
     // AIR QUALITY - India SKU currentConditions:lookup, India local AQI preferred.
@@ -1037,19 +1037,21 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             } ),
           },
         );
-        if ( !res.ok ) return;
+        if ( !res.ok ) { store.airRateLimited = res.status === 429; return; }
         const data = await res.json();
         const parsedAir = airStateFromApiData( data );
         if ( parsedAir ) store.air = parsedAir;
       } catch { /* silent degradation */ }
     };
 
-    // WEATHER - India SKU currentConditions:lookup (cheapest current snapshot).
+    // WEATHER - use the existing, verified server-side current-conditions adapter.
+    // It replaces the browser request (no fallback/double request), within the existing route throttle.
     const fetchWeather = async () => {
       try {
         const res = await fetch(
-          `https://weather.googleapis.com/v1/currentConditions:lookup?key=${encodeURIComponent( MAPS_KEY )}&location.latitude=${lat}&location.longitude=${lng}&unitsSystem=METRIC`,
-          { signal: ac.signal, cache: 'no-store' },
+          `${API_BASE}/vayulok/environment`,
+          { method: 'POST', signal: ac.signal, cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify( { operation: 'weather_current', latitude: lat, longitude: lng, regionCode: place.regionCode || '' } ) },
         );
         if ( !res.ok ) return;
         const d = await res.json();
@@ -1130,7 +1132,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         setAir( store.air );
         setWeather( store.weather );
         setCoreFetchedAt( fetchedAt );
-        setCoreError( !store.air && !store.weather );
+        setAirRateLimited( store.airRateLimited );
         setDataLoading( false );
       } );
     } )();
@@ -1138,10 +1140,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     return () => ac.abort();
   }, [ place, refreshNonce, hasSelection, mapViewRequested ] );
 
+  const retryLocationReadings = () => {
+    const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}`;
+    delete cache.current[ key ];
+    setRefreshNonce( current => current + 1 );
+  };
+
   /* Extended forecast/history calls are separate from current conditions so a slow
      long-range endpoint never blocks the "Now" experience. */
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
+    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !airCanLoadExtended || typeof window === 'undefined' ) return;
     const ac = new AbortController();
     const { lat, lng } = place;
     const forecastKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
@@ -1207,6 +1215,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         pageToken = typeof data.nextPageToken === 'string' ? data.nextPageToken : '';
         if ( !pageToken ) break;
       }
+      if ( ac.signal.aborted ) return;
       forecastStore.hourly = rows.slice( 0, 96 );
       setWeatherHourly( rows.slice( 0, 96 ) );
     };
@@ -1444,6 +1453,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         alertStatus: 'idle' as const,
         airForecast: [],
       };
+      // Do not cache a failed/empty forecast as a successful response for 30 minutes.
+      if ( detailTab === 'air' ? forecastStore.airForecast.length > 0 : forecastStore.hourly.length > 0 || forecastStore.daily.length > 0 ) {
       forecastCache.current[ forecastKey ] = detailTab === 'air'
         ? { ...previous, airTs: fetchedAt, airHours: airForecastHours, airForecast: forecastStore.airForecast }
         : {
@@ -1455,9 +1466,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             alertStatus: forecastStore.alertStatus,
           };
       setForecastFetchedAt( fetchedAt );
+      }
     } );
     return () => ac.abort();
-  }, [ deferredDataReady, detailTab, place, hasSelection, airForecastHours, mapViewRequested ] );
+  }, [ deferredDataReady, detailTab, place, hasSelection, airForecastHours, mapViewRequested, airCanLoadExtended ] );
 
   useEffect( () => {
     if ( !deferredDataReady || !mapViewRequested || detailTab !== 'weather' || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
@@ -1488,7 +1500,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         const latest = rows.slice( -24 );
         if ( !ac.signal.aborted ) {
           const fetchedAt = Date.now();
-          weatherHistoryCache.current[ historyKey ] = { ts: fetchedAt, rows: latest };
+          if ( latest.length ) weatherHistoryCache.current[ historyKey ] = { ts: fetchedAt, rows: latest };
           setWeatherHistory( latest );
           setWeatherHistoryFetchedAt( latest[ latest.length - 1 ]?.time || fetchedAt );
         }
@@ -1499,7 +1511,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   }, [ deferredDataReady, detailTab, place, hasSelection, mapViewRequested ] );
 
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || detailTab !== 'air' || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
+    if ( !deferredDataReady || !mapViewRequested || detailTab !== 'air' || !MAPS_KEY || !hasSelection || !airCanLoadExtended || typeof window === 'undefined' ) return;
     const ac = new AbortController();
     const { lat, lng } = place;
     setHistoryInspectIdx( null );
@@ -1555,14 +1567,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       } while ( pageToken && page < 8 && !ac.signal.aborted );
       if ( !ac.signal.aborted ) {
         points.sort( ( a, b ) => a.time - b.time );
-        historyCache.current[ historyKey ] = { ts: Date.now(), points };
+        if ( points.length ) historyCache.current[ historyKey ] = { ts: Date.now(), points };
         setAirHistory( points );
         setHistoryLoading( false );
       }
     };
     void run().catch( () => { if ( !ac.signal.aborted ) setHistoryLoading( false ); } );
     return () => ac.abort();
-  }, [ deferredDataReady, detailTab, place, historyRange, hasSelection, mapViewRequested ] );
+  }, [ deferredDataReady, detailTab, place, historyRange, hasSelection, mapViewRequested, airCanLoadExtended ] );
 
   /* ---------------------------------------------------------------------------------
      RECENTRE the map + move the marker when the place changes (after the map exists).
@@ -1619,7 +1631,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       } | null;
 
       if ( place !== framedPlaceRef.current ) {
-        // Search selection owns the camera; direct map interaction is disabled.
+        // A new search selection reframes the map; browsing alone does not change readings.
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
           map.setCenter?.( { lat: place.lat, lng: place.lng } );
@@ -1644,6 +1656,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     if ( placesLibRef.current ) return placesLibRef.current;
     const w = window as unknown as { google?: { maps?: { importLibrary?: ( name: string ) => Promise<Record<string, unknown>>; places?: Record<string, unknown> } } };
     try {
+      // Explicit search can happen before the deferred Maps loader is ready.
+      for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+        await new Promise( resolve => setTimeout( resolve, 100 ) );
+      }
       const lib = w.google?.maps?.importLibrary
         ? await w.google.maps.importLibrary( 'places' )
         : w.google?.maps?.places || null;
@@ -2135,6 +2151,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       setSearchStatus( 'idle' );
       return;
     }
+    setMapViewRequested( true );
     setSearchStatus( 'searching' );
     const lib = await ensurePlacesLibrary();
     if ( requestSeq !== searchRequestSeqRef.current ) return;
@@ -2192,7 +2209,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
   const applyPlaceQuery = ( v: string ) => {
     ++searchRequestSeqRef.current;
+    ++selectionSeqRef.current;
     setQuery( v );
+    setResults( [] );
+    setOpen( false );
+    setActive( -1 );
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     if ( !v.trim() ) {
       autocompleteTokenRef.current = null;
@@ -2202,6 +2223,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       setSearchStatus( 'idle' );
       return;
     }
+    setMapViewRequested( true );
+    setSearchStatus( 'searching' );
     // SEARCH_DEBOUNCE_MS limits billable autocomplete requests while typing.
     searchTimer.current = setTimeout( () => { void runSearch( v ); }, SEARCH_DEBOUNCE_MS );
   };
@@ -2210,10 +2233,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     ++searchRequestSeqRef.current;
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     const seq = ++selectionSeqRef.current;
+    setSearchStatus( 'searching' );
     let next = r.place;
 
     if ( !next ) {
       const gc = await ensureGeocoder();
+      if ( seq !== selectionSeqRef.current ) return;
       const geocode = gc?.geocode?.bind( gc );
       if ( !geocode ) {
         setSearchStatus( 'unavailable' );
@@ -2259,17 +2284,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             } );
           },
         );
-      } );
+      } ).catch( () => undefined );
+      if ( seq !== selectionSeqRef.current ) return;
       autocompleteTokenRef.current = null;
     }
 
-    if ( !next || seq !== selectionSeqRef.current ) {
+    if ( seq !== selectionSeqRef.current ) return;
+    if ( !next ) {
       setSearchStatus( 'unavailable' );
       return;
     }
     rememberPlace( next );
-    resetAtlasLocationReadings();
+    resetLocationReadings();
     setPlace( next );
+    setMapViewRequested( true );
     setHasSelection( true );
     setMapCandidate( null );
     // Search is an action, not a second location display. The committed place is
@@ -2279,7 +2307,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setResults( [] );
     setActive( -1 );
     setSearchStatus( 'idle' );
-  }, [ ensureGeocoder, resetAtlasLocationReadings ] );
+  }, [ ensureGeocoder, resetLocationReadings ] );
 
   const onKeyDown = ( e: React.KeyboardEvent<HTMLInputElement> ) => {
     if ( e.key === 'Escape' ) {
@@ -2367,13 +2395,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     : null;
   const aqiScaleLabel = air?.indexName?.trim()
     || ( air?.indexCode === 'uaqi' ? 'Universal AQI' : 'AQI' );
-
-  // Keep the original visual system. New provider data follows the existing
-  // selected place and viewport defer gates, without new navigation or map layers.
-  const extraContext = useVayuLokEnvironmentData(
-    Boolean( MAPS_KEY ) && hasSelection && mapViewRequested && deferredDataReady,
-    place,
-  );
 
   const currentWorldDestination: WorldTimeDestination = {
     name: place.name,
@@ -3089,7 +3110,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     </div>
                   ) : (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
-                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : hasSelection ? publicActionText( 'blocked' ) : 'Choose a place for air quality.' }</p>
+                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality is temporarily rate-limited by the data provider. Please try again later.' : 'Air quality readings are temporarily unavailable.' }</p>
+                      { !dataLoading && hasSelection && <VayuLokCompactPill onClick={ retryLocationReadings }>Try again</VayuLokCompactPill> }
                     </div>
                   )
                 ) }
@@ -3405,35 +3427,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
-                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : hasSelection ? publicActionText( 'blocked' ) : 'Choose a place for weather.' }</p>
+                      <div>
+                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : hasSelection ? 'Current weather readings are temporarily unavailable.' : 'Choose a place for weather.' }</p>
+                        { !dataLoading && hasSelection && <VayuLokCompactPill onClick={ retryLocationReadings }>Try again</VayuLokCompactPill> }
+                      </div>
                     ) }
                   </div>
-                ) }
-
-                { extraContext && (
-                  <section className="vl-live-air-forecast" aria-label="Additional environmental readings">
-                    <h2 className="vl-live-air-forecast-title">Environmental insights</h2>
-                    { extraContext.status !== 'ready' ? (
-                      <p className="vl-live-air-history-empty" role="status">{ extraContext.status === 'loading' ? 'Loading location insights…' : 'Additional readings unavailable.' }</p>
-                    ) : extraContext.sections.length ? (
-                      extraContext.sections.map( item => (
-                        <div key={ item.key } className="vl-live-air-forecast">
-                          <h3 className="vl-live-air-forecast-title">{ item.title }</h3>
-                          { item.rows.length > 0 && (
-                            <div className="vl-live-air-forecast-detail">
-                              { item.rows.map( row => (
-                                <span key={ row.label }><strong>{ row.label }</strong>{ ' ' }<span data-wc-no-translate="true">{ row.value }</span></span>
-                              ) ) }
-                            </div>
-                          ) }
-                          { item.note && <p className="vl-live-air-history-empty">{ item.note }</p> }
-                          <p className="vl-live-air-history-empty">
-                            <a href={ item.href } target="_blank" rel="noopener noreferrer" translate={ item.google ? 'no' : undefined }>{ item.attribution }</a>
-                          </p>
-                        </div>
-                      ) )
-                    ) : <p className="vl-live-air-history-empty" role="status">Additional sources are not enabled.</p> }
-                  </section>
                 ) }
 
               </aside>
