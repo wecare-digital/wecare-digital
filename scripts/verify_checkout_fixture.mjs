@@ -401,7 +401,7 @@ async function verifyF004Journey() {
     let phase = 'idle', closed = false, prepares = 0, verifies = 0, rechecks = 0;
     const state = () => ({ state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey }),
       ...(phase === 'pending' ? { amountPaise: 7468, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
-      ...(phase === 'received' ? { canSubmitAnother: closed } : {}) });
+      ...(phase === 'received' ? { canSubmitAnother: closed, amountPaise: 7468 } : {}) });
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       await context.addInitScript(() => {
@@ -468,7 +468,7 @@ async function verifyF004Journey() {
       await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/orders/' && url.hash === '#order=' + number);
+      await page.waitForURL(url => url.pathname === '/checkout/' && url.hash === '#order=' + number);
       await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
       await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
@@ -488,6 +488,8 @@ async function verifyF004Journey() {
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
+      assert.equal(new URL(page.url()).pathname, '/checkout/');
+      await page.getByText('Amount paid', { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Submit another request', exact: true }).count(), 0);
       await page.getByRole('button', { name: 'Done', exact: true }).click();
       await page.getByText('View request', { exact: true }).click();

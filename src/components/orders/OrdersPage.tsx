@@ -21,7 +21,6 @@ import OrderActionsMenu from './OrderActionsMenu';
 import CustomerDues from './CustomerDues';
 import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
 import CustomerOrderRequests, { useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
-import SubmitRequestJourney from './SubmitRequestJourney';
 import OrderInvoiceChooser from './OrderInvoiceChooser';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
@@ -235,7 +234,6 @@ export default function OrdersPage (): React.ReactElement {
   const [ view, setView ] = useState<View>( 'loading' );
   const [ token, setToken ] = useState( '' );
   const [ requestSelection, setRequestSelection ] = useState<OrderRequestId | null>( null );
-  const [ submitOrderNumber, setSubmitOrderNumber ] = useState( '' );
   const [ requestRevision, setRequestRevision ] = useState( 0 );
   const [ invoiceChoice, setInvoiceChoice ] = useState<{ order: OrderRow; initialRef: string } | null>( null );
   const requestPanel = useRef<HTMLDivElement>( null );
@@ -363,7 +361,6 @@ export default function OrdersPage (): React.ReactElement {
     setToken( '' );
     setOrders( [] );
     setCursor( '' );
-    setSubmitOrderNumber( '' );
     setInvoiceChoice( null );
     setAttachedAction( null );
     setRequestOrderNumber( '' );
@@ -372,7 +369,6 @@ export default function OrdersPage (): React.ReactElement {
   };
 
   const closeAttached = () => {
-    setSubmitOrderNumber( '' );
     setInvoiceChoice( null );
     setAttachedAction( null );
     setRequestSelection( null );
@@ -386,16 +382,8 @@ export default function OrdersPage (): React.ReactElement {
     setAttachedAction( action );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
-  const finishSubmitRequest = () => {
-    closeAttached();
-    setRequestRevision( value => value + 1 );
-  };
-
   const openSubmitRequest = ( number: string ) => {
-    closeAttached();
-    setSubmitOrderNumber( number );
-    dismissAlertFor( 'service' );
-    window.history.replaceState( window.history.state, '', '/orders/#order=' + encodeURIComponent( number ) );
+    window.location.assign( '/checkout/#order=' + encodeURIComponent( number ) );
   };
 
   const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {
@@ -502,8 +490,11 @@ export default function OrdersPage (): React.ReactElement {
       setToken( session.accessToken );
       const selection = takeOrderRequest();
       const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
-      if ( requestedNumber ) setSubmitOrderNumber( requestedNumber );
-      else if ( selection ) setRequestSelection( selection );
+      if ( requestedNumber ) {
+        window.location.replace( '/checkout/#order=' + encodeURIComponent( requestedNumber ) );
+        return;
+      }
+      if ( selection ) setRequestSelection( selection );
 
       // Start the authorised history request FIRST, before either an explicit
       // Meta invitation or the background profile bootstrap can compete for the
@@ -626,7 +617,11 @@ export default function OrdersPage (): React.ReactElement {
     const onHashChange = () => {
       const selected = orderRequestFromHash( window.location.hash );
       void takeOrderRequest();
-      setSubmitOrderNumber( selectedOrderNumberFromHash( window.location.hash ) || '' );
+      const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
+      if ( requestedNumber ) {
+        window.location.replace( '/checkout/#order=' + encodeURIComponent( requestedNumber ) );
+        return;
+      }
       setInvoiceChoice( null );
       setAttachedAction( null );
       setRequestOrderNumber( '' );
@@ -639,11 +634,11 @@ export default function OrdersPage (): React.ReactElement {
 
   const signedIn = Boolean( token );
   useEffect( () => {
-    if ( signedIn && ( requestSelection || submitOrderNumber || attachedAction ) && requestPanel.current ) {
+    if ( signedIn && ( requestSelection || attachedAction ) && requestPanel.current ) {
       requestPanel.current.focus( { preventScroll: true } );
       requestPanel.current.scrollIntoView( { block: 'start' } );
     }
-  }, [ signedIn, requestSelection, submitOrderNumber, attachedAction ] );
+  }, [ signedIn, requestSelection, attachedAction ] );
 
 
   return (
@@ -718,12 +713,6 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-main">
                 { duesOpen && <CustomerDues key={ token } endpoint={ REQUEST_SUMMARIES_URL } token={ token }
                   onClose={ closeAttached } onExpired={ expire } /> }
-                { submitOrderNumber && (
-                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <SubmitRequestJourney key={ token + ':' + submitOrderNumber } orderNumber={ submitOrderNumber } accessToken={ token }
-                      onDone={ finishSubmitRequest } onExpired={ expire } onSaved={ () => setRequestRevision( value => value + 1 ) } />
-                  </div>
-                ) }
                 { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
                   orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
                   originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }

@@ -5,7 +5,7 @@ import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 
 /**
- * F004 website form. Presentation only: the authenticated Orders controller owns
+ * F004 website form. Presentation only: the authenticated checkout controller owns
  * the selected order, authoritative quote, idempotent checkout and payment status.
  * Mount with key={orderNumber}. Never mark "received" from a click, a sent payment
  * request or a captured payment alone: require the durable F004 submission receipt.
@@ -159,8 +159,12 @@ export default function SubmitRequestForm ( {
       { pending && <p className="sr-copy" role="status">{ paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ]
         : canResume ? 'Payment is not confirmed. Check its status or complete the same payment.' : 'Checking the existing payment before another request can be started.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. Saving your request.</p> }
+      { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
+        <h3 className="sr-price-title">Price breakdown</h3>
+        <CheckoutReceipt quote={ receipt } consolidateGst paid />
+      </section> }
       { ( waiting || received ) && <div className="sr-recovery">
-        { attemptAmount > 0 && <p>Payment amount <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
+        { attemptAmount > 0 && !( received && receipt && receipt.charges.totalPaise === attemptAmount ) && <p>{ received ? 'Amount paid' : 'Payment amount' } <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
         { lastCheckedAt > 0 && <p>Last checked <time dateTime={ new Date( lastCheckedAt ).toISOString() }>{ new Date( lastCheckedAt ).toLocaleTimeString( [], { hour: 'numeric', minute: '2-digit' } ) }</time></p> }
         { supportReference && <p>Support reference <strong data-wc-no-translate="true">{ supportReference }</strong> <Link href="/contact/" className="sr-support">Contact support</Link></p> }
       </div> }

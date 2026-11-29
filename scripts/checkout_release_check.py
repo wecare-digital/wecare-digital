@@ -161,10 +161,12 @@ def check_orders_history_source():
         failures.append('orders: only the legacy request redirect is permitted')
     request_page = source('src/pages/orders/request.tsx')
     if ('noindex' not in request_page or 'window.location.replace' not in request_page
-            or '/orders/#order=' not in request_page or 'SubmitRequestJourney' in request_page
-            or 'OrdersPage' in request_page or '<SubmitRequestJourney' not in orders
-            or 'accessToken={ token }' not in orders):
-        failures.append('orders: Submit Request must use the authenticated inline form; legacy route only redirects')
+            or '/checkout/#order=' not in request_page or 'SubmitRequestJourney' in request_page
+            or 'OrdersPage' in request_page or '<SubmitRequestJourney' in orders
+            or '<CheckoutRequest' not in source('src/pages/checkout/index.tsx')
+            or '<SubmitRequestJourney' not in source('src/components/cart/CheckoutRequest.tsx')
+            or 'accessToken={ token }' not in source('src/components/cart/CheckoutRequest.tsx')):
+        failures.append('checkout: Submit Request must use authenticated checkout; legacy route only redirects')
     if component_dir.exists():
         old_details = [p.name for p in component_dir.iterdir()
                        if p.name.lower().startswith(('orderdetail', 'orderreceipt'))]

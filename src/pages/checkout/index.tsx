@@ -3,22 +3,33 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import CartPage from '../../components/cart/CartPage';
 import CheckoutStatus from './status';
+import CheckoutRequest from '../../components/cart/CheckoutRequest';
+import { selectedOrderNumberFromHash } from '../../lib/orderRequestSelection';
 
 /** Review and payment outcomes share one pathname; a URL hint is never proof of payment. */
 export default function CheckoutPage (): React.ReactElement {
   const router = useRouter();
-  const [ attempt, setAttempt ] = useState<string | null>( null );
+  const [ screen, setScreen ] = useState<{ kind: 'review' } | { kind: 'status'; attempt: string } | { kind: 'request'; number: string } | null>( null );
   useEffect( () => {
     if ( !router.isReady ) return;
-    const id = new URLSearchParams( window.location.search ).get( 'a' )?.trim();
-    if ( id ) { setAttempt( id ); return; }
-    try {
-      const resume = window.sessionStorage.getItem( 'wecare.checkout.statusReturn' );
-      window.sessionStorage.removeItem( 'wecare.checkout.statusReturn' );
-      if ( resume ) { window.location.replace( '/checkout/?a=' + encodeURIComponent( resume ) ); return; }
-    } catch { /* Storage is optional. */ }
-    setAttempt( '' );
+    const update = () => {
+      const id = new URLSearchParams( window.location.search ).get( 'a' )?.trim();
+      if ( id ) { setScreen( { kind: 'status', attempt: id } ); return; }
+      const number = selectedOrderNumberFromHash( window.location.hash );
+      if ( number ) { setScreen( { kind: 'request', number } ); return; }
+      try {
+        const resume = window.sessionStorage.getItem( 'wecare.checkout.statusReturn' );
+        window.sessionStorage.removeItem( 'wecare.checkout.statusReturn' );
+        if ( resume ) { window.location.replace( '/checkout/?a=' + encodeURIComponent( resume ) ); return; }
+      } catch { /* Storage is optional. */ }
+      setScreen( { kind: 'review' } );
+    };
+    const timer = window.setTimeout( update, 0 );
+    window.addEventListener( 'hashchange', update );
+    return () => { window.clearTimeout( timer ); window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
-  if ( attempt === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" /></>;
-  return attempt ? <CheckoutStatus key={ attempt } /> : <CartPage />;
+  if ( screen === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" /></>;
+  if ( screen.kind === 'status' ) return <CheckoutStatus key={ screen.attempt } />;
+  if ( screen.kind === 'request' ) return <CheckoutRequest key={ screen.number } orderNumber={ screen.number } />;
+  return <CartPage />;
 }

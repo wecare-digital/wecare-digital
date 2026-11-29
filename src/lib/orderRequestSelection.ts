@@ -37,11 +37,10 @@ export function selectedOrderNumberFromHash ( hash: string ): string | null {
 export function preserveOrderRequest ( destination: string, hash: string ): string {
   const number = selectedOrderNumberFromHash( hash );
   if ( number ) {
-    // The auth backend still returns only its allowlisted Orders path. Keep
-    // the order selection in the browser fragment on both sides of sign-in.
+    // Keep the selection in the browser fragment across the allowlisted sign-in return.
     const selection = `#order=${encodeURIComponent( number )}`;
-    if ( destination === ORDER_REQUEST_SIGN_IN ) return destination + selection;
-    if ( destination === '/orders/' || destination === '/orders' ) return '/orders/' + selection;
+    if ( destination === ORDER_REQUEST_SIGN_IN || destination === '/auth?return=/checkout/' ) return '/auth?return=/checkout/' + selection;
+    if ( [ '/orders/', '/orders', '/checkout/', '/checkout' ].includes( destination ) ) return '/checkout/' + selection;
     return destination;
   }
   const id = orderRequestFromHash( hash );
