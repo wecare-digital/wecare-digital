@@ -814,14 +814,12 @@ export default function OrdersPage (): React.ReactElement {
                 <table className="ord-table">
                   <thead>
                     <tr>
-                      { /* Exactly five. Not uppercase and not letter-spaced - this is the
-                           page's own 12px/700/#1a3a2a label rung, which is literally the old
-                           definition-list <dt> re-laid-out. */ }
+                      { /* Four static headings at every width. Date belongs with the
+                           order reference and Actions covers invoice and request controls. */ }
                       <th scope="col" className="ord-th">Order #</th>
-                      <th scope="col" className="ord-th ord-col-date">Date</th>
                       <th scope="col" className="ord-th ord-th-num">Amount</th>
                       <th scope="col" className="ord-th">Status</th>
-                      <th scope="col" className="ord-th">Invoice</th>
+                      <th scope="col" className="ord-th">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -865,8 +863,12 @@ export default function OrdersPage (): React.ReactElement {
                             { /* Static order label: no hidden receipt/individual-order trigger. */ }
                             <th scope="row" className="ord-td" aria-label={ displayId }>
                               <span className="ord-id-line">
-                                <span className="ord-ordno" id={ `ord-id-${ index }` } data-wc-no-translate>
-                                  { displayId }
+                                <span className="ord-id-text">
+                                  <span className="ord-ordno" id={ `ord-id-${ index }` } data-wc-no-translate>
+                                    { displayId }
+                                  </span>
+                                  { /* Preserve the localised date, once at every viewport. */ }
+                                  <span className="ord-subdate">{ date }</span>
                                 </span>
                                 { /* The real identifier always gets a visible Copy control.
                                      A denied or absent Clipboard API uses inline keyboard
@@ -883,12 +885,7 @@ export default function OrdersPage (): React.ReactElement {
                                   </button>
                                 ) }
                               </span>
-                              <span className="ord-subdate">{ date }</span>
                             </th>
-                            { /* Deliberately TRANSLATABLE: a localised month name is an
-                                 improvement and no decision depends on its spelling. Empty on an
-                                 unreadable createdAt, never "Invalid Date". */ }
-                            <td className="ord-td ord-col-date">{ date }</td>
                             <td className="ord-td ord-td-num">
                               { amount
                                 // Flagged because SupportWidget rewrites text-node values, and a
@@ -903,6 +900,7 @@ export default function OrdersPage (): React.ReactElement {
                                 className={ STATUS_FIRM.has( order.status )
                                   ? 'ord-status ord-status-firm'
                                   : 'ord-status' }
+                                data-payment-state={ order.status }
                                 title={ note || undefined }
                                 aria-label={ note ? `${ label }. ${ note }` : label }
                               >
@@ -1074,7 +1072,7 @@ export default function OrdersPage (): React.ReactElement {
              the single global transient toast. */
           .ord-inline-rail{display:flex;justify-content:flex-end;inline-size:100%;min-inline-size:0}
 
-          /* One five-column Orders table at every viewport, with mobile overflow in
+          /* One four-column Orders table at every viewport, with mobile overflow in
              the table wrapper rather than the page. No detail/receipt rows. */
           .ord-table{
             width:100%;border-collapse:collapse;
@@ -1082,16 +1080,12 @@ export default function OrdersPage (): React.ReactElement {
           }
           /* max-inline-size:100% IS WHAT MAKES THE SCROLL CONTAINER SCROLL. .ord-list lays its
              children out with align-items:flex-start, so without a cap this wrapper is
-             fit-content wide, which for a five-column table is its min-content (about 670px), and
-             the overflow lands on the DOCUMENT instead of in here. Measured signed in at 375px:
-             188px of sideways page scroll without this cap. Capped,
-             the wrapper is never wider than its column, and at desktop widths, where the table
-             fits, nothing changes. */
+             fit-content wide, and overflow lands on the DOCUMENT instead of here.
+             Capping the wrapper keeps the table's scroll local at narrow widths. */
           .ord-tablewrap{overflow-x:auto;max-inline-size:100%;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
           .ord-tablewrap:focus-visible{outline:3px solid #1a3a2a;outline-offset:3px}
 
-          /* 1px and static: these borders never change. The row's hover is a background tint
-             only, and the 2px weight stays reserved for hoverable controls. */
+          /* Static 1px separators; the heading strip alone may tint on hover. */
           .ord-th{
             text-align:start;padding:14px 16px;border-block-end:1px solid var(--public-hairline);
             font-size:12px;font-weight:700;letter-spacing:0;color:var(--public-brand-green);white-space:nowrap;
@@ -1099,16 +1093,13 @@ export default function OrdersPage (): React.ReactElement {
           }
           .ord-th-num{text-align:end}
           .ord-tr{border-block-start:1px solid var(--public-hairline)}
-          /* A reading aid, not an affordance: the <tr> has no onClick, no role, no tabindex and
-             no cursor:pointer, so there is nothing to discover and fail to activate. Row
-             tracking across five columns is what the tint is for. No :active equivalent - a tap
-             on a row must do nothing and look like it did nothing. */
+          /* Data rows are static and have no hover fill or click affordance. */
  
           /* text-align:start and font-weight:400 are RESETS, and required rather than tidy:
              .ord-td is also carried by the <th scope="row"> in column 1, where the UA stylesheet
              gives font-weight:bold;text-align:center. .ord-th's start alignment does not reach
              it (that class is on the column headers only), so without these two the widest cell
-             on the page renders CENTRED against four start/end-aligned columns with its loose
+             on the page renders CENTRED against three start/end-aligned columns with its loose
              text in bold. "start", never "left" - the source gate forbids physical directions
              and text-align:left matches it. */
           .ord-td{
@@ -1116,20 +1107,13 @@ export default function OrdersPage (): React.ReactElement {
             text-align:start;font-weight:400;
           }
           .ord-td-num{text-align:end;font-variant-numeric:tabular-nums}
-          /* Keep the order reference and Copy as one non-wrapping row. The
-             reference lane reserves the same space in every table row, so all
-             Copy icons form one vertical column like the Invoice actions.
-             Longer references may expand the lane (never truncate an ID).
-             On small viewports only the existing table wrapper scrolls. */
-          .ord-id-line{display:inline-flex;align-items:center;gap:12px;white-space:nowrap}
-          .ord-ordno{flex:none;min-inline-size:210px;font-size:16px;font-weight:700;letter-spacing:-.25px;color:#1a1a1a;white-space:nowrap}
-
-          /* Same rung, but it is the Date column's understudy: hidden while that column is
-             visible, so the date renders EXACTLY ONCE at every width. Declared display:none
-             here, ahead of every media query, and flipped in the SAME query that hides the
-             column it replaces - separating the two is what once rendered the date twice above
-             767px, and a test that checked only the column would have passed on it. */
-          .ord-subdate{display:none;font-size:14px;font-weight:400;color:var(--public-muted)}
+          /* Order number and date share one text column. Copy stays in its
+             own aligned 44px target, without truncating the reference or
+             forcing an unnecessary minimum reference lane. */
+          .ord-id-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+          .ord-id-text{display:flex;flex-direction:column;gap:4px;min-inline-size:0}
+          .ord-ordno{flex:none;font-size:16px;font-weight:700;letter-spacing:-.25px;color:#1a1a1a;white-space:nowrap}
+          .ord-subdate{display:block;font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted);line-height:1.35;overflow-wrap:anywhere}
 
           .ord-amount{font-weight:700}
           .ord-status{
@@ -1234,7 +1218,7 @@ export default function OrdersPage (): React.ReactElement {
             font-weight:700;
           }
           .ord-td{
-            padding:4px 12px;vertical-align:middle;
+            padding:8px 12px;vertical-align:middle;
             font-family:var(--font-sans);font-size:var(--public-supporting-size);
             line-height:1.4;color:var(--public-body);
           }
@@ -1265,15 +1249,24 @@ export default function OrdersPage (): React.ReactElement {
             border-radius:50%;background:var(--public-brand-lime);
             box-shadow:0 0 0 1px var(--public-brand-green);
           }
+          /* Amber distinguishes an unsettled payment; all existing canonical
+             labels and notes remain authoritative. No coloured status pills. */
+          .ord-status[data-payment-state='pending']::before,
+          .ord-status[data-payment-state='authorized']::before{background:#e7bc69}
           .ord-status-label,.ord-status-firm .ord-status-label{
             font-family:var(--font-sans);font-size:var(--public-meta-size);
-            font-weight:600;white-space:nowrap;
+            font-weight:600;white-space:normal;overflow-wrap:anywhere;
           }
           .ord-status-firm .ord-status-label{font-weight:700}
-          /* Intrinsic-width invoice column keeps the action buttons close to the right edge. */
+          /* Keep the two action slots aligned, including orders with no invoice.
+             The unavailable placeholder occupies the invoice slot but is not a control. */
           .ord-th:last-child,.ord-invoice-cell{inline-size:1%;white-space:nowrap}
+          .ord-th:last-child{text-align:center}
+          .ord-invoice-cell{text-align:end}
           .ord-invoice-actions{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
           .ord-unavailable{
+            display:inline-flex;align-items:center;justify-content:center;
+            inline-size:44px;block-size:44px;flex:none;
             font-size:var(--public-card-size);color:var(--public-brand-green);
           }
           .ord-pager{margin:0;padding:10px 18px}
@@ -1288,15 +1281,9 @@ export default function OrdersPage (): React.ReactElement {
             .ord-shell{gap:12px}
             .ord-p,.ord-aside{font-size:18px}
             .ord-list{padding:0;border-radius:14px}
-            .ord-col-date{display:none}
-            .ord-subdate{display:block}
             .ord-table{min-inline-size:480px}
             .ord-th{padding:10px 8px}
-            .ord-td{padding:5px 8px}
-            /* The Order # cell has a second-line date on mobile. Without this,
-               table-cell middle alignment shifts Invoice's buttons down by half
-               that date line, leaving Copy higher than the right-side actions. */
-            .ord-invoice-cell{vertical-align:top}
+            .ord-td{padding:8px 8px}
             .ord-th:first-child,.ord-td:first-child{padding-inline-start:10px}
             .ord-tablewrap{overflow-x:auto;border-inline:0;border-radius:0}
           }

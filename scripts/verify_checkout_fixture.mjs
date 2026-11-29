@@ -221,7 +221,20 @@ async function runScenario(browser,width,mode) {
     // Resting table colours are neutral even on a paid-order fixture.
     await page.mouse.move(0,0);
     const headings = await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
-    assert.ok(headings.length>=4 && headings.every(bg=>bg==='rgb(255, 255, 255)'), 'Orders column headings must be white');
+    assert.equal(headings.length,4,'Orders has exactly four columns at every width');
+    assert.deepEqual(await page.locator('.ord-th').allTextContents(),['Order #','Amount','Status','Actions']);
+    assert.ok(headings.every(bg=>bg==='rgb(255, 255, 255)'), 'Orders column headings must be white');
+    const paidRow=page.locator('.ord-tr').first();
+    assert.equal(await paidRow.locator('.ord-subdate').count(),1,'One date per order');
+    assert.ok(await paidRow.locator('.ord-id-text .ord-subdate').isVisible(),'Date is below the order reference');
+    assert.match(await paidRow.locator('.ord-amount').innerText(),/^₹[\d,]+\.\d{2}$/,'Preserve two decimal places');
+    const layout=await paidRow.evaluate(el=>{
+      const id=el.querySelector('.ord-ordno').getBoundingClientRect(),date=el.querySelector('.ord-subdate').getBoundingClientRect();
+      const copy=el.querySelector('.ord-copy').getBoundingClientRect(),more=el.querySelector('.orm-more').getBoundingClientRect();
+      return {dateBelow:date.top>=id.bottom-1,amountAlign:getComputedStyle(el.querySelector('.ord-td-num')).textAlign,
+        copyTarget:copy.width>=44&&copy.height>=44,moreTarget:more.width>=44&&more.height>=44,aligned:Math.abs((copy.top+copy.height/2)-(more.top+more.height/2))<=2};
+    });
+    assert.ok(layout.dateBelow&&['end','right'].includes(layout.amountAlign)&&layout.copyTarget&&layout.moreTarget&&layout.aligned,JSON.stringify(layout));
     const resting = await page.locator('.ord-copy,.ord-inv,.ord-account-action,.orm-more').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
     assert.ok(resting.length>=3 && resting.every(bg=>bg==='rgba(0, 0, 0, 0)'), 'Orders icon controls must be neutral at rest');
     const tableFrame=await page.locator('.ord-list').evaluate(el=>{

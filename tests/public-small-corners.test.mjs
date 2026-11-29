@@ -55,7 +55,7 @@ test('Orders neutral table headers and icons do not inherit a decorative lime fi
   assert.match(foundation,/\.ord-list\s*\{\s*border-color: var\(--public-brand-lime\)/);
   assert.match(orders,/\.ord-list\{[^}]*border:1px solid var\(--public-brand-lime\)/);
   assert.match(foundation,/\.ord-th\s*\{\s*background: var\(--public-bg\)/);
-  assert.doesNotMatch(orders,/\.ord-th\s*\{[^}]*background:var\(--public-brand-lime\)/);
+  assert.doesNotMatch(orders,/^\s*\.ord-th\s*\{[^}]*background:var\(--public-brand-lime\)/m);
   assert.match(orders,/\.ord-account-action,\.ord-copy,\.ord-inv\{[^}]*background:transparent/);
   assert.match(menu,/\.orm-more\{[^}]*background:transparent/);
   assert.match(orders,/\.ord-status::before\{[^}]*background:var\(--public-brand-lime\)/);
@@ -78,4 +78,23 @@ test('My Orders heading strip and action icons use brand lime only on pointer ho
   assert.ok(fixture.includes('Orders headings return to white'));
   assert.ok(fixture.includes('Orders data rows stay neutral on hover'));
   assert.ok(fixture.includes('Orders table icon returns to neutral'));
+});
+
+test('My Orders has four stable columns and a single date below the order number',()=>{
+  const orders=read('src/components/orders/OrdersPage.tsx');
+  const head=orders.match(/<thead>([\s\S]*?)<\/thead>/)?.[1];
+  assert.ok(head);
+  assert.deepEqual([...head.matchAll(/<th scope="col" className="[^"]+">([^<]+)<\/th>/g)].map(m=>m[1]),['Order #','Amount','Status','Actions']);
+  assert.doesNotMatch(orders,/ord-col-date/);
+  assert.equal((orders.match(/className="ord-subdate"/g)||[]).length,1);
+  assert.match(orders,/<span className="ord-id-text">[\s\S]*?<span className="ord-ordno"[\s\S]*?<span className="ord-subdate">\{ date \}<\/span>\s*<\/span>/);
+  assert.match(orders,/\.ord-subdate\{display:block;/);
+  assert.match(orders,/\.ord-td-num\{text-align:end;font-variant-numeric:tabular-nums\}/);
+  assert.ok(orders.includes('formatPaiseINR( order.amountPaise, order.currency )'));
+  assert.ok(orders.includes('data-payment-state={ order.status }'));
+  assert.match(orders,/\.ord-status\[data-payment-state='authorized'\]::before\{background:#e7bc69\}/);
+  assert.match(orders,/\.ord-unavailable\{[^}]*inline-size:44px;block-size:44px/);
+  assert.ok(orders.includes('onClick={ () => copyId( copyValue, index ) }'));
+  assert.ok(orders.includes('onClick={ () => downloadInvoice( order ) }'));
+  assert.ok(orders.includes('<OrderActionsMenu orderNumber={ order.orderNumber }'));
 });
