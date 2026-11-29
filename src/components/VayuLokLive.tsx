@@ -678,6 +678,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // FIRST PAINT: only the maps library is allowed to block map construction.
       // Marker, Places and Geocoding are optional for the initial canvas, so loading them
       // serially here made "Loading map…" last for three unrelated network round trips.
+      // The local-only attribution layout experiment also previews a non-interactive map.
+      // Keep the deployed map and ordinary local sessions fully interactive.
+      const staticMapPreview = process.env.NODE_ENV === 'development'
+        && [ 'localhost', '127.0.0.1' ].includes( window.location.hostname )
+        && new URLSearchParams( window.location.search ).get( 'attributionVisualTest' ) === '1';
       const map = new MapCtor( host, {
         // Match the approved reference composition: India prominent, Himalaya/China above,
         // Arabian Sea + Bay of Bengal below. The map has worldwide data, but its camera is
@@ -687,19 +692,19 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         mapTypeId: 'hybrid',
         // Pan/zoom the map without changing the selected reading location. Cooperative
         // gestures preserve ordinary page scrolling; search commits a new location.
-        gestureHandling: 'cooperative',
-        draggable: true,
-        scrollwheel: true,
-        disableDoubleClickZoom: false,
+        gestureHandling: staticMapPreview ? 'none' : 'cooperative',
+        draggable: !staticMapPreview,
+        scrollwheel: !staticMapPreview,
+        disableDoubleClickZoom: staticMapPreview,
         disableDefaultUI: true,
-        zoomControl: true,
+        zoomControl: !staticMapPreview,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
         scaleControl: false,
         rotateControl: false,
         cameraControl: false,
-        keyboardShortcuts: true,
+        keyboardShortcuts: !staticMapPreview,
         clickableIcons: false,
         styles: MAP_STYLES,
       } );
