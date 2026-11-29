@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_BROWSER_KEY || '';
-const GLOBE_ASSET_VERSION = '20261128-compact-targets-v8';
+const GLOBE_ASSET_VERSION = '20261129-white-open-v9';
 
 interface VayuLokGlobeCity {
   id: string;
