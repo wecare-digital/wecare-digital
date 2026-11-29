@@ -9,8 +9,8 @@
   #1a3a2a, which is the colour the header draws its chrome in.
 
   This file is the OWNER'S UPLOAD COPY. The header renders the same path inline (see
-  src/components/HeaderCart.tsx) so the glyph needs no network request and can carry a live count
-  inside it. Upload this file to the media prefix — https://wecare.digital/get/o/stream/media/m —
+  src/components/HeaderCart.tsx) so the glyph needs no network request; the live count is a separate
+  header badge. Upload this file to the media prefix — https://wecare.digital/get/o/stream/media/m —
   if a hosted copy is wanted; nothing in the code points at that URL, so the upload is additive and
   this file is not a dependency of the build.
 -->

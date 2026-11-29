@@ -29,9 +29,10 @@ import { NAV_ICON_PATHS, navIconViewBox } from '../lib/publicNavigationIcons';
  * 0, and the badge is absent in both cases - so there is no flash of a wrong number, only a badge
  * that appears.
  *
- * The visible count is an SVG text node with data-wc-no-translate. It stays
- * within the shared bag's coordinate system, and the accessible link name
- * reports the full real count even when the visual count is capped at 99+.
+ * The count is a separate CSS-pixel badge inside the existing hit target, not
+ * text scaled down by the SVG viewBox. Its physical lower-right position keeps
+ * the handle clear in both LTR and RTL. The accessible link name reports the
+ * full real count even when the visual count is capped at 99+.
  */
 
 /** Above this, the badge reads as a smudge rather than a number. */
@@ -58,7 +59,7 @@ const HeaderCart: React.FC = () => {
     : '';
 
   /**
-   * The whole accessible name, as an attribute — there is NO text in the markup at all.
+   * The whole accessible name is an attribute; only the decorative count is visible.
    *
    * The owner asked for the label deleted, not clipped, so the visually-hidden span and the clipped
    * count phrase are both gone. The name has to live somewhere: a link whose only content is an
@@ -71,7 +72,7 @@ const HeaderCart: React.FC = () => {
    * translated. That is the trade "delete it" buys, and it was the only reason the clipped node
    * existed.
    *
-   * The count is folded in because the digits drawn inside the glyph are aria-hidden, so without it
+   * The count is folded in because the decorative badge is aria-hidden, so without it
    * the number would be invisible to a screen reader. Absent before the cart has been read, rather
    * than guessed at zero.
    */
@@ -90,22 +91,15 @@ const HeaderCart: React.FC = () => {
       <span className="hdr-cart-glyph" aria-hidden="true">
         <svg viewBox={ navIconViewBox( 'Shop' ) } focusable="false">
           <path d={ NAV_ICON_PATHS.Shop } />
-          { badge && (
-            <text
-              className="hdr-cart-n"
-              x={ 480 }
-              y={ badge.length > 2 ? -204 : -190 }
-              textAnchor="middle"
-              dominantBaseline="alphabetic"
-              data-wide={ badge.length > 2 ? 'true' : undefined }
-              data-wc-no-translate="true"
-            >{ badge }</text>
-          ) }
         </svg>
       </span>
+      { badge && (
+        <span className="hdr-cart-n" aria-hidden="true" dir="ltr"
+          data-wc-no-translate="true">{ badge }</span>
+      ) }
 
       <style jsx>{`
-        /* THE BAG ONLY - NO LABEL, NO BORDER, NO FILL AT REST, on owner instruction. "Shopping
+        /* THE BAG CONTROL - NO LABEL, NO BORDER, NO FILL AT REST, on owner instruction. "Shopping
            Bag" was how the icon was identified, not copy to render. The chip treatment that
            matched .nav-trigger is gone with it.
            44px square is kept: it is the WCAG 2.5.8 target floor, and it is now pure hit area
@@ -113,7 +107,7 @@ const HeaderCart: React.FC = () => {
            flex row and mirrors on its own in an RTL document. flex-shrink:0 because the brand
            lockup beside it is nowrap, so without it a narrow viewport squeezes the bag. */
         .hdr-cart{
-          margin-inline-start:auto;flex-shrink:0;
+          position:relative;margin-inline-start:auto;flex-shrink:0;
           display:inline-flex;align-items:center;justify-content:center;
           inline-size:44px;min-height:44px;padding:0;box-sizing:border-box;
           background:none;border:0;border-radius:10px;
@@ -140,20 +134,24 @@ const HeaderCart: React.FC = () => {
         .hdr-cart-glyph{position:relative;display:inline-flex;flex-shrink:0;inline-size:36px;block-size:36px}
         .hdr-cart-glyph svg{inline-size:36px;block-size:36px;display:block;fill:currentColor}
 
-        /* Count and artwork are ONE SVG, not an HTML overlay. The Shop bag
-           has a clear interior rectangle at x=200..760, y=-400..-160. The
-           centered numeral uses SVG user units and an explicit baseline
-           inside that rectangle, so it scales with the path and cannot
-           drift with surrounding line-height or document direction.
-           248 units is about 9.7 CSS px in the existing 36px icon; 99+
-           uses a smaller font and raised baseline for its third character.
-           The browser regression measures actual numeral ink in this gap. */
+        /* An independent, legible count (12 CSS px) with an opaque contrast surface.
+           Keep it within the unchanged 44px target: 18px high, at the physical
+           bottom-right. At 36px artwork size this leaves the entire curved
+           handle above the badge, including in RTL. Only the lower corner is
+           overlaid. Width grows for 99+; no shrinking or wrapping of digits. */
         .hdr-cart-n{
-          font-family:var(--font-sans);font-size:248px;font-weight:700;
-          letter-spacing:0;font-variant-numeric:tabular-nums;fill:currentColor;
-          stroke:none;pointer-events:none;direction:ltr;unicode-bidi:isolate;
+          position:absolute;right:0;bottom:0;
+          display:inline-flex;align-items:center;justify-content:center;
+          min-inline-size:18px;block-size:18px;padding-inline:3px;box-sizing:border-box;
+          border:1px solid var(--public-brand-green);border-radius:999px;
+          background:var(--public-brand-lime);color:var(--public-brand-green);
+          font-family:var(--font-sans);font-size:12px;font-weight:700;line-height:1;
+          letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;
+          pointer-events:none;direction:ltr;unicode-bidi:isolate;
         }
-        .hdr-cart-n[data-wide]{font-size:216px}
+        @media(forced-colors:active){
+          .hdr-cart-n{background:Canvas;color:CanvasText;border-color:CanvasText}
+        }
 
         /* NO LABEL RULES AT ALL ANY MORE. The two clipped text nodes this component used to render
            are deleted, so their rules went with them. The name is an aria-label on the anchor - see

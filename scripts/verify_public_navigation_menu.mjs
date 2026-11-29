@@ -16,46 +16,84 @@ const waitForBackground=(page,selector,color)=>page.waitForFunction(({selector,c
 let cueChecks=0;
 
 /* Local synthetic cart quantities only. No checkout or external write. */
+async function writeSyntheticCart(page,quantity){
+  await page.evaluate(n=>{
+    const key='wecare.cart.v1';
+    // Known catalogue variant from the synthetic checkout fixture; geometry only.
+    const productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1',variantId='CNT5Q2M8';
+    if(n===0)localStorage.removeItem(key);
+    else localStorage.setItem(key,JSON.stringify([{productId,variantId,ref:productId+':'+variantId,slug:'contribute',name:'Synthetic count',formattedPrice:'',quantity:n}]));
+    window.dispatchEvent(new CustomEvent('wecare:cart-changed'));
+  },quantity);
+}
+
 async function verifyCartCount(page,cart){
+  const digit=cart.locator('.hdr-cart-n');
   await page.waitForFunction(()=>document.querySelector('.hdr-cart')?.getAttribute('aria-label')==='Shopping Bag, empty');
+  await digit.waitFor({state:'detached'});
   const start=await cart.boundingBox();
-  for(const [quantity,label] of [[1,'1'],[12,'12'],[123,'99+']]){
-    await page.evaluate(n=>{
-      // Known catalogue variant, from the synthetic checkout fixture. Its
-      // count is used only for browser geometry; no order is created.
-      const productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1',variantId='CNT5Q2M8';
-      localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId,variantId,ref:productId+':'+variantId,slug:'contribute',name:'Synthetic count',formattedPrice:'',quantity:n}]));
-      window.dispatchEvent(new CustomEvent('wecare:cart-changed'));
-    },quantity);
-    const digit=cart.locator('svg text.hdr-cart-n');
+  assert.ok(start&&start.width>=44&&start.height>=44,'Cart preserves its interaction target');
+  const assertCount=async(quantity,label)=>{
     await digit.waitFor({state:'visible'});
-    await page.waitForFunction(expected=>document.querySelector('.hdr-cart svg text.hdr-cart-n')?.textContent===expected,label);
+    await page.waitForFunction(expected=>document.querySelector('.hdr-cart .hdr-cart-n')?.textContent===expected,label);
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await cart.getAttribute('aria-label'),'Shopping Bag, '+quantity+(quantity===1?' item':' items'));
     for(const dir of ['ltr','rtl']){
       await page.evaluate(dir=>document.documentElement.dir=dir,dir);
-      const ink=await digit.evaluate(el=>{
+      const geometry=await digit.evaluate(el=>{
+        const hit=el.closest('.hdr-cart'),svg=hit.querySelector('svg');
+        const b=el.getBoundingClientRect(),a=hit.getBoundingClientRect(),g=svg.getBoundingClientRect();
         const s=getComputedStyle(el),ctx=document.createElement('canvas').getContext('2d');
         ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
-        ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.direction='ltr';
-        const m=ctx.measureText(el.textContent||''),x=Number(el.getAttribute('x')),y=Number(el.getAttribute('y'));
-        return {left:x-m.actualBoundingBoxLeft,right:x+m.actualBoundingBoxRight,top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent,
-          fill:s.fill,direction:s.direction,inside:el.parentElement.tagName.toLowerCase()==='svg'};
+        const m=ctx.measureText(el.textContent||'');
+        // The bottom of the shared bag's internal handle is SVG y=-400.
+        const vb=svg.viewBox.baseVal,handleBottom=g.top+(-400-vb.y)*g.height/vb.height;
+        const target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+        return {
+          fits:b.left>=a.left-.5&&b.right<=a.right+.5&&b.top>=a.top-.5&&b.bottom<=a.bottom+.5,
+          handleClear:b.top>=handleBottom-.5,
+          inViewport:b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight,
+          textFits:m.width<=b.width-2&&m.actualBoundingBoxAscent+m.actualBoundingBoxDescent<=b.height-2,
+          clickable:target!==null&&hit.contains(target),
+          fontSize:s.fontSize,color:s.color,background:s.backgroundColor,direction:s.direction,
+          height:b.height,hidden:el.getAttribute('aria-hidden'),noTranslate:el.getAttribute('data-wc-no-translate')
+        };
       });
-      assert.ok(ink.inside&&ink.left>=212&&ink.right<=748&&ink.top>=-394&&ink.bottom<=-166,'Cart count ink clears bag outline and handle: '+JSON.stringify({label,dir,ink}));
-      assert.equal(ink.fill,'rgb(26, 58, 42)');
-      assert.equal(ink.direction,'ltr');
+      assert.ok(geometry.fits&&geometry.handleClear&&geometry.inViewport&&geometry.textFits&&geometry.clickable,
+        'Readable badge inside hit target and viewport, clear of handle: '+JSON.stringify({label,dir,geometry}));
+      assert.equal(geometry.fontSize,'12px');
+      assert.equal(geometry.color,'rgb(26, 58, 42)');
+      assert.equal(geometry.background,'rgb(209, 244, 112)');
+      assert.equal(geometry.direction,'ltr');
+      assert.equal(geometry.height,18);
+      assert.equal(geometry.hidden,'true');
+      assert.equal(geometry.noTranslate,'true');
       const hit=await cart.boundingBox();
       assert.equal(hit.width,start.width,'Count must not enlarge the hit target');
       assert.equal(hit.height,start.height,'Count must not change header height');
     }
     await page.evaluate(()=>document.documentElement.dir='ltr');
+  };
+  // Add, increase through digit boundaries, cross the visual cap, then decrease.
+  for(const [quantity,label] of [[1,'1'],[9,'9'],[10,'10'],[99,'99'],[100,'99+'],[1,'1']]){
+    await writeSyntheticCart(page,quantity);
+    await assertCount(quantity,label);
+    if(output&&quantity===100)await page.screenshot({path:join(output,'cart-count-'+await page.evaluate(()=>innerWidth)+(new URL(page.url()).pathname==='/'?'-home':'-shop')+'.png')});
   }
-  await page.evaluate(()=>{
-    localStorage.removeItem('wecare.cart.v1');
-    window.dispatchEvent(new CustomEvent('wecare:cart-changed'));
-  });
-  await cart.locator('svg text.hdr-cart-n').waitFor({state:'detached'});
+  // A real storage event from a second tab must update the first without reload.
+  if(await page.evaluate(()=>innerWidth)===1440&&new URL(page.url()).pathname==='/'){
+    const peer=await page.context().newPage();
+    try{
+      await peer.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      await writeSyntheticCart(peer,10);
+      await assertCount(10,'10');
+      await writeSyntheticCart(peer,0);
+      await digit.waitFor({state:'detached'});
+      assert.equal(await cart.getAttribute('aria-label'),'Shopping Bag, empty');
+    }finally{await peer.close();}
+  }
+  await writeSyntheticCart(page,0);
+  await digit.waitFor({state:'detached'});
   assert.equal(await cart.getAttribute('aria-label'),'Shopping Bag, empty');
   console.log('Cart count PASS',await page.evaluate(()=>innerWidth),new URL(page.url()).pathname);
 }
@@ -77,7 +115,8 @@ try{
         const nav=page.getByRole('navigation',{name:'Public navigation'});
         assert.equal(await trigger.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
         const cart=page.locator('.hdr-cart');
-        if(width===1440||width===390)await verifyCartCount(page,cart);
+        // 160px is an extreme zoom stress case for navigation, not a supported device width.
+        if(width>=280)await verifyCartCount(page,cart);
         const readHeader=el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,radius:s.borderRadius,color:s.color,border:s.borderTopWidth};};
         assert.deepEqual(await cart.evaluate(readHeader),{background:'rgba(0, 0, 0, 0)',radius:'10px',color:'rgb(26, 58, 42)',border:'0px'},'Cart idle: no fill or border');
         if(width===1440){
