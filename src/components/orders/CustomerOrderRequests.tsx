@@ -99,12 +99,12 @@ export default function CustomerOrderRequests ( {
         </div>
         { request.createdAt && <div>Submitted <RequestTime value={ request.createdAt } /></div> }
         { request.updatedAt && request.updatedAt !== request.createdAt && <div>Updated <RequestTime value={ request.updatedAt } /></div> }
-        { request.updates.length > 0 && <ul className="customer-updates" aria-label="Request updates">
+        { request.updates.length > 0 ? <ul className="customer-updates" aria-label="Shared responses">
           { request.updates.map( ( update, index ) => <li key={ `${update.postedAt}-${index}` }>
             <RequestTime value={ update.postedAt } />
             <p>{ update.text }</p>
           </li> ) }
-        </ul> }
+        </ul> : <p>No response has been shared yet.</p> }
       </li> ) }
     </ul>
     <style jsx>{`

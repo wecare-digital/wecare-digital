@@ -108,7 +108,7 @@ from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
-from lambda_utils.ecommerce import f004_customer_view, service_requests, request_service_contracts, website_submit_request
+from lambda_utils.ecommerce import customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
@@ -663,7 +663,8 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
         if explicit in ("create", "status", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
-                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries"):
+                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
+                        "customer-dues-list"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -911,6 +912,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _hardened(cors_response(410, {"error": "ORDER_DETAILS_RETIRED"}, origin))
         if action == "request-service-start":
             return _request_service_start(identity, body, origin)
+        if action == "customer-dues-list":
+            if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
+                    or set(body) != {"action"}):
+                return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
+            return _customer_dues_list(identity, origin)
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
@@ -1018,6 +1024,27 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
             continue
         return item
     return None
+
+def _customer_dues_list(identity, origin):
+    """Read-only customer invoice projection. No provider or collection side effects."""
+    try:
+        # The profile lookup uses an eventually consistent index. Re-read the
+        # owner by its canonical key before returning any invoice information.
+        candidate = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
+        contact = _table(CONTACTS_TABLE).get_item(
+            Key={"id": candidate.contact_id}, ConsistentRead=True).get("Item")
+        owner = customer_dues.owner_from_contact(contact, identity)
+        if owner != candidate:
+            raise customer_dues.DuesUnavailable("owner changed")
+        invoices = customer_dues.list_dues(_table(shared_tables.invoices_table_name()), owner)
+        return _hardened(cors_response(200, {"invoices": invoices}, origin))
+    except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
+        return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
+    except Exception as exc:
+        logger.error(json.dumps({"event": "customer_dues_unavailable",
+                                 "reason": type(exc).__name__}))
+        return _hardened(cors_response(503, {"error": "DUES_UNAVAILABLE"}, origin))
+
 
 def _load_owned_address(
         identity: customer_auth.CustomerIdentity) -> Optional[Dict[str, Any]]:
