@@ -172,7 +172,7 @@ def _body(event: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def _validated(body: Dict[str, Any]) -> Tuple[Optional[Tuple[str, int, str, str]], Optional[str]]:
-    """`((reference_id, created_at, fmt), None)` or `(None, error_code)`.
+    """`((reference_id, created_at, fmt, service_ref), None)` or `(None, error_code)`.
 
     A strict allowlist (optional serviceReferenceId): any other key is `UNEXPECTED_FIELD` rather than a silently
     ignored field, because a client that believes it sent a filter it did not is how a wrong

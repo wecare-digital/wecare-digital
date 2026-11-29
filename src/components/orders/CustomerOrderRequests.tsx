@@ -79,7 +79,8 @@ export function useCustomerOrderRequests (
           const body = await response.json() as { requestsByOrder?: Record<string, unknown>; servicePaymentsByOrder?: Record<string, unknown> };
           if ( !body.requestsByOrder || run.signal.aborted ) return;
           const result = Object.fromEntries( batch.map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
-          const paid = Object.fromEntries( batch.map( number => [ number, parsePayments( body.servicePaymentsByOrder?.[ number ] ) ] ) );
+          const paid = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.servicePaymentsByOrder || {}, number ) )
+            .map( number => [ number, parsePayments( body.servicePaymentsByOrder?.[ number ] ) ] ) );
           setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result },
             payments: { ...( current?.token === token ? current.payments : {} ), ...paid } } ) );
         } catch {

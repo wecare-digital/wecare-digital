@@ -27,7 +27,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       <legend>Select the invoice you want to download</legend>
       { originalAvailable && <label><input type="radio" name={ id } checked={ !chosen } onChange={ () => setChosen( '' ) } />
         <span><strong>Order invoice</strong><small>{ originalDate ? date( originalDate ) : '' }</small></span>
-        <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) }</span></label> }
+        <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) || 'Amount unavailable' }</span></label> }
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
         <input type="radio" name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
         <span><strong>Submit Request invoice { payments.length - index }</strong>
