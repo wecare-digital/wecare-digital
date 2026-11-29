@@ -28,6 +28,17 @@ as the existing regional solar estimate source. This exclusion does not change
 the existing map, Weather/Air controls or the PVGIS/SPARTAN limits. The previously
 removed Google Solar Building Insights integration remains removed.
 
+## Interactive Weather panel
+
+Today, Forecast and History use the existing Air/Weather panel and shared design tokens.
+The hourly forecast and 24-hour history views chart real returned rows; selecting a
+measurement or an hour is presentation-only. Missing values are omitted and gaps
+are not interpolated. Precipitation amount and probability are separate measurements.
+The selected-hour cards use metric units; alerts retain their originating-authority
+attribution and remain visible across weather views. Daily rows use page scrolling.
+Existing provider requests, pagination, map layers, optional history guards and
+rate limits are unchanged. Air, PVGIS, SPARTAN and local utilities are unchanged.
+
 ## How the safeguards work
 
 ### Lambda (`amplify/functions/core/vayulok-environment/handler.py`)
