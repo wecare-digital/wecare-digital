@@ -5,8 +5,8 @@ import { buildPageTitle } from '../../lib/page-title';
  * convenience fee and fee GST before payment. Neither cart prices nor browser
  * calculations are sent as money; prepare must match the reviewed server total.
  * A verified captured attempt is the only successful order transition.
- * One /checkout/ review surface offers website Razorpay and native WhatsApp Review and Pay.
- * Both rails use the same server-priced quote and one-live-payment-per-basket guard.
+ * One /checkout/ review surface offers website Razorpay only.
+ * The server-priced quote and one-live-payment-per-basket guard remain authoritative.
  */
 import Head from 'next/head';
 import Link from 'next/link';
@@ -65,7 +65,6 @@ const CONTRIBUTION_BASE_PAISE = FIXED_ITEMS.find( item => item.workflow === 'con
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const PREPARE_CHECKOUT_URL = `${API_BASE}/ecommerce/prepare-checkout`;
-const WHATSAPP_CHECKOUT_URL = `${API_BASE}/ecommerce/checkout`;
 const VERIFY_CHECKOUT_URL = `${API_BASE}/ecommerce/verify-callback`;
 // The deployed checkout runtime now handles read-only action:quote explicitly.
 // Enable the reviewed flow by default; an explicit false remains an emergency
@@ -871,7 +870,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const postPrepare = useCallback( async (
     session: CustomerSession,
     lineItems: ReturnType<typeof toLineItems>,
-    channel: CheckoutChannel,
     expectedTotalPaise: number,
     // AN ARGUMENT, not a ref read inside the body, for the same reason `lineItems` is one: this
     // callback closes over no state, so what it sends has to be handed to it.
@@ -896,26 +894,19 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         rememberServiceIntent( submit.variantId, intent.intent.intentId );
         serviceIntent = intent.intent.intentId;
       }
-      // The selected rail changes only the server action, never the customer checkout URL.
-      // Both use the same opaque cart references, shared request key and reviewed total.
-      const isWhatsApp = channel === 'whatsapp';
-      const response = await fetch( isWhatsApp ? WHATSAPP_CHECKOUT_URL : PREPARE_CHECKOUT_URL, {
+      // Website checkout always uses Razorpay prepare; it cannot send a WhatsApp payment.
+      const response = await fetch( PREPARE_CHECKOUT_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.accessToken}`,
         },
         body: JSON.stringify( {
-          action: isWhatsApp ? 'create' : 'prepare',
+          action: 'prepare',
           lineItems,
           requestKey: getCheckoutRequestKey( lineItems ),
-          // The WhatsApp sender must refuse an out-of-date quote BEFORE sending its
-          // approved Review and Pay template. Website Razorpay is checked after prepare.
-          ...( isWhatsApp ? { expectedTotalPaise } : {} ),
-          // Omitted entirely unless asked for, so an ordinary prepare's body is byte-identical to
-          // what it was. The server reads `body.get("resetCart") is True` -- an identity
-          // comparison, no coercion -- so an absent key and a false one are the same thing.
-          ...( resetCart && !isWhatsApp ? { resetCart: true } : {} ),
+          // Omit resetCart unless explicitly requested.
+          ...( resetCart ? { resetCart: true } : {} ),
           // Phase O-1: only a services basket carries its intent id; every other body is
           // byte-identical to before.
           ...( serviceIntent ? { serviceIntentId: serviceIntent } : {} ),
@@ -1251,8 +1242,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
     if ( outcome.kind === 'UNAUTHORIZED' )
     {
-      // A customer who chose native WhatsApp must not silently switch to website
-      // payment after their session expires. Keep the explicit choice out of the URL.
+      // Preserve the explicit website checkout context across sign-in.
       const channel = selectedCheckoutChannelRef.current;
       if ( channel ) stashPendingAction( { kind: 'checkout', channel } );
       try { clearSession(); } catch { /* continue to the explicit sign-in route */ }
@@ -1488,15 +1478,19 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   }, [] );
 
   const runCheckout = useCallback( async ( channel?: CheckoutChannel ): Promise<void> => {
-    // One checkout screen; the explicit payment choice selects the server-owned rail.
-    // The decision survives the profile editor and sign-in without becoming a URL parameter.
+    // One website checkout screen. Payment is always an explicit Razorpay action.
     if ( !WEBSITE_FULL_CART_QUOTE_ENABLED ) {
       setNotice( { kind: 'quiet', message:
         publicActionText( 'blocked' ) } );
       return;
     }
     if ( contributionReview || modalOpenRef.current ) return;
-    const chosenChannel: CheckoutChannel = channel === 'whatsapp' ? 'whatsapp' : 'website';
+    // Legacy channel hints must never start a WhatsApp payment from the site.
+    if ( channel === 'whatsapp' ) {
+      setNotice( { kind: 'quiet', message: 'Please choose Pay on Website to continue.' } );
+      return;
+    }
+    const chosenChannel: CheckoutChannel = 'website';
     void checkoutChannel;
     selectedCheckoutChannelRef.current = chosenChannel;
     // AHEAD of the notice reset, deliberately: a re-entry -- from CheckoutProfile's onSaved, or
@@ -1556,8 +1550,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     }
     if ( !session )
     {
-      // Remember the chosen rail across WhatsApp OTP. /auth returns to /checkout/,
-      // whose one-shot pending checkout resumes this exact channel after sign-in.
+      // Keep the website checkout context across WhatsApp OTP. A fresh click is required after sign-in.
       stashPendingAction( { kind: 'checkout', channel: chosenChannel } );
       window.location.assign( SIGN_IN_PATH );
       return;
@@ -1638,12 +1631,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setNotice( { kind: 'quiet', message: 'Review one ₹300 contribution separately from other products.' } );
       return;
     }
-    // Reject even stale WhatsApp clicks for contribution baskets.
-    if ( chosenChannel === 'whatsapp' && currentItems.some( isContributionItem ) ) {
-      setItems( currentItems );
-      setNotice( { kind: 'quiet', message: 'Please pay for contributions on the website.' } );
-      return;
-    }
     // A full website basket is allowed; the server checks every line/quantity.
     const unresolved = currentItems.find( needsVariantSelection );
     if ( unresolved )
@@ -1685,7 +1672,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     try
     {
       // Load the provider UI before reserving a gateway attempt.
-      if ( chosenChannel === 'website' && !await loadRazorpaySdk() ) {
+      if ( !await loadRazorpaySdk() ) {
         setNotice( { kind: 'error', message: 'Could not open secure payment. Check your connection or browser settings, then try again. No new payment was started.' } );
         return;
       }
@@ -1696,7 +1683,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // the top of `proceed`, and the retry and the rotation below deliberately omit it: both are
       // re-posts of a request whose cart was already abandoned, and abandoning it a second time
       // would mint a third cart.
-      let outcome = await postPrepare( session, lineItems, chosenChannel, expectedTotalPaise, resetCart );
+      let outcome = await postPrepare( session, lineItems, expectedTotalPaise, resetCart );
 
       // ONE BOUNDED RETRY AFTER A SAVE. `phone-index` is a GLOBAL secondary index and cannot be
       // read strongly consistent, so a `prepare` issued seconds after a save can legitimately see
@@ -1710,7 +1697,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       {
         justSavedRef.current = false;
         await sleep( POST_SAVE_RETRY_MS );
-        outcome = await postPrepare( session, lineItems, chosenChannel, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
       }
 
       // ONE ROTATION ON `INTENT_CHANGED`, and this is the ONE `CHECKOUT_REJECTED` reason a
@@ -1752,7 +1739,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_KEY );
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
         }
-        outcome = await postPrepare( session, lineItems, chosenChannel, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
       }
 
       applyOutcome( outcome, session );
@@ -1846,11 +1833,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
     && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
-  // Native WhatsApp checkout is currently provider-gated to one line, quantity one.
-  // Do not show an enabled button for a basket the backend will refuse.
-  const whatsappEligible = !hasContribution && items.length === 1 && items[ 0 ].quantity === 1
-    && !items.some( needsVariantSelection );
-
   /**
    * THE WHATSAPP CLAIM SENTENCE, when the claim did not simply work. One line, no amount, no retry
    * button: every outcome's own sentence already names the action that helps, and a button here
@@ -1939,7 +1921,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   { !profile?.name && !showProfile && <p className="cart-body">Confirm your name and verified phone number before payment.</p> }
                   { quoteSignInRequired && (
                     <div className="cart-signin">
-                      <p className="cart-price-note">Sign in with your WhatsApp verification code. Your payment stays on the website{ hasContribution ? '.' : ' when you choose Pay on Website.' }</p>
+                      <p className="cart-price-note">Sign in with your WhatsApp verification code. Your payment stays on the website.</p>
                       {/* A full page load: /auth is rendered without the analytics tags, which a client-side
                           navigation would carry over from this page. */}
                       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -2125,7 +2107,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 { contributionQuoteMismatch && <PublicNotice mode="inline" tone="error" message={ CONTRIBUTION_NOT_PAYABLE_MESSAGE } /> }
                 { quoteReady && quote && <CheckoutReceipt quote={ quote } /> }
                 <p className="cart-price-note">The total comes from the live server quotation.
-                  { hasContribution ? ' Contributions are paid on the website.' : ' Website and WhatsApp payment both use the same server-priced basket.' }
+                   Payments are processed securely through Razorpay.
                   No payment is completed until the provider confirms capture.</p>
               </section>
 
@@ -2160,7 +2142,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 </p>
               ) }
 
-              <div className="cart-actions" role="group" aria-label="Choose payment method">
+              <div className="cart-actions" role="group" aria-label="Website payment">
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
                   : <>
@@ -2173,33 +2155,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     >
                       { modalOpen ? 'Payment window open' : busy ? 'Preparing…' : ( paymentBlocked ? 'Try again on website' : 'Pay on Website' ) }
                     </button>
-                    { !hasContribution && (
-                      <button
-                        className="cart-auth-action cart-pay-whatsapp"
-                        type="button"
-                        onClick={ () => { void proceed( 'whatsapp' ); } }
-                        disabled={ busy || modalOpen || !quoteReady || !whatsappEligible }
-                        aria-busy={ busy ? 'true' : undefined }
-                      >
-                        Pay on WhatsApp
-                      </button>
-                    ) }
                   </> }
               </div>
               { pendingAttempt && !modalOpen && !railTerminal && (
                 <div className="cart-actions"><button className="cart-auth-action" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
-              ) }
-              { !railTerminal && !hasContribution && !whatsappEligible && (
-                <p className="cart-price-note" role="status">
-                  WhatsApp Review and Pay currently supports one item, quantity one.
-                  For larger carts use Pay on Website, or review one item at a time.
-                </p>
-              ) }
-              { !railTerminal && whatsappEligible && (
-                <p className="cart-price-note">
-                  WhatsApp sends the approved Review and Pay message to your verified number.
-                  Pay only inside WhatsApp; receiving the message does not mean you have paid.
-                </p>
               ) }
               </div>
               </div>
@@ -2337,7 +2296,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-status-firm{border-inline-start-width:4px;font-weight:700}
 
           .cart-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px}
-          .cart-pay-website,.cart-pay-whatsapp{flex:1 1 190px}
+          .cart-pay-website{flex:1 1 190px}
           .cart-signin{margin-top:16px}
           .cart-payment-panel .cart-actions{margin-top:0}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}
