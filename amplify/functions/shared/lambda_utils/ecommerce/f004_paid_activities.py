@@ -1,0 +1,60 @@
+"""Read-only projection of paid Submit Request activities on an owned order.
+
+The original order is the authorization boundary; never accept an activity from
+the browser. Finalization writes the activity and attempt-membership list in
+one conditional update. Keep the two checks together.
+"""
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+
+SKU = "RSR7M2P9"
+REFERENCE = re.compile(r"WD-PAY-[A-Z0-9]{6,28}")
+REQUEST = re.compile(r"WD-SR-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
+
+
+def _integer(value):
+    if type(value) is int:
+        return value
+    if isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value():
+        return int(value)
+    return None
+
+
+def payments(order):
+    activities = order.get("serviceActivities")
+    members = order.get("serviceActivityPaymentIds")
+    if not isinstance(activities, list) or not isinstance(members, list):
+        return []
+    members = {a for a in members if isinstance(a, str) and a}
+    result = {}
+    for row in reversed(activities):
+        if not isinstance(row, dict):
+            continue
+        ref = row.get("referenceId")
+        aid = row.get("paymentAttemptId")
+        if (row.get("activityType") != "REQUEST_SERVICE"
+                or row.get("serviceCode") != "SUBMIT_REQUEST"
+                or row.get("flowCapability") != "submit_request"
+                or row.get("sku") != SKU or not isinstance(ref, str)
+                or not REFERENCE.fullmatch(ref)
+                or not isinstance(aid, str) or aid not in members
+                or not isinstance(row.get("providerPaymentId"), str)
+                or not row.get("providerPaymentId") or row.get("currency") != "INR"):
+            continue
+        amount = _integer(row.get("amountPaise"))
+        stamp = _integer(row.get("paidAt"))
+        if amount is None or not 0 < amount <= 9007199254740991 or stamp is None or not 0 < stamp <= 253402300799:
+            continue
+        reference = row.get("flowSubmissionId")
+        entry = {"referenceId": ref, "sku": SKU, "amountPaise": amount,
+                 "currency": "INR", "paidAt": stamp,
+                 "requestReference": reference if isinstance(reference, str) and REQUEST.fullmatch(reference) else "",
+                 "saved": row.get("flowStatus") == "COMPLETED"}
+        # Duplicate references are an integrity problem, not two invoices.
+        if ref in result:
+            result[ref] = None
+        else:
+            result[ref] = entry
+    return [entry for entry in result.values() if entry is not None]

@@ -924,10 +924,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 numbers = f004_customer_view.order_numbers(body["orderNumbers"])
             except ValueError:
                 return _hardened(cors_response(400, {"error": "INVALID_ORDER_NUMBERS"}, origin))
-            result = f004_customer_view.summaries(
+            result, paid = f004_customer_view.history(
                 _keys_table(), _orders_table(), _table(shared_tables.flow_submissions_table_name()),
                 identity.customer_id, numbers)
-            return _hardened(cors_response(200, {"requestsByOrder": result}, origin))
+            return _hardened(cors_response(200, {"requestsByOrder": result,
+                                                  "servicePaymentsByOrder": paid}, origin))
         if action in ("request-service-web-quote", "request-service-web-start", "request-service-web-status",
                       "request-service-web-prepare", "request-service-web-resume"):
             return _website_f004(identity, body, origin, action)
