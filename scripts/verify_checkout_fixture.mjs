@@ -48,10 +48,10 @@ const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId=
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
 const sdk = 'window.Razorpay=class{constructor(o){this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"qa-order",razorpay_signature:"qa-signature"});}};';
-const staticPage = new Set(['/','/shop/','/checkout/','/checkout/status/','/checkout/success/','/auth','/auth/','/orders/','/elsewhere/arogya-yatra/']);
+const staticPage = new Set(['/','/shop/','/checkout/','/checkout/status/','/checkout/success/','/auth','/auth/','/orders/','/orders/request/','/elsewhere/arogya-yatra/']);
 const allowedStatic = url => url.origin===origin.origin && (
   staticPage.has(url.pathname) || url.pathname.startsWith('/_next/static/') ||
-  /^\/_next\/data\/[^/]+\/(?:index|checkout(?:\/status|\/success)?|auth|orders|shop|elsewhere\/arogya-yatra)\.json$/.test(url.pathname) ||
+  /^\/_next\/data\/[^/]+\/(?:index|checkout(?:\/status|\/success)?|auth|orders(?:\/request)?|shop|elsewhere\/arogya-yatra)\.json$/.test(url.pathname) ||
   /^\/(?:favicon\.ico|robots\.txt|manifest\.json|[^/]+\.(?:woff2?|png|svg|ico))$/.test(url.pathname)
 );
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
@@ -121,7 +121,10 @@ async function runScenario(browser,width,mode) {
         if(snapshot) return route.continue();
         return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
       }
-      if(url.pathname==='/api/ecommerce/checkout'&&method==='POST'){native++;return json(route,{error:'TEST_BLOCKED'},400);}
+      if(url.pathname==='/api/ecommerce/checkout'&&method==='POST'){
+        if(req.postDataJSON()?.action==='request-service-web-summaries') return json(route,{requestsByOrder:{}});
+        native++;return json(route,{error:'TEST_BLOCKED'},400);
+      }
       if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return route.continue();
       // Next client navigation may read only its own generated static JSON.
       if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
@@ -327,11 +330,134 @@ async function runAppointmentGate(browser){
     console.log(JSON.stringify({engine,appointmentGate:true,signInAtSubmit:true,syntheticOnly:true}));
   } finally {await context.close();}
 }
+async function verifyF004Journey() {
+  await withIsolatedBrowser(async browser => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ignoreHTTPSErrors: snapshot,
+    });
+    const number = 'WD-ORD-7ZTSG8X7', reference = 'WD-SR-AB1234CD', requestKey = 'a'.repeat(32);
+    const requestPath = '/orders/request/#order=' + number;
+    const options = { keyId: 'rzp_test_fixture', orderId: 'order_f004_fixture', amountPaise: 7468,
+      currency: 'INR', paymentAttemptId: 'qa-f004-attempt' };
+    const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: 7468,
+      itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
+      convenienceFeePaise: 181, convenienceGstPaise: 33 };
+    let phase = 'idle', closed = false, prepares = 0, verifies = 0, rechecks = 0;
+    const state = () => ({ state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey }),
+      ...(phase === 'pending' ? { amountPaise: 7468, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
+      ...(phase === 'received' ? { canSubmitAnother: closed } : {}) });
+    try {
+      if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
+      await context.addInitScript(() => {
+        if (sessionStorage.getItem('qa-sign-in')==='yes') localStorage.setItem('wecare.customer.sessionHint',
+          JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));
+      });
+      await context.route('**/*', async route => {
+        const req = route.request(), url = new URL(req.url()), method = req.method();
+        if (url.href === 'https://checkout.razorpay.com/v1/checkout.js') {
+          return route.fulfill({ contentType: 'application/javascript', body:
+            'window.Razorpay=class{constructor(o){this.o=o;}on(){}open(){window.fixtureOrder=this.o.order_id;window.fixtureOpen=(window.fixtureOpen||0)+1;window.fixtureDismiss=()=>this.o.modal.ondismiss();window.fixtureCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixture",razorpay_signature:"fixture-only"});}};' });
+        }
+        if (method === 'OPTIONS' && isFixtureApi(url)) return route.fulfill({ status: 204, headers: cors });
+        if (url.origin !== origin.origin && !isFixtureApi(url)) return route.abort();
+        if (url.pathname === '/auth/state' && method === 'GET') return json(route,
+          { phase: 'code', csrf: 'qa-csrf', website: true, returnPath: '/orders/', destination: 'synthetic fixture' });
+        if (url.pathname === '/auth/step' && method === 'POST') return json(route, { redirect: '/orders/' });
+        if (url.pathname === '/api/ecommerce/customer-session' && method === 'POST') return json(route,
+          { accessToken: 'qa-only-not-a-real-token', expiresAt: Date.now()+3600000 });
+        if (url.pathname === '/api/ecommerce/my-orders' && method === 'POST') return json(route, { orders: [{
+          orderNumber: number, referenceId: 'qa-order-ref', createdAt: 1700000000,
+          amountPaise: 30000, currency: 'INR', currencyUnexpected: false, status: 'captured',
+        }], cursor: '' });
+        if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
+          assert.equal(req.postDataJSON().razorpay_order_id, options.orderId);
+          verifies++; phase = 'received';
+          return json(route, { status: 'VERIFIED_PAID' });
+        }
+        if (url.pathname === '/api/ecommerce/checkout' && method === 'POST') {
+          const body = req.postDataJSON();
+          if (body.action === 'request-service-web-summaries') {
+            assert.deepEqual(body.orderNumbers, [number]);
+            return json(route, { requestsByOrder: { [number]: [{ reference, status: closed ? 'closed' : 'in_progress',
+              active: !closed, createdAt: 1700000000, updatedAt: 1700003600,
+              updates: [{ text: 'We are reviewing your request.', postedAt: 1700003600 }],
+            }] } });
+          }
+          assert.equal(body.selectedOrderNumber, number);
+          if (body.action === 'request-service-web-status') {
+            if (body.reconcile && phase === 'pending') {
+              rechecks++;
+              return json(route, { ...state(), paymentCheck: 'not_captured' });
+            }
+            return json(route, state());
+          }
+          if (body.action === 'request-service-web-quote') return json(route, { quote: requestQuote, requestKey });
+          if (body.action === 'request-service-web-prepare') {
+            assert.equal(body.expectedTotalPaise, 7468);
+            assert.equal(body.note, 'Synthetic request');
+            prepares++; phase = 'pending';
+            return json(route, { ...state(), options });
+          }
+          if (body.action === 'request-service-web-resume') return json(route,
+            { ...state(), options, paymentCheck: 'not_captured' });
+          return json(route, { error: 'UNEXPECTED_F004_ACTION' }, 400);
+        }
+        if (method === 'GET' && allowedStatic(url)) return route.continue();
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.goto(new URL(requestPath, origin).href, { waitUntil: 'domcontentloaded' });
+      await page.locator('#auth-code').waitFor();
+      assert.equal(new URL(page.url()).hash, '#order=' + number);
+      await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
+      await page.locator('#auth-code').fill('000000');
+      await page.getByRole('button', { name: 'Verify', exact: true }).click();
+      await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === '#order=' + number);
+      await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
+      assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
+      await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
+      await page.waitForFunction(() => window.fixtureOpen === 1);
+      await page.evaluate(() => window.fixtureDismiss());
+      await page.getByRole('button', { name: 'Check status', exact: true }).click();
+      await page.getByText('Razorpay has no captured payment for this attempt.', { exact: false }).waitFor();
+      await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
+      await page.getByText('Last checked', { exact: false }).waitFor();
+      const second = await context.newPage();
+      await second.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+      await second.getByRole('button', { name: 'Continue payment · ₹74.68', exact: true }).waitFor();
+      assert.equal(await second.getByRole('button', { name: 'Pay ₹74.68', exact: true }).count(), 0);
+      await second.close();
+      await page.getByRole('button', { name: 'Continue payment · ₹74.68', exact: true }).click();
+      await page.waitForFunction(() => window.fixtureOpen === 2);
+      assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
+      await page.evaluate(() => window.fixtureCapture());
+      await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Submit another request', exact: true }).count(), 0);
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      await page.getByText('View request', { exact: true }).click();
+      await page.getByText(reference, { exact: true }).waitFor();
+      await page.getByText('We are reviewing your request.', { exact: true }).waitFor();
+      await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+      await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
+      closed = true;
+      await page.getByRole('button', { name: 'Refresh request status', exact: true }).click();
+      await page.getByRole('button', { name: 'Submit another request', exact: true }).waitFor();
+      assert.equal(prepares, 1);
+      assert.equal(verifies, 1);
+      assert.ok(rechecks >= 1);
+      await page.screenshot({ path: join(out, engine+'-f004-request-closed.png') });
+      console.log(JSON.stringify({ engine, f004: true, prepares, verifies, rechecks, syntheticOnly: true }));
+    } finally { await context.close(); }
+  });
+}
 try {
-  if(snapshot){
+  if(snapshot || process.env.PUBLIC_QA_F004_ONLY === '1'){
+    try{await verifyF004Journey();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
+  }
+  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyAppointmentGate();}catch(e){failures.push(engine+' appointment fixture: '+String(e.message).slice(0,500));}
   }
-  for(const width of [390,768,1440,280,160]) {
+  for(const width of process.env.PUBLIC_QA_F004_ONLY === '1' ? [] : [390,768,1440,280,160]) {
     for(const mode of width===390?['profile','mismatch','ready']:['ready']) {
       try {await scenario(width,mode);} catch(e){failures.push(engine+' '+width+' '+mode+': '+String(e.message).slice(0,500));}
     }

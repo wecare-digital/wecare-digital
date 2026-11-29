@@ -85,6 +85,37 @@ test('request fragments cannot introduce another destination, selector, or send 
   assert.equal(orderRequestMenuHref('Subscribe','/orders/'),'/orders/');
 });
 
+test('F004 restores the selected order through the existing Orders sign-in return',()=>{
+  const order='WD-ORD-7ZTSG8X7';
+  const auth=preserveOrderRequest('/auth?return=/orders/',`#order=${order.toLowerCase()}`);
+  const handoff=new URL(auth,'https://wecare.digital');
+  assert.equal(handoff.pathname,'/auth');
+  assert.equal(handoff.searchParams.get('return'),'/orders/');
+  assert.ok(!handoff.search.includes(order));
+  assert.equal(handoff.hash,`#order=${order}`);
+  assert.equal(preserveOrderRequest('/orders/',handoff.hash),`/orders/request/#order=${order}`);
+  assert.equal(preserveOrderRequest('/orders',handoff.hash),`/orders/request/#order=${order}`);
+});
+
+test('F004 handoff accepts a single valid order hint and the exact Orders return',()=>{
+  const order='WD-ORD-7ZTSG8X7';
+  for(const hash of [
+    `#order=${order}&order=WD-ORD-7ZTSG8X8`,
+    `#order=${order}&request=submit-request`,
+    '#order=%2F%2Fother.example',
+    '#order=short',
+  ]) assert.equal(preserveOrderRequest('/orders/',hash),'/orders/');
+  for(const destination of [
+    '/orders/?next=/checkout/',
+    '/orders/#request=vault',
+    '/auth?return=/orders/&return=/vault/',
+    '/auth?return=/vault/',
+    '/checkout/',
+    '//other.example/orders/',
+    'https://other.example/orders/',
+  ]) assert.equal(preserveOrderRequest(destination,`#order=${order}`),destination);
+});
+
 for(const status of [200,401]) test(`older refresh (${status}) cannot overwrite or clear a newer login`,async()=>{
   const r=runtime();
   const normalFetch=r.context.fetch;

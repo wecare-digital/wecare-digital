@@ -79,10 +79,11 @@ type Props = {
   orderNumber: string;
   onInvite: ( action: CustomerMenuAction ) => void;
   inviteBusy: boolean;
+  hasOpenRequest?: boolean;
   onRequest: ( id: OrderRequestId ) => void;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, onRequest }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, hasOpenRequest = false, onRequest }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -247,8 +248,8 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                   <path d={ ICONS[ action.icon ].path } />
                 </svg>
                 <span className="orm-copy">
-                  <span className="orm-title">{ action.label }</span>
-                  <span className="orm-sub">{ action.subtitle }</span>
+                  <span className="orm-title">{ hasOpenRequest && action.icon === 'submit' ? 'View request' : action.label }</span>
+                  <span className="orm-sub">{ hasOpenRequest && action.icon === 'submit' ? 'See status and updates' : action.subtitle }</span>
                 </span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true">
                   <path d={ CHEVRON_PATH } />
@@ -275,8 +276,8 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                       <path className="orm-sub-dots" d={ SUBNAV_DOT_PATH } />
                     </svg>
                     <span className="orm-copy">
-                      <span className="orm-title">{ action.label }</span>
-                      <span className="orm-sub">{ action.subtitle }</span>
+                      <span className="orm-title">{ hasOpenRequest && action.icon === 'submit' ? 'View request' : action.label }</span>
+                      <span className="orm-sub">{ hasOpenRequest && action.icon === 'submit' ? 'See status and updates' : action.subtitle }</span>
                     </span>
                     <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true">
                       <path d={ CHEVRON_PATH } />
@@ -293,8 +294,8 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                   <path d={ ICONS[ action.icon ].path } />
                 </svg>
                 <span className="orm-copy">
-                  <span className="orm-title">{ action.label }</span>
-                  <span className="orm-sub">{ action.subtitle }</span>
+                  <span className="orm-title">{ hasOpenRequest && action.icon === 'submit' ? 'View request' : action.label }</span>
+                  <span className="orm-sub">{ hasOpenRequest && action.icon === 'submit' ? 'See status and updates' : action.subtitle }</span>
                 </span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true">
                   <path d={ CHEVRON_PATH } />

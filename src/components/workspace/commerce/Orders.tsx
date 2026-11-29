@@ -4,7 +4,7 @@
  * Shows all order sources with linked submissions, payment state, fulfilment and status history.
  * Supports search, filtering, detail panels, manual creation, and status updates.
  */
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import MaybeLayout from '../../../components/MaybeLayout';
 import SEO, { PAGE_SEO } from '../../../components/SEO';
@@ -198,6 +198,48 @@ function statusColor ( status: string ): { bg: string; fg: string } {
     flow: { bg: '#f3e8ff', fg: '#6b21a8' },
   };
   return map[ status ] || { bg: '#f3f4f6', fg: '#374151' };
+}
+
+function CustomerRequestUpdate ( { submissionId }: { submissionId: string } ) {
+  const [ text, setText ] = useState( '' );
+  const [ sending, setSending ] = useState( false );
+  const requestId = useRef( '' );
+  const inFlight = useRef( false );
+  const toast = useToastContext();
+
+  const post = async () => {
+    const update = text.trim();
+    if ( !update || inFlight.current ) return;
+    inFlight.current = true;
+    setSending( true );
+    try {
+      requestId.current ||= window.crypto.randomUUID();
+      if ( !await api.publishRequestCustomerUpdate( submissionId, requestId.current, update ) ) {
+        toast.error( 'Customer update could not be posted. Try again.' );
+        return;
+      }
+      setText( '' );
+      requestId.current = '';
+      toast.success( 'Update posted in My Orders' );
+    } catch {
+      toast.error( 'Customer update could not be posted. Try again.' );
+    } finally {
+      inFlight.current = false;
+      setSending( false );
+    }
+  };
+
+  return <div style={ { display: 'grid', gap: 6 } }>
+    <label>
+      Update visible to the customer
+      <textarea rows={ 3 } maxLength={ 500 } value={ text } disabled={ sending }
+        onChange={ event => { setText( event.target.value ); requestId.current = ''; } }
+        style={ { display: 'block', width: '100%', boxSizing: 'border-box' } } />
+    </label>
+    <Button variant="secondary" loading={ sending } disabled={ !text.trim() } onClick={ () => void post() }>
+      Post customer update
+    </Button>
+  </div>;
 }
 
 function Badge ( { status }: { status: string } ) {
@@ -902,6 +944,9 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                     options={ SUBMISSION_STATUS_OPTIONS }
                     style={ ROW_SELECT_STYLE }
                   />
+                  { sub.channel === 'website' && sub.paymentAttemptId
+                    && sub.flowToken === `website:f004:${sub.paymentAttemptId}`
+                    && <CustomerRequestUpdate submissionId={ sub.submissionId } /> }
                   { sub.requestType === 'Return / Refund' && (
                     <>
                       <div style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-xs)' } }>

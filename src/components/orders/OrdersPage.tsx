@@ -18,6 +18,7 @@ import { formatPaiseINR } from '../../lib/money';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
+import CustomerOrderRequests, { useCustomerOrderRequests } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
 import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
@@ -66,6 +67,7 @@ import { whatsappServiceLink } from '../../config/whatsappServiceEntries';
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const MY_ORDERS_URL = `${ API_BASE }/ecommerce/my-orders`;
 const MY_INVOICE_URL = `${ API_BASE }/ecommerce/my-invoice`;
+const REQUEST_SUMMARIES_URL = `${ API_BASE }/ecommerce/checkout`;
 const PROFILE_URL = `${ API_BASE }/customer/profile`;
 
 /**
@@ -350,6 +352,9 @@ export default function OrdersPage (): React.ReactElement {
   const selectedRequest = orderRequestById( requestSelection );
   const requestLink = selectedRequest && selectedRequest.id !== 'submit-request' ? whatsappServiceLink( selectedRequest.id ) : undefined;
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
+  const requestSummaries = useCustomerOrderRequests(
+    REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ),
+  );
   const [ cursor, setCursor ] = useState( '' );
   const [ rechecked, setRechecked ] = useState( false );
   const [ loadingMore, setLoadingMore ] = useState( false );
@@ -829,6 +834,9 @@ export default function OrdersPage (): React.ReactElement {
                       // Stable React row key and independent invoice request key.
                       const rowId = rowKey( order, index );
                       const invoiceKey = order.referenceId;
+                      const requests = requestSummaries[ order.orderNumber ] || [];
+                      const hasOpenRequest = requests.some( request => request.active );
+                      const requestsId = `ord-requests-${index}`;
                       const date = dateLabel( order.createdAt );
                       // The ONE ladder for the visible text, the row header's accessible name
                       // and the copy button's label, so those three cannot disagree.
@@ -884,6 +892,7 @@ export default function OrdersPage (): React.ReactElement {
                                 ) }
                               </span>
                               <span className="ord-subdate">{ date }</span>
+                              { requests.length > 0 && <CustomerOrderRequests id={ requestsId } requests={ requests } /> }
                             </th>
                             { /* Deliberately TRANSLATABLE: a localised month name is an
                                  improvement and no decision depends on its spelling. Empty on an
@@ -937,8 +946,15 @@ export default function OrdersPage (): React.ReactElement {
                                     </button>
                                   </>
                                 ) }
-                              <OrderActionsMenu orderNumber={ order.orderNumber } onInvite={ dispatchInvite } inviteBusy={ inviteBusy } onRequest={ id => {
+                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest } onInvite={ dispatchInvite } inviteBusy={ inviteBusy } onRequest={ id => {
                                 if ( id === 'submit-request' ) {
+                                  const details = document.getElementById( requestsId );
+                                  if ( hasOpenRequest && details instanceof HTMLDetailsElement ) {
+                                    details.open = true;
+                                    details.querySelector( 'summary' )?.focus( { preventScroll: true } );
+                                    details.scrollIntoView( { block: 'nearest' } );
+                                    return;
+                                  }
                                   void router.push( `/orders/request/#order=${encodeURIComponent( order.orderNumber )}` );
                                   return;
                                 }
