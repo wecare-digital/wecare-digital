@@ -221,7 +221,20 @@ async function runScenario(browser,width,mode) {
     // Resting table colours are neutral even on a paid-order fixture.
     await page.mouse.move(0,0);
     const headings = await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
-    assert.ok(headings.length>=4 && headings.every(bg=>bg==='rgb(255, 255, 255)'), 'Orders column headings must be white');
+    assert.equal(headings.length,4,'Orders has exactly four columns at every width');
+    assert.deepEqual(await page.locator('.ord-th').allTextContents(),['Order #','Amount','Status','Actions']);
+    assert.ok(headings.every(bg=>bg==='rgb(255, 255, 255)'), 'Orders column headings must be white');
+    const paidRow=page.locator('.ord-tr').first();
+    assert.equal(await paidRow.locator('.ord-subdate').count(),1,'One date per order');
+    assert.ok(await paidRow.locator('.ord-id-text .ord-subdate').isVisible(),'Date is below the order reference');
+    assert.match(await paidRow.locator('.ord-amount').innerText(),/^₹[\d,]+\.\d{2}$/,'Preserve two decimal places');
+    const layout=await paidRow.evaluate(el=>{
+      const id=el.querySelector('.ord-ordno').getBoundingClientRect(),date=el.querySelector('.ord-subdate').getBoundingClientRect();
+      const copy=el.querySelector('.ord-copy').getBoundingClientRect(),more=el.querySelector('.orm-more').getBoundingClientRect();
+      return {dateBelow:date.top>=id.bottom-1,amountAlign:getComputedStyle(el.querySelector('.ord-td-num')).textAlign,
+        copyTarget:copy.width>=44&&copy.height>=44,moreTarget:more.width>=44&&more.height>=44,aligned:Math.abs((copy.top+copy.height/2)-(more.top+more.height/2))<=2};
+    });
+    assert.ok(layout.dateBelow&&['end','right'].includes(layout.amountAlign)&&layout.copyTarget&&layout.moreTarget&&layout.aligned,JSON.stringify(layout));
     const resting = await page.locator('.ord-copy,.ord-inv,.ord-account-action,.orm-more').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
     assert.ok(resting.length>=3 && resting.every(bg=>bg==='rgba(0, 0, 0, 0)'), 'Orders icon controls must be neutral at rest');
     const tableFrame=await page.locator('.ord-list').evaluate(el=>{
@@ -230,10 +243,40 @@ async function runScenario(browser,width,mode) {
     });
     assert.equal(tableFrame.radius,'14px');
     assert.equal(tableFrame.background,'rgb(255, 255, 255)');
-    assert.ok(tableFrame.borders.every(color=>color==='rgb(209, 244, 112)'),'Orders only uses lime on the outer border');
+    assert.ok(tableFrame.borders.every(color=>color==='rgb(209, 244, 112)'),'Orders outer border is lime');
     assert.ok(tableFrame.widths.every(width=>width==='1px'),'Orders outer border is a thin outline');
     assert.ok(await page.locator('.ord-tr').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'));
     await captureSnapshot('mock-paid-orders');
+    // Match the real header hover on desktop; touch contexts must remain
+    // neutral rather than simulating hover or triggering a real action.
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const lime='rgb(209, 244, 112)',neutral='rgba(0, 0, 0, 0)';
+      const row=page.locator('.ord-tr').first();
+      const background=el=>getComputedStyle(el).backgroundColor;
+      const headingColors=()=>page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
+      await page.locator('.ord-th:visible').first().hover();
+      const hoveredHeadings=await headingColors();
+      assert.ok(hoveredHeadings.every(bg=>bg===lime),'Orders headings use the same brand lime as header hover: '+JSON.stringify({
+        colors:hoveredHeadings,
+        hover:await page.locator('.ord-table thead').evaluate(el=>({matches:el.matches(':hover'),token:getComputedStyle(el).getPropertyValue('--orders-heading-bg').trim()}))
+      }));
+      assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on heading hover');
+      await page.mouse.move(0,0);
+      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings return to white');
+      await row.locator('.ord-td-num').hover();
+      assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
+      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during data row hover');
+      await page.mouse.move(0,0);
+      for(const selector of ['.ord-copy','.ord-inv','.orm-more']){
+        const button=row.locator(selector);
+        await button.hover();
+        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgb(209, 244, 112)',selector);
+        assert.equal(await button.evaluate(background),lime,'Orders table icon matches brand lime '+selector);
+        await page.mouse.move(0,0);
+        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgba(0, 0, 0, 0)',selector);
+        assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+selector);
+      }
+    }
     const more = page.getByRole('button', {name: 'More actions for ' + order, exact: true});
     await more.click();
     const menu = page.getByRole('dialog', {name:'Order actions'});
