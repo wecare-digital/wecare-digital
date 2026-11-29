@@ -97,11 +97,15 @@ class Library:
 # --------------------------------------------------------------------------------------
 # Where a single-capability provider's transport may live.
 # --------------------------------------------------------------------------------------
-#: Sinch is approved for India RCS only. Its API hosts and credential may appear only in
-#: the RCS modules and in the environment of the RCS Lambdas.
+#: Sinch is approved for India RCS, and - for the customer-alert workflow only - India DLT
+#: text SMS (templates Alert / AlertWA, sender WCDIGI). Its API hosts and credentials may
+#: appear only in the RCS modules, the one Sinch SMS adapter, and the environment of the
+#: RCS Lambdas and the notification worker that runs the adapter. Every other SMS stays on
+#: AWS End User Messaging.
 RCS_TRANSPORT_SCOPE = (
     r"(lambda_utils/sinch_rcs\.py|lambda_utils/sinch_signature\.py|/rcs-send/|/rcs-dlr/"
-    r"|providers/sinch/rcs/|services/rcs/sinch/|^lambda:wecare-rcs-(send|dlr)$)"
+    r"|providers/sinch/rcs/|services/rcs/sinch/|^lambda:wecare-rcs-(send|dlr)$"
+    r"|lambda_utils/notifications/sinch_sms\.py|^lambda:wecare-notification-worker$)"
 )
 
 
@@ -202,12 +206,14 @@ PROVIDERS: tuple = (
     Provider(
         key="sinch",
         name="Sinch India",
-        purpose="RCS for Indian destinations only. No SMS, voice or WhatsApp channel.",
+        purpose=("RCS for Indian destinations, plus India DLT text SMS for the customer-alert "
+                 "workflow only (lambda_utils/notifications/sinch_sms.py). No voice or "
+                 "WhatsApp channel; all other SMS stays on AWS End User Messaging."),
         domains=("developers.sinch.com",),           # documentation, reachable from anywhere
         transport_domains=("aclwhatsapp.com", "sinch.com"),
         transport_scope=RCS_TRANSPORT_SCOPE,
-        vault_prefixes=("wecare/sinch/rcs",),
-        provider_ids=("sinch-rcs",),
+        vault_prefixes=("wecare/sinch/rcs", "wecare/sinch/sms"),
+        provider_ids=("sinch-rcs", "sinch-sms"),
         webhook_routes=("/webhook/sinch-rcs",),
         env_namespaces=("SINCH", "RCS"),
         ui_labels=("Sinch", "Sinch India", "Sinch RCS", "Sinch India Conversation API"),

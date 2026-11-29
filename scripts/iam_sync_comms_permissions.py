@@ -69,7 +69,7 @@ REQUIRED = {
     # inventory the dashboard needs to be honest (§42)
     "sms-voice:DescribePhoneNumbers": "origination identity status",
     "sms-voice:DescribePools": "pool status",
-    "sms-voice:DescribeSenderIds": "India WDBEEP registration status",
+    "sms-voice:DescribeSenderIds": "India WCDIGI registration status",
     "sms-voice:DescribeSpendLimits": "spend/limit warnings",
     "sms-voice:DescribeRegistrations": "India DLT + RCS launch registration status",
     "sms-voice:DescribeOptOutLists": "opt-out compliance",

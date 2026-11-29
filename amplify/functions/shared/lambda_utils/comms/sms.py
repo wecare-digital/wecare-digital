@@ -177,7 +177,7 @@ class AwsSmsProvider(SmsService):
             "MessageType": message_type,
         }
         if route.is_india:
-            params["OriginationIdentity"] = dlt_mod.SENDER_ID
+            params["OriginationIdentity"] = dlt_mod.SENDER_ID_ARN
             country_params = resolution.country_parameters()
             if country_params:
                 params["DestinationCountryParameters"] = country_params

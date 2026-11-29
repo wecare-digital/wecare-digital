@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T13:39:34.090292+00:00",
+  "generatedAt": "2026-11-29T14:05:43.903819+00:00",
   "generator": "scripts/rcs_template_sync.py",
   "source": {
     "platform": "Sinch India (ex-ACL Mobile)",
@@ -12,9 +12,9 @@
     "textMessage": 5,
     "carousel": 0,
     "approved": 18,
-    "referencedByCode": 1,
+    "referencedByCode": 2,
     "documentedOnly": 2,
-    "unreferenced": 15
+    "unreferenced": 14
   },
   "templates": [
     {
@@ -598,7 +598,7 @@
       "variableSyntax": "none",
       "hasTrailingBackticks": false,
       "isCarousel": false,
-      "referencedByCode": false,
+      "referencedByCode": true,
       "documentedOnly": false,
       "fingerprint": "91bfc1ae04847235"
     },
@@ -833,8 +833,8 @@
     },
     {
       "severity": "MEDIUM",
-      "template": "get_started, rcsivralert, rcsmenu, rcsmenu_apex, smsalert, test16, test17, wd_card_clean, wd_card_front, wd_card_front_wide, wdorder, wecare_order_update, wecare_test_create, wecare_v2_test, wecaremenu",
-      "finding": "15 approved templates no code path sends",
+      "template": "get_started, rcsivralert, rcsmenu, rcsmenu_apex, test16, test17, wd_card_clean, wd_card_front, wd_card_front_wide, wdorder, wecare_order_update, wecare_test_create, wecare_v2_test, wecaremenu",
+      "finding": "14 approved templates no code path sends",
       "consequence": "unused approved surface; several are obvious test leftovers sitting in production",
       "action": "confirm each is intentional, then retire the test templates"
     }

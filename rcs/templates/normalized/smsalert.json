@@ -23,7 +23,7 @@
   "mediaHeight": "SHORT",
   "mediaUrl": "https://jfxv.akamaized.net/PublicStorage/Bot/69e0b2c980cbf50614ffa5fd/1794613013937.png",
   "name": "smsalert",
-  "referencedByCode": false,
+  "referencedByCode": true,
   "status": "approved",
   "suggestionCount": 1,
   "thumbnailImageAlignment": null,

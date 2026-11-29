@@ -623,9 +623,10 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
       const endpoint = '/sms-aws/send';
       const body = {
         phoneNumber: smsTestPhone,
-        content: "Thanks for contacting WECARE.DIGITAL!\n\nSubmit your request here: https://wecare.digital/submit-request/ or send us a message / voice note on WhatsApp: https://wecare.digital/r/wa.\n\nWe'll review it and follow up if needed.",
+        // Exact approved DLT "Alert" body (WCDIGI, template 1777179463224608235).
+        content: 'Thank you for contacting WECARE.DIGITAL! Submit your service request at https://wecare.digital. Our team will review and respond if needed.',
         messageType: 'TRANSACTIONAL',
-        dltTemplateKey: 'ivr-default',
+        dltTemplateKey: 'Alert',
       };
       const res = await fetch( `${API_BASE}${endpoint}`, {
         method: 'POST',
@@ -1209,8 +1210,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <div style={ { background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)' } }>
                   <div style={ { fontWeight: 600, color: 'var(--text)', marginBottom: '4px' } }>🇮🇳 Indian Numbers (+91)</div>
                   <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>AWS End User Messaging, ap-south-1</div>
-                  <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>Sender: WDBEEP (verify live registration before enabling)</div>
-                  <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>Template key: ivr-default</div>
+                  <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>Sender: WCDIGI</div>
+                  <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>Template key: Alert</div>
                   <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>Lambda: wecare-sms-aws</div>
                   <span style={ { display: 'inline-block', marginTop: '4px', padding: '2px 6px', background: '#dcfce7', color: '#166534', borderRadius: '4px', fontSize: 'var(--text-xs)' } }>TRAI DLT ENFORCED</span>
                 </div>

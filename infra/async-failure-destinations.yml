@@ -219,6 +219,22 @@ Resources:
       DestinationConfig:
         OnFailure:
           Destination: !GetAtt FailureQueue.Arn
+  # wecare-notification-worker:live <- in-code lambda_utils/notifications/alerts.py
+  # (customer alerts: plivo-answer, whatsapp-calling, inbound-whatsapp, rcs-dlr,
+  # outbound-whatsapp). Two retries cover an AlertRetryable (throttle, store outage);
+  # after that the record lands in the queue and FailureQueueDepthAlarm fires. No
+  # per-function Dropped alarm, to avoid a new monthly alarm charge.
+  OnFailureNotificationWorker:
+    Type: AWS::Lambda::EventInvokeConfig
+    DependsOn: SendFailureRecordsPolicy
+    Properties:
+      FunctionName: wecare-notification-worker
+      Qualifier: 'live'
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 3600
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt FailureQueue.Arn
   DroppedRazorpayWebhook:
     Type: AWS::CloudWatch::Alarm
     Properties:

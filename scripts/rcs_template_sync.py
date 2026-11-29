@@ -40,7 +40,7 @@ FUNCTION = "wecare-rcs-send:live"
 REGION = "us-east-1"
 
 #: Templates our code actually sends. Everything else is unreferenced remote surface.
-REFERENCED = {"wecareivralert"}
+REFERENCED = {"wecareivralert", "smsalert"}
 #: Named in docstrings but with no sender since 2026-09-19.
 DOCUMENTED_ONLY = {"rcsorder", "waalert"}
 # Retain provider-side inventory in the manifest without recreating local test-template exports.
@@ -190,8 +190,8 @@ def _rendering_severity(row: dict) -> str:
 
     This is NOT a way to silence the defect. It stays reported at MEDIUM with the same
     consequence and action text, and it escalates to HIGH automatically the moment a
-    sender names the template — which is exactly when it starts to matter. `wecareivralert`,
-    the one template code does send, is therefore fully covered.
+    sender names the template — which is exactly when it starts to matter. `wecareivralert`
+    and `smsalert` are therefore fully covered.
     """
     return "HIGH" if _reachable(row) else "MEDIUM"
 

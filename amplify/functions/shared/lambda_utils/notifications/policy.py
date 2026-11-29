@@ -77,7 +77,7 @@ WA_SENDER_TEMPLATES = {
 _WA_VERIFIED_DEFAULT = ""
 
 # --- SMS ----------------------------------------------------------------------
-SMS_DLT_TEMPLATE_KEY = os.environ.get("NOTIF_SMS_DLT_TEMPLATE_KEY", "ivr-default")
+SMS_DLT_TEMPLATE_KEY = os.environ.get("NOTIF_SMS_DLT_TEMPLATE_KEY", "Alert")
 SMS_INDIA_REGION = "ap-south-1"
 SMS_DEFAULT_REGION = "us-east-1"
 

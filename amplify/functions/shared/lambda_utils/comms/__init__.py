@@ -21,7 +21,7 @@ Import the facade, not the SDK:
 
     from lambda_utils.comms import get_sms_service
     result = get_sms_service().send_transactional_sms(
-        phone, body, dlt_template_key='ivr-default')
+        phone, body, dlt_template_key='Alert')
 """
 from .sms import (  # noqa: F401
     AwsSmsProvider,

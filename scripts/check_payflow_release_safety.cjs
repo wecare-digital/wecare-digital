@@ -45,13 +45,29 @@ check(inbound.includes('nfm_reply'), 'Incoming template Flow reply parser missin
 
 const plivo = read('amplify/functions/messaging/plivo-answer/handler.py');
 const calling = read('amplify/functions/messaging/whatsapp-calling/handler.py');
-const manifest = read('config/lambda-env-manifest.json');
-JSON.parse(manifest);
-check(/POST_CALL_SMS_ENABLED = os\.environ\.get\([\s\S]{0,100}'false'\)/.test(plivo) &&
-      plivo.includes('if not POST_CALL_SMS_ENABLED or not caller:'),
-      'Plivo post-call SMS must honor default-off deployment flag');
-check(manifest.includes('"POST_CALL_SMS_ENABLED": "false"'),
-      'Deploy manifest must not silently reenable post-call SMS');
+const manifest = JSON.parse(read('config/lambda-env-manifest.json'));
+const alerts = read('amplify/functions/shared/lambda_utils/notifications/alerts.py');
+const smsAdapter = read('amplify/functions/shared/lambda_utils/notifications/sinch_sms.py');
+const plivoAlert = plivo.slice(plivo.indexOf('def _send_post_call_sms('),
+                              plivo.indexOf('def _send_post_call_sms(') + 1600);
+const producer = alerts.slice(alerts.indexOf('def request_alert('),
+                              alerts.indexOf('def qualifies_whatsapp_message('));
+check(!plivo.includes('POST_CALL_SMS_ENABLED =') &&
+      plivoAlert.includes('notif_alerts.request_alert(') &&
+      !plivoAlert.includes('boto3.client(') &&
+      producer.includes('if not flag("NOTIF_ALERT_PRODUCER_ENABLED"):') &&
+      producer.indexOf('if not flag("NOTIF_ALERT_PRODUCER_ENABLED"):') < producer.indexOf('client.invoke(') &&
+      alerts.includes('return os.environ.get(name, "").strip().lower() == "true"') &&
+      alerts.includes('if flag(f"NOTIF_ALERT_{c.upper()}_ENABLED")') &&
+      alerts.includes('if not flag("NOTIF_ALERT_RCS_HEADER_APPROVED")') &&
+      smsAdapter.includes('return SinchSmsAdapter(transport=None)'),
+      'Customer alerts must remain default-off, gated and fail closed; retired Plivo direct SMS must stay absent');
+const alertFlags = ['NOTIF_ALERT_PRODUCER_ENABLED', 'NOTIF_ALERT_SMS_ENABLED',
+                    'NOTIF_ALERT_RCS_ENABLED', 'NOTIF_ALERT_RCS_HEADER_APPROVED',
+                    'NOTIF_SINCH_SERVICE_ALERTS_ENABLED', 'POST_CALL_SMS_ENABLED'];
+check(Object.values(manifest.functions).every(env =>
+      alertFlags.every(flag => env[flag] === undefined || env[flag] === 'false')),
+      'Recorded deployment manifest must not silently enable customer alerts or retired post-call SMS');
 // Automatic customer replies were removed. The calling Lambda must not auto-send
 // SMS, WhatsApp text or reactions after a call, and the config API must report
 // them as permanently off. Settings cannot re-enable them.
@@ -152,4 +168,4 @@ if (failures.length) {
   for (const issue of failures) console.error('FAIL:', issue);
   process.exit(1);
 }
-console.log('PASS: offline Pay & Flow, approved-template and post-call SMS source contracts');
+console.log('PASS: offline Pay & Flow, approved-template and default-off customer alert source contracts');
