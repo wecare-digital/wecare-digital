@@ -18,6 +18,7 @@ import { formatPaiseINR } from '../../lib/money';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
+import CustomerDues from './CustomerDues';
 import CustomerOrderRequests, { useCustomerOrderRequests } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
@@ -352,6 +353,7 @@ export default function OrdersPage (): React.ReactElement {
   const selectedRequest = orderRequestById( requestSelection );
   const requestLink = selectedRequest && selectedRequest.id !== 'submit-request' ? whatsappServiceLink( selectedRequest.id ) : undefined;
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
+  const [ duesOpen, setDuesOpen ] = useState( false );
   const requestSummaries = useCustomerOrderRequests(
     REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ),
   );
@@ -472,6 +474,12 @@ export default function OrdersPage (): React.ReactElement {
     setOrders( [] );
     setCursor( '' );
     window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
+  };
+
+  const openDues = () => {
+    setDuesOpen( true );
+    setRequestSelection( null );
+    setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
 
   const signOut = () => {
@@ -774,6 +782,8 @@ export default function OrdersPage (): React.ReactElement {
               { /* RIGHT: the order history. The list and the empty state are alternatives and
                    never render together. */ }
               <div className="ord-main">
+                { duesOpen && <CustomerDues key={ token } endpoint={ REQUEST_SUMMARIES_URL } token={ token }
+                  onClose={ () => setDuesOpen( false ) } onExpired={ expire } /> }
                 { selectedRequest?.id === 'submit-request' && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <p>Choose an order and select Submit Request.</p>
@@ -944,7 +954,24 @@ export default function OrdersPage (): React.ReactElement {
                                     </button>
                                   </>
                                 ) }
-                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest } onInvite={ dispatchInvite } inviteBusy={ inviteBusy } onRequest={ id => {
+                              <OrderActionsMenu orderNumber={ order.orderNumber } hasOpenRequest={ hasOpenRequest } onInvite={ dispatchInvite } inviteBusy={ inviteBusy }
+                                 onDue={ openDues }
+                                 onResponse={ () => {
+                                   setDuesOpen( false );
+                                   const details = document.getElementById( requestsId );
+                                   if ( details instanceof HTMLDetailsElement ) {
+                                     dismissAlertFor( 'service' );
+                                     details.open = true;
+                                     details.querySelector( 'summary' )?.focus( { preventScroll: true } );
+                                     details.scrollIntoView( { block: 'nearest' } );
+                                   } else {
+                                     const loaded = Object.prototype.hasOwnProperty.call( requestSummaries, order.orderNumber );
+                                     setOrdersAlert( { source: 'service', tone: loaded ? 'info' : 'error',
+                                       message: loaded ? 'No response has been shared for this order yet.'
+                                         : 'Responses could not be checked. Refresh the page and try again.' } );
+                                   }
+                                 } }
+                                 onRequest={ id => {
                                 if ( id === 'submit-request' ) {
                                   const details = document.getElementById( requestsId );
                                   if ( hasOpenRequest && details instanceof HTMLDetailsElement ) {
@@ -1004,6 +1031,7 @@ export default function OrdersPage (): React.ReactElement {
                       Anything you buy from us will show up here with its payment status.
                     </p>
                     <PillButton as="a" href="/shop/" action="Shop" />
+                    <button type="button" className="ord-quiet" onClick={ openDues }>Due — View outstanding dues</button>
                     { /* WIDENED on purpose, and the second clause is the load-bearing half:
                          finalization can stage PURCHASED_SNAPSHOT_MISSING and return BEFORE the
                          order write, so a captured payment can leave no order row at all,

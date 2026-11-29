@@ -30,6 +30,7 @@ const ICONS = {
   review: sharedIcon( 'Leave Review' ),
   subscribe: sharedIcon( 'Subscribe' ),
   referral: { path: SECTION_ICON_PATHS['Refer & Earn'], viewBox: sectionIconViewBox( 'Refer & Earn' ), filled: true },
+  response: { path: 'M4 4h16v12H9l-5 4V4m4 4h8M8 12h6', viewBox: '0 0 24 24', filled: false },
   rupee: { path: 'M6 3h12M6 8h12m-12 5 8.5 8M6 13h3M9 13c6.667 0 6.667-10 0-10', viewBox: '2 1 22 22', filled: false },
 } as const;
 
@@ -71,6 +72,10 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'subscribe', keywords: 'profile address account' },
   { label: 'Referral', subtitle: 'Refer & earn', href: CUSTOMER_MENU_HREFS.referral,
     icon: 'referral', keywords: 'refer referral partner earn reward' },
+  { label: 'Response', subtitle: 'View shared responses', href: '/orders/',
+    icon: 'response', keywords: 'submit request response reply shared updates history' },
+  { label: 'Due', subtitle: 'View outstanding dues', href: '/orders/',
+    icon: 'rupee', keywords: 'due dues outstanding unpaid invoices balance pay payment' },
   { label: 'Contribute', subtitle: 'Give back', href: CUSTOMER_MENU_HREFS.contribute,
     icon: 'rupee', keywords: 'contribute give back voluntary payment' },
 ];
@@ -81,9 +86,11 @@ type Props = {
   inviteBusy: boolean;
   hasOpenRequest?: boolean;
   onRequest: ( id: OrderRequestId ) => void;
+  onResponse: () => void;
+  onDue: () => void;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, hasOpenRequest = false, onRequest }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, hasOpenRequest = false, onRequest, onResponse, onDue }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -286,7 +293,25 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                 ) ) }
               </div>
             ) }
-            { other.map( action => (
+            { other.map( action => action.label === 'Response' || action.label === 'Due' ? (
+              <button type="button" key={ action.label } className="orm-item orm-local-action"
+                onClick={ () => {
+                  setOpen( false );
+                  setSearch( '' );
+                  if ( action.label === 'Response' ) onResponse();
+                  else onDue();
+                } }>
+                <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox }
+                  aria-hidden="true" focusable="false"><path d={ ICONS[ action.icon ].path } /></svg>
+                <span className="orm-copy">
+                  <span className="orm-title">{ action.label }</span>
+                  <span className="orm-sub">{ action.subtitle }</span>
+                </span>
+                <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true">
+                  <path d={ CHEVRON_PATH } />
+                </svg>
+              </button>
+            ) : (
               <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item"
                 onClick={ event => onNavigate( event, action ) }>
                 <svg className={ ICONS[ action.icon ].filled ? 'orm-icon orm-icon-fill' : 'orm-icon' } viewBox={ ICONS[ action.icon ].viewBox }
@@ -371,6 +396,7 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
         }
         .orm-section .orm-section-icon-fill{fill:currentColor;stroke:none}
         .orm-entries{padding:0 6px 6px}
+        .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
         .orm-item,.orm-family-title{
           position:relative;display:flex;align-items:center;gap:10px;
           min-block-size:48px;padding:7px 10px;border-radius:var(--public-nav-radius);

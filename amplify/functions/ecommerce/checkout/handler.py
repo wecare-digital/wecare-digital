@@ -664,7 +664,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
-                        "customer-dues-list", "customer-dues-pay"):
+                        "customer-dues-list"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -912,11 +912,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _hardened(cors_response(410, {"error": "ORDER_DETAILS_RETIRED"}, origin))
         if action == "request-service-start":
             return _request_service_start(identity, body, origin)
-        if action in ("customer-dues-list", "customer-dues-pay"):
-            # Customer-only, explicit POST; do not dispatch to the staff invoice routes.
-            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+        if action == "customer-dues-list":
+            if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
+                    or set(body) != {"action"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
-            return _customer_dues(identity, body, origin, action)
+            return _customer_dues_list(identity, origin)
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
@@ -1025,41 +1025,19 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
         return item
     return None
 
-def _customer_dues(identity, body, origin, action):
-    """Never accept a recipient, amount authority, or contact id from the browser."""
-    def respond(code, payload):
-        return _hardened(cors_response(code, payload, origin))
-
-    if (action == "customer-dues-list" and set(body) != {"action"}
-            or action == "customer-dues-pay" and not customer_dues.valid_payment_selection(body)):
-        return respond(400, {"error": "INVALID_DUES_REQUEST"})
+def _customer_dues_list(identity, origin):
+    """Read-only customer invoice projection. No provider or collection side effects."""
     try:
         owner = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
-        # This is the existing unified invoice engine and table, not a second payment path.
         import invoice_engine as commerce_invoice_engine
-        if action == "customer-dues-list":
-            invoices = customer_dues.list_dues(
-                _table(commerce_invoice_engine.INVOICES_TABLE), owner)
-            return respond(200, {"invoices": invoices})
-        # Engine re-reads the exact invoice and verifies both the owner and the
-        # reviewed total before its existing idempotent payment reservation.
-        sent = commerce_invoice_engine.send_payment_link(
-            body["invoiceId"], wa_payment_request.PHONE_NUMBER_ID_1,
-            str(uuid4()), verify_phone=owner.phone, due_owner=owner,
-            expected_due_paise=body["expectedAmountPaise"])
-        result = json.loads(sent.get("body") or "{}")
-        status = result.get("status")
-        if sent.get("statusCode") == 200 and status == "payment_link_sent":
-            return respond(200, {"status": "PAYMENT_REQUEST_SENT"})
-        if sent.get("statusCode") == 200 and status == "send_in_progress":
-            return respond(200, {"status": "PAYMENT_REQUEST_UNCONFIRMED"})
-        return respond(409, {"error": "DUE_PAYMENT_UNAVAILABLE"})
+        invoices = customer_dues.list_dues(_table(commerce_invoice_engine.INVOICES_TABLE), owner)
+        return _hardened(cors_response(200, {"invoices": invoices}, origin))
     except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
-        return respond(409, {"error": "DUES_UNAVAILABLE"})
-    except Exception as exc:  # No customer or provider details in response/log.
+        return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
+    except Exception as exc:
         logger.error(json.dumps({"event": "customer_dues_unavailable",
                                  "reason": type(exc).__name__}))
-        return respond(503, {"error": "DUES_UNAVAILABLE"})
+        return _hardened(cors_response(503, {"error": "DUES_UNAVAILABLE"}, origin))
 
 
 def _load_owned_address(

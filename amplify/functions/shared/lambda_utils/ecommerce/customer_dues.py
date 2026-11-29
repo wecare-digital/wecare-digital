@@ -1,7 +1,7 @@
 """Customer dues: project and revalidate only invoices bound to a verified owner.
 
-No phone-only joins, scans, new invoice creation, or new payment rail. The existing
-invoice engine owns collection reservation and provider readiness.
+No phone-only joins, scans, new invoice creation, or payment initiation. The
+existing invoice and contact records are the authority.
 """
 from __future__ import annotations
 
@@ -60,14 +60,6 @@ def owner_from_contact(contact, identity):
     return Owner(identity.customer_id, cid, public_id, phone)
 
 
-def contact_matches(contact, owner):
-    return bool(contact and contact.get("deletedAt") is None
-                and contact.get("id") == owner.contact_id
-                and contact.get("contactId", owner.contact_id) == owner.contact_id
-                and contact.get("checkoutCustomerId") == owner.customer_id
-                and customer_uuid.from_contact(contact) == owner.customer_uuid
-                and _same_full_phone(contact.get("phone"), owner.phone))
-
 
 def invoice_summary(invoice, owner):
     """Return the minimal payable projection or None; ambiguity is not a debt."""
@@ -77,7 +69,7 @@ def invoice_summary(invoice, owner):
             or not _same_full_phone(invoice.get("customerPhone"), owner.phone)
             or invoice.get("status") not in ("created", "pending_payment", "sent")
             or payment_status.canonical(invoice.get("paymentStatus")) not in
-                (payment_status.CREATED, payment_status.PENDING)
+                (payment_status.CREATED, payment_status.PENDING, payment_status.AUTHORIZED, payment_status.FAILED)
             or invoice.get("paymentId") or invoice.get("paidAt")
             or invoice.get("currency") != "INR"
             or not invoice.get("referenceId")):
@@ -121,10 +113,3 @@ def list_dues(table, owner):
         kwargs["ExclusiveStartKey"] = cursor
     raise DuesUnavailable("too many invoices to verify")
 
-
-def valid_payment_selection(body):
-    return (set(body) == {"action", "invoiceId", "expectedAmountPaise"}
-            and isinstance(body["invoiceId"], str)
-            and 1 <= len(body["invoiceId"]) <= 128
-            and type(body["expectedAmountPaise"]) is int
-            and 0 < body["expectedAmountPaise"] <= MAX_AMOUNT_PAISE)
