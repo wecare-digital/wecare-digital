@@ -31,7 +31,7 @@ test( 'Nano Climate keeps the original shared visual system in every build', () 
   assert.ok( live.includes( '.vl-live-air-pollutants,.vl-live-air-heatmap,.vl-live-air-forecast,.vl-live-air-health,.vl-live-air-history{margin-top:var(--vl-section-gap);padding-top:var(--vl-section-pad);border-top:1px solid var(--hair)}' ) );
   assert.ok( live.includes( 'padding-inline-start:10px;border-inline-start:3px solid var(--lime)' ) );
   assert.ok( live.includes( '<VayuLokWeatherInsights\n                          lat={ place.lat }' ) );
-  assert.ok( live.includes( 'resetAtlasLocationReadings();\n    setPlace( next );' ) );
+  assert.ok( live.includes( 'resetLocationReadings();\n    setPlace( next );' ) );
   assert.equal( ( live.match( /ref=\{ mapHost \}/g ) || [] ).length, 1 );
 });
 
@@ -42,5 +42,5 @@ test( 'Nano Climate only mounts long-term history and routing when enabled', () 
   assert.match( history, /NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_ENABLED === 'true' && Boolean\( INSIGHTS_URL \)/ );
   assert.match( live, /\{ ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">/ );
   assert.ok( live.includes( 'Last 24 Hours' ) );
-  assert.ok( live.includes( 'Environmental insights' ) );
+  assert.doesNotMatch( live, /useVayuLokEnvironmentData|Environmental insights/ );
 });
