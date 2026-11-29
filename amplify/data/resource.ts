@@ -346,8 +346,8 @@ const schema = a.schema( {
       name: a.string().required(),
       content: a.string().required(),
       messageType: a.string(), // SERVICE_EXPLICIT, SERVICE_IMPLICIT, TRANSACTIONAL, PROMOTIONAL
-      senderId: a.string().default( 'WDBEEP' ),
-      entityId: a.string().default( '1201161991108627443' ),
+      senderId: a.string().default( 'WCDIGI' ),
+      entityId: a.string().default( '1701179454998928358' ),
       variables: a.string().array(), // extracted {#var#} placeholders
       status: a.enum( [ 'active', 'inactive' ] ),
       createdAt: a.integer(),

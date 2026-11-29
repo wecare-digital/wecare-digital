@@ -1928,6 +1928,23 @@ def _process_message(
         **(_request_amendment_inbox or {}),
     )
 
+    # ── Customer alert (Sinch SMS "Alert" + RCS "wecareivralert") ──
+    # Only a customer reaching out qualifies (text/media/location/contacts/replies); system,
+    # reaction, revoke and unsupported events do not. Queued asynchronously after both
+    # stores, idempotent on the WhatsApp message id, and rate-limited per customer by the
+    # worker's cooldown, so a conversation does not produce an alert per message.
+    try:
+        from lambda_utils.notifications import alerts as _notif_alerts
+        if sender_phone and _notif_alerts.qualifies_whatsapp_message(msg_type, message):
+            _notif_alerts.request_alert(
+                _notif_alerts.INTENT_INBOUND, sender_phone,
+                source=_notif_alerts.SOURCE_WHATSAPP_MESSAGE,
+                source_event_id=whatsapp_message_id or '', customer_id=contact_id or '',
+                correlation_id=request_id, request_id=request_id)
+    except Exception as _alert_err:  # noqa: BLE001 - never break inbound processing
+        logger.warning(json.dumps({'event': 'inbound_alert_failed',
+                                   'error': type(_alert_err).__name__,
+                                   'requestId': request_id}))
     # ── A revoke marks the message it deleted ──
     # Runs AFTER both stores so the revoke's own row exists to be back-linked, and
     # guarded so resolution can never break inbound processing.

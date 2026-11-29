@@ -950,7 +950,11 @@ def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list,
             })
             logger.info(f"Pre-call auto-granted permission for {mask_phone(from_number or '')} on connect (call {call_id})")
 
-        # No automatic WhatsApp, SMS or RCS message is sent to the caller.
+        # Customer alert (Sinch SMS "Alert" + RCS "wecareivralert"), queued asynchronously
+        # so the call answer is never delayed. Incoming calls only; idempotent on call_id,
+        # and the per-customer cooldown in the worker stops repeated calls re-alerting.
+        if direction == 'USER_INITIATED' and from_number and call_id:
+            _queue_call_alert(from_number, call_id, request_id)
 
         # Auto-pickup: IVR mode only — pre_accept → send IVR menu → terminate
         if _is_auto_pickup_enabled() and phone_number_id:
@@ -1052,6 +1056,26 @@ def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list,
             'createdAt': Decimal(str(now)),
             'ttl': Decimal(str(now + TTL_SECONDS)),
         })
+
+
+def _queue_call_alert(phone: str, call_id: str, request_id: str) -> None:
+    """Queue the INBOUND_CONTACT alert for an incoming WhatsApp call. Never raises."""
+    if not call_id:
+        logger.info(json.dumps({'event': 'call_alert_skipped', 'reason': 'no_call_id',
+                                'requestId': request_id}))
+        return
+    try:
+        from lambda_utils.notifications import alerts as notif_alerts
+        outcome = notif_alerts.request_alert(
+            notif_alerts.INTENT_INBOUND, phone, source=notif_alerts.SOURCE_WHATSAPP_CALL,
+            source_event_id=call_id, call_id=call_id, correlation_id=request_id,
+            request_id=request_id)
+        logger.info(json.dumps({'event': 'call_alert', 'callId': call_id,
+                                'queued': outcome.get('queued'),
+                                'reason': outcome.get('reason'), 'requestId': request_id}))
+    except Exception as exc:  # noqa: BLE001 - an alert must never break call handling
+        logger.warning(json.dumps({'event': 'call_alert_failed', 'error': type(exc).__name__,
+                                   'requestId': request_id}))
 
 
 def _handle_cert_check(event: Dict, request_id: str) -> Dict[str, Any]:
@@ -1172,7 +1196,9 @@ def _handle_post_call_sip(event: Dict, request_id: str) -> Dict[str, Any]:
     except Exception as _bce:
         logger.warning(f"post_call_sip breadcrumb failed (non-blocking): {_bce}")
 
-    # The breadcrumb above is the only effect: no follow-up text, reaction, SMS or RCS is sent.
+    # Customer alert for the SIP path. Same intent and cooldown as the Graph path, so a call
+    # seen on both paths alerts the customer once.
+    _queue_call_alert(caller_phone, str(event.get('callId') or ''), request_id)
     return {'statusCode': 200, 'body': 'post_call_recorded'}
 
 

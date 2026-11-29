@@ -15,11 +15,11 @@ content under a registered sender, which is what TRAI penalises.
 Resolution order
 ----------------
   1. env override for a known key      (fastest, no I/O, used for incident response)
-  2. the built-in map                  (the three approved templates)
+  2. the built-in map                  (the two approved templates)
   3. the DynamoDB registry             (operator-managed, the authoritative store)
 
 The registry is consulted last rather than first on purpose: it costs a network
-call on every send, and the three templates that carry almost all traffic are
+call on every send, and the templates that carry almost all traffic are
 known at build time. A key absent from the built-in map is the uncommon case, and
 that is exactly when paying for a lookup is worthwhile.
 
@@ -37,27 +37,32 @@ import os
 from typing import Dict, Optional
 
 # --- registered identity -----------------------------------------------------
-# Historical configuration identifiers, NOT evidence of a live registration.
-# On 2026-11-02 AWS returned no registered sender IDs in ap-south-1.
-# Call-triggered SMS is disabled until the approved WDBEEP identity is reverified.
-ENTITY_ID = os.environ.get("AWS_INDIA_DLT_ENTITY_ID", "1201161991108627443")
-SENDER_ID = os.environ.get("AWS_INDIA_SENDER_ID", "WDBEEP")
-
-# Historical sender-id registration reference; must be checked live before sending.
-SENDER_ID_REGISTRATION = "1405170900886606599"
+# WCDIGI is the registered India sender in AWS End User Messaging ap-south-1
+# (DescribeSenderIds: Registered=true, Transactional+Promotional, 2026-11-29). The
+# authoritative copy of these values and of the approved template bodies is the SSM
+# parameter /wecare/config/sms-dlt-india (us-east-1).
+ENTITY_ID = os.environ.get("AWS_INDIA_DLT_ENTITY_ID", "1701179454998928358")
+SENDER_ID = os.environ.get("AWS_INDIA_SENDER_ID", "WCDIGI")
+#: Sent as OriginationIdentity: the ARN pins the Mumbai sender-id resource itself.
+SENDER_ID_ARN = os.environ.get(
+    "AWS_INDIA_SENDER_ID_ARN",
+    "arn:aws:sms-voice:ap-south-1:775261844268:sender-id/WCDIGI/IN")
 
 # --- approved content templates ----------------------------------------------
 # Each value is an APPROVED DLT content template id. The message body must match
 # the approved template character for character; the operator silently drops
 # mismatched content even though the API call succeeds. Do not "improve" the copy
 # of a template that is already approved.
+#
+# The WDBEEP-era keys (ivr-default, wa-alert, wd_order, entity 1201161991108627443) are
+# removed: that sender no longer exists in this account. Both templates below are Service
+# Implicit under entity 1701179454998928358; bodies are in the SSM parameter.
 TEMPLATES: Dict[str, str] = {
-    "ivr-default": os.environ.get("IVR_SMS_DLT_TEMPLATE_ID", "1007277993798259629"),
-    "wa-alert": os.environ.get("WA_ALERT_SMS_DLT_TEMPLATE_ID", "1007284579074821763"),
-    "wd_order": os.environ.get("ORDER_SMS_DLT_TEMPLATE_ID", "1007723091207562020"),
+    "Alert": os.environ.get("ALERT_SMS_DLT_TEMPLATE_ID", "1777179463224608235"),
+    "AlertWA": os.environ.get("ALERTWA_SMS_DLT_TEMPLATE_ID", "1777179461096551225"),
 }
 
-DEFAULT_TEMPLATE_KEY = os.environ.get("DEFAULT_DLT_TEMPLATE_KEY", "ivr-default")
+DEFAULT_TEMPLATE_KEY = os.environ.get("DEFAULT_DLT_TEMPLATE_KEY", "Alert")
 
 REGISTRY_TABLE = os.environ.get("DLT_TEMPLATES_TABLE",
                                 "stack-wecare-digital-DLTTemplates")

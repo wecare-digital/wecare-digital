@@ -10,7 +10,7 @@ One call does it:
 
     from lambda_utils.comms.notify import send_notification_sms
 
-    send_notification_sms(phone, body, dlt_template_key='ivr-default',
+    send_notification_sms(phone, body, dlt_template_key='Alert',
                           campaign='post-call', request_id=request_id)
 
 Why invoke a Lambda rather than call AwsSmsProvider directly

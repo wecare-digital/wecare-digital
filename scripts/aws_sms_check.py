@@ -160,16 +160,10 @@ def attempt(destination: str, *, template_key: str, live: bool, label: str) -> d
     body = ("WECARE.DIGITAL AWS End User Messaging verification. "
             "No action required.")
     if route.is_india:
-        # An Indian send must carry approved content. Reuse the approved
-        # ivr-default body verbatim rather than inventing copy that would not
-        # match the registered template.
-        body = (
-            "Thanks for contacting WECARE.DIGITAL!\n\n"
-            "Submit your request here: https://wecare.digital/submit-request/ "
-            "or send us a message / voice note on WhatsApp: "
-            "https://wecare.digital/r/wa.\n\n"
-            "We'll review it and follow up if needed."
-        )
+        # An Indian send must carry approved content: the exact body registered for
+        # the chosen DLT template, never invented copy.
+        from lambda_utils.notifications.alerts import APPROVED_SMS_REFERENCE
+        body = APPROVED_SMS_REFERENCE["templates"][template_key]["body"]
 
     result = svc.send_sms(e164, body, dlt_template_key=template_key,
                          dry_run=not live)
@@ -208,7 +202,7 @@ def main() -> int:
     ap.add_argument("--to", help="destination in E.164, e.g. +919903300044")
     ap.add_argument("--india-only", action="store_true")
     ap.add_argument("--intl-only", action="store_true")
-    ap.add_argument("--template", default="ivr-default",
+    ap.add_argument("--template", default="Alert", choices=("Alert", "AlertWA"),
                     help="DLT template key for Indian destinations")
     ap.add_argument("--live", action="store_true",
                     help="ACTUALLY SEND. Requires --to. Delivers and spends.")

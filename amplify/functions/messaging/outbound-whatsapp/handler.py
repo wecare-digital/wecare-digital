@@ -1740,13 +1740,14 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         
         # Handle order_status messages (payment confirmation)
         if is_order_status and order_status_details:
-            return _handle_order_status_send(
+            return _queue_wa_update_alert(_handle_order_status_send(
                 message_id, contact_id, recipient_phone, phone_number_id,
                 order_status_details, request_id,
                 recipient_bsuid=recipient_bsuid,
                 template_name=order_status_template_name,
                 within_window=within_window,
-            )
+            ), recipient_phone, contact_id, request_id,
+                order_status=str(order_status_details.get('order_status') or ''))
         
         # THE payment send: the approved ORDER_DETAILS template (`WA_PAY_TEMPLATE`) whose button is
         # `sub_type: order_details` with server-built Razorpay `payment_settings`. The gate above
@@ -1760,7 +1761,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             )
         
         # Requirement 5.2: LIVE mode - call API
-        return _handle_live_send(
+        return _queue_wa_update_alert(_handle_live_send(
             message_id, contact_id, recipient_phone, phone_number_id,
             content, media_file, media_type, media_filename, is_template, template_name,
             template_params, within_window, request_id,
@@ -1781,8 +1782,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             lto_expiration_ms=lto_expiration_ms,
             lto_offer_code=lto_offer_code,
             lto_copy_code_index=lto_copy_code_index
-        )
-        
+        ), recipient_phone, contact_id, request_id,
+            notification_intent=str(body.get('notificationIntent') or ''))
+
     except json.JSONDecodeError:
         return _error_response(400, 'Invalid JSON in request body')
     except Exception as e:
@@ -1792,6 +1794,34 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             'requestId': request_id
         }))
         return _error_response(500, 'Internal server error')
+
+
+def _queue_wa_update_alert(response: Dict[str, Any], recipient_phone: str, contact_id: str,
+                           request_id: str, *, order_status: str = '',
+                           notification_intent: str = '') -> Dict[str, Any]:
+    """Queue AlertWA (Sinch SMS "AlertWA" + RCS "smsalert") after a qualifying update.
+
+    Qualifies only when Meta accepted a LIVE send (HTTP 200, status 'sent', a wamid) AND it
+    is a genuine service/order update: a staff fulfilment status (shipped, completed, ...;
+    never the automatic 'processing' at capture) or a send whose caller declared
+    `notificationIntent: "service_update"`. Failed sends, dry runs, acknowledgements and
+    every other template are ignored. Idempotent on the wamid. Returns `response` unchanged.
+    """
+    try:
+        from lambda_utils.notifications import alerts as notif_alerts
+        wamid = notif_alerts.qualifies_wa_update(
+            order_status=order_status, notification_intent=notification_intent,
+            response=response)
+        if wamid and recipient_phone:
+            notif_alerts.request_alert(
+                notif_alerts.INTENT_WA_UPDATE, recipient_phone,
+                source=notif_alerts.SOURCE_WHATSAPP_UPDATE, source_event_id=wamid,
+                customer_id=contact_id or '', correlation_id=request_id,
+                request_id=request_id)
+    except Exception as exc:  # noqa: BLE001 - the WhatsApp send already happened
+        logger.warning(json.dumps({'event': 'wa_update_alert_failed',
+                                   'error': type(exc).__name__, 'requestId': request_id}))
+    return response
 
 
 def _handle_dry_run(message_id: str, contact_id: str, recipient_phone: str, 

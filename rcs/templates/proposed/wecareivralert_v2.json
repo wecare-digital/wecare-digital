@@ -1,0 +1,47 @@
+{
+  "_note": "PROPOSED successor, NOT submitted. Identical to the approved wecareivralert except the media fileUrl (shared RCS header) and postbackData. Submit only with owner authorization via wecare-rcs-send action=create_template, then read back as approved before setting the routing env var.",
+  "replaces": "wecareivralert",
+  "routingEnv": "NOTIF_ALERT_RCS_TEMPLATE_INBOUND",
+  "mediaSourceObject": "s3://wecare-digital-get/secure/d/public/whatsapp/wa-tpl/rcs-header.png",
+  "mediaChecks": {
+    "anonymousHttps": "200 image/png 391261 bytes via https://wecare.digital/get/secure/d/public/whatsapp/wa-tpl/rcs-header.png",
+    "directS3Url": "403 AccessDenied anonymously (bucket is private; served through CloudFront)",
+    "pixels": "1440x480 (3:1, matches VERTICAL SHORT)"
+  },
+  "createTemplateInvoke": {
+    "action": "create_template",
+    "name": "wecareivralert_v2",
+    "type": "rich_card",
+    "text": "{\"richCard\": {\"standaloneCard\": {\"cardContent\": {\"description\": \"Submit your service request at https://wecare.digital. Our team will review and respond if needed.\", \"media\": {\"height\": \"SHORT\", \"contentInfo\": {\"fileUrl\": \"https://wecare.digital/get/secure/d/public/whatsapp/wa-tpl/rcs-header.png\", \"forceRefresh\": false}}, \"suggestions\": [{\"action\": {\"openUrlAction\": {\"application\": \"BROWSER\", \"url\": \"https://wecare.digital\"}, \"postbackData\": \"wecareivralert_v2\", \"text\": \"Start here\"}}], \"title\": \"Thank you for contacting WECARE.DIGITAL!\"}, \"cardOrientation\": \"VERTICAL\"}}}"
+  },
+  "component": {
+    "richCard": {
+      "standaloneCard": {
+        "cardContent": {
+          "description": "Submit your service request at https://wecare.digital. Our team will review and respond if needed.",
+          "media": {
+            "height": "SHORT",
+            "contentInfo": {
+              "fileUrl": "https://wecare.digital/get/secure/d/public/whatsapp/wa-tpl/rcs-header.png",
+              "forceRefresh": false
+            }
+          },
+          "suggestions": [
+            {
+              "action": {
+                "openUrlAction": {
+                  "application": "BROWSER",
+                  "url": "https://wecare.digital"
+                },
+                "postbackData": "wecareivralert_v2",
+                "text": "Start here"
+              }
+            }
+          ],
+          "title": "Thank you for contacting WECARE.DIGITAL!"
+        },
+        "cardOrientation": "VERTICAL"
+      }
+    }
+  }
+}

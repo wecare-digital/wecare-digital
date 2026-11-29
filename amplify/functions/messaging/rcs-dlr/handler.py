@@ -456,6 +456,23 @@ def _process_inbound(data: Dict, request_id: str):
     )
     logger.info(f'Inbound RCS stored (canonical): {msg_id} from {identity[-4:] if identity else "?"}')
 
+    # Customer alert (Sinch SMS "Alert" + RCS "wecareivralert"). Requires a provider message
+    # id: the time-based fallback id is not stable across Sinch redeliveries, so it cannot
+    # be an idempotency key. Taps on our own alert cards are not a new contact.
+    stable_id = str(data.get('message_id') or message.get('id') or '')
+    inbound_msg = contact_msg or message.get('contact_message') or {}
+    try:
+        from lambda_utils.notifications import alerts as _notif_alerts
+        if stable_id and identity and _notif_alerts.qualifies_rcs_inbound(inbound_msg):
+            _notif_alerts.request_alert(
+                _notif_alerts.INTENT_INBOUND, identity,
+                source=_notif_alerts.SOURCE_RCS_INBOUND, source_event_id=stable_id,
+                conversation_id=conversation_id or '', customer_id=contact_id or '',
+                correlation_id=request_id, request_id=request_id)
+    except Exception as _alert_err:  # noqa: BLE001 - never break inbound storage
+        logger.warning(json.dumps({'event': 'rcs_inbound_alert_failed',
+                                   'error': type(_alert_err).__name__, 'requestId': request_id}))
+
 
 def _process_opt(data: Dict, event_type: str, request_id: str):
     """Process opt-in/opt-out and log."""

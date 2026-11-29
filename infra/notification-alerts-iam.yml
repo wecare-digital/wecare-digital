@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Least-privilege grants for customer alerts (Sinch SMS + Sinch RCS): webhook Lambdas
+  may async-invoke the notification worker, and the worker may read the DLT template
+  configuration. Customer-managed policy because wecare-digital-lambda-role has no
+  inline-policy room left.
+Metadata:
+  com.aws.cloudformation.Context:
+    must:
+      - no Secrets Manager grant until wecare/sinch/sms exists and the Sinch SMS contract is verified
+      - parameter ARN is exact; no wildcard over /wecare/config
+Resources:
+  NotificationAlertsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: wecare-notification-alerts
+      Description: Invoke wecare-notification-worker for alerts and read /wecare/config/sms-dlt-india.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: InvokeAlertWorker
+            Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-notification-worker:live'
+          - Sid: ReadDltTemplateConfig
+            Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wecare/config/sms-dlt-india'
+      Roles:
+        - wecare-digital-lambda-role
+Outputs:
+  NotificationAlertsPolicyArn:
+    Value: !Ref NotificationAlertsPolicy

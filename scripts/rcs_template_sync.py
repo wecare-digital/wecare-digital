@@ -40,7 +40,7 @@ FUNCTION = "wecare-rcs-send:live"
 REGION = "us-east-1"
 
 #: Templates our code actually sends. Everything else is unreferenced remote surface.
-REFERENCED = {"rcsmenu"}
+REFERENCED = {"wecareivralert", "smsalert"}
 #: Named in docstrings but with no sender since 2026-09-19.
 DOCUMENTED_ONLY = {"rcsorder", "waalert"}
 # Retain provider-side inventory in the manifest without recreating local test-template exports.

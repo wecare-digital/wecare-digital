@@ -88,24 +88,13 @@ IVR_AUDIO_KEY = os.environ.get(
     'IVR_AUDIO_KEY', media_paths.public('stream/media/ivr/incoming_welcome.wav'))
 IVR_AUDIO_URL = os.environ.get('IVR_AUDIO_URL', f'{MEDIA_BASE}/{IVR_AUDIO_KEY}')
 
-# --- post-call follow-up SMS -------------------------------------------------
-# Body MUST match approved DLT template ivr-default (1007277993798259629)
-# character for character. The operator silently drops mismatched content even
-# though the API call succeeds, so do not "improve" this copy.
-SMS_FUNCTION = os.environ.get('SMS_FUNCTION', 'wecare-sms-aws:live')
-# Fail closed when the regulated sender identity is unavailable. Production may
-# explicitly enable this only after checking the registered sender in AWS End User
-# Messaging and matching the DLT content. Never ignore the deployment flag: that
-# previously kept enqueueing an SMS whose sender ID did not exist in the account.
-POST_CALL_SMS_ENABLED = os.environ.get(
-    'POST_CALL_SMS_ENABLED', 'false').strip().lower() == 'true'
-DLT_TEMPLATE_KEY = os.environ.get('DLT_TEMPLATE_KEY', 'ivr-default')
-IVR_SMS_BODY = os.environ.get('IVR_SMS_BODY', (
-    "Thanks for contacting WECARE.DIGITAL!\n\n"
-    "Submit your request here: https://wecare.digital/submit-request/ "
-    "or send us a message / voice note on WhatsApp: https://wecare.digital/r/wa.\n\n"
-    "We'll review it and follow up if needed."
-))
+# --- post-call customer alert ----------------------------------------------
+# An inbound call produces one INBOUND_CONTACT alert: the Sinch SMS "Alert" text and the
+# Sinch RCS "wecareivralert" card, sent independently by wecare-notification-worker.
+# Templates, bodies, flags, consent, cooldown and idempotency all live in
+# lambda_utils.notifications.alerts; this handler only says "a customer called".
+# Gate: NOTIF_ALERT_PRODUCER_ENABLED (off by default). The old POST_CALL_SMS_ENABLED,
+# DLT_TEMPLATE_KEY=ivr-default, IVR_SMS_BODY and SMS_FUNCTION settings are retired.
 
 # --- browser routing (Phase 7) -----------------------------------------------
 # OFF by default. Turning this on changes what a real caller hears, so it is a
@@ -463,51 +452,29 @@ def _external_party(params: dict) -> tuple:
     return recipient, ''
 
 
-def _send_post_call_sms(caller: str, call_uuid: str, request_id: str) -> None:
-    """Text the customer the customer-service links. Fire and forget.
-
-    LEGACY, and triggered by hangup, which the brief lists as *not* a notification
-    trigger. It is retained because it is the only connected-call notification
-    actually reaching customers today - measured at 32 sends in 14 days, against 0
-    for the compliant `/plivo/dial-events` path - so silencing it before the
-    replacement is live would simply stop callers getting a follow-up. Its
-    retirement is manifest-first work for Phase 9; see
-    `docs/notification-retirement-manifest.md`.
+def _send_post_call_sms(caller: str, call_uuid: str, request_id: str,
+                        direction: str = '') -> None:
+    """Queue the post-call customer alert for an INBOUND call. Fire and forget.
 
     Callers must pass a recipient resolved by `_external_party`, not a raw `From`.
+    Outbound calls are not a qualifying event. The alert is idempotent on the CallUUID,
+    so the hangup pass arriving on both /plivo/answer and /plivo/hangup, or a Plivo
+    redelivery, queues work that the worker recognises as a duplicate.
     """
-    if not POST_CALL_SMS_ENABLED or not caller:
+    if not caller or not call_uuid:
         return
-    digits = ''.join(c for c in str(caller) if c.isdigit())
-    if not (digits.startswith('91') and len(digits) == 12):
-        log_event(logger, 'plivo_post_call_sms_skipped',
-                  reason='non_indian_caller', callUuid=call_uuid,
-                  requestId=request_id)
+    if str(direction or '').strip().lower() not in ('inbound', 'in', 'incoming'):
+        log_event(logger, 'plivo_post_call_alert_skipped', reason='not_inbound',
+                  callUuid=call_uuid, requestId=request_id)
         return
-    try:
-        import boto3
-        payload = {
-            'requestContext': {'http': {'method': 'POST', 'path': '/sms-aws/send'}},
-            'headers': {'origin': 'https://wecare.digital'},
-            'body': json.dumps({
-                'phoneNumber': f'+{digits}',
-                'content': IVR_SMS_BODY,
-                'messageType': 'TRANSACTIONAL',
-                'dltTemplateKey': DLT_TEMPLATE_KEY,
-                'campaignName': 'plivo-ivr-follow-up',
-            }),
-        }
-        boto3.client('lambda').invoke(
-            FunctionName=SMS_FUNCTION, InvocationType='Event',
-            Payload=json.dumps(payload).encode())
-        log_event(logger, 'plivo_post_call_sms_queued', callUuid=call_uuid,
-                  phone=digits[-4:], templateKey=DLT_TEMPLATE_KEY,
-                  via=SMS_FUNCTION, requestId=request_id)
-    except Exception as exc:  # noqa: BLE001
-        log_event(logger, 'plivo_post_call_sms_failed', level='warning',
-                  callUuid=call_uuid,
-                  error=f'{type(exc).__name__}: {str(exc)[:160]}',
-                  requestId=request_id)
+    from lambda_utils.notifications import alerts as notif_alerts
+    outcome = notif_alerts.request_alert(
+        notif_alerts.INTENT_INBOUND, caller, source=notif_alerts.SOURCE_PLIVO_CALL,
+        source_event_id=call_uuid, call_id=call_uuid, correlation_id=request_id,
+        request_id=request_id)
+    log_event(logger, 'plivo_post_call_alert', callUuid=call_uuid,
+              queued=outcome.get('queued'), reason=outcome.get('reason'),
+              requestId=request_id)
 
 
 # Plivo CallStatus -> the overallCallStatus vocabulary the CDR readers and the
@@ -777,7 +744,8 @@ def _route_answer(params: dict, request_id: str, trust: str = TRUST_NONE) -> dic
             _persist_cdr(params, 'answer-hangup-pass', request_id)
             _recipient, _why = _external_party(params)
             if _recipient:
-                _send_post_call_sms(_recipient, call_uuid, request_id)
+                _send_post_call_sms(_recipient, call_uuid, request_id,
+                                    params.get('Direction', ''))
             else:
                 log_event(logger, 'plivo_post_call_sms_skipped', reason=_why,
                           callUuid=call_uuid, requestId=request_id)
@@ -815,7 +783,8 @@ def _route_hangup(params: dict, request_id: str) -> dict:
     if fresh:
         _recipient, _why = _external_party(params)
         if _recipient:
-            _send_post_call_sms(_recipient, call_uuid, request_id)
+            _send_post_call_sms(_recipient, call_uuid, request_id,
+                                params.get('Direction', ''))
         else:
             log_event(logger, 'plivo_post_call_sms_skipped', reason=_why,
                       callUuid=call_uuid, requestId=request_id)

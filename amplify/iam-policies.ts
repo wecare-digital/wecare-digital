@@ -124,7 +124,7 @@ export const IAM_POLICIES = {
   //     "India sends are denied", and it was recorded as a likely blocker for the
   //     India cutover. It was not real: the deployed statement uses `*`, and
   //     simulate_principal_policy against the live role returns ALLOWED in both
-  //     regions and on sender-id/WDBEEP/IN. IaC was narrower than reality, which
+  //     regions and on the India sender-id resource. IaC was narrower than reality, which
   //     is the more dangerous direction to drift — it hides a real grant and
   //     invents a fake problem.
   //  2. Only two actions were listed, so anyone reading this file would conclude

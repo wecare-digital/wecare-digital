@@ -100,6 +100,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     action = str((event or {}).get("action") or "").strip().lower()
 
+    if action == "alert":
+        # Asynchronous customer alert (SMS + RCS, independently). AlertRetryable is raised
+        # on purpose: Lambda's async retry runs it again, and after the retries the event
+        # goes to this function's OnFailure queue. Channels already accepted are skipped by
+        # their claim, so a retry never resends them.
+        from lambda_utils.notifications import alerts as notif_alerts
+        alert = (event or {}).get("alert")
+        if not isinstance(alert, dict):
+            return {"statusCode": 400, "body": json.dumps({"error": "alert object required"})}
+        result = notif_alerts.process_alert(alert, request_id=request_id)
+        return {"statusCode": 200, "body": json.dumps(result, default=str)}
+
     if action == "status":
         # Safe to call at any time: reads configuration only.
         return {"statusCode": 200, "body": json.dumps(notif_service.describe(),

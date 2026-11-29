@@ -225,12 +225,9 @@ def notification_body() -> str:
     a "small improvement" here produces a send that reports success and delivers
     nothing. Overridable only by environment, never edited inline.
     """
-    return os.environ.get("NOTIF_SMS_BODY", (
-        "Thanks for contacting WECARE.DIGITAL!\n\n"
-        "Submit your request here: https://wecare.digital/submit-request/ "
-        "or send us a message / voice note on WhatsApp: https://wecare.digital/r/wa.\n\n"
-        "We'll review it and follow up if needed."
-    ))
+    from .alerts import APPROVED_SMS_REFERENCE
+    return os.environ.get("NOTIF_SMS_BODY",
+                          APPROVED_SMS_REFERENCE["templates"]["Alert"]["body"])
 
 
 # ── the job ───────────────────────────────────────────────────────────────────

@@ -32,9 +32,8 @@ interface DLTTemplate { templateId: string; name: string; content: string; messa
  * can be checked against the server.
  */
 const DLT_TEMPLATE_OPTIONS: { key: string; id: string; label: string }[] = [
-  { key: 'ivr-default', id: '1007277993798259629', label: 'ivr-default — IVR / voice notifications' },
-  { key: 'wa-alert', id: '1007284579074821763', label: 'wa-alert — WhatsApp alerts' },
-  { key: 'wd_order', id: '1007723091207562020', label: 'wd_order — order notifications' },
+  { key: 'Alert', id: '1777179463224608235', label: 'Alert — customer contact acknowledgement' },
+  { key: 'AlertWA', id: '1777179461096551225', label: 'AlertWA — WhatsApp update notice' },
 ];
 
 /*
@@ -83,7 +82,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
   const [ sendPhone, setSendPhone ] = useState( '' );
   const [ sendContent, setSendContent ] = useState( '' );
   const [ sendMessageType, setSendMessageType ] = useState( 'PROMOTIONAL' );
-  const [ sendDltTemplateKey, setSendDltTemplateKey ] = useState( 'ivr-default' );
+  const [ sendDltTemplateKey, setSendDltTemplateKey ] = useState( 'Alert' );
   const [ sending, setSending ] = useState( false );
   const [ showCampaignModal, setShowCampaignModal ] = useState( false );
   const [ campaignName, setCampaignName ] = useState( '' );
@@ -389,7 +388,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   </tbody></table>
                 ) }</div>
                 <div style={ { padding: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid #f3f4f6', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                  { dltTemplates.length } template(s) registered · PE ID: <code>1201161991108627443</code> · Sender: <code>WDBEEP</code> · Templates are managed in the DLT Templates tab
+                  { dltTemplates.length } template(s) registered · PE ID: <code>1701179454998928358</code> · Sender: <code>WCDIGI</code> · Templates are managed in the DLT Templates tab
                 </div>
               </div>
             ) }
@@ -410,7 +409,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <Select ariaLabel="DLT template" value={ sendDltTemplateKey }
                     onChange={ v => setSendDltTemplateKey( v ) } options={ DLT_KEY_OPTIONS } />
                   <div style={ { marginTop: '6px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                    Routes via <code>ap-south-1</code> · Sender <code>WDBEEP</code> · Entity <code>1201161991108627443</code> · Template <code>{ DLT_TEMPLATE_OPTIONS.find( t => t.key === sendDltTemplateKey )?.id }</code>
+                    Routes via <code>ap-south-1</code> · Sender <code>WCDIGI</code> · Entity <code>1701179454998928358</code> · Template <code>{ DLT_TEMPLATE_OPTIONS.find( t => t.key === sendDltTemplateKey )?.id }</code>
                     <br />Message body must match the approved DLT template content exactly.
                   </div>
                 </div>

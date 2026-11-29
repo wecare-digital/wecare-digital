@@ -74,7 +74,7 @@ MESSAGE_TTL_SECONDS = 90 * 24 * 60 * 60  # 90 days
 # data model defaults - and five copies of a regulatory identifier is five
 # chances to send unregistered content under a registered sender.
 INDIA_ENTITY_ID = dlt_mod.ENTITY_ID
-INDIA_SENDER_ID = os.environ.get('INDIA_SENDER_ID', '') or dlt_mod.SENDER_ID
+INDIA_SENDER_ID = os.environ.get('INDIA_SENDER_ID', '') or dlt_mod.SENDER_ID_ARN
 INDIA_DLT_TEMPLATES = dlt_mod.TEMPLATES
 INDIA_DEFAULT_DLT_TEMPLATE = dlt_mod.DEFAULT_TEMPLATE_KEY
 
@@ -320,7 +320,7 @@ def _send_sms(body: Dict, request_id: str) -> Dict[str, Any]:
     # Route by destination country, not by caller opt-in.
     # Previously this block detected an Indian number and then did nothing
     # (literally `pass`), so +91 traffic went out via us-east-1 with no DLT
-    # parameters. Indian A2P requires ap-south-1 + WDBEEP + entity/template ids.
+    # parameters. Indian A2P requires ap-south-1 + WCDIGI + entity/template ids.
     use_india_region = _is_indian_msisdn(phone_e164) or target_region == 'ap-south-1'
 
     dlt: Dict[str, Any] = {}
@@ -405,7 +405,7 @@ def _send_pinpoint_sms(phone: str, content: str, message_type: str,
     """Send SMS via Pinpoint SMS Voice v2 API.
 
     Routing is by destination country:
-    - ap-south-1 for +91: OriginationIdentity=WDBEEP (registered sender id) plus
+    - ap-south-1 for +91: OriginationIdentity=WCDIGI sender-id ARN plus
       DestinationCountryParameters IN_ENTITY_ID / IN_TEMPLATE_ID, which TRAI DLT
       requires. Without these the operator rejects the message.
     - us-east-1 for everything else: existing international/toll-free origination

@@ -12,7 +12,7 @@ const SettingsPage: React.FC<PageProps> = ( { embedded } ) => {
     const senders = [
         { ch: 'WhatsApp', id: `${WHATSAPP_PHONES.primary.name} · ${WHATSAPP_PHONES.primary.display}`, cfg: '/workspace/communications?view=manage&section=whatsapp' },
         { ch: 'WhatsApp', id: `${WHATSAPP_PHONES.secondary.name} · ${WHATSAPP_PHONES.secondary.display}`, cfg: '/workspace/communications?view=manage&section=whatsapp' },
-        { ch: 'SMS', id: 'Sender WDBEEP · India DLT', cfg: '/workspace/engage/channels?tab=sms' },
+        { ch: 'SMS', id: 'Sender WCDIGI · India DLT', cfg: '/workspace/engage/channels?tab=sms' },
         { ch: 'RCS', id: 'Sinch RCS bot', cfg: '/workspace/engage/channels?tab=rcs' },
         { ch: 'Email', id: 'noreply@wecare.digital (SES)', cfg: '/workspace/engage/channels?tab=email' },
         { ch: 'Voice', id: 'Business Calling · IVR', cfg: '/workspace/engage/channels?tab=voice' },
