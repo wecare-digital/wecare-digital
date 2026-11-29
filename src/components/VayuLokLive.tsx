@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
 import { rankNavigation } from '../lib/navigationSearch';
-import VayuLokWeatherInsights from './VayuLokWeatherInsights';
+import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import { useVayuLokEnvironmentData } from './VayuLokEnvironmentData';
 import {
   VayuLokCompactPill,
@@ -3467,14 +3467,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           );
                         } )() }
 
-                        <VayuLokWeatherInsights
+                        { WEATHER_INSIGHTS_ENABLED && <VayuLokWeatherInsights
                           lat={ place.lat }
                           lng={ place.lng }
                           placeName={ place.name }
                           timeZoneId={ locationTime.timeZoneId }
                           zoneLabel={ locationZoneLabel }
                           includeUiStyles={ false }
-                        />
+                        /> }
 
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
@@ -3555,7 +3555,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         </div>
 
         <section className="vl-live-tools" aria-labelledby="vl-live-tools-title">
-          <div className="vl-live-tools-layout">
+          <div className={ ROUTE_REQUEST_ENABLED ? 'vl-live-tools-layout has-route' : 'vl-live-tools-layout' }>
             <div className="vl-live-tools-left">
               <div className="vl-live-tools-head">
                 <h2 id="vl-live-tools-title" className="vl-live-card-title">Local time &amp; currency</h2>
@@ -3810,7 +3810,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               ) }
               </article>
             </div>
-            <div className="vl-live-tools-right">
+            { ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">
               <div className="vl-live-tools-head">
                 <h2 className="vl-live-card-title">Route</h2>
                 <p>Time and distance, at a glance.</p>
@@ -3891,16 +3891,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     <button
                       type="button"
                       className="vl-live-route-check"
-                      disabled={ !ROUTE_REQUEST_ENABLED || !routeFrom || !routeTo || routeLoading }
+                      disabled={ !routeFrom || !routeTo || routeLoading }
                       onClick={ () => { void checkRoute(); } }
                     >
                       { routeLoading ? 'Checking route…' : 'Check route' }
                     </button>
-                    { !ROUTE_REQUEST_ENABLED ? (
+                    { routeError && (
                       <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
-                    ) : routeError ? (
-                      <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
-                    ) : null }
+                    ) }
                     { routeResult && routeFrom && routeTo && (
                       <div className="vl-live-route-metrics">
                         <div>
@@ -3920,7 +3918,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   </div>
                 </div>
               </article>
-            </div>
+            </div> }
           </div>
         </section>
       </div>
@@ -4006,7 +4004,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-map-region{min-width:0}
 
         .vl-live-tools{margin-top:28px;padding-top:28px;border-top:1px solid var(--hair)}
-        .vl-live-tools-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:48px}
+        .vl-live-tools-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:48px}
+        .vl-live-tools-layout.has-route{grid-template-columns:repeat(2,minmax(0,1fr))}
         .vl-live-tools-left,.vl-live-tools-right{display:flex;min-width:0;flex-direction:column}
         .vl-live-tools-head{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:16px}
         .vl-live-tools-head h2{margin:0;color:var(--heading);font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
@@ -4624,7 +4623,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
         @media(max-width:760px){
           .vl-live-tools{margin-top:22px;padding-top:22px}
-          .vl-live-tools-layout{grid-template-columns:1fr;align-items:start;gap:28px}
+          .vl-live-tools-layout,.vl-live-tools-layout.has-route{grid-template-columns:minmax(0,1fr);align-items:start;gap:28px}
           .vl-live-tool-card{padding:20px}
           .vl-live-world-pair{grid-template-columns:1fr;gap:14px}
           .vl-live-world-pair .vl-live-tool-swap{justify-self:center;margin-top:0}
