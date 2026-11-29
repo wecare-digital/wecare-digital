@@ -980,9 +980,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
      screen-space so it remains smooth while Google handles pan/zoom underneath. */
 
   /* ---------------------------------------------------------------------------------
-     LIVE DATA for the selected place. Air + Weather + Pollen fire together whenever
-     the place changes AND a key is present. Each call is independently guarded,
-     uses AbortController + Number.isFinite + silent degradation, and caches per place. */
+     LIVE DATA for the selected place. Air and Weather each fetch once per selection
+     (or an explicit retry), with AbortController and per-place caching. */
   useEffect( () => {
     if ( !MAPS_KEY || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
     const { lat, lng } = place;
@@ -1143,6 +1142,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const retryLocationReadings = () => {
     const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}`;
     delete cache.current[ key ];
+    setDataLoading( true );
     setRefreshNonce( current => current + 1 );
   };
 
@@ -1455,17 +1455,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       };
       // Do not cache a failed/empty forecast as a successful response for 30 minutes.
       if ( detailTab === 'air' ? forecastStore.airForecast.length > 0 : forecastStore.hourly.length > 0 || forecastStore.daily.length > 0 ) {
-      forecastCache.current[ forecastKey ] = detailTab === 'air'
-        ? { ...previous, airTs: fetchedAt, airHours: airForecastHours, airForecast: forecastStore.airForecast }
-        : {
-            ...previous,
-            weatherTs: fetchedAt,
-            hourly: forecastStore.hourly,
-            daily: forecastStore.daily,
-            alerts: forecastStore.alerts,
-            alertStatus: forecastStore.alertStatus,
-          };
-      setForecastFetchedAt( fetchedAt );
+        forecastCache.current[ forecastKey ] = detailTab === 'air'
+          ? { ...previous, airTs: fetchedAt, airHours: airForecastHours, airForecast: forecastStore.airForecast }
+          : {
+              ...previous,
+              weatherTs: fetchedAt,
+              hourly: forecastStore.hourly,
+              daily: forecastStore.daily,
+              alerts: forecastStore.alerts,
+              alertStatus: forecastStore.alertStatus,
+            };
+        setForecastFetchedAt( fetchedAt );
       }
     } );
     return () => ac.abort();
@@ -2217,9 +2217,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     if ( !v.trim() ) {
       autocompleteTokenRef.current = null;
-      setResults( [] );
-      setActive( -1 );
-      setOpen( false );
       setSearchStatus( 'idle' );
       return;
     }
@@ -2467,10 +2464,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             <SearchClearButton query={ query } onClear={ () => applyPlaceQuery( '' ) } />
             <VoiceSearchMic
               onTranscript={ transcript => {
-                if ( searchTimer.current ) clearTimeout( searchTimer.current );
                 autocompleteTokenRef.current = null;
-                setQuery( transcript );
-                void runSearch( transcript );
+                applyPlaceQuery( transcript );
               } }
             />
           </div>
