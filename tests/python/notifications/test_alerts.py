@@ -287,7 +287,7 @@ def test_sms_request_is_text_only():
     req = h.transport.requests[0]
     assert req["type"] == "text"
     assert set(req) == {"destination", "senderId", "entityId", "templateId", "chainId",
-                        "body", "type"}
+                        "templateCategory", "body", "type", "messageKey"}
     assert "rcs-header.png" not in json.dumps(req)
 
 
@@ -528,7 +528,8 @@ def test_sms_adapter_not_ready_takes_no_claim_or_cooldown():
     assert not any(":sms:" in k for k in h.table.items)
 
 
-def test_default_adapter_refuses_every_send():
+def test_default_adapter_refuses_every_send(monkeypatch):
+    monkeypatch.delenv("SINCH_SMS_CONTRACT_VERIFIED", raising=False)
     out = sinch_sms.default_adapter().send({"body": "x"})
     assert out == {"status": "NOT_READY", "providerMessageId": "",
                    "errorCode": "SINCH_SMS_CONTRACT_UNVERIFIED"}

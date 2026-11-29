@@ -60,7 +60,9 @@ check(!plivo.includes('POST_CALL_SMS_ENABLED =') &&
       alerts.includes('return os.environ.get(name, "").strip().lower() == "true"') &&
       alerts.includes('if flag(f"NOTIF_ALERT_{c.upper()}_ENABLED")') &&
       alerts.includes('if not flag("NOTIF_ALERT_RCS_HEADER_APPROVED")') &&
-      smsAdapter.includes('return SinchSmsAdapter(transport=None)'),
+      smsAdapter.includes('VERIFIED_FLAG = "SINCH_SMS_CONTRACT_VERIFIED"') &&
+      smsAdapter.includes('if not os.environ.get(VERIFIED_FLAG, "").strip().lower() == "true":') &&
+      smsAdapter.includes('return SinchSmsAdapter(transport=PushTransport())'),
       'Customer alerts must remain default-off, gated and fail closed; retired Plivo direct SMS must stay absent');
 const alertFlags = ['NOTIF_ALERT_PRODUCER_ENABLED', 'NOTIF_ALERT_SMS_ENABLED',
                     'NOTIF_ALERT_RCS_ENABLED', 'NOTIF_ALERT_RCS_HEADER_APPROVED',

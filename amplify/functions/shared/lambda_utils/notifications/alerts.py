@@ -230,7 +230,9 @@ def parse_sms_config(text: str) -> Dict[str, Any]:
             raise ConfigError(f"SMS template {key} body differs from the approved text")
     chain = str(raw.get("sinchChainId") or os.environ.get("SINCH_SMS_CHAIN_ID")
                 or DEFAULT_SINCH_CHAIN_ID)
+    category = str(raw.get("templateCategory") or "3")  # Sinch tc: 3 = Service Implicit
     return {"senderId": raw["senderId"], "entityId": raw["entityId"], "chainId": chain,
+            "templateCategory": category,
             "templates": {k: dict(v) for k, v in raw["templates"].items()}}
 
 
@@ -667,8 +669,8 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
     if channel == CHANNEL_SMS:
         if not adapter.ready:
             log_event(logger, "alert_channel_not_ready", channel=channel, intent=intent,
-                      reason="SINCH_SMS_CONTRACT_UNVERIFIED", requestId=request_id)
-            return {"status": NOT_READY, "reason": "SINCH_SMS_CONTRACT_UNVERIFIED"}
+                      reason=adapter.not_ready_reason, requestId=request_id)
+            return {"status": NOT_READY, "reason": adapter.not_ready_reason}
         try:
             config = load_sms_config(ssm_client=ssm_client)
         except ConfigError as exc:
@@ -683,7 +685,8 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
             sms_request = sinch_sms.build_request(
                 destination_e164=phone, sender_id=config["senderId"],
                 entity_id=config["entityId"], template_id=tpl["templateId"],
-                chain_id=config["chainId"], body=tpl["body"])
+                chain_id=config["chainId"], body=tpl["body"],
+                template_category=config["templateCategory"])
         except sinch_sms.SmsRequestError as exc:
             return {"status": SKIPPED, "reason": f"request_invalid: {exc}"}
         template_id = tpl["templateId"]
@@ -738,7 +741,7 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
 
     # 5. send
     if channel == CHANNEL_SMS:
-        outcome = adapter.send(sms_request)
+        outcome = adapter.send({**sms_request, "messageKey": key})
     else:
         outcome = send_rcs(client, phone, template, hashlib.sha256(key.encode()).hexdigest())
     status = outcome["status"]

@@ -210,7 +210,7 @@ PROVIDERS: tuple = (
                  "workflow only (lambda_utils/notifications/sinch_sms.py). No voice or "
                  "WhatsApp channel; all other SMS stays on AWS End User Messaging."),
         domains=("developers.sinch.com",),           # documentation, reachable from anywhere
-        transport_domains=("aclwhatsapp.com", "sinch.com"),
+        transport_domains=("aclwhatsapp.com", "aclgateway.com", "sinch.com"),
         transport_scope=RCS_TRANSPORT_SCOPE,
         vault_prefixes=("wecare/sinch/rcs", "wecare/sinch/sms"),
         provider_ids=("sinch-rcs", "sinch-sms"),
