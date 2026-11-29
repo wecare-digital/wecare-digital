@@ -831,6 +831,8 @@ export interface FlowSubmissionItem {
   description?: string;
   submissionNumber?: string;
   flowToken?: string;
+  channel?: string;
+  paymentAttemptId?: string;
   paymentRequired?: boolean;
   paymentAmount?: number;
   paymentStatus: string;
@@ -931,6 +933,16 @@ export async function updateSubmissionStatus ( submissionId: string, status: str
     body: JSON.stringify( { submissionId, status, notes } ),
   } );
   return data || { updated: false, oldStatus: '', newStatus: '' };
+}
+
+export async function publishRequestCustomerUpdate (
+  submissionId: string, id: string, text: string,
+): Promise<boolean> {
+  const response = await apiCall<{ updated?: boolean }>( `${WA_BIZ_BASE}/flow-submissions/update-status`, {
+    method: 'POST',
+    body: JSON.stringify( { submissionId, customerUpdate: { id, text } } ),
+  } );
+  return response?.updated === true;
 }
 
 export type ReturnStage = 'approved' | 'rejected' | 'item_received' | 'return_waived' | 'refund_eligible';

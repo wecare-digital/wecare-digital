@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
 import { serviceByKind } from '../../config/services';
@@ -24,6 +25,16 @@ export interface SubmitRequestQuote {
 
 export type SubmitRequestPaymentState = 'idle' | 'starting' | 'pending' | 'saving' | 'received' | 'failed';
 
+export type PaymentCheck = 'not_captured' | 'unavailable' | 'review' | 'recent' | 'captured';
+
+const PAYMENT_CHECK_TEXT: Record<PaymentCheck, string> = {
+  not_captured: 'Razorpay has no captured payment for this attempt. You can continue the same payment when available.',
+  unavailable: 'Razorpay could not confirm the payment status. Check again or contact support.',
+  review: 'This payment needs a support review. Share the reference below with us.',
+  recent: 'This payment was checked recently. Wait a moment before checking again.',
+  captured: 'Razorpay confirmed your payment. Your request is being saved.',
+};
+
 export interface SubmitRequestFormProps {
   orderNumber: string;
   quote: SubmitRequestQuote | null;
@@ -33,6 +44,11 @@ export interface SubmitRequestFormProps {
   onPay: ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => void;
   onCheckStatus: () => void;
   resumeAmount?: number;
+  attemptAmount?: number;
+  supportReference?: string;
+  paymentCheck?: PaymentCheck;
+  lastCheckedAt?: number;
+  checkingStatus?: boolean;
   onResume?: () => void;
   onDone: () => void;
   onNewRequest: () => void;
@@ -44,6 +60,7 @@ const MAX_NOTE_LENGTH = 300;
 export default function SubmitRequestForm ( {
   orderNumber, quote, quoteUnavailable = false, paymentState,
   onReview, onPay, onCheckStatus, onDone, onNewRequest, canSubmitAnother = false, resumeAmount = 0, onResume,
+  attemptAmount = 0, supportReference = '', paymentCheck, lastCheckedAt = 0, checkingStatus = false,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ invalid, setInvalid ] = useState( false );
@@ -138,19 +155,25 @@ export default function SubmitRequestForm ( {
         { failed && <p className="sr-error" role="alert">Payment was not completed.</p> }
       </> }
       { starting && <p className="sr-copy" role="status">Preparing payment…</p> }
-      { pending && <p className="sr-copy" role="status">{ canResume ? 'Resume payment for your existing request.' : 'Check the payment status for this order before trying again.' }</p> }
+      { pending && <p className="sr-copy" role="status">{ paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ]
+        : canResume ? 'Resume payment for your existing request.' : 'Check the payment status for this order before trying again.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. Saving your request.</p> }
+      { waiting && <div className="sr-recovery">
+        { attemptAmount > 0 && <p>Payment amount <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
+        { lastCheckedAt > 0 && <p>Last checked <time dateTime={ new Date( lastCheckedAt ).toISOString() }>{ new Date( lastCheckedAt ).toLocaleTimeString( [], { hour: 'numeric', minute: '2-digit' } ) }</time></p> }
+        { supportReference && <p>Support reference <strong data-wc-no-translate="true">{ supportReference }</strong> <Link href="/contact/" className="sr-support">Contact support</Link></p> }
+      </div> }
       <div className="sr-actions">
         { received ? <>
           <button type="button" className="sr-action" onClick={ onDone }>Done</button>
           { canSubmitAnother
             ? <button type="button" className="sr-action" onClick={ onNewRequest }>Submit another request</button>
-            : <button type="button" className="sr-action" onClick={ onCheckStatus }>Refresh request status</button> }
+            : <button type="button" className="sr-action" onClick={ onCheckStatus } disabled={ checkingStatus }>{ checkingStatus ? 'Checking…' : 'Refresh request status' }</button> }
         </>
           : starting ? <button type="button" className="sr-action" disabled>Preparing payment…</button>
             : waiting ? <>
-              { canResume && <button type="button" className="sr-action" onClick={ onResume }>Continue payment · { formatPaiseINR( resumeAmount, 'INR' ) }</button> }
-              <button type="button" className="sr-action" onClick={ onCheckStatus }>Check status</button>
+              { canResume && <button type="button" className="sr-action" onClick={ onResume } disabled={ checkingStatus }>Continue payment · { formatPaiseINR( resumeAmount, 'INR' ) }</button> }
+              <button type="button" className="sr-action" onClick={ onCheckStatus } disabled={ checkingStatus }>{ checkingStatus ? 'Checking…' : 'Check status' }</button>
               <button type="button" className="sr-action" onClick={ onDone }>Back to orders</button>
             </>
               : <>
@@ -176,6 +199,9 @@ export default function SubmitRequestForm ( {
         .sr-count{text-align:right;color:#626262;font-size:12px;margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:14px;margin:8px 0 0}
         .sr-pricing{margin-top:20px;padding:12px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);min-width:0}
+        .sr-recovery{font-size:14px;color:var(--public-text);overflow-wrap:anywhere}
+        .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery time,.sr-recovery a{margin-inline-start:5px}
+        .sr-recovery :global(.sr-support){color:var(--public-brand-green);text-decoration:underline}
         .sr-actions{display:grid;gap:10px;margin-top:26px}
         .sr-action{display:inline-flex;align-items:center;justify-content:center;min-height:52px;width:100%;max-width:100%;box-sizing:border-box;padding:10px 18px;border:0;border-radius:var(--public-hover-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font:700 var(--public-responsive-cta-size)/1.35 var(--font-sans);text-align:center;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .18s,transform .18s,box-shadow .18s,text-decoration-color .18s}
         @media(hover:hover) and (pointer:fine){.sr-action:hover:not(:disabled){background:var(--public-button-hover);text-decoration-color:transparent}}

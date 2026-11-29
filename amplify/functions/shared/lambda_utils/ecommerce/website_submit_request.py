@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from lambda_utils import canonical_flows, contact_key, contact_store, flow_completion, shared_tables
-from lambda_utils.ecommerce import order_keys, payment_attempt
+from lambda_utils.ecommerce import finalization, order_keys, payment_attempt
 
 VERSION = "F004-website-v1"
 SERVICE = "SUBMIT_REQUEST"
@@ -22,6 +22,7 @@ CAPABILITY = "submit_request"
 CLOSED_REQUEST_STATUSES = frozenset(("closed", "cancelled"))
 KEY_RE = re.compile(r"[a-f0-9]{32}")
 NOTE_LIMIT = 300
+PROVIDER_RECHECK_SECONDS = 30
 
 
 def clean_note(value: Any) -> str:
@@ -130,8 +131,17 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
     result = {"state": phase, "orderNumber": number}
     if pointer:
         result["requestKey"] = pointer["requestKey"]
+    if phase in ("pending", "saving"):
+        amount = finalization.integer_paise(attempt.get("amountPaise", pointer.get("amountPaise")))
+        if amount is not None and amount > 0:
+            result["amountPaise"] = amount
+        reference = attempt.get("referenceId")
+        result["supportReference"] = (
+            reference if isinstance(reference, str) and reference.startswith("WD-PAY-")
+            and order_keys.is_valid_meta_reference_id(reference) else number)
     if phase == "pending":
-        options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number)
+        options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number,
+                                 request_key=pointer["requestKey"])
         if options:
             result.update(resumeAvailable=True, amountPaise=options["amountPaise"])
     elif phase != "saving":
@@ -146,7 +156,7 @@ def can_start(current):
     return current["state"] in ("idle", "failed") or current.get("canSubmitAnother") is True
 
 
-def resume_options(keys, attempts, *, owner, order_id, number):
+def resume_options(keys, attempts, *, owner, order_id, number, request_key=None):
     """Reopen ONLY the same owner-bound website gateway order, never mint another.
 
     Legacy WhatsApp attempts and unbound/ambiguous creates are status-only. The
@@ -154,7 +164,8 @@ def resume_options(keys, attempts, *, owner, order_id, number):
     """
     from lambda_utils.ecommerce import website_checkout
     pointer = _owned_pointer(keys, owner, order_id, number)
-    if not pointer or pointer.get("sendRefused"):
+    if (not pointer or pointer.get("sendRefused")
+            or request_key is not None and pointer["requestKey"] != request_key):
         return None
     attempt = _owned_attempt(attempts, pointer)
     if (attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
@@ -185,6 +196,66 @@ def resume_options(keys, attempts, *, owner, order_id, number):
     return website_checkout._browser_options(
         key_id=str(binding["accountKeyId"]), gateway_order_id=gateway,
         amount_paise=amount, currency="INR", prefill={}, payment_attempt_id=aid)
+
+
+def recheck_payment(keys, attempts, *, owner, order_id, number, now,
+                    active_key, read_capture, settle):
+    """Check only the existing owned gateway order. Never create or release an attempt."""
+    from lambda_utils.ecommerce import website_checkout
+    pointer = _owned_pointer(keys, owner, order_id, number)
+    attempt = _owned_attempt(attempts, pointer)
+    if not attempt:
+        return "review"
+    options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number,
+                             request_key=pointer["requestKey"])
+    if (not options or options["paymentAttemptId"] != attempt.get("paymentAttemptId")
+            or options["orderId"] != attempt.get("providerOrderId")):
+        return "review"
+    if options["keyId"] != active_key():
+        return "review"
+    checked_at = finalization.integer_paise(attempt.get("f004NoCaptureAt"))
+    if (checked_at is not None and checked_at == attempt.get("f004RecheckAt")
+            and now - PROVIDER_RECHECK_SECONDS < checked_at <= now):
+        return "not_captured"
+    try:
+        attempts.update_item(
+            Key={"paymentAttemptId": options["paymentAttemptId"]},
+            UpdateExpression="SET f004RecheckAt = :now",
+            ConditionExpression=("customerId = :owner AND websiteRequestKey = :key "
+                                 "AND providerOrderId = :gateway AND #status = :pending "
+                                 "AND (attribute_not_exists(f004RecheckAt) OR f004RecheckAt <= :cutoff)"),
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":owner": owner, ":key": pointer["requestKey"], ":gateway": options["orderId"],
+                ":pending": payment_attempt.PAYMENT_PENDING, ":now": now,
+                ":cutoff": now - PROVIDER_RECHECK_SECONDS,
+            })
+    except Exception as error:
+        if order_keys.is_conditional_failure(error):
+            return "recent"
+        raise
+    captured, provider_id, amount, currency = read_capture(attempt)
+    if not captured:
+        try:
+            attempts.update_item(
+                Key={"paymentAttemptId": options["paymentAttemptId"]},
+                UpdateExpression="SET f004NoCaptureAt = :now",
+                ConditionExpression="f004RecheckAt = :now AND #status = :pending AND providerOrderId = :gateway",
+                ExpressionAttributeNames={"#status": "status"},
+                ExpressionAttributeValues={
+                    ":now": now, ":pending": payment_attempt.PAYMENT_PENDING, ":gateway": options["orderId"],
+                })
+        except Exception as error:
+            if order_keys.is_conditional_failure(error):
+                return "recent"
+            raise
+        return "not_captured"
+    if not provider_id or amount != options["amountPaise"] or currency != "INR":
+        return "review"
+    result = website_checkout.CallbackResult(
+        status=website_checkout.CALLBACK_VERIFIED_PAID, payment_attempt_id=options["paymentAttemptId"],
+        gateway_order_id=options["orderId"], payment_id=provider_id, amount_paise=amount, currency=currency)
+    return "captured" if settle(attempt, result) else "unavailable"
 
 
 def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, number, key, note, snapshot,
@@ -292,7 +363,7 @@ def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key
     row = {
         "kind": VERSION, "customerId": owner, "selectedOrderId": order_id,
         "selectedOrderNumber": number, "requestKey": key,
-        "paymentAttemptId": attempt_id, "reservedAt": int(time.time()),
+        "paymentAttemptId": attempt_id, "reservedAt": int(time.time()), "amountPaise": amount,
     }
     try:
         keys.put_item(Item={"orderId": click_id, **row, "intentFingerprint": fingerprint},

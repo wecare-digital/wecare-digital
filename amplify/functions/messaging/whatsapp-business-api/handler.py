@@ -84,7 +84,7 @@ from lambda_utils import live_smoke  # WA_LIVE_SMOKE_TEST recipient lockdown
 # import is correct: it reads no secret and touches no AWS resource, so the lazy-secret rule
 # in lambda-snapstart-deploy does not apply.
 from lambda_utils import direct_send as direct_send_util
-from lambda_utils.ecommerce import return_workflow, website_submit_request
+from lambda_utils.ecommerce import f004_customer_view, return_workflow, website_submit_request
 
 logger = get_logger(__name__)
 
@@ -4300,6 +4300,23 @@ def _update_submission_status(body: Dict, auth: Optional[Dict] = None) -> Dict:
             return _resp(404, {'error': 'Submission not found'})
 
         now = int(time.time())
+
+        if 'customerUpdate' in body:
+            if set(body) != {'submissionId', 'customerUpdate'}:
+                return _resp(400, {'error': 'Customer updates must be posted on their own'})
+            try:
+                posted = f004_customer_view.publish_update(
+                    table, item, body['customerUpdate'], now, actor=changed_by)
+            except ValueError as error:
+                reason = str(error)
+                return _resp(400 if reason == 'INVALID_CUSTOMER_UPDATE' else 409,
+                             {'errorCode': reason, 'error': 'Could not publish this customer update'})
+            except Exception as error:
+                if getattr(error, 'response', {}).get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
+                    raise
+                return _resp(409, {'errorCode': 'CUSTOMER_UPDATE_STALE',
+                                   'error': 'Request changed. Retry posting your update.'})
+            return _resp(200, {'updated': True, 'idempotent': not posted})
 
         if 'returnStage' in body:
             decision, error = return_workflow.validate_transition(

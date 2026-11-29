@@ -3,13 +3,13 @@ import { usePublicToast } from '../public/PublicToastProvider';
 import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
-import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote } from './SubmitRequestForm';
+import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck } from './SubmitRequestForm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
-type State = { state: Phase; orderNumber: string; requestKey?: string; resumeAmount: number; canSubmitAnother: boolean };
-type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; resumeAvailable?: unknown; amountPaise?: unknown; options?: unknown };
+type State = { state: Phase; orderNumber: string; requestKey?: string; resumeAmount: number; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean };
+type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; resumeAvailable?: unknown; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
 type GatewayOptions = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
 
 function parseOptions ( value: unknown, amount: number ): GatewayOptions | null {
@@ -29,11 +29,19 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
     || ( phase !== 'idle' && phase !== 'pending' && phase !== 'saving' && phase !== 'received' && phase !== 'failed' ) ) return null;
   const key = typeof reply.requestKey === 'string' && /^[a-f0-9]{32}$/.test( reply.requestKey ) ? reply.requestKey : undefined;
   if ( phase !== 'idle' && !key && !( phase === 'received' && reply.canSubmitAnother === false ) ) return null;
-  const resumeAmount = phase === 'pending' && reply.resumeAvailable === true
-    && typeof reply.amountPaise === 'number' && Number.isSafeInteger( reply.amountPaise ) && reply.amountPaise > 0
-    ? reply.amountPaise : 0;
-  return { state: phase, orderNumber, requestKey: key, resumeAmount,
-    canSubmitAnother: phase === 'received' && reply.canSubmitAnother === true };
+  const amountPaise = typeof reply.amountPaise === 'number' && Number.isSafeInteger( reply.amountPaise )
+    && reply.amountPaise > 0 ? reply.amountPaise : 0;
+  const supportReference = typeof reply.supportReference === 'string'
+    && /^(?:WD-PAY-[A-Z0-9]{6,28}|WD-ORD-[A-Z0-9]{8})$/.test( reply.supportReference )
+    ? reply.supportReference : undefined;
+  const paymentCheck = reply.paymentCheck;
+  return {
+    state: phase, orderNumber, requestKey: key, amountPaise, supportReference,
+    resumeAmount: phase === 'pending' && reply.resumeAvailable === true ? amountPaise : 0,
+    paymentCheck: paymentCheck === 'not_captured' || paymentCheck === 'unavailable' || paymentCheck === 'review'
+      || paymentCheck === 'recent' || paymentCheck === 'captured' ? paymentCheck : undefined,
+    canSubmitAnother: phase === 'received' && reply.canSubmitAnother === true,
+  };
 }
 
 export default function SubmitRequestJourney ( { orderNumber, accessToken, onDone, onExpired }: Props ): React.ReactElement {
@@ -44,11 +52,18 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   const [ paymentState, setPaymentState ] = useState<SubmitRequestPaymentState>( 'idle' );
   const [ generation, setGeneration ] = useState( 0 );
   const [ resumeAmount, setResumeAmount ] = useState( 0 );
+  const [ attemptAmount, setAttemptAmount ] = useState( 0 );
+  const [ supportReference, setSupportReference ] = useState( '' );
+  const [ paymentCheck, setPaymentCheck ] = useState<PaymentCheck>();
+  const [ lastCheckedAt, setLastCheckedAt ] = useState( 0 );
+  const [ manualCheck, setManualCheck ] = useState( false );
   const [ canSubmitAnother, setCanSubmitAnother ] = useState( false );
   const [ modalOpen, setModalOpen ] = useState( false );
   const [ verificationStarted, setVerificationStarted ] = useState( false );
   const modalRef = useRef( false );
   const verifyingRef = useRef( false );
+  const callbackRunning = useRef( false );
+  const manualQueued = useRef( false );
   const { showToast } = usePublicToast();
   const toastRef = useRef( showToast );
   useEffect( () => { toastRef.current = showToast; }, [ showToast ] );
@@ -91,7 +106,8 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       && state.requestKey !== requestKey.current ) return false;
     const confirmsActivePayment = state.requestKey && state.requestKey === ( requestKey.current || acceptedKey.current )
       && ( phaseRef.current === 'starting' || phaseRef.current === 'pending' || phaseRef.current === 'saving' );
-    if ( state.requestKey ) acceptedKey.current = state.requestKey;
+    if ( acceptedKey.current !== ( state.requestKey || '' ) ) setPaymentCheck( undefined );
+    acceptedKey.current = state.requestKey || '';
     if ( state.state !== 'idle' ) ambiguous.current = false;
     if ( state.state === 'failed' && phaseRef.current !== 'failed' ) {
       requestKey.current = '';
@@ -99,6 +115,16 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       setQuoteUnavailable( true );
     }
     setResumeAmount( state.resumeAmount );
+    setAttemptAmount( state.amountPaise );
+    setSupportReference( state.supportReference || '' );
+    if ( state.state !== 'pending' ) setPaymentCheck( undefined );
+    else if ( state.paymentCheck ) {
+      setPaymentCheck( state.paymentCheck );
+      if ( state.paymentCheck === 'not_captured' && !callbackRunning.current ) {
+        verifyingRef.current = false;
+        setVerificationStarted( false );
+      }
+    }
     setCanSubmitAnother( state.canSubmitAnother );
     if ( state.state === 'received' && confirmsActivePayment ) toastRef.current( 'success' );
     changePhase( state.state );
@@ -106,27 +132,45 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   }, [ changePhase ] );
 
   const checkStatus = useCallback( async ( initial = false, notify = false ) => {
-    if ( checking.current || starting.current ) return;
+    if ( starting.current ) return;
+    if ( checking.current ) {
+      if ( notify ) manualQueued.current = true;
+      return;
+    }
     checking.current = true;
-    try {
-      const result = await call( 'request-service-web-status' );
-      if ( !mounted.current ) return;
-      const state = result.ok ? parseState( result.data, orderNumber ) : null;
-      if ( !state ) {
+    const refresh = async ( manual: boolean ) => {
+      try {
+        const result = await call( 'request-service-web-status', manual ? { reconcile: true } : {} );
+        if ( !mounted.current ) return;
+        const state = result.ok ? parseState( result.data, orderNumber ) : null;
+        if ( !state ) {
+          if ( initial ) setUnavailable( true );
+          else if ( manual ) toastRef.current( 'failure' );
+          return;
+        }
+        if ( applyState( state ) ) {
+          if ( initial || manual ) setLastCheckedAt( Date.now() );
+        } else if ( manual ) toastRef.current( 'blocked' );
+        setReady( true );
+        setUnavailable( false );
+      } catch {
+        if ( !mounted.current ) return;
         if ( initial ) setUnavailable( true );
-        else if ( notify ) toastRef.current( 'failure' );
-        return;
+        else if ( manual ) toastRef.current( 'failure' );
       }
-      if ( !applyState( state ) && notify ) toastRef.current( 'blocked' );
-      setReady( true );
-      setUnavailable( false );
+    };
+    try {
+      if ( notify ) setManualCheck( true );
+      await refresh( notify );
+      if ( !notify && manualQueued.current && mounted.current ) {
+        setManualCheck( true );
+        await refresh( true );
+      }
+    } finally {
+      manualQueued.current = false;
+      checking.current = false;
+      if ( mounted.current ) setManualCheck( false );
     }
-    catch {
-      if ( !mounted.current ) return;
-      if ( initial ) setUnavailable( true );
-      else if ( notify ) toastRef.current( 'failure' );
-    }
-    finally { checking.current = false; }
   }, [ applyState, call, orderNumber ] );
 
   useEffect( () => {
@@ -211,6 +255,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
         handler: async ( result: RazorpaySuccess ) => {
           if ( verifyingRef.current ) return;
           verifyingRef.current = true;
+          callbackRunning.current = true;
           if ( mounted.current ) setVerificationStarted( true );
           close();
           try {
@@ -226,7 +271,10 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
             } );
             if ( response.status === 401 && mounted.current ) expired.current();
           } catch { /* Independent webhook and owned status polling settle uncertain callbacks. */ }
-          finally { if ( mounted.current ) void checkStatus(); }
+          finally {
+            callbackRunning.current = false;
+            if ( mounted.current ) void checkStatus();
+          }
         },
         modal: { ondismiss: close },
       } );
@@ -318,10 +366,16 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     verifyingRef.current = false;
     setVerificationStarted( false );
     setResumeAmount( 0 );
+    setAttemptAmount( 0 );
+    setSupportReference( '' );
+    setPaymentCheck( undefined );
+    setLastCheckedAt( 0 );
     setCanSubmitAnother( false );
     setGeneration( value => value + 1 );
     changePhase( 'idle' );
   };
+
+  const waitingForSupport = paymentCheck === 'review' || paymentCheck === 'unavailable' || paymentCheck === 'captured';
 
   return (
     <div className="sr-journey">
@@ -330,7 +384,9 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
           quoteUnavailable={ quoteUnavailable } paymentState={ paymentState }
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onCheckStatus={ () => { void checkStatus( false, true ); } } onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
-          resumeAmount={ !modalOpen && !verificationStarted ? resumeAmount : 0 }
+          resumeAmount={ !modalOpen && !verificationStarted && !waitingForSupport ? resumeAmount : 0 }
+          attemptAmount={ attemptAmount } supportReference={ supportReference }
+          paymentCheck={ paymentCheck } lastCheckedAt={ lastCheckedAt } checkingStatus={ manualCheck }
           onResume={ () => { void resumePayment(); } } />
       </> : <section className="sr-journey-loading" aria-label="Submit Request">
         <h2>Submit Request</h2>
