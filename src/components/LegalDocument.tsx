@@ -478,7 +478,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         /* Separate the number and title into aligned columns; a real gap remains
            even for longer clause numbers, and wrapped titles keep their alignment. */
         .lgd-h2,.lgd-h3{
-          display:grid;grid-template-columns:3.5rem minmax(0,1fr);
+          display:grid;grid-template-columns:4.25rem minmax(0,1fr);
           column-gap:12px;align-items:baseline;text-align:start;font-style:normal;
           transform:none;
         }
@@ -500,7 +500,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           .lgd-section{scroll-margin-top:112px}
           .lgd-h2{font-size:var(--public-mobile-section-size)}
           .lgd-h3{font-size:var(--public-mobile-card-size)}
-          .lgd-h2,.lgd-h3{grid-template-columns:3rem minmax(0,1fr);column-gap:8px}
+          .lgd-h2,.lgd-h3{grid-template-columns:4.25rem minmax(0,1fr);column-gap:8px}
         }
       `}</style>
     </div>
