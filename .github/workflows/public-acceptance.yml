@@ -11,6 +11,7 @@ on:
       - 'scripts/verify_checkout_fixture.mjs'
       - 'scripts/verify_public_button_theme.mjs'
       - 'scripts/verify_public_navigation_menu.mjs'
+      - 'scripts/verify_public_language_dropdown.mjs'
       - 'scripts/verify_static_seo.mjs'
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
@@ -91,6 +92,11 @@ jobs:
         run: |
           node --check scripts/audit_public_acceptance.mjs
           node scripts/audit_public_acceptance.mjs
+      - name: Verify language dropdown appearance
+        if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.profile == 'desktop' }}
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-acceptance/language-dropdown
+        run: node scripts/verify_public_language_dropdown.mjs
       - name: Verify restored public navigation
         if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.profile == 'desktop' }}
         env:
