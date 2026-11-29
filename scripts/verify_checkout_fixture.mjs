@@ -257,7 +257,12 @@ async function runScenario(browser,width,mode) {
       const row=page.locator('.ord-tr').first();
       const background=el=>getComputedStyle(el).backgroundColor;
       const headingColors=()=>page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
+      const waitForHeadingColor=color=>page.waitForFunction(expected=>{
+        const headings=document.querySelectorAll('.ord-th');
+        return headings.length===4 && [...headings].every(el=>getComputedStyle(el).backgroundColor===expected);
+      },color,{timeout:3000});
       await page.locator('.ord-th:visible').first().hover();
+      await waitForHeadingColor(lime);
       const hoveredHeadings=await headingColors();
       assert.ok(hoveredHeadings.every(bg=>bg===lime),'Orders headings use the same brand lime as header hover: '+JSON.stringify({
         colors:hoveredHeadings,
@@ -265,6 +270,7 @@ async function runScenario(browser,width,mode) {
       }));
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on heading hover');
       await page.mouse.move(0,0);
+      await waitForHeadingColor('rgb(255, 255, 255)');
       assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings return to white');
       await row.locator('.ord-td-num').hover();
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
