@@ -2223,6 +2223,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const activePollutant = pollutantTip
     ? air?.pollutants.find( p => p.code === pollutantTip.code ) || null
     : null;
+  // Keyless builds cannot initialize Google Maps; keep the local fallback in that case.
+  const hasMapBrowserKey = Boolean( MAPS_KEY );
   const regionalWeatherMapType = useMemo( () => {
     const region = ( place.regionCode || '' ).toUpperCase();
     if ( region === 'US' || ( place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50 ) ) return US_PRECIPITATION_MAP_TYPE;
@@ -3334,7 +3336,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               </aside>
               </div>
 
-              { ( !mapActive || mapFailed ) ? (
+              { ( !hasMapBrowserKey || mapFailed ) ? (
                 /* MAP-FREE FALLBACK. This branch used to render an eager
                    maps.google.com/maps?...&output=embed iframe. On a public page that is an
                    UNCONSENTED third-party request to Google on every keyless or map-failed visit,
@@ -3346,8 +3348,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 <div className="vl-live-map-placeholder" role="status">
                   <strong>{ previewPlace.name || 'New Delhi' }</strong>
                   { previewPlace.addr && <span>{ previewPlace.addr }</span> }
-                  <p>{ mapActive ? 'Could not load map' : 'Map unavailable' }</p>
-                  { mapActive && mapFailed && (
+                  <p>{ hasMapBrowserKey ? 'Could not load map' : 'Map unavailable' }</p>
+                  { hasMapBrowserKey && mapFailed && (
                     <button
                       type="button"
                       className="vl-live-map-retry"
