@@ -88,7 +88,9 @@ export const INDIA_OVERVIEW_BOUNDS = {
 
 // GEOMETRY ON THE REPO PALETTE, ported verbatim from the mock's map styles.
 export const MAP_STYLES = [
-  { elementType: 'geometry', stylers: [ { color: '#fafafa' } ] },
+  { elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
+  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [ { color: '#c4cbc7' }, { weight: 0.8 } ] },
   { elementType: 'labels.text.fill', stylers: [ { color: '#1a3a2a' } ] },
   { elementType: 'labels.text.stroke', stylers: [ { color: '#ffffff' }, { weight: 3 } ] },
 
@@ -105,9 +107,9 @@ export const MAP_STYLES = [
   { featureType: 'administrative.neighborhood', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
 
   { featureType: 'poi', elementType: 'labels', stylers: [ { visibility: 'off' } ] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [ { color: '#f5fde0' } ] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
   { featureType: 'transit', stylers: [ { visibility: 'off' } ] },
-  { featureType: 'water', elementType: 'geometry', stylers: [ { color: '#e8eeea' } ] },
+  { featureType: 'water', elementType: 'geometry', stylers: [ { color: '#f1f3f4' } ] },
 ];
 
 export function aqiCategory( aqi: number ): { word: string; sev: Sev } {

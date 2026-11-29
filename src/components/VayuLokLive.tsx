@@ -618,7 +618,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         // destination-driven: only search/recent-place selection moves it.
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
-        mapTypeId: 'hybrid',
+        mapTypeId: 'roadmap',
+        backgroundColor: '#ffffff',
         // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
         // on-map controls. Only search/recent-place selection moves the camera (in code).
         // Google's logo and attribution stay visible as the Maps Platform terms require.
@@ -4026,7 +4027,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           isolation:isolate
         }
         .vl-live-map-canvas,.vl-live-map-placeholder{position:sticky;top:80px;grid-area:1/2;align-self:start;width:100%;height:var(--vl-map-height);border-radius:var(--panel-r);overflow:hidden}
-        .vl-live-map-canvas{opacity:0}
+        .vl-live-map-canvas{opacity:0;background:#fff}
         .vl-live-map-canvas.is-ready{opacity:1}
         .vl-live-weather-visual{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);z-index:5;overflow:hidden;clip-path:inset(0 0 48px 0 round var(--panel-r));border-radius:var(--panel-r);pointer-events:none}
         .vl-live-sky-wash{position:absolute;inset:0;opacity:var(--vl-sky-opacity)}
