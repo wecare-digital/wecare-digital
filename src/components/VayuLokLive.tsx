@@ -4069,7 +4069,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-route-check{align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)}
         .vl-live-route-check:disabled{cursor:not-allowed;opacity:.45}
 
-        /* Details are a complete second column, never a clipped overlay or nested
+        /* Details are a complete leading column, never a clipped overlay or nested
            vertical scroll area. The browser page scrolls through every Air/Weather card
            section while the whole India map remains visible beside it on wide screens. */
         .vl-live-air-card-wrap{position:relative;z-index:12;grid-area:1/1;align-self:start;justify-self:stretch;min-width:0;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;filter:none}
