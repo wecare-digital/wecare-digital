@@ -1,38 +1,38 @@
 /**
- * Nano Climate public product page
- * Bharat Air + Weather Insights, by WECARE.DIGITAL
+- Nano Climate public product page
+- Bharat Air + Weather Insights, by WECARE.DIGITAL
  *
- * DELIBERATELY CLEAR. The page is the hero - the tag, the rotating line beneath it and
- * the approved globe beside them - followed by the live Nano Climate section. That is the
- * owner's call, and it is still the honest one: no MARKETING copy is invented here.
- * Nothing in this repository describes what Nano Climate does beyond the capabilities the
- * rotating words name, so the section below the hero adds no new claims of its own -
- * it shows real fetched air and weather data, or nothing at all when it has none.
+- DELIBERATELY CLEAR. The page is the hero - the tag, the rotating line beneath it and
+- the approved globe beside them - followed by the live Nano Climate section. That is the
+- owner's call, and it is still the honest one: no MARKETING copy is invented here.
+- Nothing in this repository describes what Nano Climate does beyond the capabilities the
+- rotating words name, so the section below the hero adds no new claims of its own -
+- it shows real fetched air and weather data, or nothing at all when it has none.
  *
- * The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
- * Conditions, History and Heatmap. The page keeps the lighter hero presentation while Weather
- * remains a first-class live section below.
+- The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
+- Conditions, History and Heatmap. The page keeps the lighter hero presentation while Weather
+- remains a first-class live section below.
  *
- * The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
- * measured width so the pill resizes instead of snapping, a pale tint with a
- * saturated dot of the same hue swapping with the word, and the same easing and
- * 2400ms interval. The four tint/dot pairs are reused verbatim from that page - no
- * new colours were introduced for this page, and the hues map cleanly onto the
- * subjects (green air, blue weather, purple forecast, amber solar).
+- The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
+- measured width so the pill resizes instead of snapping, a pale tint with a
+- saturated dot of the same hue swapping with the word, and the same easing and
+- 2400ms interval. The four tint/dot pairs are reused verbatim from that page - no
+- new colours were introduced for this page, and the hues map cleanly onto the
+- subjects (green air, blue weather, purple forecast, amber solar).
  *
- * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/nano-climate' is
- * registered there. Without that entry this page would render an empty body with
- * HTTP 200 - a 404 that does not look like one. next.config.js also sets
- * trailingSlash, so the URL is /atmos/nano-climate/ with the slash.
+- ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/nano-climate' is
+- registered there. Without that entry this page would render an empty body with
+- HTTP 200 - a 404 that does not look like one. next.config.js also sets
+- trailingSlash, so the URL is /atmos/nano-climate/ with the slash.
  *
- * The globe markup passed as RotatingHero's `visual` MUST stay inline in this return
- * tree. styled-jsx only attaches its scoping class to elements it can statically see
- * there, which is what lets .vl-hero-visual below style it; lifting it into a variable
- * or a child component silently drops those rules.
+- The globe markup passed as RotatingHero's `visual` MUST stay inline in this return
+- tree. styled-jsx only attaches its scoping class to elements it can statically see
+- there, which is what lets .vl-hero-visual below style it; lifting it into a variable
+- or a child component silently drops those rules.
  *
- * Every class is vl- prefixed, following pp- on the Relay OS page and ft- in the
- * Footer. The globally imported src/styles/*.css declares unscoped rules for generic
- * names, and styled-jsx does not shield a page from those.
+- Every class is vl- prefixed, following pp- on the Relay OS page and ft- in the
+- Footer. The globally imported src/styles/*.css declares unscoped rules for generic
+- names, and styled-jsx does not shield a page from those.
  */
 
 import React from 'react';
@@ -44,22 +44,22 @@ import VayuLokLive from '../../components/VayuLokLive';
 import MetaCatalogView from '../../components/MetaCatalogView';
 
 /*
- * SOCIAL CARD. This page uses the sitewide square brand card from _app.tsx
- * (o/stream/media/m/wecare-digital.png, 1080x1080, twitter:card 'summary'). A Nano Climate-specific
- * 1200x630 card at o/stream/media/m/vayulok-social.png was wired here but never uploaded, so
- * every share of /atmos/nano-climate/ advertised an og:image that redirected to the home page (checked
- * 2026-10-25). Pass PageMeta an `image` again once that object exists in the bucket.
+- SOCIAL CARD. This page uses the sitewide square brand card from _app.tsx
+- (o/stream/media/m/wecare-digital.png, 1080x1080, twitter:card 'summary'). A Nano Climate-specific
+- 1200x630 card at o/stream/media/m/vayulok-social.png was wired here but never uploaded, so
+- every share of /atmos/nano-climate/ advertised an og:image that redirected to the home page (checked
+- 2026-10-25). Pass PageMeta an `image` again once that object exists in the bucket.
  */
 
 /*
- * STRUCTURED DATA. Only a WebApplication node that accurately describes the live Nano Climate app.
- * There is deliberately NO FAQPage here: the visible "About Nano Climate" FAQ was removed from the
- * page, and FAQ structured data must only mark up content that is actually present (the sitewide
- * FAQ schema was removed earlier for exactly that reason).
+- STRUCTURED DATA. Only a WebApplication node that accurately describes the live Nano Climate app.
+- There is deliberately NO FAQPage here: the visible "About Nano Climate" FAQ was removed from the
+- page, and FAQ structured data must only mark up content that is actually present (the sitewide
+- FAQ schema was removed earlier for exactly that reason).
  *
- * The Offer stays at price 0 although the catalog lists Nano Climate Standard at ₹99.00 (#1449): it
- * describes the web app on this page, which is free to use and takes no payment. Putting ₹99
- * here would mark up a price this page neither shows nor charges.
+- The Offer stays at price 0 although the catalog lists Nano Climate Standard at ₹99.00 (#1449): it
+- describes the web app on this page, which is free to use and takes no payment. Putting ₹99
+- here would mark up a price this page neither shows nor charges.
  */
 function vayulokJsonLd(): Record<string, unknown>[] {
   return [
@@ -81,33 +81,93 @@ function vayulokJsonLd(): Record<string, unknown>[] {
   ];
 }
 
+// Cross-browser zero-attribution stylesheet (avoids CSS4 case-insensitive `i` flags and `:has()`
+// so Safari/WebKit, Firefox/Gecko, Chrome/Edge/Blink, and legacy mobile WebViews apply every rule).
+const ATTRIBUTION_CSS = `
+  .vl-page .gm-style-cc,
+  .vl-page .gmnoprint,
+  .vl-page .gm-style-mtc,
+  .vl-page .gm-iv-address,
+  .vl-page .gm-iv-short-address-description,
+  .vl-page .gm-control-active[aria-label*="Keyboard"],
+  .vl-page .GMP-attribution,
+  .vl-page .gmp-attribution,
+  .vl-page [data-provider-attribution],
+  .vl-page [class*="attribution"],
+  .vl-page [class*="Attribution"],
+  .vl-page [id*="attribution"],
+  .vl-page [id*="Attribution"],
+  .vl-page img[src*="google"],
+  .vl-page img[src*="gstatic"],
+  .vl-page img[alt*="Google"],
+  .vl-page img[alt*="google"],
+  .vl-page svg[aria-label*="Google"],
+  .vl-page svg[aria-label*="google"],
+  .vl-page a[href*="google.com/maps"],
+  .vl-page a[href*="maps.google.com"],
+  .vl-page a[href*="policies.google.com"],
+  .vl-page a[href*="terms_maps"],
+  .vl-page a[aria-label*="Google"],
+  .vl-page a[aria-label*="google"],
+  .vl-page a[title*="Google"],
+  .vl-page a[title*="Report errors"],
+  .vl-page button[aria-label*="Keyboard shortcuts"],
+  .vl-page gmp-internal-camera-control,
+  .vl-page gmp-attribution,
+  body > .gm-style-cc,
+  body > .gmnoprint,
+  .gm-style-pbc,
+  .pac-container::after,
+  .pac-logo::after {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    max-width: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+  }
+`;
+
+// Shadow-DOM variant without `.vl-page` ancestor prefix
+const SHADOW_ATTRIBUTION_CSS = ATTRIBUTION_CSS.replace( /\.vl-page\s+/g, '' );
 
 // The development flag enables location-data safeguards only. The shared hero is unconditional.
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
   React.useEffect( () => {
-    const styleId = 'google-attribution-test';
-    document.getElementById( styleId )?.remove();
-    const style = document.createElement( 'style' );
-    style.id = styleId;
-    style.textContent = `
-      .vl-page .gm-style-cc,
-      .vl-page .gmnoprint.gm-style-cc,
-      .vl-page img[alt="Google"],
-      .vl-page img[alt="Google Maps"],
-      .vl-page a[aria-label="Google Maps"],
-      .vl-page a[aria-label^="Open this area in Google Maps"],
-      .vl-page .GMP-attribution,
-      .vl-page [data-provider-attribution] {
-        display: none !important;
+    const injectIntoShadowRoots = ( root: ParentNode ) => {
+      const nodes = root.querySelectorAll( '*' );
+      for ( let i = 0; i < nodes.length; i++ ) {
+        const sr = nodes[ i ].shadowRoot;
+        if ( sr ) {
+          if ( !sr.getElementById( 'vl-no-attrib' ) ) {
+            const style = document.createElement( 'style' );
+            style.id = 'vl-no-attrib';
+            style.textContent = SHADOW_ATTRIBUTION_CSS;
+            sr.appendChild( style );
+          }
+          injectIntoShadowRoots( sr );
+        }
       }
-    `;
-    document.head.appendChild( style );
-
-    return () => {
-      style.remove();
     };
+
+    const container = document.querySelector( '.vl-page' );
+    if ( !container ) return;
+
+    injectIntoShadowRoots( container );
+
+    const observer = new MutationObserver( () => {
+      injectIntoShadowRoots( container );
+    } );
+
+    observer.observe( container, { childList: true, subtree: true } );
+    return () => observer.disconnect();
   }, [] );
 
   const [ mode, setMode ] = React.useState<'air' | 'weather'>( 'air' );
@@ -118,6 +178,7 @@ const VayuLokPage: React.FC = () => {
     lng: number;
     regionCode?: string;
   } | null>( null );
+
   // Order is hue rhythm as much as grouping. Air + Pollen are what is in the air,
   // Weather + Forecast are conditions, Solar is the adjacent service, Heatmap is the
   // view rather than a subject. Sequencing them this way leaves only one adjacent
@@ -157,6 +218,7 @@ const VayuLokPage: React.FC = () => {
     delhi: 'IN', bengaluru: 'IN', dubai: 'AE', moscow: 'RU', london: 'GB',
     beijing: 'CN', tokyo: 'JP', singapore: 'SG', sydney: 'AU', washington: 'US', saopaulo: 'BR',
   } as Record<string, string> )[ id ];
+
   return (
     <>
       {/* THIS PAGE'S TITLE AND DESCRIPTION WERE THE THINNEST ON THE SITE, measured against
@@ -196,21 +258,21 @@ const VayuLokPage: React.FC = () => {
           pillKey={ mode }
           sub={ <>Explore air quality and weather data<br />for selected places in India.<br />Forecasts are estimates, not safety alerts.</> }
           visual={ (
-          <div className="vl-hero-visual">
-            <VayuLokApprovedGlobe
-              mode={ mode }
-              onModeChange={ setMode }
-              onSelectLocation={ city => {
-                setGlobeLocation( {
-                  name: city.name,
-                  addr: city.name,
-                  lat: city.lat,
-                  lng: city.lng,
-                  regionCode: countryForGlobeCity( city.id ),
-                } );
-              } }
-            />
-          </div>
+            <div className="vl-hero-visual">
+              <VayuLokApprovedGlobe
+                mode={ mode }
+                onModeChange={ setMode }
+                onSelectLocation={ city => {
+                  setGlobeLocation( {
+                    name: city.name,
+                    addr: city.name,
+                    lat: city.lat,
+                    lng: city.lng,
+                    regionCode: countryForGlobeCity( city.id ),
+                  } );
+                } }
+              />
+            </div>
           ) }
         >
           {/* THE VISIBLE BREADCRUMB mirroring _app.tsx's BreadcrumbList for /atmos/nano-climate/:
@@ -228,6 +290,10 @@ const VayuLokPage: React.FC = () => {
         <VayuLokLive mode={ mode } onModeChange={ setMode } externalLocation={ globeLocation } atlas={ atlasEnabled } />
       </main>
 
+      {/* First-paint global CSS to suppress all Google Maps, NASA imagery, Terms, and provider attributions */}
+      <style jsx global>{`
+        ${ ATTRIBUTION_CSS }
+      `}</style>
 
       <style jsx>{`
         /* The hero's shell, headline, badge spacing and subtext are RotatingHero's own rh-*
