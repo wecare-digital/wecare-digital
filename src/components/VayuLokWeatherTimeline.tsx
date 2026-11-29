@@ -86,8 +86,9 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
   const numericValues = series?.points.flatMap( point => point ? [ point.value ] : [] ) || [];
   const mean = numericValues.length ? numericValues.reduce( ( total, value ) => total + value, 0 ) / numericValues.length : null;
   const barLow = Math.min( 0, series?.low ?? 0 );
-  const barHigh = Math.max( 0, series?.high ?? 0 );
-  const barSpan = Math.max( 1, barHigh - barLow );
+  const reportedHigh = Math.max( 0, series?.high ?? 0 );
+  const barHigh = reportedHigh === barLow ? 1 : reportedHigh;
+  const barSpan = barHigh - barLow;
   const zeroY = ( barHigh / barSpan ) * 100;
   // Close each connected line segment separately; no invented readings across gaps.
   const area = ( series?.path.match( /M [^M]+/g ) || [] ).map( segment => {
@@ -130,7 +131,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
             { available.map( item => <button key={ item.key } type="button" aria-pressed={ item.key === metric.key } className={ item.key === metric.key ? 'is-active' : '' } onClick={ () => setChosenMetric( item.key ) }>{ item.label }</button> ) }
           </div>
           <div className="vl-timeline-chart">
-            <div className="vl-timeline-chart-title"><span>{ history ? '24-hour average' : metric.label + ' · ' + rows.length + ' readings' }</span><strong data-wc-no-translate="true">{ history && mean !== null ? numberLabel( mean, metric.unit ) : series.hasValues ? numberLabel( series.low, metric.unit ) + ' – ' + numberLabel( series.high, metric.unit ) : 'Not reported' }</strong></div>
+            <div className="vl-timeline-chart-title"><span>{ history ? metric.label + ' · average of ' + numericValues.length + ' readings' : metric.label + ' · ' + numericValues.length + ' readings' }</span><strong data-wc-no-translate="true">{ history && mean !== null ? numberLabel( mean, metric.unit ) : series.hasValues ? numberLabel( series.low, metric.unit ) + ' – ' + numberLabel( series.high, metric.unit ) : 'Not reported' }</strong></div>
             { history ? (
             <svg viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false">
               { [ 16, 58, 100 ].map( y => <line key={ y } x1="14" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /> ) }

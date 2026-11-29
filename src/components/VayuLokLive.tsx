@@ -2707,16 +2707,24 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           const historyMaximum = aqiChartMaximum( points );
                           const averageAqi = historyMaximum ? Math.round( points.reduce( ( total, point ) => total + point.aqi, 0 ) / points.length ) : null;
 
-                          // Chart geometry. AQI mapped to a 0-500 vertical scale; x spread
-                          // evenly across the loaded points. No external chart library.
+                          // Chart geometry uses the common reported AQI scale and actual timestamps.
+                          // Gaps in hourly readings remain gaps; do not interpolate across them.
                           const W = 300, H = 120, padX = 6, padTop = 20, padBottom = 18;
                           const innerW = W - padX * 2;
                           const innerH = H - padTop - padBottom;
-                          const span = Math.max( 1, points.length - 1 );
-                          const xAt = ( i: number ) => padX + ( innerW * i ) / span;
+                          const firstTime = points[ 0 ].time;
+                          const lastTime = current.time;
+                          const span = Math.max( 1, lastTime - firstTime );
+                          const xAt = ( i: number ) => lastTime === firstTime ? W / 2 : padX + innerW * ( points[ i ].time - firstTime ) / span;
                           const yAt = ( aqi: number ) => padTop + innerH * ( 1 - Math.max( 0, Math.min( 1, aqi / Math.max( 1, historyMaximum ) ) ) );
-                          const linePts = points.map( ( p, i ) => `${xAt( i ).toFixed( 1 )},${yAt( p.aqi ).toFixed( 1 )}` ).join( ' ' );
-                          const areaPts = `${padX},${( H - padBottom ).toFixed( 1 )} ${linePts} ${( W - padX ).toFixed( 1 )},${( H - padBottom ).toFixed( 1 )}`;
+                          const segments: number[][] = [];
+                          points.forEach( ( point, i ) => {
+                            const previous = points[ i - 1 ];
+                            if ( !previous || point.time <= previous.time || point.time - previous.time > 90 * 60 * 1000 ) segments.push( [ i ] );
+                            else segments[ segments.length - 1 ].push( i );
+                          } );
+                          const linePts = ( indices: number[] ) => indices.map( i => `${xAt( i ).toFixed( 1 )},${yAt( points[ i ].aqi ).toFixed( 1 )}` ).join( ' ' );
+                          const areaPts = ( indices: number[] ) => `${xAt( indices[ 0 ] )},${H - padBottom} ${linePts( indices )} ${xAt( indices[ indices.length - 1 ] )},${H - padBottom}`;
                           const cx = xAt( currentIdx );
                           const cy = yAt( current.aqi );
                           const inspectedIdx = historyInspectIdx == null
@@ -2730,7 +2738,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           const inspectPoint = ( clientX: number, target: HTMLElement ) => {
                             const rect = target.getBoundingClientRect();
                             const ratio = rect.width > 0 ? clamp( ( clientX - rect.left ) / rect.width, 0, 1 ) : 0;
-                            setHistoryInspectIdx( Math.round( ratio * ( points.length - 1 ) ) );
+                            const targetX = ratio * W;
+                            const nearest = points.reduce( ( best, _point, i ) => Math.abs( xAt( i ) - targetX ) < Math.abs( xAt( best ) - targetX ) ? i : best, 0 );
+                            setHistoryInspectIdx( nearest );
                           };
 
                           // Weekday gridlines follow the selected destination's local timezone,
@@ -2764,7 +2774,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
                                 </div>
                               </div>
-                              { averageAqi !== null && <div className="vl-live-chart-summary" data-reading-tone={ readingTone( current ) }><span>{ historyRange === 24 ? '24-hour' : '7-day' } average · { points.length } readings</span><strong data-wc-no-translate="true">{ averageAqi } AQI</strong></div> }
+                              { averageAqi !== null && <div className="vl-live-chart-summary"><span>{ historyRange === 24 ? '24-hour' : '7-day' } average · { points.length } readings</span><strong data-wc-no-translate="true">{ averageAqi } AQI</strong></div> }
                               { historyMaximum > 0 ? (
                               <div
                                 className="vl-live-air-history-chart"
@@ -2808,8 +2818,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                       <line className="vl-live-air-history-grid" x1={ t.x } y1={ padTop } x2={ t.x } y2={ H - padBottom } />
                                     </g>
                                   ) ) }
-                                  <polygon className="vl-live-air-history-area" points={ areaPts } />
-                                  <polyline className="vl-live-air-history-line" points={ linePts } />
+                                  { segments.map( indices => indices.length > 1 ? (
+                                    <g key={ indices[ 0 ] }>
+                                      <polygon className="vl-live-air-history-area" points={ areaPts( indices ) } />
+                                      <polyline className="vl-live-air-history-line" points={ linePts( indices ) } />
+                                    </g>
+                                  ) : <circle key={ indices[ 0 ] } className="vl-live-air-history-dot" cx={ xAt( indices[ 0 ] ) } cy={ yAt( points[ indices[ 0 ] ].aqi ) } r="3" /> ) }
                                   <line className="vl-live-air-history-leader" x1={ cx } y1={ padTop } x2={ cx } y2={ cy } />
                                   <circle className="vl-live-air-history-dot" cx={ cx } cy={ cy } r="4" />
                                   { inspected && (
@@ -2828,7 +2842,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 </span>
                               </div>
                               ) : <p className="vl-live-reading-note">A shared history chart is unavailable because the AQI scales differ or are not reported.</p> }
-                              { historyMaximum > 0 && <label className="vl-live-history-scrubber">Inspect hour<input type="range" min="0" max={ points.length - 1 } step="1" value={ inspectedIdx ?? currentIdx } disabled={ points.length < 2 } onChange={ e => setHistoryInspectIdx( Number( e.currentTarget.value ) ) } aria-valuetext={ stamp } /></label> }
+                              <label className="vl-live-history-scrubber">Inspect hour<input type="range" min="0" max={ points.length - 1 } step="1" value={ inspectedIdx ?? currentIdx } disabled={ points.length < 2 } onChange={ e => setHistoryInspectIdx( Number( e.currentTarget.value ) ) } aria-valuetext={ stamp } /></label>
                               { inspected && (
                                 <div className="vl-live-air-forecast-detail vl-live-air-history-detail">
                                   <span><strong>AQI</strong> <span data-wc-no-translate="true">{ inspected.aqi }</span></span>
