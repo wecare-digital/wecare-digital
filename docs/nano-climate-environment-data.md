@@ -35,6 +35,8 @@ The selected-hour cards use metric units; alerts retain their originating-author
 attribution and remain visible across weather views. Daily rows use page scrolling.
 Current conditions, forecast and history use the existing /vayulok/environment gateway with the server credential. Requests are spaced by 550 ms per browser tab; the existing gateway 2 rps / 4 burst limit is unchanged. The existing gateway supplies 48 hourly weather forecast hours (two pages), up to 96 AQI forecast hours (range switches are local), 10 days and 24-hour weather history. Explicit selection resets stale data in all builds. Map pan/zoom changes the camera only; search commits the reading location. Local utilities and guarded optional 30-day weather history are unchanged. No client-side fallback to the browser key for these web services.
 
+Air forecast and history wait for a current AQI reading before dispatching. A rate-limited current-air request is reported explicitly; retries are user-initiated only. Empty or failed readings are not cached as successful snapshots. Typed and voice place searches share the existing autocomplete debounce, invalidate superseded selections and can activate the deferred Maps loader. Map panning and zooming remain camera-only.
+
 ## How the safeguards work
 
 ### Lambda (`amplify/functions/core/vayulok-environment/handler.py`)

@@ -39,3 +39,21 @@ test( 'public page removes extended source calls and resets readings before sele
   assert.match( live, /fetchVayuLokReading\( 'air_current', place, ac.signal \)/ );
   assert.match( live, /fetchVayuLokReading\( 'weather_current', place, ac.signal \)/ );
 });
+
+test( 'typed and voice searches invalidate stale selections and retain the deferred loader', () => {
+  const live = source( 'VayuLokLive.tsx' );
+  assert.match( live, /const applyPlaceQuery = \( v: string \) => \{\s*\+\+searchRequestSeqRef\.current;\s*\+\+selectionSeqRef\.current;\s*setQuery\( v \);\s*setResults\( \[\] \);/ );
+  assert.match( live, /onTranscript=\{ transcript => \{\s*autocompleteTokenRef\.current = null;\s*applyPlaceQuery\( transcript \);/ );
+  assert.match( live, /setMapViewRequested\( true \);\s*setSearchStatus\( 'searching' \);/ );
+  assert.match( live, /for \( let attempt = 0; attempt < 50[^\n]*\) \{\s*if \( requestSeq !== searchRequestSeqRef\.current \) return;/ );
+});
+
+test( 'rate-limited current AQI does not dispatch extended Air readings or cache a failure', () => {
+  const live = source( 'VayuLokLive.tsx' );
+  assert.match( live, /const airCanLoadExtended = detailTab !== 'air' \|\| Boolean\( air \);/ );
+  assert.equal( ( live.match( /!airCanLoadExtended \|\| typeof window/g ) || [] ).length, 2 );
+  assert.match( live, /store\.airRateLimited = res\.status === 429/ );
+  assert.match( live, /if \( store\.air && store\.weather \) cache\.current/ );
+  assert.match( live, /delete cache\.current\[ key \];\s*setDataLoading\( true \);\s*setRefreshNonce/ );
+  assert.match( live, /airRateLimited \? 'Air quality requests are temporarily rate-limited/ );
+});

@@ -40,7 +40,7 @@ test('source addition preserves the shared hero and original map design', () => 
   assert.doesNotMatch(page, /atlasEnabled\s*\?|vl-atlas-page-head/);
   assert.ok(live.includes('padding-inline-start:10px;border-inline-start:3px solid var(--lime)'));
   assert.equal((live.match(/ref=\{ mapHost \}/g)||[]).length,1);
-  assert.doesNotMatch(live, /useVayuLokEnvironmentData|Environmental insights/);
+  assert.doesNotMatch(live, /useVayuLokEnvironmentData|Environmental insights|location_context/);
 });
 
 test('environment cards are keyed to the selected coordinates so a new search never shows older place data', () => {
