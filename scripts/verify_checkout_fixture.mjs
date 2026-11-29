@@ -230,10 +230,31 @@ async function runScenario(browser,width,mode) {
     });
     assert.equal(tableFrame.radius,'14px');
     assert.equal(tableFrame.background,'rgb(255, 255, 255)');
-    assert.ok(tableFrame.borders.every(color=>color==='rgb(209, 244, 112)'),'Orders only uses lime on the outer border');
+    assert.ok(tableFrame.borders.every(color=>color==='rgb(209, 244, 112)'),'Orders outer border is lime');
     assert.ok(tableFrame.widths.every(width=>width==='1px'),'Orders outer border is a thin outline');
     assert.ok(await page.locator('.ord-tr').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'));
     await captureSnapshot('mock-paid-orders');
+    // Match the real header hover on desktop; touch contexts must remain
+    // neutral rather than simulating hover or triggering a real action.
+    if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+      const lime='rgb(209, 244, 112)',neutral='rgba(0, 0, 0, 0)';
+      const row=page.locator('.ord-tr').first();
+      const background=el=>getComputedStyle(el).backgroundColor;
+      await row.locator('.ord-td-num').hover();
+      assert.equal(await row.evaluate(background),lime,'Orders row uses the same brand lime as header hover');
+      assert.ok((await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during row hover');
+      await page.mouse.move(0,0);
+      assert.equal(await row.evaluate(background),neutral,'Orders row returns to neutral');
+      for(const selector of ['.ord-copy','.ord-inv','.orm-more']){
+        const button=row.locator(selector);
+        await button.hover();
+        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgb(209, 244, 112)',selector);
+        assert.equal(await button.evaluate(background),lime,'Orders table icon matches brand lime '+selector);
+        await page.mouse.move(0,0);
+        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgba(0, 0, 0, 0)',selector);
+        assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+selector);
+      }
+    }
     const more = page.getByRole('button', {name: 'More actions for ' + order, exact: true});
     await more.click();
     const menu = page.getByRole('dialog', {name:'Order actions'});

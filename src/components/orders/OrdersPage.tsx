@@ -1103,8 +1103,7 @@ export default function OrdersPage (): React.ReactElement {
              no cursor:pointer, so there is nothing to discover and fail to activate. Row
              tracking across five columns is what the tint is for. No :active equivalent - a tap
              on a row must do nothing and look like it did nothing. */
-          .ord-tr:hover{background:transparent}
-
+ 
           /* text-align:start and font-weight:400 are RESETS, and required rather than tidy:
              .ord-td is also carried by the <th scope="row"> in column 1, where the UA stylesheet
              gives font-weight:bold;text-align:center. .ord-th's start alignment does not reach
@@ -1174,9 +1173,9 @@ export default function OrdersPage (): React.ReactElement {
           }
           .ord-shell,.ord-main{gap:12px}
 
-          /* Match the neutral HeaderCart at rest. Reserve lime for deliberate
-             hover, open actions and the small payment-status indicator.
-             Preserve 44px targets and all existing action semantics. */
+          /* Match the neutral HeaderCart at rest. Table action icons use the
+             same strong brand-lime hover, without changing their tap targets
+             or semantics. The separate account control keeps its existing style. */
           .ord-account-action,.ord-copy,.ord-inv{
             box-sizing:border-box;inline-size:44px;min-inline-size:44px;block-size:44px;
             min-height:44px;display:inline-flex;align-items:center;justify-content:center;
@@ -1188,11 +1187,16 @@ export default function OrdersPage (): React.ReactElement {
           /* Icon-only 44px tap target beside the ID. Aria-label and title keep
              the action named without widening the first table column. */
           .ord-copy{flex:none;align-self:center;inline-size:44px;min-inline-size:44px;padding:0}
-          .ord-account-action:hover:not(:disabled),
-          .ord-copy:hover:not(:disabled),.ord-inv:hover:not(:disabled){
+          .ord-account-action:hover:not(:disabled){
             background:var(--public-button-hover);color:var(--public-brand-green);
             border:0;box-shadow:none;
             transform:none;opacity:1;
+          }
+          @media (hover:hover) and (pointer:fine){
+            .ord-copy:hover:not(:disabled),.ord-inv:hover:not(:disabled){
+              background:var(--public-brand-lime);color:var(--public-brand-green);
+              border:0;box-shadow:none;transform:none;opacity:1;
+            }
           }
           .ord-account-action:focus-visible,
           .ord-copy:focus-visible,.ord-inv:focus-visible{
@@ -1243,8 +1247,10 @@ export default function OrdersPage (): React.ReactElement {
             color:var(--public-heading);
           }
           .ord-tr{background:transparent}
-          .ord-tr:hover{
-            background:transparent;box-shadow:none;
+          /* Match the header's strong lime only while a fine pointer tracks
+             a data row. No persistent fill, pointer cursor, or row click. */
+          @media (hover:hover) and (pointer:fine){
+            .ord-tr:hover{background:var(--public-brand-lime);box-shadow:none}
           }
           /* Payment state stays readable as text, with one lime marker instead of
              tinted/grey pills. The firm state remains a weight step. */
