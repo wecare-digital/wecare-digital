@@ -72,9 +72,9 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'subscribe', keywords: 'profile address account' },
   { label: 'Referral', subtitle: 'Refer & earn', href: CUSTOMER_MENU_HREFS.referral,
     icon: 'referral', keywords: 'refer referral partner earn reward' },
-  { label: 'Response', subtitle: 'View shared responses', href: '/orders/',
+  { label: 'View Response', subtitle: 'Read your replies', href: '/orders/',
     icon: 'response', keywords: 'submit request response reply shared updates history' },
-  { label: 'Review & Pay', subtitle: 'View outstanding dues', href: '/orders/',
+  { label: 'Review & Pay', subtitle: 'Pay your dues', href: '/orders/',
     icon: 'rupee', keywords: 'due dues outstanding unpaid invoices balance pay payment' },
   { label: 'Contribute', subtitle: 'Give back', href: CUSTOMER_MENU_HREFS.contribute,
     icon: 'rupee', keywords: 'contribute give back voluntary payment' },
@@ -293,12 +293,12 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
                 ) ) }
               </div>
             ) }
-            { other.map( action => action.label === 'Response' || action.label === 'Review & Pay' ? (
+            { other.map( action => action.label === 'View Response' || action.label === 'Review & Pay' ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
                   setSearch( '' );
-                  if ( action.label === 'Response' ) onResponse();
+                  if ( action.label === 'View Response' ) onResponse();
                   else onDue();
                 } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox }
