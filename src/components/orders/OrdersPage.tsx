@@ -1,3 +1,4 @@
+import Router from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
 
 import PageMeta from '../PageMeta';
@@ -383,7 +384,7 @@ export default function OrdersPage (): React.ReactElement {
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
   const openSubmitRequest = ( number: string ) => {
-    window.location.assign( '/checkout/#order=' + encodeURIComponent( number ) );
+    void Router.push( '/checkout/#order=' + encodeURIComponent( number ) );
   };
 
   const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {

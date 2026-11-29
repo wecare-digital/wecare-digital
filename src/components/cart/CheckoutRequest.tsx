@@ -1,3 +1,4 @@
+import Router from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
@@ -33,7 +34,7 @@ export default function CheckoutRequest ( { orderNumber }: { orderNumber: string
       { word: 'payment', tint: '#dbeafe', dot: '#3b82f6' },
     ] } sub="Review your request and pay securely." mobileFoundation compact>
       { token ? <SubmitRequestJourney key={ token + ':' + orderNumber } orderNumber={ orderNumber }
-        accessToken={ token } onDone={ () => window.location.assign( '/orders/' ) }
+        accessToken={ token } onDone={ () => { void Router.push( '/orders/' ); } }
         onExpired={ () => { clearSession(); signIn( orderNumber ); } } />
         : <section className="unified-checkout-container"><p role="status">Checking your details…</p><Link href="/orders/">Back to orders</Link></section> }
     </RotatingHero>

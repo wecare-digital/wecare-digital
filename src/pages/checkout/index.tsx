@@ -28,7 +28,7 @@ export default function CheckoutPage (): React.ReactElement {
     window.addEventListener( 'hashchange', update );
     return () => { window.clearTimeout( timer ); window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
-  if ( screen === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" /></>;
+  if ( screen === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" className="unified-checkout-container"><h1>Checkout</h1><p role="status">Loading checkout…</p></main></>;
   if ( screen.kind === 'status' ) return <CheckoutStatus key={ screen.attempt } />;
   if ( screen.kind === 'request' ) return <CheckoutRequest key={ screen.number } orderNumber={ screen.number } />;
   return <CartPage />;
