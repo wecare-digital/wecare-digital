@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lambda_utils import contact_key, payment_status
-from lambda_utils.ecommerce import wa_payment_request
+from lambda_utils.ecommerce import order_record
 from lambda_utils.identity import customer as customer_identity, customer_uuid
 
 
@@ -46,7 +46,7 @@ def _same_full_phone(value: Any, expected: str) -> bool:
 def owner_from_contact(contact, identity):
     if (not contact or not identity.customer_id
             or contact.get("checkoutCustomerId") != identity.customer_id
-            or contact.get("deletedAt") is not None):
+            or contact.get("deletedAt") is not None or contact.get("isDeleted")):
         raise DuesUnavailable("owner unavailable")
     contact_key.assert_consistent(contact)
     cid = contact_key.resolve(contact)
@@ -60,9 +60,8 @@ def owner_from_contact(contact, identity):
     return Owner(identity.customer_id, cid, public_id, phone)
 
 
-
 def invoice_summary(invoice, owner):
-    """Return the minimal payable projection or None; ambiguity is not a debt."""
+    """Return the minimal outstanding-invoice projection, never payment authority."""
     if (not isinstance(invoice, dict)
             or invoice.get("contactId") != owner.contact_id
             or customer_uuid.from_contact(invoice) != owner.customer_uuid
@@ -70,7 +69,7 @@ def invoice_summary(invoice, owner):
             or invoice.get("status") not in ("created", "pending_payment", "sent")
             or payment_status.canonical(invoice.get("paymentStatus")) not in
                 (payment_status.CREATED, payment_status.PENDING, payment_status.AUTHORIZED, payment_status.FAILED)
-            or invoice.get("paymentId") or invoice.get("paidAt")
+            or invoice.get("paymentId") or invoice.get("providerPaymentId") or invoice.get("paidAt")
             or invoice.get("currency") != "INR"
             or not invoice.get("referenceId")):
         return None
@@ -78,11 +77,8 @@ def invoice_summary(invoice, owner):
     if (not isinstance(invoice_id, str) or not 1 <= len(invoice_id) <= 128
             or not isinstance(number, str) or not 1 <= len(number) <= 128):
         return None
-    try:
-        amount = wa_payment_request.exact_paise(invoice.get("total"))
-    except (wa_payment_request.PaymentRequestRefused, ArithmeticError, ValueError):
-        return None
-    if not 0 < amount <= MAX_AMOUNT_PAISE:
+    amount = order_record.paise_from_rupees(invoice.get("total"))
+    if amount is None or not 0 < amount <= MAX_AMOUNT_PAISE:
         return None
     return {"invoiceId": invoice_id, "invoiceNumber": number,
             "amountPaise": amount, "currency": "INR"}

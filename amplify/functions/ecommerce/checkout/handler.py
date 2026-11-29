@@ -1028,9 +1028,15 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
 def _customer_dues_list(identity, origin):
     """Read-only customer invoice projection. No provider or collection side effects."""
     try:
-        owner = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
-        import invoice_engine as commerce_invoice_engine
-        invoices = customer_dues.list_dues(_table(commerce_invoice_engine.INVOICES_TABLE), owner)
+        # The profile lookup uses an eventually consistent index. Re-read the
+        # owner by its canonical key before returning any invoice information.
+        candidate = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
+        contact = _table(CONTACTS_TABLE).get_item(
+            Key={"id": candidate.contact_id}, ConsistentRead=True).get("Item")
+        owner = customer_dues.owner_from_contact(contact, identity)
+        if owner != candidate:
+            raise customer_dues.DuesUnavailable("owner changed")
+        invoices = customer_dues.list_dues(_table(shared_tables.invoices_table_name()), owner)
         return _hardened(cors_response(200, {"invoices": invoices}, origin))
     except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
         return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
