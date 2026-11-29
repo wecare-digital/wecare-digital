@@ -683,8 +683,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         center: { lat: 22.9734, lng: 78.6569 },
         zoom: 4,
         mapTypeId: 'hybrid',
-        // The map is non-interactive: no drag, wheel, double-click zoom, keyboard or zoom
-        // control. Camera moves only programmatically (fitBounds/setZoom on search selection).
+        // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
+        // on-map controls. Only search/recent-place selection moves the camera (in code).
+        // Google's logo and attribution stay visible as the Maps Platform terms require.
         gestureHandling: 'none',
         draggable: false,
         scrollwheel: false,
