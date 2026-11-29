@@ -1,6 +1,6 @@
 """Deploy the wecare-seo-tools Lambda + SeoToolsTable via boto3 (Docker-free).
 
-Mirrors amplify/seo-resources.ts but deploys directly — like scripts/deploy_task12.py —
+Mirrors amplify/seo-resources.ts but deploys directly — like scripts/deploy_all_lambdas.py —
 because CI builds frontend only and does NOT run `ampx pipeline-deploy`. The Gen2
 backend + 42+ Lambdas are all managed this way and already exist in AWS.
 

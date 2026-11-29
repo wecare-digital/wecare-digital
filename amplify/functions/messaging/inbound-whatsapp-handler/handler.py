@@ -270,7 +270,7 @@ def _graph_error_code(detail) -> str:
 
 
 # Stamped as `expiresAt` (30 days). DynamoDB TTL is disabled on the message tables
-# (scripts/disable_dynamodb_ttl.py), so nothing deletes these rows; retention is open.
+# so nothing deletes these rows; retention is open.
 MESSAGE_TTL_SECONDS = 30 * 24 * 60 * 60
 
 
