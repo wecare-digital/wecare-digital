@@ -869,7 +869,7 @@ export default function OrdersPage (): React.ReactElement {
                       return (
                           <tr key={ rowId } className="ord-tr">
                             { /* Static order label: no hidden receipt/individual-order trigger. */ }
-                            <th scope="row" className="ord-td" aria-label={ displayId }>
+                            <th scope="row" className="ord-td" aria-label={ `${displayId}, ${date}` }>
                               <span className="ord-id-line">
                                 <span className="ord-id-text">
                                   <span className="ord-ordno" id={ `ord-id-${ index }` } data-wc-no-translate>

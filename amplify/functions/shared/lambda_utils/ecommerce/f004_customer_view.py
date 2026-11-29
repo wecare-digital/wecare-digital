@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 
-from lambda_utils import payment_status
 from lambda_utils.ecommerce import order_keys, website_submit_request
 
 MAX_ORDERS = 20
@@ -74,8 +73,8 @@ def summaries(keys, orders, submissions, owner, numbers):
         if not isinstance(order_id, str) or not order_id:
             continue
         order = _read(orders, "orderId", order_id)
-        if (order.get("customerId") != owner or order.get("orderNumber") != number
-                or payment_status.canonical(order.get("paymentStatus")) != payment_status.CAPTURED):
+        # Order payment status can change after a linked request has been saved.
+        if order.get("customerId") != owner or order.get("orderNumber") != number:
             continue
         activities = order.get("serviceActivities")
         if not isinstance(activities, list):

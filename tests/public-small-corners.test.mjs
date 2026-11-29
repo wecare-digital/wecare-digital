@@ -86,6 +86,7 @@ test('My Orders has four stable columns and a single date below the order number
   const head=orders.match(/<thead>([\s\S]*?)<\/thead>/)?.[1];
   assert.ok(head);
   assert.deepEqual([...head.matchAll(/<th scope="col" className="[^"]+">([^<]+)<\/th>/g)].map(m=>m[1]),['Order #','Amount','Status','Actions']);
+  assert.ok(orders.includes('aria-label={ `${displayId}, ${date}` }' ), 'row header names the order and date');
   assert.doesNotMatch(orders,/ord-col-date/);
   assert.equal((orders.match(/className="ord-subdate"/g)||[]).length,1);
   assert.match(orders,/<span className="ord-id-text">[\s\S]*?<span className="ord-ordno"[\s\S]*?<span className="ord-subdate">\{ date \}<\/span>\s*<\/span>/);

@@ -12,7 +12,7 @@ UPDATE_ID = "72412508-e794-4134-a43a-c9ff392028d2"
 OWNER = "customer-a"
 
 
-def tables(order_owner=OWNER, submission_owner=OWNER):
+def tables(order_owner=OWNER, submission_owner=OWNER, payment_status="captured"):
     activity = {"serviceCode": "SUBMIT_REQUEST", "paymentAttemptId": "a1",
                 "flowSubmissionId": REFERENCE}
     saved = {"submissionId": REFERENCE, "submissionNumber": REFERENCE,
@@ -32,7 +32,7 @@ def tables(order_owner=OWNER, submission_owner=OWNER):
     }.get(kw["Key"]["orderId"].removeprefix("ORDERNO#"))}
     orders = Mock()
     orders.get_item.side_effect = lambda **kw: {"Item": {
-        "order1": {"customerId": order_owner, "orderNumber": NUMBER, "paymentStatus": "captured",
+        "order1": {"customerId": order_owner, "orderNumber": NUMBER, "paymentStatus": payment_status,
                    "serviceActivities": [activity]},
         "order2": {"customerId": "other", "orderNumber": FOREIGN, "paymentStatus": "captured",
                    "serviceActivities": [activity]},
@@ -52,6 +52,14 @@ def test_owner_projection_contains_only_explicit_public_fields():
         ],
     }]}
     submissions.get_item.assert_called_once_with(Key={"submissionId": REFERENCE}, ConsistentRead=True)
+
+
+@pytest.mark.parametrize("payment_status", ["refunded", "disputed"])
+def test_owned_paid_request_history_survives_later_order_status_changes(payment_status):
+    keys, orders, submissions, _ = tables(payment_status=payment_status)
+    summaries = f004.summaries(keys, orders, submissions, OWNER, [NUMBER])
+    assert summaries[NUMBER][0]["reference"] == REFERENCE
+    assert summaries[NUMBER][0]["updates"][0]["text"] == "We are reviewing your request."
 
 
 def test_another_customers_order_never_reads_its_submission():
