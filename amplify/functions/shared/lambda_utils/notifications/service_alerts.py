@@ -1,0 +1,180 @@
+"""Opt-in-only Sinch India dual-channel service alerts.
+
+A separate event namespace keeps call/message IDs from colliding with the legacy
+connected-call notification workflow. Producers MUST authenticate the provider and
+resolve the contact from the canonical customer store before calling this module.
+No provider requests occur in a webhook. Live activation requires explicit
+cutover, provider binding verification, and the separate worker adapters.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import time
+from dataclasses import dataclass
+from typing import Mapping
+
+from lambda_utils.comms import numbers
+from lambda_utils.identity import consent
+from . import events, keys, policy, store
+
+FLAG = "NOTIF_SINCH_SERVICE_ALERTS_ENABLED"
+VERSION = "service-v1"
+SENDER = "WCDIGI"
+ENTITY_ID = "1701179454998928358"
+CHAIN_ID = "1715471547870811008"
+CONFIG_PARAMETER = "/wecare/config/sms-dlt-india"
+HEADER_URL = "https://wecare-digital-get.s3.us-east-1.amazonaws.com/secure/d/public/whatsapp/wa-tpl/rcs-header.png"
+PROVIDER_SMS = "sinch-sms-service"
+PROVIDER_RCS = "sinch-rcs-service"
+CHANNELS = ("sms", "rcs")
+INCOMING_EVENTS = frozenset({
+    "whatsapp_message_received", "whatsapp_call_received", "plivo_call_received",
+    "sms_message_received", "rcs_message_received",
+})
+OUTGOING_EVENT = "whatsapp_service_update_sent"
+EVENT_PROVIDERS = {
+    "whatsapp_message_received": "meta", "whatsapp_call_received": "meta",
+    "plivo_call_received": "plivo", "sms_message_received": "sinch",
+    "rcs_message_received": "sinch", OUTGOING_EVENT: "meta",
+}
+
+@dataclass(frozen=True)
+class TemplatePair:
+    sms_name: str
+    sms_id: str
+    sms_body: str
+    rcs_name: str
+    rcs_title: str
+    rcs_description: str
+    rcs_button: str
+    rcs_url: str
+
+INCOMING = TemplatePair(
+    "Alert", "1777179463224608235",
+    "Thank you for contacting WECARE.DIGITAL! Submit your service request at https://wecare.digital. Our team will review and respond if needed.",
+    "wecareivralert", "Thank you for contacting WECARE.DIGITAL!",
+    "Submit your service request at https://wecare.digital. Our team will review and respond if needed.",
+    "Start here", "https://wecare.digital",
+)
+OUTGOING = TemplatePair(
+    "AlertWA", "1777179461096551225",
+    "An important update about your order or request has been sent to your registered WhatsApp. Please check and respond if needed.\n \n \nWECARE.DIGITAL",
+    "smsalert", "Alert",
+    "An important update about your order or request has been sent to your registered WhatsApp. Please check and respond if needed.\n\nWECARE.DIGITAL",
+    "Open WhatsApp", "https://wa.me/message/APDM5HUWH26SG1",
+)
+TEMPLATES = {pair.sms_name: pair for pair in (INCOMING, OUTGOING)}
+
+def flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() == "true"
+
+def template_for(event_type: str) -> TemplatePair:
+    if event_type in INCOMING_EVENTS:
+        return INCOMING
+    if event_type == OUTGOING_EVENT:
+        return OUTGOING
+    raise ValueError("unsupported service alert event")
+
+def validate_dlt_config(config: Mapping, key: str) -> TemplatePair:
+    """Read-back must match the approved IDs and exact body, including LF spaces."""
+    pair = TEMPLATES[key]
+    item = config.get("templates", {}).get(key, {})
+    if (config.get("senderId") != SENDER or config.get("entityId") != ENTITY_ID
+            or item.get("templateId") != pair.sms_id or item.get("body") != pair.sms_body):
+        raise ValueError("DLT configuration mismatch")
+    return pair
+
+def valid_recipient(phone: str) -> str:
+    value = numbers.to_e164(phone)
+    if not value or not re.fullmatch(r"\+91[6-9][0-9]{9}", value):
+        return ""
+    return "" if events.is_business_number(value) else value
+
+def permitted(contact: Mapping, channel: str, now: int) -> bool:
+    # Respect an explicit withdrawal across purposes as well as requiring service
+    # evidence. An imported phone number or legacy boolean alone is not consent.
+    if consent.current_state(contact, channel.upper(), now=now) == consent.OPTED_OUT:
+        return False
+    return consent.is_sendable(contact, channel.upper(), now=now, purpose=consent.SERVICE)
+
+@dataclass(frozen=True)
+class ServiceEvent:
+    provider: str
+    canonical_call_id: str
+    direction: str
+    external_party: str
+    trigger: str
+    connected_at: int
+    business_number: str = ""
+    iso_country: str = "IN"
+
+    @property
+    def parent_claim_key(self) -> str:
+        return keys.parent_claim_key(self.provider, self.canonical_call_id, VERSION)
+
+    def child_claim_key(self, channel: str) -> str:
+        return keys.child_of(self.parent_claim_key, channel)
+
+def decisions_for(pair: TemplatePair, contact: Mapping, *, now: int) -> dict:
+    result = {}
+    for channel, provider, ready in (
+        ("sms", PROVIDER_SMS, False),  # No verified Sinch India SMS contract/account yet.
+        ("rcs", PROVIDER_RCS, flag("SINCH_RCS_ENABLED") and
+         flag("NOTIF_SINCH_RCS_HEADER_APPROVED")),
+    ):
+        allowed = permitted(contact, channel, now)
+        result[channel] = policy.ChannelDecision(
+            channel, eligible=allowed and ready, provider=provider,
+            reason=("consent_required" if not allowed else
+                    "provider_readiness_required" if not ready else "eligible_service_alert"),
+            region="us-east-1",
+            dlt_template_key=pair.sms_name if channel == "sms" else "",
+            template_id=pair.sms_id if channel == "sms" else "",
+            template_name=pair.rcs_name if channel == "rcs" else "",
+        )
+    return result
+
+def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
+                           occurred_at: int, contact: Mapping,
+                           automated: bool = False, opted_out: bool = False,
+                           whatsapp_confirmed: bool = False,
+                           cooldown_cleared: bool = False,
+                           request_id: str = "") -> dict:
+    """Internal API only; never expose as an unauthenticated webhook.
+
+    Source IDs must be provider canonical message/call IDs, not webhook delivery
+    IDs. The caller must bind contact to phone, apply suppression/STOP and atomically
+    enforce the customer cooldown before invoking. Fail closed if that evidence
+    is absent. A new event type cannot be silently interpreted as an incoming one.
+    """
+    def skip(reason):
+        return {"claimed": False, "reason": reason}
+    if not flag(FLAG):
+        return skip("feature_disabled")
+    if event_type not in EVENT_PROVIDERS or not isinstance(source_id, str) or not source_id.strip():
+        return skip("invalid_event")
+    if automated or opted_out or not cooldown_cleared:
+        return skip("suppressed")
+    if event_type == OUTGOING_EVENT and not whatsapp_confirmed:
+        return skip("whatsapp_update_unconfirmed")
+    destination = valid_recipient(phone)
+    if not destination or not contact:
+        return skip("recipient_unverified")
+    now = int(time.time())
+    try:
+        cutover = int(os.environ.get("NOTIF_SINCH_SERVICE_ALERTS_CUTOVER", "0"))
+        timestamp = int(occurred_at)
+    except (TypeError, ValueError):
+        return skip("invalid_timestamp")
+    if cutover <= 0 or timestamp < cutover or timestamp > now + 60:
+        return skip("outside_cutover")
+    pair = template_for(event_type)
+    # One intent per provider event, irrespective of webhook retry/status ID.
+    digest = hashlib.sha256((event_type + "\0" + source_id).encode()).hexdigest()
+    event = ServiceEvent(EVENT_PROVIDERS[event_type], digest,
+                         "outbound" if event_type == OUTGOING_EVENT else "inbound",
+                         destination, event_type, timestamp)
+    decisions = decisions_for(pair, contact, now=now)
+    return store.claim_event_and_publish(event, decisions, request_id=request_id)
