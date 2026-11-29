@@ -1,39 +1,17 @@
-"""Sinch India enterprise SMS adapter - text-only DLT SMS over the Push API (v3.7).
+"""Sinch India enterprise SMS: OAuth v12 only, with exact DLT text.
 
-Contract
---------
-Sinch India "User Guide - API Specification Push (v3.7)", section 5.3.1 Single JSON:
+The previously deployed WECARE OAuth adapter used
+https://jumbo.aclgateway.com/v12/enterprises/messages.json and a bearer token,
+with a messages array (historical commit eb995b998b0b4a90b85ed2b52b096678083fbb26).
+The supplied Push v3.7 PDF describes DLT dpi/dtm/tc for multi-JSON v4, not v12.
+The proposed v12 DLT envelope below must be confirmed by Sinch before use.
+No password-based Push fallback, no RCS credential reuse, no fixed-IP provisioning.
 
-    POST https://push3.aclgateway.com/v1/enterprises/messages.json
-    Content-Type: application/json
-    {"appid", "userId", "pass", "contenttype": "1", "from", "to", "alert": "1",
-     "selfid": "true", "intflag": "false", "dpi", "dtm", "tc", "text", "msgid"}
-
-    accepted:  {"respid": "...", "accepted": "true", "msgid": ""}
-    rejected:  {"accepted": "false", "msgid": "", "error": "-1"}      (section 9.1 codes)
-
-``dpi`` is the DLT principal entity id, ``dtm`` the DLT template id, ``tc=3`` Service
-Implicit, ``alert=1`` an alert message (not a DND-checked promotional push). ``text`` is
-the approved body byte for byte; JSON encoding carries the LFs and the spaces in AlertWA
-unchanged. There is no media field: this is text SMS only.
-
-``msgid`` is a deterministic hash of the per-channel claim key, so the same alert always
-carries the same id and Sinch answers a repeat with -12 "Repeated Message Id Received"
-rather than sending twice.
-
-Credential
-----------
-Secrets Manager ``wecare/sinch/sms`` with keys ``appid``, ``userId``, ``pass`` (and optional
-``subappid``). It is separate from the RCS credential. Until it exists, or while
-``SINCH_SMS_TRANSPORT_ENABLED`` is not ``true``, :func:`default_adapter` has no transport and
-every send returns ``NOT_READY`` without leaving the process. Nothing here substitutes
-another provider or route.
-
-Readiness still to confirm with Sinch (not provable from the document): whether the
-account requires source-IP whitelisting for the Push API (Lambda has no fixed egress IP),
-whether ``selfid=true`` keeps our ``msgid``, and the DLR callback URL registration.
+Readiness requires SINCH_SMS_TRANSPORT_ENABLED=true,
+SINCH_SMS_OAUTH_DLT_VERIFIED=true (only after provider confirms the exact
+v12 payload, duplicate-id behavior and account provisioning), and a complete
+OAuth credential in wecare/sinch/sms. Missing prerequisites fail closed.
 """
-
 from __future__ import annotations
 
 import re
@@ -52,7 +30,8 @@ _DIGITS = re.compile(r"^\d{12,25}$")
 _HEADER = re.compile(r"^[A-Z]{6}$")
 
 
-PUSH_URL = "https://push3.aclgateway.com/v1/enterprises/messages.json"
+OAUTH_HOST = "jumbo.aclgateway.com"
+OAUTH_URL = "https://jumbo.aclgateway.com/v12/enterprises/messages.json"
 TEMPLATE_CATEGORY_SERVICE_IMPLICIT = "3"
 #: Section 9.1 rejection codes. Refusals: nothing was sent.
 _PERMANENT_CODES = {"-1", "-2", "-3", "-4", "-5", "-6", "-7", "-8", "-10", "-11", "-13",
@@ -131,71 +110,85 @@ def client_message_id(claim_key: str) -> str:
     return "wc-" + hashlib.sha256(claim_key.encode()).hexdigest()[:40]
 
 
-def build_push_payload(request: Dict[str, Any], credentials: Dict[str, str]) -> Dict[str, Any]:
-    """Section 5.3.1 Single JSON body. The text is passed through untouched."""
-    payload = {
+def build_oauth_payload(request: Dict[str, Any], credentials: Dict[str, str]) -> Dict[str, Any]:
+    """Proposed v12 multi-message DLT envelope; enabled only after Sinch confirmation.
+
+    The exact DLT text is never transformed. The PE, template and service category
+    are carried in the envelope, following the documented v4 multi-JSON placement.
+    The chain ID stays in the validated local configuration, not an invented API field.
+    """
+    msgid = str(request.get("clientMessageId") or "")
+    if not re.fullmatch(r"wc-[0-9a-f]{40}", msgid):
+        raise SmsRequestError("stable client message id required")
+    return {
         "appid": credentials["appid"],
-        "userId": credentials["userId"],
-        "pass": credentials["pass"],
         "contenttype": "1",
-        "from": request["senderId"],
-        "to": request["destination"].lstrip("+"),
-        "alert": "1",
         "selfid": "true",
+        "alert": "1",
         "intflag": "false",
         "dpi": request["entityId"],
-        "dtm": request["templateId"],
-        "tc": TEMPLATE_CATEGORY_SERVICE_IMPLICIT,
-        "text": request["body"],
+        "msgid": msgid,
+        "messages": [{
+            "id": "1",
+            "to": request["destination"].lstrip("+"),
+            "from": request["senderId"],
+            "msg": request["body"],
+            "dtm": request["templateId"],
+            "tc": TEMPLATE_CATEGORY_SERVICE_IMPLICIT,
+        }],
     }
-    if request.get("clientMessageId"):
-        payload["msgid"] = request["clientMessageId"]
-    if credentials.get("subappid"):
-        payload["subappid"] = credentials["subappid"]
-    return payload
 
 
-def classify_push_response(http_status: int, body: Any) -> Dict[str, Any]:
-    """Map a Push API answer to the adapter vocabulary."""
-    if http_status in (429, 502, 503, 504):
-        return {"status": RETRYABLE, "providerMessageId": "", "errorCode": f"HTTP_{http_status}"}
-    if http_status >= 500:
-        # The gateway took the request and failed while handling it: may have been sent.
+def classify_oauth_response(http_status: int, body: Any) -> Dict[str, Any]:
+    """Never infer delivery from HTTP success or retry an uncertain submission."""
+    if http_status == 429:
+        return {"status": RETRYABLE, "providerMessageId": "", "errorCode": "HTTP_429"}
+    if http_status >= 500 or 300 <= http_status < 400:
         return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
                 "errorCode": f"HTTP_{http_status}"}
-    if not isinstance(body, dict):
+    if 400 <= http_status < 500:
+        return {"status": FAILED, "providerMessageId": "", "errorCode": f"HTTP_{http_status}"}
+    if not isinstance(body, dict) or not 200 <= http_status < 300:
         return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
                 "errorCode": "UNREADABLE_RESPONSE"}
     accepted = str(body.get("accepted", "")).strip().lower() == "true"
-    respid = str(body.get("respid") or "").strip()
+    respid = str(body.get("respid") or body.get("responseid") or "").strip()
     if accepted and respid:
         return {"status": ACCEPTED, "providerMessageId": respid, "errorCode": ""}
     code = str(body.get("error") or "").strip()
     if code in _DUPLICATE_CODES:
         return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
                 "errorCode": f"SINCH_{code}_REPEATED_MSGID"}
-    if code in _PERMANENT_CODES or (code.startswith("-") and code[1:].isdigit()):
+    if not accepted and (code in _PERMANENT_CODES or (code.startswith("-") and code[1:].isdigit())):
         return {"status": FAILED, "providerMessageId": "", "errorCode": f"SINCH_{code}"}
-    if 400 <= http_status < 500:
-        return {"status": FAILED, "providerMessageId": "", "errorCode": f"HTTP_{http_status}"}
     return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
             "errorCode": "UNEXPECTED_RESPONSE"}
 
 
-def push_transport(credentials: Dict[str, str], *, opener: Any = None,
-                   timeout: float = 10.0) -> Transport:
-    """A transport that POSTs one text SMS to the Push API. Never logs the credential."""
+def oauth_transport(credentials: Dict[str, str], *, opener: Any = None,
+                    timeout: float = 10.0) -> Transport:
+    """POST to the fixed India OAuth endpoint, never logging or forwarding the token."""
     import json
+    import socket
     import urllib.error
     import urllib.request
 
-    open_url = opener or urllib.request.urlopen
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    open_url = opener or urllib.request.build_opener(NoRedirect()).open
 
     def send(request: Dict[str, Any]) -> Dict[str, Any]:
-        data = json.dumps(build_push_payload(request, credentials),
-                          ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(PUSH_URL, data=data, method="POST",
-                                     headers={"Content-Type": "application/json"})
+        try:
+            data = json.dumps(build_oauth_payload(request, credentials),
+                              ensure_ascii=False).encode("utf-8")
+        except (SmsRequestError, KeyError, TypeError, ValueError):
+            return {"status": FAILED, "providerMessageId": "", "errorCode": "INVALID_SMS_REQUEST"}
+        req = urllib.request.Request(
+            OAUTH_URL, data=data, method="POST",
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer " + credentials["oauth_token"]})
         try:
             with open_url(req, timeout=timeout) as resp:
                 status, raw = int(getattr(resp, "status", 200)), resp.read()
@@ -203,35 +196,37 @@ def push_transport(credentials: Dict[str, str], *, opener: Any = None,
             status, raw = int(exc.code), (exc.read() if exc.fp else b"")
         except urllib.error.URLError as exc:
             reason = getattr(exc, "reason", None)
-            if isinstance(reason, TimeoutError) or "timed out" in str(reason).lower():
-                return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
-                        "errorCode": "TIMEOUT"}
-            # DNS failure, refused or reset before a response: urllib had not finished
-            # sending, and Sinch rejects a repeated msgid anyway, so a retry is safe.
-            return {"status": RETRYABLE, "providerMessageId": "",
-                    "errorCode": "CONNECT_FAILED"}
-        except TimeoutError:
+            if isinstance(reason, (socket.gaierror, ConnectionRefusedError)):
+                return {"status": RETRYABLE, "providerMessageId": "", "errorCode": "CONNECT_FAILED"}
             return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
-                    "errorCode": "TIMEOUT"}
+                    "errorCode": "TRANSPORT_OUTCOME_UNKNOWN"}
+        except (TimeoutError, OSError):
+            return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                    "errorCode": "TRANSPORT_OUTCOME_UNKNOWN"}
         try:
             body = json.loads(raw or b"{}")
         except ValueError:
             body = None
-        return classify_push_response(status, body)
+        return classify_oauth_response(status, body)
 
     return send
 
 
-_REQUIRED_SECRET_KEYS = ("appid", "userId", "pass")
 _credential_cache: Dict[str, Any] = {}
 
 
 def load_credentials(secrets_client: Any = None) -> Dict[str, str]:
-    """``wecare/sinch/sms`` or ``{}``. Never logs a value."""
-    if _credential_cache.get("loaded"):
-        return _credential_cache["value"]
+    """Load only OAuth-specific credentials. Accept the existing app_id/appid alias.
+
+    Cache successful reads briefly to accommodate rotation; never cache failure.
+    Do not accept arbitrary hosts or substitute the portal, RCS, or Push password.
+    """
     import json
     import os
+    import time
+    stamp = time.monotonic()
+    if _credential_cache.get("expires", 0) > stamp:
+        return _credential_cache["value"]
     try:
         client = secrets_client
         if client is None:
@@ -239,21 +234,33 @@ def load_credentials(secrets_client: Any = None) -> Dict[str, str]:
             client = boto3.client("secretsmanager",
                                   region_name=os.environ.get("AWS_REGION", "us-east-1"))
         data = json.loads(client.get_secret_value(SecretId=SECRET_ID)["SecretString"])
-        value = {k: str(data.get(k) or "").strip() for k in (*_REQUIRED_SECRET_KEYS, "subappid")}
-        if not all(value[k] for k in _REQUIRED_SECRET_KEYS):
-            value = {}
-    except Exception:  # noqa: BLE001 - missing secret means not ready, not a crash
-        value = {}
-    _credential_cache.update(loaded=True, value=value)
+        app = str(data.get("appid") or "").strip()
+        legacy_app = str(data.get("app_id") or "").strip()
+        if app and legacy_app and app != legacy_app:
+            return {}
+        app = app or legacy_app
+        host = str(data.get("oauth_host") or OAUTH_HOST).strip()
+        token = str(data.get("oauth_token") or "").strip()
+        if token.lower().startswith("bearer "):
+            token = token[7:].strip()
+        if (not app or host != OAUTH_HOST or not token
+                or not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", token)):
+            return {}
+        value = {"appid": app, "oauth_host": host, "oauth_token": token}
+    except Exception:
+        return {}
+    _credential_cache.update(expires=stamp + 300, value=value)
     return value
 
 
 def default_adapter(secrets_client: Any = None) -> SinchSmsAdapter:
-    """Ready only with SINCH_SMS_TRANSPORT_ENABLED=true AND a complete credential."""
+    """OAuth only. Require the explicitly verified v12 DLT envelope before sending."""
     import os
     if os.environ.get("SINCH_SMS_TRANSPORT_ENABLED", "").strip().lower() != "true":
+        return SinchSmsAdapter(transport=None)
+    if os.environ.get("SINCH_SMS_OAUTH_DLT_VERIFIED", "").strip().lower() != "true":
         return SinchSmsAdapter(transport=None)
     credentials = load_credentials(secrets_client)
     if not credentials:
         return SinchSmsAdapter(transport=None)
-    return SinchSmsAdapter(transport=push_transport(credentials))
+    return SinchSmsAdapter(transport=oauth_transport(credentials))

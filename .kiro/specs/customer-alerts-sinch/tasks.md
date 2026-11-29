@@ -43,3 +43,21 @@
 - [ ] 21. Enable RCS only: `NOTIF_ALERT_RCS_ENABLED=true` on the worker, then
       `NOTIF_ALERT_PRODUCER_ENABLED=true` on one producer at a time; one owner test call
 - [ ] 22. Enable SMS after tasks 11-13: `NOTIF_ALERT_SMS_ENABLED=true`
+
+
+## OAuth-only correction (staged)
+
+- Historical WECARE code at eb995b998b0b4a90b85ed2b52b096678083fbb26 used
+  `https://jumbo.aclgateway.com/v12/enterprises/messages.json`, bearer authorization,
+  and a multi-message array. It describes a provisioned no-IP-whitelist route.
+- The supplied Push v3.7 guide documents the v4 multi-JSON DLT placement (dpi on
+  the envelope, dtm/tc per message). It does not establish the v12 DLT contract.
+  The new adapter is a **candidate**, not a verified live provider contract.
+- Before deployment/activation: obtain the v12 DLT and msgid semantics from Sinch;
+  confirm WCDIGI and both registered templates; securely add `oauth_token` to
+  `wecare/sinch/sms` (app_id or appid; oauth_host fixed to jumbo.aclgateway.com).
+  Do not reuse portal/RCS credentials or the Push password as an OAuth token.
+- Keep `SINCH_SMS_OAUTH_DLT_VERIFIED` absent/false until the exact request and
+  duplicate semantics are confirmed. No legacy password fallback or NAT changes.
+- Run focused regression tests and a separately authorized QA smoke test;
+  gateway acceptance is not handset delivery. Do not claim live delivery without DLR.
