@@ -29,12 +29,9 @@ import { NAV_ICON_PATHS, navIconViewBox } from '../lib/publicNavigationIcons';
  * 0, and the badge is absent in both cases - so there is no flash of a wrong number, only a badge
  * that appears.
  *
- * THE NUMBER IS A TEXT NODE, NOT AN ATTRIBUTE. SupportWidget's translation walker rewrites text
- * nodes and never attribute text, so an aria-label carrying the count would stay English in every
- * language (skill §5: 1329 such strings sitewide). The accessible name is therefore built from
- * real text: a visible "Shopping Bag" label and a visually-hidden count phrase. The digits drawn
- * inside the bag are decorative - the glyph is aria-hidden - and carry data-wc-no-translate for
- * the same reason prices do: a regrouped numeral is a different number.
+ * The visible count is an SVG text node with data-wc-no-translate. It stays
+ * within the shared bag's coordinate system, and the accessible link name
+ * reports the full real count even when the visual count is capped at 99+.
  */
 
 /** Above this, the badge reads as a smudge rather than a number. */
@@ -93,15 +90,18 @@ const HeaderCart: React.FC = () => {
       <span className="hdr-cart-glyph" aria-hidden="true">
         <svg viewBox={ navIconViewBox( 'Shop' ) } focusable="false">
           <path d={ NAV_ICON_PATHS.Shop } />
+          { badge && (
+            <text
+              className="hdr-cart-n"
+              x={ 480 }
+              y={ badge.length > 2 ? -204 : -190 }
+              textAnchor="middle"
+              dominantBaseline="alphabetic"
+              data-wide={ badge.length > 2 ? 'true' : undefined }
+              data-wc-no-translate="true"
+            >{ badge }</text>
+          ) }
         </svg>
-        { badge && (
-          // Keep the 99+ case slightly smaller so the count fits in the bag.
-          <span
-            className="hdr-cart-n"
-            data-wide={ badge.length > 2 ? 'true' : undefined }
-            data-wc-no-translate="true"
-          >{ badge }</span>
-        ) }
       </span>
 
       <style jsx>{`
@@ -140,17 +140,20 @@ const HeaderCart: React.FC = () => {
         .hdr-cart-glyph{position:relative;display:inline-flex;flex-shrink:0;inline-size:36px;block-size:36px}
         .hdr-cart-glyph svg{inline-size:36px;block-size:36px;display:block;fill:currentColor}
 
-        /* The new bag has a curved handle inside its body. The clear interior
-           below that curve spans y=-400 to -160, centered at -280 (74% of
-           the shared viewBox). Keep the count there so it doesn't cover the
-           artwork. Physical left centers this symmetric glyph in LTR and RTL. */
+        /* Count and artwork are ONE SVG, not an HTML overlay. The Shop bag
+           has a clear interior rectangle at x=200..760, y=-400..-160. The
+           centered numeral uses SVG user units and an explicit baseline
+           inside that rectangle, so it scales with the path and cannot
+           drift with surrounding line-height or document direction.
+           248 units is about 9.7 CSS px in the existing 36px icon; 99+
+           uses a smaller font and raised baseline for its third character.
+           The browser regression measures actual numeral ink in this gap. */
         .hdr-cart-n{
-          position:absolute;left:50%;inset-block-start:74%;
-          transform:translate(-50%,-50%);
-          font-size:10px;font-weight:700;line-height:1;letter-spacing:-.02em;
-          font-variant-numeric:tabular-nums;color:currentColor;pointer-events:none;
+          font-family:var(--font-sans);font-size:248px;font-weight:700;
+          letter-spacing:0;font-variant-numeric:tabular-nums;fill:currentColor;
+          stroke:none;pointer-events:none;direction:ltr;unicode-bidi:isolate;
         }
-        .hdr-cart-n[data-wide]{font-size:9px;letter-spacing:-.04em}
+        .hdr-cart-n[data-wide]{font-size:216px}
 
         /* NO LABEL RULES AT ALL ANY MORE. The two clipped text nodes this component used to render
            are deleted, so their rules went with them. The name is an aria-label on the anchor - see

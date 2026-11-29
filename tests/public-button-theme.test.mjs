@@ -86,7 +86,10 @@ test('header Cart shares the exact Shop icon with navigation and retains the liv
   assert.ok(asset.includes('viewBox="'+shop[1]+'"'));
   assert.ok(asset.includes('d="'+shop[0]+'"'));
   assert.match(cart,/\.hdr-cart-glyph svg\{inline-size:36px;block-size:36px;display:block;fill:currentColor\}/);
-  assert.match(cart,/\.hdr-cart-n\{[^}]*left:50%;inset-block-start:74%/);
+  assert.match(cart,/<svg viewBox=\{ navIconViewBox\( 'Shop' \) \}[^>]*>[\s\S]*?<path d=\{ NAV_ICON_PATHS.Shop \} \/>[\s\S]*?<text\s+className="hdr-cart-n"\s+x=\{ 480 \}\s+y=\{ badge.length > 2 \? -204 : -190 \}\s+textAnchor="middle"\s+dominantBaseline="alphabetic"[\s\S]*?>\{ badge \}<\/text>[\s\S]*?<\/svg>/);
+  assert.match(cart,/\.hdr-cart-n\{[^}]*font-size:248px;[^}]*fill:currentColor;[^}]*direction:ltr/);
+  assert.match(cart,/\.hdr-cart-n\[data-wide\]\{font-size:216px\}/);
+  assert.doesNotMatch(cart,/\.hdr-cart-n\{[^}]*position:absolute/);
   assert.ok(cart.includes('cartCount()'));
   assert.ok(cart.includes("href=\"/checkout/\""));
   assert.ok(cart.includes('aria-label={ accessibleName }'));
