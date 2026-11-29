@@ -950,7 +950,15 @@ def _handle_call_event(waba_id: str, call: Dict, metadata: Dict, contacts: list,
             })
             logger.info(f"Pre-call auto-granted permission for {mask_phone(from_number or '')} on connect (call {call_id})")
 
-        # No automatic WhatsApp, SMS or RCS message is sent to the caller.
+        # A signed USER_INITIATED connect event is an incoming call, not proof
+        # of a remote-party answer. The service-alert domain deliberately uses
+        # receipt of the call, not the legacy connected-call claim.
+        if call.get('direction') == 'USER_INITIATED':
+            from lambda_utils.notifications.service_alerts import publish_from_verified_handler
+            publish_from_verified_handler(
+                event_type="whatsapp_call_received", source_id=call_id,
+                phone=from_number, timestamp=call.get("timestamp"),
+                request_id=request_id)
 
         # Auto-pickup: IVR mode only — pre_accept → send IVR menu → terminate
         if _is_auto_pickup_enabled() and phone_number_id:

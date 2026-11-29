@@ -786,6 +786,18 @@ def _route_answer(params: dict, request_id: str, trust: str = TRUST_NONE) -> dic
                       route='answer', requestId=request_id)
         return {'statusCode': 200,
                 'headers': {'Content-Type': 'text/plain'}, 'body': 'ok'}
+    # The ordinary answer URL may be unsigned. Keep serving IVR XML, but
+    # only a cryptographically authenticated incoming call may enqueue an
+    # alert. A missing provider timestamp is deliberately refused.
+    if (trust == TRUST_SIGNATURE and
+            str(params.get("Direction") or "").lower() in ("inbound", "in", "incoming") and
+            status in ("ringing", "in-progress", "in_progress", "answer")):
+        from lambda_utils.notifications.service_alerts import publish_from_verified_handler
+        publish_from_verified_handler(
+            event_type="plivo_call_received", source_id=call_uuid,
+            phone=params.get("From", ""),
+            timestamp=params.get("CallTime") or params.get("StartTime"),
+            request_id=request_id)
     return _xml(_answer_xml())
 
 

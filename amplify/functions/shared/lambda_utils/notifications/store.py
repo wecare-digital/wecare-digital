@@ -130,7 +130,8 @@ def _bool(value: Any) -> Dict[str, bool]:
 
 
 def claim_event_and_publish(event, decisions: Dict[str, Any], *,
-                            request_id: str = "") -> Dict[str, Any]:
+                            request_id: str = "", cooldown_key: str = "",
+                            cooldown_seconds: int = 0) -> Dict[str, Any]:
     """Claim the call, create one delivery per channel, and publish the eligible jobs.
 
     All of it in a single ``TransactWriteItems``, conditional on the parent claim not
@@ -175,6 +176,16 @@ def claim_event_and_publish(event, decisions: Dict[str, Any], *,
             "ConditionExpression": "attribute_not_exists(eventClaimKey)",
         }
     }]
+
+    if cooldown_key and cooldown_seconds > 0:
+        items.append({"Put": {
+            "TableName": EVENTS_TABLE,
+            "Item": {"eventClaimKey": _s(cooldown_key),
+                     "cooldownUntil": _n(now + cooldown_seconds),
+                     "createdAt": _n(now), "expiresAt": _n(now + cooldown_seconds)},
+            "ConditionExpression": "attribute_not_exists(eventClaimKey) OR cooldownUntil <= :now",
+            "ExpressionAttributeValues": {":now": _n(now)},
+        }})
 
     published: List[str] = []
     skipped: List[str] = []
@@ -244,7 +255,7 @@ def claim_event_and_publish(event, decisions: Dict[str, Any], *,
                 (r or {}).get("Code") == "ConditionalCheckFailed" for r in reasons):
             log_event(logger, "notif_event_duplicate", eventClaimKey=parent,
                       requestId=request_id)
-            return {"claimed": False, "reason": "duplicate_connected_event",
+            return {"claimed": False, "reason": ("duplicate_or_cooldown" if cooldown_key else "duplicate_connected_event"),
                     "eventClaimKey": parent}
         log_event(logger, "notif_store_error", level="error", eventClaimKey=parent,
                   errorCode=code, alert="NOTIF_STORE_UNAVAILABLE", requestId=request_id)

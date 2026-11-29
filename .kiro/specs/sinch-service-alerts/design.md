@@ -1,0 +1,15 @@
+# Design: staged dual-channel service alerts
+
+The existing notification outbox is the durability boundary. service_alerts.py defines the event mapping, exact DLT identity/body references, service-v1 claim namespace, canonical contact consent lookup, cutover and atomic per-customer incoming cooldown. store.claim_event_and_publish adds an optional cooldown conditional put to the same DynamoDB transaction; legacy connected-call callers are unchanged. The worker selects the service-specific transport by delivery provider; other traffic retains existing AWS or RCS paths.
+
+Inbound WhatsApp messages and user-initiated Meta call setup are eligible receipt events, not proof of remote-party connection. Signed Plivo answer requests require explicit incoming direction and recognizable provider timestamp; ordinary unsigned IVR answer requests remain side-effect free. Signed RCS message callbacks must have a real provider message ID. The dedicated order status WhatsApp producer writes a recipient-bound marker when enabled; the matching sent/delivered/read callback is the outgoing trigger. Generic outgoing messages are deliberately not classified as order updates. No notification is sent on the webhook thread.
+
+service_alert_transport.py uses the existing wecare-rcs-send:live Lambda in us-east-1. It reads the provider inventory and compares approval, rich-card schema, title, description, button, postback and exact desired media URL; an old media binding is refused. One synchronous send attempt only, no legacy fallback chain. The worker rechecks consent; a missing/unknown provider response is reconciliation-required. RCS send handler must not fabricate a provider message ID for a service-alert job.
+
+The SMS transport is intentionally fail-closed. Account-specific Sinch India SMS endpoint/schema, sender and DLT bindings must be verified before implementing the transport and updating the repository provider allowlist narrowly. Do not reuse RCS credentials or route via AWS silently. The existing AWS WCDIGI registration and non-workflow SMS remain unchanged.
+
+## Flags and cutover
+NOTIF_SINCH_SERVICE_ALERTS_ENABLED defaults false; NOTIF_SINCH_SERVICE_ALERTS_CUTOVER defaults 0 and rejects all events; NOTIF_SINCH_RCS_HEADER_APPROVED defaults false; SINCH_RCS_ENABLED is the existing RCS gate; NOTIF_SINCH_SERVICE_ALERTS_COOLDOWN defaults 300 seconds. Keep flags disabled. Confirm legacy call notifications are not simultaneously active during cutover. Ensure all producer roles have the narrowly scoped transaction and contact read permissions, and worker has contact read and invoke permissions before enabling. Add explicit delivery correlation and provider receipt handling before rollout. A source event that fails to publish is currently logged for repair; durable producer replay must be completed before production.
+
+## Rollback
+No production change is made by this branch. For eventual authorized rollout, disable service-alert flags first, stop new jobs, reconcile in-flight provider outcomes, then roll back code with the existing release workflow. Never resend ambiguous jobs automatically. Preserve old approved templates and AWS routes.

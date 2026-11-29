@@ -93,8 +93,10 @@ class ClaimKeyError(ValueError):
     """An identifier that cannot safely be used to build a claim key."""
 
 
-def _validate_provider(provider: str) -> str:
+def _validate_provider(provider: str, version: str = CONNECTED_NOTIFICATIONS_VERSION) -> str:
     value = str(provider or "").strip().lower()
+    if value == "sinch" and version == "service-v1":
+        return value
     if value not in SUPPORTED_PROVIDERS:
         raise ClaimKeyError(
             f"provider must be one of {', '.join(SUPPORTED_PROVIDERS)}, got {value!r}")
@@ -128,7 +130,7 @@ def parent_claim_key(provider: str, canonical_call_id: str,
         >>> parent_claim_key("plivo", "a-leg-123")
         'plivo:a-leg-123:connected-notifications:v2'
     """
-    prov = _validate_provider(provider)
+    prov = _validate_provider(provider, version)
     call_id = _validate_call_id(canonical_call_id)
     return f"{prov}:{call_id}:{CONNECTED_NOTIFICATIONS_SUFFIX}:{version}"
 
@@ -166,7 +168,7 @@ def parse_child_key(child_key: str) -> Optional[Tuple[str, str, str, str]]:
     provider, call_id, suffix, version, channel = parts
     if suffix != CONNECTED_NOTIFICATIONS_SUFFIX:
         return None
-    if provider not in SUPPORTED_PROVIDERS or channel not in SUPPORTED_CHANNELS:
+    if (provider not in SUPPORTED_PROVIDERS and not (provider == "sinch" and version == "service-v1")) or channel not in SUPPORTED_CHANNELS:
         return None
     if not call_id or not version:
         return None
@@ -181,7 +183,7 @@ def parse_parent_key(parent_key: str) -> Optional[Tuple[str, str, str]]:
     provider, call_id, suffix, version = parts
     if suffix != CONNECTED_NOTIFICATIONS_SUFFIX:
         return None
-    if provider not in SUPPORTED_PROVIDERS:
+    if provider not in SUPPORTED_PROVIDERS and not (provider == "sinch" and version == "service-v1"):
         return None
     if not call_id or not version:
         return None

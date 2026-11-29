@@ -2194,7 +2194,16 @@ def _process_message(
     if msg_type == 'audio' and s3_key:
         _auto_transcribe_voice_note(message_id, s3_key, request_id)
 
-    # No automatic reply is sent to any inbound message. Staff reply from the inbox.
+    # The new service alert is opt-in and separately feature-gated; this does not
+    # send a WhatsApp auto-reply or use a status/replay message as a trigger.
+    if msg_type in ('text', 'image', 'audio', 'video', 'document', 'location', 'contacts', 'sticker'):
+        from lambda_utils.notifications.service_alerts import publish_from_verified_handler
+        publish_from_verified_handler(
+            event_type="whatsapp_message_received", source_id=whatsapp_message_id,
+            phone=sender_phone, timestamp=message.get("timestamp"),
+            text=content, request_id=request_id)
+
+    # No automatic WhatsApp reply is sent to any inbound message. Staff reply from the inbox.
 
 
 def _extract_content(message: Dict, msg_type: str) -> str:
@@ -3376,6 +3385,22 @@ def _process_status(status: Dict, request_id: str, contacts_map: Dict = None, wa
                 items = response.get('Items', [])
             if items:
                 message_id = items[0].get('id') or items[0].get('messageId')
+                # Only a server-marked genuine order update can trigger AlertWA,
+                # and only after a matching Meta sent/delivered/read status.
+                candidate = items[0]
+                if (candidate.get('direction') == 'outbound'
+                        and candidate.get('serviceAlertRecipientHash')
+                        and candidate.get('whatsappMessageId') == whatsapp_message_id
+                        and status_value in ('sent', 'delivered', 'read')
+                        and not (status_value == 'sent' and candidate.get('status') == 'failed')):
+                    from lambda_utils.notifications.service_alerts import (
+                        publish_from_verified_handler, recipient_hash)
+                    if recipient_hash(recipient_id) == candidate['serviceAlertRecipientHash']:
+                        publish_from_verified_handler(
+                            event_type="whatsapp_service_update_sent",
+                            source_id=whatsapp_message_id, phone=recipient_id,
+                            timestamp=status.get("timestamp"),
+                            whatsapp_confirmed=True, request_id=request_id)
                 # Build update expression  -  include recipientBsuid and parentRecipientBsuid if available
                 #
                 # statusRank makes the write MONOTONIC. Meta guarantees neither
