@@ -939,16 +939,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     "error": "CONTRIBUTION_WEBSITE_ONLY",
                     "message": "Please pay for contributions on the website.",
                 }, origin)
-            # `_create` runs its dedup, one-live-payment and cross-rail guards only for a
-            # request key, and every caller (the cart page) sends one. A
-            # create without it is refused rather than allowed past those guards.
-            request_key = body.get("requestKey")
-            if not isinstance(request_key, str) or not request_key.strip():
-                return cors_response(400, {
-                    "error": "REQUEST_KEY_REQUIRED",
-                    "message": "Please refresh the page and try again.",
-                }, origin)
-            return _create(identity, body, origin)
+            # Retire the public website's native WhatsApp payment action.
+            # Native catalog and authorized staff entrypoints above remain independent.
+            # Never send a new payment request from a cached or stale website client.
+            return _hardened(cors_response(410, {
+                "error": "WEBSITE_WHATSAPP_PAYMENT_RETIRED",
+                "message": "Pay securely on the website. Refresh checkout to continue.",
+            }, origin))
         # Unknown operations must never fall through into a payable action.
         return cors_response(400, {"error": "UNKNOWN_CHECKOUT_ACTION"}, origin)
     except customer_auth.CustomerNotAuthorized:
