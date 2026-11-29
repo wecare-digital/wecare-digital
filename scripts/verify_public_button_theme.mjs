@@ -8,6 +8,10 @@ const snapshot=process.env.PUBLIC_QA_SNAPSHOT==='1';
 assert.ok(['http:','https:'].includes(origin.protocol));
 const {chromium}=await import('playwright');
 const browser=await chromium.launch();
+const waitForBackground=(page,selector,color)=>page.waitForFunction(({selector,color})=>{
+  const element=document.querySelector(selector);
+  return element && getComputedStyle(element).backgroundColor===color;
+},{selector,color},{timeout:3000});
 const marker='[data-public-auth-button-theme="active"]';
 const readStyle=(page,selector)=>page.locator(selector).first().evaluate(el=>{
   const s=getComputedStyle(el),r=el.getBoundingClientRect();
@@ -79,14 +83,18 @@ try {
         }
         if(width===1440){
           await page.locator('.hdr-cart').hover();
+          const {lime}=await readStyle(page,'.hdr-cart');
+          await waitForBackground(page,'.hdr-cart',lime);
           const hover=await readStyle(page,'.hdr-cart');
           assert.equal(hover.background,hover.lime,route+' cart strong brand lime hover');
           assert.equal(hover.radius,'13px',route+' cart hover radius');
           await page.locator('.nav-trigger').hover();
+          await waitForBackground(page,'.nav-trigger',hover.background);
           const menuHover=await readStyle(page,'.nav-trigger');
           assert.equal(menuHover.background,hover.background,route+' matching header hover surface');
           assert.equal(menuHover.radius,hover.radius,route+' matching header hover radius');
           await page.mouse.move(0,0);
+          await waitForBackground(page,'.hdr-cart','rgba(0, 0, 0, 0)');
           assert.equal((await readStyle(page,'.hdr-cart')).background,'rgba(0, 0, 0, 0)',route+' cart returns to neutral');
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),route+' horizontal overflow');

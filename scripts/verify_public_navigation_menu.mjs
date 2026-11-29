@@ -9,6 +9,10 @@ const output=process.env.PUBLIC_QA_OUTPUT;
 if(output)mkdirSync(output,{recursive:true});
 const {chromium}=await import('playwright');
 const browser=await chromium.launch();
+const waitForBackground=(page,selector,color)=>page.waitForFunction(({selector,color})=>{
+  const element=document.querySelector(selector);
+  return element && getComputedStyle(element).backgroundColor===color;
+},{selector,color},{timeout:3000});
 let cueChecks=0;
 
 /* Local synthetic cart quantities only. No checkout or external write. */
@@ -78,15 +82,18 @@ try{
         assert.deepEqual(await cart.evaluate(readHeader),{background:'rgba(0, 0, 0, 0)',radius:'10px',color:'rgb(26, 58, 42)',border:'0px'},'Cart idle: no fill or border');
         if(width===1440){
           await trigger.hover();
+          await waitForBackground(page,'.nav-trigger','rgb(209, 244, 112)');
           const menuHover=await trigger.evaluate(readHeader);
           assert.equal(menuHover.radius,'13px','original trigger hover radius');
           assert.equal(menuHover.background,'rgb(209, 244, 112)','strong brand lime menu hover');
           await cart.hover();
+          await waitForBackground(page,'.hdr-cart',menuHover.background);
           const cartHover=await cart.evaluate(readHeader);
           assert.equal(cartHover.background,menuHover.background,'Cart and menu hover surfaces match');
           assert.equal(cartHover.radius,menuHover.radius,'Cart and menu hover radii match');
           assert.equal(cartHover.color,'rgb(26, 58, 42)');
           await page.mouse.move(0,0);
+          await waitForBackground(page,'.hdr-cart','rgba(0, 0, 0, 0)');
           assert.equal(await cart.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Cart returns to transparent');
         }
         await trigger.click();
