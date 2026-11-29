@@ -32,7 +32,7 @@ export interface SearchResult {
    India AQI (CPCB) bands. Severity is encoded by FORM (dot/bar class) AND the category
    WORD in text, never colour alone (WCAG 1.4.1). NO red anywhere - the ramp walks dark
    green -> lime -> amber, matching the mock's severity ramp. */
-export type Sev = 'good' | 'sat' | 'mod' | 'poor' | 'worst';
+export type Sev = 'good' | 'sat' | 'mod' | 'poor' | 'worst' | 'unknown';
 
 /* ---- Health recommendation personas -------------------------------------------------
    Google Air Quality currentConditions returns tailored guidance for seven supported

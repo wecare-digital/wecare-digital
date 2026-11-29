@@ -51,7 +51,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
   return (
     <div className="vl-air-timeline">
       <PublicSearchDropdown label="Metrics" options={ metrics } value={ metric.key } onChange={ setChosen } />
-      <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? '—' : label( value ) }</strong><span>{ formatTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
+      <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>{ formatTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
         <>
           <div className="vl-air-chart-scale"><span>Min { label( series.low ) }</span><span>Max { label( series.high ) }</span></div>
@@ -64,7 +64,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
           <div className="vl-air-chart-scale"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>
         </>
       ) : <p role="status">Chart unavailable</p> }
-      <label className="vl-air-scrubber"><span>Select time <strong>{ index + 1 } / { rows.length }</strong></span><div className="vl-air-nav"><button type="button" aria-label="Previous reading" disabled={ index === 0 } onClick={ () => onSelect( index - 1 ) }><PublicLimeArrow direction="left" /></button><input type="range" min="0" max={ rows.length - 1 } step="1" value={ index } disabled={ rows.length < 2 } onChange={ e => onSelect( Number( e.currentTarget.value ) ) } aria-valuetext={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /><button type="button" aria-label="Next reading" disabled={ index === rows.length - 1 } onClick={ () => onSelect( index + 1 ) }><PublicLimeArrow direction="right" /></button></div></label>
+      <div className="vl-air-scrubber"><span>Select time <strong>{ index + 1 } / { rows.length }</strong></span><div className="vl-air-nav"><button type="button" aria-label="Previous reading" disabled={ index === 0 } onClick={ () => onSelect( index - 1 ) }><PublicLimeArrow direction="left" /></button><input aria-label="Select time" type="range" min="0" max={ rows.length - 1 } step="1" value={ index } disabled={ rows.length < 2 } onChange={ e => onSelect( Number( e.currentTarget.value ) ) } aria-valuetext={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /><button type="button" aria-label="Next reading" disabled={ index === rows.length - 1 } onClick={ () => onSelect( index + 1 ) }><PublicLimeArrow direction="right" /></button></div></div>
       <details><summary>Reading details <PublicLimeArrow /></summary><dl className="vl-air-details">
         { row.indexCode && <div><dt>Index</dt><dd>{ row.indexCode === 'ind_cpcb' ? 'India AQI' : row.indexCode === 'uaqi' ? 'Universal AQI' : 'Local AQI' }</dd></div> }
         { row.dominant && <div><dt>Dominant pollutant</dt><dd>{ POLLUTANT_LABELS[ row.dominant ] || row.dominant }</dd></div> }

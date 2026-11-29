@@ -10,14 +10,14 @@ export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirSta
   useEffect( () => {
     if ( !visible ) return;
     const outside = ( event: PointerEvent ) => { if ( !root.current?.contains( event.target as Node ) ) { setOpen( false ); setHovered( false ); } };
-    const escape = ( event: KeyboardEvent ) => { if ( event.key === 'Escape' ) setOpen( false ); };
+    const escape = ( event: KeyboardEvent ) => { if ( event.key === 'Escape' ) { setOpen( false ); setHovered( false ); } };
     document.addEventListener( 'pointerdown', outside );
     document.addEventListener( 'keydown', escape );
     return () => { document.removeEventListener( 'pointerdown', outside ); document.removeEventListener( 'keydown', escape ); };
   }, [ visible ] );
   return (
     <span className="vl-pinfo" ref={ root } onPointerEnter={ e => { if ( e.pointerType === 'mouse' ) setHovered( true ); } } onPointerLeave={ () => setHovered( false ) }>
-      <button type="button" aria-label={ 'About ' + pollutant.label } aria-expanded={ visible } aria-controls={ id } onClick={ () => { setOpen( !visible ); setHovered( false ); } }><span aria-hidden="true">i</span></button>
+      <button type="button" aria-label={ 'About ' + pollutant.label } aria-expanded={ visible } aria-controls={ id } onClick={ () => { setOpen( !open ); setHovered( false ); } }><span aria-hidden="true">i</span></button>
       <span id={ id } className={ visible ? 'vl-ptip is-open' : 'vl-ptip' } role="region" aria-label={ pollutant.label + ' information' }>
         <strong>{ pollutant.fullName || pollutant.label }</strong>
         { pollutant.sources && <span><b>Sources: </b>{ pollutant.sources }</span> }

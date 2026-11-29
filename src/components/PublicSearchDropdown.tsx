@@ -47,8 +47,15 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
     return () => document.removeEventListener( 'pointerdown', outside );
   }, [ open ] );
   useEffect( () => {
-    if ( open ) ( list.current?.children[ index ] as HTMLElement | undefined )?.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
-  }, [ open, index ] );
+    if ( !open || !list.current ) return;
+    const item = list.current.children[ index ] as HTMLElement | undefined;
+    if ( item ) {
+      const bounds = list.current.getBoundingClientRect();
+      const rect = item.getBoundingClientRect();
+      if ( rect.top < bounds.top ) list.current.scrollTop -= bounds.top - rect.top;
+      else if ( rect.bottom > bounds.bottom ) list.current.scrollTop += rect.bottom - bounds.bottom;
+    }
+  }, [ open, index, query ] );
   return (
     <div className="public-picker" ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
       <button className="public-picker-trigger" ref={ trigger } type="button" aria-label={ label + ': ' + ( selected?.label || 'Select' ) + ', ' + options.length + ' options' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }

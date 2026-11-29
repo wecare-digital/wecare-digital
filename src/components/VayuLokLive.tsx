@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
-import { rankNavigation } from '../lib/navigationSearch';
 import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokAttribution from './VayuLokAttribution';
-import { PublicLimeArrow } from './PublicSearchDropdown';
+import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading } from './VayuLokReadingClient';
 import {
   VayuLokCompactPill,
@@ -15,7 +14,6 @@ import {
   VayuLokUiStyles,
 } from './VayuLokUiPrimitives';
 import { API_BASE } from '../config/constants';
-import { publicActionText } from '../lib/publicActionNotices';
 
 /**
  * Nano Climate LIVE content, appended BELOW the rotating-word hero on /vayulok/.
@@ -103,6 +101,8 @@ import {
   freshnessTimeLabel,
   moonPhaseLabel,
   n,
+  pruneReadingCache,
+  apiTimestamp,
   relativeAgeLabel,
   rememberPlace,
   routeDistanceLabel,
@@ -236,14 +236,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ fxAmount, setFxAmount ] = useState( '1' );
   const [ fxBase, setFxBase ] = useState( 'USD' );
   const [ fxQuote, setFxQuote ] = useState( 'INR' );
-  const [ fxBaseInput, setFxBaseInput ] = useState( 'USD' );
-  const [ fxQuoteInput, setFxQuoteInput ] = useState( 'INR' );
   // Currency choices come from the rate provider itself when the Currency tab is opened.
   // The compact fallback list is provider-safe and keeps the control usable if that catalogue
   // request is temporarily unavailable. No browser-wide Intl catalogue is exposed.
   const [ currencyCodes, setCurrencyCodes ] = useState<string[]>( FALLBACK_CURRENCY_CODES );
-  const [ currencyOpenSide, setCurrencyOpenSide ] = useState<CurrencySide | null>( null );
-  const [ currencyActive, setCurrencyActive ] = useState( 0 );
   const currencyCodeSet = useMemo( () => new Set( currencyCodes ), [ currencyCodes ] );
   const [ fxRate, setFxRate ] = useState<FxRateState | null>( null );
   const [ fxLoading, setFxLoading ] = useState( false );
@@ -944,8 +940,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const { lat, lng } = place;
     const cacheKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
 
-    const cached = cache.current[ cacheKey ];
     const CORE_TTL_MS = 15 * 60 * 1000;
+    pruneReadingCache( cache.current, entry => entry.ts, CORE_TTL_MS );
+    const cached = cache.current[ cacheKey ];
     if ( cached && Date.now() - cached.ts < CORE_TTL_MS ) {
       const frame = requestAnimationFrame( () => {
         setAir( cached.air );
@@ -973,7 +970,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( !res.ok ) { store.airRateLimited = res.status === 429; return; }
         const data = await res.json();
         const parsedAir = airStateFromApiData( data );
-        if ( parsedAir ) store.air = parsedAir;
+        if ( parsedAir ) { store.air = parsedAir; if ( !ac.signal.aborted ) setAir( parsedAir ); }
       } catch { /* silent degradation */ }
     };
 
@@ -1024,7 +1021,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( Number.isFinite( heat ) ) out.heatIndex = Math.round( heat );
         if ( Number.isFinite( wet ) ) out.wetBulb = Math.round( wet );
         if ( Number.isFinite( cloud ) ) out.cloudCover = Math.round( cloud );
-        if ( typeof d?.currentTime === 'string' ) out.currentTime = d.currentTime;
+        if ( typeof d?.currentTime === 'string' && Number.isFinite( apiTimestamp( d.currentTime ) ) ) out.currentTime = d.currentTime;
         if ( typeof condition === 'string' ) out.condition = condition;
         // Extra current fields Google already returns (no extra call).
         if ( typeof d?.weatherCondition?.iconBaseUri === 'string' ) out.icon = d.weatherCondition.iconBaseUri;
@@ -1044,7 +1041,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( Number.isFinite( dMin ) ) out.dayMin = Math.round( dMin );
         if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
         // Only keep weather if at least one field arrived.
-        if ( Object.keys( out ).length ) store.weather = out;
+        if ( Object.keys( out ).length ) { store.weather = out; if ( !ac.signal.aborted ) setWeather( out ); }
       } catch { /* silent degradation */ }
     };
 
@@ -1071,8 +1068,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // One daily request supplies both the Climate Clock and the ten-day forecast.
   // The existing request queue and 30-minute per-location cache are shared across tabs.
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !coreFetchedAt ) return;
+    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection ) return;
     const key = place.lat.toFixed( 4 ) + ',' + place.lng.toFixed( 4 );
+    pruneReadingCache( dailyCache.current, entry => entry.ts, 30 * 60 * 1000 );
     const cached = dailyCache.current[ key ];
     if ( cached && Date.now() - cached.ts < 30 * 60 * 1000 ) {
       setWeatherDaily( cached.rows );
@@ -1169,7 +1167,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     void loadDaily().catch( () => { /* No synthetic fallback. */ } );
     return () => ac.abort();
-  }, [ deferredDataReady, mapViewRequested, hasSelection, place, coreFetchedAt ] );
+  }, [ deferredDataReady, mapViewRequested, hasSelection, place, refreshNonce ] );
 
   /* Extended forecast/history calls are separate from current conditions so a slow
      long-range endpoint never blocks the "Now" experience. */
@@ -1178,6 +1176,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const ac = new AbortController();
     const { lat, lng } = place;
     const forecastKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
+    pruneReadingCache( forecastCache.current, entry => Math.max( entry.airTs || 0, entry.weatherTs || 0 ), 30 * 60 * 1000 );
     const cachedForecast = forecastCache.current[ forecastKey ];
     const FORECAST_TTL_MS = 30 * 60 * 1000;
 
@@ -1375,6 +1374,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const ac = new AbortController();
     const { lat, lng } = place;
     const historyKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
+    pruneReadingCache( weatherHistoryCache.current, entry => entry.ts, 6 * 60 * 60 * 1000 );
     const cached = weatherHistoryCache.current[ historyKey ];
     const WEATHER_HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
     if ( cached && Date.now() - cached.ts < WEATHER_HISTORY_TTL_MS ) {
@@ -1413,6 +1413,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setHistoryInspectIdx( null );
     setHistoryIncomplete( false );
     const historyKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}:${historyRange}`;
+    pruneReadingCache( historyCache.current, entry => entry.ts, 60 * 60 * 1000 );
     const cachedHistory = historyCache.current[ historyKey ];
     const HISTORY_TTL_MS = historyRange === 24 ? 15 * 60 * 1000 : 60 * 60 * 1000;
     if ( cachedHistory && Date.now() - cachedHistory.ts < HISTORY_TTL_MS ) {
@@ -1933,8 +1934,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const nextQuote = fxBase;
     setFxBase( nextBase );
     setFxQuote( nextQuote );
-    setFxBaseInput( nextBase );
-    setFxQuoteInput( nextQuote );
     if ( fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote && fxRate.rate > 0 ) {
       const reciprocal: FxRateState = {
         base: nextBase,
@@ -1951,76 +1950,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
   };
 
-  const currencySuggestions = useMemo( () => {
-    if ( !currencyOpenSide ) return [];
-    const input = ( currencyOpenSide === 'base' ? fxBaseInput : fxQuoteInput ).trim().toUpperCase();
-    const committed = currencyOpenSide === 'base' ? fxBase : fxQuote;
-    const other = currencyOpenSide === 'base' ? fxQuote : fxBase;
-    const query = input === committed ? '' : input;
-    const available = currencyCodes.filter( code => code !== other );
-    const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( ['en'], { type: 'currency' } ) : null;
-    const matches = !query ? available : rankNavigation( available.map( code => ( { code, label: code, searchText: [ code, names?.of( code ) || '' ].join( ' ' ) } ) ), query ).map( hit => hit.code );
-    if ( !query && matches.includes( committed ) ) {
-      return [ committed, ...matches.filter( code => code !== committed ) ];
-    }
-    return matches;
-  }, [ currencyOpenSide, currencyCodes, fxBase, fxBaseInput, fxQuote, fxQuoteInput ] );
-
-  const currencyName = ( code: string ) => typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( ['en'], { type: 'currency' } ).of( code ) || code : code;
+  const currencyOptions = useMemo( () => {
+    const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( [ 'en' ], { type: 'currency' } ) : null;
+    return Array.from( new Set( [ ...currencyCodes, fxBase, fxQuote ] ) ).map( code => ( { key: code, label: names?.of( code ) || code, unit: code } ) );
+  }, [ currencyCodes, fxBase, fxQuote ] );
   const chooseCurrency = ( side: CurrencySide, code: string ) => {
-    if ( !currencyCodeSet.has( code ) ) return;
-    if ( side === 'base' ) {
-      setFxBase( code );
-      setFxBaseInput( code );
-    } else {
-      setFxQuote( code );
-      setFxQuoteInput( code );
-    }
-    setFxRate( null );
-    setCurrencyOpenSide( null );
-    setCurrencyActive( 0 );
-  };
-
-  const onCurrencyInputChange = ( side: CurrencySide, value: string ) => {
-    const normalized = value.toUpperCase().replace( /[^A-Z\s-]/g, '' ).slice( 0, 64 );
-    if ( side === 'base' ) setFxBaseInput( normalized );
-    else setFxQuoteInput( normalized );
-    setCurrencyOpenSide( side );
-    setCurrencyActive( 0 );
-  };
-
-  const normalizeCurrencyInput = ( side: CurrencySide ) => {
-    const input = side === 'base' ? fxBaseInput : fxQuoteInput;
-    if ( currencyCodeSet.has( input ) ) {
-      chooseCurrency( side, input );
-      return;
-    }
-    if ( side === 'base' ) setFxBaseInput( fxBase );
-    else setFxQuoteInput( fxQuote );
-    setCurrencyOpenSide( null );
-    setCurrencyActive( 0 );
-  };
-
-  const onCurrencyKeyDown = ( side: CurrencySide, e: React.KeyboardEvent<HTMLInputElement> ) => {
-    if ( e.key === 'Escape' ) {
-      e.preventDefault();
-      if ( side === 'base' ) setFxBaseInput( fxBase );
-      else setFxQuoteInput( fxQuote );
-      setCurrencyOpenSide( null );
-      setCurrencyActive( 0 );
-      return;
-    }
-    if ( !currencySuggestions.length ) return;
-    if ( e.key === 'ArrowDown' ) {
-      e.preventDefault();
-      setCurrencyActive( index => Math.min( index + 1, currencySuggestions.length - 1 ) );
-    } else if ( e.key === 'ArrowUp' ) {
-      e.preventDefault();
-      setCurrencyActive( index => Math.max( 0, index - 1 ) );
-    } else if ( e.key === 'Enter' ) {
-      e.preventDefault();
-      chooseCurrency( side, currencySuggestions[ currencyActive ] );
-    }
+    if ( !currencyCodeSet.has( code ) && code !== fxBase && code !== fxQuote ) return;
+    if ( side === 'base' && code !== fxQuote && code !== fxBase ) { setFxBase( code ); setFxRate( null ); }
+    if ( side === 'quote' && code !== fxBase && code !== fxQuote ) { setFxQuote( code ); setFxRate( null ); }
   };
 
   const runSearch = useCallback( async ( text: string ) => {
@@ -2257,7 +2194,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       sunrise: today?.sunrise, sunset: today?.sunset, moonPhase: today?.moonPhase, nextSunrise: nextDay?.sunrise,
     } );
   }, [ onClimateClockChange, place.name, clockNow, locationZoneReady, displayTimeZoneId, locationZoneLabel, weatherDaily ] );
-  const airAge = air?.updatedAt ? relativeAgeLabel( air.updatedAt ) : null;
+  const airAge = air?.updatedAt && Number.isFinite( apiTimestamp( air.updatedAt ) ) ? relativeAgeLabel( air.updatedAt ) : null;
   const weatherAge = weather?.currentTime ? relativeAgeLabel( weather.currentTime ) : null;
   const aqiScaleLabel = air?.indexName?.trim()
     || ( air?.indexCode === 'uaqi' ? 'Universal AQI' : 'AQI' );
@@ -2524,7 +2461,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 {/* Air/Weather toggle - the same tint + saturated dot idiom as the hero's
                     rotating pill (Air #e0f7c8/#3da35a, Weather #dbeafe/#2563eb). Drives the
                     existing detailTab state; clicking it triggers no network call. */}
-                <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details">
+                <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
+                  if ( ![ 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( event.key ) ) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'air' : event.key === 'End' ? 'weather' : detailTab === 'air' ? 'weather' : 'air';
+                  setDetailTab( next ); onModeChange?.( next );
+                  event.currentTarget.querySelector<HTMLButtonElement>( '#vl-live-' + next + '-tab' )?.focus();
+                } }>
                   <button
                     type="button"
                     role="tab"
@@ -2533,6 +2476,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     // an aria-controls naming an absent id is a dangling reference.
                     aria-controls={ detailTab === 'air' ? 'vl-live-air-panel' : undefined }
                     aria-selected={ detailTab === 'air' }
+                    tabIndex={ detailTab === 'air' ? 0 : -1 }
                     className={ `vl-live-air-toggle-btn is-air ${detailTab === 'air' ? 'is-active' : ''}`.trim() }
                     onClick={ () => { setDetailTab( 'air' ); onModeChange?.( 'air' ); } }
                   >
@@ -2544,6 +2488,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     id="vl-live-weather-tab"
                     aria-controls={ detailTab === 'weather' ? 'vl-live-weather-panel' : undefined }
                     aria-selected={ detailTab === 'weather' }
+                    tabIndex={ detailTab === 'weather' ? 0 : -1 }
                     className={ `vl-live-air-toggle-btn is-weather ${detailTab === 'weather' ? 'is-active' : ''}`.trim() }
                     onClick={ () => { setDetailTab( 'weather' ); onModeChange?.( 'weather' ); } }
                   >
@@ -3120,7 +3065,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
+                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
                       </div>
                       <strong>{ worldFrom.name }</strong>
                       <small className="vl-live-place-selection">{ worldFrom.addr }</small>
@@ -3172,7 +3117,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
+                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
                       </div>
                       <strong>{ worldTo.name }</strong>
                       <small className="vl-live-place-selection">{ worldTo.addr }</small>
@@ -3197,98 +3142,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     <input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } />
                   </label>
                   <div className="vl-live-fx-pair" aria-label="Currency pair">
-                    <div className="vl-live-utility-search vl-live-fx-search">
-                      <input
-                        type="search"
-                        role="combobox"
-                        value={ fxBaseInput }
-                        onChange={ e => onCurrencyInputChange( 'base', e.target.value ) }
-                        onFocus={ e => {
-                          setCurrencyOpenSide( 'base' );
-                          setCurrencyActive( 0 );
-                          e.currentTarget.select();
-                        } }
-                        onBlur={ () => normalizeCurrencyInput( 'base' ) }
-                        onKeyDown={ e => onCurrencyKeyDown( 'base', e ) }
-                        aria-label="Base currency"
-                        aria-controls={ currencyOpenSide === 'base' && currencySuggestions.length > 0 ? 'vl-live-fx-base-results' : undefined }
-                        aria-autocomplete="list"
-                        aria-expanded={ currencyOpenSide === 'base' && currencySuggestions.length > 0 }
-                        aria-activedescendant={ currencyOpenSide === 'base' && currencySuggestions.length ? `vl-live-fx-base-option-${currencyActive}` : undefined }
-                        placeholder="Search currency"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={ false }
-                      />
-                      <SearchClearButton query={ fxBaseInput } placement="end" onClear={ () => onCurrencyInputChange( 'base', '' ) } />
-                      { currencyOpenSide === 'base' && currencySuggestions.length > 0 && (
-                        <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-fx-base-results" role="listbox" aria-label="Available base currencies">
-                          { currencySuggestions.map( ( code, idx ) => (
-                            <li
-                              key={ `base-${code}` }
-                              id={ `vl-live-fx-base-option-${idx}` }
-                              role="option"
-                              aria-selected={ currencyActive === idx }
-                              className={ currencyActive === idx ? 'is-active' : '' }
-                              onPointerDown={ e => { e.preventDefault(); chooseCurrency( 'base', code ); } }
-                              onMouseEnter={ () => setCurrencyActive( idx ) }
-                            >
-                              <strong>{ currencyName( code ) }</strong><small data-wc-no-translate="true">{ code }</small>
-                            </li>
-                          ) ) }
-                        </ul><div className="vl-live-suggestion-count" role="status">{ currencySuggestions.length } { currencySuggestions.length === 1 ? 'result' : 'results' }</div></div>
-                      ) }
-                      { currencyOpenSide === 'base' && !currencySuggestions.length && (
-                        <span className="vl-live-utility-empty" role="status">{ 'No matching currencies' }</span>
-                      ) }
+                    <div className="vl-live-fx-picker">
+                      <PublicSearchDropdown label="Base currency" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
                     </div>
-
                     <button type="button" className="vl-live-tool-swap is-horizontal" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button>
-
-                    <div className="vl-live-utility-search vl-live-fx-search">
-                      <input
-                        type="search"
-                        role="combobox"
-                        value={ fxQuoteInput }
-                        onChange={ e => onCurrencyInputChange( 'quote', e.target.value ) }
-                        onFocus={ e => {
-                          setCurrencyOpenSide( 'quote' );
-                          setCurrencyActive( 0 );
-                          e.currentTarget.select();
-                        } }
-                        onBlur={ () => normalizeCurrencyInput( 'quote' ) }
-                        onKeyDown={ e => onCurrencyKeyDown( 'quote', e ) }
-                        aria-label="Quote currency"
-                        aria-controls={ currencyOpenSide === 'quote' && currencySuggestions.length > 0 ? 'vl-live-fx-quote-results' : undefined }
-                        aria-autocomplete="list"
-                        aria-expanded={ currencyOpenSide === 'quote' && currencySuggestions.length > 0 }
-                        aria-activedescendant={ currencyOpenSide === 'quote' && currencySuggestions.length ? `vl-live-fx-quote-option-${currencyActive}` : undefined }
-                        placeholder="Search currency"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={ false }
-                      />
-                      <SearchClearButton query={ fxQuoteInput } placement="end" onClear={ () => onCurrencyInputChange( 'quote', '' ) } />
-                      { currencyOpenSide === 'quote' && currencySuggestions.length > 0 && (
-                        <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-fx-quote-results" role="listbox" aria-label="Available quote currencies">
-                          { currencySuggestions.map( ( code, idx ) => (
-                            <li
-                              key={ `quote-${code}` }
-                              id={ `vl-live-fx-quote-option-${idx}` }
-                              role="option"
-                              aria-selected={ currencyActive === idx }
-                              className={ currencyActive === idx ? 'is-active' : '' }
-                              onPointerDown={ e => { e.preventDefault(); chooseCurrency( 'quote', code ); } }
-                              onMouseEnter={ () => setCurrencyActive( idx ) }
-                            >
-                              <strong>{ currencyName( code ) }</strong><small data-wc-no-translate="true">{ code }</small>
-                            </li>
-                          ) ) }
-                        </ul><div className="vl-live-suggestion-count" role="status">{ currencySuggestions.length } { currencySuggestions.length === 1 ? 'result' : 'results' }</div></div>
-                      ) }
-                      { currencyOpenSide === 'quote' && !currencySuggestions.length && (
-                        <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span>
-                      ) }
+                    <div className="vl-live-fx-picker">
+                      <PublicSearchDropdown label="Target currency" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
                     </div>
                   </div>
 
@@ -3373,7 +3232,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
+                            { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ 'Data unavailable. Try again.' }</span> }
                           </div>
                           { selected && (
                             <>
@@ -3400,7 +3259,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       { routeLoading ? 'Checking route…' : 'Check route' }
                     </button>
                     { routeError && (
-                      <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
+                      <span className="vl-live-route-unavailable" role="status">{ 'Data unavailable. Try again.' }</span>
                     ) }
                     { routeResult && routeFrom && routeTo && (
                       <div className="vl-live-route-metrics">
@@ -4308,6 +4167,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
         .vl-live-suggestion-count{border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
+        .vl-live-fx-picker{min-width:0;width:100%}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-mobile-section-size)}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:1fr}}
 

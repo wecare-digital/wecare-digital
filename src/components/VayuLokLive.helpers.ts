@@ -124,6 +124,7 @@ export function aqiCategory( aqi: number ): { word: string; sev: Sev } {
 export function airQualityCategoryLabel( word: string ): string {
   const clean = String( word || '' ).replace( /\s+/g, ' ' ).trim();
   if ( !clean ) return 'Air quality';
+  if ( clean === 'Category unavailable' ) return clean;
   return /\bair\s+quality$/i.test( clean ) ? clean : `${ clean } air quality`;
 }
 
@@ -172,6 +173,7 @@ export function statusWord( sev: Sev ): string {
     case 'sat': return 'Acceptable';
     case 'mod': return 'Elevated';
     case 'poor': return 'High';
+    case 'unknown': return 'Category unavailable';
     default: return 'Hazardous';
   }
 }
@@ -360,7 +362,20 @@ export function n( value: unknown ): number {
 
 export function apiTimestamp( value: unknown ): number {
   if ( typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test( value ) || !/(?:Z|[+-]\d{2}:\d{2})$/.test( value ) ) return NaN;
+  const [ year, month, day ] = value.slice( 0, 10 ).split( '-' ).map( Number );
+  const date = new Date( Date.UTC( year, month - 1, day ) );
+  if ( date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day ) return NaN;
   return Date.parse( value );
+}
+
+/** Expire and bound in-memory reading caches without extending retention. */
+export function pruneReadingCache<T>( cache: Record<string, T>, timestamp: ( entry: T ) => number, ttl: number, now = Date.now(), limit = 24 ) {
+  for ( const [ key, entry ] of Object.entries( cache ) ) {
+    const ts = timestamp( entry );
+    if ( !Number.isFinite( ts ) || ts > now || now - ts >= ttl ) delete cache[ key ];
+  }
+  const ordered = Object.keys( cache ).sort( ( a, b ) => timestamp( cache[ b ] ) - timestamp( cache[ a ] ) );
+  for ( const key of ordered.slice( limit ) ) delete cache[ key ];
 }
 
 export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | null {
@@ -583,7 +598,7 @@ export function airStateFromApiData( data: Record<string, any> | null | undefine
   const idx = localIndex || universalIndex || indexes[ 0 ];
   if ( !idx || !Number.isFinite( idx.aqi ) ) return null;
   const aqi = idx.aqi;
-  const cat = idx.code === 'ind_cpcb' ? aqiCategory( aqi ) : { word: 'Category unavailable', sev: 'mod' as const };
+  const cat = idx.code === 'ind_cpcb' ? aqiCategory( aqi ) : { word: 'Category unavailable', sev: 'unknown' as const };
   const pollutants: AirState['pollutants'] = [];
   ( data?.pollutants || [] ).forEach( ( p: {
     code?: string;
