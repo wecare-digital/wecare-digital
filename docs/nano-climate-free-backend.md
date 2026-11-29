@@ -28,7 +28,7 @@ Google remains the only source in this list with India NAQI and minute-fresh now
 ## Recommended design
 
 1. **Proxy**: one Cloudflare Worker (or keep the existing Lambda behind a Function URL) with the same allowlist rules as `handler.py`: Origin check, fixed operations, India bounds validation.
-2. **Cache first**: round coordinates to 0.1 degrees and cache with the Cache API for 10 minutes (weather and air), 1 hour (forecast). At the 100,000/day Worker cap and 10,000/day Open-Meteo cap, caching is what keeps traffic inside the free limits. Roughly 1,000 distinct grid cells in India give at most about 150,000 upstream calls/day uncached and far fewer cached, so keep the TTL.
+2. **Cache first**: round coordinates to 0.1 degrees and cache with the Cache API for 10 minutes (weather and air), 1 hour (forecast). At the 100,000/day Worker cap and 10,000/day Open-Meteo cap, caching is what keeps traffic inside the free limits. Each distinct grid cell then costs at most one upstream call per TTL window, however many visitors view it.
 3. **Sources**: Open-Meteo for weather and air (on a paid or self-hosted plan if the site stays commercial), OpenAQ for the nearest-station card, both through the proxy so no key reaches the browser and limits are enforced once.
 4. **History**: replace the BigQuery service with Open-Meteo's historical API (ERA5, Professional plan or higher for commercial use) or drop the 30-day card. Cloud Run scale-to-zero plus the existing 1 GiB bytes-billed cap keeps it near zero if retained.
 5. **Failure display**: keep the existing "Try again" states and show a source and "last updated" line with the required attribution text.
