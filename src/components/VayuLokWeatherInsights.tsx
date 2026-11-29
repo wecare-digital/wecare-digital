@@ -42,8 +42,8 @@ interface Props {
 }
 
 const INSIGHTS_URL = ( process.env.NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_URL || '' ).replace( /\/$/, '' );
-// Automatic history remains enabled. Use the same 0.1-degree grid as the
-// server's BigQuery result cache; browser persistence survives remounts/reloads.
+export const WEATHER_INSIGHTS_ENABLED = process.env.NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_ENABLED === 'true' && Boolean( INSIGHTS_URL );
+// Match the server's 0.1-degree cache grid across remounts and reloads.
 const LOCAL_HISTORY_STORE = 'vayulok-weather-history-cache-v1';
 const HISTORY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const HISTORY_STALE_FALLBACK_MS = 7 * HISTORY_CACHE_TTL_MS;
