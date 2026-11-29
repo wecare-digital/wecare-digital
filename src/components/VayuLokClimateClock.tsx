@@ -1,0 +1,57 @@
+import React from 'react';
+import type { ClimateClockSnapshot } from './VayuLokLive.types';
+import { formatLocationClock } from './VayuLokLive.helpers';
+
+export function daylightPosition( now: number, sunrise?: string, sunset?: string ) {
+  const start = sunrise ? Date.parse( sunrise ) : NaN;
+  const end = sunset ? Date.parse( sunset ) : NaN;
+  if ( !Number.isFinite( start ) || !Number.isFinite( end ) || end <= start || end - start > 86400000 ) return null;
+  const minutes = Math.round( ( end - start ) / 60000 );
+  const daytime = now >= start && now <= end;
+  const phase = Math.min( 1, Math.max( 0, ( now - start ) / ( end - start ) ) );
+  return { start, end, minutes, daytime, x: 150 - 118 * Math.cos( Math.PI * phase ), y: 138 - 106 * Math.sin( Math.PI * phase ) };
+}
+
+/** The selected place's returned daily forecast supplies the sun events; no extra API call. */
+export default function VayuLokClimateClock( { data }: { data: ClimateClockSnapshot | null } ) {
+  const now = data?.now;
+  const zone = data?.timeZoneId;
+  const ready = now != null && Boolean( zone );
+  const daylight = ready ? daylightPosition( now as number, data?.sunrise, data?.sunset ) : null;
+  const local = ready ? formatLocationClock( now as number, zone as string ) : '';
+  const format = ( time: number ) => formatLocationClock( time, zone as string );
+  return (
+    <section className="vl-clock" aria-label="Climate Clock">
+      <div className="vl-clock-head"><strong>{ data?.placeName || 'Climate Clock' }</strong><span>Climate Clock</span></div>
+      <svg viewBox="0 0 300 172" width="100%" aria-hidden="true" focusable="false">
+        <path d="M32 138 A118 106 0 0 1 268 138Z" fill="var(--public-brand-lime)" opacity=".20" />
+        <path d="M32 138 A118 106 0 0 1 268 138" stroke="var(--public-brand-green)" strokeOpacity=".4" fill="none" strokeDasharray="3 4" />
+        <path d="M32 138H268" stroke="var(--public-brand-green)" strokeOpacity=".35" />
+        <circle cx="32" cy="138" r="3" fill="var(--public-brand-green)" /><circle cx="268" cy="138" r="3" fill="var(--public-brand-green)" />
+        { daylight?.daytime && <g transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
+          <circle r="12" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" />
+          <path d="M0 -17V-21M0 17V21M-17 0H-21M17 0H21M-12 -12L-15 -15M12 12L15 15M-12 12L-15 15M12 -12L15 -15" stroke="var(--public-brand-green)" strokeLinecap="round" fill="none" />
+        </g> }
+        <text x="150" y="85" textAnchor="middle" fontSize="31" fontWeight="600" fill="var(--public-brand-green)">{ local || '—' }</text>
+        <text x="150" y="103" textAnchor="middle" fontSize="11" fill="var(--public-muted)">{ ready ? 'Local time · ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }</text>
+        <text x="150" y="122" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--public-brand-green)">{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm daylight' : 'Daylight unavailable' }</text>
+      </svg>
+      <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
+      <p className="vl-clock-meta">{ daylight ? ( daylight.daytime ? 'Daylight hours' : 'Nighttime' ) + ' · Google Maps weather forecast' : 'Sunrise and sunset appear when reported.' }</p>
+      <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
+      <style jsx>{`
+        .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}
+        .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+        .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
+        .vl-clock-head span,.vl-clock-events dt,.vl-clock-meta{color:var(--public-muted);font-size:var(--public-meta-size)}
+        .vl-clock svg{display:block;max-width:360px;margin:8px auto 0}
+        .vl-clock-events{display:flex;justify-content:space-between;gap:12px;margin:0}
+        .vl-clock-events div:last-child{text-align:end}
+        .vl-clock-events dd{margin:2px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums}
+        .vl-clock-meta{text-align:center;margin:10px 0 0;overflow-wrap:anywhere}
+        .vl-clock-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+        @media(max-width:350px){.vl-clock{padding-inline:4px}.vl-clock-head{gap:4px}}
+      `}</style>
+    </section>
+  );
+}

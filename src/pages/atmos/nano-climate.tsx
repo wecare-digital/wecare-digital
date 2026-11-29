@@ -3,14 +3,14 @@
 - Bharat Air + Weather Insights, by WECARE.DIGITAL
  *
 - DELIBERATELY CLEAR. The page is the hero - the tag, the rotating line beneath it and
-- the approved globe beside them - followed by the live Nano Climate section. That is the
+- the Climate Clock beside them - followed by the live Nano Climate section. That is the
 - owner's call, and it is still the honest one: no MARKETING copy is invented here.
 - Nothing in this repository describes what Nano Climate does beyond the capabilities the
 - rotating words name, so the section below the hero adds no new claims of its own -
 - it shows real fetched air and weather data, or nothing at all when it has none.
  *
 - The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
-- Conditions, History and Heatmap. The page keeps the lighter hero presentation while Weather
+- Conditions, History and Daylight. The page keeps the lighter hero presentation while Weather
 - remains a first-class live section below.
  *
 - The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
@@ -39,7 +39,8 @@ import React from 'react';
 import PageMeta from '../../components/PageMeta';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import RotatingHero from '../../components/RotatingHero';
-import VayuLokApprovedGlobe from '../../components/VayuLokApprovedGlobe';
+import VayuLokClimateClock from '../../components/VayuLokClimateClock';
+import type { ClimateClockSnapshot } from '../../components/VayuLokLive.types';
 import VayuLokLive from '../../components/VayuLokLive';
 import MetaCatalogView from '../../components/MetaCatalogView';
 
@@ -81,143 +82,25 @@ function vayulokJsonLd(): Record<string, unknown>[] {
   ];
 }
 
-// Cross-browser zero-attribution stylesheet (avoids CSS4 case-insensitive `i` flags and `:has()`
-// so Safari/WebKit, Firefox/Gecko, Chrome/Edge/Blink, and legacy mobile WebViews apply every rule).
-const ATTRIBUTION_CSS = `
-  .vl-page .gm-style-cc,
-  .vl-page .gmnoprint,
-  .vl-page .gm-style-mtc,
-  .vl-page .gm-iv-address,
-  .vl-page .gm-iv-short-address-description,
-  .vl-page .gm-control-active[aria-label*="Keyboard"],
-  .vl-page .GMP-attribution,
-  .vl-page .gmp-attribution,
-  .vl-page [data-provider-attribution],
-  .vl-page [class*="attribution"],
-  .vl-page [class*="Attribution"],
-  .vl-page [id*="attribution"],
-  .vl-page [id*="Attribution"],
-  .vl-page img[src*="google"],
-  .vl-page img[src*="gstatic"],
-  .vl-page img[alt*="Google"],
-  .vl-page img[alt*="google"],
-  .vl-page svg[aria-label*="Google"],
-  .vl-page svg[aria-label*="google"],
-  .vl-page a[href*="google.com/maps"],
-  .vl-page a[href*="maps.google.com"],
-  .vl-page a[href*="policies.google.com"],
-  .vl-page a[href*="terms_maps"],
-  .vl-page a[aria-label*="Google"],
-  .vl-page a[aria-label*="google"],
-  .vl-page a[title*="Google"],
-  .vl-page a[title*="Report errors"],
-  .vl-page button[aria-label*="Keyboard shortcuts"],
-  .vl-page gmp-internal-camera-control,
-  .vl-page gmp-attribution,
-  body > .gm-style-cc,
-  body > .gmnoprint,
-  .gm-style-pbc,
-  .pac-container::after,
-  .pac-logo::after {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    max-width: 0 !important;
-    max-height: 0 !important;
-    overflow: hidden !important;
-    clip: rect(0, 0, 0, 0) !important;
-    clip-path: inset(50%) !important;
-  }
-`;
-
-// Shadow-DOM variant without `.vl-page` ancestor prefix
-const SHADOW_ATTRIBUTION_CSS = ATTRIBUTION_CSS.replace( /\.vl-page\s+/g, '' );
-
+// Required provider attribution is not suppressed.
 // The development flag enables location-data safeguards only. The shared hero is unconditional.
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
-  React.useEffect( () => {
-    const injectIntoShadowRoots = ( root: ParentNode ) => {
-      const nodes = root.querySelectorAll( '*' );
-      for ( let i = 0; i < nodes.length; i++ ) {
-        const sr = nodes[ i ].shadowRoot;
-        if ( sr ) {
-          if ( !sr.getElementById( 'vl-no-attrib' ) ) {
-            const style = document.createElement( 'style' );
-            style.id = 'vl-no-attrib';
-            style.textContent = SHADOW_ATTRIBUTION_CSS;
-            sr.appendChild( style );
-          }
-          injectIntoShadowRoots( sr );
-        }
-      }
-    };
-
-    const container = document.querySelector( '.vl-page' );
-    if ( !container ) return;
-
-    injectIntoShadowRoots( container );
-
-    const observer = new MutationObserver( () => {
-      injectIntoShadowRoots( container );
-    } );
-
-    observer.observe( container, { childList: true, subtree: true } );
-    return () => observer.disconnect();
-  }, [] );
-
   const [ mode, setMode ] = React.useState<'air' | 'weather'>( 'air' );
-  const [ globeLocation, setGlobeLocation ] = React.useState<{
-    name: string;
-    addr?: string;
-    lat: number;
-    lng: number;
-    regionCode?: string;
-  } | null>( null );
+  const [ clockData, setClockData ] = React.useState<ClimateClockSnapshot | null>( null );
 
-  // Order is hue rhythm as much as grouping. Air + Pollen are what is in the air,
-  // Weather + Forecast are conditions, Solar is the adjacent service, Heatmap is the
-  // view rather than a subject. Sequencing them this way leaves only one adjacent
-  // warm pair (Solar -> Heatmap); the obvious logical order stacked the warm hues
-  // consecutively and the pill stopped feeling like it was changing.
-  //
-  // The first four tint/dot pairs are reused verbatim from the Relay OS hero. The
-  // last two are new, and follow that system's construction rule rather than being
-  // picked freely: a pale tint with a saturated dot of the SAME hue, at roughly the
-  // 100/600 relationship the existing four use. Reusing one of the four for Heatmap
-  // or Pollen was the alternative, but every existing pair is hue-matched to its
-  // subject and doubling up would have broken exactly that.
-  // Heatmap is a warm TERRACOTTA (#c2591b on #fbe6d4), NOT red: it still reads as
-  // heat but honours the owner constraint that #dc2626 - a true red - is forbidden
-  // across this page (see .agents/tasks/vayulok-home-aligned-mock/design-tokens.md
-  // and owner-constraints.md "NO RED anywhere"). Yellow for Pollen for the obvious
-  // reason. Neither touches the brand palette - like the Relay OS channel tints,
-  // these are a per-subject system that sits outside it by design.
-  // Every rotating word names a capability Nano Climate actually ships today. 'Pollen' and 'Solar'
-  // were removed: neither has a wired endpoint (Google Pollen has no India coverage; Solar is
-  // unbuilt), so advertising them in the hero overstated the product. They are replaced by two
-  // real, prominent features. "Conditions" replaces the unsupported Pollen promise while
-  // accurately covering the live Air current-condition experience.
   const capabilityWords = {
     air: { word: 'Air', tint: '#e0f7c8', dot: '#3da35a' },
     weather: { word: 'Weather', tint: '#dbeafe', dot: '#2563eb' },
     forecast: { word: 'Forecast', tint: '#ede9fe', dot: '#9849e8' },
     conditions: { word: 'Conditions', tint: '#e0f7c8', dot: '#3da35a' },
     history: { word: 'History', tint: '#fef9c3', dot: '#ca8a04' },
-    heatmap: { word: 'Heatmap', tint: '#fbe6d4', dot: '#c2591b' },
+    daylight: { word: 'Daylight', tint: '#fef9c3', dot: '#ca8a04' },
   };
   const cycleWords = mode === 'weather'
-    ? [ capabilityWords.weather, capabilityWords.forecast, capabilityWords.conditions, capabilityWords.history, capabilityWords.heatmap, capabilityWords.air ]
-    : [ capabilityWords.air, capabilityWords.conditions, capabilityWords.history, capabilityWords.heatmap, capabilityWords.weather, capabilityWords.forecast ];
-
-  const countryForGlobeCity = ( id: string ): string | undefined => ( {
-    delhi: 'IN', bengaluru: 'IN', dubai: 'AE', moscow: 'RU', london: 'GB',
-    beijing: 'CN', tokyo: 'JP', singapore: 'SG', sydney: 'AU', washington: 'US', saopaulo: 'BR',
-  } as Record<string, string> )[ id ];
+    ? [ capabilityWords.weather, capabilityWords.forecast, capabilityWords.conditions, capabilityWords.history, capabilityWords.daylight, capabilityWords.air ]
+    : [ capabilityWords.air, capabilityWords.conditions, capabilityWords.history, capabilityWords.daylight, capabilityWords.weather, capabilityWords.forecast ];
 
   return (
     <>
@@ -242,7 +125,7 @@ const VayuLokPage: React.FC = () => {
       />
       <PageMeta
         title="Nano Climate — Bharat air and weather insights | WECARE.DIGITAL"
-        description="Nano Climate by WECARE.DIGITAL — live air quality, weather, forecasts, history and heatmaps for a chosen location."
+        description="Nano Climate by WECARE.DIGITAL — live air quality, weather, forecasts, history and daylight for a chosen location."
         path="/atmos/nano-climate/"
         jsonLd={ vayulokJsonLd() }
       />
@@ -259,19 +142,7 @@ const VayuLokPage: React.FC = () => {
           sub={ <>Explore air quality and weather data<br />for selected places in India.</> }
           visual={ (
             <div className="vl-hero-visual">
-              <VayuLokApprovedGlobe
-                mode={ mode }
-                onModeChange={ setMode }
-                onSelectLocation={ city => {
-                  setGlobeLocation( {
-                    name: city.name,
-                    addr: city.name,
-                    lat: city.lat,
-                    lng: city.lng,
-                    regionCode: countryForGlobeCity( city.id ),
-                  } );
-                } }
-              />
+              <VayuLokClimateClock data={ clockData } />
             </div>
           ) }
         >
@@ -287,13 +158,8 @@ const VayuLokPage: React.FC = () => {
             VayuLokLive no longer owns a second <main>; this page owns the one primary
             landmark so the same Header -> unified hero -> content -> Footer structure
             applies here as it does to every other public product page. */}
-        <VayuLokLive mode={ mode } onModeChange={ setMode } externalLocation={ globeLocation } atlas={ atlasEnabled } />
+        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } />
       </main>
-
-      {/* First-paint global CSS to suppress all Google Maps, NASA imagery, Terms, and provider attributions */}
-      <style jsx global>{`
-        ${ ATTRIBUTION_CSS }
-      `}</style>
 
       <style jsx>{`
         /* The hero's shell, headline, badge spacing and subtext are RotatingHero's own rh-*
@@ -313,24 +179,20 @@ const VayuLokPage: React.FC = () => {
         .vl-page :global(.rh-split){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
         .vl-page :global(.rh-hero){align-self:start;padding-top:8px}
         .vl-page :global(.rh-sub){max-width:470px}
-        .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:flex-start;align-items:center;transform:translate(-28px,20px)}
-        .vl-hero-visual :global(.vag-shell){width:min(116%,840px);max-width:840px}
+        .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
 
         @media(max-width:1100px){
           .vl-page :global(.rh-split){grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:24px}
-          .vl-hero-visual{transform:translate(-14px,16px)}
-          .vl-hero-visual :global(.vag-shell){width:min(112%,760px);max-width:760px}
+          .vl-hero-visual{transform:none}
         }
         @media(max-width:860px){
           .vl-page :global(.rh-split){grid-template-columns:minmax(0,1fr);gap:28px}
-          .vl-hero-visual{max-width:800px;margin:0 auto;justify-content:center;transform:translateY(12px)}
-          .vl-hero-visual :global(.vag-shell){width:100%;max-width:800px}
+          .vl-hero-visual{max-width:800px;margin:0 auto;justify-content:center;transform:none}
         }
         @media(max-width:767px){
           .vl-page :global(.rh-split){gap:24px}
           .vl-page :global(.rh-sub){max-width:34ch}
           .vl-hero-visual{width:100%;max-width:100%;overflow:hidden;transform:none}
-          .vl-hero-visual :global(.vag-shell){width:100%;max-width:560px}
           /* Nano Climate's longest live capability word is "Conditions" and the frame sits on its
              own line, so it does not need Grahak/contact's narrow 32/28px safety rungs.
              Keep the canonical 40px app hero through the phone/foldable range; devicecheck

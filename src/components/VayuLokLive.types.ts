@@ -299,7 +299,16 @@ export interface VayuLokExternalLocation {
   regionCode?: string;
 }
 
+export interface ClimateClockSnapshot {
+  placeName: string;
+  now: number | null;
+  timeZoneId?: string;
+  zoneLabel?: string;
+  sunrise?: string;
+  sunset?: string;
+}
 export interface VayuLokLiveProps {
+  onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
   mode?: 'air' | 'weather';
   onModeChange?: ( mode: 'air' | 'weather' ) => void;
   externalLocation?: VayuLokExternalLocation | null;
