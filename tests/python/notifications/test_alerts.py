@@ -287,7 +287,7 @@ def test_sms_request_is_text_only():
     req = h.transport.requests[0]
     assert req["type"] == "text"
     assert set(req) == {"destination", "senderId", "entityId", "templateId", "chainId",
-                        "body", "type"}
+                        "body", "type", "clientMessageId"}
     assert "rcs-header.png" not in json.dumps(req)
 
 
@@ -523,7 +523,7 @@ def test_sms_adapter_not_ready_takes_no_claim_or_cooldown():
     h = Harness(ready=False)
     out = h.run(alert())
     assert out["channels"]["sms"] == {"status": "NOT_READY",
-                                      "reason": "SINCH_SMS_CONTRACT_UNVERIFIED"}
+                                      "reason": "SINCH_SMS_NOT_CONFIGURED"}
     assert out["channels"]["rcs"]["status"] == "ACCEPTED"
     assert not any(":sms:" in k for k in h.table.items)
 
@@ -531,7 +531,7 @@ def test_sms_adapter_not_ready_takes_no_claim_or_cooldown():
 def test_default_adapter_refuses_every_send():
     out = sinch_sms.default_adapter().send({"body": "x"})
     assert out == {"status": "NOT_READY", "providerMessageId": "",
-                   "errorCode": "SINCH_SMS_CONTRACT_UNVERIFIED"}
+                   "errorCode": "SINCH_SMS_NOT_CONFIGURED"}
 
 
 @pytest.mark.parametrize("flag", ["NOTIF_ALERT_SMS_ENABLED", "NOTIF_ALERT_RCS_ENABLED"])
@@ -715,3 +715,11 @@ def test_worker_own_number_refused():
 def test_sms_missing_provider_id_not_accepted():
     adapter = sinch_sms.SinchSmsAdapter(lambda req: {"status": "ACCEPTED"})
     assert adapter.send({})["status"] == "RECONCILIATION_REQUIRED"
+
+
+def test_sms_carries_stable_client_message_id_from_claim_key():
+    h = Harness()
+    a = alert()
+    h.run(a)
+    key = alerts.claim_key({**a, "phone": PHONE}, "sms", "Alert")
+    assert h.transport.requests[0]["clientMessageId"] == sinch_sms.client_message_id(key)

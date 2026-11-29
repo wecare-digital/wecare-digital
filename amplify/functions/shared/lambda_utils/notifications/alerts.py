@@ -667,8 +667,8 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
     if channel == CHANNEL_SMS:
         if not adapter.ready:
             log_event(logger, "alert_channel_not_ready", channel=channel, intent=intent,
-                      reason="SINCH_SMS_CONTRACT_UNVERIFIED", requestId=request_id)
-            return {"status": NOT_READY, "reason": "SINCH_SMS_CONTRACT_UNVERIFIED"}
+                      reason="SINCH_SMS_NOT_CONFIGURED", requestId=request_id)
+            return {"status": NOT_READY, "reason": "SINCH_SMS_NOT_CONFIGURED"}
         try:
             config = load_sms_config(ssm_client=ssm_client)
         except ConfigError as exc:
@@ -738,6 +738,7 @@ def _process_channel(alert: Dict[str, Any], channel: str, *, stamp: int, request
 
     # 5. send
     if channel == CHANNEL_SMS:
+        sms_request = {**sms_request, "clientMessageId": sinch_sms.client_message_id(key)}
         outcome = adapter.send(sms_request)
     else:
         outcome = send_rcs(client, phone, template, hashlib.sha256(key.encode()).hexdigest())

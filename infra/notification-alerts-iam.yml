@@ -7,14 +7,14 @@ Description: >-
 Metadata:
   com.aws.cloudformation.Context:
     must:
-      - no Secrets Manager grant until wecare/sinch/sms exists and the Sinch SMS contract is verified
+      - Secrets Manager grant is the one secret wecare/sinch/sms (Sinch India Push API credential), nothing wider
       - parameter ARN is exact; no wildcard over /wecare/config
 Resources:
   NotificationAlertsPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       ManagedPolicyName: wecare-notification-alerts
-      Description: Invoke wecare-notification-worker for alerts and read /wecare/config/sms-dlt-india.
+      Description: Invoke wecare-notification-worker for alerts, read /wecare/config/sms-dlt-india and the wecare/sinch/sms credential.
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -27,6 +27,10 @@ Resources:
             Effect: Allow
             Action: ssm:GetParameter
             Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wecare/config/sms-dlt-india'
+          - Sid: ReadSinchSmsCredential
+            Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/sinch/sms-??????'
       Roles:
         - wecare-digital-lambda-role
 Outputs:
