@@ -15,8 +15,8 @@ NEXT_PUBLIC_NANO_CLIMATE_ATLAS=true npm run dev
 
 Open http://localhost:3000/atmos/nano-climate/. Use the existing authorized browser API key restrictions; without an authorized key the app shows unavailable states. Do not copy production secrets into local preview or broaden key restrictions. Run the existing typecheck, lint, tests and full build before release.
 
-## Remaining development
+## Data sources
 
-CPCB, PVGIS, guarded Solar Building Insights, independent WeatherNext 3 statistics, SPARTAN, Sentinel-5P and terrain/elevation remain separate integration work. New data must use the existing component system, without removing existing aesthetics. Solar needs persistent atomic pre-request daily/monthly limits and exclusion of Data Layers/GeoTIFF. Preserve the BigQuery query and project limits; no OAQ, Aurassure or paid Sentinel Hub processing. Verify account-wide SKU usage.
+See `docs/nano-climate-environment-data.md` for the sources in use and their safeguards. New data must use the existing component system, without removing existing aesthetics. Preserve the BigQuery query and project limits.
 
 The rejected alternate layout is not approved for production. This correction is limited to the existing development preview branch.

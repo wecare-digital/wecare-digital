@@ -3504,7 +3504,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <p className="vl-live-air-history-empty">
                             <a href={ item.href } target="_blank" rel="noopener noreferrer" translate={ item.google ? 'no' : undefined }>{ item.attribution }</a>
                           </p>
-                          { item.google && item.key === 'solar' && <p className="vl-live-air-history-empty" translate="no">Source: Includes solar data from Google</p> }
                         </div>
                       ) )
                     ) : <p className="vl-live-air-history-empty" role="status">Additional sources are not enabled.</p> }

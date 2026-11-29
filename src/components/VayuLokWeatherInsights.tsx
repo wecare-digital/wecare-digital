@@ -6,14 +6,13 @@ import {
   VayuLokUiStyles,
 } from './VayuLokUiPrimitives';
 
-type Range = '30d' | '1y' | '5y';
+type Range = '30d';
 
 interface WeatherInsightsSummary {
   ok?: boolean;
   range: Range;
   coverageStart?: string | null;
   coverageEnd?: string | null;
-  coveragePartial?: boolean;
   gridDistanceKm?: number | null;
   sampleHours: number;
   meanTemperatureC?: number | null;
@@ -108,8 +107,6 @@ function formatWeatherHistoryStamp( value: number, timeZoneId: string, zoneLabel
 
 const RANGE_LABELS: Record<Range, string> = {
   '30d': '30D',
-  '1y': '1Y',
-  '5y': '5Y',
 };
 
 const MONTHS = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
@@ -301,7 +298,6 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
           { data.coverageStart && data.coverageEnd && (
             <p className="vl-wi-coverage" data-wc-no-translate="true">
               Model-data coverage: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN' ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN' ) }
-              { data.coveragePartial ? ` · shorter than the ${ data.range === '5y' ? '5-year' : '1-year' } range requested` : '' }
               { Number.isFinite( data.gridDistanceKm ) ? ` · nearest grid ~${Number( data.gridDistanceKm ).toFixed( 1 )} km` : '' }
             </p>
           ) }
@@ -317,8 +313,8 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
           { monthly.length > 1 && (
             <div className="vl-wi-trend">
               <div className="vl-wi-trend-head">
-                <strong>{ range === '5y' ? '5-year monthly pattern' : 'Monthly temperature' }</strong>
-                <span>{ range === '5y' ? 'Average by calendar month' : 'Monthly average' }</span>
+                <strong>Monthly temperature</strong>
+                <span>Monthly average</span>
               </div>
               <div className="vl-wi-bars" aria-label="Monthly temperature">
                 { monthly.map( row => {
