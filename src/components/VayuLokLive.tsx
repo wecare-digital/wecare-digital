@@ -2223,7 +2223,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const activePollutant = pollutantTip
     ? air?.pollutants.find( p => p.code === pollutantTip.code ) || null
     : null;
-  const mapActive = Boolean( MAPS_KEY );
   const regionalWeatherMapType = useMemo( () => {
     const region = ( place.regionCode || '' ).toUpperCase();
     if ( region === 'US' || ( place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50 ) ) return US_PRECIPITATION_MAP_TYPE;
