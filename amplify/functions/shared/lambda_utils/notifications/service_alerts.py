@@ -251,3 +251,7 @@ def publish_from_verified_handler(*, event_type, source_id, phone, timestamp,
                   errorType=type(exc).__name__, eventType=event_type,
                   requestId=request_id)
         return {"claimed": False, "reason": "publish_failed"}
+
+def recipient_hash(phone: str) -> str:
+    normalized = valid_recipient(phone)
+    return hashlib.sha256(normalized.encode()).hexdigest() if normalized else ""
