@@ -119,6 +119,9 @@ def classify_send_outcome(error: Optional[str], error_code: str = "") -> Tuple[s
 
 def _send_sms(delivery: Dict[str, Any], *, request_id: str) -> Tuple[str, str, str]:
     """AWS End User Messaging, through the shared dispatcher that owns the DLT gate."""
+    if delivery.get("channelProvider") == "sinch-sms-service":
+        from .service_alert_transport import send_sms
+        return send_sms(delivery, request_id=request_id)
     from lambda_utils.comms.notify import send_notification_sms
 
     try:
@@ -197,6 +200,9 @@ def _send_whatsapp(delivery: Dict[str, Any], *, request_id: str) -> Tuple[str, s
 
 def _send_rcs(delivery: Dict[str, Any], *, request_id: str) -> Tuple[str, str, str]:
     """India RCS through the approved Sinch module. Never a fallback to another channel."""
+    if delivery.get("channelProvider") == "sinch-rcs-service":
+        from .service_alert_transport import send_rcs
+        return send_rcs(delivery, request_id=request_id)
     try:
         from lambda_utils.sinch_rcs import send_rcs_ivr_notification
         result = send_rcs_ivr_notification(delivery.get("destination", ""), request_id)
