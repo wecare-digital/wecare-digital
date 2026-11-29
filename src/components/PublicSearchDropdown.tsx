@@ -1,0 +1,106 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import SearchClearButton from './SearchClearButton';
+
+export interface PublicSearchOption {
+  key: string;
+  label: string;
+  unit?: string;
+  searchText?: string;
+}
+export function filterPublicOptions( options: readonly PublicSearchOption[], query: string ) {
+  const words = query.normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
+  return options.filter( option => {
+    const text = [ option.label, option.key, option.unit, option.searchText ].filter( Boolean ).join( ' ' ).normalize( 'NFKC' ).toLowerCase();
+    return words.every( word => text.includes( word ) );
+  } );
+}
+
+export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 'up' | 'left' | 'right' } ) {
+  return <span className="public-lime-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d={ direction === 'left' ? 'M19 12H5m7-7-7 7 7 7' : direction === 'right' ? 'M5 12h14m-7-7 7 7-7 7' : direction === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' } /></svg><style jsx>{`
+    .public-lime-arrow{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a3a2a)}
+    .public-lime-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+    @media(forced-colors:active){.public-lime-arrow{border:1px solid ButtonText}}
+  `}</style></span>;
+}
+
+/** Same interaction and visual tokens as the public language widget. No native select or network call. */
+export default function PublicSearchDropdown( { label, options, value, onChange }: { label: string; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>( null );
+  const trigger = useRef<HTMLButtonElement>( null );
+  const input = useRef<HTMLInputElement>( null );
+  const list = useRef<HTMLDivElement>( null );
+  const [ open, setOpen ] = useState( false );
+  const [ query, setQuery ] = useState( '' );
+  const [ active, setActive ] = useState( 0 );
+  const selected = options.find( item => item.key === value );
+  const hits = filterPublicOptions( options, query );
+  const index = Math.min( active, Math.max( 0, hits.length - 1 ) );
+  const close = ( focus = false ) => { setOpen( false ); setQuery( '' ); if ( focus ) trigger.current?.focus( { preventScroll: true } ); };
+  const show = () => { setQuery( '' ); setActive( Math.max( 0, options.findIndex( item => item.key === value ) ) ); setOpen( true ); };
+  const choose = ( key: string ) => { onChange( key ); close( true ); };
+  useEffect( () => {
+    if ( !open ) return;
+    input.current?.focus( { preventScroll: true } );
+    const outside = ( event: PointerEvent ) => { if ( !root.current?.contains( event.target as Node ) ) setOpen( false ); };
+    document.addEventListener( 'pointerdown', outside );
+    return () => document.removeEventListener( 'pointerdown', outside );
+  }, [ open ] );
+  useEffect( () => {
+    if ( !open || !list.current ) return;
+    const item = list.current.children[ index ] as HTMLElement | undefined;
+    if ( item ) {
+      const bounds = list.current.getBoundingClientRect();
+      const rect = item.getBoundingClientRect();
+      if ( rect.top < bounds.top ) list.current.scrollTop -= bounds.top - rect.top;
+      else if ( rect.bottom > bounds.bottom ) list.current.scrollTop += rect.bottom - bounds.bottom;
+    }
+  }, [ open, index, query ] );
+  return (
+    <div className="public-picker" ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
+      <button className="public-picker-trigger" ref={ trigger } type="button" aria-label={ label + ': ' + ( selected?.label || 'Select' ) + ', ' + options.length + ' options' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
+        onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
+        <span className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span className="public-picker-count">{ options.length } { options.length === 1 ? 'item' : 'items' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
+      </button>
+      { open && <div className="public-picker-panel" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
+        <div className="public-picker-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+          <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
+            onChange={ event => { setQuery( event.currentTarget.value ); setActive( 0 ); } }
+            onKeyDown={ event => {
+              if ( event.nativeEvent.isComposing ) return;
+              if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); if ( hits.length ) setActive( ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
+              else if ( event.key === 'Enter' && hits[ index ] ) { event.preventDefault(); choose( hits[ index ].key ); }
+            } } />
+          <SearchClearButton query={ query } placement="inline" onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
+        </div>
+        <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
+          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span>{ option.label }</span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
+        </div>
+        { !hits.length && <p className="public-picker-empty">No matching items</p> }
+        <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'item' : 'items' }</div>
+      </div> }
+      <style jsx>{`
+        .public-picker{position:relative;min-width:0}
+        .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 0;text-align:start;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
+        .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
+        .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-muted);white-space:nowrap}
+        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:40;background:var(--public-bg,#fff);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:4px 6px 0}
+        .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border-bottom:2px solid var(--public-search-underline);border-radius:6px 6px 0 0}
+        .public-picker-search:focus-within{border-bottom-color:var(--public-brand-green)}
+        .public-picker-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:2;stroke-linecap:round}
+        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:44px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:16px;color:var(--public-brand-green)}
+        .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain}
+        .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:8px;border:0;border-radius:6px;background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:16px;text-align:start;cursor:pointer}
+        .public-picker-list button>span{min-width:0;overflow-wrap:anywhere}
+        .public-picker-list button.is-active,.public-picker-list button:hover{background:var(--public-hover-surface)}
+        .public-picker-list button[aria-selected=true]{background:var(--public-brand-lime);font-weight:600}
+        .public-picker-list button.is-active{box-shadow:inset 0 0 0 1px var(--public-brand-green)}
+        .public-picker-trigger:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
+        .public-picker-footer{padding:9px 6px;border-top:1px solid var(--public-hairline)}
+        .public-picker-empty{padding:12px 6px;margin:0;font-size:var(--public-meta-size)}
+        @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true]{outline:2px solid Highlight}}
+      `}</style>
+    </div>
+  );
+}

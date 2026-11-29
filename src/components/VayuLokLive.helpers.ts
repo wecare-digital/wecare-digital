@@ -124,6 +124,7 @@ export function aqiCategory( aqi: number ): { word: string; sev: Sev } {
 export function airQualityCategoryLabel( word: string ): string {
   const clean = String( word || '' ).replace( /\s+/g, ' ' ).trim();
   if ( !clean ) return 'Air quality';
+  if ( clean === 'Category unavailable' ) return clean;
   return /\bair\s+quality$/i.test( clean ) ? clean : `${ clean } air quality`;
 }
 
@@ -146,6 +147,7 @@ export function severityFromCategory( category?: string ): Sev | null {
   if ( c.includes( 'unhealthy for sensitive' ) || c.includes( 'poor' ) ) {
     return c.includes( 'very poor' ) ? 'worst' : 'poor';
   }
+  if ( c.includes( 'very unhealthy' ) ) return 'worst';
   if ( c.includes( 'unhealthy' ) ) return 'poor';
   if ( c.includes( 'very poor' ) || c.includes( 'severe' ) || c.includes( 'hazardous' ) ) return 'worst';
   return null;
@@ -171,6 +173,7 @@ export function statusWord( sev: Sev ): string {
     case 'sat': return 'Acceptable';
     case 'mod': return 'Elevated';
     case 'poor': return 'High';
+    case 'unknown': return 'Category unavailable';
     default: return 'Hazardous';
   }
 }
@@ -334,6 +337,7 @@ export function formatPollutantValue( value: number ): string {
   if ( !Number.isFinite( value ) ) return '';
   if ( value === 0 ) return '0';
   const abs = Math.abs( value );
+  if ( abs < 0.0001 ) return value.toExponential( 1 );
   if ( abs >= 1 ) return String( Math.round( value ) );
   // Sub-1: show enough decimals to carry the first two significant figures, then trim trailing
   // zeros so 0.40 -> "0.4" and 0.04 -> "0.04" without inventing precision the value lacks.
@@ -353,12 +357,29 @@ export function windUnitLabel( unit?: string ): string {
 }
 
 export function n( value: unknown ): number {
-  const out = Number( value );
-  return Number.isFinite( out ) ? out : NaN;
+  return typeof value === 'number' && Number.isFinite( value ) ? value : NaN;
+}
+
+export function apiTimestamp( value: unknown ): number {
+  if ( typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test( value ) || !/(?:Z|[+-]\d{2}:\d{2})$/.test( value ) ) return NaN;
+  const [ year, month, day ] = value.slice( 0, 10 ).split( '-' ).map( Number );
+  const date = new Date( Date.UTC( year, month - 1, day ) );
+  if ( date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day ) return NaN;
+  return Date.parse( value );
+}
+
+/** Expire and bound in-memory reading caches without extending retention. */
+export function pruneReadingCache<T>( cache: Record<string, T>, timestamp: ( entry: T ) => number, ttl: number, now = Date.now(), limit = 24 ) {
+  for ( const [ key, entry ] of Object.entries( cache ) ) {
+    const ts = timestamp( entry );
+    if ( !Number.isFinite( ts ) || ts > now || now - ts >= ttl ) delete cache[ key ];
+  }
+  const ordered = Object.keys( cache ).sort( ( a, b ) => timestamp( cache[ b ] ) - timestamp( cache[ a ] ) );
+  for ( const key of ordered.slice( limit ) ) delete cache[ key ];
 }
 
 export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | null {
-  const time = new Date( row?.interval?.startTime || row?.dateTime || 0 ).getTime();
+  const time = apiTimestamp( row?.interval?.startTime || row?.dateTime );
   if ( !Number.isFinite( time ) ) return null;
   const out: WeatherHour = { time };
   const temp = n( row?.temperature?.degrees );
@@ -409,7 +430,7 @@ export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | nu
 }
 
 export function airPointFromApi( row: Record<string, any> ): AirPoint | null {
-  const time = new Date( row?.dateTime || row?.period?.startTime || row?.interval?.startTime || 0 ).getTime();
+  const time = apiTimestamp( row?.dateTime || row?.period?.startTime || row?.interval?.startTime );
   if ( !Number.isFinite( time ) ) return null;
   const indexes = Array.isArray( row?.indexes ) ? row.indexes : [];
   const local = indexes.find( ( i: any ) => i?.code && i.code !== 'uaqi' && Number.isFinite( i.aqi ) );
@@ -433,7 +454,7 @@ export function airPointFromApi( row: Record<string, any> ): AirPoint | null {
   return {
     time,
     aqi: Math.round( aqi ),
-    word: typeof idx?.category === 'string' && idx.category.trim() ? idx.category.trim() : aqiCategory( aqi ).word,
+    word: typeof idx?.category === 'string' && idx.category.trim() ? idx.category.trim() : idx?.code === 'ind_cpcb' ? aqiCategory( aqi ).word : 'Category unavailable',
     ...( pm ? { pm25: pm.value } : {} ),
     ...( typeof idx?.dominantPollutant === 'string' ? { dominant: idx.dominantPollutant } : {} ),
     ...( typeof idx?.code === 'string' ? { indexCode: idx.code } : {} ),
@@ -577,7 +598,7 @@ export function airStateFromApiData( data: Record<string, any> | null | undefine
   const idx = localIndex || universalIndex || indexes[ 0 ];
   if ( !idx || !Number.isFinite( idx.aqi ) ) return null;
   const aqi = idx.aqi;
-  const cat = aqiCategory( aqi );
+  const cat = idx.code === 'ind_cpcb' ? aqiCategory( aqi ) : { word: 'Category unavailable', sev: 'unknown' as const };
   const pollutants: AirState['pollutants'] = [];
   ( data?.pollutants || [] ).forEach( ( p: {
     code?: string;
