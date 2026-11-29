@@ -113,6 +113,9 @@ import {
   timeZoneShortLabel,
   unitTermLabel,
   weatherHourFromApi,
+  worldDateTimeInput,
+  resolveWorldDateTime,
+  worldTimeDifference,
   windDirection,
   windUnitLabel,
 } from './VayuLokLive.helpers';
@@ -189,6 +192,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ utilityOpenSlot, setUtilityOpenSlot ] = useState<UtilityPlaceSlot | null>( null );
   const [ utilityActive, setUtilityActive ] = useState( -1 );
   const [ utilitySearchStatus, setUtilitySearchStatus ] = useState<'idle' | 'searching' | 'no-results' | 'unavailable'>( 'idle' );
+  const [ worldFixedTime, setWorldFixedTime ] = useState<string | null>( null );
   const [ worldSource, setWorldSource ] = useState<WorldTimeDestination | null>( null );
   const [ worldDestination, setWorldDestination ] = useState<WorldTimeDestination>( DEFAULT_WORLD_TIME_DESTINATION );
   const [ routeFrom, setRouteFrom ] = useState<PlaceState | null>( null );
@@ -197,6 +201,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ routeLoading, setRouteLoading ] = useState( false );
   const [ routeError, setRouteError ] = useState( false );
 
+  const [ fxAmount, setFxAmount ] = useState( '1' );
   const [ fxBase, setFxBase ] = useState( 'USD' );
   const [ fxQuote, setFxQuote ] = useState( 'INR' );
   const [ fxBaseInput, setFxBaseInput ] = useState( 'USD' );
@@ -225,7 +230,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // Health Recommendations: which persona's advisory is shown under the Air panel. Defaults
   // to the Elderly persona (index 1) per the reference design. Pure UI state - no fetch.
   const [ healthPersona, setHealthPersona ] = useState( 1 );
-  const [ pollutantTip, setPollutantTip ] = useState<{ code: string; top: number; left: number; side: 'left' | 'right' | 'top' | 'bottom' } | null>( null );
+  const [ expandedPollutant, setExpandedPollutant ] = useState<string | null>( null );
   // Touch/pointer/keyboard inspection is the Hourly History navigation; no separate arrow pager.
   const [ historyInspectIdx, setHistoryInspectIdx ] = useState<number | null>( null );
 
@@ -352,7 +357,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setWeatherDayInspectIdx( null );
     setWeatherDayPeriod( 'day' );
     setLocationTime( PENDING_LOCATION_TIME );
-    setPollutantTip( null );
+    setExpandedPollutant( null );
   }, [] );
 
   useEffect( () => {
@@ -466,45 +471,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     return () => ac.abort();
   }, [ place.lat, place.lng, hasSelection, mapViewRequested, place.regionCode ] );
 
-  const openPollutantTip = useCallback( ( code: string, el: HTMLElement ) => {
-    if ( typeof window === 'undefined' ) return;
-    const rect = el.getBoundingClientRect();
-    const gutter = 10;
-    const gap = 10;
-    const width = Math.min( 360, Math.max( 240, window.innerWidth - gutter * 2 ) );
-    const estimatedHeight = Math.min( 320, Math.max( 160, window.innerHeight - gutter * 2 ) );
-    const maxLeft = Math.max( gutter, window.innerWidth - width - gutter );
-    const maxTop = Math.max( gutter, window.innerHeight - estimatedHeight - gutter );
-
-    let viewportLeft: number;
-    let viewportTop: number;
-    let side: 'left' | 'right' | 'top' | 'bottom';
-
-    if ( window.innerWidth <= 700 ) {
-      const below = rect.bottom + gap;
-      const canOpenBelow = below + estimatedHeight <= window.innerHeight - gutter;
-      side = canOpenBelow ? 'bottom' : 'top';
-      viewportLeft = clamp( rect.left + rect.width / 2 - width / 2, gutter, maxLeft );
-      viewportTop = canOpenBelow
-        ? clamp( below, gutter, maxTop )
-        : clamp( rect.top - gap - estimatedHeight, gutter, maxTop );
-    } else {
-      const canOpenRight = rect.right + gap + width <= window.innerWidth - gutter;
-      side = canOpenRight ? 'right' : 'left';
-      viewportLeft = canOpenRight
-        ? clamp( rect.right + gap, gutter, maxLeft )
-        : clamp( rect.left - width - gap, gutter, maxLeft );
-      viewportTop = clamp( rect.top - 16, gutter, maxTop );
-    }
-
-    setPollutantTip( {
-      code,
-      left: viewportLeft + window.scrollX,
-      top: viewportTop + window.scrollY,
-      side,
-    } );
-  }, [] );
-
   const clearAlertBoundary = useCallback( () => {
     const map = mapRef.current as { data?: { remove?: ( feature: unknown ) => void } } | null;
     if ( map?.data?.remove ) {
@@ -567,27 +533,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       clearAlertBoundary();
     }
   }, [ clearAlertBoundary ] );
-
-  useEffect( () => {
-    if ( !pollutantTip || typeof document === 'undefined' ) return;
-
-    const onPointerDown = ( event: PointerEvent ) => {
-      const target = event.target;
-      if ( !( target instanceof Element ) ) return;
-      if ( target.closest( '.vl-live-air-pollutant-tip' ) || target.closest( '.vl-live-air-pollutant-info' ) ) return;
-      setPollutantTip( null );
-    };
-    const onKeyDown = ( event: KeyboardEvent ) => {
-      if ( event.key === 'Escape' ) setPollutantTip( null );
-    };
-
-    document.addEventListener( 'pointerdown', onPointerDown, true );
-    document.addEventListener( 'keydown', onKeyDown );
-    return () => {
-      document.removeEventListener( 'pointerdown', onPointerDown, true );
-      document.removeEventListener( 'keydown', onKeyDown );
-    };
-  }, [ pollutantTip ] );
 
   useEffect( () => {
     setMapCandidate( null );
@@ -2220,9 +2165,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   };
   const previewPlace = mapCandidate || place;
   const currentPm25 = air?.pollutants.find( p => p.code === 'pm25' ) || null;
-  const activePollutant = pollutantTip
-    ? air?.pollutants.find( p => p.code === pollutantTip.code ) || null
-    : null;
   // Keyless builds cannot initialize Google Maps; keep the local fallback in that case.
   const hasMapBrowserKey = Boolean( MAPS_KEY );
   const regionalWeatherMapType = useMemo( () => {
@@ -2275,6 +2217,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     || ( locationTime.source === 'default' && ( place.regionCode || 'IN' ).toUpperCase() === 'IN' );
   const locationTimeReady = clockNow != null && locationZoneReady;
   const locationClock = locationTimeReady && clockNow != null ? formatLocationClock( clockNow, locationTime.timeZoneId ) : '';
+  const locationDate = locationTimeReady && clockNow != null ? formatLocationDate( clockNow, locationTime.timeZoneId ) : '';
   const locationZoneLabel = locationZoneReady ? locationTime.shortLabel : '';
   const displayTimeZoneId = locationZoneReady ? locationTime.timeZoneId : 'UTC';
   const airAge = air?.updatedAt ? relativeAgeLabel( air.updatedAt ) : null;
@@ -2293,32 +2236,31 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     time: locationTime,
   };
   const effectiveWorldSource = worldSource || currentWorldDestination;
-  const worldFrom = {
-    name: effectiveWorldSource.name,
-    addr: effectiveWorldSource.addr,
-    clock: clockNow == null
-      ? ''
-      : effectiveWorldSource.time.source === 'pending' || effectiveWorldSource.time.source === 'unavailable'
-        ? 'Unavailable'
-        : formatLocationClock( clockNow, effectiveWorldSource.time.timeZoneId ),
-    date: clockNow == null || effectiveWorldSource.time.source === 'pending' || effectiveWorldSource.time.source === 'unavailable'
-      ? ''
-      : formatLocationDate( clockNow, effectiveWorldSource.time.timeZoneId ),
-    zone: effectiveWorldSource.time.source === 'pending' || effectiveWorldSource.time.source === 'unavailable'
-      ? 'Local time'
-      : timeZoneShortLabel( effectiveWorldSource.time.timeZoneId, effectiveWorldSource.time.timeZoneName ),
-  };
-  const worldTo = {
-    name: worldDestination.name,
-    addr: worldDestination.addr,
-    clock: clockNow == null ? '' : formatLocationClock( clockNow, worldDestination.time.timeZoneId ),
-    date: clockNow == null ? '' : formatLocationDate( clockNow, worldDestination.time.timeZoneId ),
-    zone: timeZoneShortLabel( worldDestination.time.timeZoneId, worldDestination.time.timeZoneName ),
-  };
+  const fromZone = effectiveWorldSource.time;
+  const toZone = worldDestination.time;
+  const fromReady = fromZone.source !== 'pending' && fromZone.source !== 'unavailable';
+  const toReady = toZone.source !== 'pending' && toZone.source !== 'unavailable';
+  const fixedResolution = useMemo( () => worldFixedTime !== null && fromReady
+    ? resolveWorldDateTime( worldFixedTime, fromZone.timeZoneId )
+    : null, [ worldFixedTime, fromReady, fromZone.timeZoneId ] );
+  const worldMoment = worldFixedTime === null ? clockNow : fixedResolution?.instant ?? null;
+  const worldDisplay = ( target: WorldTimeDestination, ready: boolean ) => ( {
+    name: target.name, addr: target.addr,
+    clock: ready && worldMoment != null ? formatLocationClock( worldMoment, target.time.timeZoneId ) : '',
+    date: ready && worldMoment != null ? formatLocationDate( worldMoment, target.time.timeZoneId ) : '',
+    zone: ready && worldMoment != null ? timeZoneShortLabel( target.time.timeZoneId, target.time.timeZoneName, worldMoment ) : '',
+  } );
+  const worldFrom = worldDisplay( effectiveWorldSource, fromReady );
+  const worldTo = worldDisplay( worldDestination, toReady );
+  const worldOffset = worldMoment != null && fromReady && toReady
+    ? worldTimeDifference( worldMoment, fromZone.timeZoneId, toZone.timeZoneId ) : null;
   const swapWorldPlaces = () => {
+    if ( worldFixedTime !== null && worldMoment != null && toReady ) setWorldFixedTime( worldDateTimeInput( worldMoment, toZone.timeZoneId ) );
     setWorldSource( worldDestination );
     setWorldDestination( effectiveWorldSource );
   };
+  const fxNumber = fxAmount.trim() === '' ? NaN : Number( fxAmount );
+  const fxConverted = fxRate && Number.isFinite( fxNumber ) && fxNumber >= 0 ? fxNumber * fxRate.rate : NaN;
 
   return (
     <section className="vl-live" aria-label="Nano Climate conditions">
@@ -2374,7 +2316,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
-          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
+          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">No places found</p> }
           { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) }</p> }
         </div>
       </div>
@@ -2411,10 +2353,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     <small suppressHydrationWarning>{ clockNow == null
                       ? 'Local time'
                       : locationTime.source === 'pending'
-                        ? 'Resolving local time…'
+                        ? 'Finding local time…'
                         : locationTime.source === 'unavailable'
                           ? 'Local time unavailable'
-                          : `${locationClock} · ${locationZoneLabel}` }</small>
+                          : `${locationDate} · ${locationClock} ${locationZoneLabel}` }</small>
                   </span>
                   <div
                     className={ `vl-live-mobile-mode ${ detailTab === 'weather' ? 'is-weather' : 'is-air' }` }
@@ -2498,7 +2440,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               </div>
 
               <div className="vl-live-air-card-wrap">
-              <aside className="vl-live-air-card" aria-label="Air quality details">
+              <aside className="vl-live-air-card" aria-label={ detailTab === 'air' ? 'Air quality details' : 'Weather details' }>
                 {/* Place name (as Google returned it), the live clock and the zone label are raw
                     data, not UI copy - kept out of translation per the data-honesty rule. */}
                 <div className="vl-live-air-context" aria-label="Selected location and local time" data-wc-no-translate="true">
@@ -2509,11 +2451,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   <span
                     className="vl-live-air-context-item is-time"
                     title={ locationTime.source === 'google'
-                      ? `${locationTime.timeZoneName} from Google Time Zone API`
+                      ? locationTime.timeZoneName
                       : locationTime.source === 'default'
                         ? 'India Standard Time'
                         : locationTime.source === 'pending'
-                          ? 'Resolving the selected place local time'
+                          ? 'Finding local time'
                           : 'Local time unavailable' }
                   >
                     <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
@@ -2522,10 +2464,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <small className="vl-live-local-time-status">Local time</small>
                       ) : locationTimeReady ? (
                         <time dateTime={ new Date( clockNow ).toISOString() } suppressHydrationWarning>
-                          { locationClock } · { locationZoneLabel }
+                          { locationDate } · { locationClock } { locationZoneLabel }
                         </time>
                       ) : (
-                        <small className="vl-live-local-time-status">{ locationTime.source === 'pending' ? 'Resolving local time…' : 'Local time unavailable' }</small>
+                        <small className="vl-live-local-time-status">{ locationTime.source === 'pending' ? 'Finding local time…' : 'Local time unavailable' }</small>
                       ) }
                     </span>
                   </span>
@@ -2565,8 +2507,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   air ? (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
                       <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
-                        <h3 id="vl-live-air-today-title" className="vl-live-section-title">Today</h3>
-                      <div className="vl-live-air-gauge-row">
+                        <h3 id="vl-live-air-today-title" className="vl-live-section-title">Current air quality</h3>
+                      <div className={ `vl-live-air-gauge-row is-air vl-live-air-sev-${air.sev}` }>
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
                           className="vl-live-air-aqi-score"
@@ -2596,29 +2538,105 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </div>
                       </div>
 
+                      { air.indexCode === 'ind_cpcb' && (
+                        <div className="vl-live-aqi-guide">
+                          <div className="vl-live-aqi-scale" aria-label={ `India AQI: ${Math.round( air.aqi )} of 500` }>
+                            <div className="vl-live-aqi-ramp" aria-hidden="true"><span className="vl-live-aqi-marker" style={ { left: `${clamp( air.aqi, 0, 500 ) / 5}%` } } /></div>
+                            <div className="vl-live-aqi-scale-labels" aria-hidden="true">{ [ 0, 100, 200, 300, 400, 500 ].map( value => <span key={ value }>{ value }</span> ) }</div>
+                            <small>India AQI · 0–500</small>
+                          </div>
+                          <details className="vl-live-aqi-bands"><summary>AQI guide</summary>
+                            <div className="vl-live-aqi-band-list">
+                              { [ [ 'Good', '0–50' ], [ 'Satisfactory', '51–100' ], [ 'Moderate', '101–200' ], [ 'Poor', '201–300' ], [ 'Very poor', '301–400' ], [ 'Severe', '401–500' ] ].map( ( [ label, range ], idx ) => (
+                                <div key={ label } className={ `vl-live-aqi-band band-${idx}` }><strong>{ label }</strong><small>{ range }</small></div>
+                              ) ) }
+                            </div>
+                          </details>
+                        </div>
+                      ) }
+                      {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
+                          population-specific text is rendered. Missing groups disappear rather than
+                          receiving static/fabricated advice. */}
+                      { activeHealthPersona && (
+                        <div className="vl-live-air-health">
+                          <div className="vl-live-air-health-head">
+                            <h2 className="vl-live-air-health-title">Health Recommendations</h2>
+                            <div className="vl-live-air-health-head-nav" role="group" aria-label="Health recommendations pagination">
+                              <button
+                                type="button"
+                                className="vl-live-air-health-page"
+                                aria-label="Previous health profile"
+                                disabled={ healthPersona <= 0 }
+                                onClick={ () => setHealthPersona( current => Math.max( 0, current - 1 ) ) }
+                              >
+                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronLeft } /></svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="vl-live-air-health-page"
+                                aria-label="Next health profile"
+                                disabled={ healthPersona >= liveHealthPersonas.length - 1 }
+                                onClick={ () => setHealthPersona( current => Math.min( liveHealthPersonas.length - 1, current + 1 ) ) }
+                              >
+                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronRight } /></svg>
+                              </button>
+                            </div>
+                          </div>
+                          <div className="vl-live-air-health-rail-shell">
+                            <VayuLokHorizontalRail ref={ healthRailRef } className="vl-live-air-health-tabs" role="tablist" aria-label="Health recommendation profiles">
+                            { liveHealthPersonas.map( ( persona, idx ) => (
+                              <VayuLokIconAction
+                                key={ persona.id }
+                                role="tab"
+                                id={ `vl-live-air-health-tab-${persona.id}` }
+                                aria-controls="vl-live-air-health-panel"
+                                aria-selected={ healthPersona === idx }
+                                aria-label={ persona.label }
+                                title={ persona.label }
+                                className={ `vl-live-air-health-tab ${healthPersona === idx ? 'is-active' : ''}`.trim() }
+                                onFocus={ e => e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ) }
+                                onClick={ e => { setHealthPersona( idx ); e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ); } }
+                              >
+                                <span>{ persona.label }</span>
+                              </VayuLokIconAction>
+                            ) ) }
+                            </VayuLokHorizontalRail>
+                          </div>
+                          <div
+                            className="vl-live-air-health-panel"
+                            role="tabpanel"
+                            id="vl-live-air-health-panel"
+                            aria-labelledby={ `vl-live-air-health-tab-${activeHealthPersona.id}` }
+                          >
+                            <strong className="vl-live-air-health-persona">{ activeHealthPersona.label }</strong>
+                            <p className="vl-live-air-health-text">{ activeHealthPersona.recommendation }</p>
+                          </div>
+                        </div>
+                      ) }
+
                       { air.pollutants.length > 0 && (
                         <div className="vl-live-air-pollutants">
                           <h2 className="vl-live-air-pollutants-title">Pollutants</h2>
+                          <p className="vl-live-reading-note">Concentrations use different units.</p>
                           <ul className="vl-live-air-pollutant-list">
                             { air.pollutants.map( p => (
-                              <li className="vl-live-air-pollutant-row" key={ p.code }>
-                                <span className="vl-live-air-pollutant-label">{ p.label }</span>
+                              <li className={ `vl-live-air-pollutant-row ${air.dominant === p.code ? 'is-dominant' : ''}`.trim() } key={ p.code }>
+                                <span className="vl-live-air-pollutant-label">{ p.label }{ air.dominant === p.code && <small className="vl-live-main-pollutant">Dominant pollutant</small> }</span>
                                 <span className="vl-live-air-pollutant-value" data-wc-no-translate="true">{ formatPollutantValue( p.value ) } <small title={ unitTermLabel( p.unit ) }>{ p.unit }</small></span>
-                                <button
-                                  type="button"
-                                  className="vl-live-air-pollutant-info"
-                                  aria-label={ `${p.label} details` }
-                                  aria-expanded={ pollutantTip?.code === p.code }
-                                  aria-haspopup="dialog"
-                                  aria-describedby={ pollutantTip?.code === p.code ? `vl-live-air-pollutant-tip-${p.code}` : undefined }
-                                  onMouseEnter={ e => openPollutantTip( p.code, e.currentTarget ) }
-                                  onFocus={ e => openPollutantTip( p.code, e.currentTarget ) }
-                                  onClick={ e => openPollutantTip( p.code, e.currentTarget ) }
-                                >
-                                  <svg viewBox="0 -960 960 960" aria-hidden="true">
-                                    <path d={ MATERIAL_SYMBOL_PATHS.info } />
-                                  </svg>
+                                <button type="button" className="vl-live-air-pollutant-info" aria-label={ `${p.label} details` }
+                                  aria-expanded={ expandedPollutant === p.code }
+                                  aria-controls={ expandedPollutant === p.code ? `vl-live-air-pollutant-details-${p.code}` : undefined }
+                                  onClick={ () => setExpandedPollutant( current => current === p.code ? null : p.code ) }>
+                                  { expandedPollutant === p.code ? 'Close' : 'Details' } <span aria-hidden="true">{ expandedPollutant === p.code ? '−' : '›' }</span>
                                 </button>
+                                { expandedPollutant === p.code && (
+                                  <div className="vl-live-air-pollutant-details" id={ `vl-live-air-pollutant-details-${p.code}` }>
+                                    { p.fullName && <strong>{ p.fullName }</strong> }
+                                    { p.sources && <p><b>Sources</b> { p.sources }</p> }
+                                    { p.effects && <p><b>Health effects</b> { p.effects }</p> }
+                                    { !p.sources && !p.effects && <p>No additional information for this pollutant.</p> }
+                                  </div>
+                                ) }
                               </li>
                             ) ) }
                           </ul>
@@ -2670,73 +2688,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </div>
                       </div>
 
-                      {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
-                          population-specific text is rendered. Missing groups disappear rather than
-                          receiving static/fabricated advice. */}
-                      { activeHealthPersona && (
-                        <div className="vl-live-air-health">
-                          <div className="vl-live-air-health-head">
-                            <h2 className="vl-live-air-health-title">Health Recommendations</h2>
-                            <div className="vl-live-air-health-head-nav" role="group" aria-label="Health recommendations pagination">
-                              <button
-                                type="button"
-                                className="vl-live-air-health-page"
-                                aria-label="Previous health profile"
-                                disabled={ healthPersona <= 0 }
-                                onClick={ () => setHealthPersona( current => Math.max( 0, current - 1 ) ) }
-                              >
-                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronLeft } /></svg>
-                              </button>
-                              <button
-                                type="button"
-                                className="vl-live-air-health-page"
-                                aria-label="Next health profile"
-                                disabled={ healthPersona >= liveHealthPersonas.length - 1 }
-                                onClick={ () => setHealthPersona( current => Math.min( liveHealthPersonas.length - 1, current + 1 ) ) }
-                              >
-                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronRight } /></svg>
-                              </button>
-                            </div>
-                          </div>
-                          <div className="vl-live-air-health-rail-shell">
-                            <VayuLokHorizontalRail ref={ healthRailRef } className="vl-live-air-health-tabs" role="tablist" aria-label="Health recommendation profiles">
-                            { liveHealthPersonas.map( ( persona, idx ) => (
-                              <VayuLokIconAction
-                                key={ persona.id }
-                                role="tab"
-                                id={ `vl-live-air-health-tab-${persona.id}` }
-                                aria-controls="vl-live-air-health-panel"
-                                aria-selected={ healthPersona === idx }
-                                aria-label={ persona.label }
-                                title={ persona.label }
-                                className={ `vl-live-air-health-tab ${healthPersona === idx ? 'is-active' : ''}`.trim() }
-                                onFocus={ e => e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ) }
-                                onClick={ e => { setHealthPersona( idx ); e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ); } }
-                              >
-                                <span className="vl-live-air-health-icon-wrap" aria-hidden="true">
-                                  <svg viewBox="0 -960 960 960" className="vl-live-air-health-icon">
-                                    <path d={ MATERIAL_SYMBOL_PATHS[ persona.icon ] } />
-                                  </svg>
-                                </span>
-                                <span className="vl-live-air-health-tooltip" aria-hidden="true">{ persona.label }</span>
-                              </VayuLokIconAction>
-                            ) ) }
-                            </VayuLokHorizontalRail>
-                          </div>
-                          <div
-                            className="vl-live-air-health-panel"
-                            role="tabpanel"
-                            id="vl-live-air-health-panel"
-                            aria-labelledby={ `vl-live-air-health-tab-${activeHealthPersona.id}` }
-                          >
-                            <strong className="vl-live-air-health-persona">{ activeHealthPersona.label }</strong>
-                            <p className="vl-live-air-health-text">{ activeHealthPersona.recommendation }</p>
-                          </div>
-                        </div>
-                      ) }
                       </section>
                       <section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
                         <h3 id="vl-live-air-forecast-title" className="vl-live-section-title">Forecast</h3>
+                          <p className="vl-live-reading-note">Forecasts are estimates, not safety alerts.</p>
                       <div className="vl-live-air-forecast">
                         <div className="vl-live-air-forecast-head">
                           <h2 className="vl-live-air-forecast-title">Air Forecast</h2>
@@ -3006,7 +2961,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     </div>
                   ) : (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
-                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality requests are temporarily rate-limited. Please try again later.' : publicActionText( 'blocked' ) }</p>
+                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality is temporarily unavailable. Please try again later.' : publicActionText( 'blocked' ) }</p>
                       { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                     </div>
                   )
@@ -3017,10 +2972,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     { weather ? (
                       <>
                         <section className="vl-live-section" aria-labelledby="vl-live-weather-today-title">
-                          <h3 id="vl-live-weather-today-title" className="vl-live-section-title">Today</h3>
+                          <h3 id="vl-live-weather-today-title" className="vl-live-section-title">Current weather</h3>
                         {/* CURRENT CONDITIONS - the same gauge row as the Air card (spine, score, word,
                             summary chips, age stamp), so both cards render identically. */}
-                        <div className="vl-live-air-gauge-row">
+                        <div className="vl-live-air-gauge-row is-weather">
                           <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                           <div className="vl-live-air-aqi-score">
                             <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
@@ -3129,6 +3084,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </section>
                         <section className="vl-live-section" aria-labelledby="vl-live-weather-forecast-title">
                           <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
+                          <p className="vl-live-reading-note">Forecasts are estimates, not safety alerts.</p>
                         {/* HOURLY FORECAST - uses the already returned forecast rows. */}
                         { !weatherHourly.length && !weatherDaily.length && <p className="vl-live-air-history-empty" role="status">Forecast readings are not available yet.</p> }
                         { weatherHourly.length > 0 && (
@@ -3238,14 +3194,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         { weatherHourly.length > 0 && (
                           <section className="vl-live-wn3-outlook" aria-label={ 'WeatherNext 3 model context for ' + place.name }>
                             <div className="vl-live-wn3-head">
-                              <h2>WeatherNext 3 in Google Forecasts</h2>
-                              <span>Model-informed outlook</span>
+                              <h2>Next 24 hours</h2>
                             </div>
-                            <p className="vl-live-wn3-intro">
-                              Google has integrated WeatherNext 3 into its Weather API. These next-24-hour
-                              highlights use Nano Climate&apos;s existing live Google Weather forecast;
-                              the API does not identify which model produced an individual value.
-                            </p>
                             { ( () => {
                               const hours = weatherHourly.slice( 0, 24 );
                               const peak = ( key: 'temp' | 'rainProb' | 'windSpeed' ): WeatherHour | null =>
@@ -3275,14 +3225,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 </ul>
                               ) : null;
                             } )() }
-                            <p className="vl-live-wn3-provenance">
-                              Source: Google Maps Platform Weather API. This is not a standalone
-                              WeatherNext 3 ensemble or BigQuery prediction. Experimental model
-                              predictions are not official weather warnings.
-                              {' '}<a href="https://deepmind.google.com/science/weatherlab" target="_blank" rel="noopener noreferrer">
-                                Explore Google&apos;s WeatherNext 3 research forecasts
-                              </a>
-                            </p>
+                            <p className="vl-live-wn3-provenance">Source: Google Weather. Forecasts are estimates, not official warnings.</p>
                           </section>
                         ) }
 
@@ -3326,7 +3269,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       </>
                     ) : (
                       <>
-                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather requests are temporarily rate-limited. Please try again later.' : publicActionText( 'blocked' ) }</p>
+                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : publicActionText( 'blocked' ) }</p>
                         { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                       </>
                     ) }
@@ -3380,8 +3323,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           <div className={ ROUTE_REQUEST_ENABLED ? 'vl-live-tools-layout has-route' : 'vl-live-tools-layout' }>
             <div className="vl-live-tools-left">
               <div className="vl-live-tools-head">
-                <h2 id="vl-live-tools-title" className="vl-live-card-title">Local time &amp; currency</h2>
-                <p>Compare time zones and reference exchange rates.</p>
+                <h2 id="vl-live-tools-title" className="vl-live-card-title">Date &amp; time and currency</h2>
               </div>
 
               <article className="vl-live-tool-card is-primary-tool" aria-label="Time and currency tools">
@@ -3395,7 +3337,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   className={ `vl-live-tool-toggle-btn is-time ${toolTab === 'time' ? 'is-active' : ''}`.trim() }
                   onClick={ () => setToolTab( 'time' ) }
                 >
-                  <i className="vl-live-tool-toggle-dot" aria-hidden="true" />Local time
+                  <i className="vl-live-tool-toggle-dot" aria-hidden="true" />Date &amp; time
                 </button>
                 <button
                   type="button"
@@ -3412,7 +3354,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
               { toolTab === 'time' && (
                 <div className="vl-live-tool-panel" role="tabpanel" id="vl-live-tool-time-panel" aria-labelledby="vl-live-tool-time-tab">
-                  <h3>Compare local time</h3>
+                  <h3>Date &amp; time converter</h3>
+                  <div className="vl-live-time-modes" role="group" aria-label="Date and time mode">
+                    <button type="button" aria-pressed={ worldFixedTime === null } onClick={ () => setWorldFixedTime( null ) }>Live time</button>
+                    <button type="button" aria-pressed={ worldFixedTime !== null } onClick={ () => setWorldFixedTime( current => current ?? ( clockNow != null && fromReady ? worldDateTimeInput( clockNow, fromZone.timeZoneId ) : '' ) ) }>Choose date &amp; time</button>
+                  </div>
+                  { worldFixedTime !== null && (
+                    <label className="vl-live-time-input">Date &amp; time in source city
+                      <input type="datetime-local" value={ worldFixedTime } onChange={ e => setWorldFixedTime( e.target.value ) } />
+                    </label>
+                  ) }
+                  { worldFixedTime !== null && fromReady && fixedResolution?.instant == null && <p className="vl-live-reading-note" role="status">Choose a valid local date and time. Some times are skipped when clocks change.</p> }
+                  { fixedResolution?.ambiguous && <p className="vl-live-reading-note" role="status">This local time occurs twice. The earlier occurrence is shown.</p> }
                   <div className="vl-live-world-pair">
                     <div className="vl-live-world-place">
                       <span>From place</span>
@@ -3453,13 +3406,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </ul>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
+                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">No places found</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       <strong>{ worldFrom.name }</strong>
                       <small className="vl-live-place-selection">{ worldFrom.addr }</small>
-                      { worldFrom.clock && <b data-wc-no-translate="true" suppressHydrationWarning>{ worldFrom.clock } · { worldFrom.zone }</b> }
-                      { worldFrom.date && <small data-wc-no-translate="true" suppressHydrationWarning>{ worldFrom.date }</small> }
+                      { worldFrom.clock ? (
+                        <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
+                          <strong>{ worldFrom.clock } <small>{ worldFrom.zone }</small></strong><span>{ worldFrom.date }</span>
+                        </time>
+                      ) : <small role="status">Local time unavailable</small> }
                     </div>
 
                     <button type="button" className="vl-live-tool-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇅</button>
@@ -3501,21 +3457,28 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </ul>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
+                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">No places found</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       <strong>{ worldTo.name }</strong>
                       <small className="vl-live-place-selection">{ worldTo.addr }</small>
-                      { worldTo.clock && <b data-wc-no-translate="true" suppressHydrationWarning>{ worldTo.clock } · { worldTo.zone }</b> }
-                      { worldTo.date && <small data-wc-no-translate="true" suppressHydrationWarning>{ worldTo.date }</small> }
+                      { worldTo.clock ? (
+                        <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
+                          <strong>{ worldTo.clock } <small>{ worldTo.zone }</small></strong><span>{ worldTo.date }</span>
+                        </time>
+                      ) : <small role="status">Local time unavailable</small> }
                     </div>
                   </div>
+                  { worldOffset != null && <p className="vl-live-time-difference"><strong>Time difference</strong> { worldOffset === 0 ? 'Same local time' : `${Math.floor( Math.abs( worldOffset ) / 60 )}h ${Math.abs( worldOffset ) % 60}m ${worldOffset > 0 ? 'ahead' : 'behind'}` }</p> }
                 </div>
               ) }
 
               { toolTab === 'currency' && (
                 <div className="vl-live-tool-panel" role="tabpanel" id="vl-live-tool-currency-panel" aria-labelledby="vl-live-tool-currency-tab">
-                  <h3>Currency rate</h3>
+                  <h3>Currency converter</h3>
+                  <label className="vl-live-time-input">Amount
+                    <input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } />
+                  </label>
                   <div className="vl-live-fx-pair" aria-label="Currency pair">
                     <div className="vl-live-utility-search vl-live-fx-search">
                       <input
@@ -3620,9 +3583,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
                       <>
                         <strong data-wc-no-translate="true">
-                          1 { fxBase } = { fxRate.rate.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) } { fxQuote }
+                          { Number.isFinite( fxConverted ) ? fxConverted.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) + ' ' + fxQuote : '—' }
                         </strong>
-                        <small data-wc-no-translate="true">{ fxRate.date ? `Latest reference rate · ${fxRate.date}` : 'Latest reference rate' }</small>
+                        <small data-wc-no-translate="true">1 { fxBase } = { fxRate.rate.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) } { fxQuote }{ fxRate.date ? ' · ' + fxRate.date : '' }</small>
+                        { !Number.isFinite( fxConverted ) && <span>Enter a valid amount.</span> }
                       </>
                     ) : (
                       <span>Select currencies to load the reference rate.</span>
@@ -3691,7 +3655,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                               </ul>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
+                            { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">No places found</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                           </div>
                           { selected && (
@@ -3745,53 +3709,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         </section>
       </div>
 
-      { pollutantTip && activePollutant && (
-        <div
-          className={ `vl-live-air-pollutant-tip is-${pollutantTip.side}` }
-          id={ `vl-live-air-pollutant-tip-${activePollutant.code}` }
-          role="dialog"
-          aria-modal="false"
-          aria-label={ `${activePollutant.label} pollutant details` }
-          style={ { top: pollutantTip.top, left: pollutantTip.left } }
-        >
-          <div className="vl-live-air-pollutant-pop">
-            <div className="vl-live-air-pollutant-pop-head">
-              <span>
-                <span className="vl-live-air-pollutant-pop-title">{ activePollutant.label }</span>
-                { activePollutant.fullName && <span className="vl-live-air-pollutant-pop-fullname">{ activePollutant.fullName }</span> }
-              </span>
-              <button
-                type="button"
-                className="vl-live-air-pollutant-pop-close"
-                aria-label="Close pollutant details"
-                onClick={ () => setPollutantTip( null ) }
-              >
-                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.close } /></svg>
-              </button>
-            </div>
-            { activePollutant.sources && (
-              <div className="vl-live-air-pollutant-pop-line is-source">
-                <strong>Sources</strong>
-                <span>{ shortAirInfo( activePollutant.sources ) }</span>
-              </div>
-            ) }
-            { activePollutant.effects && (
-              <div className="vl-live-air-pollutant-pop-line is-effect">
-                <strong>Effects</strong>
-                <span>{ shortAirInfo( activePollutant.effects ) }</span>
-              </div>
-            ) }
-            { !activePollutant.sources && !activePollutant.effects && (
-              <div className="vl-live-air-pollutant-pop-text">
-                { `${activePollutant.label}: ${Math.round( activePollutant.value )} ${activePollutant.unit}` }
-              </div>
-            ) }
-          </div>
-        </div>
-      ) }
       <style jsx>{`
         .vl-live{
-          --page:var(--public-bg);--lime:var(--public-brand-lime);--lime-tint:var(--public-lime-tint);--vl-surface:#fff;--vl-hover-bg:var(--lime-tint);--vl-active-bg:var(--lime);--vl-hover-shadow:0 4px 12px rgba(26,58,42,.10);
+          --page:var(--public-bg);--lime:var(--public-brand-lime);--lime-tint:#fff;--vl-surface:#fff;--vl-hover-bg:#fff;--vl-active-bg:#fff;--vl-hover-shadow:none;
           font-family:var(--font-sans);
           --green:var(--public-brand-green);--hair:var(--public-hairline);--heading:var(--public-heading);--body:var(--public-body);
           --muted:var(--public-muted);--status:rgba(0,0,0,.70);
@@ -4451,6 +4371,68 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           .vl-live-route-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
           .vl-live-route-metrics>div:first-child{grid-column:1/-1}
         }
+
+        /* White public surfaces; Home typography and meaningful reading accents. */
+        .vl-live-air-card,.vl-live-tool-card,.vl-live-air-toggle,.vl-live-tool-toggle{background:#fff;box-shadow:none}
+        .vl-live-air-toggle-btn,.vl-live-tool-toggle-btn{border:1px solid transparent}
+        .vl-live-air-toggle-btn.is-active,.vl-live-tool-toggle-btn.is-active,.vl-live-air-range button.is-active,.vl-live-air-forecast-card.is-active,.vl-live :global(.vl-ui-compact-pill.is-active),.vl-live :global(.vl-ui-data-card.is-active){background:#fff;border:1px solid var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)}
+        .vl-live-air-context{flex-wrap:wrap}
+        .vl-live-air-context-item svg{background:#fff;padding:5px;width:26px;height:26px;flex-basis:26px}
+        .vl-live-air-context-item.is-location,.vl-live-air-context-item.is-time{max-width:100%;white-space:normal}
+        .vl-live-air-context-item.is-time{min-width:0;flex:1 1 210px;justify-content:flex-end}
+        .vl-live-local-datetime{min-width:0;overflow-wrap:anywhere;text-align:end}
+        .vl-live-air-context-item time{font-size:var(--vl-meta-size);font-variant-numeric:tabular-nums}
+        .vl-live-air-gauge-row{border:1px solid var(--hair);border-radius:var(--panel-r);padding:18px 14px;background:#fff}
+        .vl-live-air-aqi-number{font-size:clamp(46px,4.2vw,64px);font-weight:var(--public-section-weight);font-variant-numeric:tabular-nums}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-good .vl-live-air-aqi-spine{background:#3da35a}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-sat .vl-live-air-aqi-spine{background:#648b3b}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-mod .vl-live-air-aqi-spine{background:#b58d21}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-poor .vl-live-air-aqi-spine{background:#c98a2e}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-worst .vl-live-air-aqi-spine{background:#9849e8}
+        .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-spine{background:#2563eb}
+        .vl-live-air-summary-icon{background:#fff;padding:1px}
+        .vl-live-aqi-guide{margin-top:18px}
+        .vl-live-aqi-ramp{height:8px;position:relative;border-radius:6px;background:linear-gradient(to right,#3da35a 0% 10%,#95b64a 10% 20%,#e1b749 20% 40%,#bd8439 40% 60%,#9849e8 60% 80%,#374151 80% 100%)}
+        .vl-live-aqi-marker{position:absolute;top:-4px;width:4px;height:16px;transform:translateX(-50%);background:var(--heading);border:1px solid #fff;border-radius:2px}
+        .vl-live-aqi-scale-labels{display:flex;justify-content:space-between;font-size:var(--vl-meta-size);color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+        .vl-live-aqi-scale>small,.vl-live-reading-note{font-size:var(--vl-meta-size);color:var(--muted);line-height:1.5}
+        .vl-live-reading-note{margin:8px 0 12px}
+        .vl-live-aqi-bands{margin-top:10px}
+        .vl-live-aqi-bands summary{min-height:var(--tap-min);padding-block:12px;color:var(--green);font-size:var(--vl-subtext-size);font-weight:600;cursor:pointer}
+        .vl-live-aqi-band-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .vl-live-aqi-band{display:flex;flex-direction:column;gap:4px;border:1px solid var(--hair);border-inline-start:3px solid #3da35a;border-radius:8px;padding:9px;background:#fff;min-width:0;font-size:var(--vl-meta-size);overflow-wrap:anywhere}
+        .vl-live-aqi-band small{color:var(--muted)}
+        .vl-live-aqi-band.band-1{border-inline-start-color:#95b64a}.vl-live-aqi-band.band-2{border-inline-start-color:#e1b749}.vl-live-aqi-band.band-3{border-inline-start-color:#bd8439}.vl-live-aqi-band.band-4{border-inline-start-color:#9849e8}.vl-live-aqi-band.band-5{border-inline-start-color:#374151}
+        .vl-live-air-pollutant-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'label value' 'label info';gap:4px 12px;padding:12px 14px;align-items:center}
+        .vl-live-air-pollutant-label{grid-area:label;overflow-wrap:anywhere}
+        .vl-live-air-pollutant-value{grid-area:value;min-width:0;text-align:end;justify-self:end}
+        .vl-live-air-pollutant-info,.vl-live-air-pollutant-info:hover{grid-area:info;justify-self:end;width:auto;min-width:44px;height:44px;display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;background:#fff;border:0;border-radius:6px;box-shadow:none;color:var(--green);padding:0 4px;font-size:var(--vl-meta-size);font-weight:600;cursor:pointer;transform:none}
+        .vl-live-air-pollutant-row:hover,.vl-live-air-pollutant-row:focus-within{background:#fff;border-inline-start-color:var(--lime)}
+        .vl-live-air-pollutant-row.is-dominant{border-inline-start-color:#9849e8}
+        .vl-live-main-pollutant{display:block;color:#57317b;font-size:var(--vl-meta-size);font-weight:600;line-height:1.4;margin-top:4px}
+        .vl-live-air-pollutant-details{grid-column:1/-1;font-size:var(--vl-subtext-size);color:var(--body);line-height:1.5;overflow-wrap:anywhere;padding-top:8px;border-top:1px solid var(--hair)}
+        .vl-live-air-pollutant-details p{margin:6px 0}
+        .vl-live-air-pollutant-details b{display:block;color:var(--heading)}
+        .vl-live :global(.vl-ui-icon-action.vl-live-air-health-tab){flex:0 0 auto;width:auto;min-width:44px;min-height:44px;height:auto;border-radius:var(--pill-r);border:1px solid var(--hair);padding:9px 13px;background:#fff;font-size:var(--vl-meta-size);font-weight:600;color:var(--green);line-height:1.3;box-shadow:none}
+        .vl-live :global(.vl-ui-icon-action.vl-live-air-health-tab.is-active){border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
+        .vl-live-air-health-text{font-size:var(--vl-subtext-size);color:var(--body);line-height:1.5}
+        .vl-live-air-health-page,.vl-live-air-heatmap-switch,.vl-live-tool-swap{background:#fff;border:1px solid var(--hair);border-radius:8px}
+        .vl-live-air-heatmap-switch.is-on{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
+        .vl-live-freshness,.vl-live-air-forecast-detail>span,.vl-live-air-history-stamp,.vl-live-wn3-outlook,.vl-live-wx-alert,.vl-live-map-placeholder,.vl-live-map-fallback{background:#fff}
+        .vl-live-time-modes{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+        .vl-live-time-modes button{background:#fff;border:1px solid var(--hair);border-radius:8px;color:var(--green);min-height:44px;padding:8px 13px;font-size:var(--vl-meta-size);font-weight:600}
+        .vl-live-time-modes button[aria-pressed='true']{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
+        .vl-live-time-input{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:var(--heading);font-size:var(--vl-subtext-size);font-weight:600}
+        .vl-live-time-input input{width:100%;max-width:420px;min-width:0;min-height:48px;border:1px solid var(--hair);border-radius:8px;background:#fff;padding:10px 12px;font-size:16px;color:var(--heading)}
+        .vl-live-time-input input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+        .vl-live-world-datetime{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hair);border-top:3px solid #3da35a;border-radius:var(--panel-r);padding:16px;margin-top:10px;background:#fff;color:var(--heading);font-variant-numeric:tabular-nums}
+        .vl-live-world-place:last-child .vl-live-world-datetime{border-top-color:#9849e8}
+        .vl-live-world-datetime strong{font-size:var(--public-card-size);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+        .vl-live-world-datetime small,.vl-live-world-datetime>span{font-size:var(--vl-meta-size);font-weight:500;color:var(--muted)}
+        .vl-live-time-difference{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:var(--vl-subtext-size);margin:16px 0 0;padding-top:14px;border-top:1px solid var(--hair);color:var(--body)}
+        @media(min-width:901px){.vl-live-map-shell{grid-template-columns:minmax(340px,440px) minmax(0,1fr);column-gap:24px}}
+        @media(max-width:700px){.vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr);padding:18px}.vl-live-air-aqi-spine{inset-inline-start:0}.vl-live-air-context-item.is-time{justify-content:flex-start}.vl-live-local-datetime{text-align:start;align-items:flex-start}.vl-live-air-pollutant-row{padding:10px}}
+        @media(max-width:319px){.vl-live-air-pollutant-row{grid-template-columns:1fr auto;grid-template-areas:'label label' 'value info'}.vl-live-air-pollutant-value{justify-self:start;text-align:start}.vl-live-aqi-band-list{grid-template-columns:1fr}}
       `}</style>
     </section>
   );

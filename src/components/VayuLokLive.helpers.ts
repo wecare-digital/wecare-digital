@@ -477,13 +477,13 @@ function parseHealthRecommendations( raw: unknown ): AirState['healthRecommendat
   return Object.keys( out ).length ? out : undefined;
 }
 
-export function timeZoneShortLabel( timeZoneId: string, timeZoneName: string ): string {
+export function timeZoneShortLabel( timeZoneId: string, timeZoneName: string, instant = Date.now() ): string {
   if ( /Asia\/(Kolkata|Calcutta)/i.test( timeZoneId ) ) return 'IST';
   try {
     const part = new Intl.DateTimeFormat( 'en-US', {
       timeZone: timeZoneId,
       timeZoneName: 'short',
-    } ).formatToParts( new Date() ).find( row => row.type === 'timeZoneName' )?.value;
+    } ).formatToParts( new Date( instant ) ).find( row => row.type === 'timeZoneName' )?.value;
     if ( part ) return part;
   } catch { /* invalid/unsupported zone -> use Google's long name below */ }
   return timeZoneName || 'Local';
@@ -665,4 +665,44 @@ export function rememberPlace( place: PlaceState ) {
     rows.unshift( { name: place.name, addr: place.addr, lat: place.lat, lng: place.lng } );
     window.localStorage.setItem( RECENT_PLACES_KEY, JSON.stringify( rows.slice( 0, 5 ) ) );
   } catch { /* storage can be unavailable */ }
+}
+
+/** Format a minute in a named time zone for a datetime-local control. */
+export function worldDateTimeInput( instant: number, zone: string ): string {
+  try {
+    const parts = new Intl.DateTimeFormat( 'en-CA', {
+      timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    } ).formatToParts( new Date( instant ) );
+    const part = ( type: string ) => parts.find( p => p.type === type )?.value || '';
+    return `${part( 'year' ).padStart( 4, '0' )}-${part( 'month' )}-${part( 'day' )}T${part( 'hour' )}:${part( 'minute' )}`;
+  } catch { return ''; }
+}
+
+function wallEpoch( value: string ): number {
+  if ( !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test( value ) ) return NaN;
+  const instant = Date.parse( `${value}:00Z` );
+  return Number.isFinite( instant ) && new Date( instant ).toISOString().slice( 0, 16 ) === value ? instant : NaN;
+}
+
+/** Resolve a local wall-clock minute; detect skipped and repeated DST times. */
+export function resolveWorldDateTime( value: string, zone: string ): { instant: number | null; ambiguous: boolean } {
+  const wanted = wallEpoch( value );
+  if ( !Number.isFinite( wanted ) ) return { instant: null, ambiguous: false };
+  const matches = new Set<number>();
+  // Sample offsets on both sides of the desired day, then verify the actual wall time.
+  for ( const hours of [ -48, -24, -12, 0, 12, 24, 48 ] ) {
+    const sample = wanted + hours * 3600000;
+    const local = wallEpoch( worldDateTimeInput( sample, zone ) );
+    if ( !Number.isFinite( local ) ) continue;
+    const candidate = wanted - ( local - sample );
+    if ( worldDateTimeInput( candidate, zone ) === value ) matches.add( candidate );
+  }
+  const instants = Array.from( matches ).sort( ( a, b ) => a - b );
+  return { instant: instants[ 0 ] ?? null, ambiguous: instants.length > 1 };
+}
+
+export function worldTimeDifference( instant: number, from: string, to: string ): number | null {
+  const delta = wallEpoch( worldDateTimeInput( instant, to ) ) - wallEpoch( worldDateTimeInput( instant, from ) );
+  return Number.isFinite( delta ) ? Math.round( delta / 60000 ) : null;
 }
