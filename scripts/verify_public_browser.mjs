@@ -78,7 +78,7 @@ for (const [path, eyebrow] of expected) {
 }
 const selectedRoutes = normalizedRoute ? routes.filter(route => (route.path.replace(/\/+$/, '') || '/') === normalizedRoute)
   : menuOnly ? routes.filter(route => ['/', '/relay-os/', '/shop/', '/terms/'].includes(route.path))
-  : interactionsOnly ? routes.filter(route => route.path === '/' || route.input) : routes;
+  : interactionsOnly ? routes.filter(route => route.path === '/' || route.path === '/shop/' || route.input) : routes;
 assert.ok(selectedRoutes.length, 'No registered QA route matches ' + normalizedRoute);
 const focusedDevices = [
   ['desktop-2560', 2560, 1440, false], ['desktop-1920', 1920, 1080, false],
@@ -281,6 +281,17 @@ async function verifySupport(page, name, width, height) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': language clear focus');
   await field.press('ArrowDown');
   assert.ok(await field.evaluate(el => !!document.getElementById(el.getAttribute('aria-activedescendant') || '')), name + ': missing active language');
+  // The focus underline lives on the .wc-search wrapper (the input itself has no border).
+  // It must be the shared public search token (Home lime) on every route, Shop included.
+  const underline = await field.evaluate(el => {
+    const wrap = el.closest('.wc-search'), style = getComputedStyle(wrap);
+    return {color: style.borderBottomColor, shadow: style.boxShadow, forced: matchMedia('(forced-colors: active)').matches};
+  });
+  if (!underline.forced) {
+    assert.equal(underline.color, 'rgb(209, 244, 112)', name + ': language search underline uses Home lime');
+    assert.match(underline.shadow, /rgb\(209, 244, 112\)/, name + ': focused language search retains bright lime');
+    assert.match(underline.shadow, /rgb\(26, 58, 42\)/, name + ': focused language search retains contrast');
+  }
   if (height >= 390) {
     // Resizing is only a keyboard-size approximation; no native IME claim.
     await page.setViewportSize({width,height:Math.max(220,Math.floor(height*.6))});
@@ -346,7 +357,7 @@ try {
 
           if (interactionsOnly) {
             await verifyVoiceFallback(page, route, name);
-            if (route.path === '/') await verifySupport(page, name, width, height);
+            if (route.path === '/' || route.path === '/shop/') await verifySupport(page, name, width, height);
             assertNoTranslation();
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
             continue;
