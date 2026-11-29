@@ -149,8 +149,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ weatherHourInspectIdx, setWeatherHourInspectIdx ] = useState<number | null>( 0 );
   const [ weatherDayInspectIdx, setWeatherDayInspectIdx ] = useState<number | null>( null );
   const [ weatherDayPeriod, setWeatherDayPeriod ] = useState<'day' | 'night'>( 'day' );
-  const [ weatherView, setWeatherView ] = useState<'today' | 'forecast' | 'history'>( 'today' );
-  const [ airView, setAirView ] = useState<'today' | 'forecast' | 'history'>( 'today' );
   const [ weatherHistoryInspectIdx, setWeatherHistoryInspectIdx ] = useState<number | null>( null );
   // Explicit Air-forecast state machine so the section can show loading skeletons, the real
   // strip, an honest "no rows" empty state, or a concise error - instead of silently rendering
@@ -2563,12 +2561,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 { detailTab === 'air' && (
                   air ? (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
-                      <div className="vl-live-weather-views" role="group" aria-label="Air period">
-                        { ( [ [ 'today', 'Today' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ] ] as const ).map( ( [ view, label ] ) => (
-                          <VayuLokCompactPill key={ view } className={ airView === view ? 'is-active' : '' } aria-pressed={ airView === view } onClick={ () => setAirView( view ) }>{ label }</VayuLokCompactPill>
-                        ) ) }
-                      </div>
-                      <div className="vl-live-air-view" hidden={ airView !== 'today' }>
+                      <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
+                        <h3 id="vl-live-air-today-title" className="vl-live-section-title">Today</h3>
                       <div className="vl-live-air-gauge-row">
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
@@ -2673,8 +2667,73 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </div>
                       </div>
 
-                      </div>
-                      <div className="vl-live-air-view" hidden={ airView !== 'forecast' }>
+                      {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
+                          population-specific text is rendered. Missing groups disappear rather than
+                          receiving static/fabricated advice. */}
+                      { activeHealthPersona && (
+                        <div className="vl-live-air-health">
+                          <div className="vl-live-air-health-head">
+                            <h2 className="vl-live-air-health-title">Health Recommendations</h2>
+                            <div className="vl-live-air-health-head-nav" role="group" aria-label="Health recommendations pagination">
+                              <button
+                                type="button"
+                                className="vl-live-air-health-page"
+                                aria-label="Previous health profile"
+                                disabled={ healthPersona <= 0 }
+                                onClick={ () => setHealthPersona( current => Math.max( 0, current - 1 ) ) }
+                              >
+                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronLeft } /></svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="vl-live-air-health-page"
+                                aria-label="Next health profile"
+                                disabled={ healthPersona >= liveHealthPersonas.length - 1 }
+                                onClick={ () => setHealthPersona( current => Math.min( liveHealthPersonas.length - 1, current + 1 ) ) }
+                              >
+                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronRight } /></svg>
+                              </button>
+                            </div>
+                          </div>
+                          <div className="vl-live-air-health-rail-shell">
+                            <VayuLokHorizontalRail ref={ healthRailRef } className="vl-live-air-health-tabs" role="tablist" aria-label="Health recommendation profiles">
+                            { liveHealthPersonas.map( ( persona, idx ) => (
+                              <VayuLokIconAction
+                                key={ persona.id }
+                                role="tab"
+                                id={ `vl-live-air-health-tab-${persona.id}` }
+                                aria-controls="vl-live-air-health-panel"
+                                aria-selected={ healthPersona === idx }
+                                aria-label={ persona.label }
+                                title={ persona.label }
+                                className={ `vl-live-air-health-tab ${healthPersona === idx ? 'is-active' : ''}`.trim() }
+                                onFocus={ e => e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ) }
+                                onClick={ e => { setHealthPersona( idx ); e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ); } }
+                              >
+                                <span className="vl-live-air-health-icon-wrap" aria-hidden="true">
+                                  <svg viewBox="0 -960 960 960" className="vl-live-air-health-icon">
+                                    <path d={ MATERIAL_SYMBOL_PATHS[ persona.icon ] } />
+                                  </svg>
+                                </span>
+                                <span className="vl-live-air-health-tooltip" aria-hidden="true">{ persona.label }</span>
+                              </VayuLokIconAction>
+                            ) ) }
+                            </VayuLokHorizontalRail>
+                          </div>
+                          <div
+                            className="vl-live-air-health-panel"
+                            role="tabpanel"
+                            id="vl-live-air-health-panel"
+                            aria-labelledby={ `vl-live-air-health-tab-${activeHealthPersona.id}` }
+                          >
+                            <strong className="vl-live-air-health-persona">{ activeHealthPersona.label }</strong>
+                            <p className="vl-live-air-health-text">{ activeHealthPersona.recommendation }</p>
+                          </div>
+                        </div>
+                      ) }
+                      </section>
+                      <section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
+                        <h3 id="vl-live-air-forecast-title" className="vl-live-section-title">Forecast</h3>
                       <div className="vl-live-air-forecast">
                         <div className="vl-live-air-forecast-head">
                           <h2 className="vl-live-air-forecast-title">Air Forecast</h2>
@@ -2766,76 +2825,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <p className="vl-live-air-history-empty">Air forecast appears here once a place is selected.</p>
                         ) }
                       </div>
-                      </div>
-
-                      <div className="vl-live-air-view" hidden={ airView !== 'today' }>
-                      {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
-                          population-specific text is rendered. Missing groups disappear rather than
-                          receiving static/fabricated advice. */}
-                      { activeHealthPersona && (
-                        <div className="vl-live-air-health">
-                          <div className="vl-live-air-health-head">
-                            <h2 className="vl-live-air-health-title">Health Recommendations</h2>
-                            <div className="vl-live-air-health-head-nav" role="group" aria-label="Health recommendations pagination">
-                              <button
-                                type="button"
-                                className="vl-live-air-health-page"
-                                aria-label="Previous health profile"
-                                disabled={ healthPersona <= 0 }
-                                onClick={ () => setHealthPersona( current => Math.max( 0, current - 1 ) ) }
-                              >
-                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronLeft } /></svg>
-                              </button>
-                              <button
-                                type="button"
-                                className="vl-live-air-health-page"
-                                aria-label="Next health profile"
-                                disabled={ healthPersona >= liveHealthPersonas.length - 1 }
-                                onClick={ () => setHealthPersona( current => Math.min( liveHealthPersonas.length - 1, current + 1 ) ) }
-                              >
-                                <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.chevronRight } /></svg>
-                              </button>
-                            </div>
-                          </div>
-                          <div className="vl-live-air-health-rail-shell">
-                            <VayuLokHorizontalRail ref={ healthRailRef } className="vl-live-air-health-tabs" role="tablist" aria-label="Health recommendation profiles">
-                            { liveHealthPersonas.map( ( persona, idx ) => (
-                              <VayuLokIconAction
-                                key={ persona.id }
-                                role="tab"
-                                id={ `vl-live-air-health-tab-${persona.id}` }
-                                aria-controls="vl-live-air-health-panel"
-                                aria-selected={ healthPersona === idx }
-                                aria-label={ persona.label }
-                                title={ persona.label }
-                                className={ `vl-live-air-health-tab ${healthPersona === idx ? 'is-active' : ''}`.trim() }
-                                onFocus={ e => e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ) }
-                                onClick={ e => { setHealthPersona( idx ); e.currentTarget.scrollIntoView?.( { block: 'nearest', inline: 'nearest' } ); } }
-                              >
-                                <span className="vl-live-air-health-icon-wrap" aria-hidden="true">
-                                  <svg viewBox="0 -960 960 960" className="vl-live-air-health-icon">
-                                    <path d={ MATERIAL_SYMBOL_PATHS[ persona.icon ] } />
-                                  </svg>
-                                </span>
-                                <span className="vl-live-air-health-tooltip" aria-hidden="true">{ persona.label }</span>
-                              </VayuLokIconAction>
-                            ) ) }
-                            </VayuLokHorizontalRail>
-                          </div>
-                          <div
-                            className="vl-live-air-health-panel"
-                            role="tabpanel"
-                            id="vl-live-air-health-panel"
-                            aria-labelledby={ `vl-live-air-health-tab-${activeHealthPersona.id}` }
-                          >
-                            <strong className="vl-live-air-health-persona">{ activeHealthPersona.label }</strong>
-                            <p className="vl-live-air-health-text">{ activeHealthPersona.recommendation }</p>
-                          </div>
-                        </div>
-                      ) }
-                      </div>
-
-                      <div className="vl-live-air-view" hidden={ airView !== 'history' }>
+                      </section>
+                      <section className="vl-live-section" aria-labelledby="vl-live-air-history-title">
+                        <h3 id="vl-live-air-history-title" className="vl-live-section-title">History</h3>
                       {/* SECTION 3 - HOURLY HISTORY. Reuses the existing airHistory state and
                           historyRange/aqiCategory helpers. An inline-SVG AQI line chart over the
                           loaded points, weekday gridlines, a pinned current-value bubble and
@@ -3007,7 +2999,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           );
                         } )() }
                       </div>
-                      </div>
+                      </section>
                     </div>
                   ) : (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
@@ -3021,12 +3013,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   <div className="vl-live-air-panel" role="tabpanel" id="vl-live-weather-panel" aria-labelledby="vl-live-weather-tab" aria-label="Weather details">
                     { weather ? (
                       <>
-                        <div className="vl-live-weather-views" role="group" aria-label="Weather period">
-                          { ( [ [ 'today', 'Today' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ] ] as const ).map( ( [ view, label ] ) => (
-                            <VayuLokCompactPill key={ view } className={ weatherView === view ? 'is-active' : '' } aria-pressed={ weatherView === view } onClick={ () => setWeatherView( view ) }>{ label }</VayuLokCompactPill>
-                          ) ) }
-                        </div>
-                        <div className="vl-live-weather-view" hidden={ weatherView !== 'today' }>
+                        <section className="vl-live-section" aria-labelledby="vl-live-weather-today-title">
+                          <h3 id="vl-live-weather-today-title" className="vl-live-section-title">Today</h3>
                         {/* CURRENT CONDITIONS - the same gauge row as the Air card (spine, score, word,
                             summary chips, age stamp), so both cards render identically. */}
                         <div className="vl-live-air-gauge-row">
@@ -3081,7 +3069,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </ul>
                         </div>
 
-                        </div>
                         {/* ALERTS - empty/unsupported states stay out of the layout. A provider
                             failure remains visible, matching Nano Climate's failure contract; real
                             alerts render with their authority/source attribution as before. */}
@@ -3136,7 +3123,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         ) }
 
-                        <div className="vl-live-weather-view" hidden={ weatherView !== 'forecast' }>
+                        </section>
+                        <section className="vl-live-section" aria-labelledby="vl-live-weather-forecast-title">
+                          <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
                         {/* HOURLY FORECAST - uses the already returned forecast rows. */}
                         { !weatherHourly.length && !weatherDaily.length && <p className="vl-live-air-history-empty" role="status">Forecast readings are not available yet.</p> }
                         { weatherHourly.length > 0 && (
@@ -3294,8 +3283,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </section>
                         ) }
 
-                        </div>
-                        <div className="vl-live-weather-view" hidden={ weatherView !== 'history' }>
+                        </section>
+                        <section className="vl-live-section" aria-labelledby="vl-live-weather-history-title">
+                          <h3 id="vl-live-weather-history-title" className="vl-live-section-title">History</h3>
                         {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
                         <div className="vl-live-wx-history">
                           <h2 className="vl-live-air-forecast-title">Last 24 Hours</h2>
@@ -3328,7 +3318,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           includeUiStyles={ false }
                         /> }
 
-                        </div>
+                        </section>
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -4052,10 +4042,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
            Reuses the Air panel's section headings, range pills and forecast strip/detail; these
            rules add only the pieces specific to Weather (the current hero, the metric grid, the
            10-day rows, the history strip, the alerts block). Same tokens, no red. */
-        .vl-live-weather-views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-        .vl-live-air-view[hidden]{display:none}
-        .vl-live-weather-view{min-width:0}
-        .vl-live-weather-view[hidden]{display:none}
+        .vl-live-section{min-width:0}
+        .vl-live-section + .vl-live-section{margin-top:24px;padding-top:16px;border-top:1px solid rgba(128,128,128,.25)}
+        .vl-live-section-title{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
         .vl-live-wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 0 var(--vl-section-gap);padding:0;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);overflow:hidden;background:var(--hair)}
         .vl-live-wx-grid-item{display:flex;align-items:baseline;justify-content:space-between;gap:var(--vl-content-gap);padding:14px;background:#fff;transition:background-color .14s ease}
         .vl-live-wx-grid-k{min-width:0;color:var(--body);font-size:var(--vl-data-size);font-weight:700;line-height:1.35;letter-spacing:-.18px}
