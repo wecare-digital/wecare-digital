@@ -145,17 +145,15 @@ def decisions_for(pair: TemplatePair, contact: Mapping, *, now: int) -> dict:
     return result
 
 def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
-                           occurred_at: int, contact: Mapping,
+                           occurred_at: int,
                            automated: bool = False, opted_out: bool = False,
                            whatsapp_confirmed: bool = False,
-                           cooldown_cleared: bool = False,
                            request_id: str = "") -> dict:
     """Internal API only; never expose as an unauthenticated webhook.
 
     Source IDs must be provider canonical message/call IDs, not webhook delivery
-    IDs. The caller must bind contact to phone, apply suppression/STOP and atomically
-    enforce the customer cooldown before invoking. Fail closed if that evidence
-    is absent. A new event type cannot be silently interpreted as an incoming one.
+    IDs. The caller must authenticate the source and apply suppression/STOP.
+    The store claims the per-recipient cooldown in the same outbox transaction. A new event type cannot be silently interpreted as an incoming one.
     """
     def skip(reason):
         return {"claimed": False, "reason": reason}
@@ -163,12 +161,12 @@ def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
         return skip("feature_disabled")
     if event_type not in EVENT_PROVIDERS or not isinstance(source_id, str) or not source_id.strip():
         return skip("invalid_event")
-    if automated or opted_out or not cooldown_cleared:
+    if automated or opted_out:
         return skip("suppressed")
     if event_type == OUTGOING_EVENT and not whatsapp_confirmed:
         return skip("whatsapp_update_unconfirmed")
     destination = valid_recipient(phone)
-    if not destination or not contact:
+    if not destination:
         return skip("recipient_unverified")
     now = int(time.time())
     try:
@@ -192,4 +190,17 @@ def enqueue_verified_event(*, event_type: str, source_id: str, phone: str,
                          "outbound" if event_type == OUTGOING_EVENT else "inbound",
                          destination, event_type, timestamp)
     decisions = decisions_for(pair, contact, now=now)
-    return store.claim_event_and_publish(event, decisions, request_id=request_id)
+    # Incoming events share a cooldown across providers; outgoing updates are
+    # deduplicated by their canonical WhatsApp message ID, not by recipient.
+    cooldown_key = ""
+    cooldown_seconds = 0
+    if event_type in INCOMING_EVENTS and any(d.eligible for d in decisions.values()):
+        try:
+            cooldown_seconds = int(os.environ.get("NOTIF_SINCH_SERVICE_ALERTS_COOLDOWN", "300"))
+        except ValueError:
+            return skip("invalid_cooldown")
+        if not 1 <= cooldown_seconds <= 86400:
+            return skip("invalid_cooldown")
+        cooldown_key = "service-alert-cooldown:" + hashlib.sha256(destination.encode()).hexdigest()
+    return store.claim_event_and_publish(event, decisions, request_id=request_id,
+                                         cooldown_key=cooldown_key, cooldown_seconds=cooldown_seconds)
