@@ -70,7 +70,7 @@ jobs:
           AWS_DEFAULT_REGION: us-east-1
           AWS_EC2_METADATA_DISABLED: 'true'
           PYTHONPATH: amplify/functions/shared
-        run: python -m pytest -q tests/python/notifications/test_alerts.py tests/python/notifications/test_alert_producers.py
+        run: python -m pytest -q tests/python/notifications/test_alerts.py tests/python/notifications/test_alert_producers.py tests/python/notifications/test_sinch_sms_push.py
 
 
       - name: Stage checkout artifacts offline
