@@ -25,6 +25,7 @@ TARGETS = (
     "wecare-marketing-ads",
     "wecare-push-notifications",
     "wecare-whatsapp-business-api",
+    "stack-wecare-url-shortener",
 )
 
 
