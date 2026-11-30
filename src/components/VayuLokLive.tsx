@@ -2129,7 +2129,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       setSearchStatus( 'idle' );
       return;
     }
-    setMapViewRequested( true );
     setSearchStatus( 'searching' );
     // SEARCH_DEBOUNCE_MS limits billable autocomplete requests while typing.
     searchTimer.current = setTimeout( () => { void runSearch( v ); }, SEARCH_DEBOUNCE_MS );
