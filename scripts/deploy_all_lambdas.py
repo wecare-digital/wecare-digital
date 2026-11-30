@@ -280,6 +280,7 @@ SPECS: List[Spec] = [
         # payments/invoice-engine/handler.py, rather than from a byte-identical copy under
         # ecommerce/checkout/. receipt_layout.py and the fonts already ship the same external way,
         # so there is one engine to maintain and nothing to drift.
+        extra_files=("drop_docs_routes.py", "drop_docs_content.py"),
         external_files=[
             ("payments/invoice-engine/handler.py", "invoice_engine.py"),
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),
@@ -300,6 +301,7 @@ SPECS: List[Spec] = [
         "wecare-commerce",
         "ecommerce/checkout",
         # Byte-for-byte the wecare-checkout package: the engine ships from its one source.
+        extra_files=("drop_docs_routes.py", "drop_docs_content.py"),
         external_files=[
             ("payments/invoice-engine/handler.py", "invoice_engine.py"),
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),

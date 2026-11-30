@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import React, { useEffect, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
 import OrderServiceFrame from './OrderServiceFrame';
@@ -79,7 +81,7 @@ export default function CustomerDues ( { endpoint, token, onClose, onExpired }: 
       <p role="status">Website payment for outstanding invoices is not available yet. No payment request has been created.</p>
     </> }
     <div className="osf-actions">
-    { state === 'ready' && rows.length > 0 && <button type="button" className="osf-action" disabled>Pay selected invoice{ selected ? ' · ' + formatPaiseINR( selected.amountPaise, selected.currency ) : '' }</button> }
+    { state === 'ready' && rows.length > 0 && ( selected && dueCheckoutHref( selected.invoiceId ) ? <Link className="osf-action" href={ dueCheckoutHref( selected.invoiceId )! }>Review selected invoice · { formatPaiseINR( selected.amountPaise, selected.currency ) }</Link> : <button type="button" className="osf-action" disabled>Review selected invoice</button> ) }
     <button type="button" className="osf-action" disabled={ state === 'loading' } onClick={ () => {
       setState( 'loading' ); setRows( [] ); setChosenInvoice( '' ); setRevision( n => n + 1 );
     } }>Refresh dues</button>
