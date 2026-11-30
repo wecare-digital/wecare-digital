@@ -10,7 +10,7 @@ Branch `wecare.digital`, base commit `245767e10`. Research and specification onl
 4. Most primary sources (CPCB, CCTS portal, GHG Protocol, Verra) could not be read (E-028 to E-031). Consequently no emission factor, threshold, fee or regulatory rule appears anywhere in this specification, and every emissions or regulatory capability is BLOCKED until a human registers fetched sources (17).
 5. The specification is browser-first and free by design: deterministic calculations run locally, export is free, nothing is stored remotely by default, AI is optional, and server features are opt-in and quota-bound (10, 12, 14).
 6. Cost targets (zero backend for local calculators, below INR 0.50 per structured assessment, INR 5,000 per month) are unvalidated. Only API Gateway prices were verifiable; other AWS unit prices and the exchange rate are UNVERIFIED (14).
-7. Recommended first slice: factory energy economics with an emissions shell (UNKNOWN until factors are registered). Emissions release needs OQ-1 resolved (09, tasks.md).
+7. Recommended first slice: factory energy economics with an emissions shell (UNKNOWN until factors are registered). Emissions release needs OQ-1 resolved (09, tasks.md). The India research pass (18, 19) kept this recommendation: [20](20-first-feature-decision.md) proposes the energy calculator (GL-S01) as the first edge feature and the CBAM supplier pack (GL-S02) second. No demand evidence exists for either (frequency UNKNOWN), so the choice rests on technical and claim risk. Owner confirmation is OQ-10 in 16.
 8. A name collision exists with SAP Green Ledger. No legal clearance was performed (16).
 
 ## F. Gap analysis (current versus target)
@@ -59,6 +59,7 @@ Branch `wecare.digital`, base commit `245767e10`. Research and specification onl
 | X | Open questions | [16-open-questions-name-risk.md](16-open-questions-name-risk.md) |
 | Y | Name and trademark risk | [16-open-questions-name-risk.md](16-open-questions-name-risk.md) |
 | Addendum | Traceability matrix and coverage register | [17-traceability-coverage.md](17-traceability-coverage.md) |
+| Research pass | India regulatory research; small-supplier needs; first edge feature decision | [18](18-india-regulatory-research.md), [19](19-small-supplier-needs.md), [20](20-first-feature-decision.md) |
 
 ## Steering addendum handling
 
@@ -75,6 +76,8 @@ Reused existing research without repeating it (traceability in 17). Free-service
 ## Created files
 
 Documents in `docs/green-ledger/stage-a/`: 00-README-stage-a.md, 01-repo-audit.md, 02-kiro-capabilities.md, 03-competitor-research.md, 04-free-offer-matrix.md (reconciled), 05-customer-jobs.md (reconciled), 06-evidence-register.md, 07-adapt-ignore-externalise.md, 08-registry-design.md, 09-service-catalogue.md, 10-data-model-api.md, 11-journeys-calc-ai-contracts.md, 12-security-privacy.md, 13-test-strategy-fixtures.md, 14-cost-model.md, 15-risk-register-gates.md, 16-open-questions-name-risk.md, 17-traceability-coverage.md.
+
+Added 2026-11-30 (India research pass): 18-india-regulatory-research.md (BRSR, EPR, CCTS, PAT, CPCB consent, EU CBAM; evidence E-033 to E-064), 19-small-supplier-needs.md (what small suppliers are asked and hold; evidence E-065 to E-072), 20-first-feature-decision.md (comparison of CBAM supplier pack and energy calculator, decision, design and acceptance tests).
 
 Spec files: `.kiro/specs/green-ledger/requirements.md`, `design.md`, `tasks.md`.
 

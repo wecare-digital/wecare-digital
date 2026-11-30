@@ -48,6 +48,15 @@ Additional risks from the steering addendum:
 | R-35 | Unadvertised or advertised capability mismatch | M | H | M | Coverage register (17); copy only for PUBLICLY AVAILABLE items | Product owner | Y | L |
 | R-36 | Rounding and precision inconsistency | M | M | M | Decimal arithmetic, stated rounding, expert review | Science reviewer | Y | L |
 
+Additional risks from the India research and first-feature decision (18, 19, 20). Ratings are proposed judgements.
+
+| ID | Risk | L | I | D | Mitigation | Owner | Blocker | Residual |
+|---|---|---|---|---|---|---|---|---|
+| R-37 | Energy estimate over-read as a guarantee, audit result or compliance statement | M | H | M | ESTIMATED label, fixed limits wording, banned-word test (20 section 5.4, SYN-E15), Gate 10 | Product owner | Y | L |
+| R-38 | Simplified method (flat tariff, constant yearly saving, user-entered periods per year) misleads on a plant with demand charges or time-of-day tariffs | M | M | L | Assumptions section in every report, no default for periods per year or load fraction, expert review at Gate 9 | Science reviewer | N | M |
+| R-39 | First feature built without evidence that small suppliers want it (frequency UNKNOWN for GL-S01 and GL-S02, 19 section 1) | M | M | L | Reversal triggers and interviews (20 section 4, OQ-15); pilot walk-through before wider release | Product owner | N | M |
+| R-40 | Archived or partial source (web.archive.org copy, scanned PDF, listing page) treated as current official text (E-046, E-051, E-064) | M | H | L | Registry entry needs fetched current text and locator (Gate 8); every claim keeps its status word and snapshot date | Regulatory reviewer | Y | L |
+
 ## W. Release gates 0 to 10
 
 Each gate needs recorded evidence. Stop before deployment: deployment needs separate approval after Gate 10.
