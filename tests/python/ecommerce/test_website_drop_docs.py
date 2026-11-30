@@ -660,3 +660,72 @@ def test_unreleased_upload_route_never_writes_or_signs(tables, monkeypatch):
     assert drop_docs_routes.dispatch(args, owner="", keys=keys, orders=orders)[0] == 403
     assert keys.writes == 0
     assert "drop_docs_routes" in sys.modules
+
+
+def test_quote_requires_unexpired_exact_verified_manifest(tables, monkeypatch):
+    import sys
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3] /
+                                   "amplify/functions/ecommerce/checkout"))
+    import drop_docs_routes
+    keys, orders = tables
+    m = reserve(tables)
+    args = {"action": "drop-docs-web-quote", "orderNumber": NUMBER, "clickKey": CLICK}
+    called = []
+    def quote(manifest):
+        called.append(manifest["verifiedHash"])
+        return {"orderNumber": NUMBER, "currency": "INR", "totalPayablePaise": 19900}
+    # The real release gate stays false even when environment is set.
+    assert drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders,
+                                     quote_review=quote, now=NOW)[0] == 503
+    monkeypatch.setattr(drop_docs_routes, "ready", lambda: True)
+    monkeypatch.setattr(upload_api, "take_request_budget", lambda *a, **kw: None)
+    assert drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders,
+                                     quote_review=quote, now=NOW)[0] == 409
+    assert called == []
+    def update(**kw):
+        row = keys.rows[kw["Key"]["orderId"]]
+        v = kw["ExpressionAttributeValues"]
+        row["validatedVersions"] = deepcopy(v[":next"])
+        row.update(verifiedFiles=deepcopy(v[":files"]), verifiedHash=v[":hash"], verifiedAt=v[":now"])
+    monkeypatch.setattr(keys, "update_item", update)
+    upload_api.verify_file(keys, orders, S3(m), owner=OWNER, number=NUMBER, click_key=CLICK,
+                           document_id=m["files"][0]["documentId"], validate_content=lambda *_: True, now=NOW)
+    code, body = drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders,
+                                          quote_review=quote, now=NOW)
+    assert code == 200 and body["paymentAvailable"] is False
+    assert body["quote"]["totalPayablePaise"] == 19900 and len(called) == 1
+    assert "options" not in body and "paymentAttemptId" not in body
+    assert drop_docs_routes.dispatch(args, owner="other", keys=keys, orders=orders,
+                                     quote_review=quote, now=NOW)[0] == 404
+    assert drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders,
+                                     quote_review=quote, now=NOW + f003.UPLOAD_WINDOW)[0] == 409
+    stored = keys.rows[m["orderId"]]
+    assert not upload_api.public_status(stored, now=NOW + f003.UPLOAD_WINDOW)["readyForPayment"]
+    stored["paymentAttemptId"] = "existing-attempt"
+    assert not upload_api.public_status(stored, now=NOW)["readyForPayment"]
+    assert drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders,
+                                     quote_review=quote, now=NOW)[0] == 409
+    assert len(called) == 1
+
+
+def test_unclean_head_denial_is_not_upload_success(tables, monkeypatch):
+    import sys
+    from pathlib import Path
+    from botocore.exceptions import ClientError
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3] /
+                                   "amplify/functions/ecommerce/checkout"))
+    import drop_docs_routes
+    keys, orders = tables
+    m = reserve(tables)
+    monkeypatch.setattr(drop_docs_routes, "ready", lambda: True)
+    monkeypatch.setattr(upload_api, "take_request_budget", lambda *a, **kw: None)
+    def denied(*a, **kw):
+        raise ClientError({"Error": {"Code": "403", "Message": "Forbidden"}}, "HeadObject")
+    monkeypatch.setattr(upload_api, "verify_file", denied)
+    code, body = drop_docs_routes.dispatch(
+        {"action": "drop-docs-web-verify-file", "orderNumber": NUMBER, "clickKey": CLICK,
+         "documentId": m["files"][0]["documentId"]}, owner=OWNER, keys=keys, orders=orders,
+        s3_factory=lambda: object(), now=NOW)
+    assert code == 409 and body == {"error": "DOCUMENT_SCAN_PENDING_OR_UNAVAILABLE"}
+    assert not keys.rows[m["orderId"]].get("verifiedFiles")
