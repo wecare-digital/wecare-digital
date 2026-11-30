@@ -4291,7 +4291,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
         /* Approved final Nano Climate visual language. Keep the shared hero and
            Google search behaviour intact; scope every override to this workspace. */
-        .vl-live-clock-layout .vl-live-air-toggle{border:0;border-radius:9999px;background:#f3f5f0;padding:4px;gap:4px;box-shadow:none}
+        .vl-live-clock-layout .vl-live-air-toggle{border:0;border-radius:9999px;background:var(--public-bg);padding:4px;gap:4px;box-shadow:inset 0 0 0 1px var(--public-hairline)}
         .vl-live-clock-layout .vl-live-air-toggle-btn{border:0;border-radius:9999px;min-width:0;min-height:var(--tap-min);font-weight:600;padding-inline:10px;box-shadow:none}
         .vl-live-clock-layout .vl-live-air-toggle-btn.is-active{border:0;background:var(--lime);color:var(--green);box-shadow:none}
         .vl-live-mode-icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
