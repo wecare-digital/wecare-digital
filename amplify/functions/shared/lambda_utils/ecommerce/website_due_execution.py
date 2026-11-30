@@ -1,10 +1,8 @@
-"""Dedicated original-invoice execution for isolated TEST acceptance.
+"""Dedicated original-invoice execution.
 
-No production handler imports or invokes this runner. It deliberately refuses
-live-mode credentials and the production table namespace, even if somebody
-changes the separate source feature gate. The caller supplies an approved
-isolated Dynamo client, table resources and one pinned test provider session.
-Do not construct this from HTTP request fields.
+TestExecution remains isolated. LiveExecution is available only behind the
+hard source gate; trusted runtime factories supply stores and pinned credentials.
+The provider, stores, receipt proof and account mode are never request fields.
 """
 from types import SimpleNamespace
 import re
@@ -43,26 +41,27 @@ def _confirming():
     return {"status": CONFIRMING, "paymentAvailable": False}
 
 
-class TestExecution:
-    """Execute the same plans that will eventually back the dedicated website rail.
+class _Execution:
+    """Execute the original-invoice plans under a pinned merchant account.
 
     A transaction with an uncertain response never grants a provider POST.
     The only create call is after an acknowledged POST-fence transaction.
     A recoverer reads the original immutable receipt and never creates anew
-    after POST_STARTED. All provider reads use the same pinned test session.
+    after POST_STARTED. All provider reads use the same pinned session.
     """
 
-    def __init__(self, *, tables, financial_tables, dynamodb, client, provider, now,
+    def __init__(self, *, mode, tables, financial_tables, dynamodb, client, provider, now,
                  receipt_exists):
-        if (getattr(provider, "mode", None) != "test"
-                or not plan._account(getattr(provider, "key_id", None), "test")):
-            raise ExecutionRefused("test provider required")
-        # Names are an additional guard, NOT proof of IAM isolation. The
-        # acceptance operator must separately attest the account and deny rules.
-        if not all(n.startswith("wecare-dues-test-") for n in (
-                tables.invoices, tables.keys, tables.attempts, tables.contacts)):
-            raise ExecutionRefused("dedicated test stores required")
-        financial_tables.validate(tables, test_only=True)
+        if (mode not in ("test", "live") or getattr(provider, "mode", None) != mode
+                or not plan._account(getattr(provider, "key_id", None), mode)
+                or mode == "live" and plan.ENABLED is not True):
+            raise ExecutionRefused("matching enabled provider required")
+        financial_tables.validate(tables, test_only=mode == "test")
+        names = (tables.invoices, tables.keys, tables.attempts, tables.contacts,
+                 financial_tables.payments, financial_tables.assets)
+        if mode == "live" and any(n.startswith("wecare-dues-test-") for n in names):
+            raise ExecutionRefused("test stores cannot be used in live mode")
+        self.mode = mode
         if not callable(receipt_exists):
             raise ExecutionRefused("isolated receipt proof required")
         self.financial_tables, self.receipt_exists = financial_tables, receipt_exists
@@ -107,7 +106,7 @@ class TestExecution:
                 or attempt.get("invoiceId") != invoice_id
                 or attempt.get("referenceId") != invoice.get("referenceId")
                 or attempt.get("accountKeyId") != self.provider.key_id
-                or attempt.get("accountMode") != "test"):
+                or attempt.get("accountMode") != self.mode):
             raise ExecutionRefused("collection unavailable")
         claim = _read(self.keys, "orderId", order_keys.INVOICE_COLLECT_PREFIX + invoice_id)
         customer_slot = _read(self.keys, "orderId", slot.PREFIX + owner.customer_id)
@@ -147,6 +146,8 @@ class TestExecution:
     def prepare(self, owner, invoice_id, *, reviewed_paise, reviewed_sequence):
         """Reserve once, then drive the single acknowledged provider-create right."""
         try:
+            if plan._integer(reviewed_sequence) != 0:
+                return _review()
             invoice = self._owner_invoice(owner, invoice_id)
             if plan.FENCE in invoice:
                 return self.resume(owner, invoice_id, reviewed_paise=reviewed_paise)
@@ -159,8 +160,8 @@ class TestExecution:
                 tables=self.tables, invoices=self.invoices, contacts=self.contacts,
                 keys=self.keys, attempts=self.attempts, owner=owner, invoice_id=invoice_id,
                 reviewed_paise=reviewed_paise, reviewed_sequence=reviewed_sequence,
-                now=self.now(), configuration_name="website-due-test",
-                account_key_id=self.provider.key_id, account_mode="test",
+                now=self.now(), configuration_name="website-due-" + self.mode,
+                account_key_id=self.provider.key_id, account_mode=self.mode,
                 attempt_id=payment_attempt.new_payment_attempt_id())
             self._write(operations)
         except Exception:
@@ -196,7 +197,7 @@ class TestExecution:
                     return _confirming()
                 self._order(rows, order)
                 self._write(plan.gateway_binding_plan(**rows, provider_order=order,
-                    verified_account_key_id=self.provider.key_id, verified_account_mode="test",
+                    verified_account_key_id=self.provider.key_id, verified_account_mode=self.mode,
                     now=self.now()))
                 rows = self._rows(owner, invoice_id)
                 a = rows["attempt"]
@@ -226,7 +227,7 @@ class TestExecution:
                 or binding.get("requestKey") != a["requestKey"]
                 or binding.get("currency") != "INR"
                 or binding.get("accountKeyId") != self.provider.key_id
-                or binding.get("accountMode") != "test"
+                or binding.get("accountMode") != self.mode
                 or plan._integer(binding.get("amountPaise")) != plan._integer(a["amountPaise"])):
             return _review()
         payments = self.provider.read_payments(oid)
@@ -309,7 +310,7 @@ class TestExecution:
                "paymentAttemptId": a["paymentAttemptId"], "invoiceId": a["invoiceId"],
                "referenceId": a["referenceId"], "customerId": a["customerId"],
                "amountPaise": amount, "currency": "INR",
-               "accountKeyId": self.provider.key_id, "accountMode": "test"}
+               "accountKeyId": self.provider.key_id, "accountMode": self.mode}
         existing = _read(self.keys, "orderId", row["orderId"])
         if not existing:
             try:
@@ -329,7 +330,7 @@ class TestExecution:
             self._write(financial.settlement_with_ledger(financial=self.financial_tables,
                 existing_ledger=ledger, evidence=evidence, **rows, binding=binding, order=order,
                 payment=payment, verified_account_key_id=self.provider.key_id,
-                verified_account_mode="test", now=self.now()))
+                verified_account_mode=self.mode, now=self.now()))
         except Exception:
             # May have committed despite the response. Read durable state, not
             # the provider response alone, before returning paid.
@@ -382,7 +383,7 @@ class TestExecution:
                 or evidence.get("amountPaise") != amount
                 or evidence.get("currency") != "INR"
                 or evidence.get("accountKeyId") != self.provider.key_id
-                or evidence.get("accountMode") != "test"):
+                or evidence.get("accountMode") != self.mode):
             return _confirming()
         ledger = _read(self.payments, "id", pid)
         if not financial.ledger_matches(ledger, a) or not financial._unrefunded(invoice):
@@ -485,7 +486,7 @@ class TestExecution:
                 self._order(rows, order)
                 self._write(plan.gateway_binding_plan(**rows, provider_order=order,
                     verified_account_key_id=self.provider.key_id,
-                    verified_account_mode="test", now=self.now()))
+                    verified_account_mode=self.mode, now=self.now()))
                 rows = self._rows(owner, invoice_id)
                 a = rows["attempt"]
             if a.get("duePhase") != "BOUND" or a.get("providerOrderId") != order_id:
@@ -518,6 +519,27 @@ class TestExecution:
             rows = self._rows(owner, invoice_id)
             if rows["attempt"].get("duePhase") == plan.FINALIZED:
                 return self._paid_status(rows)
-            return _confirming()
+            a, held = rows["attempt"], rows["customer_slot"]
+            amount = plan._integer(a.get("amountPaise"))
+            can_resume = (a.get("duePhase") in (slot.RESERVED, slot.POST_STARTED, "BOUND")
+                          and held.get(slot.DUE_HOLD) == a["paymentAttemptId"]
+                          and held.get("paymentAttemptId") == a["paymentAttemptId"]
+                          and held.get("customerId") == a["customerId"]
+                          and held.get("requestKey") == a["requestKey"]
+                          and not slot._historical_hold(held) and amount > 0)
+            return {**_confirming(), "invoiceId": invoice_id,
+                    "amountPaise": amount, "currency": "INR", "resumeAvailable": bool(can_resume)}
         except Exception:
             return _review()
+
+
+class TestExecution(_Execution):
+    def __init__(self, **trusted):
+        super().__init__(mode="test", **trusted)
+
+
+class LiveExecution(_Execution):
+    def __init__(self, **trusted):
+        if plan.ENABLED is not True:
+            raise ExecutionRefused("live dues are disabled")
+        super().__init__(mode="live", **trusted)
