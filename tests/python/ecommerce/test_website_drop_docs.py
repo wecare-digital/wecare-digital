@@ -529,3 +529,134 @@ def test_order_page_projection_and_review(tables, monkeypatch):
     with pytest.raises(f003.UploadRejected):
         view.review_document(*args, document_id=ids[0], actor="staff-user", status="reupload_requested")
     assert len(calls) == 1
+
+
+from lambda_utils.ecommerce import website_drop_docs_api as upload_api
+
+
+def test_bounded_reservation_and_exact_replay(tables, monkeypatch):
+    keys, orders = tables
+    keys.name, orders.name = "keys", "orders"
+    des = TypeDeserializer()
+    calls = []
+
+    def transact(table, writes):
+        assert table is keys and len(writes) == 3
+        assert "ConditionCheck" in writes[0]
+        calls.append(writes)
+        for write in writes[1:]:
+            item = {k: des.deserialize(v) for k, v in write["Put"]["Item"].items()}
+            keys.rows[item["orderId"]] = item
+
+    monkeypatch.setattr(paid, "_transact", transact)
+    args = dict(owner=OWNER, number=NUMBER, click_key=CLICK,
+                note="Please review", files=[file()] * 11, now=NOW)
+    m = upload_api.reserve(keys, orders, **args)
+    assert len(m["files"]) == 11 and len(calls) == 1
+    assert upload_api.reserve(keys, orders, **args) == m and len(calls) == 1
+    with pytest.raises(f003.UploadRejected, match="ACTIVE_UPLOAD_EXISTS"):
+        upload_api.reserve(keys, orders, **dict(args, click_key="b" * 32))
+    with pytest.raises(f003.UploadRejected):
+        upload_api.reserve(keys, orders, **dict(args, owner="wrong-owner"))
+    with pytest.raises(f003.UploadRejected, match="UPLOAD_MANIFEST_CONFLICT"):
+        upload_api.reserve(keys, orders, **dict(args, note="Changed"))
+    # An expired staging window does not overwrite earlier files.
+    later = NOW + f003.UPLOAD_WINDOW
+    second = upload_api.reserve(keys, orders, **dict(args, click_key="b" * 32, now=later))
+    assert second["files"][0]["stagingKey"] != m["files"][0]["stagingKey"]
+    upload_api.reserve(keys, orders, **dict(args, click_key="c" * 32, now=later + f003.UPLOAD_WINDOW))
+    with pytest.raises(f003.UploadRejected, match="DAILY_UPLOAD_LIMIT"):
+        upload_api.reserve(keys, orders, **dict(args, click_key="d" * 32, now=later + 2 * f003.UPLOAD_WINDOW))
+    assert len(calls) == 3
+
+
+def test_signed_put_binds_exact_bytes_and_prevents_overwrite(tables):
+    import boto3
+    from botocore.config import Config
+    from urllib.parse import parse_qs, urlsplit
+    m = reserve(tables)
+    doc = m["files"][0]
+    # Local SigV4 signing with fake credentials; no AWS request or real upload.
+    s3 = boto3.client("s3", region_name="us-east-1", aws_access_key_id="testing",
+                      aws_secret_access_key="testing", config=Config(signature_version="s3v4"))
+    result = upload_api.sign_file(s3, m, doc["documentId"], now=NOW)
+    assert result["headers"]["If-None-Match"] == "*"
+    assert result["headers"]["x-amz-server-side-encryption"] == "AES256"
+    assert "Content-Length" not in result["headers"]
+    signed = parse_qs(urlsplit(result["url"]).query)["X-Amz-SignedHeaders"][0].split(";")
+    assert "content-length" in signed and "if-none-match" in signed
+    assert "x-amz-checksum-sha256" in signed
+    with pytest.raises(f003.UploadRejected, match="UPLOAD_EXPIRED"):
+        upload_api.sign_file(s3, m, doc["documentId"], now=NOW + f003.UPLOAD_WINDOW)
+
+
+def test_request_budget_fails_closed_and_resets(tables, monkeypatch):
+    keys, _ = tables
+    def put(**kw):
+        row = kw["Item"]
+        old = keys.rows.get(row["orderId"])
+        if old:
+            v = kw["ExpressionAttributeValues"]
+            if old["window"] != v[":window"] or old["count"] != v[":count"]:
+                raise conflict()
+        else:
+            assert kw["ConditionExpression"] == "attribute_not_exists(orderId)"
+        keys.rows[row["orderId"]] = deepcopy(row)
+    monkeypatch.setattr(keys, "put_item", put)
+    for _ in range(upload_api.MAX_VERIFICATIONS_PER_MINUTE):
+        upload_api.take_request_budget(keys, OWNER, "drop-docs-web-verify-file", now=NOW)
+    with pytest.raises(f003.UploadRejected, match="UPLOAD_RATE_LIMIT"):
+        upload_api.take_request_budget(keys, OWNER, "drop-docs-web-verify-file", now=NOW)
+    upload_api.take_request_budget(keys, OWNER, "drop-docs-web-sign-file", now=NOW)
+    upload_api.take_request_budget(keys, OWNER, "drop-docs-web-verify-file", now=NOW + 60)
+    monkeypatch.setattr(keys, "put_item", lambda **_: (_ for _ in ()).throw(RuntimeError("unavailable")))
+    with pytest.raises(RuntimeError):
+        upload_api.take_request_budget(keys, OWNER, "drop-docs-web-sign-file", now=NOW)
+
+
+def test_incremental_verify_freezes_ordered_versions_only_after_last_file(tables, monkeypatch):
+    keys, orders = tables
+    m = reserve(tables, files=[file()] * 11)
+    s3 = S3(m)
+    def update(**kw):
+        row = keys.rows[kw["Key"]["orderId"]]
+        v = kw["ExpressionAttributeValues"]
+        assert "attribute_not_exists(verifiedFiles)" in kw["ConditionExpression"]
+        if row.get("validatedVersions", {}) != v.get(":previous", {}):
+            raise conflict()
+        row["validatedVersions"] = deepcopy(v[":next"])
+        if ":files" in v:
+            row.update(verifiedFiles=deepcopy(v[":files"]), verifiedHash=v[":hash"], verifiedAt=v[":now"])
+    monkeypatch.setattr(keys, "update_item", update)
+    args = dict(owner=OWNER, number=NUMBER, click_key=CLICK, validate_content=lambda *_: True, now=NOW)
+    # Verify out of order, one object each invocation.
+    for i, f in enumerate(reversed(m["files"])):
+        status = upload_api.verify_file(keys, orders, s3, document_id=f["documentId"], **args)
+        assert sum(d["verified"] for d in status["documents"]) == i + 1
+        assert status["readyForPayment"] is (i == 10)
+    frozen = f003.load_manifest(keys, orders, owner=OWNER, number=NUMBER, click_key=CLICK)
+    assert [f["documentId"] for f, _ in paid.verified_entries(frozen)] == [f["documentId"] for f in m["files"]]
+    assert len(s3.calls) == 33
+    upload_api.verify_file(keys, orders, s3, document_id=m["files"][0]["documentId"], **args)
+    assert len(s3.calls) == 33
+
+
+def test_unreleased_upload_route_never_writes_or_signs(tables, monkeypatch):
+    import sys
+    from pathlib import Path
+    checkout = Path(__file__).resolve().parents[3] / "amplify/functions/ecommerce/checkout"
+    monkeypatch.syspath_prepend(str(checkout))
+    import drop_docs_routes
+    monkeypatch.setenv("WEBSITE_F003_UPLOAD_ENABLED", paid.VERSION)
+    monkeypatch.setenv("WEBSITE_F003_SCAN_PLAN_ID", "fake-plan")
+    keys, orders = tables
+    result = drop_docs_routes.dispatch({"action": "drop-docs-web-readiness"}, owner=OWNER,
+                                        keys=keys, orders=orders)
+    assert result[0] == 200 and result[1]["available"] is False
+    args = {"action": "drop-docs-web-reserve", "orderNumber": NUMBER, "clickKey": CLICK,
+            "note": "Synthetic", "files": [file()]}
+    assert drop_docs_routes.dispatch(args, owner=OWNER, keys=keys, orders=orders)[0] == 503
+    assert drop_docs_routes.dispatch(dict(args, customerId="wrong"), owner=OWNER, keys=keys, orders=orders)[0] == 400
+    assert drop_docs_routes.dispatch(args, owner="", keys=keys, orders=orders)[0] == 403
+    assert keys.writes == 0
+    assert "drop_docs_routes" in sys.modules
