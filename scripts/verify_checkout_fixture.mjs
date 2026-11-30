@@ -13,6 +13,7 @@ import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { canonicalOrigin, qaOrigin } from './public_qa_origin.mjs';
+import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
 
 const {origin, snapshot} = qaOrigin();
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
@@ -593,10 +594,40 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
-      const noteStyle = await form.getByRole('textbox', { name: noteLabel }).evaluate(el => {
-        const s = getComputedStyle(el); return [s.borderTopWidth,s.borderBottomWidth,s.fontSize];
-      });
-      assert.deepEqual(noteStyle, ['0px','1px','16px']);
+      // Both forms use the exact Requests menu glyph, optical crop and fill mode.
+      const serviceIcon = form.locator('.sr-service-icon');
+      assert.equal(await serviceIcon.getAttribute('viewBox'), navIconViewBox(serviceTitle));
+      assert.equal(await serviceIcon.locator('path').getAttribute('d'), NAV_ICON_PATHS[serviceTitle]);
+      assert.equal(await serviceIcon.evaluate(el => el.classList.contains('sr-service-icon-fill')), FILLED_NAV_ICON_LABELS.has(serviceTitle));
+      const fields = [form.getByRole('textbox', { name: noteLabel })];
+      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
+      for (const field of fields) {
+        // The input remains discoverable and has a visible keyboard/focus cue,
+        // without a permanent border or a faux underline.
+        await field.focus();
+        const style = await field.evaluate(el => {
+          const s = getComputedStyle(el);
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth };
+        });
+        assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
+        assert.equal(style.font, '16px');
+        assert.equal(style.shadow, 'none');
+        assert.equal(style.outline, 'solid');
+        assert.equal(style.outlineWidth, '2px');
+        await field.blur();
+        const resting = await field.evaluate(el => {
+          const s = getComputedStyle(el);
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow };
+        });
+        assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
+        assert.equal(resting.bg, 'rgba(209, 244, 112, 0.22)');
+        assert.equal(resting.shadow, 'none');
+      }
+      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items,.receipt-items li,.receipt-charges > div,.sr-action').evaluateAll(els => els.map(el => {
+        const s = getComputedStyle(el);
+        return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];
+      }));
+      for (const widths of borderedParts) assert.deepEqual(widths, ['0px','0px','0px','0px']);
       await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
