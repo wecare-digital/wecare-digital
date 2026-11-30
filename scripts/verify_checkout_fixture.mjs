@@ -532,21 +532,49 @@ async function verifyF004Journey() {
       await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
       await page.getByText('GST', { exact: true }).waitFor();
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
-      await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
+      const form = page.locator('.sr-form');
+      const payButton = form.getByRole('button', { name: 'Pay ₹74.68', exact: true });
+      await form.getByText('RSR7M2P9', { exact: true }).waitFor();
+      assert.equal(await form.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
+      assert.equal(await form.getByText('Secure website payment', { exact: true }).count(), 0);
+      assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
+      const formStyle = await form.evaluate(el => {
+        const s = getComputedStyle(el), title = getComputedStyle(el.querySelector('.sr-title'));
+        return { maxWidth:s.maxWidth, border:s.borderTopWidth, shadow:s.boxShadow, font:s.fontFamily,
+          bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
+      });
+      assert.equal(formStyle.border, '0px');
+      assert.equal(formStyle.shadow, 'none');
+      assert.match(formStyle.font, /Inter/i);
+      assert.equal(formStyle.bodySize, '20px');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '6px');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
+      assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
+      const noteStyle = await form.getByRole('textbox', { name: 'Note' }).evaluate(el => {
+        const s = getComputedStyle(el); return [s.borderTopWidth,s.borderBottomWidth,s.fontSize];
+      });
+      assert.deepEqual(noteStyle, ['0px','1px','16px']);
+      await page.screenshot({ path: join(out, engine+'-f004-single-screen.png') });
+      await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
       await page.evaluate(() => window.fixtureDismiss());
-      await page.getByRole('button', { name: 'Check status', exact: true }).click();
-      await page.getByText('Your payment is not confirmed.', { exact: false }).waitFor();
+      await page.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
-      await page.getByText('Last checked', { exact: false }).waitFor();
+      await page.waitForFunction(() => window.fixtureOpen === 1);
+      // The provider read happens without a customer action. A different tab
+      // may read the existing attempt but cannot initiate a duplicate charge.
       const second = await context.newPage();
       await second.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
-      await second.getByRole('button', { name: 'Continue payment · ₹74.68', exact: true }).waitFor();
-      assert.equal(await second.getByRole('button', { name: 'Pay ₹74.68', exact: true }).count(), 0);
+      await second.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
+      for (const candidate of [page, second]) {
+        assert.equal(await candidate.getByRole('button', { name: /Check status|Continue payment|Refresh request status/ }).count(), 0);
+        assert.equal(await candidate.getByRole('button', { name: 'Pay ₹74.68', exact: true }).count(), 0);
+      }
       await second.close();
-      await page.getByRole('button', { name: 'Continue payment · ₹74.68', exact: true }).click();
-      await page.waitForFunction(() => window.fixtureOpen === 2);
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
+      // Simulate a delayed provider callback for the original gateway order.
+      assert.equal(await page.evaluate(() => window.fixtureOpen), 1);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/checkout/');
@@ -560,8 +588,9 @@ async function verifyF004Journey() {
       await page.getByText('GST', { exact: true }).waitFor();
       assert.ok(quotes >= 2);
       assert.equal(await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).isEnabled(), false);
-      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/orders/');
+      // Leaving a local, unpaid draft via site navigation creates no attempt.
+      assert.equal(await page.locator('.sr-form').getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
+      await page.goto(new URL('/orders/', origin).href, { waitUntil:'domcontentloaded' });
       await page.getByText('View request', { exact: true }).click();
       await page.locator('.order-requests').getByText(reference, { exact: true }).waitFor();
       await page.getByText('We are reviewing your request.', { exact: true }).waitFor();
