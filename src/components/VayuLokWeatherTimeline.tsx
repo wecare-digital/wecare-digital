@@ -142,7 +142,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
           <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
           <div className="vl-timeline-chart">
             <div className="vl-timeline-chart-title"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>{ formatTime( row.time ) }</span></div>
-            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale"><span>Lowest { numberLabel( lowest, metric.unit ) }</span><span>Highest { numberLabel( highest, metric.unit ) }</span></div> }
+            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale"><span>Lowest { numberLabel( lowest, metric.unit ) }<small>{ formatTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest { numberLabel( highest, metric.unit ) }<small>{ formatTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
             <svg className="vl-timeline-plot" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
               { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="0" y={ y + 3 } fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, '' ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
@@ -157,7 +157,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         </>
       ) }
       <div className="vl-timeline-scrubber">
-        <span>Choose a time <strong data-wc-no-translate="true">{ index + 1 } / { rows.length }</strong></span>
+        <span>Choose a time <strong data-wc-no-translate="true">{ formatTime( row.time ) }</strong></span>
         <VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
       </div>
       <div className="vl-timeline-selected" aria-live="polite">
@@ -216,6 +216,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-detail li{border:0;border-top:1px solid var(--hair);border-radius:0;padding:9px 0}
         .vl-timeline-selected{border:0;padding:0}
 
+        .vl-timeline-chart-scale>span{min-width:0}.vl-timeline-chart-scale>span small{display:block;margin-top:3px;font-size:var(--public-meta-size)}
         .vl-timeline-chart-label{font-size:var(--public-meta-size);color:var(--muted)}
         .vl-timeline-plot{cursor:crosshair;touch-action:pan-y pinch-zoom}
         .vl-timeline-chart-title{flex-direction:row;align-items:baseline;gap:8px}

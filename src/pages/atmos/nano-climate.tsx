@@ -161,6 +161,12 @@ const VayuLokPage: React.FC = () => {
         <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } />
       </main>
 
+      <style jsx global>{`
+        /* Only Nano Climate; preserve the shared hero and other routes. */
+        html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:var(--public-brand-lime,#d1f470) #edf0e9!important}
+        html:has(main.vl-page)::-webkit-scrollbar-thumb,main.vl-page *::-webkit-scrollbar-thumb{background:var(--public-brand-lime,#d1f470)!important;border-radius:999px}
+        @media(forced-colors:active){html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:auto!important}}
+      `}</style>
       <style jsx>{`
         /* The hero's shell, headline, badge spacing and subtext are RotatingHero's own rh-*
            rules. This page keeps only what is its own: the globe column and the split. */

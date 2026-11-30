@@ -774,3 +774,29 @@ export function timelineIndexAtPointer( rows: readonly { time: number }[], svg: 
     return timelineIndexAtFraction( rows, ( point.matrixTransform( matrix.inverse() ).x - 42 ) / 264 );
   } catch { return null; }
 }
+
+
+/** Present an actual returned index, without converting between incompatible scales. */
+export function airStateForIndex( air: AirState, code: string ): AirState {
+  const idx = air.indexes?.find( item => item.code === code && Number.isFinite( item.aqi ) );
+  if ( !idx ) return air;
+  const cat = idx.code === 'ind_cpcb' ? aqiCategory( idx.aqi ) : { word: 'Category unavailable', sev: 'unknown' as const };
+  return { ...air, aqi: idx.aqi, indexCode: idx.code, indexName: idx.displayName, aqiDisplay: idx.aqiDisplay,
+    word: idx.category || cat.word, sev: severityFromCategory( idx.category ) || cat.sev, dominant: idx.dominantPollutant || undefined };
+}
+
+/** CPCB is lower-is-better; Universal AQI is higher-is-better. */
+export function airForecastOutlook( rows: readonly AirPoint[] ): AirPoint | null {
+  const code = rows[ 0 ]?.indexCode;
+  if ( ( code !== 'ind_cpcb' && code !== 'uaqi' ) || !rows.every( row => row.indexCode === code ) ) return null;
+  return rows.reduce<AirPoint | null>( ( best, row ) => Number.isFinite( row.aqi ) && Number.isFinite( row.time )
+    && ( !best || ( code === 'uaqi' ? row.aqi > best.aqi : row.aqi < best.aqi ) ) ? row : best, null );
+}
+
+export function formatTimelinePointLabel( value: number, timeZoneId: string, zoneLabel: string ): string {
+  if ( !Number.isFinite( value ) ) return '—';
+  try {
+    return new Intl.DateTimeFormat( 'en-IN', { timeZone: timeZoneId, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true } )
+      .format( new Date( value ) ) + ' ' + ( zoneLabel || timeZoneId );
+  } catch { return new Date( value ).toISOString().replace( 'T', ' ' ).slice( 0, 16 ) + ' UTC'; }
+}

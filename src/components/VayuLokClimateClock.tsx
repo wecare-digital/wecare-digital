@@ -22,6 +22,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const local = ready ? formatLocationClock( now as number, zone as string ) : '';
   const format = ( time: number ) => formatLocationClock( time, zone as string );
   const date = ready ? formatLocationDate( now as number, zone as string ) : '';
+  const dateText = ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable';
   const nextRise = data?.nextSunrise ? Date.parse( data.nextSunrise ) : NaN;
   const nextEvent = daylight && now != null ? ( now < daylight.start ? daylight.start : daylight.daytime ? daylight.end : nextRise ) : NaN;
   const remaining = now != null && Number.isFinite( nextEvent ) && nextEvent >= now ? Math.ceil( ( nextEvent - now ) / 60000 ) : null;
@@ -40,7 +41,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         </g> }
         { daylight && !daylight.daytime && <g transform="translate(150 30)"><circle r="12" fill="var(--public-brand-green)" /><circle cx="6" cy="-5" r="11" fill="var(--public-bg)" /></g> }
         <text x="150" y="85" textAnchor="middle" className="vl-clock-time" fill="var(--public-brand-green)">{ local || '—' }</text>
-        <text x="150" y="103" textAnchor="middle" className="vl-clock-date" fill="var(--public-muted)">{ ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable' }</text>
+        <text x="150" y="103" textAnchor="middle" className="vl-clock-date" fill="var(--public-muted)" textLength={ dateText.length > 35 ? 250 : undefined } lengthAdjust="spacingAndGlyphs">{ dateText }</text>
         <text x="150" y="122" textAnchor="middle" className="vl-clock-countdown" fill="var(--public-brand-green)">{ countdown }</text>
       </svg>
       <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
@@ -60,7 +61,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-events{display:flex;justify-content:space-between;gap:12px;margin:0}
         .vl-clock-events div:last-child{text-align:end}
         .vl-clock-events dd{margin:2px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums}
-        .vl-clock-extra{border-top:1px solid var(--public-hairline);margin-top:12px;padding-top:10px}.vl-clock-events dd{overflow-wrap:anywhere}
+        .vl-clock-extra{border:0;margin-top:12px;padding-top:10px}.vl-clock-events dd{overflow-wrap:anywhere}
         .vl-clock-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         @media(max-width:350px){.vl-clock{padding-inline:4px}.vl-clock-head{gap:4px}}
       `}</style>
