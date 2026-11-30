@@ -3628,7 +3628,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if len(tail) == 2 and tail[1] == "request-payment" and method == "POST":
             identity = _customer_identity(event)
             if identity:
-                return _customer_request_payment(tail[0], event, identity, origin)
+                # Customer website payments use checkout only. Staff and
+                # existing payment reconciliation remain unchanged.
+                return _no_store(cors_response(410, {
+                    "error": "WEBSITE_WHATSAPP_PAYMENT_RETIRED",
+                    "message": "Continue to checkout to pay securely.",
+                }, origin))
 
         # ---- admin surface ---------------------------------------------------
         denied = require_auth(event, "Operator")

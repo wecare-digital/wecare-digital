@@ -5,8 +5,7 @@ import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
-import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel, stashCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
-import { useCustomerMenuQuickSend } from '../hooks/useCustomerMenuQuickSend';
+import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { PLAY_STORE } from '../config/analytics';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
 import { orderRequestForLabel, orderRequestMenuHref, stashOrderRequest, takeOrderRequest } from '../lib/orderRequestSelection';
@@ -300,7 +299,6 @@ const Header: React.FC = () => {
   const [ productsOverflowing, setProductsOverflowing ] = useState( false );
   const [ localizedSearchText, setLocalizedSearchText ] = useState<Record<string, string>>( {} );
   const router = useRouter();
-  const quickSend = useCustomerMenuQuickSend();
   const rootRef = useRef<HTMLDivElement | null>( null );
   const triggerRef = useRef<HTMLButtonElement | null>( null );
   const menuRef = useRef<HTMLElement | null>( null );
@@ -574,18 +572,6 @@ const Header: React.FC = () => {
         else stashOrderRequest( request.id );
       } else void takeOrderRequest();
     }
-    const sendAction = menuActionForLabel( link.label );
-    if ( sendAction && isPrimaryMenuActivation( event ) ) {
-      // For an existing customer session, issue this explicit invitation HERE:
-      // a detour through Orders and its hydration is not required for the send.
-      // The shared hook owns the one-in-flight guard and fails closed on ambiguity.
-      if ( quickSend.start( sendAction ) ) {
-        event.preventDefault();
-        close();
-        return;
-      }
-      stashCustomerMenuAction( sendAction );
-    }
     const capacitor = typeof window !== 'undefined'
       ? ( window as typeof window & { Capacitor?: { isNativePlatform?: () => boolean } } ).Capacitor
       : undefined;
@@ -598,7 +584,7 @@ const Header: React.FC = () => {
       return;
     }
     close();
-  }, [ close, quickSend.start ] );
+  }, [ close ] );
 
   // NO renderLink() HELPER. The anchor markup is duplicated inline in both branches
   // below, on purpose, and it must stay that way.
@@ -925,12 +911,6 @@ const Header: React.FC = () => {
             margin-inline-start:auto that pushes it to the end of this flex row. */}
         <HeaderCart />
       </div>
-      { quickSend.error && (
-        <div className="hdr-send-error" role="alert">
-          <span>{ quickSend.error }</span>
-          <button type="button" onClick={ quickSend.dismissError }>Dismiss</button>
-        </div>
-      ) }
       <style jsx>{`
         /* OPAQUE BY DEFAULT, translucent only where the blur actually works.
            It was rgba(255,255,255,.97) with backdrop-filter:blur(20px) unconditionally.
@@ -962,22 +942,6 @@ const Header: React.FC = () => {
         /* A popup may cover the floating support dock while open; the dock is
            available again on dismissal. No support functionality is changed. */
         .hdr.is-nav-open{z-index:1400}
-        /* Fail closed on an uncertain WhatsApp send: persistent and dismissible,
-           not a transient success toast or an automatic retry. */
-        .hdr-send-error{
-          position:absolute;inset-block-start:calc(100% + 8px);inset-inline-end:16px;
-          display:flex;align-items:center;gap:12px;box-sizing:border-box;
-          width:min(420px,calc(100vw - 32px));padding:12px 14px;
-          border:1px solid var(--public-brand-green);border-inline-start:4px solid var(--public-brand-lime);
-          border-radius:12px;background:#fff;color:var(--public-brand-green);
-          box-shadow:0 10px 30px rgba(26,58,42,.14);font-size:15px;line-height:1.45;
-        }
-        .hdr-send-error span{flex:1;min-inline-size:0;overflow-wrap:anywhere}
-        .hdr-send-error button{
-          flex:none;min-block-size:44px;padding:0 8px;
-          border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;
-        }
-        .hdr-send-error button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         /* A backdrop-filter on an ancestor establishes a containing block for
            position:fixed descendants. Put the visual layer on a pseudo-element
            so the menu is genuinely viewport-relative, including in WebKit. */

@@ -29,7 +29,7 @@
  *
  * Customer-facing states
  * ----------------------
- * UNPAID can choose website or WhatsApp checkout. OPEN/READY show Download;
+ * UNPAID can enter website checkout. OPEN/READY show Download;
  * PAID_UNVERIFIED awaits verification. Missing, revoked or EXPIRED links
  * navigate Home after owner-scoped verification, never displaying a temporary
  * status or payment action. The backend remains authoritative.
@@ -40,7 +40,6 @@ import Link from 'next/link';
 import SEO from '../SEO';
 import RotatingHero from '../RotatingHero';
 import CustomerVaultChrome from '../public/CustomerVaultChrome';
-import { ConfirmProvider, useConfirm } from '../../contexts/ConfirmContext';
 import { publicActionText, publicApiFailureText } from '../../lib/publicActionNotices';
 import type { CycleWord } from '../RotatingHero';
 import * as api from '../../api/client';
@@ -125,14 +124,11 @@ type FileFeedback = { kind: 'status' | 'error'; message: string; source: 'downlo
    with "useConfirm must be used within a ConfirmProvider". */
 export default function FilesPage ( { targetFileId }: FilesPageProps ) {
     return (
-        <ConfirmProvider>
-            <VaultFileContent targetFileId={ targetFileId } />
-        </ConfirmProvider>
+        <VaultFileContent targetFileId={ targetFileId } />
     );
 }
 
 function VaultFileContent ( { targetFileId }: FilesPageProps ) {
-    const confirm = useConfirm();
     const [ stage, setStage ] = useState<Stage>( 'loading' );
     const [ error, setError ] = useState( '' );
 
@@ -142,7 +138,6 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     const [ payablePrice, setPayablePrice ] = useState<number | null>( null );
     const [ vaultLinePrice, setVaultLinePrice ] = useState<number | null>( null );
     const [ working, setWorking ] = useState<string>( '' );
-    const [ paymentWaiting, setPaymentWaiting ] = useState<Record<string, boolean>>( {} );
     const [ fileFeedback, setFileFeedback ] = useState<Record<string, FileFeedback>>( {} );
     // Used only to hide the Download action exactly when the local window reaches its cutoff.
     // Server-side access checks remain authoritative.
@@ -266,12 +261,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         return () => { active = false; };
     }, [ targetFileId, redirectToAuth ] );
 
-    // After native Review and Pay is sent, the website stays on this exact file. Refresh while
-    // payment is pending or reconciling, and whenever the customer returns from WhatsApp.
+    // Refresh owner-verified paid access while the entitlement is reconciling.
     useEffect( () => {
-        const waiting = files.some( file => paymentWaiting[ file.fileId ] );
         const reconciling = files.some( file => accessStateOf( file ) === 'PAID_UNVERIFIED' );
-        if ( stage !== 'files' || ( !waiting && !reconciling ) ) return;
+        if ( stage !== 'files' || !reconciling ) return;
 
         let active = true;
         const refresh = () => {
@@ -285,7 +278,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             window.clearInterval( interval );
             window.removeEventListener( 'focus', refresh );
         };
-    }, [ stage, files, paymentWaiting, loadFiles ] );
+    }, [ stage, files, loadFiles ] );
 
     // Switch an already-open page to the expired state at the paid cutoff, including mobile
     // tabs resumed later. A server refresh confirms the authoritative state.
@@ -314,27 +307,6 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             window.removeEventListener( 'focus', refresh );
         };
     }, [ stage, files, loadFiles ] );
-
-    // Once the backend moves a file out of its sale state, clear the pending
-    // WhatsApp request and let the authoritative entitlement determine actions.
-    useEffect( () => {
-        const completed = files
-            .filter( file => paymentWaiting[ file.fileId ]
-                && accessStateOf( file ) !== 'UNPAID'
-                && accessStateOf( file ) !== 'EXPIRED' )
-            .map( file => file.fileId );
-        if ( completed.length === 0 ) return;
-        setPaymentWaiting( current => {
-            const next = { ...current };
-            completed.forEach( id => { delete next[ id ]; } );
-            return next;
-        } );
-        setFileFeedback( current => {
-            const next = { ...current };
-            completed.forEach( id => { delete next[ id ]; } );
-            return next;
-        } );
-    }, [ files, paymentWaiting ] );
 
     const handleDownload = async ( file: SecureFile ) => {
         const accessId = file.paidEntitlementId || file.paidGrantId;
@@ -488,128 +460,6 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         }
     };
 
-    const handleVaultPayment = async ( file: SecureFile ) => {
-        const state = accessStateOf( file );
-        if ( state !== 'UNPAID' ) return;
-        // This is only a display price preview. The native WhatsApp payment
-        // rail re-prices on the server and shows the approved total before the
-        // customer authorises anything. A failed preview must not disable it.
-        setWorking( file.fileId );
-        setFileFeedback( current => {
-            const next = { ...current };
-            delete next[ file.fileId ];
-            return next;
-        } );
-        try {
-            const identityReady = await api.ensureCustomerPaymentIdentity();
-            if ( !identityReady.ok ) {
-                if ( identityReady.failure.status === 401 ) {
-                    clearSession();
-                    setFiles( [] );
-                    redirectToAuth();
-                    return;
-                }
-                setFileFeedback( current => ( {
-                    ...current,
-                    [ file.fileId ]: {
-                        kind: 'error', source: 'whatsapp',
-                        message: identityReady.failure.code === 'CONTACT_IDENTITY_CONFLICT'
-                            ? 'Your WhatsApp number is linked to conflicting customer records. Contact support to reconcile your account. Nothing has been charged.'
-                            : 'We could not prepare your verified WhatsApp identity. Nothing has been charged. Please try again.',
-                    },
-                } ) );
-                return;
-            }
-
-            // Vault is always physical goods. The authenticated customer must
-            // affirm the CURRENT saved shipping address; profile presence alone
-            // never authorizes a payment request.
-            const profile = identityReady.data || {};
-            const savedAddress = profile.address;
-            const revision = Number( profile.checkoutAddressUpdatedAt );
-            const address = savedAddress && typeof savedAddress === 'object'
-                ? savedAddress as Record<string, unknown> : null;
-            const displayAddress = address
-                ? String( address.fullAddress || [
-                    address.addressLine1, address.addressLine2, address.locality,
-                    address.city, address.state, address.postalCode, address.country,
-                ].filter( Boolean ).join( ', ' ) ).trim() : '';
-            if ( profile.addressComplete !== true || !address || !displayAddress
-                || !Number.isSafeInteger( revision ) || revision <= 0 ) {
-                setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                    kind: 'error', source: 'whatsapp',
-                    message: 'A complete saved delivery address is required for physical-goods Vault payment. Update and save your checkout address before paying. Nothing was sent.',
-                } } ) );
-                return;
-            }
-            // The shared accessible confirmation dialog replaces window.confirm:
-            // /vault does not mount the authenticated shell's ConfirmProvider.
-            // Do not send a payment request until the customer explicitly approves
-            // the saved, current address revision shown here.
-            const approvedAddress = await confirm( {
-                title: 'Confirm delivery address',
-                message: (
-                    <div>
-                        <p>Confirm your CURRENT and CORRECT delivery address for this physical-goods Vault order:</p>
-                        <p style={ { overflowWrap: 'anywhere', fontWeight: 700, whiteSpace: 'pre-wrap' } }>
-                            { displayAddress }
-                        </p>
-                        <p>Send the WhatsApp Review &amp; Pay request only if this is correct?</p>
-                    </div>
-                ),
-                confirmText: 'Confirm address & send request',
-                cancelText: 'Not now',
-            } );
-            if ( !approvedAddress ) return;
-            const result = await api.requestMySecureFilePayment(
-                file.fileId, { confirmed: true, checkoutAddressUpdatedAt: revision } );
-            if ( !result.ok ) {
-                if ( result.failure.status === 401 ) {
-                    clearSession();
-                    setFiles( [] );
-                    redirectToAuth();
-                    return;
-                }
-                if ( result.failure.code === 'VAULT_ACCESS_ACTIVE'
-                    || result.failure.code === 'PAID_UNVERIFIED' ) {
-                    await loadFiles();
-                    return;
-                }
-                setFileFeedback( current => ( {
-                    ...current,
-                    [ file.fileId ]: {
-                        kind: 'error', source: 'whatsapp',
-                        message: publicActionText( 'whatsappFailed' ),
-                    },
-                } ) );
-                return;
-            }
-
-            // HTTP 202 is also 'ok' at the fetch layer, but a sender outcome
-            // of PAYMENT_REQUEST_UNCONFIRMED (or any non-SENT result) is NOT
-            // provider acceptance. Never show "Sent" based on HTTP 2xx alone.
-            const accepted = result.data.outcome === 'PAYMENT_REQUEST_SENT';
-            setPaymentWaiting( current => ( { ...current, [ file.fileId ]: true } ) );
-            setFileFeedback( current => ( {
-                ...current,
-                [ file.fileId ]: {
-                    kind: accepted ? 'status' : 'error', source: 'whatsapp',
-                    message: publicActionText( accepted ? 'whatsappAccepted' : 'whatsappFailed' ),
-                },
-            } ) );
-            void loadFiles();
-        } catch {
-            setFileFeedback( current => ( {
-                ...current,
-                [ file.fileId ]: {
-                    kind: 'error', source: 'whatsapp',
-                    message: publicActionText( 'whatsappFailed' ),
-                },
-            } ) );
-        } finally {
-            setWorking( '' );
-        }
-    };
 
     // Blank during identity and ownership lookup. Only a verified, active file
     // may render the Vault hero. Failed requests present a retry action, not a notice.
@@ -688,7 +538,6 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                 const isPaid = state === 'OPEN' || state === 'READY';
                                 const ends = state === 'OPEN' ? windowEndLabel( file.accessWindowEndsAt ) : '';
                                 const feedback = fileFeedback[ file.fileId ];
-                                const waitingForPayment = Boolean( paymentWaiting[ file.fileId ] );
 
                                 return (
                                     <div key={ file.fileId } className="sf-file" data-wc-no-translate="true">
@@ -751,30 +600,22 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                             </div>
                                         ) : state === 'UNPAID' ? (
                                             <>
-                                                { waitingForPayment ? (
-                                                    <div className="sf-pay-waiting">
-                                                        <button type="button" className="sf-file-action-button sf-secondary-btn"
-                                                            onClick={ () => { void loadFiles(); } }
-                                                            disabled={ working === file.fileId }
-                                                            aria-label="Refresh payment status before making another payment">Refresh payment status</button>
-                                                    </div>
-                                                ) : (
                                                     <div className="sf-payment-options" role="group" aria-label={ fileStatusLabel( state ) + '. Vault payment options' }>
                                                         <p className="sf-payment-lead">
-                                                            Choose how to unlock this private file for 24 hours.
+                                                            Unlock this private file for 24 hours.
                                                         </p>
                                                         <p className="sf-payment-total">
                                                             { payablePrice !== null
                                                                 ? 'Estimated total: ₹' + rupeesFromPaise( payablePrice )
                                                                     + '. Final total and tax are calculated at checkout.'
-                                                                : 'Website estimate unavailable. WhatsApp Review & Pay will show the verified amount before you approve.' }
+                                                                : 'Price unavailable. Please check again later.' }
                                                         </p>
                                                         <div className="sf-payment-option sf-payment-option-primary">
                                                             <div className="sf-payment-choice-head">
-                                                                <strong>Website checkout</strong>
+                                                                <strong>Checkout</strong>
                                                                 { vaultLinePrice !== null && <span className="sf-choice-tag">Recommended</span> }
                                                             </div>
-                                                            <span>Use your cart and secure Razorpay checkout. Review the final amount before paying.</span>
+                                                            <span>Review the final amount before paying.</span>
                                                             <button type="button" className="sf-file-action-button"
                                                                 onClick={ () => { void handleWebsiteCheckout( file ); } }
                                                                 disabled={ working === file.fileId || vaultLinePrice === null }
@@ -784,25 +625,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                     : undefined }>
                                                                 { working === file.fileId ? 'Preparing cart…'
                                                                     : payablePrice === null ? 'Price unavailable'
-                                                                        : 'Add 24-hour Vault access to cart' }
-                                                            </button>
-                                                        </div>
-                                                        <div className="sf-payment-option">
-                                                            <strong>WhatsApp Review &amp; Pay</strong>
-                                                            <span>Confirm your current saved physical delivery address, then receive the server-priced Review &amp; Pay request on your registered WhatsApp number. No address, no payment request.</span>
-                                                            <button type="button" className="sf-file-action-button sf-secondary-btn"
-                                                                onClick={ () => { void handleVaultPayment( file ); } }
-                                                                disabled={ working === file.fileId }
-                                                                aria-busy={ working === file.fileId }
-                                                                aria-label={ feedback?.source === 'whatsapp' && feedback.kind === 'error'
-                                                                    ? feedback.message + ' Review WhatsApp payment.'
-                                                                    : undefined }>
-                                                                { working === file.fileId ? 'Sending to WhatsApp…'
-                                                                    : 'Pay on WhatsApp instead' }
+                                                                        : 'Continue to checkout' }
                                                             </button>
                                                         </div>
                                                     </div>
-                                                ) }
                                             </>
                                         ) : null }
                                     </div>

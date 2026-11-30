@@ -142,6 +142,12 @@ export async function restoreSession (): Promise<CustomerSession | null> {
   try { return await pending; } finally { if ( refreshInFlight === pending ) refreshInFlight = null; }
 }
 
+/** Retry an opaque 401 once without logging out a valid, possibly newer session. */
+export async function restoreRejectedSession ( rejectedAccessToken: string ): Promise<CustomerSession | null> {
+  if ( getSession()?.accessToken === rejectedAccessToken ) discardAccessToken();
+  return restoreSession();
+}
+
 export interface OtpChallenge {
   session: string;
   /** Masked by the Cognito trigger, e.g. `********0044`. Never the full number. */

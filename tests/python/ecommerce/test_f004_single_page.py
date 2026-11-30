@@ -137,6 +137,13 @@ def test_open_paid_request_does_not_block_another_request():
     assert current["state"] == "received" and f004.can_start(current)
 
 
+def test_completed_receipt_uses_verified_attempt_amount():
+    current = state(dict(paid_attempt(), amountPaise=4900), saved(), amountPaise=1)
+    assert current["state"] == "received"
+    assert current["amountPaise"] == 4900
+    assert "amountPaise" not in state(paid_attempt(), saved(), amountPaise=4900)
+
+
 def test_capture_without_durable_owned_submission_stays_locked():
     for row in (None, dict(saved(), customerId="customer-b")):
         current = state(paid_attempt(), row)

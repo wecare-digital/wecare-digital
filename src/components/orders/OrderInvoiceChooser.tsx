@@ -31,7 +31,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
         <input type="radio" name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
         <span><strong>Submit Request invoice { payments.length - index }</strong>
-          <small>{ date( payment.paidAt ) } · { payment.sku }</small>
+          <small>{ date( payment.paidAt ) }</small>
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
