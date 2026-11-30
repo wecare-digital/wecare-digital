@@ -13,6 +13,7 @@ export const ENGINE_VERSION = 'gl-energy-engine/1.0.0';
 export const INPUT_SCHEMA_VERSION = 'gl-energy-input/1';
 // Resource guard on the NPV loop, not a plausibility rule.
 export const MAX_HORIZON_YEARS = 1000;
+const NPV_FACTOR_SCALE = 40;
 export const MAX_LINES = 200;
 
 export type RawNumber = string | null | undefined;
@@ -390,9 +391,15 @@ export const calculate = (input: AssessmentInput): AssessmentResult => {
     const r = D.div(rate.value, D.fromInteger(100));
     const onePlusR = D.add(D.ONE, r);
     const years = Number(horizon.value.units);
+    // Running discount factor: one rounded division per year. The exact power (1 + r)^t grows
+    // to thousands of digits over a long horizon and froze the browser tab. The factor is kept at
+    // NPV_FACTOR_SCALE places, finer than the 28 places used elsewhere, so rounding stays far
+    // below any displayed figure.
     let annuity = D.ZERO;
+    let factor = D.ONE;
     for (let t = 1; t <= years; t += 1) {
-      annuity = D.add(annuity, D.div(D.ONE, D.pow(onePlusR, t)));
+      factor = D.div(factor, onePlusR, NPV_FACTOR_SCALE);
+      annuity = D.add(annuity, factor);
     }
     npv = known(D.sub(D.mul(annuity, net.value), capex.value));
   } else {
