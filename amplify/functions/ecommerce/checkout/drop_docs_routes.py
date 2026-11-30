@@ -26,6 +26,7 @@ ACTIONS = {
     "drop-docs-web-upload-status": {"action", "orderNumber", "clickKey"},
     "drop-docs-web-sign-file": {"action", "orderNumber", "clickKey", "documentId"},
     "drop-docs-web-verify-file": {"action", "orderNumber", "clickKey", "documentId"},
+    "drop-docs-web-quote": {"action", "orderNumber", "clickKey"},
 }
 
 
@@ -46,7 +47,7 @@ def ready():
         return False
 
 
-def dispatch(body, *, owner, keys, orders, s3_factory=None, now=None):
+def dispatch(body, *, owner, keys, orders, s3_factory=None, quote_review=None, now=None):
     """Called ONLY after the checkout's customer auth and exact method/path checks.
 
     Returns (status, safe JSON body). Do not return S3 URLs except for the exact
@@ -73,10 +74,19 @@ def dispatch(body, *, owner, keys, orders, s3_factory=None, now=None):
         if action == "drop-docs-web-reserve":
             manifest = api.reserve(keys, orders, owner=owner, number=number,
                                    click_key=click, note=body["note"], files=body["files"], now=now)
-            return 200, {"contract": paid.VERSION, **api.public_status(manifest)}
+            return 200, {"contract": paid.VERSION, **api.public_status(manifest, now=now)}
         manifest = upload.load_manifest(keys, orders, owner=owner, number=number, click_key=click)
         if action == "drop-docs-web-upload-status":
-            return 200, {"contract": paid.VERSION, **api.public_status(manifest)}
+            return 200, {"contract": paid.VERSION, **api.public_status(manifest, now=now)}
+        if action == "drop-docs-web-quote":
+            api.reviewable(manifest, now=now)
+            if not callable(quote_review):
+                return 503, {"error": "QUOTE_UNAVAILABLE"}
+            quote = quote_review(manifest)
+            if not isinstance(quote, dict) or quote.get("orderNumber") != number:
+                return 503, {"error": "QUOTE_UNAVAILABLE"}
+            # Quote only. Never return options or initiate a provider order.
+            return 200, {"contract": paid.VERSION, "quote": quote, "paymentAvailable": False}
         doc_id = body.get("documentId")
         if not isinstance(doc_id, str) or not upload._HEX32.fullmatch(doc_id):
             return 400, {"error": "INVALID_DOCUMENT_ID"}
@@ -96,7 +106,7 @@ def dispatch(body, *, owner, keys, orders, s3_factory=None, now=None):
             return 429, {"error": reason}
         if reason in {"MALWARE_SCAN_NOT_CLEAN", "ACTIVE_UPLOAD_EXISTS", "UPLOAD_EXPIRED",
                       "UPLOAD_MANIFEST_CONFLICT", "DOCUMENT_ALREADY_VERIFIED",
-                      "UPLOAD_VERIFICATION_RETRY"}:
+                      "UPLOAD_VERIFICATION_RETRY", "DOCUMENTS_NOT_VERIFIED", "UPLOAD_ALREADY_BOUND"}:
             return 409, {"error": reason}
         if reason in {"UPLOAD_QUOTA_UNAVAILABLE", "UPLOAD_RATE_UNAVAILABLE", "UPLOAD_SIGNING_UNAVAILABLE",
                       "UPLOAD_VERIFICATION_UNAVAILABLE", "CONTENT_VALIDATOR_UNAVAILABLE",
@@ -104,7 +114,13 @@ def dispatch(body, *, owner, keys, orders, s3_factory=None, now=None):
             return 503, {"error": "DROP_DOCS_UPLOAD_UNAVAILABLE"}
         return 400, {"error": reason}
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in {"404", "NoSuchKey", "NotFound"}:
+        code = exc.response.get("Error", {}).get("Code")
+        # The deployed bucket policy intentionally denies HEAD/GET before a
+        # clean scan. AccessDenied is NOT evidence of a clean or absent object.
+        # Give the owner an opaque retry state without disclosing scan details.
+        if action == "drop-docs-web-verify-file" and code in {"403", "AccessDenied", "Forbidden"}:
+            return 409, {"error": "DOCUMENT_SCAN_PENDING_OR_UNAVAILABLE"}
+        if code in {"404", "NoSuchKey", "NotFound"}:
             return 409, {"error": "DOCUMENT_NOT_UPLOADED"}
         return 503, {"error": "DROP_DOCS_UPLOAD_UNAVAILABLE"}
     except Exception:

@@ -3,6 +3,7 @@ import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
 import CustomerOrderRequests, { type CustomerRequest } from './CustomerOrderRequests';
 import OrderServiceFrame from './OrderServiceFrame';
 import DropDocsOrderHistory from './DropDocsOrderHistory';
+import DropDocsUploadJourney from './DropDocsUploadJourney';
 import Select from '../ui/Select';
 import { type OrderRequestId } from '../../lib/orderRequestSelection';
 import { type CustomerMenuAction } from '../../lib/customerMenuActions';
@@ -181,9 +182,10 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   if ( action === 'drop-docs' ) return <OrderServiceFrame title="Drop Docs" heading="Upload documents" iconLabel="Drop Docs" orderNumber={ linked || undefined }>
     { !linked && <div className="osf-field"><Select label="Order number" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
       options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } /></div> }
-    <DropDocsPreviewFields />
-    <p className="osf-notice" role="status">Website upload and payment are not available yet. This preview does not collect files or details.</p>
-    <div className="osf-actions"><button type="button" className="osf-action" disabled>Review &amp; Pay</button>{ close }</div>
+    <DropDocsUploadJourney key={ token + ':' + linked } token={ token } orderNumber={ linked } onExpired={ onExpired } onClose={ onClose }
+      preview={ <><DropDocsPreviewFields />
+        <p className="osf-notice" role="status">Website upload and payment are not available yet. This preview does not collect files or details.</p>
+        <div className="osf-actions"><button type="button" className="osf-action" disabled>Review &amp; Pay</button>{ close }</div></> } />
   </OrderServiceFrame>;
   const screens = flow?.screens.filter( screen => screen.id !== 'SELECT_TARGET' && screen.fields.length > 0 ) || [];
   const target = flow?.screens.find( screen => screen.id === 'SELECT_TARGET' );
