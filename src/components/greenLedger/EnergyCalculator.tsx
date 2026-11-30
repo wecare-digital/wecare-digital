@@ -310,6 +310,8 @@ const EnergyCalculator: React.FC = () => {
           --gl-surface:#ffffff;
           --gl-tint:#f3f9dd;
           --gl-hairline:#d1d5db;
+          /* form-controls.css sets select min-height from this variable with !important, so raise it here to reach 44px touch targets. */
+          --control-h:44px;
         }
         .gl-page .gl-wrap{max-width:1040px;margin:0 auto;padding:24px 16px 64px;color:var(--gl-ink);font-size:17px;line-height:1.55;min-width:0}
         .gl-page .gl-wrap *{box-sizing:border-box;min-width:0}
@@ -358,7 +360,8 @@ const EnergyCalculator: React.FC = () => {
         .gl-page .gl-headline{font-size:clamp(19px,2.4vw,24px);font-weight:700;color:var(--gl-forest);background:var(--gl-lime);padding:12px 14px;border-radius:10px}
         .gl-page .gl-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:10px 0;border:1px solid var(--gl-hairline);border-radius:8px}
         .gl-page .gl-table{border-collapse:collapse;width:100%;font-size:16px}
-        .gl-page .gl-table th,.gl-page .gl-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere}
+        /* Global CSS sets white-space:nowrap on cells; cells here must wrap so tables reflow at 320px. */
+        .gl-page .gl-table th,.gl-page .gl-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere;white-space:normal}
         .gl-page .gl-table tbody th{font-weight:600;width:42%}
         .gl-page .gl-table thead th{background:var(--gl-forest);color:var(--gl-lime)}
         .gl-page .gl-unknown{font-weight:700;color:var(--gl-ink);border-bottom:2px dashed var(--gl-ink)}

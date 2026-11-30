@@ -66,6 +66,9 @@ jobs:
       - name: Green Ledger engine and registry tests (offline)
         run: node --test "tests/green-ledger/*.test.ts"
 
+      - name: Green Ledger calculator UI checks (offline)
+        run: node scripts/check_green_ledger_ui.mjs
+
       - name: Offline release contracts
         run: python scripts/check_release_contracts.py
 
