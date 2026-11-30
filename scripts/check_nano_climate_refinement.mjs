@@ -54,11 +54,14 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes("k: 'Wind', v:"));
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
- assert.ok(source.includes('@container (min-width:680px)'));
- assert.ok(source.includes('@container (min-width:1260px)'));
+ assert.ok(source.includes('@container (max-width:599px)'));
+ assert.ok(source.includes("grid-template-areas:'day icon condition range rain'"));
+ assert.ok(source.includes('dailyForecastTemperatureRanges( weatherDaily )'));
+ assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
+ assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
  assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
- assert.ok(source.includes('@container (min-width:300px)'));
+ assert.ok(source.includes('@container (max-width:279px)'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
@@ -97,7 +100,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, dailyForecastTemperatureRanges } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -196,6 +199,14 @@ try {
       assert.equal(airStateForIndex(both,'missing').aqi,170);
       assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
       assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:-10,max:10},{min:0,max:30},{min:0,max:10}]), [
+        {offset:0,width:50},{offset:25,width:75},{offset:25,width:25}
+      ]);
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:5,max:5},{min:5,max:5},{min:0},{max:10},{min:8,max:2},{min:NaN,max:5}]), [
+        {offset:50,width:0},{offset:50,width:0},null,null,null,null
+      ]);
+      assert.deepEqual(dailyForecastTemperatureRanges([]),[]);
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:undefined,max:5}]),[null]);
       assert.deepEqual(coordinatePlace('28.6, 77.2'), {name:'28.6, 77.2',addr:'Coordinates',lat:28.6,lng:77.2});
       assert.equal(coordinatePlace('91, 77'),null);
       assert.equal(coordinatePlace('Delhi'),null);
