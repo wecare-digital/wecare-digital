@@ -74,6 +74,17 @@ export const WEATHER_MAP_TILE_BASE = 'https://weather.googleapis.com/v1/mapTypes
 export const US_PRECIPITATION_MAP_TYPE = 'US_PRECIPITATION_CURRENT';
 export const EU_PRECIPITATION_MAP_TYPE = 'EU_PRECIPITATION_CURRENT';
 
+/** Experimental provider-supported current precipitation regions; never a global weather heatmap. */
+export function weatherPrecipitationMapType( place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'> ): string | null {
+  const region = ( place.regionCode || '' ).toUpperCase();
+  const inUsBounds = place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50;
+  const inEuBounds = place.lat >= 34 && place.lat <= 72 && place.lng >= -25 && place.lng <= 45;
+  // Require a known covered region as well as geographic bounds; do not guess
+  // tile coverage from a coordinate-only selection or nearby continent.
+  const europe = [ 'AT', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK' ];
+  return region === 'US' && inUsBounds ? US_PRECIPITATION_MAP_TYPE : inEuBounds && europe.includes( region ) ? EU_PRECIPITATION_MAP_TYPE : null;
+}
+
 // Weather and Air Quality APIs need a point, not a whole-country coordinate.
 // New Delhi is the clearly named first reading; the map initially displays
 // India as a region, and explicit place selection zooms to that location.

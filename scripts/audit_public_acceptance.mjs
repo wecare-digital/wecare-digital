@@ -338,7 +338,9 @@ try {
           };
           const fixture = create('div', 'vl-live-wx-daily');
           const list = create('ul', 'vl-live-wx-daily-list');
-          fixture.append(list);
+          const scrollViewport = create('div', 'vl-live-reflow-fixture-scroll');
+          scrollViewport.style.cssText = 'max-width:100%;overflow-x:auto;overflow-y:hidden';
+          scrollViewport.append(list); fixture.append(scrollViewport);
           fixture.style.cssText = 'position:absolute;inset-inline-start:0;top:0;visibility:hidden;pointer-events:none;max-width:100%';
           for (let i = 0; i < 10; i++) {
             const li = create('li', 'vl-live-reflow-fixture-day');
@@ -393,13 +395,13 @@ try {
               if (width > root.clientWidth) continue;
               fixture.style.width = width + 'px';
               const bounds = list.getBoundingClientRect();
-              const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length;
-              const expected = 1;
-              widths.push({ width, columns, expected });
-              if (columns !== expected || list.scrollWidth > list.clientWidth + 2) issues.push('Daily forecast grid overflow or column mismatch at ' + width);
+              const scrolls = scrollViewport.scrollWidth > scrollViewport.clientWidth;
+              const horizontal = getComputedStyle(list).display === 'flex' && getComputedStyle(list).flexDirection === 'row';
+              widths.push({ width, horizontal, scrolls });
+              if (!horizontal || scrollViewport.clientWidth > fixture.clientWidth + 2 || (width < 1100 && !scrolls)) issues.push('Daily forecast is not a contained horizontal rail at ' + width);
               for (const card of list.querySelectorAll('button')) {
                 const r = card.getBoundingClientRect();
-                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast row clipped at ' + width);
+                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast card clipped at ' + width);
                 const track = card.querySelector('.vl-live-daily-range');
                 const band = track?.firstElementChild;
                 if (!track || !band || track.clientWidth < 2 || band.getBoundingClientRect().right > track.getBoundingClientRect().right + 1) issues.push('Daily temperature band clipped at ' + width);
@@ -410,6 +412,24 @@ try {
         });
         result.climateReflow = reflow;
         result.failures.push(...reflow.issues);
+      }
+      if (route.path === '/atmos/nano-climate/') {
+        stage = 'climate-connected-map';
+        const map = page.getByRole('complementary', { name: 'Location map', exact: true });
+        await map.waitFor({ state: 'visible', timeout: 10000 });
+        const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
+        const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
+        const air = tabs.getByRole('tab', { name: 'Air', exact: true });
+        const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
+        await weather.click();
+        if (!(await map.getByRole('group', { name: 'Weather map and location readings' }).isVisible())) result.failures.push('Weather mode has no matching map controls');
+        await map.getByRole('button', { name: 'Precipitation', exact: true }).click();
+        if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
+        await air.click();
+        if (!(await map.getByRole('group', { name: 'Air map layer' }).isVisible())) result.failures.push('Air mode has no matching map controls');
+        if (await map.getByRole('button', { name: 'Load map', exact: true }).count()) result.failures.push('Manual map activation gate returned');
+        if (await map.getByRole('button', { name: 'Universal AQI', exact: true }).getAttribute('aria-pressed') !== 'true') result.failures.push('Default Air heatmap is not selected');
+        await page.evaluate(() => window.scrollTo(0, 0));
       }
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
         stage = 'climate-compact-controls';

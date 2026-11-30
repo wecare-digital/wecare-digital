@@ -54,14 +54,38 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes("k: 'Wind', v:"));
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
- assert.ok(source.includes('@container (max-width:599px)'));
- assert.ok(source.includes("grid-template-areas:'day icon condition range rain'"));
+ assert.ok(source.includes('@container (max-width:540px)'));
+ assert.ok(source.includes("grid-template-areas:'hero map' 'search map' 'location map' 'content map'"));
+ assert.ok(source.includes('vl-live-wx-daily-list{display:flex;align-items:stretch;width:max-content'));
+ assert.ok(source.includes('vl-live-wx-daily-list>li{width:112px;'));
+ assert.equal((source.match(/<h2 id="vl-live-daily-heading"/g) || []).length, 1);
+ assert.ok(source.indexOf('aria-label="Daily weather forecast"') < source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
+ assert.ok(source.includes("useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' )"));
+ assert.ok(source.includes('mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
+ assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
+ assert.ok(source.includes("!LEGACY_MAP_ENABLED && weatherMapLayer !== 'precipitation'"));
+ assert.ok(source.includes('weatherPrecipitationMapType( place )'));
+ assert.ok(source.includes('Point reading, not a regional heatmap'));
+ assert.ok(source.includes('Current overlay, not the selected forecast or history hour'));
+ assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));
+ const rail = readFileSync('src/components/VayuLokForecastRail.tsx', 'utf8');
+ assert.ok(rail.includes('overflow-x:auto'));
+ assert.ok(rail.includes('el.scrollBy('));
+ for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+   const timeline = readFileSync('src/components/' + path, 'utf8');
+   assert.ok(timeline.includes('rows.map( ( hour, hourIndex )'));
+   assert.ok(timeline.includes('forecastStrip && !history'));
+   assert.ok(timeline.includes('VayuLokForecastRail'));
+   assert.ok(!timeline.includes('rows.slice( stripStart'));
+ }
+ const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
+ assert.ok(page.includes("const cycleWords = [ mode === 'weather' ? capabilityWords.weather : capabilityWords.air ];"));
  assert.ok(source.includes('dailyForecastTemperatureRanges( weatherDaily )'));
  assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
  assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
  assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
- assert.ok(source.includes('@container (max-width:279px)'));
+ assert.ok(source.includes('@container (max-width:300px)'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
@@ -100,7 +124,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, dailyForecastTemperatureRanges } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -219,6 +243,10 @@ try {
         {offset:50,width:0},{offset:50,width:0},null,null,null,null
       ]);
       assert.deepEqual(dailyForecastTemperatureRanges([]),[]);
+      assert.equal(weatherPrecipitationMapType({lat:28.6139,lng:77.209,regionCode:'IN'}), null);
+      assert.equal(weatherPrecipitationMapType({lat:40.7,lng:-74,regionCode:'US'}), 'US_PRECIPITATION_CURRENT');
+      assert.equal(weatherPrecipitationMapType({lat:51.5,lng:-0.12,regionCode:'GB'}), 'EU_PRECIPITATION_CURRENT');
+      assert.equal(weatherPrecipitationMapType({lat:-33.9,lng:151.2,regionCode:'AU'}), null);
       assert.deepEqual(dailyForecastTemperatureRanges([{min:undefined,max:5}]),[null]);
       assert.deepEqual(coordinatePlace('28.6, 77.2'), {name:'28.6, 77.2',addr:'Coordinates',lat:28.6,lng:77.2});
       assert.equal(coordinatePlace('91, 77'),null);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
+import VayuLokForecastRail from './VayuLokForecastRail';
 import type { AirPoint } from './VayuLokLive.types';
 import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer } from './VayuLokLive.helpers';
 
@@ -57,8 +58,8 @@ export function airHistoryAreaPath( path: string ): string {
     return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
   } ).filter( Boolean ).join( ' ' );
 }
-export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, metricKey, onMetricChange }: {
-  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; metricKey?: string; onMetricChange?: ( key: string ) => void;
+export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, metricKey, onMetricChange }: {
+  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
   const metrics = airChartMetrics( rows );
@@ -73,6 +74,19 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
   };
   return (
     <div className={ history ? 'vl-air-timeline is-history' : 'vl-air-timeline' }>
+      { forecastStrip && !history && <VayuLokForecastRail label="Hourly air forecast" selected={ index }>
+        <div className="vl-air-hour-strip">
+          { rows.map( ( hour, hourIndex ) => {
+            const hourValue = series.values[ hourIndex ];
+            const time = formatTime( hour.time );
+            return <button type="button" key={ hour.time + ':' + hourIndex } aria-pressed={ index === hourIndex } aria-label={ time + ', ' + metric.label + ', ' + ( hourValue === null ? 'Not reported' : label( hourValue ) ) } title={ time } onClick={ () => onSelect( hourIndex ) }>
+              <span>{ formatHour ? formatHour( hour.time ) : time }</span>
+              <strong data-wc-no-translate="true">{ hourValue === null ? '—' : formatPollutantValue( hourValue ) }</strong>
+              <small>{ metric.unit }</small>
+            </button>;
+          } ) }
+        </div>
+      </VayuLokForecastRail> }
       <span className="vl-air-chart-label">Show on chart</span>
       <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
       <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>{ formatTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
@@ -100,6 +114,14 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
       </dl></div>
       <style jsx>{`
         .vl-air-timeline{display:grid;gap:12px;min-width:0;margin-top:16px}
+        .vl-air-hour-strip{display:flex;width:max-content;max-width:none;gap:8px;align-items:stretch}
+        .vl-air-hour-strip button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:88px;flex:0 0 88px;min-height:90px;padding:8px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-brand-green);scroll-snap-align:start;overflow-wrap:anywhere;text-align:center}
+        .vl-air-hour-strip button>span,.vl-air-hour-strip button>small{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-air-hour-strip button>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);font-variant-numeric:tabular-nums}
+        .vl-air-hour-strip button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
+        .vl-air-hour-strip button:hover{background:var(--public-hover-surface)}
+        .vl-air-hour-strip button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        @media(forced-colors:active){.vl-air-hour-strip button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
         .vl-air-measurement,.vl-air-chart-scale,.vl-air-scrubber>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .vl-air-measurement{font-size:var(--public-supporting-size);border-bottom:1px solid var(--hair)}
         .vl-air-measurement select{max-width:100%;min-height:var(--tap-min);font:inherit;color:var(--green);background:#fff;border:0}

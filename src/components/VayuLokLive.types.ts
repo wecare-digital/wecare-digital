@@ -311,6 +311,8 @@ export interface ClimateClockSnapshot {
   sunset?: string;
 }
 export interface VayuLokLiveProps {
+  /** Shared hero and clock, rendered within the location workspace. */
+  hero?: import('react').ReactNode;
   onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
   mode?: 'air' | 'weather';
   onModeChange?: ( mode: 'air' | 'weather' ) => void;

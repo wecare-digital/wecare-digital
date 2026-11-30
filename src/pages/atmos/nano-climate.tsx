@@ -97,9 +97,8 @@ const VayuLokPage: React.FC = () => {
     history: { word: 'History', tint: '#fef9c3', dot: '#ca8a04' },
     daylight: { word: 'Daylight', tint: '#fef9c3', dot: '#ca8a04' },
   };
-  const cycleWords = mode === 'weather'
-    ? [ capabilityWords.weather, capabilityWords.forecast, capabilityWords.conditions, capabilityWords.history, capabilityWords.daylight, capabilityWords.air ]
-    : [ capabilityWords.air, capabilityWords.conditions, capabilityWords.history, capabilityWords.daylight, capabilityWords.weather, capabilityWords.forecast ];
+  // The selected mode owns the headline; never rotate into the other mode.
+  const cycleWords = [ mode === 'weather' ? capabilityWords.weather : capabilityWords.air ];
 
   return (
     <>
@@ -130,6 +129,7 @@ const VayuLokPage: React.FC = () => {
       />
 
       <main className="vl-page">
+        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } hero={ (
         <RotatingHero
           insideMain
           mobileFoundation
@@ -152,12 +152,7 @@ const VayuLokPage: React.FC = () => {
               PUBLIC_PAGE_META route, and this page's own WebApplication JSON-LD is unchanged. */}
           <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
         </RotatingHero>
-
-        {/* The live air/weather application stays directly below the shared product hero.
-            VayuLokLive no longer owns a second <main>; this page owns the one primary
-            landmark so the same Header -> unified hero -> content -> Footer structure
-            applies here as it does to every other public product page. */}
-        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } />
+        ) } />
       </main>
 
       <style jsx global>{`
@@ -172,6 +167,14 @@ const VayuLokPage: React.FC = () => {
            live application and the clock wrapper. */
         .vl-page :global(.rh-layout){padding-bottom:32px}
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
+        .vl-page :global(.vl-live-connected-workspace .rh-layout){padding-inline:0}
+        @media(min-width:1101px){
+          .vl-page :global(.vl-live-connected-workspace .rh-shell){padding-top:0}
+          .vl-page :global(.vl-live-connected-workspace .rh-layout){padding:0 0 20px;gap:18px}
+          .vl-page :global(.vl-live-connected-workspace .rh-split){grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(16px,2vw,28px)}
+          .vl-page :global(.vl-live-connected-workspace .rh-head){font-size:clamp(30px,3.1vw,var(--public-hero-size))}
+          .vl-page :global(.vl-live-connected-workspace .rh-sub){font-size:var(--public-supporting-size)}
+        }
 
         @media(max-width:767px){
           .vl-page :global(.rh-layout){padding-bottom:24px}

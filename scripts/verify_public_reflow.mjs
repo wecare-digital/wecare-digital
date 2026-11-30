@@ -98,6 +98,9 @@ try {
                 }
                 return true;
               };
+              const workspace = root.querySelector('.vl-live-connected-workspace');
+              const map = root.querySelector('.vl-live-side-map');
+              const readings = root.querySelector('.vl-live-shell');
               const hero = root.querySelector('.rh-hero');
               const visual = root.querySelector('.vl-hero-visual');
               const mainInput = root.querySelector('#vl-live-search');
@@ -109,6 +112,7 @@ try {
               const clockEvents = clock ? [...clock.querySelectorAll('.vl-clock-events > div')] : [];
               return {
                 singleLandmarks: document.querySelectorAll('main').length === 1 && root.querySelectorAll('h1').length === 1,
+                mapWorkspace: Boolean(workspace && map && readings && inside(map, workspace) && inside(readings, workspace) && !overlaps(map, readings) && (window.innerWidth >= 1101 ? (getComputedStyle(workspace).direction === 'rtl' ? map.getBoundingClientRect().right <= readings.getBoundingClientRect().left + 2 : map.getBoundingClientRect().left >= readings.getBoundingClientRect().right - 2) : map.getBoundingClientRect().bottom <= readings.getBoundingClientRect().top + 2)),
                 hero: Boolean(hero && visual && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual)),
                 clock: Boolean(clock && clock.querySelector('svg') && inside(clock, visual || root)
                   && inside(clock.querySelector('svg'), clock) && clockEvents.length === 4
