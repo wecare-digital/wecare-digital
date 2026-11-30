@@ -9,7 +9,7 @@ Do not construct this from HTTP request fields.
 from types import SimpleNamespace
 import re
 
-from lambda_utils import payment_status
+from lambda_utils import payment_status, receipt_links
 from lambda_utils.ecommerce import customer_dues, customer_checkout_slot as slot
 from lambda_utils.ecommerce import order_keys, payment_attempt, website_due_collection as plan
 from lambda_utils.ecommerce import website_due_financial as financial
@@ -414,6 +414,21 @@ class TestExecution:
                 ConsistentRead=True).get("Item") or {}
             if not financial.receipt_matches(asset, invoice, attempt) or not self.receipt_exists(asset):
                 return _confirming()
+            # A refund/dispute may have landed while the paid rendition was
+            # generated. Require fresh provider readback as well as the
+            # conditional local ledger/receipt/invoice checks below.
+            order = self._order(rows, self.provider.read_order(attempt["providerOrderId"]))
+            payment = self.provider.read_payment(pid)
+            amount = plan._integer(attempt["amountPaise"])
+            if (order.get("id") != attempt["providerOrderId"] or order.get("status") != "paid"
+                    or plan._integer(order.get("amount_paid")) != amount
+                    or plan._integer(order.get("amount_due")) != 0
+                    or payment.get("id") != pid or payment.get("status") != "captured"
+                    or payment.get("captured") is not True
+                    or payment.get("order_id") != order["id"] or payment.get("currency") != "INR"
+                    or plan._integer(payment.get("amount")) != amount
+                    or plan._integer(payment.get("amount_refunded")) != 0):
+                return _confirming()
             operations = financial.release_after_receipt(
                 tables=self.tables, financial=self.financial_tables, invoice=invoice,
                 attempt=attempt, collection=rows["claim"],
@@ -428,6 +443,31 @@ class TestExecution:
             return self._paid_status(self._rows(owner, invoice_id))
         except Exception:
             return _confirming()
+
+    def download_receipt(self, owner, invoice_id, *, signer):
+        """Read-only isolated download; sign only the exact settled asset.
+
+        The injected signer is a trusted test-environment service, not a
+        request field. Production customer-invoice IAM and routing are separate.
+        """
+        try:
+            rows = self._rows(owner, invoice_id)
+            status = self._paid_status(rows)
+            if status.get("status") != PAID or status.get("receiptAvailable") is not True:
+                return {"available": False}
+            a, invoice = rows["attempt"], rows["invoice"]
+            asset = self.assets.get_item(Key={"invoiceId": invoice_id,
+                "assetType": a["websiteDueReceiptAssetType"]}, ConsistentRead=True).get("Item") or {}
+            if not financial.receipt_matches(asset, invoice, a) or not self.receipt_exists(asset):
+                return {"available": False}
+            # Owner, invoice, payment and asset have been independently read.
+            # Never forward a caller-provided S3 key or a stored signed URL.
+            url = receipt_links.assert_not_permanent(signer(asset["s3Key"], invoice["invoiceNumber"]))
+            if not isinstance(url, str) or not url.startswith("https://"):
+                return {"available": False}
+            return {"available": True, "url": url}
+        except Exception:
+            return {"available": False}
 
     def recover_capture(self, owner, invoice_id, *, order_id, payment_id):
         """Webhook-style recovery in isolated test mode; never has a POST right."""
