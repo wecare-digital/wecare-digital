@@ -226,7 +226,7 @@ export type ImportOutcome =
   | { ok: true; input: AssessmentInput; tariffSteps: string[]; hoursSteps: string[]; warnings: ImportWarning[] }
   | { ok: false; code: ImportCode; message: string };
 
-class ImportError extends Error {
+export class ImportError extends Error {
   code: ImportCode;
   constructor(code: ImportCode, message: string) {
     super(message);
@@ -234,11 +234,11 @@ class ImportError extends Error {
   }
 }
 
-const bad = (path: string, why: string): ImportError => new ImportError('IMPORT_INVALID_FIELD', `${path} ${why}.`);
+export const bad = (path: string, why: string): ImportError => new ImportError('IMPORT_INVALID_FIELD', `${path} ${why}.`);
 
-const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-const textField = (rec: Record<string, unknown>, key: string, path: string, max: number): string | null => {
+export const textField = (rec: Record<string, unknown>, key: string, path: string, max: number): string | null => {
   const v = rec[key];
   if (v === undefined || v === null) {
     return null;
@@ -252,9 +252,21 @@ const textField = (rec: Record<string, unknown>, key: string, path: string, max:
   return v;
 };
 
-const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => textField(rec, key, path, MAX_NUMBER_LENGTH);
+// Largest whole-number part accepted from an imported file. Larger values are rejected, not clamped.
+export const MAX_IMPORT_INTEGER_DIGITS = 15;
 
-const choiceField = (rec: Record<string, unknown>, key: string, path: string, allowed: readonly string[]): string | null => {
+export const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => {
+  const v = textField(rec, key, path, MAX_NUMBER_LENGTH);
+  if (v !== null) {
+    const whole = /^\s*-?(\d+)/.exec(v);
+    if (whole !== null && whole[1].replace(/^0+(?=\d)/, '').length > MAX_IMPORT_INTEGER_DIGITS) {
+      throw bad(`${path}.${key}`, `has more than ${MAX_IMPORT_INTEGER_DIGITS} digits before the decimal point, which this import does not accept. Shorten the number and export again`);
+    }
+  }
+  return v;
+};
+
+export const choiceField = (rec: Record<string, unknown>, key: string, path: string, allowed: readonly string[]): string | null => {
   const v = textField(rec, key, path, MAX_NAME_LENGTH);
   if (v !== null && v !== '' && !allowed.includes(v)) {
     throw bad(`${path}.${key}`, 'is not one of the supported choices');
@@ -402,7 +414,7 @@ export const parseImport = (text: string, registry: RegistryBundle = PRODUCTION_
     const freshHash = inputsHash(input);
     if (parsed.inputsHash !== freshHash) {
       if (sameVersions) {
-        throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs. The file was changed after it was exported, so it was not loaded.');
+        throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs, so the file was not loaded. The file may be damaged or edited. The hash is a consistency check only. It does not prove who made the file or that nobody changed it.');
       }
       warnings.push({ code: 'HASH_CHANGED', message: 'The inputs hash in the file differs from a fresh hash of its inputs. This can happen when the engine version changed.' });
     }

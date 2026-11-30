@@ -36,3 +36,17 @@ test('the route is registered once per file', () => {
     assert.equal(read(file).split(`'${ROUTE}'`).length - 1, 1, file);
   }
 });
+
+const CBAM_ROUTE = '/atmos/green-ledger/cbam-supplier-pack';
+
+test('CBAM supplier pack route is registered in every public route file, once', () => {
+  assert.ok(read('src/pages/_app.tsx').includes(`'${CBAM_ROUTE}': {`));
+  assert.ok(read('scripts/generate-public-pages.js').includes(`path: '${CBAM_ROUTE}'`));
+  assert.ok(read('scripts/generate-sitemap.js').includes(`'${CBAM_ROUTE}',`));
+  const catalog = JSON.parse(read('config/public-pages.json')) as { pages: { path: string; group: string }[] };
+  assert.equal(catalog.pages.find((p) => p.path === CBAM_ROUTE)?.group, 'platform');
+  assert.ok(existsSync(new URL('../../src/pages/atmos/green-ledger/cbam-supplier-pack.tsx', import.meta.url)));
+  for (const file of ['src/pages/_app.tsx', 'scripts/generate-public-pages.js', 'scripts/generate-sitemap.js', 'src/content/breadcrumbTrails.ts']) {
+    assert.equal(read(file).split(`'${CBAM_ROUTE}'`).length - 1, 1, file);
+  }
+});
