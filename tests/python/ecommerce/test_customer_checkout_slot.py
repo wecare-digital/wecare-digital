@@ -31,7 +31,8 @@ class Keys:
             if ConditionExpression == 'attribute_not_exists(orderId)':
                 ok = old is None
             else:
-                assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind'\n                    ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
+                assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind'
+                    ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
                 assert ExpressionAttributeNames == {'#phase': 'phase', '#kind': 'kind'}
                 v = ExpressionAttributeValues
                 ok = bool(old and 'historicalProviderOrderIds' not in old and 'historicalReferenceIds' not in old and (old['customerId'], old['paymentAttemptId'], old['phase'], old['kind']) == (v[':owner'], v[':prior'], v[':phase'], v[':kind']))
@@ -41,7 +42,8 @@ class Keys:
 
     def update_item(self, *, Key, UpdateExpression, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues):
         assert ExpressionAttributeNames == {'#phase': 'phase', '#kind': 'kind'}
-        assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind'\n            ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
+        assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind'
+            ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
         assert UpdateExpression == 'SET #phase = :after'
         v = ExpressionAttributeValues
         with self.lock:
