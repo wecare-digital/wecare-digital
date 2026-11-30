@@ -22,6 +22,7 @@ import logging
 import math
 import os
 import time
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -110,6 +111,10 @@ _key_cache: Dict[str, Any] = {"loaded": False, "key": "", "loaded_at": 0.0}
 _response_cache: Dict[str, Dict[str, Any]] = {}
 MAX_RESPONSE_CACHE_ENTRIES = 32
 MAX_RESPONSE_CACHE_BYTES = 16 * 1024 * 1024
+# Process-local circuit breaker only; project quotas remain the hard boundary.
+PROVIDER_COOLDOWN_SECONDS = 300
+_provider_cooldowns: Dict[str, float] = {}
+_provider_cooldown_lock = threading.Lock()
 
 CACHE_TTLS = {
     "air_current": 15 * 60,
@@ -134,6 +139,35 @@ class ProviderFailure(RuntimeError):
     def __init__(self, status: int = 502) -> None:
         super().__init__("provider failure")
         self.status = status
+
+
+class ProviderRateLimited(ProviderFailure):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(429)
+        self.retry_after = retry_after
+
+
+def _provider_method(url: str) -> str:
+    # All upstream hosts and paths are server-owned. Never log the query string,
+    # credentials, coordinates, page tokens, headers, or upstream error bodies.
+    parts = urllib.parse.urlsplit(url)
+    return f"{parts.hostname}{parts.path}"
+
+
+def _provider_wait(provider_method: str) -> int:
+    with _provider_cooldown_lock:
+        until = _provider_cooldowns.get(provider_method, 0.0)
+        remaining = max(0, math.ceil(until - time.monotonic()))
+        if not remaining:
+            _provider_cooldowns.pop(provider_method, None)
+        return remaining
+
+
+def _provider_pause(provider_method: str, retry_after: int) -> None:
+    with _provider_cooldown_lock:
+        _provider_cooldowns[provider_method] = max(
+            _provider_cooldowns.get(provider_method, 0.0), time.monotonic() + retry_after
+        )
 
 
 def _secrets():
@@ -388,6 +422,10 @@ def _google_json(
     body: Optional[Mapping[str, Any]] = None,
     field_mask: str = "",
 ) -> Dict[str, Any]:
+    provider_method = _provider_method(url)
+    wait = _provider_wait(provider_method)
+    if wait:
+        raise ProviderRateLimited(wait)
     key = _google_key()
     if not key:
         raise ProviderUnavailable("server Google key unavailable")
@@ -404,15 +442,27 @@ def _google_json(
         with urllib.request.urlopen(request, timeout=GOOGLE_TIMEOUT_SECONDS) as response:
             raw = response.read(MAX_UPSTREAM_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        logger.warning(
-            json.dumps({"event": "vayulok_google_http_error", "status": int(exc.code)})
-        )
+        logger.warning(json.dumps({
+            "event": "vayulok_google_http_error",
+            "method": provider_method,
+            "status": int(exc.code),
+        }))
+        if exc.code == 429:
+            # A quota may be daily rather than a short throttle. Do not retry or
+            # switch providers; suppress repeat attempts in this warm process.
+            retry_after = PROVIDER_COOLDOWN_SECONDS
+            raw_retry = (exc.headers or {}).get("Retry-After", "")
+            if str(raw_retry).isdigit():
+                retry_after = max(retry_after, min(86400, int(raw_retry)))
+            _provider_pause(provider_method, retry_after)
+            raise ProviderRateLimited(retry_after) from None
         raise ProviderFailure(502) from None
     except Exception as exc:
         logger.warning(
             json.dumps(
                 {
                     "event": "vayulok_google_transport_error",
+                    "method": provider_method,
                     "errorType": type(exc).__name__,
                 }
             )
@@ -757,5 +807,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ARG
         )
     except ProviderUnavailable:
         return _response(event, 503, {"error": "provider_unavailable"})
+    except ProviderRateLimited as exc:
+        response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
     except ProviderFailure as exc:
         return _response(event, exc.status, {"error": "provider_failed"})
