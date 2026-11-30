@@ -159,7 +159,7 @@ def prepare(*, keys, orders, attempts, manifest, owner, click_key, snapshot,
         notes = result.get("notes")
         if (not isinstance(notes, dict) or result.get("receipt") != receipt
                 or type(result.get("amount")) is not int or result["amount"] != expected_amount
-                or result.get("currency") != "INR" or result.get("partial_payment") is not False
+                or result.get("currency") != "INR" or result.get("partial_payment", False) is not False
                 or notes.get("referenceId") != original["referenceId"]
                 or notes.get("paymentAttemptId") != original["paymentAttemptId"]
                 or notes.get("customerId") != owner or notes.get("snapshotHash") != original["snapshotHash"]):
