@@ -30,6 +30,12 @@ for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLok
 }
 assert.ok(source.includes('metricKey={ airForecastMetric }'));
 assert.ok(source.includes('metricKey={ weatherHistoryMetric }'));
+assert.ok(source.includes('<VayuLokHealthGuidance recommendations={ air.healthRecommendations }'));
+assert.ok(source.includes('recommendations={ selectedForecastPoint.healthRecommendations }'));
+assert.ok(source.includes('selectedDay?.time === day.time'));
+assert.ok(source.includes('weatherRequestHours'));
+assert.ok(source.includes('forecastStore.hourlyComplete'));
+execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
 
 const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
 try {
@@ -37,11 +43,13 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
+      import VayuLokHealthGuidance from './src/components/VayuLokHealthGuidance';
+      import { readingPayload } from './src/components/VayuLokReadingClient';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
       import { airChartSeries } from './src/components/VayuLokAirTimeline';
       import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
@@ -112,6 +120,26 @@ try {
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .5), 1);
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .9), 2);
       assert.equal(timelineIndexAtFraction([], .5), null);
+      const local=[{time:t,aqi:180,indexCode:'ind_cpcb',word:'Moderate'},{time:t+3600000,aqi:120,indexCode:'ind_cpcb',word:'Moderate'}];
+      assert.equal(airForecastOutlook(local).aqi,120);
+      const uaqi=local.map((row,i)=>({...row,indexCode:'uaqi',aqi:40+i*20}));
+      assert.equal(airForecastOutlook(uaqi).aqi,60);
+      assert.equal(airForecastOutlook(a),null);
+      const both=airStateFromApiData({indexes:[{code:'ind_cpcb',aqi:170,category:'Moderate'},{code:'uaqi',aqi:42,category:'Low air quality'}]});
+      assert.equal(airStateForIndex(both,'uaqi').aqi,42);
+      assert.equal(airStateForIndex(both,'uaqi').word,'Low air quality');
+      assert.equal(airStateForIndex(both,'missing').aqi,170);
+      assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
+      assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
+      const place={lat:28.6,lng:77.2,regionCode:'IN'};
+      assert.equal(readingPayload('weather_hourly',place,{hours:48}).hours,undefined);
+      assert.equal(readingPayload('weather_hourly',place,{hours:240}).hours,240);
+      const noAdvice=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{selectedId:'general',onSelect:()=>{}}));
+      assert.equal(noAdvice,'');
+      const guidance=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{recommendations:{children:'Provider text'},selectedId:'general',onSelect:()=>{}}));
+      assert.ok(guidance.includes('Provider text'));
+      assert.ok(guidance.includes('Children'));
+      assert.ok(!guidance.includes('Everyone'));
       const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
       assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
       const sliderMarkup=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
