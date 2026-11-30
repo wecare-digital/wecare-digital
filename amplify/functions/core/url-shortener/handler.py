@@ -244,7 +244,33 @@ def _actor(event):
     return str(auth.get("email") or auth.get("username") or "system")
 
 
+def _scope_cors(event, response):
+    """Limit CORS on link management to the app origin; keep `*` only on public redirects.
+
+    HEADERS carries `Access-Control-Allow-Origin: *` for every response, which was
+    right for the anonymous `/r/{code}` redirect and too wide for the staff JSON
+    routes (list, create, update, delete). A redirect carries a Location header, so
+    that is what keeps the wildcard. Everything else gets the same allowed-origin
+    rule as the rest of the backend.
+    """
+    if not isinstance(response, dict):
+        return response
+    headers = dict(response.get("headers") or {})
+    if "Location" in headers:
+        return response
+    from lambda_utils.response import cors_headers, extract_origin
+    scoped = cors_headers(extract_origin(event), methods=HEADERS["Access-Control-Allow-Methods"],
+                          extra_headers=HEADERS["Access-Control-Allow-Headers"])
+    headers["Access-Control-Allow-Origin"] = scoped["Access-Control-Allow-Origin"]
+    headers["Vary"] = "Origin"
+    return {**response, "headers": headers}
+
+
 def handler(event, context):
+    return _scope_cors(event, _handle(event, context))
+
+
+def _handle(event, context):
     logger = logging.getLogger(__name__)
     logger.setLevel(logging.INFO)
     
