@@ -259,7 +259,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       </div>
 
       <p className="vl-wi-source-note">
-        Source: Google · Estimated past weather
+        Google · Estimated
       </p>
       { status === 'loading' && <p className="vl-wi-note" role="status">Loading past weather…</p> }
 
@@ -336,7 +336,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         .vl-wi-range::-webkit-scrollbar{height:6px}
         .vl-wi-note{margin-top:var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--hair);border-radius:var(--radius-lg);background:#fff;color:var(--public-muted);font-size:var(--vl-subtext-size,var(--public-supporting-size));font-weight:600;line-height:1.4;letter-spacing:0}
         .vl-wi-coverage{margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
-         .vl-wi-source-note{margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
+         .vl-wi-source-note{min-width:0;overflow-wrap:anywhere;margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
         .vl-wi-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
         .vl-wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:var(--space-3);border:0;border-radius:0;overflow:hidden;background:transparent}
         .vl-wi-grid>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);background:#f3f5f0;border-radius:8px}

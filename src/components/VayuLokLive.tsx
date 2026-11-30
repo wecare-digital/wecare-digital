@@ -2789,7 +2789,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 </ul>
                               ) : null;
                             } )() }
-                            <p className="vl-live-wn3-provenance">Source: Google Weather.</p>
+                            <p className="vl-live-wn3-provenance">Data: Google</p>
                           </section>
                         ) }
                         </section>
@@ -3538,7 +3538,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
            10-day rows, the history strip, the alerts block). Same tokens, no red. */
         .vl-live-section{min-width:0}
         .vl-live-section + .vl-live-section{margin-top:24px;padding-top:16px;border-top:1px solid rgba(128,128,128,.25)}
-        .vl-live-section-title{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+        .vl-live-section-title{margin:0 0 12px;font-size:var(--vl-meta-size);font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7;overflow-wrap:anywhere}
         .vl-live-wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 0 var(--vl-section-gap);padding:0;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);overflow:hidden;background:var(--hair)}
         .vl-live-wx-grid-item{display:flex;align-items:baseline;justify-content:space-between;gap:var(--vl-content-gap);padding:14px;background:#fff;transition:background-color .14s ease}
         .vl-live-wx-grid-k{min-width:0;color:var(--body);font-size:var(--vl-data-size);font-weight:700;line-height:1.35;letter-spacing:-.18px}
@@ -3769,7 +3769,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             margin-right:0;
           }
         }
+        /* Overflow safety: grid/flex children may shrink and long labels wrap instead of spilling. */
+        .vl-live-wn3-outlook,.vl-live-wn3-metrics li,.vl-live-wx-grid-item,.vl-live-wx-grid-k,.vl-live-wx-grid-v,.vl-live-wx-alert-src{min-width:0;max-width:100%;overflow-wrap:anywhere}
+        .vl-live-wn3-metrics li>span,.vl-live-wn3-metrics li>strong,.vl-live-wn3-metrics li>small{min-width:0;overflow-wrap:anywhere}
         @media(max-width:700px){
+          .vl-live-wn3-metrics{grid-template-columns:minmax(0,1fr)}
           .vl-live{--vl-hero-size:var(--public-mobile-hero-size);--vl-card-heading-size:var(--public-mobile-card-size);--vl-metric-size:var(--public-mobile-section-size);--vl-meta-size:var(--public-meta-size);--vl-compact-copy-size:var(--vl-subtext-size)}
 
           .vl-live-shell{padding:0 max(var(--public-mobile-page-gutter),var(--safe-right)) max(var(--public-mobile-section-gap),var(--safe-bottom)) max(var(--public-mobile-page-gutter),var(--safe-left))}
@@ -4164,7 +4168,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
-         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px Roboto,Arial,sans-serif;white-space:nowrap}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 var(--public-meta-size,14px)/1.4 Roboto,Arial,sans-serif;white-space:nowrap;min-width:0}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of
