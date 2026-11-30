@@ -117,6 +117,7 @@ STATIC_KB = SHARED / "static_knowledge_base.py"
 # (3.15.2): Pillow draw and a cryptography AESGCM round trip. The python314 layers stay
 # published for rollback to a python3.14 version.
 PILLOW_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:pillow-python315:1"
+F003_PDF_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:pypdf-python315:1"
 CRYPTOGRAPHY_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:cryptography-python315:1"
 # Every zip function runs this runtime. Reconciled on each deploy like memory and timeout.
 LAMBDA_RUNTIME = "python3.15"
@@ -286,7 +287,7 @@ SPECS: List[Spec] = [
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),
         ],
         external_dirs=[("payments/invoice-engine/fonts", "fonts")],
-        required_layers=[PILLOW_LAYER_ARN],
+        required_layers=[PILLOW_LAYER_ARN, F003_PDF_LAYER_ARN],
         required_memory=512,
         required_timeout=60,
         # Now LIVE and recorded in the env manifest, so the awaiting-provisioning
@@ -307,7 +308,7 @@ SPECS: List[Spec] = [
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),
         ],
         external_dirs=[("payments/invoice-engine/fonts", "fonts")],
-        required_layers=[PILLOW_LAYER_ARN],
+        required_layers=[PILLOW_LAYER_ARN, F003_PDF_LAYER_ARN],
         required_memory=512,
         required_timeout=60,
         provisioned_by="python scripts/provision_commerce.py",
