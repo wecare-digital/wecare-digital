@@ -2259,11 +2259,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const today = date ? weatherDaily.find( day => Number.isFinite( day.time ) && new Date( day.time ).toISOString().slice( 0, 10 ) === date ) : undefined;
     const nextDay = today ? weatherDaily.find( day => day.time === today.time + 86400000 ) : undefined;
     onClimateClockChange( {
-      placeName: place.name, now: clockNow,
+      placeName: place.name, regionCode: place.regionCode, now: clockNow,
       timeZoneId: locationZoneReady ? displayTimeZoneId : undefined, zoneLabel: locationZoneLabel || undefined,
       sunrise: today?.sunrise, sunset: today?.sunset, moonPhase: today?.moonPhase, nextSunrise: nextDay?.sunrise,
     } );
-  }, [ onClimateClockChange, place.name, clockNow, locationZoneReady, displayTimeZoneId, locationZoneLabel, weatherDaily ] );
+  }, [ onClimateClockChange, place.name, place.regionCode, clockNow, locationZoneReady, displayTimeZoneId, locationZoneLabel, weatherDaily ] );
   const airAge = air?.updatedAt && Number.isFinite( apiTimestamp( air.updatedAt ) ) ? relativeAgeLabel( air.updatedAt ) : null;
   const weatherAge = weather?.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) ? relativeAgeLabel( weather.currentTime ) : null;
   const aqiScaleLabel = air?.indexName?.trim()
@@ -2323,16 +2323,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setWorldDestination( effectiveWorldSource );
   };
 
-  const primaryWeatherRows = weather ? [
+  const primaryWeatherRows: { k: string; v: string; detail?: string }[] = weather ? [
     Number.isFinite( weather.feelsLike ) ? { k: 'Feels like', v: `${weather.feelsLike}°C` } : null,
     Number.isFinite( weather.humidity ) ? { k: 'Humidity', v: `${weather.humidity}%` } : null,
-    Number.isFinite( weather.windSpeed ) ? { k: 'Wind', v: `${weather.windSpeed} ${weather.windUnit || 'km/h'}${weather.windDir ? ` ${weather.windDir}` : ''}${Number.isFinite( weather.windDeg ) ? ` · ${Math.round( weather.windDeg as number )}°` : ''}` } : null,
+    Number.isFinite( weather.windSpeed ) ? { k: 'Wind', v: `${weather.windSpeed} ${weather.windUnit || 'km/h'}`, detail: [ weather.windDir, Number.isFinite( weather.windDeg ) ? `${Math.round( weather.windDeg as number )}°` : '' ].filter( Boolean ).join( ' ' ) } : null,
     Number.isFinite( weather.visibilityKm ) ? { k: 'Visibility', v: `${weather.visibilityKm} km` } : null,
     Number.isFinite( weather.dayMin ) && Number.isFinite( weather.dayMax ) ? { k: 'Day range', v: `${weather.dayMin}° — ${weather.dayMax}°` } : null,
     Number.isFinite( weather.rainProb ) ? { k: 'Rain chance', v: String( weather.rainProb ) + '%' } : null,
     Number.isFinite( weather.uv ) ? { k: 'UV index', v: String( weather.uv ) } : null,
     Number.isFinite( weather.pressureHpa ) ? { k: 'Pressure', v: String( weather.pressureHpa ) + ' hPa' } : null,
-  ].filter( ( item ): item is { k: string; v: string } => item !== null ) : [];
+  ].filter( item => item !== null ) : [];
   const extraWeatherRows = weather ? [
     Number.isFinite( weather.windGust ) ? { k: 'Wind gust', v: `${weather.windGust} ${weather.windUnit || 'km/h'}` } : null,
     Number.isFinite( weather.rainMm ) ? { k: 'Rain amount', v: String( weather.rainMm ) + ' mm' } : null,
@@ -2341,7 +2341,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     Number.isFinite( weather.heatIndex ) ? { k: 'Heat index', v: `${weather.heatIndex}°` } : null,
     Number.isFinite( weather.wetBulb ) ? { k: 'Wet bulb', v: `${weather.wetBulb}°` } : null,
     Number.isFinite( weather.windChill ) ? { k: 'Wind chill', v: `${weather.windChill}°` } : null,
-    weather.precipitationType ? { k: 'Precipitation', v: weather.precipitationType.replace( /_/g, ' ' ) } : null,
+    weather.precipitationType ? { k: 'Precipitation', v: moonPhaseLabel( weather.precipitationType ) } : null,
     Number.isFinite( weather.recentQpf ) ? { k: '24h precip', v: `${weather.recentQpf} mm` } : null,
     Number.isFinite( weather.stormProb ) && ( weather.stormProb as number ) > 0 ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
   ].filter( ( item ): item is { k: string; v: string } => item !== null ) : [];
@@ -2735,7 +2735,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             { primaryWeatherRows.map( item => (
                               <li key={ item.k } className="vl-live-wx-grid-item">
                                 <span className="vl-live-wx-grid-k">{ item.k }</span>
-                                <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ item.v }</span>
+                                <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ item.v }{ item.detail && <small className="vl-live-wx-grid-detail">{ item.detail }</small> }</span>
                               </li>
                             ) ) }
                           </ul>
@@ -2749,7 +2749,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             { weatherAlerts.map( alert => (
                               <div key={ alert.id } className={ `vl-live-wx-alert sev-${( alert.severity || 'minor' ).toLowerCase()}` }>
                               <strong>{ alert.title }</strong>
-                              { alert.eventType && <span className="vl-live-wx-alert-event">{ alert.eventType.replace( /_/g, ' ' ) }</span> }
+                              { alert.eventType && <span className="vl-live-wx-alert-event">{ moonPhaseLabel( alert.eventType ) }</span> }
                               { ( alert.severity || alert.certainty || alert.urgency ) && (
                                 <span className="vl-live-wx-alert-meta" data-wc-no-translate="true">
                                   { [ alert.severity, alert.certainty, alert.urgency ].filter( Boolean ).join( ' · ' ) }
@@ -2933,7 +2933,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                         if ( Number.isFinite( period?.stormProb ) && ( period?.stormProb as number ) > 0 ) bits.push( { k: 'Storm', v: `${period?.stormProb}%` } );
                                         if ( Number.isFinite( period?.windSpeed ) ) bits.push( { k: 'Wind', v: `${period?.windSpeed} ${period?.windUnit || 'km/h'}${period?.windDir ? ` ${period.windDir}` : ''}` } );
                                         if ( Number.isFinite( period?.windGust ) ) bits.push( { k: 'Wind gust', v: `${period?.windGust} ${period?.windUnit || 'km/h'}` } );
-                                        if ( period?.precipitationType ) bits.push( { k: 'Precipitation', v: period.precipitationType.replace( /_/g, ' ' ), translate: true } );
+                                        if ( period?.precipitationType ) bits.push( { k: 'Precipitation', v: moonPhaseLabel( period.precipitationType ), translate: true } );
                                         if ( Number.isFinite( period?.pressureHpa ) ) bits.push( { k: 'Pressure', v: `${period?.pressureHpa} hPa` } );
                                         if ( Number.isFinite( period?.cloudCover ) ) bits.push( { k: 'Cloud cover', v: `${period?.cloudCover}%` } );
                                         if ( Number.isFinite( period?.visibilityKm ) ) bits.push( { k: 'Visibility', v: `${period?.visibilityKm} km` } );
@@ -2976,7 +2976,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           includeUiStyles={ false }
                         /> }
 
-                        <VayuLokAttribution type="weather" />
+                        <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -4386,6 +4386,49 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         /* Currency code ("USD") never splits; the amount input shrinks instead. */
         .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
         .vl-live-amount-line>small{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+
+        /* Final homepage-aligned reading hierarchy. Scope to the climate content,
+           never the shared hero or homepage. Narrow cards reflow by available width. */
+        .vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-trend-grid,.vl-live-clock-layout .vl-live-integrated-utilities{align-items:start;gap:clamp(20px,3vw,36px);padding-block:20px}
+        .vl-live-clock-layout .vl-live-current-grid>.vl-live-section,.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section{align-self:start}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather{align-items:start;gap:16px;padding:4px 0 12px}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'condition icon' 'summary summary';align-items:center;gap:8px 10px;text-align:start}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{grid-area:condition;text-align:start;line-height:var(--public-card-leading)}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{grid-area:icon;width:48px;height:48px;max-width:100%;margin:0;object-fit:contain}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-summary-meta{grid-area:summary;justify-content:flex-start;text-align:start;margin:0}
+        .vl-live-clock-layout .vl-live-air-aqi-unit{line-height:1.4;white-space:normal}
+        .vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 20px}
+        .vl-live-clock-layout .vl-live-wx-grid-item:nth-child(n){padding:8px 0;gap:6px}
+        .vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-air-pollutant-value{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-live-wx-grid-detail{display:block;margin-top:3px;font-size:var(--public-meta-size);font-weight:400;line-height:1.4;letter-spacing:0;color:var(--muted)}
+        .vl-live-clock-layout .vl-live-wn3-outlook{min-width:0;margin-top:0;padding:16px;border-radius:var(--public-card-radius);gap:12px}
+        .vl-live-clock-layout .vl-live-wn3-head h2{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-live-clock-layout .vl-live-wn3-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));overflow:visible;gap:8px;padding:0}
+        .vl-live-clock-layout .vl-live-wn3-metrics li{min-width:0;max-width:100%;white-space:normal}
+        .vl-live-clock-layout .vl-live-wn3-metrics li>strong,.vl-live-clock-layout .vl-live-open-metrics dd{font-size:var(--public-data-size);line-height:1.4;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+        .vl-live-clock-layout .vl-live-open-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:8px 16px}
+        .vl-live-clock-layout .vl-live-day-periods .vl-live-open-heading,.vl-live-clock-layout .vl-live-selected-day>h3{line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        /* Show every daily card on desktop, using complete rows instead of a cut-off
+           last card. On phones retain the intentional keyboard/touch scroll rail. */
+        .vl-live-clock-layout .vl-live-wx-daily{container-type:inline-size;min-width:0}
+        .vl-live-clock-layout .vl-live-wx-daily-list>li{min-width:0;flex:0 0 min(100%,142px)}
+        .vl-live-clock-layout .vl-live-wx-daily-choice{height:100%;min-height:152px;justify-content:flex-start;padding:12px 8px;transition:background-color .15s ease}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+        .vl-live-clock-layout .vl-live-wx-daily-choice:hover,.vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{transform:none;box-shadow:none}
+        .vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+        @container (min-width:680px){.vl-live-clock-layout .vl-live-wx-daily-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;padding:0;gap:10px}}
+        @container (min-width:1260px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(10,minmax(0,1fr))}}
+        /* Keep currency codes and dropdowns contained at hover/focus; wrap names,
+           not codes, and do not use a wider floating menu outside its column. */
+        .vl-live-clock-layout .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
+        .vl-live-clock-layout .vl-live-amount-line>small{flex:0 0 auto;white-space:nowrap;word-break:keep-all}
+        .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%;inset-inline:0}
+        .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-list button>span){min-width:0;white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-currency-code){white-space:nowrap;flex:0 0 auto}
+        .vl-live-clock-layout .vl-live-air-pollutant-info:hover,.vl-live-clock-layout .vl-live-air-pollutant-info:focus-visible{transform:none;box-shadow:none}
+        @media(max-width:767px){.vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}.vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-air-pollutant-value{font-size:var(--public-data-size);line-height:1.4}.vl-live-clock-layout .vl-live-wn3-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}}
+        @media(max-width:360px){.vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr) auto}}
+
 
       `}</style>
     </section>
