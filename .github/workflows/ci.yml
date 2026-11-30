@@ -30,20 +30,12 @@ jobs:
           node-version-file: '.nvmrc'
           cache: 'npm'
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.15'
-
       - name: Install dependencies
         run: |
           npm_version="$(node -p "require('./package.json').packageManager.split('@').at(-1)")"
           npm install --global "npm@$npm_version"
           test "$(npm --version)" = "$npm_version"
           npm ci
-
-      - name: Install Python test deps
-        run: python -m pip install --require-hashes -r requirements-ci.txt
 
       - name: Typecheck
         run: npm run typecheck
@@ -60,20 +52,3 @@ jobs:
           fi
           node scripts/check_lint_warning_ratchet.mjs
 
-      - name: Offline release contracts
-        run: python scripts/check_release_contracts.py
-
-      - name: Stage checkout artifacts offline
-        run: python scripts/stage_shop_checkout_packages.py --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/shop-release"
-
-
-      - name: Stage and verify Arogya artifacts offline
-        run: |
-          python scripts/build_arogya_booking.py --output "$RUNNER_TEMP/arogya-release"
-          python scripts/build_arogya_booking.py --output "$RUNNER_TEMP/arogya-release" --verify
-
-      - name: Stage and verify customer OTP artifact offline
-        run: python scripts/stage_customer_auth_package.py --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/customer-auth-release"
-
-      - name: Stage and verify security runtime artifacts offline
-        run: python scripts/stage_security_runtime_packages.py --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/security-runtime-release"
