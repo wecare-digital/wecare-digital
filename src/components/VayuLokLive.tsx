@@ -2215,6 +2215,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   }, [ ensureGeocoder, resetLocationReadings ] );
 
   const onKeyDown = ( e: React.KeyboardEvent<HTMLInputElement> ) => {
+    if ( e.nativeEvent.isComposing ) return;
     if ( e.key === 'Escape' ) {
       e.preventDefault();
       applyPlaceQuery( '' );
@@ -2357,8 +2358,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       <div className="vl-live-map-search">
         <label className="vl-live-sr-only" htmlFor="vl-live-search">Search a city or place</label>
         <div className="vl-live-search">
-          <div className="vl-live-search-field">
-            <svg className="vl-live-place-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <div className="vl-live-search-field" data-public-search-field="compact">
             <input
               id="vl-live-search"
               type="search"
@@ -2370,7 +2370,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               autoComplete="off"
               autoCorrect="off"
               spellCheck={ false }
-              placeholder="Search a city or pincode"
+              placeholder="Search city or PIN code"
               value={ query }
               onChange={ e => applyPlaceQuery( e.target.value ) }
               onFocus={ () => {
@@ -3753,20 +3753,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
            bottom hairline used by Header .nav-search and ProductBlogPanel .pbp-search. */
         .vl-live-map-search{position:relative;z-index:30;width:min(760px,calc(100% - 48px));margin:14px auto 20px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
         .vl-live-search{position:relative}
-        /* Exact Header.tsx .nav-search INPUT treatment, with one optional voice action floated
-           inside the right edge. The mic does not change the hairline/search-box geometry. */
-        .vl-live-search-field{position:relative;display:block;height:52px;padding:0;background:transparent;border-radius:0}
-        .vl-live-search-field input{width:100%;height:52px;box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:2px 44px;font-size:var(--vl-data-size);font-weight:400;line-height:1.3;color:rgba(0,0,0,.898);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-        .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px}
+        /* Match Header's compact search and opt into public-interactions.css for
+           the same normal-flow clear/microphone controls and narrow-width wrapping.
+           The modeless place results remain independent of the Air/Weather tabs. */
+        .vl-live-search-field{position:relative;margin:0}
+        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:16px;font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .vl-live-search-field input::placeholder{color:var(--public-muted)}
         .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .vl-live-search-field input::-ms-clear{display:none;width:0;height:0}
-        /* LIGHT, MINIMAL FOCUS. No heavy rectangular outline around the whole field - just a
-           thin dark-green bottom border with a subtle lime accent line, matching the site's
-           modern search treatment. Keyboard focus stays clearly visible. */
-        .vl-live-search-field input:focus{outline:none;border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
-        @media (hover:hover) and (pointer:fine){.vl-live-search-field input:hover{background:var(--public-hover-surface)}}
-        @media (forced-colors:active){.vl-live-search-field input:focus{outline:2px solid Highlight;outline-offset:-2px}}
+        /* Hover, focus, forced-colors and reduced motion are owned by the shared search contract. */
         .vl-live-search-results{position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:31;margin:0;padding:6px;list-style:none;border:1px solid var(--hair);border-radius:var(--panel-r);background:#fff;box-shadow:none}
         /* RESULT ROWS: clear hover + keyboard-selected states with a soft lime background and a
            smooth 140ms transition. A small location glyph leads each row, matching the air card's
@@ -3981,7 +3977,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         @media(max-width:279px){.vl-live-air-card{padding-inline:12px}}
         @media(max-height:500px) and (orientation:landscape){
           .vl-live-map-shell{--vl-map-height:clamp(400px,85svh,560px);min-height:0}
-          .vl-live-search-field{height:52px}
         }
         @media(min-width:701px) and (max-width:900px) and (orientation:portrait){
           .vl-live-air-card-wrap{width:100%}
@@ -4305,11 +4300,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-health-options button{border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=false]:hover{background:var(--public-hover-surface)}
-        .vl-live-clock-layout .vl-live-search-field,.vl-live-clock-layout .vl-live-utility-search{border:0;background:#f3f5f0;border-radius:8px;box-shadow:none}
-        .vl-live-place-search-icon{position:absolute;inset-inline-start:12px;top:16px;width:20px;height:20px;stroke:var(--green);stroke-width:1.8;stroke-linecap:round;fill:none;pointer-events:none}
-        .vl-live-clock-layout .vl-live-search-field input,.vl-live-clock-layout .vl-live-search-field input:not(:placeholder-shown){padding-inline-start:40px;border:0;box-shadow:none;background:transparent;border-radius:8px}
+        .vl-live-clock-layout .vl-live-utility-search{border:0;background:#f3f5f0;border-radius:8px;box-shadow:none}
         .vl-live-clock-layout .vl-live-utility-search>input{padding-inline-start:10px;border:0;box-shadow:none;background:transparent;border-radius:8px}
-        .vl-live-clock-layout .vl-live-search-field input:focus,.vl-live-clock-layout .vl-live-utility-search>input:focus{border:0;box-shadow:none;outline:2px solid var(--green);outline-offset:1px}
+        .vl-live-clock-layout .vl-live-utility-search>input:focus{border:0;box-shadow:none;outline:2px solid var(--green);outline-offset:1px}
         .vl-live-clock-layout .vl-live-suggestion-panel{border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-clock-layout .vl-live-suggestion-count{border:0}
         .vl-live-clock-layout .vl-live-amount-line{border:0;border-radius:8px;background:#f3f5f0;padding:0 12px}
@@ -4379,9 +4372,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
-        /* Overflow guards. The shared VoiceSearchMic sits at inset-inline-end:-2px, which pushed
-           the place, world time and route search boxes 2px past their containers. */
-        .vl-live-search-field :global(.voice-search-mic),.vl-live-utility-search :global(.voice-search-mic){inset-inline-end:0}
+        /* Legacy utility searches still position their mic inside the field. */
+        .vl-live-utility-search :global(.voice-search-mic){inset-inline-end:0}
         .vl-live-map-search,.vl-live-search,.vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
         /* Currency code ("USD") never splits; the amount input shrinks instead. */
         .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
