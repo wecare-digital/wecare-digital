@@ -48,6 +48,10 @@ export interface SubmitRequestFormProps {
   attemptAmount?: number;
   supportReference?: string;
   paymentCheck?: PaymentCheck;
+  resumeAvailable?: boolean;
+  recoveryBusy?: boolean;
+  onResume?: () => void;
+  onCheckPayment?: () => void;
   onDone: () => void;
   onNewRequest: () => void;
   canSubmitAnother?: boolean;
@@ -59,6 +63,7 @@ export default function SubmitRequestForm ( {
   orderNumber, service = 'submit-request', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
+  resumeAvailable = false, recoveryBusy = false, onResume, onCheckPayment,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
@@ -162,6 +167,7 @@ export default function SubmitRequestForm ( {
             ? ( isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
+      { pending && <p className="sr-copy">Check the existing payment before paying again. Closing the payment window does not cancel a payment.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
         <h3 className="sr-price-title">Price breakdown</h3>
@@ -177,7 +183,11 @@ export default function SubmitRequestForm ( {
           { canSubmitAnother && <button type="button" className="sr-action auth-action" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
         </>
           : starting ? <button type="button" className="sr-action auth-action" disabled>Preparing payment…</button>
-            : waiting ? <button type="button" className="sr-action auth-action" onClick={ onDone }>Back to orders</button>
+            : waiting ? <>
+                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : 'Continue existing payment' }</button> }
+                { onCheckPayment && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
+                <button type="button" className="sr-action auth-action" onClick={ onDone }>Back to orders</button>
+              </>
               : <>
                 { quoteUnavailable ? <button type="button" className="sr-action auth-action" onClick={ onReview }>Try again</button>
                   : <button type="button" className="sr-action auth-action" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Pay{ price ? ' ' + price : '' }</button> }
