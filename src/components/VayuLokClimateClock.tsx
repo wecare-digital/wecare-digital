@@ -28,28 +28,31 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const remaining = now != null && Number.isFinite( nextEvent ) && nextEvent >= now ? Math.ceil( ( nextEvent - now ) / 60000 ) : null;
   const countdown = remaining == null ? ( daylight ? ( daylight.daytime ? 'Daylight' : 'Nighttime' ) : '—' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + ( daylight?.daytime ? 'sunset' : 'sunrise' );
   return (
-    <section className="vl-clock" aria-label="Climate Clock">
-      { data?.placeName && <div className="vl-clock-head"><strong>{ data.placeName }</strong></div> }
-      <svg viewBox="0 0 300 172" width="100%" aria-hidden="true" focusable="false">
-        <path d="M32 138 A118 106 0 0 1 268 138Z" fill="var(--public-brand-lime)" opacity=".20" />
-        <path d="M32 138 A118 106 0 0 1 268 138" stroke="var(--public-brand-green)" strokeOpacity=".4" fill="none" strokeDasharray="3 4" />
-        <path d="M32 138H268" stroke="var(--public-brand-green)" strokeOpacity=".35" />
-        <circle cx="32" cy="138" r="3" fill="var(--public-brand-green)" /><circle cx="268" cy="138" r="3" fill="var(--public-brand-green)" />
-        { daylight?.daytime && <g transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
-          <circle r="12" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" />
-          <path d="M0 -17V-21M0 17V21M-17 0H-21M17 0H21M-12 -12L-15 -15M12 12L15 15M-12 12L-15 15M12 -12L15 -15" stroke="var(--public-brand-green)" strokeLinecap="round" fill="none" />
-        </g> }
-        { daylight && !daylight.daytime && <g transform="translate(150 30)"><circle r="12" fill="var(--public-brand-green)" /><circle cx="6" cy="-5" r="11" fill="var(--public-bg)" /></g> }
-        <text x="150" y="85" textAnchor="middle" className="vl-clock-time" fill="var(--public-brand-green)">{ local || '—' }</text>
-        <text x="150" y="103" textAnchor="middle" className="vl-clock-date" fill="var(--public-muted)" textLength={ dateText.length > 35 ? 250 : undefined } lengthAdjust="spacingAndGlyphs">{ dateText }</text>
-        <text x="150" y="122" textAnchor="middle" className="vl-clock-countdown" fill="var(--public-brand-green)">{ countdown }</text>
-      </svg>
-      <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
-      <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
+    <section className="vl-clock-group" aria-label="Climate Clock">
+      <div className="vl-clock">
+        { data?.placeName && <div className="vl-clock-head"><strong>{ data.placeName }</strong></div> }
+        <svg viewBox="0 0 300 172" width="100%" aria-hidden="true" focusable="false">
+          <path d="M32 138 A118 106 0 0 1 268 138Z" fill="var(--public-brand-lime)" opacity=".20" />
+          <path d="M32 138 A118 106 0 0 1 268 138" stroke="var(--public-brand-green)" strokeOpacity=".4" fill="none" strokeDasharray="3 4" />
+          <path d="M32 138H268" stroke="var(--public-brand-green)" strokeOpacity=".35" />
+          <circle cx="32" cy="138" r="3" fill="var(--public-brand-green)" /><circle cx="268" cy="138" r="3" fill="var(--public-brand-green)" />
+          { daylight?.daytime && <g transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
+            <circle r="12" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" />
+            <path d="M0 -17V-21M0 17V21M-17 0H-21M17 0H21M-12 -12L-15 -15M12 12L15 15M-12 12L-15 15M12 -12L15 -15" stroke="var(--public-brand-green)" strokeLinecap="round" fill="none" />
+          </g> }
+          { daylight && !daylight.daytime && <g transform="translate(150 30)"><circle r="12" fill="var(--public-brand-green)" /><circle cx="6" cy="-5" r="11" fill="var(--public-bg)" /></g> }
+          <text x="150" y="85" textAnchor="middle" className="vl-clock-time" fill="var(--public-brand-green)">{ local || '—' }</text>
+          <text x="150" y="103" textAnchor="middle" className="vl-clock-date" fill="var(--public-muted)" textLength={ dateText.length > 35 ? 250 : undefined } lengthAdjust="spacingAndGlyphs">{ dateText }</text>
+          <text x="150" y="122" textAnchor="middle" className="vl-clock-countdown" fill="var(--public-brand-green)">{ countdown }</text>
+        </svg>
+        <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
+        <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
+        <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
+      </div>
       { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" regionCode={ data?.regionCode } /> }
-      <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
-        .vl-clock{box-sizing:border-box;width:min(100%,440px);margin:auto;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);font-family:var(--font-sans)}
+        .vl-clock-group{box-sizing:border-box;width:min(100%,440px);min-width:0;margin:auto}
+        .vl-clock{box-sizing:border-box;width:100%;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);font-family:var(--font-sans)}
         .vl-clock-head{min-width:0}
         .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
         .vl-clock-events dt{color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
