@@ -122,6 +122,12 @@
       "description": "A free energy saving estimate that runs in your browser."
     },
     {
+      "path": "/atmos/green-ledger/cbam-supplier-pack",
+      "group": "platform",
+      "name": "Green Ledger CBAM supplier pack",
+      "description": "A free draft data list for exporters to EU buyers that runs in your browser."
+    },
+    {
       "path": "/elsewhere/visa",
       "group": "services",
       "name": "Visa",

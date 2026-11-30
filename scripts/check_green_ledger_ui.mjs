@@ -209,6 +209,10 @@ try {
       `export { default as AssessmentReport } from '${rel('src/components/greenLedger/AssessmentReport.tsx')}';`,
       `export { buildReport, findBannedWords, reportStrings, LIMITS_TEXT } from '${rel('src/lib/greenLedger/report.ts')}';`,
       `export { exportCsv, exportJson } from '${rel('src/lib/greenLedger/exports.ts')}';`,
+      `export { default as CbamPack } from '${rel('src/components/greenLedger/CbamPack.tsx')}';`,
+      `export { default as CbamReport } from '${rel('src/components/greenLedger/CbamReport.tsx')}';`,
+      `export * as cbam from '${rel('src/lib/greenLedger/cbam.ts')}';`,
+      `export * as cbamFields from '${rel('src/lib/greenLedger/cbamFields.ts')}';`,
       `export * as fields from '${rel('src/lib/greenLedger/fields.ts')}';`,
       '',
     ].join('\n'),
@@ -328,6 +332,117 @@ try {
     const { model } = render('SYN-E03');
     ok(/,UNKNOWN,UNKNOWN,/.test(m.exportCsv(model)), 'CSV must write UNKNOWN');
     ok(JSON.parse(m.exportJson(model)).results.net_annual_saving_inr.kind === 'UNKNOWN', 'JSON must record UNKNOWN');
+  });
+
+  // ---------------------------------------------------------------- CBAM supplier pack
+  const cbamForm = renderToStaticMarkup(React.createElement(m.CbamPack));
+  const cbamSrc = readFileSync('src/components/greenLedger/CbamPack.tsx', 'utf8');
+  const cbamPage = readFileSync('src/pages/atmos/green-ledger/cbam-supplier-pack.tsx', 'utf8');
+  const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const cbamLabelFors = new Set([...cbamForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
+  const cbamIds = [...cbamForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
+
+  check('cbam page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
+    ok((stripped.get('src/pages/atmos/green-ledger/cbam-supplier-pack.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
+    ok(/<RotatingHero\b/.test(cbamPage) && /insideMain/.test(cbamPage) && /<PageMeta\b/.test(cbamPage), 'hero and meta');
+    for (const f of ['CbamPack', 'CbamReport']) {
+      const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
+      ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
+    }
+  });
+  check('cbam form: unique ids, every control labelled, every field has a "Why do we need this?" disclosure', () => {
+    ok(new Set(cbamIds).size === cbamIds.length, 'duplicate ids');
+    ok(cbamCtl.length >= 20, `expected at least 20 controls, found ${cbamCtl.length}`);
+    for (const c of cbamCtl) {
+      const id = attr(c, 'id');
+      ok(id && cbamLabelFors.has(id), `control ${id} has no <label for>`);
+    }
+    const fieldControls = cbamCtl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
+    const helps = (cbamForm.match(/<details class="gl-help"><summary>Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
+  });
+  check('cbam form: no control starts with a value, so nothing defaults to 0', () => {
+    for (const c of cbamCtl) {
+      if (/type="text"/.test(c)) {
+        ok(/value=""/.test(c), `text control starts non-empty: ${c.slice(0, 100)}`);
+      }
+      ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
+    }
+  });
+  check('cbam form: states blank is UNKNOWN, no login, no emission figures, not accepted by anyone', () => {
+    const t = textOf(cbamForm);
+    ok(/A blank field is UNKNOWN, never 0/.test(t) && /No login, no email and no payment/.test(t), 'blank or no-login text missing');
+    ok(/No emission figures are calculated\. No default values or emission factors are included\./.test(t), 'no-factor text missing');
+    ok(/not checked, accepted or endorsed by the European Commission/.test(t), 'acceptance disclaimer missing');
+    ok(m.cbam.findCbamBannedWords(t).length === 0, `banned words: ${m.cbam.findCbamBannedWords(t).join(', ')}`);
+    ok(!/[\u2014\u2013]/.test(t), 'dash in form text');
+  });
+  check('cbam field definitions: label, help and collect text; unique ids per group', () => {
+    for (const [group, list] of Object.entries({
+      installation: m.cbamFields.INSTALLATION_FIELDS,
+      product: m.cbamFields.PRODUCT_FIELDS,
+      energy: m.cbamFields.ENERGY_FIELDS,
+      heat: m.cbamFields.HEAT_FIELDS,
+      precursor: m.cbamFields.PRECURSOR_FIELDS,
+      other: m.cbamFields.OTHER_FIELDS,
+    })) {
+      const seen = new Set();
+      for (const f of list) {
+        ok(f.label.length > 2 && f.help.length >= 40 && f.collect.length > 5, `${group} field ${f.id} lacks label, help or collect text`);
+        ok(!seen.has(f.id), `duplicate ${group} field id ${f.id}`);
+        seen.add(f.id);
+        ok(f.kind !== 'select' || f.options !== undefined, `select ${f.id} has no options`);
+        ok(m.cbam.findCbamBannedWords(`${f.label} ${f.help} ${f.collect}`).length === 0, `banned word in ${group} field ${f.id}`);
+      }
+    }
+  });
+  check('cbam styles: gl- scoped, 44px targets, focus, reduced motion, forced colours, print, reflow', () => {
+    const cbamCss = (cbamSrc.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+    ok(cbamCss.length > 500, 'style block not found');
+    const selectors = cbamCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
+    for (const raw of selectors) {
+      for (const sel of raw.split(',').map((s) => s.trim()).filter(Boolean)) {
+        ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
+      }
+    }
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll']]) {
+      ok(re.test(cbamCss), `${what} rule missing`);
+    }
+    const cbamVars = Object.fromEntries([...cbamCss.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2].toLowerCase()]));
+    ok(JSON.stringify(cbamVars) === JSON.stringify(vars), 'colour variables differ from the energy calculator');
+  });
+
+  const cbamHtml = (form) => {
+    const pack = m.cbam.buildCbamPack(form, '2026-01-01T00:00:00.000Z');
+    const html = renderToStaticMarkup(
+      React.createElement(m.CbamReport, { pack, headingRef: { current: null }, onDownloadJson() {}, onDownloadCsv() {}, onPrint() {}, onEdit() {} }),
+    );
+    return { pack, html, text: textOf(html) };
+  };
+  const filled = m.cbam.emptyCbamForm();
+  filled.installation = { operator_name: 'Synthetic Works', installation_name: 'Plant 1', country: 'India', address: '1 Test Road', reporting_start: '2025-01-01', reporting_end: '2025-12-31' };
+  filled.products = [{ id: 'P1', name: 'Test bolts', cn_code: '7318', production_route: 'Cold forming', quantity_produced: '10', quantity_unit: 'tonne', quantity_to_eu: '4' }];
+  filled.energy = [{ id: 'E1', carrier: 'electricity', carrier_label: '', quantity: '1000', unit: 'kWh', source_note: '' }];
+  for (const [name, f] of [['empty', m.cbam.emptyCbamForm()], ['partly filled', filled]]) {
+    const { pack, html, text } = cbamHtml(f);
+    check(`cbam report (${name}): sections, UNKNOWN as text with a symbol, limits wording, no banned words`, () => {
+      const headings = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((x) => x[1]);
+      ok(JSON.stringify(headings) === JSON.stringify(['Status', 'Completeness checklist', 'Missing data', 'Free official registration path', 'Limits of this data list']), `headings were ${headings.join(' | ')}`);
+      for (const l of m.cbam.CBAM_LIMITS_TEXT) ok(text.includes(l), 'limits wording missing');
+      ok(text.includes(pack.inputsHash) && text.includes(pack.reportId), 'hash or id missing');
+      ok(/two-factor authentication/.test(text), 'EU Login two-factor note missing');
+      ok(m.cbam.findCbamBannedWords(text).length === 0, `banned words: ${m.cbam.findCbamBannedWords(text).join(', ')}`);
+      ok(!/[\u2014\u2013]/.test(text), 'dash in report text');
+      ok(!/CO2|tCO2e|kgCO2e/i.test(text), 'emission unit text in report');
+      const total = (html.match(/<span class="gl-unknown">/g) ?? []).length;
+      const good = (html.match(/<span class="gl-unknown"><span aria-hidden="true">\u26a0 <\/span>UNKNOWN/g) ?? []).length;
+      ok(total > 0 && total === good, `${total - good} UNKNOWN cells lack the symbol or the word`);
+    });
+  }
+  check('cbam exports: CSV and JSON write UNKNOWN as text', () => {
+    const { pack } = cbamHtml(m.cbam.emptyCbamForm());
+    ok(/,UNKNOWN,UNKNOWN,/.test(m.cbam.exportCbamCsv(pack)), 'CSV must write UNKNOWN');
+    ok(JSON.parse(m.cbam.exportCbamJson(pack)).checklist.every((c) => c.value === 'UNKNOWN'), 'JSON must record UNKNOWN');
   });
 } finally {
   rmSync(dir, { recursive: true, force: true });
