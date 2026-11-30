@@ -830,3 +830,18 @@ def test_invoice_proof_requires_same_provider_original_order_and_accepted_receip
     receipt["status"] = "accepted"
     invoices.rows[invoice_id]["paymentId"] = "pay_other"
     assert not invoice_proof.confirmed(*args)
+
+
+def test_original_order_has_separate_native_drop_docs_invoice_without_request_id(tables):
+    from lambda_utils.ecommerce import f004_paid_activities
+    keys, orders, attempts, _, _, aid = paid_fixture(tables, count=1)
+    order = orders.rows[ORDER]
+    order["referenceId"] = "WD-PAY-ORIGINAL"
+    activity = order["serviceActivities"][0]
+    assert not f004_paid_activities.payments(order)
+    activity["websiteForm"] = paid.VERSION
+    activity["flowSubmissionId"] = "WD-SR-12345678"
+    result = f004_paid_activities.payments(order)
+    assert len(result) == 1 and result[0]["sku"] == f003.SKU
+    assert result[0]["referenceId"] == attempts.rows[aid]["referenceId"]
+    assert result[0]["requestReference"] == "" and result[0]["saved"] is False
