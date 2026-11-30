@@ -1325,7 +1325,8 @@ def release_invoice_collection(table: Any, *, invoice_id: str,
     try:
         table.delete_item(
             Key={key_attr: INVOICE_COLLECT_PREFIX + invoice_id},
-            ConditionExpression="attribute_exists(%s) AND kind = :kind" % key_attr,
+            ConditionExpression=("attribute_exists(%s) AND kind = :kind "
+                                 "AND attribute_not_exists(websiteDueCollectionAttemptId)") % key_attr,
             ExpressionAttributeValues={":kind": INVOICE_COLLECT_KIND},
         )
         return True

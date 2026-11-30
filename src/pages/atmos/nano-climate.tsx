@@ -10,8 +10,7 @@
 - it shows real fetched air and weather data, or nothing at all when it has none.
  *
 - The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
-- Conditions, History and Daylight. The page keeps the lighter hero presentation while Weather
-- remains a first-class live section below.
+- Conditions, History and Daylight. Its eyebrow and pill use the shared public hero styles.
  *
 - The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
 - measured width so the pill resizes instead of snapping, a pale tint with a
@@ -25,7 +24,7 @@
 - HTTP 200 - a 404 that does not look like one. next.config.js also sets
 - trailingSlash, so the URL is /atmos/nano-climate/ with the slash.
  *
-- The globe markup passed as RotatingHero's `visual` MUST stay inline in this return
+- The Climate Clock wrapper passed as RotatingHero's `visual` MUST stay inline in this return
 - tree. styled-jsx only attaches its scoping class to elements it can statically see
 - there, which is what lets .vl-hero-visual below style it; lifting it into a variable
 - or a child component silently drops those rules.
@@ -136,10 +135,10 @@ const VayuLokPage: React.FC = () => {
           mobileFoundation
           ariaLabel="Nano Climate"
           badgeLabel="Nano Climate by WECARE.DIGITAL"
-          frame="Explore"
+          frame="Intelligence for"
           words={ cycleWords }
           pillKey={ mode }
-          sub="Air quality, weather and climate insights"
+          sub="Environmental data, real-time observations and predictive insights."
           visual={ (
             <div className="vl-hero-visual">
               <VayuLokClimateClock data={ clockData } />
@@ -168,42 +167,20 @@ const VayuLokPage: React.FC = () => {
         @media(forced-colors:active){html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`
-        /* The hero's shell, headline, badge spacing and subtext are RotatingHero's own rh-*
-           rules. This page keeps only what is its own: the globe column and the split. */
-        /* The two columns read as a deliberate, balanced pair: the copy holds a
-           little under half the width and the globe a little over, with the globe
-           CENTRED in its column and capped so it never dwarfs the headline. The
-           globe's own left-side info panel lives inside the right column, which is
-           why the gap is generous: it keeps the panel clear of the headline.
-           These rules used to style .vl-hero-grid and now retune RotatingHero's
-           .rh-split, so the globe keeps its own proportions and stays beside the copy
-           down to 861px, where the shared split would stack at 1024px. .vl-page makes
-           the selector outrank the component's own .rh-split at every width. */
-        .vl-page :global(.rh-layout){gap:48px;padding-bottom:32px}
-        .vl-page :global(.brand-badge){background:#fff;border:1px solid var(--public-brand-lime)}
-        .vl-page :global(.rp-mark){background:#fff!important;box-shadow:inset 0 0 0 1px var(--public-hairline)}
-        .vl-page :global(.rh-split){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
-        .vl-page :global(.rh-hero){align-self:start;padding-top:8px}
-        .vl-page :global(.rh-sub){max-width:470px}
+        /* Reuse RotatingHero's shared equal columns, centered alignment, responsive
+           gaps and tablet stacking. This page owns only the compact handoff to the
+           live application and the clock wrapper. */
+        .vl-page :global(.rh-layout){padding-bottom:32px}
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
 
-        @media(max-width:1100px){
-          .vl-page :global(.rh-split){grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:24px}
-          .vl-hero-visual{transform:none}
-        }
-        @media(max-width:860px){
-          .vl-page :global(.rh-split){grid-template-columns:minmax(0,1fr);gap:28px}
-          .vl-hero-visual{max-width:800px;margin:0 auto;justify-content:center;transform:none}
-        }
         @media(max-width:767px){
-          .vl-page :global(.rh-split){gap:24px}
-          .vl-page :global(.rh-sub){max-width:34ch}
-          .vl-hero-visual{width:100%;max-width:100%;overflow:hidden;transform:none}
-          /* Nano Climate's longest live capability word is "Conditions" and the frame sits on its
-             own line, so it does not need Grahak/contact's narrow 32/28px safety rungs.
-             Keep the canonical 40px app hero through the phone/foldable range; devicecheck
-             owns the proof and should force a measured exception if this ever stops fitting. */
+          .vl-page :global(.rh-layout){padding-bottom:24px}
+          /* Match Home's shared mobile hero scale; the headline pill stays on its own line. */
           .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:var(--public-mobile-hero-size)}
+        }
+        /* Match Home's compact-phone headline rung instead of forcing the 40px app size. */
+        @media(min-width:280px) and (max-width:399px){
+          .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:clamp(27px,9.4vw,32px)}
         }
         /* The 160px stress viewport cannot fit the canonical mobile headline. */
         @media(max-width:279px){

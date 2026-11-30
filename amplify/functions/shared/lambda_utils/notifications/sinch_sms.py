@@ -1,16 +1,24 @@
-"""Sinch India enterprise SMS: OAuth v12 only, with exact DLT text.
+"""Sinch India enterprise SMS with exact DLT text: GET API (live) or OAuth v12 (pending).
 
-The previously deployed WECARE OAuth adapter used
-https://jumbo.aclgateway.com/v12/enterprises/messages.json and a bearer token,
-with a messages array (historical commit eb995b998b0b4a90b85ed2b52b096678083fbb26).
-The supplied Push v3.7 PDF describes DLT dpi/dtm/tc for multi-JSON v4, not v12.
-The proposed v12 DLT envelope below must be confirmed by Sinch before use.
-No password-based Push fallback, no RCS credential reuse, no fixed-IP provisioning.
+GET API (the working path). Sinch onboarded App ID wecarealt on the Push GET API
+on 30 Nov 2026. The request is the Push API v3.7 section 5.1.1 URL on
+jumbo.aclgateway.com, which is reachable from any IP (push3 is not):
+  GET https://jumbo.aclgateway.com/servlet/com.aclwireless.pushconnectivity.listeners.TextListener
+      ?appid&userId&pass&contenttype=1&from&to&text&alert=1&selfid=true&intflag=false
+      &dpi=<PE ID>&dtm=<DLT template ID>&tc=3
+Success is a bare response id (``wecarealt-1796041863849-8764-0401``); a refusal is a
+bare negative code from section 9.1 (``-10`` authentication failed). Both approved
+templates were delivered this way on 30 Nov 2026. The chain ID has no GET parameter;
+Sinch binds it to the account. The URL carries the password, so it is never logged.
 
-Readiness requires SINCH_SMS_TRANSPORT_ENABLED=true,
-SINCH_SMS_OAUTH_DLT_VERIFIED=true (only after provider confirms the exact
-v12 payload, duplicate-id behavior and account provisioning), and a complete
-OAuth credential in wecare/sinch/sms. Missing prerequisites fail closed.
+OAuth v12 (not usable yet). jumbo.aclgateway.com/v12/enterprises/messages.json needs
+a Sinch-issued bearer token; Sinch says that requires a fresh integration. Kept for
+that future integration, behind SINCH_SMS_OAUTH_DLT_VERIFIED.
+
+Readiness requires SINCH_SMS_TRANSPORT_ENABLED=true and then either
+SINCH_SMS_GET_API_ENABLED=true with appid/userId/pass in wecare/sinch/sms, or
+SINCH_SMS_OAUTH_DLT_VERIFIED=true with an OAuth credential. GET wins when both are set.
+Missing prerequisites fail closed. No RCS credential reuse, no fixed-IP provisioning.
 """
 from __future__ import annotations
 
@@ -212,6 +220,141 @@ def oauth_transport(credentials: Dict[str, str], *, opener: Any = None,
     return send
 
 
+GET_HOST = "jumbo.aclgateway.com"
+GET_URL = ("https://jumbo.aclgateway.com/servlet/"
+           "com.aclwireless.pushconnectivity.listeners.TextListener")
+#: Section 5.1.1: the GET request is limited to 1024 characters.
+GET_MAX_URL_LENGTH = 1024
+_GET_RESPID = re.compile(r"^[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+){2,}$")
+_GET_CODE = re.compile(r"^-\d+$")
+_ACCOUNT_ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+def build_get_url(request: Dict[str, Any], credentials: Dict[str, str]) -> str:
+    """The section 5.1.1 GET URL. The approved text is URL-encoded, never altered."""
+    import urllib.parse
+    query = urllib.parse.urlencode({
+        "appid": credentials["appid"],
+        "userId": credentials["userId"],
+        "pass": credentials["pass"],
+        "contenttype": "1",
+        "from": request["senderId"],
+        "to": request["destination"].lstrip("+"),
+        "text": request["body"],
+        "alert": "1",
+        "selfid": "true",
+        "intflag": "false",
+        "dpi": request["entityId"],
+        "dtm": request["templateId"],
+        "tc": TEMPLATE_CATEGORY_SERVICE_IMPLICIT,
+    })
+    url = GET_URL + "?" + query
+    if len(url) > GET_MAX_URL_LENGTH:
+        raise SmsRequestError("GET request exceeds 1024 characters")
+    return url
+
+
+def classify_get_response(http_status: int, raw: Any) -> Dict[str, Any]:
+    """Bare response id = accepted; bare negative code = refused. Never infer delivery."""
+    if http_status == 429:
+        return {"status": RETRYABLE, "providerMessageId": "", "errorCode": "HTTP_429"}
+    if http_status >= 500 or 300 <= http_status < 400:
+        return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                "errorCode": f"HTTP_{http_status}"}
+    if 400 <= http_status < 500:
+        return {"status": FAILED, "providerMessageId": "", "errorCode": f"HTTP_{http_status}"}
+    if not 200 <= http_status < 300:
+        return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                "errorCode": "UNREADABLE_RESPONSE"}
+    try:
+        text = (raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw or ""))
+    except UnicodeDecodeError:
+        text = ""
+    text = text.strip()
+    if _GET_CODE.match(text):
+        if text in _DUPLICATE_CODES:
+            return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                    "errorCode": f"SINCH_{text}_REPEATED_MSGID"}
+        return {"status": FAILED, "providerMessageId": "", "errorCode": f"SINCH_{text}"}
+    if _GET_RESPID.match(text) and len(text) <= 120:
+        return {"status": ACCEPTED, "providerMessageId": text, "errorCode": ""}
+    return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+            "errorCode": "UNEXPECTED_RESPONSE"}
+
+
+def get_transport(credentials: Dict[str, str], *, opener: Any = None,
+                  timeout: float = 10.0) -> Transport:
+    """GET to the fixed India Push URL. The URL holds the password: never log or return it."""
+    import socket
+    import urllib.error
+    import urllib.request
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    open_url = opener or urllib.request.build_opener(NoRedirect()).open
+
+    def send(request: Dict[str, Any]) -> Dict[str, Any]:
+        try:
+            url = build_get_url(request, credentials)
+        except (SmsRequestError, KeyError, TypeError, ValueError, AttributeError):
+            return {"status": FAILED, "providerMessageId": "", "errorCode": "INVALID_SMS_REQUEST"}
+        req = urllib.request.Request(url, method="GET")
+        try:
+            with open_url(req, timeout=timeout) as resp:
+                status, raw = int(getattr(resp, "status", 200)), resp.read()
+        except urllib.error.HTTPError as exc:
+            status, raw = int(exc.code), (exc.read() if exc.fp else b"")
+        except urllib.error.URLError as exc:
+            reason = getattr(exc, "reason", None)
+            if isinstance(reason, (socket.gaierror, ConnectionRefusedError)):
+                return {"status": RETRYABLE, "providerMessageId": "", "errorCode": "CONNECT_FAILED"}
+            return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                    "errorCode": "TRANSPORT_OUTCOME_UNKNOWN"}
+        except (TimeoutError, OSError):
+            return {"status": RECONCILIATION_REQUIRED, "providerMessageId": "",
+                    "errorCode": "TRANSPORT_OUTCOME_UNKNOWN"}
+        return classify_get_response(status, raw)
+
+    return send
+
+
+_get_credential_cache: Dict[str, Any] = {}
+
+
+def load_get_credentials(secrets_client: Any = None) -> Dict[str, str]:
+    """appid, userId (defaults to appid) and pass from wecare/sinch/sms; {} when incomplete."""
+    import json
+    import os
+    import time
+    stamp = time.monotonic()
+    if _get_credential_cache.get("expires", 0) > stamp:
+        return _get_credential_cache["value"]
+    try:
+        client = secrets_client
+        if client is None:
+            import boto3
+            client = boto3.client("secretsmanager",
+                                  region_name=os.environ.get("AWS_REGION", "us-east-1"))
+        data = json.loads(client.get_secret_value(SecretId=SECRET_ID)["SecretString"])
+        app = str(data.get("appid") or "").strip()
+        legacy_app = str(data.get("app_id") or "").strip()
+        if app and legacy_app and app != legacy_app:
+            return {}
+        app = app or legacy_app
+        user = str(data.get("userId") or data.get("user_id") or app).strip()
+        password = str(data.get("pass") or "")
+        if (not _ACCOUNT_ID.match(app) or not _ACCOUNT_ID.match(user) or not password
+                or any(c in password for c in "\r\n\x00")):
+            return {}
+        value = {"appid": app, "userId": user, "pass": password}
+    except Exception:
+        return {}
+    _get_credential_cache.update(expires=stamp + 300, value=value)
+    return value
+
+
 _credential_cache: Dict[str, Any] = {}
 
 
@@ -254,10 +397,15 @@ def load_credentials(secrets_client: Any = None) -> Dict[str, str]:
 
 
 def default_adapter(secrets_client: Any = None) -> SinchSmsAdapter:
-    """OAuth only. Require the explicitly verified v12 DLT envelope before sending."""
+    """GET API when enabled, else OAuth v12 only after its DLT envelope is verified."""
     import os
     if os.environ.get("SINCH_SMS_TRANSPORT_ENABLED", "").strip().lower() != "true":
         return SinchSmsAdapter(transport=None)
+    if os.environ.get("SINCH_SMS_GET_API_ENABLED", "").strip().lower() == "true":
+        get_credentials = load_get_credentials(secrets_client)
+        if not get_credentials:
+            return SinchSmsAdapter(transport=None)
+        return SinchSmsAdapter(transport=get_transport(get_credentials))
     if os.environ.get("SINCH_SMS_OAUTH_DLT_VERIFIED", "").strip().lower() != "true":
         return SinchSmsAdapter(transport=None)
     credentials = load_credentials(secrets_client)

@@ -38,3 +38,26 @@ Due lists verified unpaid customer invoices, even for customers without paid ord
 
 All new payments must complete on wecare.digital; no WhatsApp Review & Pay handoff.
 Existing unrelated payment paths are not changed by this draft.
+
+## Gated implementation — original-invoice transaction plans
+
+The new `website_due_collection.py` module is an **offline transaction planner**, not an activated checkout rail. Its release constant is false and the HTTP review endpoint never executes its transaction plans or initiates a provider order. The frontend remains read-only and distinguishes an existing/ambiguous collection from the disabled payment feature, without exposing provider IDs.
+
+- Reservation plans compare the server-owned invoice amount in exact paise, permanent owner, original invoice number/reference, original fields and sequence; require a first, ordinary manually issued invoice (created, not authorized or failed, no prior or special-fulfilment indicators). Historical/reissued, other entry points and ambiguous records need explicit review.
+- The single transaction checks the contact snapshot, fences the original invoice, reserves the native `INVOICECOLLECT#` key, existing request and payment-reference namespaces, PaymentAttempt, and customer-wide slot. Legacy reference absence is checked in the same transaction. Any lost condition commits nothing.
+- A separate one-way transaction plans the provider POST right and a second plans exact provider order/receipt, amount, currency and account-mode binding. After POST_STARTED a timeout is not permission to POST again.
+- A capture settlement plan compares authenticated provider reads and the persisted order/attempt/account/reference binding. It claims the provider payment in the shared `PROVIDERPAYMENT#` namespace and updates the original invoice, collection and attempt atomically. No invoice or public order number is created. It preserves the number, original reference, price and tax components. A repeated transaction must lose its conditions; the eventual handler needs a durable idempotent status read rather than returning a new payment option.
+- Native invoice updates/cancellation and claim deletion refuse the presence of the website fence, even if malformed. Until an approved reconciliation/release contract is implemented, the fence remains in place, including on settlement. Do not manually delete it.
+- Offline CI includes an in-memory conditional-transaction evaluator. This verifies planned atomic conditions, not actual DynamoDB service behavior or provider acceptance.
+
+**Still required before any activation:** implement authenticated prepare/resume/status/callback/webhook execution around these plans, explicitly route this distinct checkout mode away from generic cart/order creation, persist a verified capture even on a conditional settlement conflict, verify durable original-invoice download/refund handling and idempotent replay, allow the account slot to be superseded only after proven original-invoice settlement, test native/staff concurrent paths with real isolated DynamoDB, validate IAM and provider test mode. No production secret rotation, real charge, alias change or historical data repair is authorized by this source change. The earlier release gates above remain in force.
+
+## Isolated execution runner (test mode only)
+
+`website_due_execution.TestExecution` now executes the original-invoice reservation, single POST fence, exact receipt recovery, gateway binding and settlement plans. `razorpay_due_test.TestProvider` pins one test-only credential pair, refuses live credentials and redirects, and performs authenticated reads without repeating a POST. Neither module is wired to production HTTP or webhook handlers.
+
+An approved acceptance harness must supply distinct dedicated `wecare-dues-test-*` table names, isolated DynamoDB resources and client, fixture owners, and the pinned test provider. The name check is defense in depth, **not** proof of IAM or account isolation. Do not connect these to production resources or supply secret values through source, chat, or logs.
+
+The runner keeps the exact original receipt and stored attempt. Lost reservation/fence/POST/binding responses cannot create a second provider order. It returns payment options only for a fully unpaid bound order with complete payment-list evidence, and requires an independently read capture after a verified callback. A durable `DUECAPTURE#` evidence row survives settlement failure. Paid status requires the original invoice, original attempt, provider payment claim and capture evidence to agree; repeated callbacks are read-only. The customer slot remains held until ledger/receipt/refund and release contracts are implemented.
+
+Synthetic regression coverage is in `test_website_due_collection.py`, already included in the offline CI dues step. This is not live or even actual provider test-mode acceptance. The separate test environment, test-mode capture, dedicated webhook and authenticated website integration, payment ledger, original receipt download and refund behavior, and verified safe customer-slot release remain activation gates. Do not set the production feature flag or replace live credentials to run this test.

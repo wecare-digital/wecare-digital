@@ -46,6 +46,7 @@ const routes = [
   {path: '/privacy/', name: 'privacy', input: 'input[aria-label="Find a legal clause"]', query: 'personal data'},
   {path: '/blog/', name: 'blog', input: '#blog-q', query: 'integrity'},
   {path: '/anew/', name: 'anew', input: '#pbp-q', query: 'integrity'},
+  {path: '/atmos/nano-climate/', name: 'atmos-nano-climate', input: '#vl-live-search', query: 'Delhi'},
   {path: '/orders/', name: 'orders'},
 ];
 // The generated public catalogue is the route inventory; every registered page

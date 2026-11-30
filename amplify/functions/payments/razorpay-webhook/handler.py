@@ -775,6 +775,7 @@ def _create_order_for_captured_payment(payment: Dict, reference_id: str,
 
             return {
                 'paymentAttemptId': row['paymentAttemptId'],
+                'checkoutMode': row.get('checkoutMode', ''),
                 'customerId': row.get('customerId', ''),
                 'amountPaise': row.get('amountPaise'),
                 'providerPaymentId': row.get('providerPaymentId', ''),
@@ -1143,6 +1144,10 @@ def _verified_legacy_invoice(reference_id: str, payment: Dict, request_id: str,
             }))
             return ''
         invoice = items[0]
+        # A fenced original invoice belongs exclusively to its dedicated rail.
+        # Never treat it as an unbound legacy invoice, even if the GSI is stale.
+        if 'websiteDueCollectionAttemptId' in invoice:
+            return ''
 
         # The invoice's authoritative total, in integer paise. If it is unparseable OR carries
         # sub-paise noise we cannot compare exactly, so we refuse rather than guess: paise() would
@@ -2747,6 +2752,8 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
             return False
 
         inv = found[0]
+        if 'websiteDueCollectionAttemptId' in inv:
+            return False
         if inv.get('status') == 'paid':
             # Already settled (earlier delivery / concurrent writer). The row IS paid, so this is a
             # settled outcome - the legacy caller must NOT release its claim.
@@ -2771,7 +2778,7 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
                 UpdateExpression=set_expr,
                 # Conditional: only settle a row that is not already paid, so a concurrent or
                 # replayed delivery cannot settle twice.
-                ConditionExpression='#st <> :paid',
+                ConditionExpression='#st <> :paid AND attribute_not_exists(websiteDueCollectionAttemptId)',
                 ExpressionAttributeNames=update_names,
                 ExpressionAttributeValues=update_values,
             )
@@ -2784,8 +2791,14 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
                     'referenceId': reference_id,
                     'requestId': request_id,
                 }))
-                # The row is paid, just not by this call. Settled either way.
-                return True
+                # A concurrent original-invoice fence also loses this CAS. Re-read
+                # consistently instead of calling every conditional failure paid.
+                latest = table.get_item(Key={'invoiceId': inv['invoiceId']},
+                                        ConsistentRead=True).get('Item') or {}
+                return (latest.get('referenceId') == reference_id
+                        and 'websiteDueCollectionAttemptId' not in latest
+                        and latest.get('status') == 'paid'
+                        and (not payment_id or latest.get('providerPaymentId') == payment_id))
             raise
         logger.info(json.dumps({
             'event': 'invoice_marked_paid_by_webhook',
@@ -3421,6 +3434,30 @@ def _dispatch_post_invoice_service_flow(*, reference_id: str, payment_attempt_id
     """
     if not reference_id or not payment_attempt_id or not order_id:
         return True
+    # Website F003 already owns the named documents. Route only this exact
+    # verified PAYREF contract to the Commerce worker, never to a WA Flow.
+    # Synchronous acknowledgement is required: partial promotion or transport
+    # ambiguity keeps the durable post-capture retry marker. No dispatch claim
+    # is consumed merely by an accepted Lambda invocation.
+    try:
+        payref = order_keys.resolve_payment_reference(dynamodb.Table(COMMERCE_KEYS_TABLE), reference_id) or {}
+        if payref.get("websiteForm") == "F003-website-v1":
+            line = payref.get("serviceLine") or {}
+            if (not invoice_id or payref.get("paymentAttemptId") != payment_attempt_id
+                    or line.get("singleOrder") is not True or line.get("serviceCode") != "DROP_DOCS"
+                    or line.get("selectedOrderId") != order_id or line.get("sku") != "RDD9P3M7"):
+                return False
+            response = lambda_client.invoke(
+                FunctionName=COMMERCE_FUNCTION, InvocationType="RequestResponse",
+                Payload=json.dumps({"internalAction": "completeWebsiteF003", "invoiceId": invoice_id,
+                                    "paymentAttemptId": payment_attempt_id, "referenceId": reference_id,
+                                    "orderId": order_id}).encode("utf-8"))
+            result = json.loads(response["Payload"].read())
+            return (not response.get("FunctionError") and result.get("outcome") == "DROP_DOCS_COMPLETE")
+    except Exception as error:
+        logger.warning(json.dumps({"event": "post_invoice_service_context_unavailable",
+                                   "error": type(error).__name__}))
+        return False
     if invoice_id:
         claimed = _claim_dispatch(invoice_id, _SERVICE_FLOW_DISPATCH_CHANNEL, request_id)
         if claimed is None:

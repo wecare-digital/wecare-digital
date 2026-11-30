@@ -493,7 +493,8 @@
           }
         ],
         "Layers": [
-          "arn:aws:lambda:us-east-1:775261844268:layer:pillow-python315:1"
+          "arn:aws:lambda:us-east-1:775261844268:layer:pillow-python315:1",
+          "arn:aws:lambda:us-east-1:775261844268:layer:pypdf-python315:1"
         ]
       }
     },

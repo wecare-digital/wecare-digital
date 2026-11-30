@@ -217,6 +217,12 @@ def reconcile_payment(*,
     if expected_customer_id and str(attempt.get("customerId") or "") != expected_customer_id:
         return _blocked(CUSTOMER_MISMATCH, "the attempt belongs to another customer")
 
+    # Original-invoice dues never use the order allocator. While the dedicated
+    # settlement route is disabled, quarantine rather than create a second invoice.
+    if attempt.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
+        return _blocked(NEEDS_RECONCILIATION, "original invoice requires dedicated settlement",
+                        payment_attempt_id=attempt_id)
+
     # ── has this already produced an order? Answered BEFORE contacting the provider ──
     #
     # Deliberate: a redelivered webhook is the common case, and a provider round trip per

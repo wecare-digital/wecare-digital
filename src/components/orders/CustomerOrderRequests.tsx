@@ -7,7 +7,7 @@ const STATUS_LABELS = new Map( [
 ] );
 export type ServicePayment = { referenceId: string; sku: string; amountPaise: number; currency: 'INR'; paidAt: number; requestReference: string; saved: boolean };
 export function servicePaymentLabel ( sku: string ): string {
-  return sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
+  return sku === 'RDD9P3M7' ? 'Drop Docs' : sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
 }
 type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]> };
 const EMPTY: History = { rows: {}, payments: {} };
@@ -48,7 +48,7 @@ function parsePayments ( value: unknown ): ServicePayment[] {
   const seen = new Set<string>();
   return value.flatMap( ( row: Partial<ServicePayment> | null ) => {
     if ( !row || typeof row.referenceId !== 'string' || !/^WD-PAY-[A-Z0-9]{6,28}$/.test( row.referenceId )
-      || seen.has( row.referenceId ) || ( row.sku !== 'RSR7M2P9' && row.sku !== 'RAM5Q8K4' ) || row.currency !== 'INR'
+      || seen.has( row.referenceId ) || ( row.sku !== 'RSR7M2P9' && row.sku !== 'RAM5Q8K4' && row.sku !== 'RDD9P3M7' ) || row.currency !== 'INR'
       || typeof row.amountPaise !== 'number' || !Number.isSafeInteger( row.amountPaise ) || row.amountPaise <= 0
       || !timestamp( row.paidAt ) || typeof row.saved !== 'boolean' ) return [];
     seen.add( row.referenceId );

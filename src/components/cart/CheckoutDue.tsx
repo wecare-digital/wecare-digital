@@ -7,7 +7,7 @@ import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const lines = [ [ 'subtotal', 'Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
-type Review = { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: 'INR'; breakdownPaise: Record<string, number> | null; paymentAvailable: false };
+type Review = { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: 'INR'; breakdownPaise: Record<string, number> | null; paymentAvailable: false; collectionState: 'REVIEW_REQUIRED' | 'DISABLED' };
 type State = 'loading' | 'signed-out' | 'ready' | 'error';
 
 /** Existing invoices are reviewed, never converted into a new cart or charged here. */
@@ -43,13 +43,15 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         if ( !row || row.invoiceId !== invoiceId || row.currency !== 'INR'
           || typeof row.invoiceNumber !== 'string' || !row.invoiceNumber || row.invoiceNumber.length > 128
           || !Number.isSafeInteger( row.amountPaise ) || row.amountPaise <= 0
-          || row.paymentAvailable !== false ) { setState( 'error' ); return; }
+          || row.paymentAvailable !== false
+          || ( row.collectionState !== undefined && row.collectionState !== 'REVIEW_REQUIRED' && row.collectionState !== 'DISABLED' ) ) { setState( 'error' ); return; }
         const detail = row.breakdownPaise;
         const valid = detail && lines.every( ( [ field ] ) => Number.isSafeInteger( detail[field] ) && detail[field] >= 0 )
           && detail.discount <= detail.subtotal
           && detail.subtotal - detail.discount + detail.shipping + detail.handling + detail.tax + detail.convenienceFee === row.amountPaise;
         setReview( { invoiceId, invoiceNumber: row.invoiceNumber, amountPaise: row.amountPaise, currency: 'INR',
-          breakdownPaise: valid ? detail : null, paymentAvailable: false } );
+          breakdownPaise: valid ? detail : null, paymentAvailable: false,
+          collectionState: row.collectionState === 'DISABLED' ? 'DISABLED' : 'REVIEW_REQUIRED' } );
         setState( 'ready' );
       } catch { if ( live ) setState( 'error' ); }
     };
@@ -66,7 +68,9 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
         { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
         <p>Total due <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
-        <p role="status">Online payment is not available for this invoice yet. No payment has been made.</p>
+        <p role="status">{ review.collectionState === 'REVIEW_REQUIRED'
+          ? 'This invoice needs payment reconciliation before online collection is available. Do not start another payment for it.'
+          : 'Online payment is not available for this invoice yet.' } No payment was initiated on this screen.</p>
       </section> }
       <Link className="checkout-action" href="/orders/">Back to orders</Link>
     </main>

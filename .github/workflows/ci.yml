@@ -69,6 +69,9 @@ jobs:
       - name: Green Ledger calculator UI checks (offline)
         run: node scripts/check_green_ledger_ui.mjs
 
+      - name: Native Drop Docs browser protocol tests (offline)
+        run: node --test tests/drop-docs-upload.test.ts
+
       - name: Offline release contracts
         run: python scripts/check_release_contracts.py
 
@@ -79,7 +82,7 @@ jobs:
           AWS_DEFAULT_REGION: us-east-1
           AWS_EC2_METADATA_DISABLED: 'true'
           PYTHONPATH: amplify/functions/shared
-        run: python -m pytest -q tests/python/notifications/test_alerts.py tests/python/notifications/test_alert_producers.py tests/python/notifications/test_sinch_sms_push.py
+        run: python -m pytest -q tests/python/notifications/test_alerts.py tests/python/notifications/test_alert_producers.py tests/python/notifications/test_sinch_sms_push.py tests/python/notifications/test_sinch_sms_get.py
 
 
       - name: Customer dues ownership regression tests (offline)
@@ -89,7 +92,7 @@ jobs:
           AWS_DEFAULT_REGION: us-east-1
           AWS_EC2_METADATA_DISABLED: 'true'
           PYTHONPATH: amplify/functions/shared
-        run: python -m pytest -q tests/python/ecommerce/test_customer_dues.py tests/python/ecommerce/test_f004_single_page.py tests/python/ecommerce/test_customer_checkout_slot.py tests/python/ecommerce/test_website_drop_docs.py tests/python/test_core_short_links_cors.py
+        run: python -m pytest -q tests/python/ecommerce/test_customer_dues.py tests/python/ecommerce/test_website_due_collection.py tests/python/ecommerce/test_f004_single_page.py tests/python/ecommerce/test_customer_checkout_slot.py tests/python/ecommerce/test_website_drop_docs.py tests/python/test_core_short_links_cors.py
 
       - name: Razorpay credential-mode regression tests (offline)
         env:

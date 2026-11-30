@@ -193,7 +193,9 @@ INVOICE_PREFIX = "secure/d/public/Invoice/customer_invoice/"
 # Receipt fonts read by invoice_engine's legacy renderer (media_paths.INVOICE_FONT_PREFIX).
 INVOICE_FONT_PREFIX = "secure/d/public/Invoice/fonts/"
 RECEIPT_BRAND_MARK_KEY = "secure/d/public/Invoice/brand/wecare-digital-receipt-mark-v2.png"
-PILLOW_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:pillow-python312:2"
+PILLOW_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:pillow-python315:1"
+F003_PDF_LAYER_ARN = "arn:aws:lambda:us-east-1:775261844268:layer:pypdf-python315:1"
+CHECKOUT_LAYERS = [PILLOW_LAYER_ARN, F003_PDF_LAYER_ARN]
 
 #: The business-API Lambda. Holds the Meta token; answers the readiness readback.
 SENDER_FUNCTION = "wecare-whatsapp-business-api"
@@ -344,26 +346,26 @@ def build_package(source_root: Path) -> tuple:
 
     The validation is the point: an import the packaging step forgot is caught here, before
     `create_function`, instead of as a cold-start `Unable to import module` on a real request.
-    `provided` is empty because this function has no layers — everything must resolve inside the
-    package, or come from the python3.12 runtime / stdlib.
+    Runtime dependencies Pillow and pypdf are provided by the exact published Python 3.15 layers.
     """
     dal = _deploy_module(source_root)
     spec = dal.Spec(
         FUNCTION_NAME, "ecommerce/checkout",
         # The invoice engine ships as `invoice_engine.py` from its ONE source,
         # payments/invoice-engine/handler.py, not from a byte-identical copy under this directory.
+        extra_files=("drop_docs_routes.py", "drop_docs_content.py"),
         external_files=[
             ("payments/invoice-engine/handler.py", "invoice_engine.py"),
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),
         ],
         external_dirs=[("payments/invoice-engine/fonts", "fonts")],
-        required_layers=[PILLOW_LAYER_ARN],
+        required_layers=CHECKOUT_LAYERS,
         required_memory=512,
         required_timeout=60,
         provisioned_by="python scripts/provision_checkout.py",
     )
     zip_bytes, members = dal.build_zip(spec)
-    errors, warnings = dal.validate(spec, members, frozenset({"PIL"}))
+    errors, warnings = dal.validate(spec, members, frozenset({"PIL", "pypdf"}))
     errors += dal.validate_handler(members, "handler.handler")
     return zip_bytes, members, sorted(set(errors)), sorted(set(warnings))
 
@@ -428,14 +430,15 @@ def validate_members(members: dict, source_root: Path) -> tuple:
         FUNCTION_NAME, "ecommerce/checkout",
         # The invoice engine ships as `invoice_engine.py` from its ONE source,
         # payments/invoice-engine/handler.py, not from a byte-identical copy under this directory.
+        extra_files=("drop_docs_routes.py", "drop_docs_content.py"),
         external_files=[
             ("payments/invoice-engine/handler.py", "invoice_engine.py"),
             ("payments/invoice-engine/receipt_layout.py", "receipt_layout.py"),
         ],
         external_dirs=[("payments/invoice-engine/fonts", "fonts")],
-        required_layers=[PILLOW_LAYER_ARN],
+        required_layers=CHECKOUT_LAYERS,
     )
-    errors, warnings = dal.validate(spec, members, frozenset({"PIL"}))
+    errors, warnings = dal.validate(spec, members, frozenset({"PIL", "pypdf"}))
     errors += dal.validate_handler(members, "handler.handler")
     return sorted(set(errors)), sorted(set(warnings))
 
@@ -839,7 +842,7 @@ def ensure_function(dry_run: bool, zip_bytes: bytes) -> str:
                             "PaymentAttempt, stock reservation and handoff.",
                 Timeout=60,
                 MemorySize=512,
-                Layers=[PILLOW_LAYER_ARN],
+                Layers=CHECKOUT_LAYERS,
                 Environment={"Variables": expected_environment()},
                 Tags={"Project": "WECARE.DIGITAL", "Purpose": "Checkout"},
             )
@@ -901,14 +904,19 @@ def reconcile_layers(dry_run: bool) -> str:
         return "function absent - nothing to reconcile"
     config = lam().get_function_configuration(FunctionName=FUNCTION_NAME)
     current = [row["Arn"] for row in (config.get("Layers") or [])]
-    if PILLOW_LAYER_ARN in current:
-        return "Pillow layer already present"
+    # Replace prior versions/runtimes of these two layer families, preserving
+    # unrelated layers. Never stack two versions of a Python dependency.
+    kept = [arn for arn in current
+            if not arn.split(":")[-2].startswith(("pillow-python", "pypdf-python"))]
+    wanted = kept + CHECKOUT_LAYERS
+    if current == wanted:
+        return "Pillow and F003 PDF layers already present"
     if dry_run:
-        return "would add Pillow layer"
+        return "would reconcile Pillow and F003 PDF layers"
     lam().update_function_configuration(
-        FunctionName=FUNCTION_NAME, Layers=current + [PILLOW_LAYER_ARN])
+        FunctionName=FUNCTION_NAME, Layers=wanted, RevisionId=config["RevisionId"])
     lam().get_waiter("function_updated_v2").wait(FunctionName=FUNCTION_NAME)
-    return "added Pillow layer"
+    return "reconciled Pillow and F003 PDF layers"
 
 
 def ensure_live_alias(dry_run: bool) -> str:

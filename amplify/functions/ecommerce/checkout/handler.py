@@ -669,7 +669,8 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
                         "customer-dues-list", "customer-dues-review", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
-                        "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
+                        "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote",
+                        "drop-docs-web-prepare", "drop-docs-web-payment-status", "drop-docs-web-resume"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -781,6 +782,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if invoice_route:
         import invoice_engine as commerce_invoice_engine
         return commerce_invoice_engine.handler(event, context)
+    if event.get("internalAction") == "completeWebsiteF003":
+        # Internal service-to-service invocation only. The worker independently
+        # proves the captured invoice and receipt; caller assertions never suffice.
+        if set(event) != {"internalAction", "paymentAttemptId", "invoiceId", "referenceId", "orderId"}:
+            return {"outcome": "DROP_DOCS_COMPLETION_REFUSED"}
+        return _complete_website_f003(event)
     if event.get('internalAction') == 'ensureNativeWhatsAppIdentity':
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
             return cors_response(403, {'error': 'Internal invocation required'}, origin)
@@ -934,13 +941,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_review(identity, body.get("invoiceId"), origin)
         if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
-                      "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
+                      "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote"):
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
                 return _hardened(cors_response(400, {"error": "INVALID_DROP_DOCS_FIELDS"}, origin))
             import drop_docs_routes
             status, result = drop_docs_routes.dispatch(
-                body, owner=identity.customer_id, keys=_keys_table(), orders=_orders_table())
+                body, owner=identity.customer_id, keys=_keys_table(), orders=_orders_table(),
+                quote_review=lambda manifest: _website_f003_quote(identity, manifest))
             return _hardened(cors_response(status, result, origin))
+        if action in ("drop-docs-web-prepare", "drop-docs-web-payment-status", "drop-docs-web-resume"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_DROP_DOCS_FIELDS"}, origin))
+            return _website_f003_payment(identity, body, origin, action)
         if action == "drop-docs-web-history":
             if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
                     or set(body) not in ({"action", "orderNumber"}, {"action", "orderNumber", "cursor"})):
@@ -1083,7 +1095,8 @@ def _customer_dues_review(identity, invoice_id, origin):
     """Read-only exact invoice review; not a payment preparation action."""
     try:
         invoice = customer_dues.review_due(_table(shared_tables.invoices_table_name()),
-                                           _verified_dues_owner(identity), invoice_id)
+                                           _verified_dues_owner(identity), invoice_id,
+                                           keys_table=_keys_table())
         return _hardened(cors_response(200, {"invoice": invoice}, origin))
     except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
         return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
@@ -2790,6 +2803,7 @@ def _load_attempt_via(keys, *, provider_order_id: str = ""):
             # reference and compares `amountPaise` -- is never handed the fallback.
             return _attempt_for_gateway_order(ref) or None
         return {"paymentAttemptId": row["paymentAttemptId"],
+                "checkoutMode": row.get("checkoutMode", ""),
                 "customerId": row.get("customerId", ""),
                 "amountPaise": row.get("amountPaise"),
                 "providerPaymentId": row.get("providerPaymentId", ""),
@@ -3042,6 +3056,8 @@ def _website_verify(identity: customer_auth.CustomerIdentity, body: Dict[str, An
     try:
         attempt = _attempt_for_gateway_order(order_id)
         owned = customer_auth.authorize_resource(identity, attempt, owner_field="customerId")
+        if owned.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
+            return _hardened(cors_response(409, {"error": "DUES_RECONCILIATION_REQUIRED"}, origin))
         result = website_checkout.verify_callback(
             customer_id=identity.customer_id,
             presented_order_id=order_id,
@@ -3160,6 +3176,206 @@ def _settle_website_capture(identity, keys, owned, result, origin):
         # that is always bound.
         "orderNumber": (outcome.order_number if outcome is not None else "") or None,
     }, origin)
+
+
+def _complete_website_f003(event):
+    """One bounded post-invoice publication step. No gateway or message call."""
+    from lambda_utils.ecommerce import website_drop_docs_paid as paid, website_drop_docs_invoice as proof
+    if not all(isinstance(event.get(k), str) and event[k] for k in
+               ("paymentAttemptId", "invoiceId", "referenceId", "orderId")):
+        return {"outcome": "DROP_DOCS_COMPLETION_REFUSED"}
+    keys, orders, attempts = _keys_table(), _orders_table(), _attempts_table()
+    # Existing paid work must remain repairable while initiation is disabled.
+    # The receiver has a separate deployment attestation: no unintended S3
+    # writes during the initial code-only release.
+    if os.environ.get("WEBSITE_F003_PUBLICATION_ENABLED") != paid.VERSION:
+        return {"outcome": "DROP_DOCS_PUBLICATION_DISABLED"}
+    invoices = _table(shared_tables.invoices_table_name())
+    delivery = _table(shared_tables.invoice_delivery_table_name())
+    docs = _table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable")
+
+    def confirmed(a, order):
+        return (a.get("referenceId") == event["referenceId"]
+                and order.get("orderId") == event["orderId"]
+                and proof.confirmed(keys, invoices, delivery, event["invoiceId"], a, order))
+
+    result = paid.advance_paid(keys, orders, attempts, docs, boto3.client("s3"),
+                               attempt_id=event["paymentAttemptId"], invoice_confirmed=confirmed)
+    return {"outcome": "DROP_DOCS_COMPLETE" if result["complete"] else "DROP_DOCS_PROMOTION_PENDING",
+            "documentCount": result["count"]}
+
+
+def _website_f003_context(identity, manifest, *, now, click_key=None):
+    """Fresh original-order ownership, service SKU and native pricing evidence."""
+    from lambda_utils.ecommerce import website_drop_docs as upload
+    number = manifest["orderNumber"]
+    order = upload.owned_order(_keys_table(), _orders_table(), identity.customer_id, number)
+    if (order["orderId"] != manifest["selectedOrderId"]
+            or payment_status.canonical(order.get("paymentStatus")) != payment_status.CAPTURED):
+        raise upload.UploadRejected("ORDER_UNAVAILABLE")
+    contract = request_service_contracts.request_service_contract("DROP_DOCS")
+    if (contract is None or contract.sku != upload.SKU or contract.fulfillment_kind != "flow"
+            or contract.flow_capability != "drop_docs"):
+        raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
+    line_items = [{"catalogReference": {"catalogItemId": contract.product_id,
+                   "options": {"variantId": contract.sku}}, "quantity": 1}]
+    verified = {"singleOrder": True, "serviceCode": contract.service_code,
+                "selectedOrderId": order["orderId"], "selectedOrderNumber": number,
+                "sku": contract.sku, "flowCapability": contract.flow_capability,
+                "fulfillmentKind": contract.fulfillment_kind}
+    if service_requests.checkout_preflight(line_items, {}, verified_service_context=verified) is not None:
+        raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
+    scope = [order["orderId"], "DROP_DOCS", click_key, manifest["verifiedHash"]] if click_key else None
+    snapshot = _native_quote(identity, line_items, now, f004_scope=scope)
+    return snapshot, line_items, verified
+
+
+def _website_f003_quote(identity, manifest):
+    snapshot, _, _ = _website_f003_context(identity, manifest, now=int(time.time()))
+    return website_submit_request.quote(snapshot, manifest["orderNumber"])
+
+
+def _website_f003_payment(identity, body, origin, action):
+    """Owner-only native F003 prepare/recovery. Never use generic basket payment."""
+    import drop_docs_routes
+    from lambda_utils.ecommerce import (
+        website_drop_docs as upload, website_drop_docs_api as api,
+        website_drop_docs_paid as paid, website_drop_docs_checkout as adapter,
+    )
+
+    def answer(code, data):
+        return _hardened(cors_response(code, {"contract": paid.VERSION, **data}, origin))
+
+    fields = {"action", "orderNumber"}
+    if action == "drop-docs-web-prepare":
+        fields |= {"clickKey", "expectedTotalPaise"}
+    elif action == "drop-docs-web-resume":
+        fields.add("paymentAttemptId")
+    if set(body) != fields:
+        return answer(400, {"error": "INVALID_DROP_DOCS_FIELDS"})
+    number = body.get("orderNumber")
+    click = body.get("clickKey")
+    keys, orders, attempts = _keys_table(), _orders_table(), _attempts_table()
+    owner = identity.customer_id
+    now = int(time.time())
+    try:
+        if action == "drop-docs-web-prepare" and (not isinstance(click, str) or not upload._HEX32.fullmatch(click)):
+            return answer(400, {"error": "INVALID_REQUEST"})
+        if action != "drop-docs-web-payment-status":
+            api.take_request_budget(keys, owner, action, now=now)
+        manifest, a = adapter.owned_bound(keys, orders, attempts, owner=owner, number=number, click_key=click)
+        def state():
+            current_manifest, current = adapter.owned_bound(
+                keys, orders, attempts, owner=owner, number=number, click_key=click)
+            return adapter.public_payment(current_manifest, current, number)
+
+        if action == "drop-docs-web-payment-status":
+            return answer(200, adapter.public_payment(manifest, a, number))
+
+        # A status read remains possible during rollback; no payable options
+        # or create on a disabled release.
+        if not INITIATION_ENABLED or not drop_docs_routes.payment_ready():
+            return answer(503, {"error": "PAYMENT_NOT_READY"})
+
+        if action == "drop-docs-web-resume":
+            if not a or body["paymentAttemptId"] != a.get("paymentAttemptId"):
+                return answer(404, {"error": "DROP_DOCS_UPLOAD_UNAVAILABLE"})
+            row, current = customer_checkout_slot.active(keys, attempts, customer_id=owner, now=now)
+            if current.get("paymentAttemptId") != a["paymentAttemptId"]:
+                return answer(200, state())
+            binding = _resume_binding(keys, row, current, allow_f003=True)
+            if not binding or binding.get("requestKey") != a.get("websiteRequestKey"):
+                return answer(200, state())
+            key_id = razorpay_orders.public_key_id()
+            if binding.get("accountKeyId") != key_id or binding.get("accountMode") != razorpay_orders.account_mode(key_id):
+                return answer(200, state())
+            amount = finalization.integer_paise(current["amountPaise"])
+            outcome = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount)
+            if outcome["state"] == "captured":
+                result = website_checkout.CallbackResult(
+                    status=website_checkout.CALLBACK_VERIFIED_PAID, payment_attempt_id=a["paymentAttemptId"],
+                    gateway_order_id=binding["gatewayOrderId"], payment_id=outcome["paymentId"],
+                    amount_paise=amount, currency="INR")
+                _settle_website_capture(identity, keys, current, result, origin)
+                return answer(200, state())
+            latest_row, latest = customer_checkout_slot.active(keys, attempts, customer_id=owner, now=int(time.time()))
+            if (outcome["state"] != "retry" or latest.get("paymentAttemptId") != a["paymentAttemptId"]
+                    or _resume_binding(keys, latest_row, latest, allow_f003=True) != binding):
+                return answer(200, state())
+            return answer(200, dict(state(), options=website_checkout._browser_options(
+                key_id=key_id, gateway_order_id=binding["gatewayOrderId"], amount_paise=amount,
+                currency="INR", prefill={}, payment_attempt_id=a["paymentAttemptId"])))
+
+        if a:
+            # Exact retry returns the existing state, never a new POST.
+            return answer(200, state())
+        amount = body.get("expectedTotalPaise")
+        if type(amount) is not int or amount <= 0 or not isinstance(click, str) or not upload._HEX32.fullmatch(click):
+            return answer(400, {"error": "INVALID_REQUEST"})
+        api.reviewable(manifest, now=now)
+        snapshot, line_items, verified = _website_f003_context(identity, manifest, now=now, click_key=click)
+        if website_submit_request.quote(snapshot, number)["totalPayablePaise"] != amount:
+            return answer(409, {"error": "SERVICE_PRICE_CHANGED"})
+        profile = _checkout_profile(identity)
+        if not profile or not str(profile.get("name") or
+                                   f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
+            return answer(409, {"error": "PROFILE_REQUIRED"})
+        cid, phone = contact_key.resolve(profile), _profile_phone(identity)
+        invoice_lines = _website_invoice_lines(snapshot)
+        service_paise = service_requests.native_service_line_paise(snapshot, line_items)
+        if not cid or not phone or not invoice_lines or not service_paise:
+            return answer(409, {"error": "PAYMENT_NOT_READY"})
+        attribution = {"channel": order_channel.CHANNEL_WEBSITE, "customerPhone": phone,
+                       "contactId": cid}
+        public_uuid = customer_uuid.from_contact(profile)
+        if public_uuid:
+            attribution[customer_uuid.ATTRIBUTE] = public_uuid
+        payref = {
+            **attribution, "customerId": owner, "amountPaise": amount, "payablePaise": amount,
+            "currency": "INR", "checkoutMode": website_checkout.CHECKOUT_MODE_WEBSITE,
+            "cartId": snapshot.cart_id, "cartRevision": snapshot.cart_revision,
+            "quoteHash": snapshot.snapshot_hash, "quoteExpiresAt": snapshot.expires_at,
+            "collectionPaise": snapshot.quote.collection_before_convenience_paise,
+            "policyVersion": snapshot.policy_version, "websiteForm": paid.VERSION,
+            **service_requests.payref_extra(line_items, {}, line_paise=service_paise,
+                                            verified_service_context=verified),
+        }
+        attempt = {**attribution, "singleOrderService": True, "serviceCode": paid.SERVICE,
+                   "serviceKind": paid.SERVICE, "serviceSku": upload.SKU, "selectedOrderId": manifest["selectedOrderId"],
+                   "selectedOrderNumber": number, "flowCapability": paid.CAPABILITY, "invoiceLines": invoice_lines,
+                   "websiteForm": paid.VERSION, "websiteRequestKey": click}
+        prepared = adapter.prepare(
+            keys=keys, orders=orders, attempts=attempts, manifest=manifest, owner=owner, click_key=click,
+            snapshot=snapshot, expected_amount=amount, now=now, initiation_enabled=True,
+            payref_fields=payref, attempt_fields=attempt, create_order=razorpay_orders.create_order,
+            find_order_by_receipt=razorpay_orders.find_order_by_receipt, account_mode_of=razorpay_orders.account_mode,
+            prefill={"name": str(profile.get("name") or ""), "contact": identity.phone})
+        if prepared.reason in (website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                               website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED):
+            return answer(409, {"error": prepared.reason})
+        current_manifest, current = adapter.owned_bound(
+            keys, orders, attempts, owner=owner, number=number, click_key=click)
+        data = adapter.public_payment(current_manifest, current, number)
+        if prepared.status == website_checkout.CHECKOUT_OPTIONS_READY and data["state"] == "pending":
+            slot_row, active = customer_checkout_slot.active(keys, attempts, customer_id=owner, now=int(time.time()))
+            binding = _resume_binding(keys, slot_row, active, allow_f003=True)
+            if (binding and active.get("paymentAttemptId") == current.get("paymentAttemptId")
+                    and prepared.payment_attempt_id == current["paymentAttemptId"]
+                    and prepared.gateway_order_id == current.get("providerOrderId")):
+                data["options"] = prepared.options
+        return answer(200, data)
+    except upload.UploadRejected as exc:
+        reason = str(exc)
+        if reason in ("ORDER_UNAVAILABLE", "UPLOAD_UNAVAILABLE"):
+            return answer(404, {"error": "DROP_DOCS_UPLOAD_UNAVAILABLE"})
+        if reason == "UPLOAD_RATE_LIMIT":
+            return answer(429, {"error": reason})
+        return answer(409, {"error": "PAYMENT_STATUS_UNAVAILABLE"})
+    except Exception as exc:
+        logger.warning(json.dumps({"event": "f003_payment_status_unavailable", "error": type(exc).__name__}))
+        return answer(503, {"error": "PAYMENT_STATUS_UNAVAILABLE"})
+
+
 
 
 def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
@@ -4054,7 +4270,7 @@ def _active_checkout(identity, origin):
                 if attempt.get("singleOrderService") is True:
                     number = attempt.get("selectedOrderNumber")
                     service = attempt.get("serviceCode")
-                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT"):
+                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT", "DROP_DOCS"):
                         data.update(orderNumber=number, serviceCode=service)
                     else:
                         data = {"state": "review"}
@@ -4077,12 +4293,16 @@ def _attempt_receipt(attempt):
     return {"currency": "INR", "items": items, "charges": charges}
 
 
-def _resume_binding(keys, slot_row, attempt):
+def _resume_binding(keys, slot_row, attempt, *, allow_f003=False):
     """Only the exact owner, attempt, amount and provider order may resume."""
     if (not slot_row or slot_row.get("phase") != customer_checkout_slot.POST_STARTED
             or slot_row.get("paymentAttemptId") != attempt.get("paymentAttemptId")
             or slot_row.get("customerId") != attempt.get("customerId")
-            or attempt.get("singleOrderService") is True
+            or (attempt.get("singleOrderService") is True and not (
+                allow_f003 and attempt.get("websiteForm") == "F003-website-v1"
+                and attempt.get("serviceCode") == "DROP_DOCS" and attempt.get("serviceSku") == "RDD9P3M7"
+                and attempt.get("flowCapability") == "drop_docs"
+                and attempt.get("websiteDropDocsVerifiedHash") and attempt.get("websiteDropDocsManifestKey")))
             or attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
             or payment_attempt.may_create_order(attempt)
             or any(attempt.get(k) for k in ("paidAt", "verifiedProviderPaymentId", "verifiedCapturedPaise"))):
@@ -4178,6 +4398,8 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         return cors_response(503, {"error": "TEMPORARILY_UNAVAILABLE"}, origin)
 
     owned = customer_auth.authorize_resource(identity, stored, owner_field="customerId")
+    if owned.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
+        return _hardened(cors_response(409, {"error": "DUES_RECONCILIATION_REQUIRED"}, origin))
     if not owned.get("finalizationStage"):
         # Not yet finalized -- which is the closed-tab shape, where the webhook gave the attempt
         # order identity and nothing wrote the order record. `_finalize_from_claim` decides from
