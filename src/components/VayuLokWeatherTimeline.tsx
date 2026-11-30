@@ -203,7 +203,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-metric-select{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--public-supporting-size);border-bottom:1px solid var(--hair)}
         .vl-timeline-metric-select select{font:inherit;color:var(--green);min-height:var(--tap-min);max-width:100%;border:0;background:#fff}
         .vl-timeline-chart{border:0;padding:0}
-        .vl-timeline-chart-title strong{font-size:var(--public-section-size);font-weight:600;letter-spacing:var(--public-section-tracking)}
+        .vl-timeline-chart-title strong{font-size:var(--vl-metric-size,var(--public-section-size));font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
         .vl-timeline-detail li{border:0;border-top:1px solid var(--hair);border-radius:0;padding:9px 0}
         .vl-timeline-selected{border:0;padding:0}
         .vl-timeline-nav{display:flex;align-items:center;gap:8px}.vl-timeline-nav button{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--lime);padding:0}.vl-timeline-nav button:disabled{opacity:.4;cursor:default}.vl-timeline-nav input{flex:1;min-width:0}

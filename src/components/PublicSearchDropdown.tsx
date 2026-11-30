@@ -89,9 +89,9 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
         .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border-bottom:2px solid var(--public-search-underline);border-radius:6px 6px 0 0}
         .public-picker-search:focus-within{border-bottom-color:var(--public-brand-green)}
         .public-picker-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:2;stroke-linecap:round}
-        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:44px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:16px;color:var(--public-brand-green)}
+        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:44px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);color:var(--public-brand-green)}
         .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain}
-        .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:8px;border:0;border-radius:6px;background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:16px;text-align:start;cursor:pointer}
+        .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:8px;border:0;border-radius:6px;background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size,16px);text-align:start;cursor:pointer}
         .public-picker-list button>span{min-width:0;overflow-wrap:anywhere}
         .public-picker-list button.is-active,.public-picker-list button:hover{background:var(--public-hover-surface)}
         .public-picker-list button[aria-selected=true]{background:var(--public-brand-lime);font-weight:600}

@@ -9,7 +9,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference } from './src/components/VayuLokLive.helpers';
       import { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
       import { airChartSeries } from './src/components/VayuLokAirTimeline';
@@ -38,6 +38,15 @@ try {
       pruneReadingCache(cache,x=>x.ts,50,100,2);
       assert.deepEqual(Object.keys(cache).sort(),['b','c']);
       const t=Date.parse(time);
+      assert.equal(worldTimeOffsetLabel(worldTimeDifference(t,'Asia/Kolkata','Europe/London')), '5h 30m behind');
+      assert.equal(worldTimeOffsetLabel(worldTimeDifference(Date.parse('2026-07-01T12:00:00Z'),'Asia/Kolkata','Europe/London')), '4h 30m behind');
+      assert.equal(worldTimeOffsetLabel(60), '1h ahead');
+      assert.equal(worldTimeOffsetLabel(-30), '30m behind');
+      assert.equal(worldTimeOffsetLabel(0), 'Same local time');
+      assert.equal(worldDayDifferenceLabel(0), 'Same date');
+      assert.equal(worldDayDifferenceLabel(-1), 'Previous day');
+      assert.equal(worldDayDifferenceLabel(1), 'Next day');
+      assert.equal(worldDayDifferenceLabel(2), '2 days ahead');
       assert.equal(daylightPosition(t+6*3600000,time,'2026-11-29T12:00:00Z').minutes,720);
       assert.equal(daylightPosition(t,'invalid',time),null);
       const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];
