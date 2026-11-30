@@ -29,7 +29,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const countdown = remaining == null ? ( daylight ? ( daylight.daytime ? 'Daylight' : 'Nighttime' ) : '—' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + ( daylight?.daytime ? 'sunset' : 'sunrise' );
   return (
     <section className="vl-clock" aria-label="Climate Clock">
-      <div className="vl-clock-head"><strong>{ data?.placeName || 'Climate Clock' }</strong><span>Climate Clock</span></div>
+      <div className="vl-clock-head"><strong>{ data?.placeName || 'Climate Clock' }</strong>{ data?.placeName && <span>Climate Clock</span> }</div>
       <svg viewBox="0 0 300 172" width="100%" aria-hidden="true" focusable="false">
         <path d="M32 138 A118 106 0 0 1 268 138Z" fill="var(--public-brand-lime)" opacity=".20" />
         <path d="M32 138 A118 106 0 0 1 268 138" stroke="var(--public-brand-green)" strokeOpacity=".4" fill="none" strokeDasharray="3 4" />
@@ -49,24 +49,23 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" regionCode={ data?.regionCode } /> }
       <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
-        .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}
-        .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+        .vl-clock{box-sizing:border-box;width:min(100%,440px);margin:auto;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);font-family:var(--font-sans)}
+        .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
         .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
-        .vl-clock-head span,.vl-clock-events dt,.vl-clock-meta{color:var(--public-muted);font-size:var(--public-meta-size)}
-        .vl-clock svg{display:block;max-width:360px;margin:8px auto 0}
+        .vl-clock-head span,.vl-clock-events dt{color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
+        .vl-clock svg{display:block;width:100%;max-width:360px;height:auto;margin:12px auto 4px}
         .vl-clock-time{font-family:var(--font-sans);font-size:var(--public-section-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
         .vl-clock-date{font-size:var(--public-meta-size);font-weight:400}
         .vl-clock-countdown{font-size:var(--public-meta-size);font-weight:600}
-        @media(max-width:767px){.vl-clock-head strong{font-size:var(--public-mobile-card-size)}.vl-clock-time{font-size:var(--public-mobile-section-size)}}
-        .vl-clock-events{display:flex;justify-content:space-between;gap:12px;margin:0}
+        @media(max-width:767px){.vl-clock{padding:var(--public-card-padding-mobile)}.vl-clock-head strong{font-size:var(--public-mobile-card-size)}.vl-clock-time{font-size:var(--public-mobile-section-size)}}
+        .vl-clock-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
         .vl-clock-events div:last-child{text-align:end}
         .vl-clock-events dd{margin:2px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums}
-        .vl-clock-extra{border:0;margin-top:12px;padding-top:10px}.vl-clock-events dd{overflow-wrap:anywhere}
+        .vl-clock-extra{border-top:1px solid var(--public-hairline);margin-top:12px;padding-top:12px}
         .vl-clock-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-        @media(max-width:350px){.vl-clock{padding-inline:4px}.vl-clock-head{gap:4px}}
+        @media(max-width:350px){.vl-clock{padding:var(--public-card-padding-reflow)}.vl-clock-events{gap:8px}}
         .vl-clock,.vl-clock-head>*,.vl-clock-events>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
-        .vl-clock-events>div{flex:1 1 0}
-        .vl-clock-events dd{white-space:normal;line-height:1.4}
+        .vl-clock-events dd{white-space:normal;line-height:1.4;overflow-wrap:anywhere}
 
       `}</style>
     </section>
