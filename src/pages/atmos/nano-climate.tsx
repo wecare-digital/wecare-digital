@@ -135,10 +135,10 @@ const VayuLokPage: React.FC = () => {
           mobileFoundation
           ariaLabel="Nano Climate"
           badgeLabel="Nano Climate by WECARE.DIGITAL"
-          frame="Explore"
+          frame="Intelligence for"
           words={ cycleWords }
           pillKey={ mode }
-          sub="Air quality, weather and climate insights"
+          sub="Environmental data, real-time observations and predictive insights."
           visual={ (
             <div className="vl-hero-visual">
               <VayuLokClimateClock data={ clockData } />
