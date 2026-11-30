@@ -1,11 +1,21 @@
 name: Public acceptance audit
 
-# Optional evidence job, not a production release gate. Only the audit PR
-# and explicit manual dispatch run it; ordinary changes keep existing CI.
+# Evidence job for customer-facing release changes and explicit manual dispatch.
+# Branch protection, not this file, determines whether its checks block merges.
 on:
   pull_request:
     branches: [wecare.digital]
     paths:
+      - 'src/components/cart/**'
+      - 'src/components/orders/**'
+      - 'src/pages/checkout/**'
+      - 'src/pages/orders/**'
+      - 'src/styles/public-commerce-foundation.css'
+      - 'src/lib/customerInvoice.ts'
+      - 'amplify/functions/ecommerce/checkout/**'
+      - 'amplify/functions/ecommerce/customer-invoice/**'
+      - 'amplify/functions/shared/lambda_utils/ecommerce/**'
+      - 'scripts/stage_shop_checkout_packages.py'
       - 'scripts/audit_public_acceptance.mjs'
       - 'scripts/public_hero_audit.mjs'
       - 'scripts/verify_checkout_fixture.mjs'
