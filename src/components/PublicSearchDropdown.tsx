@@ -58,9 +58,12 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
   }, [ open, index, query ] );
   return (
     <div className="public-picker" ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
-      <button className="public-picker-trigger" ref={ trigger } type="button" aria-label={ label + ': ' + ( selected?.label || 'Select' ) + ', ' + options.length + ' options' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
+      {/* The accessible name includes the actual visible value, unit and item count
+          (WCAG Label in Name), not a separately assembled string that can drift. */}
+      <span id={ id + '-context' } hidden>{ label }</span>
+      <button className="public-picker-trigger" ref={ trigger } type="button" aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
-        <span className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span className="public-picker-count">{ options.length } { options.length === 1 ? 'item' : 'items' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
+        <span id={ id + '-value' } className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'item' : 'items' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
       </button>
       { open && <div className="public-picker-panel" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search">
