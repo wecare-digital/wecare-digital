@@ -1922,7 +1922,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           {isEmpty && (
             <div className="cart-empty">
               <p className="cart-body">Your cart is empty.</p>
-              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Explore Shop</Link></div>
+              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Explore Shop</Link><Link className="cart-auth-action" href="/checkout/?active=1">Check existing payment</Link></div>
               { basketClaimLine }
             </div>
           )}

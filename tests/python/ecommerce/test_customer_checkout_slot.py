@@ -181,3 +181,85 @@ def test_read_outages_are_not_empty_slots():
     attempts.read_error = True
     with pytest.raises(slot.SlotUnavailable):
         claim(keys, attempts, 'new', 'attempt-b')
+
+
+
+def test_shared_engine_blocks_other_cart_and_stale_provider_create(monkeypatch):
+    """Use real prepare_checkout orchestration; substitute only the external boundaries."""
+    from types import SimpleNamespace
+    from lambda_utils.ecommerce import website_checkout as engine, order_keys
+    from lambda_utils.integrations.razorpay_orders import RazorpayUnavailable
+
+    keys, attempts = Keys(), Attempts()
+    reservations = {}
+    provider_posts = []
+    monkeypatch.setattr(engine, "basket_hash", lambda _: "basket")
+    monkeypatch.setattr(engine, "narrow_basket_hash", lambda _: "narrow")
+    monkeypatch.setattr(engine, "_live_cart_payment", lambda **_: engine._CartGuard())
+    monkeypatch.setattr(order_keys, "claim_cart_narrow_basket", lambda *_, **__: True)
+
+    def reserve(_keys, *, customer_id, request_key, intent_fingerprint, payment_attempt_id, extra):
+        if request_key in reservations:
+            return dict(reservations[request_key]), False
+        row = dict(customerId=customer_id, requestKey=request_key,
+                   intentFingerprint=intent_fingerprint, paymentAttemptId=payment_attempt_id, **extra)
+        reservations[request_key] = row
+        return dict(row), True
+
+    def right(_keys, *, customer_id, request_key, now, reference_id):
+        reservations[request_key]["referenceId"] = reference_id
+        return reference_id, True
+
+    def provider_post(**kwargs):
+        provider_posts.append(kwargs)
+        raise RazorpayUnavailable("synthetic lost provider response")
+
+    monkeypatch.setattr(order_keys, "reserve_checkout_request_key", reserve)
+    monkeypatch.setattr(engine, "_reference_and_create_right", right)
+
+    def prepare(key, cart_id, now):
+        quote = SimpleNamespace(currency="INR", is_payable=True, total_payable_paise=30000,
+                                as_payable_money=lambda: SimpleNamespace(paise=30000))
+        snapshot = SimpleNamespace(customer_id="a", cart_id=cart_id, cart_revision=1,
+                                   snapshot_hash="snapshot-" + cart_id, quote=quote,
+                                   frozen_data={}, matches=lambda _: True, is_expired=lambda _: False)
+        return engine.prepare_checkout(customer_id="a", snapshot=snapshot,
+            presented_snapshot_hash=snapshot.snapshot_hash, request_key=key, now=now,
+            keys_table=keys, attempts_table=attempts, create_order=provider_post,
+            find_order_by_receipt=lambda _: None, account_mode_of=lambda _: "test",
+            initiation_enabled=True, reference_id="WD-PAY-SYNTHETIC")
+
+    first = prepare("key-a", "cart-a", 1000)
+    assert first.status == engine.CHECKOUT_AMBIGUOUS
+    assert len(provider_posts) == 1
+    other = prepare("key-b", "cart-b", 100000)
+    assert other.reason == engine.CUSTOMER_PAYMENT_IN_FLIGHT and other.options is None
+    same = prepare("key-a", "cart-a", 100000)
+    assert same.status == engine.CHECKOUT_AMBIGUOUS and same.options is None
+    assert len(provider_posts) == 1
+
+
+@pytest.mark.parametrize("status, payment_status, expected", [
+    ("created", None, "retry"), ("attempted", "failed", "retry"),
+    ("attempted", "authorized", "pending"), ("paid", "captured", "captured"),
+    ("paid", "failed", "pending"),
+])
+def test_recovery_only_retries_original_fully_unpaid_provider_order(monkeypatch, status, payment_status, expected):
+    from lambda_utils.integrations import razorpay_verify as provider
+    items = [] if payment_status is None else [{"id": "pay_test", "order_id": "order_test",
+        "amount": 30000, "currency": "INR", "status": payment_status}]
+    order = {"id": "order_test", "amount": 30000, "currency": "INR", "attempts": len(items),
+             "status": status, "amount_paid": 30000 if status == "paid" else 0,
+             "amount_due": 0 if status == "paid" else 30000}
+    monkeypatch.setattr(provider, "_get", lambda path: order if path == "/orders/order_test" else
+                        {"items": items, "count": len(items)})
+    assert provider.website_order_recovery("order_test", 30000)["state"] == expected
+
+
+def test_incomplete_provider_payment_list_does_not_enable_retry(monkeypatch):
+    from lambda_utils.integrations import razorpay_verify as provider
+    order = {"id": "order_test", "amount": 30000, "currency": "INR", "attempts": 2,
+             "status": "attempted", "amount_paid": 0, "amount_due": 30000}
+    monkeypatch.setattr(provider, "_get", lambda path: order if path == "/orders/order_test" else
+                        {"items": [], "count": 0})
+    assert provider.website_order_recovery("order_test", 30000) == {"state": "pending"}
