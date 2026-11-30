@@ -10,7 +10,7 @@ import re
 from typing import Any
 
 from lambda_utils import contact_key, payment_status
-from lambda_utils.ecommerce import order_record
+from lambda_utils.ecommerce import order_keys, order_record
 from lambda_utils.identity import customer as customer_identity, customer_uuid
 
 
@@ -112,7 +112,7 @@ def list_dues(table, owner):
 
 
 
-def review_due(table, owner, invoice_id):
+def review_due(table, owner, invoice_id, *, keys_table=None):
     """Read an issued invoice by its exact key; never create a collection or reprice it."""
     if not isinstance(invoice_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", invoice_id):
         raise DuesUnavailable("invalid invoice")
@@ -132,4 +132,18 @@ def review_due(table, owner, invoice_id):
             + amounts["handling"] + amounts["tax"] + amounts["convenienceFee"]
         ) == summary["amountPaise"]:
             breakdown = amounts
-    return {**summary, "breakdownPaise": breakdown, "paymentAvailable": False}
+    result = {**summary, "breakdownPaise": breakdown, "paymentAvailable": False}
+    if keys_table is not None:
+        # Owned invoice only. Never disclose a collection reference, attempt,
+        # provider ID or other person's data to the browser. Read failure is
+        # not proof there is no prior collection; propagate it to the handler.
+        claim = order_keys.resolve_invoice_collection(keys_table, invoice_id)
+        reference = order_keys.resolve_payment_reference(keys_table, invoice["referenceId"])
+        review_required = (claim is not None or reference is not None
+                           or "websiteDueCollectionAttemptId" in invoice
+                           or invoice.get("collectionSeq", 0) != 0
+                           or invoice.get("status") != "created"
+                           or payment_status.canonical(invoice.get("paymentStatus"))
+                           not in (payment_status.CREATED, payment_status.PENDING))
+        result["collectionState"] = "REVIEW_REQUIRED" if review_required else "DISABLED"
+    return result

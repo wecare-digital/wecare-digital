@@ -2403,6 +2403,7 @@ def update_invoice(invoice_id: str, body: Dict, request_id: str) -> Dict:
         table.update_item(
             Key={'invoiceId': invoice_id},
             UpdateExpression='SET ' + ', '.join(update_parts),
+            ConditionExpression='attribute_exists(invoiceId) AND attribute_not_exists(websiteDueCollectionAttemptId)',
             ExpressionAttributeNames=names,
             ExpressionAttributeValues=values,
         )
@@ -2420,6 +2421,9 @@ def update_invoice(invoice_id: str, body: Dict, request_id: str) -> Dict:
 
         return _resp(200, {'invoiceId': invoice_id, 'updated': True})
     except Exception as e:
+        if order_keys.is_conditional_failure(e):
+            return _resp(409, {'error': 'Invoice is unavailable or has a protected website collection',
+                               'errorCode': 'INVOICE_COLLECTION_PROTECTED'})
         return _internal_error(e, request_id)
 
 
@@ -4669,6 +4673,13 @@ def cancel_invoice(invoice_id: str, reason: str, request_id: str) -> Dict:
             'paymentStatus': pay_status.canonical(current_payment),
         })
 
+    # The original-invoice website collection transaction stamps a durable
+    # fence before any provider POST. A cancelled modal or timeout is not
+    # evidence that the gateway order cannot be captured.
+    if 'websiteDueCollectionAttemptId' in invoice:
+        return _resp(409, {'error': 'Website collection requires reconciliation before cancellation',
+                           'errorCode': 'INVOICE_COLLECTION_PROTECTED'})
+
     idempotent = _is_cancelled(invoice)
     next_seq = int(invoice.get(order_keys.INVOICE_COLLECT_SEQ_ATTR, 0) or 0)
 
@@ -4693,7 +4704,8 @@ def cancel_invoice(invoice_id: str, reason: str, request_id: str) -> Dict:
             ':notes': new_notes,
             ':seq': next_seq,
         }
-        condition_parts = ['attribute_exists(invoiceId)']
+        condition_parts = ['attribute_exists(invoiceId)',
+                           'attribute_not_exists(websiteDueCollectionAttemptId)']
         for guard_name, field, alias in (
             ('status', 'status', '#st'),
             ('payment', 'paymentStatus', '#ps'),
@@ -4743,6 +4755,9 @@ def cancel_invoice(invoice_id: str, reason: str, request_id: str) -> Dict:
                     'errorCode': 'INVOICE_CANCEL_STALE',
                 })
 
+            if 'websiteDueCollectionAttemptId' in latest:
+                return _resp(409, {'error': 'Website collection requires reconciliation before cancellation',
+                                   'errorCode': 'INVOICE_COLLECTION_PROTECTED'})
             latest_payment = _money_status(latest)
             if pay_status.rank(latest_payment) >= pay_status.STATUS_RANK[pay_status.CAPTURED]:
                 return _resp(409, {
