@@ -48,6 +48,7 @@ const PUBLIC_EXACT = new Set( [
   '/atmos/green-ledger/energy-calculator',
   '/atmos/green-ledger/cbam-supplier-pack',
   '/atmos/green-ledger/permit-tracker',
+  '/atmos/green-ledger/scope-1-2-inventory',
   // Product CHILD pages. Family labels such as Dastavez, Aastha, Hunar and
   // Shipments deliberately have no public parent page. These concrete destinations must
   // stay in step with PUBLIC_PAGE_META in _app.tsx: a route missing there renders an
