@@ -4437,7 +4437,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-currency-code){white-space:nowrap;flex:0 0 auto}
         .vl-live-clock-layout .vl-live-air-pollutant-info:hover,.vl-live-clock-layout .vl-live-air-pollutant-info:focus-visible{transform:none;box-shadow:none}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}.vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-air-pollutant-value{font-size:var(--public-data-size);line-height:1.4}.vl-live-clock-layout .vl-live-wn3-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}}
-        @media(max-width:360px){.vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr) auto}}
 
 
       `}</style>
