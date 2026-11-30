@@ -6,6 +6,12 @@ import { execFileSync } from 'node:child_process';
 
 // Ensure both utility panels remain visible and no second tab or redundant labels return.
 const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
+const globe = readFileSync('public/vayulok-globe.html', 'utf8');
+const localSource = readFileSync('src/components/VayuLokLocalCities.ts', 'utf8');
+const localRows = JSON.parse(localSource.split('const LOCAL_CITIES = ')[1].split(' as const;')[0]);
+const globeRows = [...globe.matchAll(/\{id:'([^']+)',\s+name:'([^']+)',\s+lat:\s*([-\d.]+),\s+lon:\s*([-\d.]+),\s+timeZone:'([^']+)'/g)];
+assert.equal(localRows.length, globeRows.length);
+assert.deepEqual(localRows.map(({name,lat,lng,timeZone})=>[name,lat,lng,timeZone]),globeRows.map(m=>[m[2],Number(m[3]),Number(m[4]),m[5]]));
 const utilities = source.slice(source.indexOf('<section className="vl-live-tools"'), source.indexOf('{ ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">'));
 assert.ok(utilities.includes('id="vl-live-world-title"'));
 assert.ok(utilities.includes('id="vl-live-currency-title"'));
@@ -35,6 +41,9 @@ assert.ok(source.includes('recommendations={ selectedForecastPoint.healthRecomme
 assert.ok(source.includes('selectedDay?.time === day.time'));
 assert.ok(source.includes('weatherRequestHours'));
 assert.ok(source.includes('forecastStore.hourlyComplete'));
+assert.ok(source.includes('!airHistoryRequested ||'));
+assert.ok(source.includes('!weatherHistoryRequested ||'));
+assert.ok(source.indexOf('const local = localCityResults( text )') < source.indexOf('const lib = await ensurePlacesLibrary()', source.indexOf('const runSearch =')));
  // Keep section display type out of dense reading grids and ensure reflow is
  // based on available card width rather than the outer screen breakpoint.
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))'));
@@ -71,7 +80,8 @@ try {
       import { renderToStaticMarkup } from 'react-dom/server';
       import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
       import VayuLokHealthGuidance from './src/components/VayuLokHealthGuidance';
-      import { readingPayload, readingRetrySeconds } from './src/components/VayuLokReadingClient';
+      import { readingPayload, readingRetrySeconds, fetchVayuLokReading } from './src/components/VayuLokReadingClient';
+      import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';
       import { coordinatePlace } from './src/components/VayuLokLive.helpers';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
       import { airChartSeries } from './src/components/VayuLokAirTimeline';
@@ -164,7 +174,14 @@ try {
       assert.equal(readingRetrySeconds('900000'),86400);
       assert.equal(readingRetrySeconds('not a number'),300);
       const place={lat:28.6,lng:77.2,regionCode:'IN'};
+      assert.equal(readingPayload('weather_hourly',place,{hours:24}).hours,24);
       assert.equal(readingPayload('weather_hourly',place,{hours:48}).hours,undefined);
+      assert.equal(localCityResults('Bangalore')[0].name,'Bengaluru');
+      assert.equal(localCityResults('Sao Paulo')[0].name,'São Paulo');
+      assert.equal(localCityResults('unknown place').length,0);
+      assert.equal(localCityResults('110001').length,0);
+      assert.equal(localCityTimeZone(localCityResults('Tokyo')[0].place),'Asia/Tokyo');
+      assert.equal(localCityTimeZone({lat:0,lng:0}),undefined);
       assert.equal(readingPayload('weather_hourly',place,{hours:240}).hours,240);
       const noAdvice=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{selectedId:'general',onSelect:()=>{}}));
       assert.equal(noAdvice,'');
@@ -183,7 +200,27 @@ try {
       assert.ok(!sliderMarkup.includes('<button'));
       const singleSlider=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:0,count:1,onSelect:()=>{},valueText:'Now'}));
       assert.ok(singleSlider.includes('disabled=""'));
-      console.log('Nano Climate: offline refinement regression tests passed.');
+      (async () => {
+        const original = globalThis.fetch;
+        let calls = 0;
+        try {
+          globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ok:true})); };
+          const a = new AbortController(), b = new AbortController();
+          const first = fetchVayuLokReading('weather_current',place,a.signal);
+          const second = fetchVayuLokReading('weather_current',place,b.signal);
+          const caught = first.catch(error => error.name);
+          a.abort();
+          assert.equal(await caught,'AbortError');
+          assert.deepEqual(await (await second).json(),{ok:true});
+          assert.equal(calls,1);
+          const c = new AbortController(), d = new AbortController();
+          const pair = await Promise.all([fetchVayuLokReading('air_current',place,c.signal),fetchVayuLokReading('air_current',place,d.signal)]);
+          assert.deepEqual(await pair[0].json(),{ok:true});
+          assert.deepEqual(await pair[1].json(),{ok:true});
+          assert.equal(calls,2);
+          console.log('Nano Climate: offline refinement regression tests passed.');
+        } finally { globalThis.fetch = original; }
+      })().catch(error => { console.error(error); process.exitCode = 1; });
     ` },
     bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile, logLevel: 'silent'
   });
