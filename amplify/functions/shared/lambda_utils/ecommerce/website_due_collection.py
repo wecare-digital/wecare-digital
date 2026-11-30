@@ -215,6 +215,130 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
     ]
 
 
+def _collection_binding(invoice, attempt, claim, customer_slot, payref, *, phase):
+    aid, iid = attempt.get("paymentAttemptId"), invoice.get("invoiceId")
+    ref, owner = attempt.get("referenceId"), attempt.get("customerId")
+    amount = _integer(attempt.get("amountPaise"))
+    if (not aid or not iid or not ref or not owner or amount <= 0
+            or attempt.get("checkoutMode") != MODE or attempt.get("invoiceId") != iid
+            or attempt.get("invoiceNumber") != invoice.get("invoiceNumber")
+            or attempt.get("duePhase") != phase or claim.get("duePhase") != phase
+            or attempt.get("status") != payment_attempt.CREATED
+            or attempt.get("collectionSeq") != 0 or attempt.get("currency") != "INR"
+            or _integer(attempt.get("razorpayChargedPaise")) != amount
+            or not _account(attempt.get("accountKeyId"), attempt.get("accountMode"))
+            or invoice.get(FENCE) != aid or invoice.get("referenceId") != ref
+            or invoice.get("status") != "created"
+            or payment_status.canonical(invoice.get("paymentStatus"))
+            not in (payment_status.CREATED, payment_status.PENDING)
+            or any(invoice.get(f) for f in NO_PRIOR)
+            or invoice.get("entryPoint") != "manual" or invoice.get("currency") != "INR"
+            or _integer(invoice.get("collectionSeq", 0)) != 0
+            or invoice.get("contactId") != attempt.get("contactId")
+            or invoice.get("customerUuid") != attempt.get("customerUuid")
+            or order_record.paise_from_rupees(invoice.get("total")) != amount
+            or claim.get("orderId") != order_keys.INVOICE_COLLECT_PREFIX + iid
+            or claim.get("kind") != order_keys.INVOICE_COLLECT_KIND or claim.get(FENCE) != aid
+            or payref.get("orderId") != order_keys.PAYMENT_REFERENCE_PREFIX + ref
+            or payref.get("kind") != "PAYMENT_REFERENCE"
+            or customer_slot.get("orderId") != slot.PREFIX + owner
+            or customer_slot.get("kind") != slot.KIND
+            or customer_slot.get("customerId") != owner
+            or customer_slot.get("paymentAttemptId") != aid
+            or customer_slot.get("requestKey") != attempt.get("requestKey")
+            or customer_slot.get("phase") != phase or slot._historical_hold(customer_slot)):
+        raise CollectionRefused("collection binding inconsistent")
+    for row in (claim, payref):
+        for field in ("customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
+                      "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise",
+                      "currency", "accountKeyId", "accountMode"):
+            if row.get(field) != attempt.get(field):
+                raise CollectionRefused("collection binding inconsistent")
+    if any("providerOrderId" in r for r in (attempt, claim, payref)):
+        raise CollectionRefused("provider order already bound")
+    return aid, iid, ref, amount
+
+
+ATTEMPT_GUARD = ("customerId", "customerUuid", "contactId", "invoiceId", "invoiceNumber",
+                 "referenceId", "amountPaise", "razorpayChargedPaise", "currency",
+                 "collectionSeq", "checkoutMode", "accountKeyId", "accountMode",
+                 "requestKey", "duePhase", "status", "attemptRank", "providerOrderId",
+                 "providerPaymentId", "finalizationStage")
+CLAIM_GUARD = ("kind", FENCE, "customerId", "customerUuid", "contactId", "invoiceId",
+               "referenceId", "paymentAttemptId", "checkoutMode", "collectionSeq",
+               "amountPaise", "currency", "accountKeyId", "accountMode", "duePhase",
+               "providerOrderId")
+SLOT_GUARD = ("kind", "customerId", "paymentAttemptId", "requestKey", "phase",
+              "reservedAt", slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS)
+REF_GUARD = ("kind", "customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
+             "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise", "currency",
+             "accountKeyId", "accountMode", "providerOrderId")
+
+
+def _check(table, pk, row, fields):
+    return {"ConditionCheck": {**_key(table, pk, row[pk]), **_guard(row, pk, fields)}}
+
+
+def provider_post_plan(*, tables, invoice, attempt, claim, customer_slot, payref):
+    """Only the winner of this transaction may make ONE provider POST.
+
+    If the response is lost, never call this plan again with a new attempt.
+    Recover by independently verifying the exact immutable receipt and account.
+    """
+    aid, iid, _, _ = _collection_binding(invoice, attempt, claim, customer_slot,
+                                          payref, phase=slot.RESERVED)
+    return [
+        _check(tables.invoices, "invoiceId", invoice, (*INVOICE_FIELDS, FENCE)),
+        _check(tables.keys, "orderId", payref, REF_GUARD),
+        _update(tables.attempts, "paymentAttemptId", aid, attempt, ATTEMPT_GUARD,
+                {"duePhase": slot.POST_STARTED}),
+        _update(tables.keys, "orderId", claim["orderId"], claim, CLAIM_GUARD,
+                {"duePhase": slot.POST_STARTED}),
+        _update(tables.keys, "orderId", customer_slot["orderId"], customer_slot,
+                SLOT_GUARD, {"phase": slot.POST_STARTED}),
+    ]
+
+
+def gateway_binding_plan(*, tables, invoice, attempt, claim, customer_slot, payref,
+                         provider_order, verified_account_key_id, verified_account_mode, now):
+    """Persist an independently read exact receipt/order before exposing any SDK options."""
+    aid, iid, ref, amount = _collection_binding(invoice, attempt, claim, customer_slot,
+                                                payref, phase=slot.POST_STARTED)
+    now = _integer(now)
+    oid = provider_order.get("id")
+    status = provider_order.get("status")
+    paid = _integer(provider_order.get("amount_paid"))
+    due = _integer(provider_order.get("amount_due"))
+    if (now <= 0 or not isinstance(oid, str) or not oid.startswith("order_")
+            or not _account(verified_account_key_id, verified_account_mode)
+            or attempt.get("accountKeyId") != verified_account_key_id
+            or attempt.get("accountMode") != verified_account_mode
+            or provider_order.get("receipt") != ref or provider_order.get("currency") != "INR"
+            or _integer(provider_order.get("amount")) != amount
+            or not ((status in ("created", "attempted") and paid == 0 and due == amount)
+                    or (status == "paid" and paid == amount and due == 0))):
+        raise CollectionRefused("provider order inconsistent")
+    binding = {"orderId": order_keys.GATEWAY_ORDER_PREFIX + oid, "kind": "GATEWAY_ORDER_BINDING",
+               "gatewayOrderId": oid, "paymentAttemptId": aid, "referenceId": ref,
+               "requestKey": attempt["requestKey"], "invoiceId": iid,
+               "customerId": attempt["customerId"], "checkoutMode": MODE,
+               "amountPaise": amount, "currency": "INR", "accountKeyId": verified_account_key_id,
+               "accountMode": verified_account_mode, "boundAt": now}
+    return [
+        _check(tables.invoices, "invoiceId", invoice, (*INVOICE_FIELDS, FENCE)),
+        _check(tables.keys, "orderId", customer_slot, SLOT_GUARD),
+        _put(tables.keys, "orderId", binding),
+        _update(tables.attempts, "paymentAttemptId", aid, attempt, ATTEMPT_GUARD,
+                {"duePhase": "BOUND", "providerOrderId": oid, "updatedAt": now,
+                 "status": payment_attempt.PAYMENT_PENDING,
+                 "attemptRank": payment_attempt.rank(payment_attempt.PAYMENT_PENDING)}),
+        _update(tables.keys, "orderId", claim["orderId"], claim, CLAIM_GUARD,
+                {"duePhase": "BOUND", "providerOrderId": oid}),
+        _update(tables.keys, "orderId", payref["orderId"], payref, REF_GUARD,
+                {"providerOrderId": oid}),
+    ]
+
+
 def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
                     order, payment, verified_account_key_id, verified_account_mode, now):
     """Plan original-invoice settlement from independently authenticated provider reads.
