@@ -1,6 +1,6 @@
 # Native website Drop Docs (F003) — implementation contract
 
-Status: design/disabled preview only. No new customer upload or payment is enabled by this change.
+Status: private upload foundation and disabled preview. No new customer upload or payment is enabled by this change.
 Canonical product: RDD9P3M7. Reuse the existing server-priced checkout, not a new gateway or WhatsApp fallback. The existing published WhatsApp asset and its limits are unchanged.
 
 ## Customer form
@@ -17,6 +17,11 @@ Temporary staging must be private, scoped to one authenticated owner, order, imm
 
 ## Workspace
 Extend existing Service / Drop Docs / Customer uploads, not Vault. Current CustomerDropDocs filters source=flow plus paid F003 bindings; add an explicit native website provenance query and equivalent verified-paid bindings, without broadening to unrelated or manual documents. Group by existing order, then date/time; list name, original filename (safe display), MIME, size, created timestamp (show local time), note, payment/invoice reference, status and authorized download. Persist authoritative document rows keyed to the verified order, owner and existing payment attempt, plus S3 version/key; never require or mint a native Drop Docs request ID or submission ID; do not infer ownership from a folder name. Preserve approve/reject controls. Add staff responses directly against the existing order in the Drop Docs customer-visible response workflow, optionally referencing authorized documents, with staff authorization, audit identity, timestamps, and idempotency; never expose private internal notes. Show responses under the corresponding order in My Orders / View Response; extend the customer projection and allowlists for the exact native Drop Docs service only. Do not mint or require F004/F005-style request references for native Drop Docs. Preserve legacy WhatsApp records and their existing request bindings separately.
+
+## Implemented foundation (phase 1)
+The shared `lambda_utils.ecommerce.website_drop_docs` module resolves the authenticated owner's existing order through CommerceKeys and Orders; the folder component is the verified existing public order number, while the original internal orderId is retained for database joins. It validates metadata, file counts/sizes/hashes, reserves an immutable technical manifest, generates exact encrypted short-lived S3 POSTs to the private `secure/u/service-requests/drop-docs/` staging prefix, and reads version-pinned object content. A clean version-specific GuardDuty scan and a trusted complete-format validator are required before freezing the exact versions. No request/submission business ID is generated. The manifest is stored only as an internal idempotency record, not a public reference. New tests run in CI with fake tables and S3; no live uploads.
+
+Read-only AWS check on 2026-11-30 returned zero GuardDuty S3 malware-protection plans in us-east-1. Do not expose upload endpoints until a scanner is deployed for the staging prefix, scan-tag writes are protected from upload roles, trusted PDF/image parsers are implemented and tested, bounded upload quotas/rate limits are enforced, and S3 CORS/IAM/lifecycle is verified. No scanner, IAM, bucket or Lambda changes made. The version freeze is not yet bound to a paid attempt, and no final S3 promotion, DocumentTable writes, staff response routes, browser upload controls or checkout changes are enabled.
 
 ## Release gates
 - Server validates target owner, note, names, count, aggregate size, allowed formats, bytes and scan result before issuing quote/checkout; bind quote and payment to immutable manifest. Never create a new payment while an unresolved prior attempt exists.
