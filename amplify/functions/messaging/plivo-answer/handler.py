@@ -755,7 +755,47 @@ def _route_answer(params: dict, request_id: str, trust: str = TRUST_NONE) -> dic
                       route='answer', requestId=request_id)
         return {'statusCode': 200,
                 'headers': {'Content-Type': 'text/plain'}, 'body': 'ok'}
+    # First connect: alert now, not at hangup. Signed requests only (the same gate as
+    # the completed pass), and never allowed to delay or break the greeting.
+    if trust == TRUST_SIGNATURE:
+        _queue_connect_alert(params, request_id)
     return _xml(_answer_xml())
+
+
+def _queue_connect_alert(params: dict, request_id: str) -> None:
+    """Queue the customer alert the moment an inbound call connects. Never raises.
+
+    The worker is idempotent on the CallUUID, so the hangup pass that follows queues
+    the same alert and is recognised as a duplicate: one SMS per call. The Lambda client
+    has a short timeout so a slow invoke cannot hold up the IVR greeting.
+    """
+    try:
+        call_uuid = params.get('CallUUID', '')
+        if not call_uuid or not _claim_once(call_uuid, 'connect'):
+            return
+        if str(params.get('Direction') or '').strip().lower() not in ('inbound', 'in', 'incoming'):
+            return
+        recipient, why = _external_party(params)
+        if not recipient:
+            log_event(logger, 'plivo_connect_alert_skipped', reason=why,
+                      callUuid=call_uuid, requestId=request_id)
+            return
+        import boto3
+        from botocore.config import Config
+        from lambda_utils.notifications import alerts as notif_alerts
+        client = boto3.client(
+            'lambda', region_name=os.environ.get('AWS_REGION', 'us-east-1'),
+            config=Config(connect_timeout=1, read_timeout=2, retries={'max_attempts': 0}))
+        outcome = notif_alerts.request_alert(
+            notif_alerts.INTENT_INBOUND, recipient, source=notif_alerts.SOURCE_PLIVO_CALL,
+            source_event_id=call_uuid, call_id=call_uuid, correlation_id=request_id,
+            request_id=request_id, lambda_client=client)
+        log_event(logger, 'plivo_connect_alert', callUuid=call_uuid,
+                  queued=outcome.get('queued'), reason=outcome.get('reason'),
+                  requestId=request_id)
+    except Exception as exc:  # noqa: BLE001 - an alert must never break the call
+        log_event(logger, 'plivo_connect_alert_failed', level='warning',
+                  error=type(exc).__name__, requestId=request_id)
 
 
 def _route_fallback(params: dict, request_id: str) -> dict:
