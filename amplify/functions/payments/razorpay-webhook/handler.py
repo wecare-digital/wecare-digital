@@ -2455,6 +2455,11 @@ def _handle_payment_failed(event_data: Dict, request_id: str) -> None:
                 matched.extend(resp.get('Items', []))
 
             for inv in matched:
+                # A failed attempt does not close a still-payable original
+                # invoice order. Its dedicated recovery keeps the same amount
+                # and snapshot; a stale GSI read is also fenced in the write.
+                if 'websiteDueCollectionAttemptId' in inv:
+                    continue
                 if inv.get('paymentStatus') in ('pending', 'pending_payment', None, ''):
                     try:
                         inv_table.update_item(
@@ -2464,8 +2469,9 @@ def _handle_payment_failed(event_data: Dict, request_id: str) -> None:
                             # who retries can be captured between it and this write. Only an
                             # invoice still waiting for payment may be marked failed; a late
                             # failure must never overwrite a capture.
-                            ConditionExpression=('attribute_not_exists(paymentStatus) '
-                                                 'OR paymentStatus IN (:pending, :pendingPayment, :blank)'),
+                            ConditionExpression=('attribute_not_exists(websiteDueCollectionAttemptId) AND '
+                                                 '(attribute_not_exists(paymentStatus) '
+                                                 'OR paymentStatus IN (:pending, :pendingPayment, :blank))'),
                             ExpressionAttributeValues={
                                 ':ps': 'failed',
                                 ':now': Decimal(str(int(_time.time()))),
