@@ -374,13 +374,20 @@ try {
           const metric = create('button', 'public-picker-trigger', 'India AQI');
           range.append(active, inactive);
           forecast.append(heading, range, metric);
-          trend.append(forecast);
+          const history = create('section', 'vl-live-section');
+          history.classList.add('vl-live-history-card');
+          history.setAttribute('aria-labelledby', 'vl-live-air-history-title');
+          history.append(create('h3','vl-live-section-title','History'));
+          trend.append(forecast, history);
           root.append(fixture, trend);
           try {
             if (parseFloat(getComputedStyle(heading).borderInlineStartWidth) !== 0) issues.push('Air forecast heading still has a legacy accent border');
             const inactiveStyle = getComputedStyle(inactive);
-            if (inactiveStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(inactiveStyle.borderTopLeftRadius) < 100) issues.push('Forecast period control does not use the white rounded treatment');
-            if (getComputedStyle(active).backgroundColor !== 'rgb(209, 244, 112)') issues.push('Forecast active period does not use the shared lime');
+            if (inactiveStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(inactiveStyle.borderTopLeftRadius) !== 0) issues.push('Forecast period control is not a plain text tab');
+            const activeStyle = getComputedStyle(active);
+            if (activeStyle.backgroundColor !== 'rgb(255, 255, 255)' || !activeStyle.boxShadow.includes('rgb(209, 244, 112)')) issues.push('Forecast active period lacks the lime underline');
+            const historyStyle = getComputedStyle(history);
+            if (historyStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(historyStyle.borderTopWidth) < 1 || parseFloat(historyStyle.borderTopLeftRadius) < 8) issues.push('History does not use a white bordered card');
             const metricStyle = getComputedStyle(metric);
             if (metricStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' || metricStyle.borderBottomColor !== 'rgb(209, 244, 112)' || parseFloat(metricStyle.borderBottomWidth) !== 2) issues.push('Timeline metric control does not use the shared search underline');
             // The currency amount is a real rendered control, not a fabricated rate.
@@ -417,6 +424,7 @@ try {
         stage = 'climate-connected-map';
         const map = page.getByRole('complementary', { name: 'Location map', exact: true });
         await map.waitFor({ state: 'visible', timeout: 10000 });
+        if (await map.getByRole('heading', { name: 'Map view', exact: true }).count()) result.failures.push('Redundant map heading returned');
         const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
         const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
         const air = tabs.getByRole('tab', { name: 'Air', exact: true });

@@ -58,8 +58,8 @@ export function airHistoryAreaPath( path: string ): string {
     return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
   } ).filter( Boolean ).join( ' ' );
 }
-export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, metricKey, onMetricChange }: {
-  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
+export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, metricKey, onMetricChange }: {
+  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
   const metrics = airChartMetrics( rows );
@@ -80,6 +80,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
             const hourValue = series.values[ hourIndex ];
             const time = formatTime( hour.time );
             return <button type="button" key={ hour.time + ':' + hourIndex } aria-pressed={ index === hourIndex } aria-label={ time + ', ' + metric.label + ', ' + ( hourValue === null ? 'Not reported' : label( hourValue ) ) } title={ time } onClick={ () => onSelect( hourIndex ) }>
+              { formatDay && <span>{ formatDay( hour.time ) }</span> }
               <span>{ formatHour ? formatHour( hour.time ) : time }</span>
               <strong data-wc-no-translate="true">{ hourValue === null ? '—' : formatPollutantValue( hourValue ) }</strong>
               <small>{ metric.unit }</small>
@@ -96,15 +97,15 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
           <svg className="vl-air-chart" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
             { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ formatPollutantValue( series.high - ( series.high - series.low ) * i / 2 ) }</text></g> ) }
             { selected && <rect x={ selected.x - 4 } y="7" width="8" height="103" rx="3" fill="var(--lime)" opacity=".65" /> }
-            { history && <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-lime)" opacity=".35" /> }
+            <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-lime)" opacity=".35" />
             <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
-            { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+            { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
           </svg>
           <div className="vl-air-chart-scale"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>
         </>
       ) : <p role="status">Chart unavailable</p> }
-      <div className="vl-air-scrubber"><span>Choose a time <strong>{ formatTime( row.time ) }</strong></span><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div>
-      <div className="vl-air-reading"><h4>{ history ? 'Conditions' : 'Forecast' } · { formatTime( row.time ) }</h4><dl className="vl-air-details">
+      <div className="vl-air-scrubber"><span>Choose a time</span><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div>
+      <div className="vl-air-reading"><h4>Details</h4><dl className="vl-air-details">
         { Number.isFinite( row.aqi ) && <div className={ metric.key === 'aqi' ? 'is-selected' : undefined }><dt>AQI</dt><dd>{ formatPollutantValue( row.aqi ) }</dd></div> }
         { row.indexCode && <div><dt>Index</dt><dd>{ row.indexCode === 'ind_cpcb' ? 'India AQI' : row.indexCode === 'uaqi' ? 'Universal AQI' : 'Local AQI' }</dd></div> }
         { row.dominant && <div><dt>Dominant pollutant</dt><dd>{ POLLUTANT_LABELS[ row.dominant ] || row.dominant }</dd></div> }
