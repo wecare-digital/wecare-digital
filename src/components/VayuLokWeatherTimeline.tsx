@@ -82,12 +82,14 @@ interface Props {
   onSelect: ( index: number ) => void;
   formatTime: ( timestamp: number ) => string;
   history?: boolean;
+  forecastStrip?: boolean;
+  formatHour?: ( timestamp: number ) => string;
   metricKey?: string;
   onMetricChange?: ( key: string ) => void;
 }
 
 /** Presentation only: selecting a metric, an hour, or a chart point never fetches data. */
-export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, metricKey, onMetricChange }: Props ) {
+export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, metricKey, onMetricChange }: Props ) {
   const [ chosenMetric, setChosenMetric ] = useState<Metric>( 'temp' );
   const index = selectedTimelineIndex( rows.length, selectedIndex, history );
   const available = METRICS.filter( metric => rows.some( row => timelineValue( row, metric.key ) !== null ) );
@@ -134,8 +136,26 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
     const next = timelineIndexAtPointer( rows, event.currentTarget, event.clientX, event.clientY );
     if ( next !== null && next !== index ) onSelect( next );
   };
+  // Keep five neighboring readings visible, while the existing chart and
+  // slider still select any hour in the requested horizon.
+  const stripStart = Math.max( 0, Math.min( index - 2, rows.length - 5 ) );
   return (
     <div className="vl-timeline">
+      { forecastStrip && !history && (
+        <div className="vl-timeline-forecast-strip" role="group" aria-label="Hourly forecast readings">
+          { rows.slice( stripStart, stripStart + 5 ).map( ( hour, offset ) => {
+            const hourIndex = stripStart + offset;
+            const label = formatTime( hour.time );
+            return (
+              <button type="button" key={ hourIndex } aria-pressed={ index === hourIndex } aria-label={ [ label, hour.condition, finite( hour.temp ) ? numberLabel( hour.temp, '°C' ) : 'Temperature unavailable' ].filter( Boolean ).join( ', ' ) } title={ label } onClick={ () => onSelect( hourIndex ) }>
+                <span data-wc-no-translate="true">{ formatHour && finite( hour.time ) ? formatHour( hour.time ) : label }</span>
+                { hour.icon ? <Image src={ hour.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> : <span className="vl-timeline-hour-icon-spacer" aria-hidden="true" /> }
+                <strong data-wc-no-translate="true">{ finite( hour.temp ) ? hour.temp + '°' : '—' }</strong>
+              </button>
+            );
+          } ) }
+        </div>
+      ) }
       { metric && series && (
         <>
           <span className="vl-timeline-chart-label">Show on chart</span>
@@ -234,6 +254,15 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-chart-title strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-timeline-detail li>strong{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
         .vl-timeline-detail li>span{font-size:var(--public-meta-size);line-height:1.4}
+        .vl-timeline-forecast-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,72px),1fr));gap:8px;min-width:0}
+        .vl-timeline-forecast-strip button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:var(--tap-min);padding:10px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-heading);font-family:inherit;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+        .vl-timeline-forecast-strip button>span{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted)}
+        .vl-timeline-forecast-strip button>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);font-variant-numeric:tabular-nums}
+        .vl-timeline-forecast-strip button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
+        .vl-timeline-forecast-strip button:hover{background:var(--public-hover-surface)}
+        .vl-timeline-hour-icon-spacer{display:block;width:30px;height:30px}
+        @media(forced-colors:active){.vl-timeline-forecast-strip button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+
 
 
       `}</style>
