@@ -115,7 +115,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
     add( 'Heat index', row.heatIndex, '°C' );
     add( 'Visibility', row.visibilityKm, 'km' );
     add( 'Cloud cover', row.cloudCover, '%' );
-    add( 'Relative humidity', row.humidity, '%' );
+    add( 'Humidity', row.humidity, '%' );
     add( 'UV index', row.uv, '' );
     add( 'Air pressure', row.pressureHpa, 'hPa' );
     add( 'Precipitation', row.rainMm, 'mm' );
@@ -227,6 +227,14 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-detail li strong{color:var(--green)}
         @media(max-width:480px){.vl-timeline-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-timeline-detail li{padding:8px 6px}}
         @media(max-width:279px){.vl-timeline-detail{grid-template-columns:minmax(0,1fr)}}
+        /* The forecast/history panels may be narrow even on desktop. */
+        .vl-timeline-detail{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+        .vl-timeline-chart-title{flex-wrap:wrap;min-width:0}
+        .vl-timeline-chart-title>*,.vl-timeline-chart-scale>span,.vl-timeline-selected h4,.vl-timeline-detail li>span,.vl-timeline-detail li>strong{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+        .vl-timeline-chart-title strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-timeline-detail li>strong{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
+        .vl-timeline-detail li>span{font-size:var(--public-meta-size);line-height:1.4}
+
 
       `}</style>
     </div>
