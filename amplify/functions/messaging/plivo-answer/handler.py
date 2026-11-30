@@ -447,7 +447,8 @@ def _external_party(params: dict) -> tuple:
 
     if not recipient:
         return '', 'no_external_party'
-    if notif_events.is_business_number(recipient):
+    if (notif_events.is_business_number(recipient)
+            and os.environ.get('NOTIF_ALERT_ALLOW_BUSINESS_NUMBERS', '').strip().lower() != 'true'):
         return '', 'recipient_is_business_number'
     return recipient, ''
 
