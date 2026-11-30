@@ -145,3 +145,26 @@ gcloud billing budgets list --billing-account=ACCOUNT_ID
 Use IAM & Admin > Quotas & System Limits to confirm the effective BigQuery project quota (QueryUsagePerDay) and Maps Platform > Quotas for all relevant SKUs. Use Billing Reports to verify account-wide remaining free-tier headroom. Record the actual quota, revision, budget/alert and verification time privately. No deployment or cloud administration was performed by this source change.
 
 Official references: https://developers.google.com/maps/billing-and-pricing/pricing ; https://developers.google.com/maps/billing-and-pricing/pricing-india ; https://cloud.google.com/bigquery/pricing ; https://docs.cloud.google.com/bigquery/docs/custom-quotas ; https://cloud.google.com/run/pricing ; https://docs.cloud.google.com/billing/docs/how-to/budgets ; https://developers.google.com/weathernext/guides/gcs ; https://developers.google.com/weathernext/guides/disclaimers .
+
+
+## Quota exhaustion and usage audit (2026-11-30)
+
+The supplied Cloud Monitoring audit recorded 1,125 Weather requests (1,025 2xx, 100 4xx) and 1,252 Air Quality requests (1,159 2xx, 92 4xx, one 5xx); Gemini recorded 27 4xx. These are completed requests, not billable SKU quantities or evidence of a particular error code. BigQuery's project daily query quota was read back as 10,240 MiB. The Cloud Run service had zero minimum instances, service/revision max one, CPU throttling on and startup CPU boost on. No budgets were displayed. No claim of zero total billing follows from these observations.
+
+Run the read-only diagnostics from a checkout in authenticated Cloud Shell:
+
+```sh
+python3 scripts/nano_climate_api_usage.py --self-test
+python3 scripts/nano_climate_api_usage.py --project wecaredigitalbw
+```
+
+The report groups completed requests by consumed API service, method and exact response code, pages through the Monitoring results, and distinguishes absent metrics from zero. It does not invoke weather/AQI/Gemini endpoints. A 429 is rate limiting; a 403 may instead be access or key restrictions; investigate exact codes and do not retry failed Gemini calls. The monitoring call itself counts as API usage and reporting can lag. Reference: https://docs.cloud.google.com/apis/docs/monitoring.
+
+On provider HTTP 429 the gateway returns a public 429 with a bounded Retry-After, and a process-local cooldown of at least five minutes (up to one day when instructed). The client suppresses further requests to that reading operation during the cooldown, with no automatic retries or paid alternative. Unaffected methods and valid already-cached readings continue to work; missing readings remain unavailable. This is defense in depth, not an account-wide or durable quota. The coordinate selection accepts a literal latitude, longitude pair without autocomplete or geocoding; it does not guess a city/country or provide a complete independent city/pincode index. Other Maps operations may still run. Google attribution stays on Google data.
+
+### Production checks (must be performed by an authorized operator)
+
+- Verify account-wide India SKU eligibility and actual billing usage in Billing Reports, including all projects and Maps/Places SKU tiers. Eligible India Weather and Air Quality have 70,000 free billable events each; retain the earlier conservative allocation until eligibility and headroom are established. The observed 2,000/day **per method** limits are not safe monthly ceilings. Set project-wide daily caps whose combined per-SKU allocation fits account headroom; never raise caps just to bypass errors.
+- Verify the existing project-scoped spending budget; if absent, create a near-zero alert budget with approved recipients and verify delivery. Budget alerts are not a hard cost cap.
+- Retain the existing BigQuery query quota and per-query cap. The merged Cloud Build config stages no-traffic revisions with min zero, max one, CPU throttling and no startup CPU boost; verify the serving revision before enabling history. Do not deploy or promote until compute, build, registry and storage free headroom are checked.
+- An independent named-place index (e.g. licensed GeoNames export), alternative weather/air providers and WeatherNext extraction require separate data provenance, commercial-use and cost review. Do not fabricate readings, extend provider cache lifetimes beyond terms or enable a paid fallback. The free-only target also includes existing AWS hosting and request charges.
