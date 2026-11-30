@@ -3,7 +3,7 @@ import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
-import { timelineIndexAtPointer } from './VayuLokLive.helpers';
+import { timelineIndexAtPointer, moonPhaseLabel } from './VayuLokLive.helpers';
 
 const METRICS = [
   { key: 'temp', label: 'Temperature', unit: '°C' },
@@ -127,7 +127,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
     add( 'Storm chance', row.stormProb, '%' );
     add( 'Ice thickness', row.iceThicknessMm, 'mm' );
     if ( row.windDir ) details.push( { label: 'Wind direction', value: row.windDir + ( finite( row.windDeg ) ? ' · ' + row.windDeg + '°' : '' ) } );
-    if ( row.precipitationType ) details.push( { label: 'Precipitation type', value: row.precipitationType.replace( /_/g, ' ' ) } );
+    if ( row.precipitationType ) details.push( { label: 'Precipitation type', value: moonPhaseLabel( row.precipitationType ) } );
   }
   if ( !row || index === null ) return <p className="vl-timeline-empty" role="status">Hourly data unavailable</p>;
   const chooseChartTime = ( event: React.PointerEvent<SVGSVGElement> ) => {

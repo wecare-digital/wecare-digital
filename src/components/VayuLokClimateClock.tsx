@@ -46,7 +46,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </svg>
       <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
       <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
-      { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" /> }
+      { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" regionCode={ data?.regionCode } /> }
       <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
         .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}

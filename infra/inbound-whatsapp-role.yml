@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Dedicated execution role for wecare-inbound-whatsapp, replacing the shared wecare-digital-lambda-role
+  for this one function. Scoped to the AWS calls in the function's import closure
+  (85 modules, traced 2026-11-30 at origin d4c2450da). Attaching it is a versioned
+  step; rollback is moving the live alias back.
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wecare-inbound-whatsapp-role
+      Description: Execution role for wecare-inbound-whatsapp only.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+        - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/wecare-async-failure-destinations-send'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-inbound-whatsapp'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-inbound-whatsapp:*'
+              - Sid: Tables
+                Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan, dynamodb:ConditionCheckItem]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*/index/*'
+              - Sid: MediaReadWriteSecure
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/secure/*'
+              - Sid: MediaReadPublic
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/o/*'
+              - Sid: LegacyMediaWriteGuard
+                Effect: Deny
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/secure/Invoice/customer_invoice/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::wecare-digital-get/secure/Invoice/fonts/*'
+              - Sid: StaffAuth
+                Effect: Allow
+                Action: [cognito-idp:AdminListGroupsForUser, cognito-idp:AdminGetUser]
+                Resource: !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/us-east-1_cSx0RHCIR'
+              - Sid: TokenCheck
+                Effect: Allow
+                Action: cognito-idp:GetUser
+                Resource: '*'
+              - Sid: Alerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:stack-wecare-digital'
+              - Sid: InvokeDownstream
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-razorpay-webhook:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-whatsapp-voice:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-notification-worker:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-rcs-send:live'
+              - Sid: Secrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/meta-system-user-token-??????'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/sinch/sms-??????'
+              - Sid: InboundDlq
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:stack-wecare-digital-inbound-dlq'
+              - Sid: DltConfig
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wecare/config/sms-dlt-india'
+              - Sid: SmsFallback
+                Effect: Allow
+                Action: sms-voice:SendTextMessage
+                Resource: !Sub 'arn:${AWS::Partition}:sms-voice:*:${AWS::AccountId}:*'
+Outputs:
+  RoleArn:
+    Value: !GetAtt Role.Arn
