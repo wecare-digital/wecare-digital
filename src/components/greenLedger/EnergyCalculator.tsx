@@ -15,6 +15,7 @@
  * scripts/check_green_ledger_ui.mjs, which reads the --gl-* variables declared below.
  */
 import React from 'react';
+import { BLANK_EMISSIONS_CONTEXT } from '../../lib/greenLedger/emissions';
 import { buildReport, labelForFieldId } from '../../lib/greenLedger/report';
 import type { ReportModel } from '../../lib/greenLedger/report';
 import { exportCsv, exportFileName, exportJson, MAX_IMPORT_CHARS, parseImport } from '../../lib/greenLedger/exports';
@@ -102,6 +103,7 @@ const EnergyCalculator: React.FC = () => {
     const input = formToInput( state );
     const model = buildReport( input, {
       generatedAt: new Date().toISOString(),
+      emissionsContext: BLANK_EMISSIONS_CONTEXT,
       tariffSteps: parseSteps( state.tariff_steps ),
       hoursSteps: parseSteps( state.hours_steps ),
     } );

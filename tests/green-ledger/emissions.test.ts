@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate } from '../../src/lib/greenLedger/engine.ts';
-import { NO_FACTOR_MESSAGE, calculateEmissions } from '../../src/lib/greenLedger/emissions.ts';
+import { BLANK_EMISSIONS_CONTEXT, NO_FACTOR_MESSAGE, calculateEmissions } from '../../src/lib/greenLedger/emissions.ts';
 import { PRODUCTION_BUNDLE } from '../../src/lib/greenLedger/registry/productionBundle.ts';
 import { caseInput, loadSynRegistry } from './helpers.ts';
 
@@ -99,4 +99,24 @@ test('lines with different output units are never summed', () => {
   assert.ok(e.status === 'KNOWN');
   assert.equal(e.total_annual_change, null);
   assert.equal(e.lines.length, 2);
+});
+
+test('the page context (all blank) with a registered factor gives UNKNOWN that names what is missing', () => {
+  const input = caseInput('SYN-E01');
+  input.project.activity_period = { start: '2024-01-01', end: '2024-12-31' };
+  const e = calculateEmissions(input, calculate(input), loadSynRegistry(), BLANK_EMISSIONS_CONTEXT, { allowSynthetic: true });
+  assert.ok(e.status === 'UNKNOWN' && e.code === 'EMISSIONS_CONTEXT_MISSING');
+  if (e.status === 'UNKNOWN') {
+    for (const f of ['geography', 'method_id', 'method_version', 'gwp_basis']) {
+      assert.ok(e.missing.includes(`emissions_context.${f}`), f);
+      assert.ok(e.message.includes(`emissions_context.${f}`), f);
+    }
+  }
+});
+
+test('the page context with the production bundle still gives NO_AUTHORISED_FACTOR', () => {
+  const input = caseInput('SYN-E01');
+  input.project.activity_period = { start: '2024-01-01', end: '2024-12-31' };
+  const e = calculateEmissions(input, calculate(input), PRODUCTION_BUNDLE, BLANK_EMISSIONS_CONTEXT);
+  assert.ok(e.status === 'UNKNOWN' && e.code === 'NO_AUTHORISED_FACTOR');
 });
