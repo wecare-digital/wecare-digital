@@ -139,7 +139,7 @@ const VayuLokPage: React.FC = () => {
           frame="Explore"
           words={ cycleWords }
           pillKey={ mode }
-          sub={ <>Explore air quality and weather data<br />for selected places in India.</> }
+          sub="Air quality, weather and climate insights"
           visual={ (
             <div className="vl-hero-visual">
               <VayuLokClimateClock data={ clockData } />

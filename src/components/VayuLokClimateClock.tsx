@@ -39,9 +39,9 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
           <path d="M0 -17V-21M0 17V21M-17 0H-21M17 0H21M-12 -12L-15 -15M12 12L15 15M-12 12L-15 15M12 -12L15 -15" stroke="var(--public-brand-green)" strokeLinecap="round" fill="none" />
         </g> }
         { daylight && !daylight.daytime && <g transform="translate(150 30)"><circle r="12" fill="var(--public-brand-green)" /><circle cx="6" cy="-5" r="11" fill="var(--public-bg)" /></g> }
-        <text x="150" y="85" textAnchor="middle" fontSize="31" fontWeight="600" fill="var(--public-brand-green)">{ local || '—' }</text>
-        <text x="150" y="103" textAnchor="middle" fontSize="11" fill="var(--public-muted)">{ ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable' }</text>
-        <text x="150" y="122" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--public-brand-green)">{ countdown }</text>
+        <text x="150" y="85" textAnchor="middle" className="vl-clock-time" fill="var(--public-brand-green)">{ local || '—' }</text>
+        <text x="150" y="103" textAnchor="middle" className="vl-clock-date" fill="var(--public-muted)">{ ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable' }</text>
+        <text x="150" y="122" textAnchor="middle" className="vl-clock-countdown" fill="var(--public-brand-green)">{ countdown }</text>
       </svg>
       <dl className="vl-clock-events"><div><dt>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div><div><dt>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div></dl>
       <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
@@ -50,9 +50,13 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       <style jsx>{`
         .vl-clock{width:min(100%,400px);margin:auto;padding:12px 16px;color:var(--public-heading);font-family:var(--font-sans)}
         .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-        .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
+        .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
         .vl-clock-head span,.vl-clock-events dt,.vl-clock-meta{color:var(--public-muted);font-size:var(--public-meta-size)}
         .vl-clock svg{display:block;max-width:360px;margin:8px auto 0}
+        .vl-clock-time{font-family:var(--font-sans);font-size:var(--public-section-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
+        .vl-clock-date{font-size:var(--public-meta-size);font-weight:400}
+        .vl-clock-countdown{font-size:var(--public-meta-size);font-weight:600}
+        @media(max-width:767px){.vl-clock-head strong{font-size:var(--public-mobile-card-size)}.vl-clock-time{font-size:var(--public-mobile-section-size)}}
         .vl-clock-events{display:flex;justify-content:space-between;gap:12px;margin:0}
         .vl-clock-events div:last-child{text-align:end}
         .vl-clock-events dd{margin:2px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums}
