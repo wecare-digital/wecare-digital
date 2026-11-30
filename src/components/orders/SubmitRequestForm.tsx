@@ -44,7 +44,7 @@ export interface SubmitRequestFormProps {
   failureReason?: string;
   onReview: () => void;
   onPay: ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => void;
-   attemptAmount?: number;
+  attemptAmount?: number;
   supportReference?: string;
   paymentCheck?: PaymentCheck;
   onDone: () => void;

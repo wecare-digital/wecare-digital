@@ -14,7 +14,7 @@ const PRE_PAYMENT_REFUSALS = new Set( [ 'INVALID_REQUEST_FIELDS', 'INVALID_ORDER
   'SERVICE_PRICE_CHANGED', 'SERVICE_CONTEXT_INVALID' ] );
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
 type State = { state: Phase; orderNumber: string; requestKey?: string; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean };
-type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; resumeAvailable?: unknown; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
+type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
 type GatewayOptions = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
 
 function parseOptions ( value: unknown, amount: number ): GatewayOptions | null {

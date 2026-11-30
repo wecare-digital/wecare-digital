@@ -547,6 +547,7 @@ async function verifyF004Journey() {
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '20px');
+      assert.ok(parseFloat(formStyle.sectionSize) >= 28 && parseFloat(formStyle.sectionSize) <= 32);
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '6px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
@@ -558,7 +559,14 @@ async function verifyF004Journey() {
       await page.screenshot({ path: join(out, engine+'-f004-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
+      const automaticRecheck = page.waitForResponse(response => {
+        const req = response.request();
+        if (req.method() !== 'POST' || new URL(req.url()).pathname !== '/api/ecommerce/checkout') return false;
+        const body = req.postDataJSON();
+        return body?.action === 'request-service-web-status' && body.reconcile === true;
+      }, { timeout: 20000 });
       await page.evaluate(() => window.fixtureDismiss());
+      await automaticRecheck;
       await page.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
       await page.waitForFunction(() => window.fixtureOpen === 1);
