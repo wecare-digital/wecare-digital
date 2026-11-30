@@ -19,6 +19,7 @@ TARGETS = (
     "wecare-whatsapp-calling",
     "wecare-notification-worker",
     "wecare-razorpay-webhook",
+    "wecare-service-api",
     "wecare-catalog-management",
     "wecare-product-image-gen",
     "wecare-payments-read",
