@@ -501,3 +501,31 @@ def test_unpublished_order_cannot_receive_response(tables):
         view.publish_response(keys, orders, attempts, docs, order_id=ORDER, actor="staff",
                               update_id="11111111-1111-4111-8111-111111111111",
                               text="Not yet available")
+
+
+def test_order_page_projection_and_review(tables, monkeypatch):
+    keys, orders, attempts, docs, ids = published_fixture(tables)
+    args = (keys, orders, attempts, docs)
+    page = view.order_page(*args, number=NUMBER)
+    assert page["orderNumber"] == NUMBER and len(page["documents"]) == 2
+    assert page["nextCursor"] is None and page["documents"][0]["note"] == "Please review"
+    assert "storageKey" not in page["documents"][0]
+    customer = view.order_page(*args, number=NUMBER, owner=OWNER)
+    assert "note" not in customer["documents"][0] and "paymentReference" not in customer["documents"][0]
+    with pytest.raises(f003.UploadRejected, match="INVALID_CURSOR"):
+        view.order_page(*args, number=NUMBER, owner=OWNER, cursor="another-attempt")
+    with pytest.raises(f003.UploadRejected):
+        view.order_page(*args, number=NUMBER, owner="wrong-customer")
+    calls = []
+    def update(**kw):
+        assert kw["Key"] == {"documentId": ids[0]}
+        assert "storageVersionId=:version" in kw["ConditionExpression"]
+        assert kw["ExpressionAttributeValues"][":actor"] == "staff-user"
+        docs.rows[ids[0]]["verificationStatus"] = kw["ExpressionAttributeValues"][":status"]
+        calls.append(kw)
+    monkeypatch.setattr(docs, "update_item", update)
+    assert view.review_document(*args, document_id=ids[0], actor="staff-user", status="approved")
+    assert not view.review_document(*args, document_id=ids[0], actor="staff-user", status="approved")
+    with pytest.raises(f003.UploadRejected):
+        view.review_document(*args, document_id=ids[0], actor="staff-user", status="reupload_requested")
+    assert len(calls) == 1
