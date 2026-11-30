@@ -4441,7 +4441,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{flex:0 1 340px;min-width:0;max-width:100%;margin:0}
         .vl-live-clock-layout .vl-live-current-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4.3vw,56px);padding-block:0 24px}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air{grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none}
