@@ -782,6 +782,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if invoice_route:
         import invoice_engine as commerce_invoice_engine
         return commerce_invoice_engine.handler(event, context)
+    if event.get("internalAction") == "completeWebsiteF003":
+        # Internal service-to-service invocation only. The worker independently
+        # proves the captured invoice and receipt; caller assertions never suffice.
+        if set(event) != {"internalAction", "paymentAttemptId", "invoiceId", "referenceId", "orderId"}:
+            return {"outcome": "DROP_DOCS_COMPLETION_REFUSED"}
+        return _complete_website_f003(event)
     if event.get('internalAction') == 'ensureNativeWhatsAppIdentity':
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
             return cors_response(403, {'error': 'Internal invocation required'}, origin)
@@ -3170,6 +3176,33 @@ def _settle_website_capture(identity, keys, owned, result, origin):
         # that is always bound.
         "orderNumber": (outcome.order_number if outcome is not None else "") or None,
     }, origin)
+
+
+def _complete_website_f003(event):
+    """One bounded post-invoice publication step. No gateway or message call."""
+    from lambda_utils.ecommerce import website_drop_docs_paid as paid, website_drop_docs_invoice as proof
+    if not all(isinstance(event.get(k), str) and event[k] for k in
+               ("paymentAttemptId", "invoiceId", "referenceId", "orderId")):
+        return {"outcome": "DROP_DOCS_COMPLETION_REFUSED"}
+    keys, orders, attempts = _keys_table(), _orders_table(), _attempts_table()
+    # Existing paid work must remain repairable while initiation is disabled.
+    # The receiver has a separate deployment attestation: no unintended S3
+    # writes during the initial code-only release.
+    if os.environ.get("WEBSITE_F003_PUBLICATION_ENABLED") != paid.VERSION:
+        return {"outcome": "DROP_DOCS_PUBLICATION_DISABLED"}
+    invoices = _table(shared_tables.invoices_table_name())
+    delivery = _table(shared_tables.invoice_delivery_table_name())
+    docs = _table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable")
+
+    def confirmed(a, order):
+        return (a.get("referenceId") == event["referenceId"]
+                and order.get("orderId") == event["orderId"]
+                and proof.confirmed(keys, invoices, delivery, event["invoiceId"], a, order))
+
+    result = paid.advance_paid(keys, orders, attempts, docs, boto3.client("s3"),
+                               attempt_id=event["paymentAttemptId"], invoice_confirmed=confirmed)
+    return {"outcome": "DROP_DOCS_COMPLETE" if result["complete"] else "DROP_DOCS_PROMOTION_PENDING",
+            "documentCount": result["count"]}
 
 
 def _website_f003_context(identity, manifest, *, now, click_key=None):
