@@ -60,6 +60,7 @@ def table_name() -> str:
     return os.environ.get("PAYMENT_ATTEMPTS_TABLE", DEFAULT_TABLE_NAME)
 
 # ── states (section 38) ────────────────────────────────────────────────────────
+WEBSITE_DUE_MODE = "WEBSITE_DUE_RAZORPAY_STANDARD"
 CREATED = "CREATED"
 PAYMENT_READINESS_CHECKED = "PAYMENT_READINESS_CHECKED"
 PAYMENT_REQUEST_SENT = "PAYMENT_REQUEST_SENT"
