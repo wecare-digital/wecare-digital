@@ -29,7 +29,7 @@
  *
  * Customer-facing states
  * ----------------------
- * UNPAID can choose website or WhatsApp checkout. OPEN/READY show Download;
+ * UNPAID can enter website checkout. OPEN/READY show Download;
  * PAID_UNVERIFIED awaits verification. Missing, revoked or EXPIRED links
  * navigate Home after owner-scoped verification, never displaying a temporary
  * status or payment action. The backend remains authoritative.
@@ -261,8 +261,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         return () => { active = false; };
     }, [ targetFileId, redirectToAuth ] );
 
-    // After native Review and Pay is sent, the website stays on this exact file. Refresh while
-    // payment is pending or reconciling, and whenever the customer returns from WhatsApp.
+    // Refresh owner-verified paid access while the entitlement is reconciling.
     useEffect( () => {
         const reconciling = files.some( file => accessStateOf( file ) === 'PAID_UNVERIFIED' );
         if ( stage !== 'files' || !reconciling ) return;

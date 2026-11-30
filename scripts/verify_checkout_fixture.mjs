@@ -66,6 +66,7 @@ async function scenario(width,mode) {
 async function runScenario(browser,width,mode) {
   const context=await browser.newContext({viewport:{width,height:width>=768?900:844},hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true,ignoreHTTPSErrors:snapshot});
   const events=[];let prepare=0,verify=0,native=0,profileSaved=mode!=='profile',profileBootstrap=false,paid=false;
+  let statusRejected=false, statusRefreshed=false;
   try {
     if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*',socket=>socket.close());
     await context.addInitScript(() => {
@@ -83,7 +84,10 @@ async function runScenario(browser,width,mode) {
         events.push('auth:mock-verify');
         return json(route,{redirect:'/checkout/'});
       }
-      if (url.pathname==='/api/ecommerce/customer-session' && method==='POST') return json(route,{accessToken:'qa-only-not-a-real-token',expiresAt:Date.now()+3600000});
+      if (url.pathname==='/api/ecommerce/customer-session' && method==='POST') {
+        if(statusRejected) statusRefreshed=true;
+        return json(route,{accessToken:statusRefreshed?'qa-refreshed-token':'qa-only-not-a-real-token',expiresAt:Date.now()+3600000});
+      }
       if (url.pathname==='/api/ecommerce/prepare-checkout' && method==='POST') {
         const body=req.postDataJSON();events.push(body.action);
         if(body.action==='profile') return json(route,profileSaved?profile:{status:'PROFILE_REQUIRED'});
@@ -112,6 +116,11 @@ async function runScenario(browser,width,mode) {
         return json(route,{status:'VERIFIED_PAID',paymentAttemptId:attempt});
       }
       if (url.pathname==='/api/ecommerce/checkout/status'&&method==='POST'){
+        if(paid&&!statusRejected){
+          statusRejected=true;
+          return json(route,{error:'UNAUTHORIZED'},401);
+        }
+        if(paid) assert.equal(req.headers().authorization,'Bearer qa-refreshed-token','Status must retry with a renewed session');
         return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',...(paid?{receipt:quote(0).quote,invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
@@ -135,9 +144,10 @@ async function runScenario(browser,width,mode) {
       if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
       return route.abort();
     });
-    const page=await context.newPage();page.setDefaultTimeout(20000);
+    let page=await context.newPage();page.setDefaultTimeout(20000);
     let phase='initial navigation';
-    page.on('crash',()=>console.error(JSON.stringify({engine,width,mode,diagnostic:'page-crash',phase,events:[...events]})));
+    const logCrash=()=>console.error(JSON.stringify({engine,width,mode,diagnostic:'page-crash',phase,events:[...events]}));
+    page.on('crash',logCrash);
     async function captureSnapshot(label){
       phase='snapshot geometry: '+label;
       const geom=await page.evaluate(()=>{
@@ -227,11 +237,13 @@ async function runScenario(browser,width,mode) {
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
     await page.getByText(order,{exact:true}).waitFor({state:'visible'});
     await page.getByRole('heading',{name:'Price breakdown'}).waitFor();
+    assert.ok(statusRejected&&statusRefreshed,'A rejected status token must renew before displaying the receipt');
     assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
     await captureSnapshot('inline-receipt');
     await page.getByRole('link',{name:'View orders',exact:true}).click();
     await page.waitForURL('**/orders/**',{timeout:30000});
-    await page.getByText(order,{exact:true}).waitFor({state:'visible'});
+    // The prior receipt can still be visible while client navigation mounts Orders.
+    await page.locator('.ord-tr').filter({hasText:order}).waitFor({state:'visible'});
     // Resting table colours are neutral even on a paid-order fixture.
     await page.mouse.move(0,0);
     const headings = await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
@@ -296,6 +308,16 @@ async function runScenario(browser,width,mode) {
         await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgba(0, 0, 0, 0)',selector);
         assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+selector);
       }
+    }
+    // A previous axe scan can destabilize Firefox's content process. Open the
+    // menu in a fresh authenticated document; keep the menu scan and all assertions.
+    if(engine==='firefox'){
+      await page.close();
+      page=await context.newPage();
+      page.setDefaultTimeout(20000);
+      page.on('crash',logCrash);
+      await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
+      await page.locator('.ord-tr').filter({hasText:order}).waitFor({state:'visible'});
     }
     const more = page.getByRole('button', {name: 'More actions for ' + order, exact: true});
     await more.click();

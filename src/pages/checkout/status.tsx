@@ -3,7 +3,7 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../../components/RotatingHero';
-import { getSession, restoreSession } from '../../lib/customerAuth';
+import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
@@ -40,6 +40,16 @@ export function viewFor ( status: string | undefined, orderNumber: string | null
 function attemptIdFromUrl (): string {
   if ( typeof window === 'undefined' ) return '';
   return String( new URLSearchParams( window.location.search ).get( 'a' ) || '' ).trim();
+}
+
+/** Do not return to an empty payment review if the attempt hint cannot be retained. */
+function redirectStatusAuth ( attemptId: string ): void {
+  let destination = '/orders/';
+  try {
+    window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId );
+    if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) destination = '/checkout/';
+  } catch { /* Orders is the safe authenticated recovery destination. */ }
+  window.location.replace( '/auth?return=' + destination );
 }
 
 const COPY: Record<View, { title: string; note: string }> = {
@@ -94,21 +104,28 @@ export default function CheckoutStatus (): React.ReactElement {
       return false;
     }
     if ( !session ) {
-      try { window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId ); } catch { /* Orders remains available. */ }
-      window.location.replace( '/auth?return=/checkout/' );
+      redirectStatusAuth( attemptId );
       return true;
     }
 
     try {
-      const response = await fetch( CHECKOUT_STATUS_URL, {
+      const readStatus = ( token: string ) => fetch( CHECKOUT_STATUS_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${ session.accessToken }`,
+          Authorization: `Bearer ${ token }`,
         },
         body: JSON.stringify( { action: 'status', paymentAttemptId: attemptId } ),
       } );
-      if ( response.status === 401 ) { setView( 'unavailable' ); return true; }
+      let response = await readStatus( session.accessToken );
+      if ( response.status === 401 ) {
+        // The same opaque refusal covers missing/foreign attempts and stale tokens.
+        // Try a single session renewal; never loop or turn a refusal into a new payment.
+        const renewed = await restoreRejectedSession( session.accessToken );
+        if ( !renewed ) { redirectStatusAuth( attemptId ); return true; }
+        response = await readStatus( renewed.accessToken );
+        if ( response.status === 401 ) { setView( 'unavailable' ); return true; }
+      }
       if ( !response.ok ) {
         setView( current => current === 'finalizing' ? current : 'unavailable' );
         return false;
