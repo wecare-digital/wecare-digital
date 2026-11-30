@@ -23,7 +23,7 @@ try {
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
       import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference } from './src/components/VayuLokLive.helpers';
-      import { filterPublicOptions } from './src/components/PublicSearchDropdown';
+      import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
@@ -50,6 +50,17 @@ try {
       assert.equal(filterPublicOptions(opts, 'RAIN').length, 2);
       assert.equal(filterPublicOptions(opts, 'rain amount')[0].key, 'rainMm');
       assert.equal(filterPublicOptions(opts, 'bogus').length, 0);
+      const pickerMarkup=renderToStaticMarkup(React.createElement(PublicSearchDropdown,{label:'Weather metric',options:opts,value:'temp',onChange:()=>{}}));
+      const nameRefs=pickerMarkup.match(/aria-labelledby="([^"]+)"/);
+      assert.ok(nameRefs, 'Dropdown must use a name linked to its rendered text');
+      const ids=nameRefs[1].split(' ');
+      assert.equal(ids.length,3);
+      assert.ok(ids[0].endsWith('-context') && ids[1].endsWith('-value') && ids[2].endsWith('-count'));
+      for(const id of ids) assert.ok(pickerMarkup.includes('id="'+id+'"'));
+      assert.ok(pickerMarkup.includes('Weather metric'));
+      assert.ok(pickerMarkup.includes('Temperature'));
+      assert.ok(pickerMarkup.includes('°C'));
+      assert.ok(pickerMarkup.includes('items'));
       const cache={old:{ts:0},a:{ts:90},b:{ts:91},c:{ts:92},future:{ts:101}};
       pruneReadingCache(cache,x=>x.ts,50,100,2);
       assert.deepEqual(Object.keys(cache).sort(),['b','c']);

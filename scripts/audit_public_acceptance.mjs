@@ -36,7 +36,8 @@ const { pages } = JSON.parse(await readFile(new URL('../config/public-pages.json
 // is audited as an indexable page; only Orders still redirects to sign-in.
 const routes = pages.map(p => ({ path: pathOf(p.path), name: p.name, kind: pathOf(p.path) === '/orders/' ? 'gated' : 'indexable' }));
 for (const path of ['/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/', '/checkout/status/', '/checkout/success/']) {
-  routes.push({ path, name: path, kind: 'noindex' });
+  const legacyCheckout = path === '/checkout/status/' || path === '/checkout/success/';
+  routes.push({ path, name: path, kind: 'noindex', ...(legacyCheckout ? { redirectTo: '/checkout/' } : {}) });
 }
 const inventoryIssues = [];
 // Hash the deployed Home build identifier and static asset references. A stable
@@ -166,12 +167,31 @@ try {
         await page.screenshot({path:join(out,route.path.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'-gate.png'),timeout:10000});
         continue;
       }
-      const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      if (!response?.ok()) throw new Error('HTTP ' + (response?.status() || 'no response'));
+      if (route.redirectTo) {
+        // Both historical checkout entry points intentionally replace the
+        // document after hydration. Arm the exact destination assertion before
+        // navigation so a destroyed source execution context cannot race it.
+        // The static SEO job separately checks the source HTML/noindex.
+        const destination = url => url.origin === origin.origin &&
+          pathOf(url.pathname) === route.redirectTo && !url.search && !url.hash;
+        await Promise.all([
+          page.waitForURL(destination, { waitUntil: 'domcontentloaded', timeout: 30000 }),
+          page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 }).then(response => {
+            if (response && !response.ok()) throw new Error('HTTP ' + response.status());
+          }).catch(error => {
+            if (!/ERR_ABORTED|NS_BINDING_ABORTED|interrupted by another navigation|frame was detached|cancelled/i.test(String(error.message))) throw error;
+          }),
+        ]);
+        if (!destination(new URL(page.url()))) throw new Error('Unexpected legacy checkout destination');
+        result.notes.push('Expected legacy checkout redirect verified; full destination audit follows.');
+      } else {
+        const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        if (!response?.ok()) throw new Error('HTTP ' + (response?.status() || 'no response'));
+      }
       await page.waitForLoadState('load', { timeout: 12000 }).catch(() => result.notes.push('load event timed out'));
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 5000))]));
       const actual = new URL(page.url());
-      if (actual.origin !== origin.origin || pathOf(actual.pathname) !== route.path) throw new Error('Unexpected route redirect');
+      if (actual.origin !== origin.origin || pathOf(actual.pathname) !== (route.redirectTo || route.path)) throw new Error('Unexpected route redirect');
       const metadata = await page.evaluate(() => ({
         title: document.title, descriptions: [...document.querySelectorAll('meta[name="description"]')].map(el => el.content),
         canonicals: [...document.querySelectorAll('link[rel="canonical"]')].map(el => el.href),
