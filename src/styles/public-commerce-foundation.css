@@ -11,7 +11,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ),
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea),
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea,
 :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -39,7 +39,7 @@
   min-block-size: 54px;
   padding: 0 2px;
 }
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea) {
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea {
   inline-size: 100%;
   padding: 10px 2px;
   min-block-size: 116px;
@@ -77,7 +77,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 )::placeholder,
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea)::placeholder {
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea::placeholder {
   color: var(--public-muted);
 }
 :root:has([data-public-auth-button-theme="active"]) :is(
@@ -85,7 +85,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ):focus,
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea):focus,
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus,
 :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -103,7 +103,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 )[aria-invalid="true"],
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea)[aria-invalid="true"],
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea[aria-invalid="true"],
 :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -118,7 +118,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ):focus-visible,
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea):focus-visible,
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus-visible,
 :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -133,7 +133,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ):disabled,
-:root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea):disabled,
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:disabled,
 :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -341,7 +341,7 @@
     min-block-size: 52px;
     font-size: var(--public-mobile-form-font-size);
   }
-  :root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea) {
+  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea {
     font-size: var(--public-mobile-form-font-size);
   }
   :root:has([data-public-auth-button-theme="active"]) :is(.cart-details-panel,.cart-payment-panel) {
@@ -386,7 +386,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ),
-  :root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea),
+  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea,
   :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -402,7 +402,7 @@
   .address-fields input,
   [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
 ):focus,
-  :root:has([data-public-auth-button-theme="active"]) :is(.sr-form textarea,[data-public-field-group="appointment"] textarea):focus,
+  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus,
   :root:has([data-public-auth-button-theme="active"]) :is(
   .cart-option .ui-select-trigger,
   .shopd-options .ui-select-trigger,
@@ -415,21 +415,24 @@
   }
 }
 
-/* F004 uses the same bottom hairline and focus treatment as Auth. */
-:root:has([data-public-auth-button-theme="active"]) .sr-form textarea {
+/* F004/F005: borderless fields, using the same surface and focus treatment for
+ * single-line and multiline input. Focus outlines are accessibility cues only. */
+:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input,textarea) {
   border: 0;
-  border-block-end: 1px solid var(--public-hairline);
-  border-radius: 0;
-  padding: 10px 2px;
+  border-radius: var(--public-action-radius);
+  background: var(--public-lime-tint);
+  padding: 10px 12px;
+  box-shadow: none;
 }
-:root:has([data-public-auth-button-theme="active"]) .sr-form textarea:is(:focus,[aria-invalid="true"]) {
-  border-block-end-color: var(--public-brand-green);
-  box-shadow: 0 2px 0 0 var(--public-brand-green);
+:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input,textarea):focus {
+  border: 0;
+  box-shadow: none;
+  outline: 2px solid var(--public-brand-green);
+  outline-offset: 2px;
 }
 @media (forced-colors: active) {
-  :root:has([data-public-auth-button-theme="active"]) .sr-form textarea:focus {
-    outline: 2px solid Highlight;
-    outline-offset: 0;
+  :root:has([data-public-auth-button-theme="active"]) .sr-form :is(input,textarea):focus {
+    outline-color: Highlight;
   }
 }
 
@@ -448,17 +451,17 @@
 @media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
 @media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
 
-/* F004's compact variant keeps the shared receipt calculation and uses Home's
+/* The F004/F005 compact variant keeps the shared receipt calculation and uses Home's
  * data/metadata/card typography, not an independent receipt font scale. */
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container.sr-form .sr-pricing {
-  border-block-start: 1px solid var(--public-hairline);
-  padding-block-start: 18px;
+  border: 0;
+  padding-block-start: 0;
 }
 :root:has([data-public-auth-button-theme="active"]) .receipt--request .receipt-items {
   border: 0; border-radius: 0; background: transparent; margin-bottom: 0;
 }
 :root:has([data-public-auth-button-theme="active"]) .receipt--request .receipt-items li {
-  padding: 12px 0; border-block-end: 1px solid var(--public-hairline); font-size: var(--public-data-size);
+  padding: 12px 0; border: 0; font-size: var(--public-data-size);
 }
 :root:has([data-public-auth-button-theme="active"]) .receipt--request .receipt-items strong {
   font-size: var(--public-data-size); font-weight: 700;
@@ -470,7 +473,7 @@
   font-size: var(--public-supporting-size); border: 0; padding: 7px 0;
 }
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt--request .receipt-total {
-  border-block-start: 1px solid var(--public-hairline); margin-top: 12px; padding: 14px 0 0;
+  border: 0; margin-top: 12px; padding: 14px 0 0;
 }
 :root:has([data-public-auth-button-theme="active"]) .receipt--request .receipt-total dt {
   font-size: var(--public-data-size); font-weight: var(--public-card-weight);
