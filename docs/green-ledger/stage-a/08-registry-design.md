@@ -110,3 +110,7 @@ Same pattern with separate record types: Methodology (id, publisher, version, ap
 ## Seeding policy
 
 Stage B may seed the registry only with entries a human fetched and licence-checked. SYNTHETIC test entries carry id prefix `SYN-` and status UNVERIFIED so they can never satisfy a use-time check in production (see 13-test-strategy-fixtures.md).
+
+## Grid factor note (2026-11-30)
+
+For Indian grid electricity, the grid weighted average figure is the one for Scope 2 location-based and for corporate or product footprints. Operating, build and combined margin figures (OM, BM, CM) are project baseline figures. They may be used only for avoided-emission or project screening, are reported separately, and are never netted against Scope 2. No CEA entry is ACTIVE: licence terms are unverified, so the production bundle stays empty. See `docs/green-ledger/stage-b/06-factor-source.md`.
