@@ -60,6 +60,7 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
       .vl-health-guidance,.vl-health-title,.vl-health-recommendation,.vl-health-recommendation h4{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;word-break:normal}
       .vl-health-rail button>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
       .vl-health-title,.vl-health-recommendation h4{align-items:flex-start}
+      @media(max-width:700px){.vl-health-rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,96px),1fr));overflow:visible;padding:4px 0 12px}.vl-health-rail button{min-width:0;min-height:80px}}
       .vl-health-recommendation p{max-width:var(--public-reading-max);overflow-wrap:anywhere}
 
       @media(forced-colors:active){.vl-health-rail{scrollbar-color:auto}.vl-health-rail button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}

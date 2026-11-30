@@ -4338,6 +4338,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
+        /* Overflow guards. The shared VoiceSearchMic sits at inset-inline-end:-2px, which pushed
+           the place, world time and route search boxes 2px past their containers. */
+        .vl-live-search-field :global(.voice-search-mic),.vl-live-utility-search :global(.voice-search-mic){inset-inline-end:0}
+        .vl-live-map-search,.vl-live-search,.vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
+        /* Currency code ("USD") never splits; the amount input shrinks instead. */
+        .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
+        .vl-live-amount-line>small{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
 
       `}</style>
     </section>
