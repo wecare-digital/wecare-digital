@@ -148,7 +148,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     </OrderServiceFrame>;
   }
   if ( action === 'drop-docs' ) return <OrderServiceFrame title="Drop Docs" heading="Upload documents" iconLabel="Drop Docs" orderNumber={ linked || undefined }>
-    { !linked && <div className="osf-field"><Select label="Order or request" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
+    { !linked && <div className="osf-field"><Select label="Order number" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
       options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } /></div> }
     <fieldset className="osf-fields" disabled aria-label="Drop Docs form preview">
       <label className="osf-field"><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Tell our team what these documents are for." /><small>0 / 300</small></label>
