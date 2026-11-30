@@ -53,16 +53,25 @@ function isSignedHttpsUrl ( url: unknown ): url is string {
  *
  * Nothing on this path logs. The URL is a bearer grant.
  */
-export async function fetchInvoiceUrl (
+export function fetchInvoiceUrl (
   token: string, referenceId: string, createdAt: number, serviceReferenceId?: string,
 ): Promise<InvoiceOutcome> {
+  return fetchInvoiceGrant( token, { referenceId, createdAt, format: 'png', ...( serviceReferenceId ? { serviceReferenceId } : {} ) } );
+}
+
+export function fetchDueInvoiceUrl ( token: string, invoiceId: string ): Promise<InvoiceOutcome> {
+  if ( !/^[A-Za-z0-9_-]{1,128}$/.test( invoiceId ) ) return Promise.resolve( { kind: 'none' } );
+  return fetchInvoiceGrant( token, { dueInvoiceId: invoiceId, format: 'png' } );
+}
+
+async function fetchInvoiceGrant ( token: string, payload: Record<string, unknown> ): Promise<InvoiceOutcome> {
   let response: Response;
   try
   {
     response = await fetch( MY_INVOICE_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${ token }` },
-      body: JSON.stringify( { referenceId, createdAt, format: 'png', ...( serviceReferenceId ? { serviceReferenceId } : {} ) } ),
+      body: JSON.stringify( payload ),
     } );
   }
   catch
