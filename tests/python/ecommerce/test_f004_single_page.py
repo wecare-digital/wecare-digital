@@ -317,7 +317,9 @@ def test_amendment_state_is_scoped_and_requires_its_own_durable_receipt():
     pointer = dict(kind=spec.version, customerId=OWNER, selectedOrderId=OID,
                    selectedOrderNumber=NUMBER, requestKey="a" * 32, paymentAttemptId=AID)
     attempt = dict(paid_attempt(), websiteForm=spec.version, serviceCode=spec.service,
+                   serviceSku="RAM5Q8K4",
                    websiteRequestKey=pointer["requestKey"], websiteSubmissionId=sid,
+                   flowCapability=spec.capability,
                    amountPaise=28687)
     saved_row = dict(saved(), submissionId=sid, flowToken=spec.token_prefix + AID,
                      flowCode=spec.flow_code, status="submitted")
@@ -337,7 +339,9 @@ def test_amendment_bound_gateway_cannot_be_expired_by_dismissal():
                    selectedOrderNumber=NUMBER, requestKey="a" * 32, paymentAttemptId=AID,
                    sendRefused=True)
     attempt = dict(paid_attempt(), websiteForm=spec.version, serviceCode=spec.service,
+                   serviceSku="RAM5Q8K4",
                    websiteRequestKey=pointer["requestKey"], status=payment_attempt.PAYMENT_EXPIRED,
+                   flowCapability=spec.capability,
                    checkoutMode="WEBSITE_RAZORPAY_STANDARD", providerOrderId="order_test",
                    paymentRequestExpiresAt=1)
     current = f004.state(Table({f004._pointer_id(OID, spec): pointer}), Table({AID: attempt}),
@@ -383,11 +387,13 @@ def test_website_amendment_completion_never_overwrites_parent(monkeypatch, verif
     amended = activity(REF2, AID, serviceCode=spec.service, flowCapability=spec.capability,
                        sku="RAM5Q8K4", flowStatus="PENDING", flowSubmissionId="")
     attempt = dict(paid_attempt(), websiteForm=spec.version, serviceCode=spec.service,
+                   serviceSku="RAM5Q8K4",
                    flowCapability=spec.capability, websiteRequestKey="a" * 32,
                    websiteRequestNote="Change delivery instructions", websiteExistingRequest=SID,
                    orderId=OID, orderNumber=NUMBER, finalizationStage="ORDER_FINALIZED",
                    referenceId=REF2, verifiedProviderPaymentId="pay_test",
                    verifiedCapturedPaise=4900, amountPaise=4900, customerPhone=phone)
+    attempt.pop("websiteSubmissionId", None)
 
     class WriteTable(Table):
         def __init__(self, rows):

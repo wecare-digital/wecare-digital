@@ -111,6 +111,8 @@ def _owned_attempt(attempts, pointer, spec=SUBMIT):
                 or row.get("selectedOrderNumber") != pointer.get("selectedOrderNumber")
                 or row.get("websiteRequestKey") != pointer.get("requestKey")
                 or row.get("serviceCode") != spec.service
+                or (spec is AMENDMENT and (row.get("serviceSku") != "RAM5Q8K4"
+                                           or row.get("flowCapability") != spec.capability))
                 or row.get("singleOrderService") is not True):
         raise RuntimeError("F004 attempt ownership mismatch")
     return row
@@ -241,6 +243,8 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None,
             or payref.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
             or payref.get("websiteForm") != spec.version or payref.get("amountPaise") != amount
             or line.get("singleOrder") is not True or line.get("serviceCode") != spec.service
+            or (spec is AMENDMENT and (line.get("sku") != "RAM5Q8K4"
+                                       or line.get("flowCapability") != spec.capability))
             or line.get("selectedOrderId") != order_id or line.get("selectedOrderNumber") != number):
         return None
     return website_checkout._browser_options(
@@ -506,6 +510,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
     note = clean_note(attempt.get("websiteRequestNote"))
     if (attempt.get("websiteForm") != spec.version or not valid_key(attempt.get("websiteRequestKey"))
             or attempt.get("serviceCode") != spec.service or attempt.get("flowCapability") != spec.capability
+            or (spec is AMENDMENT and attempt.get("serviceSku") != "RAM5Q8K4")
             or attempt.get("singleOrderService") is not True or not all((aid, owner, oid, number, cid, phone))
             or attempt.get("status") != payment_attempt.PAYMENT_PAID
             or attempt.get("finalizationStage") != "ORDER_FINALIZED"
@@ -521,6 +526,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
     activities = [(i, a) for i, a in enumerate(order.get("serviceActivities") or [])
                   if isinstance(a, dict) and a.get("paymentAttemptId") == aid
                   and a.get("serviceCode") == spec.service and a.get("flowCapability") == spec.capability
+                  and (spec is SUBMIT or a.get("sku") == "RAM5Q8K4")
                   and a.get("providerPaymentId") == attempt.get("verifiedProviderPaymentId")
                   and a.get("amountPaise") == attempt.get("amountPaise")]
     if (order.get("customerId") != owner or order.get("orderNumber") != number
