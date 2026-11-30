@@ -4,6 +4,7 @@ import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
+import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
 
 /**
  * F004 website form. Presentation only: the authenticated checkout controller owns
@@ -115,7 +116,12 @@ export default function SubmitRequestForm ( {
 
   return (
     <section className="sr-form unified-checkout-container" aria-labelledby={ id + '-heading' }>
-      <div className="sr-mark" aria-hidden="true" />
+      <div className="sr-mark" aria-hidden="true">
+        <svg className={ FILLED_NAV_ICON_LABELS.has( config.title ) ? 'sr-service-icon sr-service-icon-fill' : 'sr-service-icon' }
+          viewBox={ navIconViewBox( config.title ) } aria-hidden="true" focusable="false">
+          <path d={ NAV_ICON_PATHS[ config.title ] } />
+        </svg>
+      </div>
       <h1 className="sr-title" ref={ isAmendment && draft ? heading : undefined }
         id={ isAmendment && draft ? id + '-heading' : undefined } tabIndex={ isAmendment && draft ? -1 : undefined }>{ config.title }</h1>
       <div className="sr-linked">
@@ -131,8 +137,9 @@ export default function SubmitRequestForm ( {
         { isAmendment && <>
           <label htmlFor={ id + '-existing' }>Existing Request</label>
           <input id={ id + '-existing' } type="text" required maxLength={ 100 } value={ existingRequest }
+            aria-describedby={ id + '-existing-count' }
             onChange={ event => setExistingRequest( event.target.value ) } />
-          <div className="sr-count">{ existingRequest.length } / 100</div>
+          <div className="sr-count sr-count-next" id={ id + '-existing-count' }>{ existingRequest.length } / 100</div>
         </> }
         <label htmlFor={ id + '-note' }>{ isAmendment ? 'Change Requested' : 'Note' }</label>
         <textarea
@@ -178,7 +185,10 @@ export default function SubmitRequestForm ( {
       </div>
       <style jsx>{`
         .sr-form{width:min(100%,560px);max-width:100%;margin:0 auto;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);box-sizing:border-box;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--public-text);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans);letter-spacing:var(--public-body-tracking);min-width:0;overflow-wrap:anywhere}
-        .sr-mark{width:48px;height:48px;margin:0 0 24px;border-radius:12px;background:var(--public-brand-lime) url('https://wecare.digital/get/o/stream/media/m/wecaredigital.png') center/34px 34px no-repeat}
+        .sr-mark{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 0 24px;border:0;border-radius:12px;background:var(--public-brand-lime);color:var(--public-brand-green)}
+        .sr-service-icon{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:var(--public-nav-stroke);stroke-linecap:round;stroke-linejoin:round}
+        .sr-service-icon-fill{fill:currentColor;stroke:none}
+        .sr-service-icon path{vector-effect:non-scaling-stroke}
         .sr-title{margin:0 0 20px;color:var(--public-brand-green);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
         h2,.sr-price-title{margin:0 0 12px;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);font-weight:var(--public-card-weight);color:var(--public-heading);overflow-wrap:anywhere}
         h2:focus,.sr-title:focus{outline:none}
@@ -186,19 +196,22 @@ export default function SubmitRequestForm ( {
         .sr-linked{display:flex;flex-direction:column;gap:2px;margin:0 0 24px}
         .sr-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         label{display:block;margin:0 0 10px;font-weight:600;font-size:var(--public-supporting-size)}
-        textarea{width:100%;min-height:116px;display:block;resize:vertical;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;padding:10px 2px;box-sizing:border-box;background:transparent;color:var(--public-text);font:inherit;outline:none}
-        input{width:100%;min-height:48px;display:block;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;padding:10px 2px;box-sizing:border-box;background:transparent;color:var(--public-text);font:inherit;outline:none}
-        textarea:focus,textarea[aria-invalid=true],input:focus{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
+        textarea,input{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-lime-tint);color:var(--public-text);font:inherit;box-shadow:none}
+        textarea{min-height:116px;resize:vertical}
+        input{min-height:48px}
+        textarea:focus,input:focus{border:0;box-shadow:none;outline:2px solid var(--public-brand-green);outline-offset:2px}
+        @media(forced-colors:active){textarea:focus,input:focus{outline-color:Highlight}}
         .sr-count{text-align:right;color:var(--public-muted);font-size:var(--public-meta-size);margin:8px 0 0;font-variant-numeric:tabular-nums}
+        .sr-count-next{margin-bottom:18px}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0}
-        .sr-pricing{margin-top:22px;padding:18px 0 0;border:0;border-top:1px solid var(--public-hairline);border-radius:0;min-width:0}
+        .sr-pricing{margin-top:22px;padding:0;border:0;border-radius:0;min-width:0}
         .sr-recovery{font-size:var(--public-supporting-size);color:var(--public-text);overflow-wrap:anywhere}
         .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery a{margin-inline-start:5px}
         .sr-recovery :global(.sr-support){color:var(--public-brand-green);text-decoration:underline}
         .sr-actions{display:grid;gap:10px;margin-top:22px;width:100%}
         .sr-action{width:100%;min-width:0}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-brand-lime);border-radius:12px;color:var(--public-brand-green)}
-        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px;background-size:32px 32px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input{font-size:var(--public-mobile-form-font-size)}}
+        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input{font-size:var(--public-mobile-form-font-size)}}
         @media(max-width:359px){.sr-form{padding-inline:16px}}
         @media(max-width:279px){.sr-form{padding-inline:10px}}
       `}</style>
