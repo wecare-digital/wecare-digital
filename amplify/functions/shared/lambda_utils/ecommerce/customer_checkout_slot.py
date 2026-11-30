@@ -52,11 +52,27 @@ def _paid(attempt):
     amount = _positive_paise(attempt.get('amountPaise'))
     # For attached paid requests, order finalization precedes the durable
     # website submission. Keep exclusion until the receiver has committed it.
-    if attempt.get('singleOrderService') is True and (
-            not isinstance(attempt.get('websiteSubmissionId'), str)
-            or not attempt['websiteSubmissionId']
-            or _positive_paise(attempt.get('websiteRequestCompletedAt')) is None):
-        return False
+    if attempt.get('singleOrderService') is True:
+        if attempt.get('websiteForm') == 'F003-website-v1':
+            # Native Drop Docs has no request/submission ID. Only the atomic
+            # paid document publication transaction may set these markers.
+            ids = attempt.get('websiteDropDocsDocumentIds')
+            if (attempt.get('serviceCode') != 'DROP_DOCS'
+                    or attempt.get('serviceSku') != 'RDD9P3M7'
+                    or attempt.get('flowCapability') != 'drop_docs'
+                    or _positive_paise(attempt.get('websiteDropDocsCompletedAt')) is None
+                    or not isinstance(ids, list) or not 1 <= len(ids) <= 50
+                    or not all(isinstance(d, str) and len(d) == 32
+                               and all(ch in '0123456789abcdef' for ch in d) for d in ids)
+                    or len(set(ids)) != len(ids)
+                    or not isinstance(attempt.get('websiteDropDocsVerifiedHash'), str)
+                    or len(attempt['websiteDropDocsVerifiedHash']) != 64
+                    or not all(ch in '0123456789abcdef' for ch in attempt['websiteDropDocsVerifiedHash'])):
+                return False
+        elif (not isinstance(attempt.get('websiteSubmissionId'), str)
+                or not attempt['websiteSubmissionId']
+                or _positive_paise(attempt.get('websiteRequestCompletedAt')) is None):
+            return False
     return (attempt.get('checkoutMode') == 'WEBSITE_RAZORPAY_STANDARD'
             and attempt.get('status') == 'PAYMENT_PAID'
             and attempt.get('finalizationStage') == 'ORDER_FINALIZED'
