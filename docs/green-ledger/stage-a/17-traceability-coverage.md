@@ -28,6 +28,22 @@ Extended capabilities X01 to X11 (09) trace the same way: competitor evidence ex
 
 Observed gap, stated as testable only: none of the fetched pages establishes a no-login, own-data, exportable tool for these jobs for Indian businesses. This is not a claim that none exists.
 
+## Traceability for the India research and first-feature decision (18, 19, 20)
+
+Added 2026-11-30. Chain per row: topic, evidence, document, effect on scenario or service.
+
+| Topic | Evidence | Document | Effect |
+|---|---|---|---|
+| BRSR and BRSR Core value-chain reach | E-033, E-034, E-035 | 18 section 2 | S14 and GL-S14 stay BLOCKED (annexes unread) |
+| EPR (battery, e-waste; plastic, used oil, tyres unverified) | E-053 to E-056 | 18 section 3 | S8 and GL-S08 stay BLOCKED |
+| CCTS and PAT | E-036 to E-047 | 18 section 4 | No threshold or obligation logic in v1 of GL-S01 |
+| CPCB and SPCB consent | E-050 to E-052 | 18 section 5 | S3 and S4: user-entered dates and limits only |
+| EU CBAM supplier side | E-057 to E-064, E-069 to E-072 | 18 section 6; 19 | S2 and GL-S02 stay BLOCKED for numbers; second feature (20 section 6) |
+| Small supplier definition, asks, data held, pain points | E-065 to E-072 | 19 | Frequency UNKNOWN for all S1 to S15; no demand-based priority |
+| First edge feature decision | E-057, E-059, E-062, E-063, E-067 to E-070 | 20 | GL-S01 first (PROPOSED, OQ-10); acceptance tests SYN-E01 to SYN-E18 trace to S1 acceptance test above |
+
+Coverage register effect: no state changes. GL-S01 stays SPECIFIED (design now in 20 section 5, awaiting approval). GL-S02 stays BLOCKED. Nothing is IMPLEMENTED.
+
 ## Capability coverage register
 
 State vocabulary: RESEARCHED, SPECIFIED, IMPLEMENTED, TESTED, APPROVED, PUBLICLY AVAILABLE, BLOCKED. The state shown is the highest reached. Nothing is IMPLEMENTED at end of Stage A.
