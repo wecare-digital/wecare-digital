@@ -31,22 +31,22 @@ class Keys:
             if ConditionExpression == 'attribute_not_exists(orderId)':
                 ok = old is None
             else:
-                assert ConditionExpression == 'customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind'
+                assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind'\n                    ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
                 assert ExpressionAttributeNames == {'#phase': 'phase', '#kind': 'kind'}
                 v = ExpressionAttributeValues
-                ok = bool(old and (old['customerId'], old['paymentAttemptId'], old['phase'], old['kind']) == (v[':owner'], v[':prior'], v[':phase'], v[':kind']))
+                ok = bool(old and 'historicalProviderOrderIds' not in old and 'historicalReferenceIds' not in old and (old['customerId'], old['paymentAttemptId'], old['phase'], old['kind']) == (v[':owner'], v[':prior'], v[':phase'], v[':kind']))
             if not ok:
                 raise conflict()
             self.rows[Item['orderId']] = deepcopy(Item)
 
     def update_item(self, *, Key, UpdateExpression, ConditionExpression, ExpressionAttributeNames, ExpressionAttributeValues):
         assert ExpressionAttributeNames == {'#phase': 'phase', '#kind': 'kind'}
-        assert ConditionExpression == 'customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind'
+        assert ConditionExpression == ('customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind'\n            ' AND attribute_not_exists(historicalProviderOrderIds) AND attribute_not_exists(historicalReferenceIds)')
         assert UpdateExpression == 'SET #phase = :after'
         v = ExpressionAttributeValues
         with self.lock:
             row = self.rows.get(Key['orderId'])
-            if not row or (row['customerId'], row['paymentAttemptId'], row['requestKey'], row['phase'], row['kind']) != (v[':owner'], v[':attempt'], v[':key'], v[':before'], v[':kind']):
+            if (not row or 'historicalProviderOrderIds' in row or 'historicalReferenceIds' in row or (row['customerId'], row['paymentAttemptId'], row['requestKey'], row['phase'], row['kind']) != (v[':owner'], v[':attempt'], v[':key'], v[':before'], v[':kind'])):
                 raise conflict()
             row['phase'] = v[':after']
 
@@ -290,3 +290,52 @@ def test_native_drop_docs_requires_exact_durable_document_completion():
         assert not slot._paid(dict(a, websiteDropDocsDocumentIds=bad))
     assert not slot._paid(dict(a, serviceSku='RAM5Q8K4'))
     assert not slot._paid(dict(a, verifiedCapturedPaise=1))
+
+
+@pytest.mark.parametrize('marker', [
+    {'historicalProviderOrderIds': {'order_old_a', 'order_old_b'},
+     'historicalReferenceIds': {'ref_old_a', 'ref_old_b'}},
+    {'historicalProviderOrderIds': []},
+    {'historicalReferenceIds': None},
+])
+def test_migration_hold_blocks_even_finalized_anchor_and_same_key(marker):
+    keys, attempts = Keys(), Attempts()
+    assert claim(keys, attempts).allowed and start(keys)
+    held = keys.rows[slot.PREFIX + 'a']
+    held.update(marker)
+    attempts.rows['attempt-a'] = paid()
+    before = deepcopy(held)
+    assert slot.active(keys, attempts, customer_id='a', now=999999) == (before, {})
+    assert not claim(keys, attempts, 'new', 'attempt-b', now=999999).allowed
+    assert not claim(keys, attempts, fresh=False).allowed
+    assert not close(keys, before='POST_STARTED')
+    assert keys.rows[slot.PREFIX + 'a'] == before
+    assert claim(keys, attempts, owner='b', aid='attempt-other').allowed
+
+
+def test_migration_hold_never_ages_out_before_provider_or_allows_transition():
+    keys, attempts = Keys(), Attempts()
+    assert claim(keys, attempts).allowed
+    keys.rows[slot.PREFIX + 'a']['historicalProviderOrderIds'] = {'order_old_a', 'order_old_b'}
+    attempts.read_error = True
+    assert not claim(keys, attempts, 'new', 'attempt-b', now=999999).allowed
+    assert not start(keys)
+    assert not close(keys)
+    assert slot.active(keys, attempts, customer_id='a', now=999999)[1] == {}
+
+
+def test_migration_hold_added_between_read_and_replacement_cannot_be_overwritten():
+    class RacingKeys(Keys):
+        def put_item(self, **kwargs):
+            if kwargs['ConditionExpression'] != 'attribute_not_exists(orderId)':
+                self.rows[kwargs['Item']['orderId']]['historicalProviderOrderIds'] = {
+                    'order_old_a', 'order_old_b'}
+            return super().put_item(**kwargs)
+
+    keys, attempts = RacingKeys(), Attempts()
+    assert claim(keys, attempts).allowed and start(keys)
+    attempts.rows['attempt-a'] = paid()
+    assert not claim(keys, attempts, 'new', 'attempt-b').allowed
+    held = keys.rows[slot.PREFIX + 'a']
+    assert held['paymentAttemptId'] == 'attempt-a'
+    assert held['historicalProviderOrderIds'] == {'order_old_a', 'order_old_b'}
