@@ -293,3 +293,28 @@ def test_read_only_review_redacts_prior_collection_identity():
     result = customer_dues.review_due(s.table("invoices"), OWNER, "inv-a", keys_table=s.table("keys"))
     assert result["collectionState"] == "REVIEW_REQUIRED" and result["paymentAvailable"] is False
     assert "order_private" not in str(result)
+
+
+def test_generic_reconciler_refuses_original_invoice_before_provider_or_order_allocation():
+    from lambda_utils.ecommerce import order_creation
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Generic reconciliation must not verify or allocate a dues order")
+
+    result = order_creation.reconcile_payment(
+        table=None, reference_id=INVOICE["referenceId"], verify_payment=forbidden,
+        load_attempt=lambda _: {"paymentAttemptId": "attempt-a", "customerId": OWNER.customer_id,
+                                "checkoutMode": due.MODE},
+        expected_customer_id=OWNER.customer_id)
+    assert result.outcome == order_creation.NEEDS_RECONCILIATION
+    assert result.has_order is False and result.customer_may_retry is False
+
+
+def test_dedicated_reservation_exposes_review_only_to_generic_checkout():
+    s = Store()
+    s.transact(s.reserve())
+    row, attempt = slot.active(s.table("keys"), s.table("attempts"),
+                               customer_id=OWNER.customer_id, now=999999)
+    assert row[slot.DUE_HOLD] == "attempt-a" and attempt == {}
+    with pytest.raises(due.CollectionRefused):
+        s.reserve("attempt-b", now=999999)
