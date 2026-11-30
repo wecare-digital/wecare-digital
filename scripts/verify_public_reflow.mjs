@@ -3,12 +3,15 @@
  * Browser acceptance for the nine routes that overflowed at high zoom.
  * Use Playwright with an approved built preview: PUBLIC_QA_BASE=https://...
  * node scripts/verify_public_reflow.mjs
+ * PUBLIC_QA_NANO_CLIMATE_ONLY=1 limits the matrix to Nano Climate.
  * No WebFont, cross-origin network requests, sign-in, messages, or payments.
  */
 import assert from 'node:assert/strict';
 
 assert.ok(process.env.PUBLIC_QA_BASE, 'Set PUBLIC_QA_BASE to an approved preview or website URL');
 const base = new URL(process.env.PUBLIC_QA_BASE);
+const nanoOnly = process.env.PUBLIC_QA_NANO_CLIMATE_ONLY === '1';
+const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === 'https://127.0.0.1:4173/';
 assert.ok(['http:', 'https:'].includes(base.protocol), 'Expected an HTTP(S) preview');
 const { chromium } = await import('playwright').catch(() => {
   throw new Error('Install Playwright and Chromium in the QA environment');
@@ -33,13 +36,14 @@ try {
     for (const path of routes) {
       // Extend Nano Climate through normal phone, tablet and desktop sizes without
       // multiplying unrelated checkout/product stress scenarios.
-      if (width > 320 && path !== '/atmos/nano-climate/') continue;
+      if ((nanoOnly || width > 320) && path !== '/atmos/nano-climate/') continue;
       // Fresh browser storage for each scenario; a test cart cannot leak.
       const context = await browser.newContext({
         viewport: {width, height: 640},
         hasTouch: width <= 1024,
         reducedMotion: 'reduce',
         serviceWorkers: 'block',
+        ignoreHTTPSErrors: localSnapshot,
       });
       await context.route('**/*', route => {
         const request = route.request();
