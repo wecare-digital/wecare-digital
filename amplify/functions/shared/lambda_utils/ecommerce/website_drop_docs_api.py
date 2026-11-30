@@ -179,7 +179,9 @@ def reviewable(manifest, *, now=None):
     if not manifest.get("verifiedFiles") or not manifest.get("verifiedHash"):
         raise upload.UploadRejected("DOCUMENTS_NOT_VERIFIED")
     pairs = paid.verified_entries(manifest)
-    if set(_validated(manifest)) != {f["documentId"] for f, _ in pairs}:
+    validated = _validated(manifest)
+    if set(validated) != {f["documentId"] for f, _ in pairs} or any(
+            validated[f["documentId"]] != v for f, v in pairs):
         raise upload.UploadRejected("DOCUMENTS_NOT_VERIFIED")
     return pairs
 
