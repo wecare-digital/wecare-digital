@@ -86,7 +86,7 @@ try {
   else if (!(await robots.text()).includes('Sitemap:')) inventoryIssues.push('robots.txt has no Sitemap declaration');
 } catch (error) { inventoryIssues.push('robots.txt could not be read: ' + error.message); }
 
-const browser = await playwright[engine].launch({ headless: true });
+let browser = await playwright[engine].launch({ headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
   revisionLabel: process.env.PUBLIC_QA_REVISION || null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
@@ -104,13 +104,26 @@ await save();
 
 try {
   for (const route of routes) {
+    // The recurring Firefox fold crash has no browser-process evidence yet.
+    // Run this one route in a fresh process, not a retry or a skipped check.
+    // If it still crashes, the result stays failed and the exact stage is retained.
+    const isolatedBrowser = engine === 'firefox' && profileName === 'fold' && route.path === '/atmos/nano-climate/';
+    if (isolatedBrowser) {
+      await browser.close();
+      browser = await playwright[engine].launch({ headless: true });
+    }
     const context = await browser.newContext({
       viewport: { width: profile.width, height: profile.height },
       hasTouch: profile.hasTouch, reducedMotion: profile.reducedMotion || 'no-preference',
       deviceScaleFactor: 1, serviceWorkers: 'block', ignoreHTTPSErrors: snapshot,
     });
     const page = await context.newPage();
-    const result = { ...route, status: 'unverified', failures: [], notes: [], metrics: {}, words: [], samples: [] };
+    const result = { ...route, status: 'unverified', failures: [], notes: [], metrics: {}, words: [], samples: [], isolatedBrowser };
+    let stage = 'setup';
+    page.on('crash', () => {
+      result.crashStage = stage;
+      console.error(JSON.stringify({path: route.path, browserCrashStage: stage, isolatedBrowser}));
+    });
     report.results.push(result);
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
@@ -151,6 +164,7 @@ try {
         observe('longtask', entry => { metrics.longTaskMs += entry.duration; });
       });
       await installHeroTrace(page);
+      stage = 'navigation';
       const target = new URL(route.path, origin).href;
       // In the gated case hydration may replace the document before the
       // original navigation finishes. The expected URL is the evidence.
@@ -188,10 +202,21 @@ try {
         const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
         if (!response?.ok()) throw new Error('HTTP ' + (response?.status() || 'no response'));
       }
+      // Checkout initially renders a plain, aria-busy SSR loading state until
+      // router.isReady selects the real screen. DOMContentLoaded (including
+      // after a legacy redirect) does not guarantee that state has resolved.
+      // Wait for the actual shared hero, then run the original exact-count,
+      // metadata, layout, rotation and accessibility assertions on it.
+      stage = 'checkout-hydration';
+      if (route.path === '/checkout/' || route.redirectTo === '/checkout/') {
+        await page.locator('h1.home-head, h1.rh-head').first().waitFor({state: 'visible', timeout: 15000});
+      }
+      stage = 'load-and-fonts';
       await page.waitForLoadState('load', { timeout: 12000 }).catch(() => result.notes.push('load event timed out'));
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 5000))]));
       const actual = new URL(page.url());
       if (actual.origin !== origin.origin || pathOf(actual.pathname) !== (route.redirectTo || route.path)) throw new Error('Unexpected route redirect');
+      stage = 'metadata-and-overflow';
       const metadata = await page.evaluate(() => ({
         title: document.title, descriptions: [...document.querySelectorAll('meta[name="description"]')].map(el => el.content),
         canonicals: [...document.querySelectorAll('link[rel="canonical"]')].map(el => el.href),
@@ -230,6 +255,7 @@ try {
         if (metadata.descriptions.length !== 1 || !metadata.descriptions[0]?.trim()) result.failures.push('Missing or duplicate description');
         if (metadata.canonicals.length !== 1 || metadata.canonicals[0] !== new URL(route.path, canonicalOrigin).href) result.failures.push('Unexpected canonical');
       }
+      stage = 'hero-layout';
       const hero = page.locator('h1.home-head, h1.rh-head');
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
       const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
@@ -254,12 +280,14 @@ try {
         return true;
       });
       if (!frameFits) result.failures.push('Clipped fixed hero headline');
+      stage = 'hero-rotation';
       const rotation = await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
       result.rotationTrace = rotation.trace;
       result.failures.push(...rotation.issues);
       // Every word shares one intrinsic grid cell, so even words no longer
       // active can be measured after fonts settle. Compensate for the inactive
       // word's decorative vertical transform without changing its styles.
+      stage = 'hero-word-geometry';
       result.samples = await pill.evaluate(mark => {
         const cycle = mark.querySelector('.rp-cycle');
         const bounds = cycle.getBoundingClientRect(), markBounds = mark.getBoundingClientRect();
@@ -293,6 +321,7 @@ try {
       // a place combobox and Air/Weather tabs. Audit the actual compact controls;
       // no provider call or invented reading is needed in this static snapshot.
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
+        stage = 'climate-compact-controls';
         const clock = page.getByRole('region', { name: 'Climate Clock', exact: true });
         await clock.waitFor({ state: 'visible', timeout: 10000 });
         if (await page.locator('iframe.vag-frame').count()) result.failures.push('Retired globe still rendered');
@@ -310,14 +339,18 @@ try {
           });
           if (!fits) result.failures.push('Compact Nano Climate control is clipped or smaller than 44px');
         }
+        stage = 'climate-search-focus';
         await picker.focus();
         if (!(await picker.evaluate(el => el === document.activeElement))) result.failures.push('Compact place search is not keyboard focusable');
+        stage = 'climate-weather-click';
         await weather.click();
         if (await weather.getAttribute('aria-selected') !== 'true' || await air.getAttribute('aria-selected') !== 'false') result.failures.push('Compact weather selection did not activate');
+        stage = 'climate-tab-keyboard';
         await weather.press('ArrowLeft');
         if (await air.getAttribute('aria-selected') !== 'true' || !(await air.evaluate(el => el === document.activeElement))) result.failures.push('Compact Air/Weather keyboard navigation failed');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
+      stage = 'accessibility';
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       result.axe = {
         // Record selector targets, not HTML, inputs or customer data. The
@@ -326,19 +359,22 @@ try {
         incomplete: axe.incomplete.map(v => ({ id: v.id, nodes: v.nodes.length, targets: v.nodes.slice(0, 30).map(n => n.target) })),
       };
       if (axe.violations.length) result.failures.push('Automated accessibility violations: ' + axe.violations.map(v => v.id).join(', '));
+      stage = 'performance-metrics';
       result.metrics = await page.evaluate(() => {
         const nav = performance.getEntriesByType('navigation')[0];
         return { ...window.__wcPublicAuditMetrics, ttfbMs: nav?.responseStart ?? null, domContentLoadedMs: nav?.domContentLoadedEventEnd ?? null };
       });
       // Timing observations are not pass/fail field Core Web Vitals.
       const file = route.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
+      stage = 'screenshot';
       await page.screenshot({ path: join(out, file + '.png'), timeout: 10000 });
       result.status = result.failures.length ? 'fail' : 'automated-pass';
     } catch (error) {
+      result.failureStage = stage;
       result.failures.push(String(error.message || error).slice(0, 500));
       result.status = 'fail';
     } finally {
-      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, metrics: result.metrics, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
+      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
       await context.close();
       await save();
     }
