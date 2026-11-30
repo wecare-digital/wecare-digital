@@ -44,6 +44,8 @@ export default function CheckoutActive (): React.ReactElement {
           if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
             && ( service === 'SUBMIT_REQUEST' || service === 'REQUEST_AMENDMENT' ) ) {
             await Router.replace( paidOrderCheckoutHref( data.orderNumber, service === 'REQUEST_AMENDMENT' ? 'request-amendment' : 'submit-request' ) );
+          } else if ( service === 'DROP_DOCS' && typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber ) ) {
+            await Router.replace( '/orders/#drop-docs=' + encodeURIComponent( data.orderNumber ) );
           } else if ( service === undefined && data.orderNumber === undefined ) {
             await Router.replace( '/checkout/?a=' + encodeURIComponent( data.paymentAttemptId ) );
           } else setState( 'review' );

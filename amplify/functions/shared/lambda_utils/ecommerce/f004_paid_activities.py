@@ -13,7 +13,8 @@ SKU = "RSR7M2P9"
 REFERENCE = re.compile(r"WD-PAY-[A-Z0-9]{6,28}")
 REQUEST = re.compile(r"WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
 _CONTRACTS = {"SUBMIT_REQUEST": ("submit_request", SKU, "WD-SR-"),
-              "REQUEST_AMENDMENT": ("amend_request", "RAM5Q8K4", "WD-AMD-")}
+              "REQUEST_AMENDMENT": ("amend_request", "RAM5Q8K4", "WD-AMD-"),
+              "DROP_DOCS": ("drop_docs", "RDD9P3M7", "")}
 
 
 def _integer(value):
@@ -41,6 +42,7 @@ def payments(order):
         contract = _CONTRACTS.get(service) if isinstance(service, str) else None
         if (row.get("activityType") != "REQUEST_SERVICE"
                 or contract is None or row.get("flowCapability") != contract[0]
+                or (service == "DROP_DOCS" and row.get("websiteForm") != "F003-website-v1")
                 or row.get("sku") != contract[1] or not isinstance(ref, str)
                 or not REFERENCE.fullmatch(ref) or ref == order.get("referenceId")
                 or not isinstance(aid, str) or aid not in members
@@ -54,7 +56,7 @@ def payments(order):
         reference = row.get("flowSubmissionId")
         entry = {"referenceId": ref, "sku": contract[1], "amountPaise": amount,
                  "currency": "INR", "paidAt": stamp,
-                 "requestReference": reference if isinstance(reference, str) and reference.startswith(contract[2]) and REQUEST.fullmatch(reference) else "",
+                 "requestReference": reference if contract[2] and isinstance(reference, str) and reference.startswith(contract[2]) and REQUEST.fullmatch(reference) else "",
                  "saved": row.get("flowStatus") == "COMPLETED"}
         # Duplicate references OR attempts with contradictory references are
         # integrity problems, not multiple invoices. Suppress every affected row.

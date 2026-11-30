@@ -70,7 +70,18 @@ export function selectedDueInvoiceFromHash ( hash: string ): string | null {
   return fields.size === 1 && id && dueCheckoutHref( id ) ? id : null;
 }
 
+/** Selection hint only: the owned order list and authenticated F003 receiver
+ * independently prove the original order. No attempt or payment data in URL. */
+export function selectedDropDocsOrderFromHash ( hash: string ): string | null {
+  const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
+  const number = fields.get( 'drop-docs' );
+  return fields.size === 1 && number && isOrderNumber( number ) ? number : null;
+}
+
 export function preserveOrderRequest ( destination: string, hash: string ): string {
+  const dropDocs = selectedDropDocsOrderFromHash( hash );
+  if ( dropDocs && ( destination === '/orders/' || destination === '/orders' || destination === ORDER_REQUEST_SIGN_IN ) )
+    return destination + '#drop-docs=' + encodeURIComponent( dropDocs );
   const due = selectedDueInvoiceFromHash( hash );
   if ( due && ( destination === '/checkout/' || destination === '/checkout' ) ) return dueCheckoutHref( due )!;
   if ( due && destination === '/auth?return=/checkout/' ) return destination + '#due=' + encodeURIComponent( due );

@@ -822,7 +822,31 @@ def _f003_document_route(doc, method, body, event, *, download=False):
     try:
         if method == 'GET' and download:
             params = f003_view.download_params(*_f003_tables(), document_id=doc_id)
-            url = s3_client.generate_presigned_url('get_object', Params=params, ExpiresIn=300)
+            # Do not mint a browser URL with the shared Lambda role. Assume a
+            # dedicated signer using a function-scoped identity grant, then
+            # narrow that session to the exact already-authorized key/version.
+            role = os.environ.get("WEBSITE_F003_STAFF_SIGNER_ROLE_ARN", "")
+            account = os.environ.get("AWS_ACCOUNT_ID", "775261844268")
+            if role != f"arn:aws:iam::{account}:role/wecare-f003-staff-download-signer":
+                return _resp(503, {'error': 'DROP_DOCS_DOWNLOAD_UNAVAILABLE'})
+            from botocore.config import Config
+            session_policy = {"Version": "2012-10-17", "Statement": [{
+                "Effect": "Allow", "Action": "s3:GetObjectVersion",
+                "Resource": f"arn:aws:s3:::{params['Bucket']}/{params['Key']}",
+                "Condition": {"StringEquals": {"s3:VersionId": params["VersionId"]}}}]}
+            credentials = boto3.client("sts").assume_role(
+                RoleArn=role, RoleSessionName="f003-staff-download", DurationSeconds=900,
+                Policy=json.dumps(session_policy, separators=(",", ":")))["Credentials"]
+            signer = boto3.client("s3", region_name="us-east-1", config=Config(signature_version="s3v4"),
+                                  aws_access_key_id=credentials["AccessKeyId"],
+                                  aws_secret_access_key=credentials["SecretAccessKey"],
+                                  aws_session_token=credentials["SessionToken"])
+            # Prove the exact version is readable before returning the short-lived
+            # URL; signing alone does not evaluate IAM or S3 bucket policy.
+            head = signer.head_object(Bucket=params["Bucket"], Key=params["Key"], VersionId=params["VersionId"])
+            if head.get("VersionId") != params["VersionId"]:
+                return _resp(503, {'error': 'DROP_DOCS_DOWNLOAD_UNAVAILABLE'})
+            url = signer.generate_presigned_url('get_object', Params=params, ExpiresIn=300)
             return _resp(200, {'contract': f003_paid.VERSION, 'url': url})
         if method in ('PUT', 'PATCH') and not download:
             action = body.get('_action')

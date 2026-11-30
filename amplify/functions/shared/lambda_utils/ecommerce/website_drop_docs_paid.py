@@ -6,12 +6,14 @@ The caller must be the authenticated checkout / confirmed post-invoice dispatche
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import time
 from decimal import Decimal
 
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
+from botocore.exceptions import ClientError
 
 from lambda_utils import media_paths
 from lambda_utils.ecommerce import customer_checkout_slot as slot, order_keys, website_drop_docs as upload
@@ -353,7 +355,8 @@ def _published_readback(keys, orders, attempts, documents, aid, manifest_key, pa
     return _saved_rows(documents, a, order, manifest, pairs)
 
 
-def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_confirmed, now=None):
+def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_confirmed, now=None,
+                 require_prepared=False):
     """Publish ALL paid documents in one DynamoDB transaction, or none.
 
     Existing order/service activity, frozen manifest and payment attempt are
@@ -366,8 +369,23 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
         return _published_readback(keys, orders, attempts, documents, attempt_id, manifest["orderId"], pairs)
     stamp = int(time.time()) if now is None else int(now)
     rows = []
+    if require_prepared:
+        versions = manifest.get("promotedVersions")
+        _require(isinstance(versions, dict)
+                 and set(versions) == {f["documentId"] for f, _ in pairs},
+                 "DROP_DOCS_PROMOTION_INCOMPLETE")
     for f, v in pairs:
-        version = _copy_verified(s3, f, v)
+        if require_prepared:
+            evidence = versions[f["documentId"]]
+            _require(isinstance(evidence, dict)
+                     and evidence.get("sourceVersionId") == v["versionId"]
+                     and evidence.get("sha256") == v["sha256"]
+                     and isinstance(evidence.get("versionId"), str)
+                     and evidence["versionId"] not in ("", "null"),
+                     "DROP_DOCS_COPY_NOT_VERIFIED")
+            version = evidence["versionId"]
+        else:
+            version = _copy_verified(s3, f, v)
         rows.append(_document(a, order, manifest, f, v, version, stamp))
     ids = [row["documentId"] for row in rows]
     prefix = f"serviceActivities[{index}]"
@@ -404,6 +422,11 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
                 {":owner": owner, ":oid": oid, ":aid": aid, ":hash": manifest["verifiedHash"],
                  ":ids": ids, ":stamp": stamp}),
     ]
+    if require_prepared:
+        # The atomic publish must consume exactly the immutable version map
+        # read above, not a competing worker's replacement or incomplete map.
+        writes[2]["Update"]["ConditionExpression"] += " AND promotedVersions=:versions"
+        writes[2]["Update"]["ExpressionAttributeValues"][":versions"] = TypeSerializer().serialize(versions)
     writes.extend({"Put": {"TableName": documents.name, "Item": _marshal(row),
                            "ConditionExpression": "attribute_not_exists(documentId)"}} for row in rows)
     try:
@@ -417,3 +440,108 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
             raise
         return _published_readback(keys, orders, attempts, documents, aid, manifest["orderId"], pairs)
     return _published_readback(keys, orders, attempts, documents, aid, manifest["orderId"], pairs)
+
+
+def _exact_bytes(s3, params, v):
+    response = s3.get_object(**params)
+    body = response["Body"]
+    try:
+        data = body.read(v["size"] + 1)
+    finally:
+        body.close()
+    _require(response.get("VersionId") == params["VersionId"]
+             and response.get("ContentType") == v["contentType"]
+             and response.get("ServerSideEncryption") == "AES256"
+             and len(data) == v["size"] and hashlib.sha256(data).hexdigest() == v["sha256"],
+             "DROP_DOCS_COPY_NOT_VERIFIED")
+    return data
+
+
+def _immutable_promote(s3, f, v):
+    """One conditional destination PUT, even across lost replies or workers.
+
+    S3 CopyObject cannot enforce destination If-None-Match on all runtimes.
+    Read at most one validated 10 MiB pinned source, then use exact conditional
+    PutObject. Existing destination must have the same bytes and metadata.
+    """
+    source = {"Bucket": media_paths.BUCKET, "Key": f["stagingKey"], "VersionId": v["versionId"]}
+    tags = s3.get_object_tagging(**source).get("TagSet", [])
+    _require([t.get("Value") for t in tags if t.get("Key") == "GuardDutyMalwareScanStatus"]
+             == ["NO_THREATS_FOUND"], "MALWARE_SCAN_NOT_CLEAN")
+    data = _exact_bytes(s3, source, v)
+    target = {"Bucket": media_paths.BUCKET, "Key": f["finalKey"]}
+    try:
+        result = s3.put_object(**target, Body=data, ContentType=v["contentType"],
+                               ContentLength=v["size"], ServerSideEncryption="AES256",
+                               IfNoneMatch="*", ChecksumSHA256=base64.b64encode(
+                                   bytes.fromhex(v["sha256"])).decode("ascii"))
+        version = result.get("VersionId")
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") not in ("PreconditionFailed", "412"):
+            raise
+        version = s3.head_object(**target).get("VersionId")
+    _require(isinstance(version, str) and version not in ("", "null"), "DROP_DOCS_COPY_NOT_VERIFIED")
+    exact = dict(target, VersionId=version)
+    head = s3.head_object(**exact)
+    _require(head.get("VersionId") == version and head.get("ContentLength") == v["size"]
+             and head.get("ContentType") == v["contentType"] and head.get("ServerSideEncryption") == "AES256",
+             "DROP_DOCS_COPY_NOT_VERIFIED")
+    _exact_bytes(s3, exact, v)
+    return {"sourceVersionId": v["versionId"], "versionId": version, "sha256": v["sha256"]}
+
+
+def advance_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_confirmed,
+                 max_files=2, now=None):
+    """Bounded retryable promotion; no partial Workspace visibility.
+
+    Only the exact post-invoice worker calls this. Each invocation advances at
+    most two files, recording pinned versions via CAS. The existing webhook
+    retry/sweep invokes until all files are ready, then publishes atomically.
+    """
+    _require(type(max_files) is int and 1 <= max_files <= 2, "INVALID_PROMOTION_LIMIT")
+    a, order, manifest, _, _, pairs = paid_context(
+        keys, orders, attempts, attempt_id, invoice_confirmed=invoice_confirmed)
+    if manifest.get("publishedDocumentIds") or a.get(COMPLETED_FIELD):
+        rows = _published_readback(keys, orders, attempts, documents, attempt_id, manifest["orderId"], pairs)
+        return {"complete": True, "count": len(rows)}
+    evidence = manifest.get("promotedVersions", {})
+    ids = {f["documentId"] for f, _ in pairs}
+    _require(isinstance(evidence, dict) and set(evidence) <= ids, "DROP_DOCS_COPY_NOT_VERIFIED")
+    remaining = [(f, v) for f, v in pairs if f["documentId"] not in evidence]
+    for f, v in remaining[:max_files]:
+        proof = _immutable_promote(s3, f, v)
+        for _ in range(5):
+            latest = _read(keys, "orderId", manifest["orderId"])
+            _require(latest.get("paymentAttemptId") == attempt_id
+                     and latest.get("verifiedHash") == manifest["verifiedHash"],
+                     "DROP_DOCS_PUBLICATION_INCONSISTENT")
+            previous = latest.get("promotedVersions", {})
+            _require(isinstance(previous, dict) and set(previous) <= ids, "DROP_DOCS_COPY_NOT_VERIFIED")
+            if f["documentId"] in previous:
+                _require(previous[f["documentId"]] == proof, "DROP_DOCS_COPY_NOT_VERIFIED")
+                break
+            updated = dict(previous, **{f["documentId"]: proof})
+            condition = ("paymentAttemptId=:aid AND verifiedHash=:hash "
+                         "AND attribute_not_exists(publishedDocumentIds)")
+            values = {":aid": attempt_id, ":hash": manifest["verifiedHash"], ":next": updated}
+            if "promotedVersions" in latest:
+                condition += " AND promotedVersions=:prior"
+                values[":prior"] = previous
+            else:
+                condition += " AND attribute_not_exists(promotedVersions)"
+            try:
+                keys.update_item(Key={"orderId": manifest["orderId"]},
+                                 UpdateExpression="SET promotedVersions=:next",
+                                 ConditionExpression=condition, ExpressionAttributeValues=values)
+                break
+            except Exception as exc:
+                if not order_keys.is_conditional_failure(exc):
+                    raise
+        else:
+            raise upload.UploadRejected("DROP_DOCS_PROMOTION_RETRY")
+    latest = _read(keys, "orderId", manifest["orderId"])
+    if set(latest.get("promotedVersions", {})) != ids:
+        return {"complete": False, "count": len(latest.get("promotedVersions", {}))}
+    rows = promote_paid(keys, orders, attempts, documents, s3, attempt_id=attempt_id,
+                        invoice_confirmed=invoice_confirmed, now=now, require_prepared=True)
+    return {"complete": True, "count": len(rows)}

@@ -54,7 +54,10 @@ def main() -> None:
             raise SystemExit("Checkout package missing handler/pricing module")
         if name in ("wecare-checkout", "wecare-commerce"):
             required_f003 = {"drop_docs_routes.py", "drop_docs_content.py",
-                             "lambda_utils/ecommerce/website_drop_docs_api.py"}
+                             "lambda_utils/ecommerce/website_drop_docs_api.py",
+                             "lambda_utils/ecommerce/website_drop_docs_checkout.py",
+                             "lambda_utils/ecommerce/website_drop_docs_paid.py",
+                             "lambda_utils/ecommerce/website_drop_docs_invoice.py"}
             if not required_f003 <= set(members):
                 raise SystemExit("Native F003 upload module missing from staged package")
         sha = hashlib.sha256(data).hexdigest()
