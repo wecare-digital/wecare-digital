@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Dedicated execution role for wecare-razorpay-webhook, replacing the shared
+  wecare-digital-lambda-role for this one function. Scoped to the AWS calls in the
+  function's import closure (66 modules, traced 2026-11-30 at origin 245767e10).
+  Creating this stack does not change the function. Attaching it is a separate,
+  versioned step whose rollback is moving the live alias back.
+Metadata:
+  com.aws.cloudformation.Context:
+    must:
+      - No S3, SES, SMS, Bedrock, Polly or account-wide grants; the function makes no such calls
+      - Secrets limited to the three the payment path reads
+      - DynamoDB limited to stack-wecare-digital-* tables and their indexes
+      - Lambda invoke limited to the four :live aliases the code names
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wecare-razorpay-webhook-role
+      Description: Execution role for wecare-razorpay-webhook only.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+        - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/wecare-async-failure-destinations-send'
+      Policies:
+        - PolicyName: razorpay-webhook-runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-razorpay-webhook'
+                  - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-razorpay-webhook:*'
+              - Sid: Tables
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:ConditionCheckItem
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*'
+                  - !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/stack-wecare-digital-*/index/*'
+              - Sid: InvokeDownstream
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-commerce:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-secure-files:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-service-requests:live'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wecare-whatsapp-business-api:live'
+              - Sid: PaymentSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/razorpay-webhook-??????'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/razorpay/api-??????'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:wecare/meta-system-user-token-??????'
+              - Sid: PartnerBillingAlerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:stack-wecare-digital'
+              - Sid: Metrics
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+Outputs:
+  RoleArn:
+    Value: !GetAtt Role.Arn
