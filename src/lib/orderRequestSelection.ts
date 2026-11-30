@@ -20,9 +20,20 @@ export function orderRequestFromHash ( hash: string ): OrderRequestId | null {
   return orderRequestById( fields.get( 'request' ) )?.id ?? null;
 }
 
+const WEBSITE_FORMS = { 'Subscribe': 'subscribe', 'Leave Review': 'leave-review', 'Referral': 'referral' } as const;
+export type WebsiteFormId = typeof WEBSITE_FORMS[keyof typeof WEBSITE_FORMS];
+
+export function websiteFormFromHash ( hash: string ): WebsiteFormId | null {
+  const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
+  const action = fields.get( 'service' );
+  return fields.size === 1 && ( action === 'subscribe' || action === 'leave-review' || action === 'referral' ) ? action : null;
+}
+
 export function orderRequestMenuHref ( label: string, href: string ): string {
-  const request = href === '/orders/' ? orderRequestForLabel( label ) : null;
-  return request ? `/orders/#request=${request.id}` : href;
+  if ( href !== '/orders/' ) return href;
+  const request = orderRequestForLabel( label );
+  const form = Object.prototype.hasOwnProperty.call( WEBSITE_FORMS, label ) ? WEBSITE_FORMS[ label as keyof typeof WEBSITE_FORMS ] : null;
+  return request ? `/orders/#request=${request.id}` : form ? `/orders/#service=${form}` : href;
 }
 
 /** A fragment is only a selection hint. Checkout verifies order ownership. */
@@ -44,11 +55,12 @@ export function preserveOrderRequest ( destination: string, hash: string ): stri
     return destination;
   }
   const id = orderRequestFromHash( hash );
-  if ( !id || !destination.startsWith( '/' ) || destination.startsWith( '//' ) ) return destination;
+  const service = websiteFormFromHash( hash );
+  if ( ( !id && !service ) || !destination.startsWith( '/' ) || destination.startsWith( '//' ) ) return destination;
   const url = new URL( destination, 'https://wecare.digital' );
   if ( url.pathname !== '/orders/' && url.pathname !== '/orders'
     && !( /^\/auth\/?$/.test( url.pathname ) && url.searchParams.get( 'return' ) === '/orders/' ) ) return destination;
-  url.hash = `request=${id}`;
+  url.hash = id ? `request=${id}` : `service=${service}`;
   return url.pathname + url.search + url.hash;
 }
 export function orderRequestForLabel ( label: string ) {

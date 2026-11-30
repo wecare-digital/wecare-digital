@@ -45,6 +45,8 @@ interface Props {
   onReady: ( profile: CheckoutProfileValue ) => void;
   onSessionExpired?: () => void;
   onCancel?: () => void;
+  saveLabel?: string;
+  subscribeCopy?: boolean;
 }
 
 /**
@@ -53,7 +55,7 @@ interface Props {
  * here. Email is deliberately not part of this checkout profile surface.
  */
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -191,10 +193,11 @@ const CheckoutProfile: React.FC<Props> = ( {
               autoComplete="off"
               maxLength={ 50 }
             />
+            { subscribeCopy && <small>Optional — for your WECARE.DIGITAL profile</small> }
           </label>
 
           <label>
-            <span>Organisation</span>
+            <span>{ subscribeCopy ? 'Organization' : 'Organisation' }</span>
             <input
               value={ companyName }
               disabled={ saving }
@@ -202,6 +205,7 @@ const CheckoutProfile: React.FC<Props> = ( {
               autoComplete="organization"
               maxLength={ 200 }
             />
+            { subscribeCopy && <small>Optional</small> }
           </label>
 
           <label>
@@ -213,6 +217,7 @@ const CheckoutProfile: React.FC<Props> = ( {
               autoComplete="organization-title"
               maxLength={ 200 }
             />
+            { subscribeCopy && <small>Optional</small> }
           </label>
         </div>
       ) }
@@ -234,6 +239,7 @@ const CheckoutProfile: React.FC<Props> = ( {
         </div>
       ) }
 
+      { showAddress && subscribeCopy && <div><h3>Your address</h3><p>Used for service, delivery, and account details.</p></div> }
       { showAddress && (
         <AddressFields
           value={ address }
@@ -256,7 +262,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           disabled={ saving || !canSave }
           aria-busy={ saving ? 'true' : undefined }
         >
-          { saving ? 'Saving…' : mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' }
+          { saving ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
         </button>
         { onCancel && <button className="checkout-profile-action" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
       </div>

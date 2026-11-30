@@ -239,3 +239,9 @@ Backend `lambda_utils/referral_response.py` verifies required fields: Their name
 - The new website preview is intentionally disabled until the respective native submit/checkout adapter is verified. Never collect documents, third-party data, or payments via disabled previews. Keep new payments on the common checkout rather than using a WhatsApp fallback.
 - The unified checkout PR #2637 has its own unresolved customer-wide payment exclusion, receipt, deployment and browser acceptance gates. This stacked change does not bypass them.
 - No Meta edits, customer sends, real charges, live AWS changes or production deployment.
+
+## Website changes in this branch
+
+- OrderServiceForm renders the exact source-driven fields, including F002 radio choices and F003 document file constraints. F008 preview uses backend labels only and is disabled; exact consent remains unverified.
+- Header and Orders now select a native service form instead of calling the customer WhatsApp invitation API. Stale sessionStorage intents become form selections only. Native OTP/session and staff flows are unchanged. Contribute opens the existing common checkout directly.
+- Subscribe reuses the existing authenticated profile form with the F001 copy and save label. Address validation is unchanged. Paid previews are disabled until the service-specific native adapters use the one common checkout; this branch is not production-complete.
