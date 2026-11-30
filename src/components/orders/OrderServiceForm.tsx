@@ -154,7 +154,8 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   const paid = PAID_PREVIEWS.has( action );
   const title = action === 'leave-review' ? 'Leave Review' : action === 'vault' ? 'Vault' : screens[0].title;
   const heading = action === 'vault' ? 'Access your files' : screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
-  return <OrderServiceFrame title={ title } heading={ heading } orderNumber={ orderRequired ? linked : undefined }>
+  const iconLabel = action === 'drop-docs' ? 'Drop Docs' : action === 'shipments-track' ? 'Track' : action === 'request-pickup' ? 'Pickup Request' : title;
+  return <OrderServiceFrame title={ title } heading={ heading } iconLabel={ iconLabel } orderNumber={ orderRequired ? linked : undefined }>
     { orderRequired && !linked && <div className="osf-field">
       <Select label={ target?.fields[0]?.label || 'Order number' } value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
         options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } />
