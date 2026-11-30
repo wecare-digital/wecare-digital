@@ -107,7 +107,9 @@ def reserve(keys, orders, *, owner, number, click_key, note, files, now=None):
         if (last.get("kind") != upload.KIND or last.get("customerId") != owner
                 or last.get("orderId") != last_key):
             raise upload.UploadRejected("UPLOAD_QUOTA_UNAVAILABLE")
-        if (paid._integer(last.get("uploadExpiresAt")) > stamp
+        # Expiry is not proof that an attached payment is unpaid. Preserve a
+        # bound manifest until exact publication or explicit reconciliation.
+        if ((paid._integer(last.get("uploadExpiresAt")) > stamp or last.get("paymentAttemptId"))
                 and not last.get("publishedDocumentIds")):
             raise upload.UploadRejected("ACTIVE_UPLOAD_EXISTS")
         old_day = paid._integer(previous.get("day"))
@@ -169,12 +171,30 @@ def _window(manifest, now):
         raise upload.UploadRejected("UPLOAD_EXPIRED")
 
 
-def public_status(manifest):
+def reviewable(manifest, *, now=None):
+    stamp = int(time.time()) if now is None else int(now)
+    _window(manifest, stamp)
+    if manifest.get("paymentAttemptId") or manifest.get("publishedDocumentIds"):
+        raise upload.UploadRejected("UPLOAD_ALREADY_BOUND")
+    if not manifest.get("verifiedFiles") or not manifest.get("verifiedHash"):
+        raise upload.UploadRejected("DOCUMENTS_NOT_VERIFIED")
+    pairs = paid.verified_entries(manifest)
+    if set(_validated(manifest)) != {f["documentId"] for f, _ in pairs}:
+        raise upload.UploadRejected("DOCUMENTS_NOT_VERIFIED")
+    return pairs
+
+
+def public_status(manifest, *, now=None):
     validated = _validated(manifest)
+    try:
+        reviewable(manifest, now=now)
+        ready = True
+    except upload.UploadRejected:
+        ready = False
     return {"orderNumber": manifest["orderNumber"], "expiresAt": manifest["uploadExpiresAt"],
             "documents": [{"documentId": f["documentId"], "verified": f["documentId"] in validated}
                           for f in manifest["files"]],
-            "readyForPayment": bool(manifest.get("verifiedFiles") and manifest.get("verifiedHash"))}
+            "readyForPayment": ready}
 
 
 def sign_file(s3, manifest, document_id, *, now=None):
@@ -222,7 +242,7 @@ def verify_file(keys, orders, s3, *, owner, number, click_key, document_id, vali
         upload._entry(manifest, document_id)
         previous = _validated(manifest)
         if document_id in previous:
-            return public_status(manifest)
+            return public_status(manifest, now=stamp)
         _window(manifest, stamp)
         if manifest.get("paymentAttemptId") or manifest.get("verifiedFiles"):
             raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
@@ -263,5 +283,5 @@ def verify_file(keys, orders, s3, *, owner, number, click_key, document_id, vali
             raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
         if saved.get("verifiedFiles"):
             paid.verified_entries(saved)
-        return public_status(saved)
+        return public_status(saved, now=stamp)
     raise upload.UploadRejected("UPLOAD_VERIFICATION_RETRY")
