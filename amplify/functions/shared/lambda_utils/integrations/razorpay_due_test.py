@@ -22,6 +22,12 @@ class TestProviderUnavailable(RuntimeError):
     pass
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    # Authorization must never be forwarded to another host.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class TestProvider:
     mode = "test"
 
@@ -33,7 +39,7 @@ class TestProvider:
             raise TestProviderUnavailable("test credentials required")
         self.key_id = key_id
         self._secret = key_secret
-        self._open = opener or urllib.request.urlopen
+        self._open = opener or urllib.request.build_opener(_NoRedirect()).open
 
     def _request(self, path, payload=None):
         if not path.startswith("/") or path.startswith("//"):
