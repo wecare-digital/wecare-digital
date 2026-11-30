@@ -131,6 +131,7 @@ const STRUCTURAL = [
   { path: '/atmos/green-ledger', group: 'platform' },
   { path: '/atmos/green-ledger/energy-calculator', group: 'platform' },
   { path: '/atmos/green-ledger/cbam-supplier-pack', group: 'platform' },
+  { path: '/atmos/green-ledger/permit-tracker', group: 'platform' },
   // Sehat is a service with its own page file rather than a products.ts entry, so it has
   // to be named. Its description is in PUBLIC_PAGE_META and is load-bearing: the owner
   // corrected it once because it read as a pharmacy, which Sehat is not.
