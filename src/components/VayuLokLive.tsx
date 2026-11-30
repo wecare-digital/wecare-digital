@@ -456,7 +456,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       return;
     }
 
-    const localZone = localCityTimeZone( place );
+    const localZone = localCityTimeZone( { lat: place.lat, lng: place.lng } );
     if ( localZone ) {
       setLocationTime( { timeZoneId: localZone, timeZoneName: localZone, shortLabel: timeZoneShortLabel( localZone, localZone ), source: 'fixed' } );
       return;
