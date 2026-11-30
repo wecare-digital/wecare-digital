@@ -139,6 +139,19 @@ function utcOffsetLabel( minutes: number | null ): string {
   return `UTC${minutes < 0 ? '−' : '+'}${String( Math.floor( abs / 60 ) ).padStart( 2, '0' )}:${String( abs % 60 ).padStart( 2, '0' )}`;
 }
 
+// Decorative line icons for the existing current-weather fields. No icon font
+// or additional dependency; values and availability remain provider-driven.
+const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
+  'Feels like': 'M9 14.8V5a3 3 0 0 1 6 0v9.8a5 5 0 1 1-6 0ZM12 9v8m0 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
+  Humidity: 'M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8 15a4 4 0 0 0 4 4',
+  Wind: 'M3 8h13a3 3 0 1 0-3-3M2 12h19a2 2 0 1 1-2 2M4 16h9a3 3 0 1 1-3 3',
+  Visibility: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  'Day range': 'M6 4v16m-4-4 4 4 4-4M18 20V4m-4 4 4-4 4 4',
+  'Rain chance': 'M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6ZM8 17l-1 3m6-3-1 3m6-3-1 3',
+  'UV index': 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
+  Pressure: 'M4 19a9 9 0 1 1 16 0H4ZM12 15l4-5M5 12h2m5-6v2m5 4h2',
+};
+
 // Default to the map-free design; legacy map is an explicit rollback only.
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
 const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null, onClimateClockChange } ) => {
@@ -2701,7 +2714,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   <div className="vl-live-air-panel" role="tabpanel" id="vl-live-weather-panel" aria-labelledby="vl-live-weather-tab" aria-label="Weather details">
                     { weather ? (
                       <>
-                        <div className="vl-live-current-grid">
+                        <div className="vl-live-current-grid vl-live-weather-reading">
                         <section className="vl-live-section" aria-labelledby="vl-live-weather-today-title">
                           <h3 id="vl-live-weather-today-title" className="vl-live-section-title">Current weather</h3>
                         {/* CURRENT CONDITIONS - the same gauge row as the Air card (spine, score, word,
@@ -2709,15 +2722,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <div className="vl-live-air-gauge-row is-weather">
                           <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                           <div className="vl-live-air-aqi-score">
-                            <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
+                            <div className="vl-live-weather-temperature">
+                              <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
+                              { !LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }
+                            </div>
                             <span className="vl-live-air-aqi-unit">Temperature · °C</span>
                           </div>
                           <div className="vl-live-air-gauge-meta">
-                            { weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
+                            { LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
                             <strong className="vl-live-air-gauge-word">{ weather.condition || 'Weather' }</strong>
                             <div className="vl-live-air-summary-meta">
                               { Number.isFinite( weather.feelsLike ) && (
-                                <span className="vl-live-air-summary-chip"><strong>Feels</strong> <span data-wc-no-translate="true">{ weather.feelsLike }°</span></span>
+                                <span className="vl-live-air-summary-chip"><strong>Feels like</strong> <span data-wc-no-translate="true">{ weather.feelsLike }°C</span></span>
                               ) }
                               { Number.isFinite( weather.temperatureChange ) && weather.temperatureChange !== 0 && (
                                 <span className="vl-live-air-summary-chip" data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '↑' : '↓' } { Math.abs( weather.temperatureChange as number ) }° / 24h</span>
@@ -2734,8 +2750,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <section className="vl-live-section vl-live-air-pollutants" aria-label="Conditions">
                           <h2 className="vl-live-air-pollutants-title">Conditions</h2>
                           <ul className="vl-live-wx-grid">
-                            { primaryWeatherRows.map( item => (
+                            { primaryWeatherRows.filter( item => LEGACY_MAP_ENABLED || item.k !== 'Feels like' ).map( item => (
                               <li key={ item.k } className="vl-live-wx-grid-item">
+                                { !LEGACY_MAP_ENABLED && WEATHER_METRIC_ICON_PATHS[item.k] && <svg className="vl-live-weather-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] } /></svg> }
                                 <span className="vl-live-wx-grid-k">{ item.k }</span>
                                 <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ item.v }{ item.detail && <small className="vl-live-wx-grid-detail">{ item.detail }</small> }</span>
                               </li>
@@ -4416,6 +4433,32 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         @container (min-width:300px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @container (min-width:680px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}}
         @container (min-width:1260px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(10,minmax(0,1fr))}}
+        /* Current weather only: match Home's typography, balanced columns and
+           white, unboxed metrics. Independent of the Air/Weather tab styling. */
+        .vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(24px,4.3vw,56px)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-weather-reading .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance;color:var(--public-heading)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 14px}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-weather-temperature{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none;color:var(--public-muted)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-summary-meta{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-body)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-summary-chip strong{font-weight:var(--public-body-weight);color:inherit}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;border:0;background:var(--public-bg)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'label' 'value';gap:4px;align-content:start;padding:0;border:0;border-radius:0;background:var(--public-bg)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-weather-metric-icon{grid-area:icon;width:22px;height:22px;fill:none;stroke:var(--public-brand-green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+        @media(max-width:860px){.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:minmax(0,1fr);gap:28px}}
+        @media(max-width:767px){
+          .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-number{font-size:var(--public-mobile-hero-size)}
+          .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word,.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{font-size:var(--public-mobile-card-size)}
+          .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{gap:16px}
+        }
+        @media(max-width:319px){.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+
         /* Keep currency codes and dropdowns contained at hover/focus; wrap names,
            not codes, and do not use a wider floating menu outside its column. */
         .vl-live-clock-layout .vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box}
