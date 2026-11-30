@@ -1,7 +1,20 @@
 import { build } from 'esbuild';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+
+// Ensure both utility panels remain visible and no second tab or redundant labels return.
+const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
+const utilities = source.slice(source.indexOf('<section className="vl-live-tools"'), source.indexOf('{ ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">'));
+assert.ok(utilities.includes('id="vl-live-world-title"'));
+assert.ok(utilities.includes('id="vl-live-currency-title"'));
+assert.ok(!utilities.includes('role="tabpanel"'));
+assert.ok(!utilities.includes('Local time &amp; currency'));
+assert.ok(!utilities.includes('<span>From place</span>'));
+assert.ok(!utilities.includes('<span>To place</span>'));
+assert.ok(!source.includes('const [ toolTab,'));
+assert.ok(source.includes('observer.observe( panel )'));
 
 const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
 try {
