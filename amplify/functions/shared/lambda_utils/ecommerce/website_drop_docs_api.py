@@ -19,6 +19,54 @@ DAILY_BATCHES = 3
 DAILY_BYTES = 500 * 1024 * 1024
 DAILY_FILES = 100
 QUOTA_KIND = "WEBSITE_F003_UPLOAD_QUOTA_V1"
+RATE_KIND = "WEBSITE_F003_UPLOAD_RATE_V1"
+# Per authenticated customer, separate from the general checkout throttle.
+MAX_CALLS_PER_MINUTE = 90
+MAX_VERIFICATIONS_PER_MINUTE = 20
+
+
+def take_request_budget(keys, owner, action, *, now=None):
+    """Fail closed. Two fixed-minute counters per owner, with no TTL on CommerceKeys.
+
+    Rate keys never contain order numbers or raw customer identifiers. A
+    conditional update/reset prevents concurrent requests bypassing the limit.
+    """
+    stamp = int(time.time()) if now is None else int(now)
+    window = stamp // 60
+    group = "verify" if action == "drop-docs-web-verify-file" else "other"
+    limit = MAX_VERIFICATIONS_PER_MINUTE if group == "verify" else MAX_CALLS_PER_MINUTE
+    key = "WEBSITEF003#RATE#" + hashlib.sha256((owner + "\x00" + group).encode()).hexdigest()
+    for _ in range(5):
+        prior = upload._read(keys, key)
+        if prior:
+            if prior.get("kind") != RATE_KIND or prior.get("customerId") != owner:
+                raise upload.UploadRejected("UPLOAD_RATE_UNAVAILABLE")
+            old_window = paid._integer(prior.get("window"))
+            old_count = paid._integer(prior.get("count"))
+            if old_window > window or old_count < 1:
+                raise upload.UploadRejected("UPLOAD_RATE_UNAVAILABLE")
+            count = old_count + 1 if old_window == window else 1
+        else:
+            count = 1
+        if count > limit:
+            raise upload.UploadRejected("UPLOAD_RATE_LIMIT")
+        row = {"orderId": key, "kind": RATE_KIND, "customerId": owner,
+               "window": window, "count": count}
+        try:
+            if prior:
+                keys.put_item(Item=row,
+                              ConditionExpression="customerId=:owner AND #kind=:kind AND #window=:window AND #count=:count",
+                              ExpressionAttributeNames={"#kind": "kind", "#window": "window", "#count": "count"},
+                              ExpressionAttributeValues={":owner": owner, ":kind": RATE_KIND,
+                                                         ":window": old_window, ":count": old_count})
+            else:
+                keys.put_item(Item=row, ConditionExpression="attribute_not_exists(orderId)")
+            return
+        except Exception as exc:
+            if not order_keys.is_conditional_failure(exc):
+                raise
+    raise upload.UploadRejected("UPLOAD_RATE_UNAVAILABLE")
+
 
 
 def _quota_key(owner):
