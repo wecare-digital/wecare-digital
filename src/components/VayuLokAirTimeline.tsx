@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
+import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import type { AirPoint } from './VayuLokLive.types';
-import { formatPollutantValue, POLLUTANT_LABELS } from './VayuLokLive.helpers';
+import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer } from './VayuLokLive.helpers';
 
 type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
 export function airChartMetrics( rows: AirPoint[] ): Metric[] {
-  const metrics: Metric[] = [ { key: 'aqi', label: 'AQI', unit: 'AQI', searchText: 'Air quality index' } ];
+  const metrics: Metric[] = [ { key: 'aqi', label: 'Air quality index', unit: 'AQI', searchText: 'AQI' } ];
   const seen = new Set<string>();
   rows.forEach( row => row.pollutants?.forEach( p => {
     if ( !Number.isFinite( p.value ) || !p.unit ) return;
@@ -39,39 +39,45 @@ export function airChartSeries( rows: AirPoint[], metric: Metric ) {
   } );
   return { values, points, path: path.trim(), low, high, commonScale, count: valid.length };
 }
-export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false }: {
-  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean;
+export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, metricKey, onMetricChange }: {
+  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; metricKey?: string; onMetricChange?: ( key: string ) => void;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
   const metrics = airChartMetrics( rows );
-  const metric = metrics.find( item => item.key === chosen ) || metrics[ 0 ];
+  const metric = metrics.find( item => item.key === ( metricKey ?? chosen ) ) || metrics[ 0 ];
   const index = Math.max( 0, Math.min( rows.length - 1, selectedIndex ?? ( history ? rows.length - 1 : 0 ) ) );
   const row = rows[ index ], series = airChartSeries( rows, metric ), value = series.values[ index ], selected = series.points[ index ];
   const label = ( number: number ) => formatPollutantValue( number ) + ' ' + metric.unit;
   if ( !row ) return null;
+  const chooseChartTime = ( event: React.PointerEvent<SVGSVGElement> ) => {
+    const next = timelineIndexAtPointer( rows, event.currentTarget, event.clientX, event.clientY );
+    if ( next !== null && next !== index ) onSelect( next );
+  };
   return (
     <div className="vl-air-timeline">
-      <PublicSearchDropdown label="Metrics" options={ metrics } value={ metric.key } onChange={ setChosen } />
+      <span className="vl-air-chart-label">Show on chart</span>
+      <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
       <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>{ formatTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
         <>
-          <div className="vl-air-chart-scale"><span>Min { label( series.low ) }</span><span>Max { label( series.high ) }</span></div>
-          <svg viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false">
+          <div className="vl-air-chart-scale"><span>Lowest { label( series.low ) }</span><span>Highest { label( series.high ) }</span></div>
+          <svg className="vl-air-chart" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
             { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="0" y={ y + 3 } fontSize="9" fill="var(--muted)">{ formatPollutantValue( series.high - ( series.high - series.low ) * i / 2 ) }</text></g> ) }
             { selected && <rect x={ selected.x - 4 } y="7" width="8" height="103" rx="3" fill="var(--lime)" opacity=".65" /> }
             <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
-            { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--green)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+            { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
           </svg>
           <div className="vl-air-chart-scale"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>
         </>
       ) : <p role="status">Chart unavailable</p> }
-      <div className="vl-air-scrubber"><span>Select time <strong>{ index + 1 } / { rows.length }</strong></span><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div>
-      <details><summary>Reading details <PublicLimeArrow /></summary><dl className="vl-air-details">
+      <div className="vl-air-scrubber"><span>Choose a time <strong>{ index + 1 } / { rows.length }</strong></span><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div>
+      <div className="vl-air-reading"><h4>{ history ? 'Conditions' : 'Forecast' } · { formatTime( row.time ) }</h4><dl className="vl-air-details">
+        { Number.isFinite( row.aqi ) && <div className={ metric.key === 'aqi' ? 'is-selected' : undefined }><dt>AQI</dt><dd>{ formatPollutantValue( row.aqi ) }</dd></div> }
         { row.indexCode && <div><dt>Index</dt><dd>{ row.indexCode === 'ind_cpcb' ? 'India AQI' : row.indexCode === 'uaqi' ? 'Universal AQI' : 'Local AQI' }</dd></div> }
         { row.dominant && <div><dt>Dominant pollutant</dt><dd>{ POLLUTANT_LABELS[ row.dominant ] || row.dominant }</dd></div> }
         { row.localAqi != null && row.universalAqi != null && <div><dt>Local / Universal AQI</dt><dd>{ row.localAqi } / { row.universalAqi }</dd></div> }
-        { row.pollutants?.map( p => <div key={ p.code + ':' + p.unit }><dt>{ p.label || POLLUTANT_LABELS[ p.code ] || p.code }</dt><dd data-wc-no-translate="true">{ formatPollutantValue( p.value ) } { p.unit }</dd></div> ) }
-      </dl></details>
+        { row.pollutants?.map( p => <div key={ p.code + ':' + p.unit } className={ metric.key === p.code + ':' + p.unit ? 'is-selected' : undefined }><dt>{ p.label || POLLUTANT_LABELS[ p.code ] || p.code }</dt><dd data-wc-no-translate="true">{ formatPollutantValue( p.value ) } { p.unit }</dd></div> ) }
+      </dl></div>
       <style jsx>{`
         .vl-air-timeline{display:grid;gap:12px;min-width:0;margin-top:16px}
         .vl-air-measurement,.vl-air-chart-scale,.vl-air-scrubber>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -86,6 +92,17 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-air-details div{border-top:1px solid var(--hair);padding:8px 0;overflow-wrap:anywhere}
         .vl-air-details dt{font-size:var(--public-meta-size);color:var(--muted)}.vl-air-details dd{margin:3px 0 0;font-size:var(--public-data-size);font-weight:600;color:var(--green)}
         @media(max-width:279px){.vl-air-details{grid-template-columns:1fr}}
+
+        .vl-air-chart-label{font-size:var(--public-meta-size);color:var(--muted)}
+        .vl-air-chart{cursor:crosshair;touch-action:pan-y pinch-zoom}
+        .vl-air-reading h4{margin:0 0 12px;color:var(--green);font-size:var(--vl-card-heading-size,var(--public-card-size));font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-air-details{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+        .vl-air-details div{border:0;border-radius:8px;padding:10px;min-width:0}
+        .vl-air-details .is-selected{background:var(--public-hover-surface)}
+        .vl-air-details dd{font-size:var(--public-data-size);color:var(--green)}
+        @media(max-width:480px){.vl-air-details{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-air-details div{padding:8px 6px}}
+        @media(max-width:279px){.vl-air-details{grid-template-columns:minmax(0,1fr)}}
+
       `}</style>
     </div>
   );

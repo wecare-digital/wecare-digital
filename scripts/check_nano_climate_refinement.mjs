@@ -15,6 +15,18 @@ assert.ok(!utilities.includes('<span>From place</span>'));
 assert.ok(!utilities.includes('<span>To place</span>'));
 assert.ok(!source.includes('const [ toolTab,'));
 assert.ok(source.includes('observer.observe( panel )'));
+assert.ok(!source.includes('Weather warnings unavailable.'));
+assert.ok(source.includes("weatherAlertStatus === 'active' && weatherAlerts.length > 0"));
+for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLokWeatherTimeline.tsx','vl-timeline-selected']]) {
+  const timeline = readFileSync('src/components/' + path, 'utf8');
+  assert.ok(timeline.includes('Show on chart'));
+  assert.ok(timeline.includes('onPointerDown={ chooseChartTime }'));
+  assert.ok(timeline.includes(cls));
+  assert.ok(!timeline.includes('Reading details'));
+  assert.ok(timeline.includes('metricKey'));
+}
+assert.ok(source.includes('metricKey={ airForecastMetric }'));
+assert.ok(source.includes('metricKey={ weatherHistoryMetric }'));
 
 const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
 try {
@@ -22,7 +34,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -60,7 +72,7 @@ try {
       assert.ok(pickerMarkup.includes('Weather metric'));
       assert.ok(pickerMarkup.includes('Temperature'));
       assert.ok(pickerMarkup.includes('°C'));
-      assert.ok(pickerMarkup.includes('items'));
+      assert.ok(pickerMarkup.includes('options'));
       const cache={old:{ts:0},a:{ts:90},b:{ts:91},c:{ts:92},future:{ts:101}};
       pruneReadingCache(cache,x=>x.ts,50,100,2);
       assert.deepEqual(Object.keys(cache).sort(),['b','c']);
@@ -78,6 +90,9 @@ try {
       assert.equal(daylightPosition(t,'invalid',time),null);
       const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];
       assert.equal(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).commonScale,false);
+      assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .5), 1);
+      assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .9), 2);
+      assert.equal(timelineIndexAtFraction([], .5), null);
       const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
       assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
       const sliderMarkup=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
