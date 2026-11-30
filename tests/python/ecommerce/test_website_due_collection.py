@@ -318,3 +318,247 @@ def test_dedicated_reservation_exposes_review_only_to_generic_checkout():
     assert row[slot.DUE_HOLD] == "attempt-a" and attempt == {}
     with pytest.raises(due.CollectionRefused):
         s.reserve("attempt-b", now=999999)
+
+
+# Dedicated execution acceptance uses exactly the same atomic plan evaluator
+# above, with isolated table names and injected provider responses.
+class FixtureProvider:
+    mode = "test"
+    key_id = KEY_ID
+
+    def __init__(self):
+        self.orders = []
+        self.payments = []
+        self.posts = 0
+        self.lose_post = False
+        self.lose_without_order = False
+        self.signature_ok = True
+        self.reads = 0
+
+    def find_orders(self, receipt):
+        self.reads += 1
+        return deepcopy([o for o in self.orders if o["receipt"] == receipt])
+
+    def create_order(self, *, amount_paise, receipt, notes):
+        self.posts += 1
+        if not self.lose_without_order:
+            self.orders.append({"id": "order_fixture", "receipt": receipt, "notes": deepcopy(notes),
+                "amount": amount_paise, "currency": "INR", "status": "created", "amount_paid": 0,
+                "amount_due": amount_paise, "attempts": 0, "partial_payment": False})
+        if self.lose_post or self.lose_without_order:
+            raise TimeoutError("synthetic lost POST response")
+        return deepcopy(self.orders[-1])
+
+    def read_order(self, oid):
+        self.reads += 1
+        return deepcopy(next(o for o in self.orders if o["id"] == oid))
+
+    def read_payments(self, oid):
+        self.reads += 1
+        return deepcopy([p for p in self.payments if p["order_id"] == oid])
+
+    def read_payment(self, pid):
+        self.reads += 1
+        return deepcopy(next(p for p in self.payments if p["id"] == pid))
+
+    def verify_signature(self, oid, pid, signature):
+        return self.signature_ok and signature == "valid-fixture-signature"
+
+    def capture(self):
+        self.payments = [provider_payment()]
+        self.orders[0].update(status="paid", amount_paid=12345, amount_due=0, attempts=1)
+
+
+class ExecutionFixture:
+    def __init__(self):
+        from lambda_utils.ecommerce import website_due_execution as execution
+        self.store = Store()
+        self.provider = FixtureProvider()
+        self.names = due.Tables("wecare-dues-test-invoices", "wecare-dues-test-keys",
+                                "wecare-dues-test-attempts", "wecare-dues-test-contacts")
+        self.fail_stage = None
+        self.fail_after = False
+        self.write_count = 0
+        self.runner = execution.TestExecution(tables=self.names, dynamodb=self,
+            client=self, provider=self.provider, now=lambda: 1000)
+
+    def Table(self, name):
+        return self.store.table(name.removeprefix("wecare-dues-test-"))
+
+    def transact_write_items(self, *, TransactItems):
+        operations = deepcopy(TransactItems)
+        for operation in operations:
+            entry = next(iter(operation.values()))
+            entry["TableName"] = entry["TableName"].removeprefix("wecare-dues-test-")
+        self.write_count += 1
+        # reservation=1, post-fence=2, binding=3, evidence=4, settlement=5.
+        fail = self.fail_stage == self.write_count
+        if fail and not self.fail_after:
+            raise TimeoutError("synthetic precommit failure")
+        self.store.transact(operations)
+        if fail and self.fail_after:
+            raise TimeoutError("synthetic lost transaction response")
+
+    def prepare(self, **kwargs):
+        return self.runner.prepare(OWNER, "inv-a", **{"reviewed_paise": 12345,
+                                   "reviewed_sequence": 0, **kwargs})
+
+    def resume(self):
+        return self.runner.resume(OWNER, "inv-a", reviewed_paise=12345)
+
+    def callback(self, **kwargs):
+        return self.runner.verify_callback(OWNER, "inv-a", **{
+            "presented_order_id": "order_fixture", "payment_id": "pay_fixture",
+            "signature": "valid-fixture-signature", **kwargs})
+
+
+def test_execution_requires_test_mode_and_dedicated_store_names():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    with pytest.raises(ex.ExecutionRefused):
+        ex.TestExecution(tables=TABLES, dynamodb=f, client=f, provider=f.provider, now=lambda: 1000)
+    f.provider.mode = "live"
+    with pytest.raises(ex.ExecutionRefused):
+        ex.TestExecution(tables=f.names, dynamodb=f, client=f, provider=f.provider, now=lambda: 1000)
+
+
+def test_execution_end_to_end_and_callback_replay_settle_original_invoice():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    ready = f.prepare()
+    assert ready["status"] == ex.READY and ready["options"]["amountPaise"] == 12345
+    assert f.resume() == ready and f.provider.posts == 1
+    assert f.runner.status(OWNER, "inv-a")["status"] == ex.CONFIRMING
+    f.provider.capture()
+    assert f.callback(signature="bad")["status"] == ex.REVIEW
+    assert f.store.rows["invoices"]["inv-a"]["status"] == "created"
+    paid = f.callback()
+    assert paid == {"status": ex.PAID, "paymentAvailable": False,
+                    "invoiceId": "inv-a", "invoiceNumber": "INV-001",
+                    "amountPaise": 12345, "currency": "INR"}
+    count = f.write_count
+    assert f.callback() == paid
+    assert f.runner.status(OWNER, "inv-a") == paid
+    assert f.resume() == paid and f.provider.posts == 1 and f.write_count == count
+    assert list(f.store.rows["invoices"]) == ["inv-a"]
+    assert f.store.rows["invoices"]["inv-a"]["tax"] == INVOICE["tax"]
+    assert f.store.rows["keys"][ex.CAPTURE_PREFIX + "pay_fixture"]["kind"] == ex.CAPTURE_KIND
+    assert f.store.rows["keys"][slot.PREFIX + OWNER.customer_id][slot.DUE_HOLD]
+    assert f.callback(payment_id="pay_other")["status"] == ex.REVIEW
+
+
+@pytest.mark.parametrize("lost_create", ["landed", "absent"])
+def test_execution_lost_post_never_reposts(lost_create):
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    f.provider.lose_post = lost_create == "landed"
+    f.provider.lose_without_order = lost_create == "absent"
+    assert f.prepare()["status"] == ex.CONFIRMING
+    assert f.provider.posts == 1
+    expected = ex.READY if lost_create == "landed" else ex.CONFIRMING
+    assert f.resume()["status"] == expected
+    assert f.prepare()["status"] == expected
+    assert f.provider.posts == 1
+
+
+@pytest.mark.parametrize("stage,after,posts", [(1, True, 1), (2, True, 0), (3, True, 1)])
+def test_execution_lost_transaction_response_does_not_invent_post_right(stage, after, posts):
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    f.fail_stage, f.fail_after = stage, after
+    assert f.prepare()["status"] != ex.READY
+    f.fail_stage = None
+    expected = ex.CONFIRMING if stage == 2 else ex.READY
+    assert f.resume()["status"] == expected
+    assert f.provider.posts == posts
+
+
+def test_execution_capture_evidence_survives_settlement_failure():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    assert f.prepare()["status"] == ex.READY
+    f.provider.capture()
+    f.fail_stage = 5
+    assert f.callback()["status"] == ex.CONFIRMING
+    assert f.store.rows["invoices"]["inv-a"]["status"] == "created"
+    assert ex.CAPTURE_PREFIX + "pay_fixture" in f.store.rows["keys"]
+    f.fail_stage = None
+    assert f.resume()["status"] == ex.PAID
+    assert f.provider.posts == 1
+
+
+def test_execution_settlement_lost_response_readback_is_paid():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    assert f.prepare()["status"] == ex.READY
+    f.provider.capture()
+    f.fail_stage, f.fail_after = 5, True
+    assert f.callback()["status"] == ex.PAID
+    assert f.provider.posts == 1
+
+
+def test_execution_prior_receipt_refused_before_reservation():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    f.provider.orders = [{"id": "order_old", "receipt": INVOICE["referenceId"]}]
+    assert f.prepare()["status"] == ex.REVIEW
+    assert not f.store.rows["attempts"] and f.provider.posts == 0 and f.write_count == 0
+
+
+def test_execution_authorization_incomplete_or_wrong_amount_never_returns_options():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    assert f.prepare()["status"] == ex.READY
+    f.provider.payments = [{**provider_payment(), "status": "authorized", "captured": False}]
+    f.provider.orders[0].update(status="attempted", attempts=1)
+    assert f.resume()["status"] == ex.CONFIRMING
+    f.provider.orders[0]["attempts"] = 2
+    assert f.resume()["status"] == ex.CONFIRMING
+    f.provider.orders[0]["attempts"] = 1
+    f.provider.payments[0]["amount"] = 12344
+    assert f.resume()["status"] == ex.REVIEW
+    assert f.provider.posts == 1
+
+
+def test_execution_foreign_owner_and_stale_review_refused():
+    from lambda_utils.ecommerce import website_due_execution as ex
+    f = ExecutionFixture()
+    foreign = customer_dues.Owner("foreign", OWNER.contact_id, OWNER.customer_uuid, OWNER.phone)
+    assert f.runner.prepare(foreign, "inv-a", reviewed_paise=12345,
+                            reviewed_sequence=0)["status"] == ex.REVIEW
+    assert f.prepare(reviewed_paise=12344)["status"] == ex.REVIEW
+    assert f.provider.posts == 0 and f.write_count == 0
+
+
+def test_pinned_test_provider_uses_one_post_exact_receipt_and_hmac():
+    import hashlib
+    import hmac
+    import io
+    import json
+    from lambda_utils.integrations import razorpay_due_test as rp
+    requests = []
+    def opener(request, *, timeout):
+        requests.append(request)
+        if request.get_method() == "POST":
+            body = json.loads(request.data)
+            assert body["partial_payment"] is False and body["amount"] == 12345
+            raise TimeoutError("synthetic provider ambiguity")
+        return io.BytesIO(b'{"count":0,"items":[]}')
+    with pytest.raises(rp.TestProviderUnavailable):
+        rp.TestProvider(key_id="rzp_" + "live_" + "fixture", key_secret="fixture", opener=opener)
+    provider = rp.TestProvider(key_id=KEY_ID, key_secret="fixture", opener=opener)
+    assert provider.find_orders(INVOICE["referenceId"]) == []
+    assert "receipt=WD-PAY-FIXTURE" in requests[0].full_url
+    notes = {"purpose": due.MODE, "referenceId": INVOICE["referenceId"],
+             "invoiceId": "inv-a", "paymentAttemptId": "attempt-a"}
+    with pytest.raises(rp.TestProviderUnavailable):
+        provider.create_order(amount_paise=12345, receipt=INVOICE["referenceId"], notes=notes)
+    assert sum(r.get_method() == "POST" for r in requests) == 1
+    signature = hmac.new(b"fixture", b"order_fixture|pay_fixture", hashlib.sha256).hexdigest()
+    assert provider.verify_signature("order_fixture", "pay_fixture", signature)
+    assert not provider.verify_signature("order_fixture", "pay_other", signature)
+    assert not provider.verify_signature("order_fixture", "pay_fixture", "not-a-signature")
+    with pytest.raises(rp.TestProviderUnavailable):
+        rp.TestProvider._complete({"count": 1, "items": []})
+    with pytest.raises(rp.TestProviderUnavailable):
+        rp.TestProvider._complete({"count": 100, "items": [{}] * 100})
