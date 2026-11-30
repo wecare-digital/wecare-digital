@@ -29,7 +29,8 @@ class Table:
 
     def get_item(self, *, Key, ConsistentRead):
         assert ConsistentRead is True
-        return {"Item": deepcopy(self.rows.get(Key["orderId"], {}))}
+        assert len(Key) == 1
+        return {"Item": deepcopy(self.rows.get(next(iter(Key.values())), {}))}
 
     def put_item(self, *, Item, ConditionExpression):
         assert ConditionExpression == "attribute_not_exists(orderId)"
@@ -244,3 +245,259 @@ def test_no_parser_or_version_or_encryption_is_not_verified(tables):
     s3.encryption = None
     with pytest.raises(f003.UploadRejected, match="UPLOAD_OBJECT_MISMATCH"):
         f003.inspect_staged_file(s3, m, doc, validate_content=lambda *_: True)
+
+
+# Native paid promotion tests use an injected transaction recorder and fake S3.
+# DynamoDB expression/IAM integration is a separate release gate.
+from lambda_utils.ecommerce import website_drop_docs_paid as paid
+from boto3.dynamodb.types import TypeDeserializer
+
+
+def paid_fixture(tables, count=11):
+    keys, orders = tables
+    keys.name, orders.name = "keys", "orders"
+    m = reserve(tables, files=[file()] * count)
+    s3 = S3(m)
+    m = f003.freeze_manifest(*tables, s3, owner=OWNER, number=NUMBER, click_key=CLICK,
+                             validate_content=lambda *_: True, now=NOW)
+    aid = "existing-payment-attempt"
+    keys.rows[m["orderId"]]["paymentAttemptId"] = aid
+    keys.rows["PAYMENTATTEMPT#" + aid] = {"orderIdRef": ORDER, "orderNumber": NUMBER}
+    a = {"paymentAttemptId": aid, "customerId": OWNER, "selectedOrderId": ORDER,
+         "selectedOrderNumber": NUMBER, "orderId": ORDER, "orderNumber": NUMBER,
+         "singleOrderService": True, "serviceCode": "DROP_DOCS", "serviceSku": f003.SKU,
+         "flowCapability": "drop_docs", "websiteForm": paid.VERSION,
+         "checkoutMode": "WEBSITE_RAZORPAY_STANDARD", "status": "PAYMENT_PAID",
+         "finalizationStage": "ORDER_FINALIZED", "currency": "INR", "amountPaise": 28687,
+         "verifiedCapturedPaise": 28687, "razorpayChargedPaise": 28687,
+         "verifiedProviderPaymentId": "pay_fixture", "providerOrderId": "order_fixture",
+         "referenceId": "WD-PAY-FIXTURE", "paidAt": NOW,
+         paid.MANIFEST_FIELD: m["orderId"], paid.HASH_FIELD: m["verifiedHash"]}
+    orders.rows[ORDER]["serviceActivityPaymentIds"] = [aid]
+    orders.rows[ORDER]["serviceActivities"] = [{
+        "activityType": "REQUEST_SERVICE", "serviceCode": "DROP_DOCS", "sku": f003.SKU,
+        "flowCapability": "drop_docs", "paymentAttemptId": aid, "currency": "INR",
+        "referenceId": a["referenceId"], "providerPaymentId": a["verifiedProviderPaymentId"],
+        "amountPaise": a["amountPaise"], "flowStatus": "PENDING", "paidAt": NOW,
+    }]
+    attempts = Table({})
+    attempts.name = "attempts"
+    attempts.rows[aid] = a
+    docs = Table({})
+    docs.name = "documents"
+    return keys, orders, attempts, docs, m, aid
+
+
+class FinalS3:
+    def __init__(self, manifest):
+        self.source = {f["stagingKey"]: f for f in manifest["files"]}
+        self.final = {}
+        self.calls = []
+        self.corrupt = False
+
+    def get_object_tagging(self, **kw):
+        assert kw["Key"] in self.source and kw["VersionId"] == "exact-s3-version"
+        return {"TagSet": [{"Key": "GuardDutyMalwareScanStatus", "Value": "NO_THREATS_FOUND"}]}
+
+    def copy_object(self, **kw):
+        self.calls.append(kw)
+        src = kw["CopySource"]
+        assert src["VersionId"] == "exact-s3-version"
+        assert kw["Key"].startswith(media_paths.DROP_DOCS_UPLOAD_PREFIX + NUMBER + "/")
+        assert kw["ServerSideEncryption"] == "AES256" and kw["TaggingDirective"] == "REPLACE"
+        version = "final-" + str(len(self.calls))
+        self.final[kw["Key"]] = (version, self.source[src["Key"]])
+        return {"VersionId": version, "CopySourceVersionId": src["VersionId"]}
+
+    def head_object(self, **kw):
+        version, f = self.final[kw["Key"]]
+        assert kw["VersionId"] == version
+        return {"VersionId": version, "ContentLength": len(PDF),
+                "ContentType": f["contentType"], "ServerSideEncryption": "AES256"}
+
+    def get_object(self, **kw):
+        version, f = self.final[kw["Key"]]
+        assert kw["VersionId"] == version
+        return {"VersionId": version, "Body": BytesIO(b"bad" if self.corrupt else PDF)}
+
+
+def test_paid_promotion_is_atomic_order_only_and_retryable(tables, monkeypatch):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables)
+    s3 = FinalS3(m)
+    transactions = []
+
+    def transact(table, writes):
+        assert table is keys
+        assert len(writes) == 14  # 11 documents + three conditional ledger updates
+        transactions.append(writes)
+        assert all("ConditionExpression" in next(iter(w.values())) for w in writes)
+        des = TypeDeserializer()
+        rows = [{k: des.deserialize(v) for k, v in w["Put"]["Item"].items()}
+                for w in writes if "Put" in w]
+        ids = [r["documentId"] for r in rows]
+        assert len(ids) == len(set(ids)) == 11
+        for row in rows:
+            assert row["sourceType"] == paid.SOURCE and row["orderId"] == ORDER
+            assert not {"requestId", "submissionId", "dropDocsRequestId", "documentRef"} & row.keys()
+            assert row["storageVersionId"].startswith("final-")
+            docs.rows[row["documentId"]] = row
+        orders.rows[ORDER]["serviceActivities"][0].update(flowStatus="COMPLETED", dropDocsDocumentIds=ids)
+        attempts.rows[aid].update({paid.COMPLETED_FIELD: NOW, paid.DOC_IDS_FIELD: ids})
+        keys.rows[m["orderId"]].update(publishedDocumentIds=ids, publishedAt=NOW)
+
+    monkeypatch.setattr(paid, "_transact", transact)
+    kwargs = dict(attempt_id=aid, invoice_confirmed=lambda *_: True, now=NOW)
+    result = paid.promote_paid(keys, orders, attempts, docs, s3, **kwargs)
+    assert len(result) == 11 and len(s3.calls) == 11 and len(transactions) == 1
+    assert paid.promote_paid(keys, orders, attempts, docs, s3, **kwargs) == result
+    assert len(s3.calls) == 11 and len(transactions) == 1
+
+
+@pytest.mark.parametrize("field,value", [
+    ("status", "PAYMENT_PENDING"), ("serviceSku", "RSR7M2P9"),
+    ("verifiedCapturedPaise", 1), ("customerId", "other-owner"),
+    (paid.HASH_FIELD, "tampered"), ("providerOrderId", ""),
+])
+def test_wrong_payment_never_copies_or_publishes(tables, field, value, monkeypatch):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=1)
+    s3 = FinalS3(m)
+    attempts.rows[aid][field] = value
+    monkeypatch.setattr(paid, "_transact", lambda *_: pytest.fail("must not publish"))
+    with pytest.raises(f003.UploadRejected):
+        paid.promote_paid(keys, orders, attempts, docs, s3, attempt_id=aid,
+                          invoice_confirmed=lambda *_: True)
+    assert not s3.calls and not docs.rows
+
+
+def test_unconfirmed_invoice_corrupt_copy_and_failed_transaction(tables, monkeypatch):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=2)
+    s3 = FinalS3(m)
+    monkeypatch.setattr(paid, "_transact", lambda *_: pytest.fail("must not publish"))
+    with pytest.raises(f003.UploadRejected, match="DROP_DOCS_INVOICE_NOT_CONFIRMED"):
+        paid.promote_paid(keys, orders, attempts, docs, s3, attempt_id=aid,
+                          invoice_confirmed=lambda *_: False)
+    assert not s3.calls
+    s3.corrupt = True
+    with pytest.raises(f003.UploadRejected, match="DROP_DOCS_COPY_NOT_VERIFIED"):
+        paid.promote_paid(keys, orders, attempts, docs, s3, attempt_id=aid,
+                          invoice_confirmed=lambda *_: True)
+    assert not docs.rows
+    s3.corrupt = False
+
+    def fail(*_):
+        raise RuntimeError("transaction unavailable")
+    monkeypatch.setattr(paid, "_transact", fail)
+    with pytest.raises(RuntimeError, match="transaction unavailable"):
+        paid.promote_paid(keys, orders, attempts, docs, s3, attempt_id=aid,
+                          invoice_confirmed=lambda *_: True)
+    assert not docs.rows and paid.COMPLETED_FIELD not in attempts.rows[aid]
+
+
+def test_bind_checks_existing_customer_slot_and_no_provider_creation(tables, monkeypatch):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=1)
+    keys.rows[m["orderId"]].pop("paymentAttemptId")
+    a = attempts.rows[aid]
+    for attr in (paid.MANIFEST_FIELD, paid.HASH_FIELD, "providerOrderId"):
+        a.pop(attr)
+    a["status"] = "CREATED"
+    writes_seen = []
+    def transact(table, writes):
+        writes_seen.extend(writes)
+        assert len(writes) == 4
+        fence = writes[0]["ConditionCheck"]
+        assert fence["Key"]["orderId"]["S"] == "WEBCUSTOMERPAYMENT#" + OWNER
+        assert fence["ExpressionAttributeValues"][":phase"]["S"] == "RESERVED"
+        assert fence["ExpressionAttributeValues"][":aid"]["S"] == aid
+        assert fence["ExpressionAttributeValues"][":key"]["S"] == CLICK
+        keys.rows[m["orderId"]]["paymentAttemptId"] = aid
+        a.update({paid.MANIFEST_FIELD: m["orderId"], paid.HASH_FIELD: m["verifiedHash"]})
+    monkeypatch.setattr(paid, "_transact", transact)
+    args = dict(owner=OWNER, number=NUMBER, click_key=CLICK, attempt_id=aid, now=NOW)
+    assert paid.bind_verified_manifest(keys, orders, attempts, **args)["paymentAttemptId"] == aid
+    assert paid.bind_verified_manifest(keys, orders, attempts, **args)["paymentAttemptId"] == aid
+    assert len(writes_seen) == 4
+
+
+from lambda_utils.ecommerce import website_drop_docs_view as view
+
+
+def test_resource_transaction_marshals_exactly_once(monkeypatch):
+    from types import SimpleNamespace
+    from decimal import Decimal
+    captured = []
+    client = SimpleNamespace(transact_write_items=lambda **kw: captured.append(kw))
+    table = SimpleNamespace(name="keys", meta=SimpleNamespace(client=client))
+    tx = paid._update(table, {"orderId": "order"}, "SET test=:v",
+                      "attribute_exists(orderId)", {":v": 7})
+    paid._transact(table, [tx])
+    spec = captured[0]["TransactItems"][0]["Update"]
+    assert spec["Key"] == {"orderId": "order"}
+    assert spec["ExpressionAttributeValues"] == {":v": Decimal(7)}
+
+
+def published_fixture(tables):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=2)
+    ids = [f["documentId"] for f in m["files"]]
+    for f, v in paid.verified_entries(m):
+        row = paid._document(attempts.rows[aid], orders.rows[ORDER], m, f, v,
+                             "final-version-" + f["documentId"], NOW)
+        docs.rows[row["documentId"]] = row
+    orders.rows[ORDER]["serviceActivities"][0].update(flowStatus="COMPLETED", dropDocsDocumentIds=ids)
+    attempts.rows[aid].update({paid.COMPLETED_FIELD: NOW, paid.DOC_IDS_FIELD: ids})
+    keys.rows[m["orderId"]].update(publishedDocumentIds=ids, publishedAt=NOW)
+    return keys, orders, attempts, docs, ids
+
+
+def test_order_history_and_exact_private_download(tables):
+    keys, orders, attempts, docs, ids = published_fixture(tables)
+    args = (keys, orders, attempts, docs)
+    staff = view.staff_documents(*args, order_id=ORDER)
+    assert len(staff) == 2 and all(r["orderId"] == ORDER for r in staff)
+    history = view.customer_history(*args, owner=OWNER, number=NUMBER)
+    assert history["orderNumber"] == NUMBER and len(history["documents"]) == 2
+    assert all("storageKey" not in r and "storageVersionId" not in r for r in history["documents"])
+    params = view.download_params(*args, document_id=ids[0], owner=OWNER)
+    assert params["VersionId"] == "final-version-" + ids[0]
+    assert params["ResponseContentDisposition"] == "attachment"
+    with pytest.raises(f003.UploadRejected):
+        view.download_params(*args, document_id=ids[0], owner="another-owner")
+    with pytest.raises(f003.UploadRejected):
+        view.customer_history(*args, owner="another-owner", number=NUMBER)
+    docs.rows[ids[0]]["storageKey"] = "secure/d/public/drop-docs/another-order/file.pdf"
+    with pytest.raises(f003.UploadRejected):
+        view.download_params(*args, document_id=ids[0], owner=OWNER)
+
+
+def test_staff_response_order_only_and_customer_projection(tables, monkeypatch):
+    keys, orders, attempts, docs, ids = published_fixture(tables)
+    args = (keys, orders, attempts, docs)
+    updates = []
+
+    def update(**kw):
+        assert kw["Key"] == {"orderId": ORDER}
+        assert kw["UpdateExpression"] == "SET #responses=:next"
+        assert kw["ExpressionAttributeNames"] == {"#responses": view.RESPONSES}
+        assert "customerId=:owner" in kw["ConditionExpression"]
+        v = kw["ExpressionAttributeValues"]
+        assert v[":owner"] == OWNER and v[":number"] == NUMBER
+        orders.rows[ORDER][view.RESPONSES] = deepcopy(v[":next"])
+        updates.append(kw)
+    monkeypatch.setattr(orders, "update_item", update)
+    info = dict(order_id=ORDER, actor="staff-sub", update_id="11111111-1111-4111-8111-111111111111",
+                text="We have received the documents.", now=NOW)
+    assert view.publish_response(*args, **info) is True
+    assert view.publish_response(*args, **info) is False
+    assert len(updates) == 1
+    with pytest.raises(f003.UploadRejected, match="RESPONSE_CONFLICT"):
+        view.publish_response(*args, **dict(info, text="Changed"))
+    history = view.customer_history(*args, owner=OWNER, number=NUMBER)
+    assert history["responses"] == [{"text": info["text"], "postedAt": NOW}]
+    assert orders.rows[ORDER][view.RESPONSES][0]["postedBy"] == "staff-sub"
+
+
+def test_unpublished_order_cannot_receive_response(tables):
+    keys, orders, attempts, docs, _, _ = paid_fixture(tables, count=1)
+    with pytest.raises(f003.UploadRejected, match="DROP_DOCS_NOT_PUBLISHED"):
+        view.publish_response(keys, orders, attempts, docs, order_id=ORDER, actor="staff",
+                              update_id="11111111-1111-4111-8111-111111111111",
+                              text="Not yet available")
