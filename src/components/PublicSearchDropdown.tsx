@@ -24,7 +24,7 @@ export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 
 }
 
 /** Same interaction and visual tokens as the public language widget. No native select or network call. */
-export default function PublicSearchDropdown( { label, options, value, onChange }: { label: string; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
+export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder }: { label: string; searchPlaceholder?: string; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
   const id = useId();
   const root = useRef<HTMLDivElement>( null );
   const trigger = useRef<HTMLButtonElement>( null );
@@ -63,12 +63,12 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
       <span id={ id + '-context' } hidden>{ label }</span>
       <button className="public-picker-trigger" ref={ trigger } type="button" aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
-        <span id={ id + '-value' } className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'item' : 'items' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
+        <span id={ id + '-value' } className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'option' : 'options' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
       </button>
       { open && <div className="public-picker-panel" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-          <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
+          <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ searchPlaceholder || 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
             onChange={ event => { setQuery( event.currentTarget.value ); setActive( 0 ); } }
             onKeyDown={ event => {
               if ( event.nativeEvent.isComposing ) return;
@@ -80,17 +80,17 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
           { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span>{ option.label }</span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
         </div>
-        { !hits.length && <p className="public-picker-empty">No matching items</p> }
-        <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'item' : 'items' }</div>
+        { !hits.length && <p className="public-picker-empty">No results</p> }
+        <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'option' : 'options' }</div>
       </div> }
       <style jsx>{`
         .public-picker{position:relative;min-width:0}
-        .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:var(--public-action-radius,6px);background:var(--public-lime-tint);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
+        .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:8px;background:#f3f5f0;color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
         .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
         .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-muted);white-space:nowrap}
-        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:40;background:var(--public-bg,#fff);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:4px 6px 0}
-        .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border-bottom:2px solid var(--public-search-underline);border-radius:6px 6px 0 0}
-        .public-picker-search:focus-within{border-bottom-color:var(--public-brand-green)}
+        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:40;background:var(--public-bg,#fff);border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:4px 6px 0}
+        .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border:0;background:#f3f5f0;border-radius:8px}
+        .public-picker-search:focus-within{outline:2px solid var(--public-brand-green);outline-offset:1px}
         .public-picker-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:2;stroke-linecap:round}
         .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:44px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);color:var(--public-brand-green)}
         .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain}
@@ -98,11 +98,12 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
         .public-picker-list button>span{min-width:0;overflow-wrap:anywhere}
         .public-picker-list button.is-active,.public-picker-list button:hover{background:var(--public-hover-surface)}
         .public-picker-list button[aria-selected=true]{background:var(--public-brand-lime);font-weight:600}
-        .public-picker-list button.is-active{box-shadow:inset 0 0 0 1px var(--public-brand-green)}
+        .public-picker-list button.is-active{box-shadow:none}
+        .public-picker-list button.is-active:not([aria-selected=true]){background:var(--public-hover-surface);font-weight:600}
         .public-picker-trigger:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
-        .public-picker-footer{padding:9px 6px;border-top:1px solid var(--public-hairline)}
+        .public-picker-footer{padding:9px 6px;border:0}
         .public-picker-empty{padding:12px 6px;margin:0;font-size:var(--public-meta-size)}
-        @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true]{outline:2px solid Highlight}}
+        @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true],.public-picker-list button.is-active{outline:2px solid Highlight;outline-offset:-2px}}
       `}</style>
     </div>
   );

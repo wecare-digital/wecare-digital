@@ -747,3 +747,30 @@ export function worldTimeDifference( instant: number, from: string, to: string )
   const delta = wallEpoch( worldDateTimeInput( instant, to ) ) - wallEpoch( worldDateTimeInput( instant, from ) );
   return Number.isFinite( delta ) ? Math.round( delta / 60000 ) : null;
 }
+
+
+/** Pick a real reported hour, respecting timestamp gaps instead of array spacing. */
+export function timelineIndexAtFraction( rows: readonly { time: number }[], fraction: number ): number | null {
+  if ( !Number.isFinite( fraction ) ) return null;
+  const times = rows.map( row => row.time ).filter( Number.isFinite );
+  if ( !times.length ) return null;
+  const start = Math.min( ...times ), end = Math.max( ...times );
+  const target = start + Math.max( 0, Math.min( 1, fraction ) ) * ( end - start );
+  let index: number | null = null, distance = Infinity;
+  rows.forEach( ( row, i ) => {
+    const delta = Math.abs( row.time - target );
+    if ( Number.isFinite( delta ) && delta < distance ) { index = i; distance = delta; }
+  } );
+  return index;
+}
+
+/** Map the pointer to the shared 320x116 SVG plot, including responsive scaling. */
+export function timelineIndexAtPointer( rows: readonly { time: number }[], svg: SVGSVGElement, clientX: number, clientY: number ): number | null {
+  const matrix = svg.getScreenCTM();
+  if ( !matrix ) return null;
+  const point = svg.createSVGPoint();
+  point.x = clientX; point.y = clientY;
+  try {
+    return timelineIndexAtFraction( rows, ( point.matrixTransform( matrix.inverse() ).x - 42 ) / 264 );
+  } catch { return null; }
+}
