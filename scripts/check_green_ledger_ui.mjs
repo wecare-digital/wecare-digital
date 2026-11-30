@@ -1,0 +1,343 @@
+// Offline UI checks for the Green Ledger energy calculator (no browser needed).
+//
+// What it covers:
+//   1. Privacy and determinism: no network, storage, cookie or clock APIs in src/lib/greenLedger,
+//      src/components/greenLedger and the page (comments are stripped first).
+//   2. Wording: no em or en dashes in the feature files, no banned words in rendered text.
+//   3. Forms: every control has a visible label and a "Why do we need this?" disclosure,
+//      ids are unique, and no numeric control has a default value of 0.
+//   4. Keyboard: no positive tabindex, no click handlers on non-interactive elements.
+//   5. Colour: WCAG 2.x contrast of every --gl-* colour pair used by the page.
+//   6. Reflow, touch target, focus, reduced motion and print rules exist in the page styles.
+//   7. The report renders every section, UNKNOWN is text with a symbol, and the fixed limits wording is present.
+//
+// What it cannot cover (needs a real browser): measured 200 percent zoom, real focus order, screen
+// reader output, the print preview. See docs/green-ledger/stage-b/02-security-accessibility.md.
+import { build, transform } from 'esbuild';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = process.cwd();
+const failures = [];
+let passed = 0;
+const check = (name, fn) => {
+  try {
+    fn();
+    passed += 1;
+  } catch (e) {
+    failures.push(`${name}: ${e.message}`);
+  }
+};
+const ok = (cond, message) => {
+  if (!cond) {
+    throw new Error(message);
+  }
+};
+
+const walk = (dir) =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+
+const SOURCE_DIRS = ['src/lib/greenLedger', 'src/components/greenLedger', 'src/pages/atmos/green-ledger'];
+const SOURCE_FILES = SOURCE_DIRS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
+const TEXT_FILES = [
+  ...SOURCE_FILES,
+  ...walk('tests/green-ledger').filter((f) => /\.ts$/.test(f)),
+  ...walk('docs/green-ledger/stage-b').filter((f) => /\.md$/.test(f)),
+  'scripts/check_green_ledger_ui.mjs',
+];
+
+// ------------------------------------------------------------------ 1. privacy and determinism
+const FORBIDDEN_API = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|sendBeacon|WebSocket|EventSource|importScripts)\b|document\s*\.\s*cookie/;
+// Parsing a given date (new Date(text)) is allowed. Reading the current time or random numbers is not.
+const FORBIDDEN_CLOCK = /\bDate\s*\.\s*now\b|\bnew\s+Date\s*\(\s*\)|\bMath\s*\.\s*random\b/;
+const stripped = new Map();
+for (const f of SOURCE_FILES) {
+  const out = await transform(readFileSync(f, 'utf8'), { loader: f.endsWith('x') ? 'tsx' : 'ts', jsx: 'preserve', legalComments: 'none' });
+  stripped.set(f, out.code);
+}
+check('no network or storage APIs in feature code', () => {
+  for (const [f, code] of stripped) {
+    const m = FORBIDDEN_API.exec(code);
+    ok(m === null, `${f} uses ${m && m[0]}`);
+  }
+});
+check('library does not read the clock or random numbers', () => {
+  for (const [f, code] of stripped) {
+    if (f.startsWith('src/lib/greenLedger')) {
+      const m = FORBIDDEN_CLOCK.exec(code);
+      ok(m === null, `${f} uses ${m && m[0]}`);
+    }
+  }
+});
+check('no dangerouslySetInnerHTML, eval or Function constructor', () => {
+  for (const [f, code] of stripped) {
+    ok(!/dangerouslySetInnerHTML|\beval\s*\(|new\s+Function\b|innerHTML/.test(code), `${f} uses unsafe HTML or code execution`);
+  }
+});
+
+// ------------------------------------------------------------------ 2. wording
+check('no em or en dashes in feature files', () => {
+  for (const f of TEXT_FILES) {
+    const text = readFileSync(f, 'utf8');
+    ok(!/[\u2014\u2013]/.test(text), `${f} has an em or en dash`);
+  }
+});
+
+// ------------------------------------------------------------------ 3, 4, 6. static source checks
+const calc = readFileSync('src/components/greenLedger/EnergyCalculator.tsx', 'utf8');
+const page = readFileSync('src/pages/atmos/green-ledger/energy-calculator.tsx', 'utf8');
+const report = readFileSync('src/components/greenLedger/AssessmentReport.tsx', 'utf8');
+
+check('page uses its own main, RotatingHero and PageMeta; components never add an h1 or second main', () => {
+  ok((stripped.get('src/pages/atmos/green-ledger/energy-calculator.tsx').match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
+  ok(/<RotatingHero\b/.test(page) && /insideMain/.test(page), 'page must use RotatingHero insideMain');
+  ok(/<PageMeta\b/.test(page), 'page must use PageMeta');
+  for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')]]) {
+    ok(!/<h1\b/.test(src), `${name} must not add an h1`);
+    ok(!/<main\b/.test(src), `${name} must not add a main`);
+  }
+});
+
+check('keyboard: no positive tabindex, no click handlers on non-interactive elements', () => {
+  for (const f of SOURCE_FILES.filter((x) => x.endsWith('.tsx'))) {
+    const src = readFileSync(f, 'utf8');
+    ok(!/tabIndex=\{\s*[1-9]/.test(src) && !/tabindex="[1-9]/i.test(src), `${f} has a positive tabindex`);
+    ok(!/<(div|span|p|li|td|tr|section)\b[^>]*\bonClick=/.test(src), `${f} has onClick on a non-interactive element`);
+    ok(!/accessKey/.test(src), `${f} uses accessKey`);
+  }
+});
+
+check('error summary and report heading receive focus', () => {
+  ok(/role="alert"[^>]*tabIndex=\{ -1 \}[^>]*ref=\{ summaryRef \}|ref=\{ summaryRef \}/.test(calc), 'error summary needs a ref and tabIndex -1');
+  ok(/summaryRef\.current\?\.focus\(\)/.test(calc), 'summaryRef must be focused after a failed run');
+  ok(/reportHeadingRef\.current\?\.focus\(\)/.test(calc), 'report heading must be focused after a run');
+  ok(/aria-live="polite"/.test(calc), 'a polite live region is needed for status messages');
+  ok(/aria-describedby/.test(readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')), 'errors must be linked with aria-describedby');
+});
+
+const css = (calc.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+check('page styles are gl- scoped', () => {
+  ok(css.length > 500, 'style block not found');
+  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
+  const printAllowed = /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/;
+  for (const raw of selectors) {
+    for (const sel of raw.split(',').map((s) => s.trim()).filter(Boolean)) {
+      if (/^(to|from|\d+%)$/.test(sel)) continue;
+      ok(sel.includes('.gl-') || printAllowed.test(sel) || /^\.gl-page/.test(sel), `unscoped selector: ${sel}`);
+    }
+  }
+});
+
+check('reflow, touch target, focus, reduced motion, forced colours and print rules exist', () => {
+  ok(/min-height:44px/.test(css), 'controls need min-height:44px');
+  ok(/:focus-visible\{outline:3px/.test(css), 'a visible focus outline of 3px is needed');
+  ok(/prefers-reduced-motion:reduce/.test(css), 'reduced motion rule missing');
+  ok(/forced-colors:active/.test(css), 'forced colours rule missing');
+  ok(/@media print/.test(css), 'print rules missing');
+  ok(/overflow-wrap:anywhere/.test(css), 'long words must wrap');
+  ok(/max-width:480px/.test(css), 'a narrow-screen rule is needed');
+  ok(/minmax\(0,1fr\)/.test(css), 'grid columns must be allowed to shrink');
+  const declarations = css.replace(/@(media|keyframes)[^{]*\{/g, ' ');
+  const fixedWidths = [...declarations.matchAll(/(?<![-a-z])(?:min-)?width:(\d+)px/g)].filter((m) => Number(m[1]) > 44 && !/max-width/.test(m[0]));
+  ok(fixedWidths.length === 0, `fixed pixel widths above 44px: ${fixedWidths.map((m) => m[0]).join(', ')}`);
+  ok(/overflow-x:auto/.test(css), 'wide tables must scroll inside their own region, not the page');
+});
+
+check('RotatingHero and RotatingPill respect prefers-reduced-motion', () => {
+  ok(/prefers-reduced-motion/.test(readFileSync('src/components/RotatingHero.tsx', 'utf8')), 'RotatingHero');
+  ok(/prefers-reduced-motion/.test(readFileSync('src/components/RotatingPill.tsx', 'utf8')), 'RotatingPill');
+});
+
+// ------------------------------------------------------------------ 5. contrast
+const luminance = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toLowerCase()]));
+// [foreground, background, minimum ratio, where it is used]
+const PAIRS = [
+  ['ink', 'surface', 4.5, 'body text'],
+  ['ink', 'tint', 4.5, 'help text, notices'],
+  ['muted', 'surface', 4.5, 'hints, units, disabled buttons'],
+  ['forest', 'surface', 4.5, 'headings, links, secondary buttons'],
+  ['forest', 'tint', 4.5, 'bannered text'],
+  ['forest', 'lime', 4.5, 'headline band'],
+  ['lime', 'forest', 4.5, 'primary button, table header'],
+  ['border', 'surface', 3, 'input borders (non-text)'],
+  ['forest', 'surface', 3, 'focus outline (non-text)'],
+  ['lime', 'surface', 1, 'focus halo, supplementary only (the 3px forest outline carries the contrast)'],
+];
+check('colour tokens match the brand and every pair meets WCAG', () => {
+  ok(vars.forest === '#1a3a2a' && vars.lime === '#d1f470', 'forest and lime must match the design tokens');
+  const used = new Set();
+  const lines = [];
+  for (const [fg, bg, min, where] of PAIRS) {
+    ok(vars[fg] && vars[bg], `missing variable for ${fg} or ${bg}`);
+    used.add(fg);
+    used.add(bg);
+    const r = ratio(vars[fg], vars[bg]);
+    lines.push(`  ${fg} ${vars[fg]} on ${bg} ${vars[bg]}: ${r.toFixed(2)}:1 (needs ${min}) ${where}`);
+    ok(r >= min, `${fg} on ${bg} is ${r.toFixed(2)}:1, needs ${min}`);
+  }
+  for (const name of Object.keys(vars)) {
+    if (name !== 'hairline') {
+      ok(used.has(name), `colour --gl-${name} is not covered by a contrast pair`);
+    }
+  }
+  if (process.env.GL_UI_VERBOSE) {
+    console.log(lines.join('\n'));
+  }
+});
+
+// ------------------------------------------------------------------ 3, 7. rendered markup
+const dir = mkdtempSync(join(ROOT, '.gl-ui-qa-'));
+try {
+  const entry = join(dir, 'entry.tsx');
+  const rel = (p) => relative(dir, join(ROOT, p)).split('\\').join('/');
+  writeFileSync(
+    entry,
+    [
+      `export { default as EnergyCalculator } from '${rel('src/components/greenLedger/EnergyCalculator.tsx')}';`,
+      `export { default as AssessmentReport } from '${rel('src/components/greenLedger/AssessmentReport.tsx')}';`,
+      `export { buildReport, findBannedWords, reportStrings, LIMITS_TEXT } from '${rel('src/lib/greenLedger/report.ts')}';`,
+      `export { exportCsv, exportJson } from '${rel('src/lib/greenLedger/exports.ts')}';`,
+      `export * as fields from '${rel('src/lib/greenLedger/fields.ts')}';`,
+      '',
+    ].join('\n'),
+  );
+  const outfile = join(dir, 'bundle.mjs');
+  await build({
+    entryPoints: [entry],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    jsx: 'automatic',
+    external: ['react', 'react-dom', 'react/jsx-runtime'],
+    logLevel: 'silent',
+  });
+  const React = (await import('react')).default;
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const m = await import(pathToFileURL(outfile).href);
+
+  const realError = console.error;
+  console.error = (...args) => {
+    // styled-jsx attributes (jsx, global) are only compiled away by the Next build.
+    if (!/non-boolean attribute/.test(String(args[0]))) {
+      realError(...args);
+    }
+  };
+  const form = renderToStaticMarkup(React.createElement(m.EnergyCalculator));
+  console.error = realError;
+
+  const attr = (tag, name) => (new RegExp(`\\b${name}="([^"]*)"`).exec(tag) ?? [])[1];
+  const controls = [...form.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const labelFors = new Set([...form.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
+  const ids = [...form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
+
+  check('rendered form: ids are unique', () => {
+    ok(new Set(ids).size === ids.length, `duplicate ids: ${ids.filter((x, i) => ids.indexOf(x) !== i).join(', ')}`);
+  });
+  check('rendered form: every control has a visible label', () => {
+    ok(controls.length >= 20, `expected at least 20 controls, found ${controls.length}`);
+    for (const c of controls) {
+      const id = attr(c, 'id');
+      ok(id, `control without id: ${c.slice(0, 80)}`);
+      ok(labelFors.has(id), `control ${id} has no <label for>`);
+    }
+  });
+  check('rendered form: every field has a "Why do we need this?" disclosure', () => {
+    const fieldControls = controls.filter((c) => attr(c, 'id') !== 'gl-import-file');
+    const helps = (form.match(/<details class="gl-help"><summary>Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
+  });
+  check('rendered form: no numeric control has a default value', () => {
+    for (const c of controls) {
+      if (/type="text"/.test(c)) {
+        ok(/value=""/.test(c), `text control starts non-empty: ${c.slice(0, 100)}`);
+      }
+      ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
+    }
+  });
+  check('rendered form: mentions that blank is UNKNOWN and that no login, email or payment is needed', () => {
+    ok(/A blank field is UNKNOWN, never 0/.test(form), 'blank rule text missing');
+    ok(/No login, no email and no payment/.test(form), 'no-login text missing');
+  });
+
+  const fields = m.fields;
+  check('field definitions: labels, help and collect text on every field', () => {
+    const all = [...fields.PROJECT_FIELDS, ...fields.LINE_FIELDS, ...fields.SENSITIVITY_FIELDS];
+    const seen = new Set();
+    for (const f of all) {
+      ok(f.label.length > 2 && f.help.length >= 40 && f.collect.length > 5, `field ${f.id} lacks label, help or collect text`);
+      ok(!seen.has(f.id), `duplicate field id ${f.id}`);
+      seen.add(f.id);
+      ok(f.kind !== 'select' || f.options !== undefined || f.id.endsWith('_unit'), `select ${f.id} has no options`);
+    }
+  });
+
+  // Report render for a complete case and an incomplete case.
+  const fixtures = JSON.parse(readFileSync('tests/fixtures/green-ledger/synthetic/energy-cases.json', 'utf8')).cases;
+  const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
+  const render = (id) => {
+    const input = structuredClone(fixtures.find((c) => c.id === id).input);
+    const model = m.buildReport(input, { generatedAt: '2026-01-01T00:00:00.000Z', tariffSteps: ['-10', '0', '10'], hoursSteps: ['0', '10'] });
+    const html = renderToStaticMarkup(
+      React.createElement(m.AssessmentReport, { model, headingRef: { current: null }, onDownloadJson() {}, onDownloadCsv() {}, onPrint() {}, onEdit() {} }),
+    );
+    return { model, html, text: textOf(html) };
+  };
+  for (const id of ['SYN-E01', 'SYN-E03', 'SYN-E09']) {
+    const { model, html, text } = render(id);
+    check(`report ${id}: all sections present in order`, () => {
+      const headings = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((x) => x[1]);
+      const expected = ['Status', 'Result summary', 'Inputs as entered', 'Line detail', 'Calculation steps', 'Emissions', 'What-if table', 'Assumptions', 'Missing data', 'Next actions', 'Limits of this report', 'Reproduction block'];
+      ok(JSON.stringify(headings) === JSON.stringify(expected), `headings were ${headings.join(' | ')}`);
+      ok(/<h2[^>]*>Green Ledger: Energy saving estimate<\/h2>/.test(html), 'report h2 missing');
+      for (const l of m.LIMITS_TEXT) {
+        ok(text.includes(l), 'fixed limits wording missing');
+      }
+      ok(text.includes(model.header.inputsHash) && text.includes(model.header.engineVersion), 'hash or engine version missing');
+      ok(text.includes('Estimate from the figures you entered. Not a guarantee.'), 'status sentence missing');
+    });
+    check(`report ${id}: no banned words, no dashes, emissions UNKNOWN`, () => {
+      ok(m.findBannedWords(text).length === 0, `banned words: ${m.findBannedWords(text).join(', ')}`);
+      ok(!/[\u2014\u2013]/.test(text), 'dash in report text');
+      ok(text.includes('Emissions: UNKNOWN (NO_AUTHORISED_FACTOR)'), 'emissions heading missing');
+      ok(!/CO2|tCO2e|kgCO2e/i.test(text), 'emission unit text in report');
+      ok(html.includes('class="gl-watermark"'), 'synthetic watermark missing');
+    });
+    check(`report ${id}: UNKNOWN is text with a symbol, not colour only`, () => {
+      const total = (html.match(/<span class="gl-unknown">/g) ?? []).length;
+      const good = (html.match(/<span class="gl-unknown"><span aria-hidden="true">\u26a0 <\/span>UNKNOWN/g) ?? []).length;
+      if (model.raw.result.net_annual_saving_inr.kind === 'UNKNOWN') {
+        ok(total > 0, 'no UNKNOWN cells rendered');
+      }
+      ok(total === good, `${total - good} UNKNOWN cells lack the symbol or the word`);
+    });
+  }
+  check('report: CSV and JSON exports contain UNKNOWN as text', () => {
+    const { model } = render('SYN-E03');
+    ok(/,UNKNOWN,UNKNOWN,/.test(m.exportCsv(model)), 'CSV must write UNKNOWN');
+    ok(JSON.parse(m.exportJson(model)).results.net_annual_saving_inr.kind === 'UNKNOWN', 'JSON must record UNKNOWN');
+  });
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+if (failures.length > 0) {
+  console.error(`Green Ledger UI checks: ${failures.length} failed, ${passed} passed`);
+  for (const f of failures) {
+    console.error(` - ${f}`);
+  }
+  process.exit(1);
+}
+console.log(`Green Ledger UI checks passed (${passed} checks).`);
