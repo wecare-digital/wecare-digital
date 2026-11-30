@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from types import SimpleNamespace
 import re
+import hashlib
+import json
 
 from boto3.dynamodb.types import TypeSerializer
 
@@ -71,6 +73,13 @@ def _account(key_id, mode):
 
 def _av(row):
     return {k: SER.serialize(v) for k, v in row.items()}
+
+
+def _snapshot_hash(invoice):
+    # Pin the original fields across reservation, provider binding and
+    # settlement, not just the final total. Unknown data fails closed.
+    snapshot = _av({k: invoice[k] for k in INVOICE_FIELDS if k in invoice})
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def _key(table, pk, value):
@@ -174,7 +183,8 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
               "contactId": owner.contact_id, "invoiceId": invoice_id, "referenceId": reference,
               "paymentAttemptId": attempt_id, "checkoutMode": MODE,
               "collectionSeq": 0, "amountPaise": summary["amountPaise"], "currency": "INR",
-              "accountKeyId": account_key_id, "accountMode": account_mode}
+              "accountKeyId": account_key_id, "accountMode": account_mode,
+              "invoiceSnapshotHash": _snapshot_hash(invoice)}
     attempt = payment_attempt.build(customer_id=owner.customer_id, reference_id=reference,
                                     amount_paise=summary["amountPaise"], currency="INR",
                                     configuration_name=configuration_name,
@@ -222,6 +232,7 @@ def _collection_binding(invoice, attempt, claim, customer_slot, payref, *, phase
     if (not aid or not iid or not ref or not owner or amount <= 0
             or attempt.get("checkoutMode") != MODE or attempt.get("invoiceId") != iid
             or attempt.get("invoiceNumber") != invoice.get("invoiceNumber")
+            or attempt.get("invoiceSnapshotHash") != _snapshot_hash(invoice)
             or attempt.get("duePhase") != phase or claim.get("duePhase") != phase
             or attempt.get("status") != payment_attempt.CREATED
             or attempt.get("collectionSeq") != 0 or attempt.get("currency") != "INR"
@@ -251,7 +262,7 @@ def _collection_binding(invoice, attempt, claim, customer_slot, payref, *, phase
     for row in (claim, payref):
         for field in ("customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
                       "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise",
-                      "currency", "accountKeyId", "accountMode"):
+                      "currency", "accountKeyId", "accountMode", "invoiceSnapshotHash"):
             if row.get(field) != attempt.get(field):
                 raise CollectionRefused("collection binding inconsistent")
     if any("providerOrderId" in r for r in (attempt, claim, payref)):
@@ -262,17 +273,17 @@ def _collection_binding(invoice, attempt, claim, customer_slot, payref, *, phase
 ATTEMPT_GUARD = ("customerId", "customerUuid", "contactId", "invoiceId", "invoiceNumber",
                  "referenceId", "amountPaise", "razorpayChargedPaise", "currency",
                  "collectionSeq", "checkoutMode", "accountKeyId", "accountMode",
-                 "requestKey", "duePhase", "status", "attemptRank", "providerOrderId",
+                 "requestKey", "invoiceSnapshotHash", "duePhase", "status", "attemptRank", "providerOrderId",
                  "providerPaymentId", "finalizationStage")
 CLAIM_GUARD = ("kind", FENCE, "customerId", "customerUuid", "contactId", "invoiceId",
                "referenceId", "paymentAttemptId", "checkoutMode", "collectionSeq",
-               "amountPaise", "currency", "accountKeyId", "accountMode", "duePhase",
+               "amountPaise", "currency", "accountKeyId", "accountMode", "invoiceSnapshotHash", "duePhase",
                "providerOrderId")
 SLOT_GUARD = ("kind", "customerId", "paymentAttemptId", "requestKey", "phase",
               "reservedAt", slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS)
 REF_GUARD = ("kind", "customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
              "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise", "currency",
-             "accountKeyId", "accountMode", "providerOrderId")
+             "accountKeyId", "accountMode", "invoiceSnapshotHash", "providerOrderId")
 
 
 def _check(table, pk, row, fields):
@@ -339,7 +350,7 @@ def gateway_binding_plan(*, tables, invoice, attempt, claim, customer_slot, payr
     ]
 
 
-def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
+def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot, payref,
                     order, payment, verified_account_key_id, verified_account_mode, now):
     """Plan original-invoice settlement from independently authenticated provider reads.
 
@@ -357,10 +368,13 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or not isinstance(pid, str) or not pid.startswith("pay_")
             or attempt.get("checkoutMode") != MODE or attempt.get("invoiceId") != iid
             or attempt.get("invoiceNumber") != invoice.get("invoiceNumber")
+            or attempt.get("invoiceSnapshotHash") != _snapshot_hash(invoice)
             or attempt.get("currency") != "INR"
             or attempt.get("collectionSeq") != 0
             or attempt.get("duePhase") != "BOUND"
             or attempt.get("providerOrderId") != oid
+            or attempt.get("providerPaymentId") not in (None, "", pid)
+            or attempt.get("verifiedProviderPaymentId") not in (None, "", pid)
             or attempt.get("status") not in (payment_attempt.PAYMENT_PENDING,
                                               payment_attempt.PAYMENT_REQUEST_SENT)
             or _integer(attempt.get("razorpayChargedPaise")) != amount
@@ -370,6 +384,8 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or claim.get("paymentAttemptId") != aid or claim.get("invoiceId") != iid
             or claim.get("referenceId") != ref or claim.get("providerOrderId") != oid
             or claim.get("customerId") != attempt.get("customerId")
+            or claim.get("checkoutMode") != MODE
+            or claim.get("invoiceSnapshotHash") != attempt.get("invoiceSnapshotHash")
             or claim.get("customerUuid") != attempt.get("customerUuid")
             or claim.get("contactId") != attempt.get("contactId")
             or _integer(claim.get("amountPaise")) != amount or claim.get("currency") != "INR"
@@ -378,6 +394,9 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or binding.get("orderId") != order_keys.GATEWAY_ORDER_PREFIX + oid
             or binding.get("gatewayOrderId") != oid or binding.get("paymentAttemptId") != aid
             or binding.get("referenceId") != ref or binding.get("currency") != "INR"
+            or binding.get("invoiceId") != iid or binding.get("checkoutMode") != MODE
+            or binding.get("customerId") != attempt.get("customerId")
+            or binding.get("requestKey") != attempt.get("requestKey")
             or _integer(binding.get("amountPaise")) != amount
             or binding.get("accountKeyId") != verified_account_key_id
             or not _account(verified_account_key_id, verified_account_mode)
@@ -414,16 +433,25 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or _integer(payment.get("amount")) != amount
             or _integer(payment.get("amount_refunded")) != 0):
         raise CollectionRefused("capture or original invoice binding inconsistent")
+    if (payref.get("orderId") != order_keys.PAYMENT_REFERENCE_PREFIX + ref
+            or payref.get("kind") != "PAYMENT_REFERENCE" or payref.get("providerOrderId") != oid
+            or any(payref.get(field) != attempt.get(field) for field in (
+                "customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
+                "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise",
+                "currency", "accountKeyId", "accountMode", "invoiceSnapshotHash"))):
+        raise CollectionRefused("payment reference inconsistent")
     money_claim = {"orderId": order_keys.PROVIDER_PAYMENT_PREFIX + pid,
                    "kind": PAYMENT_CLAIM_KIND, "providerTransactionId": pid,
                    "invoiceIdRef": iid, "referenceId": ref, "paymentAttemptId": aid,
                    "amountPaise": amount, "claimedAt": now}
     return [
         _put(tables.keys, "orderId", money_claim),
+        _check(tables.keys, "orderId", payref, REF_GUARD),
         {"ConditionCheck": {**_key(tables.keys, "orderId", binding["orderId"]),
                             **_guard(binding, "orderId", ("kind", "gatewayOrderId",
                               "paymentAttemptId", "referenceId", "currency", "amountPaise",
-                              "accountMode", "accountKeyId"))}},
+                              "accountMode", "accountKeyId", "invoiceId", "checkoutMode",
+                              "customerId", "requestKey"))}},
         {"ConditionCheck": {**_key(tables.keys, "orderId", customer_slot["orderId"]),
                             **_guard(customer_slot, "orderId", ("kind", "customerId",
                               "paymentAttemptId", "requestKey", "phase",
@@ -434,7 +462,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
         _update(tables.attempts, "paymentAttemptId", aid, attempt, (
             "checkoutMode", "customerId", "customerUuid", "contactId", "invoiceId", "invoiceNumber",
             "referenceId", "currency", "amountPaise", "razorpayChargedPaise",
-            "collectionSeq", "duePhase", "providerOrderId", "accountKeyId", "accountMode", "status", "attemptRank",
+            "invoiceSnapshotHash", "requestKey", "collectionSeq", "duePhase", "providerOrderId", "accountKeyId", "accountMode", "status", "attemptRank",
             "providerPaymentId", "verifiedProviderPaymentId", "finalizationStage"),
             {"status": payment_attempt.PAYMENT_PAID,
              "attemptRank": payment_attempt.rank(payment_attempt.PAYMENT_PAID),
@@ -443,6 +471,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
              "verifiedCapturedPaise": amount, "paidAt": now, "updatedAt": now}),
         _update(tables.keys, "orderId", claim["orderId"], claim, (
             "kind", FENCE, "paymentAttemptId", "invoiceId", "referenceId", "customerId", "customerUuid", "contactId",
-            "amountPaise", "currency", "collectionSeq", "accountKeyId", "accountMode", "duePhase", "providerOrderId"),
+            "amountPaise", "currency", "collectionSeq", "accountKeyId", "accountMode", "checkoutMode",
+            "invoiceSnapshotHash", "duePhase", "providerOrderId"),
             {"duePhase": FINALIZED, "providerPaymentId": pid, "settledAt": now}),
     ]
