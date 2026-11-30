@@ -162,6 +162,17 @@ def flag(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() == "true"
 
 
+def blocks_business_number(phone: str) -> bool:
+    """True when `phone` is one of our own numbers and alerts to them are not allowed.
+
+    Own numbers are skipped by default so a test call or an internal message does not
+    text ourselves. NOTIF_ALERT_ALLOW_BUSINESS_NUMBERS=true lifts that for alerts only
+    (the owner asked for alerts to reach these numbers too); unset it to restore the skip.
+    """
+    from . import events as events_mod
+    return events_mod.is_business_number(phone) and not flag("NOTIF_ALERT_ALLOW_BUSINESS_NUMBERS")
+
+
 def mask(phone: str) -> str:
     digits = "".join(c for c in str(phone or "") if c.isdigit())
     return f"+{digits[:2]}******{digits[-4:]}" if len(digits) >= 8 else "***"
@@ -279,8 +290,7 @@ def request_alert(intent: str, phone: str, *, source: str, source_event_id: str,
         log_event(logger, "alert_skipped", reason="non_india_destination", source=source,
                   intent=intent, requestId=request_id)
         return {"queued": False, "reason": "non_india_destination"}
-    from . import events as events_mod
-    if events_mod.is_business_number(e164):
+    if blocks_business_number(e164):
         return {"queued": False, "reason": "business_number"}
 
     alert = {
@@ -627,8 +637,7 @@ def process_alert(alert: Dict[str, Any], *, request_id: str = "", ssm_client: An
         return {"status": SKIPPED, "reason": "invalid_phone"}
     if not numbers.is_india(phone):
         return {"status": SKIPPED, "reason": "non_india_destination"}
-    from . import events as events_mod
-    if events_mod.is_business_number(phone):
+    if blocks_business_number(phone):
         return {"status": SKIPPED, "reason": "business_number"}
     alert = {**alert, "phone": phone, "sourceEventId": str(alert["sourceEventId"])}
 
