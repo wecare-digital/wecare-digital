@@ -770,7 +770,115 @@ async function verifyPaidRequestJourney(amendment = false) {
     } finally { await context.close(); }
   });
 }
+async function verifyAccountRecovery() {
+  return withIsolatedBrowser(async browser => {
+    const first = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    const second = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,acceptDownloads:true});
+    const recoveryAttempt='qa-recovery-attempt', providerOrder='order_fixtureRecovery', recoveryNumber='WD-ORD-QA0002';
+    const authToken='qa-recovery-only-token', invoiceReference='qa-recovery-reference';
+    let active=false, paid=false, resumed=0, prepares=0, verifies=0, discoveries=0, invoiceReads=0;
+    const recoverySdk='window.Razorpay=class{constructor(o){this.o=o;window.__recoveryOptions={orderId:o.order_id,amount:o.amount};}on(){}open(){window.__recoveryOpen=(window.__recoveryOpen||0)+1;window.__recoveryDismiss=()=>this.o.modal.ondismiss();window.__recoveryCapture=()=>this.o.handler({razorpay_payment_id:"pay_fixtureRecovery",razorpay_order_id:"order_fixtureRecovery",razorpay_signature:"qa-signature"});}};';
+    async function wire(context) {
+      if (typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
+      await context.addInitScript(() => localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if(url.href==='https://checkout.razorpay.com/v1/checkout.js') return route.fulfill({status:200,contentType:'application/javascript',body:recoverySdk});
+        if(method==='OPTIONS'&&isFixtureApi(url)) return route.fulfill({status:204,headers:cors});
+        if(method==='POST'&&isFixtureApi(url)){
+          const body=req.postDataJSON();
+          if(url.pathname==='/api/ecommerce/customer-session') return json(route,{accessToken:authToken,expiresAt:Date.now()+3600000});
+          assert.equal(req.headers().authorization,'Bearer '+authToken);
+          if(url.pathname==='/api/customer/profile'||body.action==='profile') return json(route,profile);
+          if(url.pathname==='/api/ecommerce/prepare-checkout'){
+            if(body.action==='quote') return json(route,quote(0));
+            assert.equal(body.action,'prepare');
+            assert.equal(body.expectedTotalPaise,amount);
+            prepares++;
+            if(active) return json(route,{status:'CHECKOUT_AMBIGUOUS',reason:'CUSTOMER_PAYMENT_IN_FLIGHT'},409);
+            active=true;
+            return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:recoveryAttempt,options:{keyId:'rzp_test_fixture',orderId:providerOrder,amountPaise:amount,currency:'INR'}});
+          }
+          if(url.pathname==='/api/ecommerce/checkout/status'){
+            if(body.action==='active-checkout'){
+              assert.deepEqual(body,{action:'active-checkout'});discoveries++;
+              return json(route,active&&!paid?{state:'active',paymentAttemptId:recoveryAttempt}:{state:'idle'});
+            }
+            assert.equal(body.paymentAttemptId,recoveryAttempt);
+            if(body.action==='resume-checkout'){
+              resumed++;
+              // Authorization/pending check must not open a new payment window.
+              if(resumed===1) return json(route,{status:'CHECKOUT_AMBIGUOUS'});
+              return json(route,{status:'CHECKOUT_OPTIONS_READY',options:{paymentAttemptId:recoveryAttempt,keyId:'rzp_test_fixture',orderId:providerOrder,amountPaise:amount,currency:'INR'}});
+            }
+            assert.equal(body.action,'status');
+            return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?recoveryNumber:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:invoiceReference,createdAt:1700000000}}:{})}});
+          }
+          if(url.pathname==='/api/ecommerce/verify-callback'){
+            assert.equal(body.action,'verify');assert.equal(body.razorpay_order_id,providerOrder);assert.equal(body.razorpay_payment_id,'pay_fixtureRecovery');
+            verifies++;paid=true;return json(route,{status:'VERIFIED_PAID',paymentAttemptId:recoveryAttempt});
+          }
+          if(url.pathname==='/api/ecommerce/my-invoice'){
+            assert.equal(paid,true);assert.deepEqual(body,{referenceId:invoiceReference,createdAt:1700000000,format:'png'});
+            invoiceReads++;return json(route,{available:true,url:invoiceUrl});
+          }
+          return json(route,{error:'UNEXPECTED_FIXTURE_ACTION'},400);
+        }
+        if(url.href===invoiceUrl&&method==='GET'&&snapshot) return route.continue();
+        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return route.continue();
+        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
+        return route.abort();
+      });
+    }
+    try {
+      await wire(first);await wire(second);
+      const a=await first.newPage(),b=await second.newPage();
+      for(const page of [a,b])page.setDefaultTimeout(20000);
+      await a.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+      await a.getByRole('button',{name:'Review contribution',exact:true}).click();
+      await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
+      await a.locator('.cart-pay-website').click();
+      await a.waitForFunction(()=>window.__recoveryOpen===1);
+      await a.evaluate(()=>window.__recoveryDismiss());
+      assert.equal(prepares,1);
+      // The second isolated browser has no attempt handoff from the first.
+      await b.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+      await b.getByRole('button',{name:'Review contribution',exact:true}).click();
+      await b.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
+      const basket=await b.evaluate(()=>localStorage.getItem('wecare.cart.v1'));
+      assert.ok(basket);
+      await b.locator('.cart-pay-website').click();
+      await b.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===recoveryAttempt);
+      const retry=b.getByRole('button',{name:'Continue existing payment',exact:true});
+      await retry.waitFor({state:'visible'});
+      assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
+      assert.equal(await b.getByRole('button',{name:'Download invoice',exact:true}).count(),0);
+      assert.match(await b.locator('.receipt-total').innerText(),/300(?:\.00)?/);
+      await retry.click();
+      await b.getByText('Your payment is still being checked. Please check the status again.',{exact:true}).waitFor();
+      assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
+      await retry.click();
+      await b.waitForFunction(()=>window.__recoveryOpen===1);
+      assert.deepEqual(await b.evaluate(()=>window.__recoveryOptions),{orderId:providerOrder,amount});
+      await b.evaluate(()=>{void window.__recoveryCapture()});
+      await b.getByText(recoveryNumber,{exact:true}).waitFor({state:'visible'});
+      assert.equal(await b.evaluate(()=>localStorage.getItem('wecare.cart.v1')),basket,'Another device must not clear its unrelated local basket');
+      const download=b.waitForEvent('download',{timeout:20000});
+      await b.getByRole('button',{name:'Download invoice',exact:true}).click();
+      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      assert.equal(prepares,2);assert.equal(resumed,2);assert.equal(verifies,1);assert.equal(invoiceReads,1);assert.ok(discoveries>=1);
+      const axe=await new AxeBuilder({page:b}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+      assert.equal(axe.violations.length,0,JSON.stringify(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))));
+      await b.screenshot({path:join(out,engine+'-account-recovery-paid.png')});
+      console.log(JSON.stringify({engine,accountRecovery:true,isolatedDevices:2,prepares,resumed,verifies,invoiceReads,syntheticOnly:true}));
+    } finally {await first.close();await second.close();}
+  });
+}
+
 try {
+  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyAccountRecovery();}catch(e){failures.push(engine+' account recovery fixture: '+String(e.message).slice(0,500));}
+  }
   if(snapshot || process.env.PUBLIC_QA_F004_ONLY === '1'){
     try{await verifyPaidRequestJourney();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
     try{await verifyPaidRequestJourney(true);}catch(e){failures.push(engine+' F005 fixture: '+String(e.message).slice(0,500));}

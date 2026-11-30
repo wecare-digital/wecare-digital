@@ -62,7 +62,7 @@ export default function CheckoutActive (): React.ReactElement {
         : state === 'signed-out' ? 'Sign in to check your payments.'
         : state === 'idle' ? 'No active payment was found. You can review your orders or return to checkout.'
         : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>
-      { state === 'signed-out' && <Link className="checkout-action" href="/auth?return=/checkout/">Sign in</Link> }
+      { state === 'signed-out' && <Link className="checkout-action" href="/auth?return=/checkout/#active=1">Sign in</Link> }
       { ( state === 'review' || state === 'error' ) && <button className="checkout-action" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
       { state !== 'loading' && <Link className="checkout-action" href="/orders/">View orders</Link> }
       { state === 'idle' && <Link className="checkout-action" href="/checkout/">Review checkout</Link> }

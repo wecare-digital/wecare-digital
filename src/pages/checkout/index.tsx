@@ -15,7 +15,7 @@ export default function CheckoutPage (): React.ReactElement {
     if ( !router.isReady ) return;
     const update = () => {
       const params = new URLSearchParams( window.location.search );
-      if ( params.get( 'active' ) === '1' ) { setScreen( { kind: 'active' } ); return; }
+      if ( params.get( 'active' ) === '1' || window.location.hash === '#active=1' ) { setScreen( { kind: 'active' } ); return; }
       const id = params.get( 'a' )?.trim();
       if ( id ) { setScreen( { kind: 'status', attempt: id } ); return; }
       const number = selectedOrderNumberFromHash( window.location.hash );

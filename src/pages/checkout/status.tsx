@@ -46,12 +46,16 @@ function attemptIdFromUrl (): string {
 
 /** Do not return to an empty payment review if the attempt hint cannot be retained. */
 function redirectStatusAuth ( attemptId: string ): void {
-  let destination = '/orders/';
+  let destination = '/checkout/';
   try {
     window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId );
     if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) destination = '/checkout/';
-  } catch { /* Orders is the safe authenticated recovery destination. */ }
-  window.location.replace( '/auth?return=' + destination );
+  } catch { /* Account recovery works without session storage. */ }
+  let fragment = '#active=1';
+  try {
+    if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) fragment = '';
+  } catch { /* Keep account recovery hint. */ }
+  window.location.replace( '/auth?return=' + destination + fragment );
 }
 
 const COPY: Record<View, { title: string; note: string }> = {
