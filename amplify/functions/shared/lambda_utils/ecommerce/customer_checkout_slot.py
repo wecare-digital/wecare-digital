@@ -15,6 +15,11 @@ RESERVED = 'RESERVED'
 POST_STARTED = 'POST_STARTED'
 CLOSED = 'CLOSED_BEFORE_PROVIDER'
 PRE_POST_SECONDS = 120
+HISTORICAL_ORDER_IDS = 'historicalProviderOrderIds'
+HISTORICAL_REFERENCE_IDS = 'historicalReferenceIds'
+# Presence is the fence, including malformed or empty migration metadata.
+_NO_HISTORICAL_HOLD = (' AND attribute_not_exists(historicalProviderOrderIds)'
+                       ' AND attribute_not_exists(historicalReferenceIds)')
 
 
 class SlotUnavailable(RuntimeError):
@@ -85,6 +90,10 @@ def _paid(attempt):
             and _positive_paise(attempt.get('verifiedCapturedPaise')) == amount)
 
 
+def _historical_hold(row):
+    return HISTORICAL_ORDER_IDS in row or HISTORICAL_REFERENCE_IDS in row
+
+
 def _current(keys, attempts, owner, now):
     if not owner or attempts is None:
         raise SlotUnavailable('payment exclusion requires an owner and attempt store')
@@ -96,6 +105,11 @@ def _current(keys, attempts, owner, now):
             or not isinstance(row.get('requestKey'), str) or not row['requestKey']
             or row.get('phase') not in (RESERVED, POST_STARTED, CLOSED)):
         raise SlotUnavailable('payment exclusion row inconsistent')
+    # A migration hold can represent multiple still-payable historical orders.
+    # Its anchor attempt alone is not proof that every provider order is closed.
+    # Return a review-only row, never expose an anchor as a retryable attempt.
+    if _historical_hold(row):
+        return row, {}, False
     aid = row['paymentAttemptId']
     attempt = _read(attempts, {'paymentAttemptId': aid})
     if attempt and (attempt.get('customerId') != owner or attempt.get('paymentAttemptId') != aid
@@ -122,6 +136,8 @@ def acquire(keys, attempts, *, customer_id, request_key, attempt_id, now, fresh)
         raise SlotUnavailable('payment exclusion requires a request and attempt')
     for _ in range(3):
         row, attempt, replaceable = _current(keys, attempts, customer_id, now)
+        if _historical_hold(row):
+            return Decision(False, '', 'ACTIVE')
         if row and row['paymentAttemptId'] == attempt_id:
             if row['requestKey'] != request_key:
                 raise SlotUnavailable('payment exclusion request inconsistent')
@@ -136,7 +152,7 @@ def acquire(keys, attempts, *, customer_id, request_key, attempt_id, now, fresh)
                 'reservedAt': int(now)}
         condition = {'ConditionExpression': 'attribute_not_exists(orderId)'}
         if row:
-            condition = {'ConditionExpression': 'customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind',
+            condition = {'ConditionExpression': 'customerId = :owner AND paymentAttemptId = :prior AND #phase = :phase AND #kind = :kind' + _NO_HISTORICAL_HOLD,
                          'ExpressionAttributeNames': {'#phase': 'phase', '#kind': 'kind'},
                          'ExpressionAttributeValues': {':owner': customer_id, ':prior': row['paymentAttemptId'], ':phase': row['phase'], ':kind': KIND}}
         try:
@@ -152,7 +168,7 @@ def _transition(keys, *, customer_id, request_key, attempt_id, before, after):
     try:
         keys.update_item(Key={'orderId': PREFIX + customer_id},
                          UpdateExpression='SET #phase = :after',
-                         ConditionExpression='customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind',
+                         ConditionExpression='customerId = :owner AND paymentAttemptId = :attempt AND requestKey = :key AND #phase = :before AND #kind = :kind' + _NO_HISTORICAL_HOLD,
                          ExpressionAttributeNames={'#phase': 'phase', '#kind': 'kind'},
                          ExpressionAttributeValues={':owner': customer_id, ':attempt': attempt_id, ':key': request_key,
                                                     ':before': before, ':after': after, ':kind': KIND})
