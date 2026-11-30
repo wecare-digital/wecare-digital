@@ -3,12 +3,15 @@
  * Browser acceptance for the nine routes that overflowed at high zoom.
  * Use Playwright with an approved built preview: PUBLIC_QA_BASE=https://...
  * node scripts/verify_public_reflow.mjs
+ * PUBLIC_QA_NANO_CLIMATE_ONLY=1 limits the matrix to Nano Climate.
  * No WebFont, cross-origin network requests, sign-in, messages, or payments.
  */
 import assert from 'node:assert/strict';
 
 assert.ok(process.env.PUBLIC_QA_BASE, 'Set PUBLIC_QA_BASE to an approved preview or website URL');
 const base = new URL(process.env.PUBLIC_QA_BASE);
+const nanoOnly = process.env.PUBLIC_QA_NANO_CLIMATE_ONLY === '1';
+const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === 'https://127.0.0.1:4173/';
 assert.ok(['http:', 'https:'].includes(base.protocol), 'Expected an HTTP(S) preview');
 const { chromium } = await import('playwright').catch(() => {
   throw new Error('Install Playwright and Chromium in the QA environment');
@@ -29,14 +32,18 @@ const routes = [
 const browser = await chromium.launch({headless: true});
 const failures = [];
 try {
-  for (const width of [160, 320]) {
+  for (const width of [160, 320, 390, 768, 1024, 1440]) {
     for (const path of routes) {
+      // Extend Nano Climate through normal phone, tablet and desktop sizes without
+      // multiplying unrelated checkout/product stress scenarios.
+      if ((nanoOnly || width > 320) && path !== '/atmos/nano-climate/') continue;
       // Fresh browser storage for each scenario; a test cart cannot leak.
       const context = await browser.newContext({
         viewport: {width, height: 640},
-        hasTouch: true,
+        hasTouch: width <= 1024,
         reducedMotion: 'reduce',
         serviceWorkers: 'block',
+        ignoreHTTPSErrors: localSnapshot,
       });
       await context.route('**/*', route => {
         const request = route.request();
@@ -65,6 +72,62 @@ try {
               const b = parent.getBoundingClientRect();
               return a.width > 0 && a.left >= b.left - 2 && a.right <= b.right + 2;
             };
+            const climate = (() => {
+              const root = document.querySelector('main.vl-page');
+              if (!root) return null;
+              const clock = root.querySelector('[aria-label="Climate Clock"]');
+              const location = root.querySelector('.vl-live-reading-header .vl-live-air-context-item.is-location');
+              const tabs = root.querySelector('.vl-live-air-toggle');
+              const tabButtons = tabs ? [...tabs.querySelectorAll('[role="tab"]')] : [];
+              const visible = node => node && node.getClientRects().length > 0;
+              const overlaps = (a, b) => {
+                const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
+                return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2
+                  && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2;
+              };
+              const contained = (rect, box) => rect.left >= box.left - 2 && rect.right <= box.right + 2
+                && rect.top >= box.top - 2 && rect.bottom <= box.bottom + 2;
+              const textFits = node => {
+                const box = node.getBoundingClientRect();
+                const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+                while (walker.nextNode()) {
+                  if (!walker.currentNode.textContent.trim()) continue;
+                  const range = document.createRange();
+                  range.selectNodeContents(walker.currentNode);
+                  for (const rect of range.getClientRects()) if (!contained(rect, box)) return false;
+                }
+                return true;
+              };
+              const hero = root.querySelector('.rh-hero');
+              const visual = root.querySelector('.vl-hero-visual');
+              const mainInput = root.querySelector('#vl-live-search');
+              const search = mainInput?.parentElement;
+              const searchActions = search ? [...search.querySelectorAll('button.voice-search-mic,button.public-search-clear')].filter(visible) : [];
+              const searchControls = mainInput ? [mainInput, ...searchActions] : [];
+              const utilities = root.querySelector('.vl-live-integrated-utilities');
+              const panels = utilities ? [...utilities.querySelectorAll(':scope > .vl-live-tool-panel')] : [];
+              const clockEvents = clock ? [...clock.querySelectorAll('.vl-clock-events > div')] : [];
+              return {
+                singleLandmarks: document.querySelectorAll('main').length === 1 && root.querySelectorAll('h1').length === 1,
+                hero: Boolean(hero && visual && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual)),
+                clock: Boolean(clock && clock.querySelector('svg') && inside(clock, visual || root)
+                  && inside(clock.querySelector('svg'), clock) && clockEvents.length === 4
+                  && clockEvents.every(event => inside(event) && textFits(event))),
+                selectedLocation: Boolean(location && inside(location) && textFits(location)
+                  && !root.querySelector('.vl-live-local-datetime')),
+                tabs: Boolean(tabs && tabButtons.length === 2 && tabButtons.filter(button => button.getAttribute('aria-selected') === 'true').length === 1
+                  && tabButtons.every(button => {
+                    const rect = button.getBoundingClientRect();
+                    return rect.width >= 44 && rect.height >= 44 && inside(button, tabs) && textFits(button)
+                      && [...button.querySelectorAll('svg')].every(icon => inside(icon, button));
+                  }) && !overlaps(tabButtons[0], tabButtons[1]) && location && !overlaps(location, tabs)),
+                search: Boolean(search?.hasAttribute('data-public-search-field') && searchControls.length
+                  && searchControls.every(control => inside(control, search))
+                  && searchActions.every(button => button.getBoundingClientRect().width >= 44 && button.getBoundingClientRect().height >= 44)
+                  && searchControls.every((control, i) => searchControls.slice(i + 1).every(other => !overlaps(control, other)))),
+                utilities: Boolean(utilities && panels.length === 2 && panels.every(panel => inside(panel, utilities)) && !overlaps(panels[0], panels[1])),
+              };
+            })();
             return {
               documentWidth: document.documentElement.clientWidth,
               scrollWidth: document.documentElement.scrollWidth,
@@ -75,13 +138,7 @@ try {
               cartSteps: [...document.querySelectorAll('.cart-progress > span')].map(step => inside(step)),
               cartControls: [...document.querySelectorAll('.cart-row-controls button')].map(control =>
                 inside(control, control.closest('.cart-row-controls'))),
-              localClock: [...document.querySelectorAll('.vl-live-air-context-item svg,.vl-live-local-datetime')]
-                .map(control => inside(control, control.closest('.vl-live-air-context-item'))),
-              clockRowsOverlap: (() => {
-                const [location, time] = document.querySelectorAll('.vl-live-air-context-item');
-                if (!location || !time) return false;
-                return location.getBoundingClientRect().bottom > time.getBoundingClientRect().top + 2;
-              })(),
+              climate,
             };
           });
           assert.equal(metrics.documentWidth, width, `${name}: viewport mismatch`);
@@ -92,8 +149,12 @@ try {
             `${name}: checkout steps do not fit`);
           if (target.searchParams.has('test')) assert.ok(metrics.cartControls.length && metrics.cartControls.every(Boolean),
             `${name}: checkout item controls do not fit`);
-          if (path === '/atmos/nano-climate/') assert.ok(metrics.localClock.length === 3 && metrics.localClock.every(Boolean)
-            && !metrics.clockRowsOverlap, `${name}: location or time is clipped or overlapping`);
+          if (path === '/atmos/nano-climate/') {
+            assert.ok(metrics.climate, `${name}: Nano Climate layout missing`);
+            for (const [section, passed] of Object.entries(metrics.climate)) {
+              assert.ok(passed, `${name}: Nano Climate ${section} failed containment or layout check`);
+            }
+          }
           console.log(`PASS ${name}`);
         } catch (error) {
           failures.push(`${name}: ${error.message}`);
