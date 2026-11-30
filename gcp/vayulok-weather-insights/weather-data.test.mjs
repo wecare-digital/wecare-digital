@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { historyWindow, weatherSql, cleanSummary } from './weather-data.mjs';
+assert.deepEqual(historyWindow('30d',new Date('2026-11-30T07:30:00Z')),{start:'2026-10-30T00:00:00.000Z',end:'2026-11-29T00:00:00.000Z',hours:720});
+assert.equal(historyWindow('7d',new Date('2026-11-30T07:30:00Z')).hours,168);
+assert.throws(()=>historyWindow('90d'));
+const sql=weatherSql({table:'wecaredigitalbw.weather_insights.weather_history_in',columns:{time:'forecast_time',temp:'temperature_c',rain:'qpf_mm',humidity:'relative_humidity_percent',geography:'geography'}});
+for(const token of ['@start_ts','@end_ts','@expected_hours','ST_INTERSECTSBOX','cell_rank=1','GROUP BY observed_at'])assert.ok(sql.includes(token));
+assert.throws(()=>weatherSql({table:'wrong; DROP TABLE data',columns:{}}));
+assert.equal(cleanSummary({sample_hours:720,daily:[]},'30d'),null);
+const partial=cleanSummary({sample_hours:1,temperature_hours:1,daily:[{day:'2026-11-28',sample_hours:1,temperature_hours:1,mean_temperature_c:0,precipitation_mm:9}]},'7d');
+assert.equal(partial.daily[0].meanTemperatureC,0);assert.equal(partial.daily[0].precipitationMm,null);assert.equal(partial.expectedHours,168);
+console.log('Historical weather bounds and coverage passed.');
