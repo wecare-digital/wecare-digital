@@ -433,7 +433,6 @@ def _external_party(params: dict) -> tuple:
     reason set out in `lambda_utils.notifications.events`: they fail differently, so
     one mistake in either is not enough to message ourselves.
     """
-    from lambda_utils.notifications import events as notif_events
 
     direction = str(params.get('Direction') or '').strip().lower()
     if direction in ('inbound', 'in', 'incoming'):
@@ -447,9 +446,7 @@ def _external_party(params: dict) -> tuple:
 
     if not recipient:
         return '', 'no_external_party'
-    if (notif_events.is_business_number(recipient)
-            and os.environ.get('NOTIF_ALERT_ALLOW_BUSINESS_NUMBERS', '').strip().lower() != 'true'):
-        return '', 'recipient_is_business_number'
+
     return recipient, ''
 
 
