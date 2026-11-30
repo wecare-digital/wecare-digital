@@ -9,7 +9,7 @@ export type DocumentMetadata = { name: string; fileName: string; contentType: st
 export type UploadStatus = { orderNumber: string; expiresAt: number; documents: { documentId: string; verified: boolean }[]; readyForPayment: boolean };
 export function acceptedFile ( file: File ): string | null {
   const ext = file.name.toLowerCase().split( '.' ).pop() || '';
-  const type = TYPES[ ext ];
+  const type = Object.prototype.hasOwnProperty.call( TYPES, ext ) ? TYPES[ ext ] : undefined;
   return file.name.includes( '.' ) && file.name.length <= 180 && !/[\\/\x00-\x1f\x7f]/.test( file.name )
     && type && ( !file.type || file.type === type ) && file.size > 0 && file.size <= MAX_FILE_BYTES ? type : null;
 }
@@ -24,7 +24,7 @@ export async function metadata ( file: File, name: string ): Promise<DocumentMet
 export function parseUploadStatus ( raw: unknown, number: string, count: number, expected?: string[] ): UploadStatus {
   if ( !raw || typeof raw !== 'object' ) throw new Error( 'INVALID_UPLOAD_RESPONSE' );
   const r = raw as Partial<UploadStatus> & { contract?: unknown };
-  if ( r.contract !== F003_CONTRACT || r.orderNumber !== number || !Number.isSafeInteger( r.expiresAt )
+  if ( r.contract !== F003_CONTRACT || r.orderNumber !== number || ( typeof r.expiresAt !== 'number' || !Number.isSafeInteger( r.expiresAt ) || r.expiresAt <= 0 )
     || !Array.isArray( r.documents ) || r.documents.length !== count || typeof r.readyForPayment !== 'boolean'
     || !r.documents.every( d => d && typeof d.documentId === 'string' && HEX32.test( d.documentId ) && typeof d.verified === 'boolean' )
     || new Set( r.documents.map( d => d.documentId ) ).size !== count
@@ -40,6 +40,7 @@ export function uploadTarget ( raw: unknown, documentId: string, orderNumber: st
   const path = decodeURIComponent( url.pathname );
   const prefix = '/secure/u/service-requests/drop-docs/' + orderNumber + '/';
   const ext = meta.fileName.toLowerCase().split( '.' ).pop();
+  if ( !ext || !Object.prototype.hasOwnProperty.call( TYPES, ext ) || !HEX32.test( documentId ) || !/^[a-f0-9]{64}$/.test( meta.sha256 ) ) throw new Error( 'INVALID_UPLOAD_TARGET' );
   const hosts = [ 'wecare-digital-get.s3.amazonaws.com', 'wecare-digital-get.s3.us-east-1.amazonaws.com', 'wecare-digital-get.s3-us-east-1.amazonaws.com' ];
   if ( url.protocol !== 'https:' || url.username || url.password || url.port || url.hash
     || !hosts.includes( url.hostname ) || !path.startsWith( prefix )
