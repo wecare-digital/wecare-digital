@@ -82,14 +82,13 @@ const OTHER_ACTIONS: readonly Action[] = [
 
 type Props = {
   orderNumber: string;
-  onInvite: ( action: CustomerMenuAction ) => void;
-  inviteBusy: boolean;
+  onService: ( action: CustomerMenuAction ) => void;
   onRequest: ( id: OrderRequestId ) => void;
   onResponse: () => void;
   onDue: () => void;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, onRequest, onResponse, onDue }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse, onDue }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -180,12 +179,8 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
       const sendAction = menuActionForLabel( action.label );
       if ( sendAction ) {
         event.preventDefault();
-        onInvite( sendAction );
+        onService( sendAction );
       }
-    }
-    if ( action.label === 'Contribute' && isPrimaryMenuActivation( event ) ) {
-      event.preventDefault();
-      onInvite( 'contribute' );
     }
     setOpen( false );
     setSearch( '' );
@@ -207,8 +202,6 @@ export default function OrderActionsMenu ( { orderNumber, onInvite, inviteBusy, 
       <button
         ref={ triggerRef }
         type="button"
-        disabled={ inviteBusy }
-        aria-busy={ inviteBusy ? true : undefined }
         className="orm-more"
         aria-label={ 'More actions for ' + ( orderNumber || 'this order' ) }
         title="More order actions"

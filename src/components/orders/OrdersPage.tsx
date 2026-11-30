@@ -11,9 +11,7 @@ import PillButton from '../PillButton';
 // overridable today. There is deliberately no local alias either: two names for one fact.
 import { featureFlags } from '../../config/featureFlags';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
-import { stashCustomerMenuAction, takeCustomerMenuAction, sendCustomerMenuAction } from '../../lib/customerMenuActions';
-import type { CustomerMenuAction } from '../../lib/customerMenuActions';
-import { customerMenuNotice } from '../../lib/customerMenuNotices';
+import { takeCustomerMenuAction } from '../../lib/customerMenuActions';
 import { formatPaiseINR } from '../../lib/money';
 import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
@@ -28,7 +26,7 @@ import PolicyDetails from '../public/PolicyDetails';
 import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, type OrderRequestId } from '../../lib/orderRequestSelection';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -252,14 +250,10 @@ export default function OrdersPage (): React.ReactElement {
   const hasPaginatedRef = useRef( false );
   /** Keyed on `order.referenceId`, written by `downloadInvoice` and read in the row locals. */
   const [ invoiceState, setInvoiceState ] = useState<Record<string, InvoiceState>>( {} );
-  const { showToast, hideToast } = usePublicToast();
-  const inviteToastId = useRef( 0 );
+  const { showToast } = usePublicToast();
   const copyRequestId = useRef( 0 );
-  // One actionable inline failure across invoices, Orders, invitations and copy
-  // fallback. Passive refresh failures cannot bury a direct WhatsApp action error.
+  // One actionable inline failure across invoices, Orders and copy fallback.
   const [ ordersAlert, setOrdersAlert ] = useState<OrdersAlert | null>( null );
-  const [ inviteBusy, setInviteBusy ] = useState( false );
-  const inviteInFlight = useRef( false );
 
   const liveRef = useRef( true );
   useEffect( () => {
@@ -375,7 +369,7 @@ export default function OrdersPage (): React.ReactElement {
     setRequestSelection( null );
     setRequestOrderNumber( '' );
     setDuesOpen( false );
-    if ( orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
+    if ( orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) || websiteFormFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
   };
   const openAttached = ( action: AttachedService, number = '' ) => {
     closeAttached();
@@ -401,49 +395,6 @@ export default function OrdersPage (): React.ReactElement {
   const signOut = () => {
     clearSession();
     window.location.replace( '/auth/' );
-  };
-
-  const presentInviteResult = ( kind: 'accepted' | 'failed' | 'blocked' ) => {
-    const notice = customerMenuNotice( kind );
-    if ( notice.error ) {
-      // Both a blocked Contribute payment request and an uncertain send share the
-      // same customer-facing failure text and persistent inline warning.
-      // Never report an unavailable Contribute send as accepted. Clear only
-      // this invitation's pending toast, not a newer user copy toast.
-      hideToast( inviteToastId.current );
-      setOrdersAlert( { source: 'service', message: notice.message } );
-    } else {
-      dismissAlertFor( 'service' );
-      inviteToastId.current = showToast( 'whatsappAccepted', { ownerId: inviteToastId.current } );
-    }
-  };
-
-  // Orders-row actions must work on the current page without relying on a
-  // reload. One in-flight guard prevents double taps from sending twice.
-  const dispatchInvite = ( action: CustomerMenuAction ) => {
-    if ( !token || inviteInFlight.current ) return;
-    inviteInFlight.current = true;
-    setInviteBusy( true );
-    dismissAlertFor( 'service' );
-    inviteToastId.current = showToast( 'processing', { durationMs: 0 } );
-    void ( async () => {
-      try {
-        const result = await sendCustomerMenuAction( action, token );
-        if ( !liveRef.current ) return;
-        if ( result.kind === 'expired' ) {
-          // Preserve this explicit click across a new sign-in, once only.
-          stashCustomerMenuAction( action );
-          expire();
-          return;
-        }
-        presentInviteResult( result.kind );
-      } catch {
-        if ( liveRef.current ) presentInviteResult( 'failed' );
-      } finally {
-        inviteInFlight.current = false;
-        if ( liveRef.current ) setInviteBusy( false );
-      }
-    } )();
   };
 
   const applyFirstPage = ( data: OrdersResponse ) => {
@@ -497,38 +448,14 @@ export default function OrdersPage (): React.ReactElement {
       }
       if ( selection ) setRequestSelection( selection );
 
-      // Start the authorised history request FIRST, before either an explicit
-      // Meta invitation or the background profile bootstrap can compete for the
-      // browser's connection/CPU budget. Never prefetch another customer's data.
+      // Start the authorised history request first. Never prefetch another customer's data.
       setView( 'loading' );
       const firstPagePromise = fetchOrders( session.accessToken, '' );
 
-      // Consume the one-use intent before sending, without gating order history
-      // on the Meta template round-trip or the Flow's data exchange.
+      // Old browser handoffs may still select a form, but are never permission to send.
       const serviceAction = takeCustomerMenuAction();
-      if ( serviceAction ) {
-        dismissAlertFor( 'service' );
-        inviteInFlight.current = true;
-        setInviteBusy( true );
-        inviteToastId.current = showToast( 'processing', { durationMs: 0 } );
-        void sendCustomerMenuAction( serviceAction, session.accessToken )
-          .then( result => {
-            if ( !live ) return;
-            if ( result.kind === 'expired' ) {
-              stashCustomerMenuAction( serviceAction );
-              expire();
-              return;
-            }
-            presentInviteResult( result.kind );
-          } )
-          .catch( () => {
-            if ( live ) presentInviteResult( 'failed' );
-          } )
-          .finally( () => {
-            inviteInFlight.current = false;
-            if ( live ) setInviteBusy( false );
-          } );
-      }
+      const formAction = websiteFormFromHash( window.location.hash ) || ( selection ? null : serviceAction );
+      if ( formAction ) setAttachedAction( formAction );
 
       // The bootstrap may promote WhatsApp-first orders; run it concurrently
       // with the first read instead of holding the table behind the profile write.
@@ -624,7 +551,7 @@ export default function OrdersPage (): React.ReactElement {
         return;
       }
       setInvoiceChoice( null );
-      setAttachedAction( null );
+      setAttachedAction( websiteFormFromHash( window.location.hash ) );
       setRequestOrderNumber( '' );
       setDuesOpen( false );
       setRequestSelection( selected );
@@ -734,8 +661,7 @@ export default function OrdersPage (): React.ReactElement {
                     <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
                       action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
                       orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
-                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire }
-                      onInvite={ dispatchInvite } inviteBusy={ inviteBusy } />
+                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire } />
                   </div>
                 ) }
           { orders.length > 0 && (
@@ -893,7 +819,7 @@ export default function OrdersPage (): React.ReactElement {
                                   </>
                                 ) }
                               <OrderActionsMenu orderNumber={ order.orderNumber }
-                                 onInvite={ action => openAttached( action ) } inviteBusy={ inviteBusy }
+                                 onService={ action => openAttached( action ) }
                                  onDue={ openDues }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
