@@ -13,14 +13,14 @@
 | OQ-7 | Owner confirmation of cost targets and the INR per USD rate used for evaluation. | Gate 7 | Targets stay "proposed" |
 | OQ-8 | Who is the independent domain expert and legal reviewer (Gate 9)? | Gate 9 | None assigned |
 | OQ-9 | Name decision for the product (see Y). | Public wording | Keep "Green Ledger" as proposed only |
-| OQ-10 | PROPOSED (from 18 section 9 and 20). Does the owner accept the energy calculator (GL-S01) as the first edge feature and the CBAM supplier pack (GL-S02) as second? The choice rests on technical and claim risk, not demand (20 sections 3 and 4). | First edge feature design and Stage B scope | Energy calculator first, emissions UNKNOWN |
+| OQ-10 | CONFIRMED by the owner on 2026-11-30: energy calculator (GL-S01) first edge feature. GL-S02 second remains a plan. Original question (from 18 section 9 and 20): does the owner accept the energy calculator (GL-S01) as the first edge feature and the CBAM supplier pack (GL-S02) as second? The choice rests on technical and claim risk, not demand (20 sections 3 and 4). | First edge feature design and Stage B scope | Energy calculator first, emissions UNKNOWN |
 | OQ-11 | PROPOSED (from 18 section 9). Who fetches the consolidated EUR-Lex CBAM text, default values (2025/2621, 2026/1740) and Annexes II to V from a browser, and checks for a post-2025 template version (E-063, E-064, E-069)? | GL-S02 numeric outputs; reversal check in 20 section 4 | GL-S02 stays collect-only and BLOCKED for numbers |
 | OQ-12 | PROPOSED (from 18 section 9). Who reads the Water Act and Air Act consent sections, the current CPCB categorisation and the target state SPCB consent forms (E-050, E-052)? | GL-S03 and GL-S04 rule claims | Date arithmetic and user-entered limits only |
 | OQ-13 | PROPOSED (from 18 section 9). Who reads SEBI circulars after 12 July 2023 and the BRSR Core annexes (E-035)? | GL-S14 | GL-S14 stays BLOCKED |
 | OQ-14 | PROPOSED (from 18 section 9). Who reads the 2022 plastic EPR rules, used oil and tyre rules and e-waste Schedule I (E-054, E-055, E-056)? | GL-S08 | GL-S08 stays BLOCKED |
 | OQ-15 | PROPOSED (from 18 section 9 and 19 section 8). Who runs 5 to 10 buyer or supplier interviews, with permission, to learn whether Indian small suppliers are asked for CBAM actual values, what questionnaires they receive, who fills them in, and what language they need (E-071)? | Demand evidence for 20; reversal triggers | Frequency stays UNKNOWN |
 
-OQ-10 to OQ-15 were proposed by the India research pass (18 section 9) and the first-feature decision (20); they are not yet owner-confirmed.
+OQ-10 was confirmed by the owner on 2026-11-30. OQ-11 to OQ-15 were proposed by the India research pass (18 section 9) and the first-feature decision (20); OQ-11 to OQ-15 are not yet owner-confirmed.
 
 Not blocking, so not listed: selection of malware scanner (uploads simply remain off), hook and steering proposals.
 

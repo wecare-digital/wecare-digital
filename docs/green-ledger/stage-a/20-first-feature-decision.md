@@ -8,25 +8,25 @@ Rules for this document:
 - No ratings are numeric scores. A cell says High, Medium, Low or UNKNOWN only with the evidence beside it. Where no evidence exists the cell says UNKNOWN.
 - Numbers inside fixtures are SYNTHETIC. They are round numbers chosen for hand calculation and say nothing about real tariffs, equipment or fuels.
 - UNKNOWN is not zero. Nothing here says a supplier or a result is compliant, certified, verified or audit-grade.
-- This is a recommendation for the owner. It is not an approval. Status: PROPOSED, pending OQ-10 in [16](16-open-questions-name-risk.md).
+- This is a recommendation for the owner. It is not an approval. Status: CONFIRMED by the owner on 2026-11-30 for the energy calculator (GL-S01) as the first edge feature (OQ-10 in [16](16-open-questions-name-risk.md)). The reasoning below is unchanged and demand remains UNKNOWN.
 
 ## 1. Decision in one paragraph
 
-Design the energy calculator (GL-S01) as the first edge feature. The decision rests on technical and claim risk. It does not rest on demand, because no demand evidence for either option was found: frequency is UNKNOWN for both (19 sections 1, 3 and 7; 05 S1 and S2). The calculator needs no regulator text, produces its result by arithmetic a person can check by hand, and creates the energy and production records that a later CBAM pack, CCTS or PAT check would need (18 section 7). The CBAM pack stays second, with a sharper definition than before (section 6).
+Design the energy calculator (GL-S01) as the first edge feature. The decision rests on technical and claim risk. It does not rest on demand, because no demand evidence for either option was found: frequency is UNKNOWN for both (19 sections 1, 3 and 7; 05 S1 and S2). The calculator needs no regulator text, produces its result by arithmetic a person can check by hand, and creates the energy records that a later CBAM pack, CCTS or PAT check would need. Those regimes also need production quantity, which v1 does not collect (section 5.6; 18 section 7). The CBAM pack stays second, with a sharper definition than before (section 6).
 
 ## 2. What each option needs from evidence
 
 | Criterion | CBAM supplier pack (GL-S02) | Energy calculator (GL-S01) |
 |---|---|---|
-| **User need: evidence of an ask** | The form of the ask is read in full: the Commission template has 19 sheets and field labels such as "Reporting period start / end", "Electricity consumption", "Production route", "Purchased precursors" (E-069; sheet count in 19 P1). The Commission provides a data channel for non-EU operators, the O3CI module (E-070). How often an Indian small supplier is asked: UNKNOWN (19 A1) | A BEE programme for MSME energy efficiency exists (E-067) and BEE publishes equipment-level monitorable parameters for MSMEs (E-068). No evidence that suppliers ask for or would use this tool: UNKNOWN (19 section 7, GL-S01 row) |
+| **User need: evidence of an ask** | The form of the ask is read in full: the Commission template is a multi-sheet workbook (E-069 names about 15 sheets plus unnamed summary sheets; no total count is recorded) with field labels such as "Reporting period start / end", "Electricity consumption", "Production route", "Purchased precursors" (E-069). The Commission provides a data channel for non-EU operators, the O3CI module (E-070). How often an Indian small supplier is asked: UNKNOWN (19 A1) | A BEE programme for MSME energy efficiency exists (E-067) and BEE publishes equipment-level monitorable parameters for MSMEs (E-068). No evidence that suppliers ask for or would use this tool: UNKNOWN (19 section 7, GL-S01 row) |
 | **User need: reach** | Only goods in six sectors, and only where the EU importer needs actual values; importers below the 50 tonne threshold are exempt (E-057, E-059). Number of Indian small suppliers in scope: NOT ESTABLISHED (18 section 7) | Any plant with energy bills (INFERENCE: bills are the likely input, 19 section 6 point 3). Number of plants that would use it: UNKNOWN |
 | **User need: existing free option** | The Commission already gives a free template and a free Registry module (E-069, E-070, E-072). Whether a pack adds value over the template: UNKNOWN. INFERENCE: differentiation rests on guidance, language and gap listing, not on a new capability | No free no-login equipment saving tool was established, which is not proof none exists (17, S1 row; 04) |
 | **Regulatory certainty** | The regime is legally in force from 1 January 2026 (E-057) and is changing: Regulation 2025/2083 text, new implementing acts and a 16 November 2026 regulation on carbon price deduction appeared during this research (E-059, E-061, E-072). Pending proposals could change scope (E-058). Template version is dated 18 December 2024 and a newer one may exist (E-069) | No regulation is needed for the arithmetic (09 GL-S01 row; 18 section 7). Regulatory text matters only for later thresholds (PAT, E-045) which v1 excludes |
 | **Source and factor availability** | Method annexes were not transcribed and default values and benchmarks were not read (E-063, E-064). Verifier availability for India: UNKNOWN (E-062). Field labels exist (E-069) but no rule text, so every computed output would be blocked | Nothing needed for energy and cost saving. Emission change needs a registered ACTIVE factor and none exists (OQ-1; E-028 to E-031 failed). v1 therefore shows emissions as UNKNOWN |
 | **Cost** | Browser delivery has the same zero-backend target as the calculator (14). Recurring cost to track a changing regime (staff, expert review): UNKNOWN (14 "Fixed and other"). Verifier cost for the supplier: NOT ESTABLISHED (19 P4, P8) | Zero-backend target by design, plausible, not measured (14). Static bundle delivery price UNVERIFIED (14). Maintenance is lower because no external rule changes (INFERENCE) |
-| **Risk of a wrong or misleading claim** | High (INFERENCE from E-059 and E-062): an output in the Commission's structure can be read as a declaration or as a verified figure; actual values need an accredited verifier. R-11, R-13 (15). Blocked by Gate 8 until sources are registered | Medium-low: the main risks are wrong units (R-06), wrong tariff structure assumed (05 S1 data quality risks), and over-reading "saving" as guaranteed. These are guarded by design, section 5 |
+| **Risk of a wrong or misleading claim** | High (INFERENCE from E-059 and E-062): an output in the Commission's structure can be read as a declaration or as a verified figure; actual values need an accredited verifier. R-11, R-13 (15). Blocked by Gate 8 until sources are registered | Low to Medium: the main risks are wrong units (R-06), wrong tariff structure assumed (05 S1 data quality risks), and over-reading "saving" as guaranteed. These are guarded by design, section 5 |
 | **Build dependency on other open items** | Needs default values, annex methods, a post-2025 template check and buyer interviews (18 section 9; 19 section 8) | Needs only owner approval and a unit registry. Emissions part waits for OQ-1 |
-| **Reuse** | Specific to CBAM | Its records (energy by carrier, period, unit, production quantity) are inputs for CBAM indirect emissions, CCTS intensity and PAT comparison (E-061 Art 5, E-039, E-045; 18 section 7) |
+| **Reuse** | Specific to CBAM | Its energy records (by carrier, period, unit) are inputs for CBAM indirect emissions, CCTS intensity and PAT comparison (E-061 Art 5, E-039, E-045; 18 section 7), but each also needs production quantity, which v1 does not collect (section 5.6). Reuse therefore needs a later optional production field |
 | **Fit with Stage A rules** | A collect-only pack fits "UNKNOWN is not zero" but cannot compute anything without unfetched methods | Fits free, no login, browser first and UNKNOWN is not zero |
 
 ## 3. Honest assessment of what the comparison does and does not show
@@ -39,7 +39,7 @@ Design the energy calculator (GL-S01) as the first edge feature. The decision re
 
 ## 4. Decision and reversal conditions
 
-Decision: proceed to design GL-S01 energy-efficiency project screen (energy economics only, emissions UNKNOWN) as the first edge feature. GL-S02 becomes the second, defined in section 6. Both remain PROPOSED until the owner confirms (OQ-10 in 16).
+Decision: proceed to design GL-S01 energy-efficiency project screen (energy economics only, emissions UNKNOWN) as the first edge feature. GL-S02 becomes the second, defined in section 6. GL-S01 first was confirmed by the owner on 2026-11-30 (OQ-10 in 16). The GL-S02 order is a plan, not a commitment.
 
 This resolves, as a proposal, the Stage A recommendation in 09 (first slice: GL-S01 plus the Scope 1 and 2 part of GL-S06 with option (a) energy economics only). The Scope 1 and 2 emissions part of GL-S06 is not part of this feature.
 
@@ -189,7 +189,8 @@ Each energy line creates an EnergyRecord (ActivityRecord extension) with period,
 
 | Item | State |
 |---|---|
-| Owner approval of OQ-2 and OQ-10 | open |
+| Owner approval of OQ-10 | done 2026-11-30 (GL-S01 first) |
+| Owner approval of OQ-2 | open |
 | Unit registry with the SI prefix relation | to build (Gate 4) |
 | Engine language and decimal library (OQ-5) | open |
 | Emission factor registry (OQ-1) | blocks emissions only |
@@ -211,7 +212,7 @@ All values are SYNTHETIC (flag `synthetic: true`, id prefix `SYN-`, reports wate
 | SYN-E07 | Measure increases use | SYN-E01 with post quantity 30,000 | Period saving -5,000 kWh shown as increase with warning. Annual saving -20,000 kWh; annual cost saving -200,000 INR; net annual saving -200,000 INR; payback NOT_ACHIEVED. Not clipped to 0 |
 | SYN-E08 | Unit conversion | Baseline 100 MWh, post 90,000 kWh, same line | Post converted by 1 MWh = 1000 kWh gives 90 MWh. Saving 10 MWh. A line with baseline in litre and post in kWh returns UNSUPPORTED_UNIT with the other lines still computed |
 | SYN-E09 | Mode B equipment estimate | Electricity kWh, power before 10 kW, after 8 kW, hours per period 2,000, load fraction 0.5, periods_per_year 1, tariff 10 INR per kWh | Before 10 x 2,000 x 0.5 = 10,000 kWh. After 8 x 2,000 x 0.5 = 8,000 kWh. Saving 2,000 kWh, cost 20,000 INR. Labelled ESTIMATED. Load fraction 1.5 returns a validation error. Blank load fraction gives UNKNOWN, never a default |
-| SYN-E10 | Two carriers, no cross-unit sum | Line 1 diesel litre: baseline 1,000, post 500 per period, periods 1, price 100 INR per litre. Line 2 electricity kWh: baseline 0, post 1,000, price 8 INR per kWh | Line 1 saving 500 litre, 50,000 INR. Line 2 saving -1,000 kWh, -8,000 INR. Net 42,000 INR. Report shows litres and kWh separately and never an energy total |
+| SYN-E10 | Two carriers, no cross-unit sum | Line 1 diesel litre: baseline 1,000, post 500 per period, periods 1, price 100 INR per litre. Line 2 electricity kWh: baseline 0, post 1,000, periods_per_year 1, price 8 INR per kWh | Line 1 saving 500 litre, 50,000 INR. Line 2 saving -1,000 kWh, -8,000 INR. Net 42,000 INR. Report shows litres and kWh separately and never an energy total |
 | SYN-E11 | Partial sum labelling | SYN-E10 with line 2 price blank | Line 1 cost saving 50,000 INR shown as "known lines only, incomplete". Net annual saving UNKNOWN. Payback UNKNOWN |
 | SYN-E12 | Emissions stay UNKNOWN | Any complete case | Emissions section shows UNKNOWN with NO_AUTHORISED_FACTOR. No kg or tCO2e number appears in screen, print, CSV or JSON. A test searches outputs for any emission unit text |
 | SYN-E13 | Determinism and round trip | SYN-E01 exported and re-imported, then recalculated | Identical inputs hash, identical results, identical text. Edited result field in the JSON is rejected or recomputed |
