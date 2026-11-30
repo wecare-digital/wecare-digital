@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
+import VayuLokForecastRail from './VayuLokForecastRail';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 import { timelineIndexAtPointer, moonPhaseLabel } from './VayuLokLive.helpers';
@@ -138,23 +139,22 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
   };
   // Keep five neighboring readings visible, while the existing chart and
   // slider still select any hour in the requested horizon.
-  const stripStart = Math.max( 0, Math.min( index - 2, rows.length - 5 ) );
   return (
     <div className="vl-timeline">
       { forecastStrip && !history && (
-        <div className="vl-timeline-forecast-strip" role="group" aria-label="Hourly forecast readings">
-          { rows.slice( stripStart, stripStart + 5 ).map( ( hour, offset ) => {
-            const hourIndex = stripStart + offset;
+        <VayuLokForecastRail label="Hourly weather forecast" selected={ index }><div className="vl-timeline-forecast-strip">
+          { rows.map( ( hour, hourIndex ) => {
             const label = formatTime( hour.time );
             return (
               <button type="button" key={ hourIndex } aria-pressed={ index === hourIndex } aria-label={ [ label, hour.condition, finite( hour.temp ) ? numberLabel( hour.temp, '°C' ) : 'Temperature unavailable' ].filter( Boolean ).join( ', ' ) } title={ label } onClick={ () => onSelect( hourIndex ) }>
                 <span data-wc-no-translate="true">{ formatHour && finite( hour.time ) ? formatHour( hour.time ) : label }</span>
                 { hour.icon ? <Image src={ hour.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> : <span className="vl-timeline-hour-icon-spacer" aria-hidden="true" /> }
                 <strong data-wc-no-translate="true">{ finite( hour.temp ) ? hour.temp + '°' : '—' }</strong>
+                { finite( hour.rainProb ) && <span>{ hour.rainProb }% rain</span> }
               </button>
             );
           } ) }
-        </div>
+        </div></VayuLokForecastRail>
       ) }
       { metric && series && (
         <>
@@ -268,8 +268,8 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-chart-title strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-timeline-detail li>strong{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
         .vl-timeline-detail li>span{font-size:var(--public-meta-size);line-height:1.4}
-        .vl-timeline-forecast-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,72px),1fr));gap:8px;min-width:0}
-        .vl-timeline-forecast-strip button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:var(--tap-min);padding:10px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-heading);font-family:inherit;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+        .vl-timeline-forecast-strip{display:flex;width:max-content;max-width:none;gap:8px;align-items:stretch}
+        .vl-timeline-forecast-strip button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:88px;flex:0 0 88px;scroll-snap-align:start;min-width:0;min-height:var(--tap-min);padding:10px 4px;border:0;border-radius:0;background:var(--public-bg);color:var(--public-heading);font-family:inherit;text-align:center;cursor:pointer;overflow-wrap:anywhere}
         .vl-timeline-forecast-strip button>span{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted)}
         .vl-timeline-forecast-strip button>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);font-variant-numeric:tabular-nums}
         .vl-timeline-forecast-strip button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--public-brand-lime)}
