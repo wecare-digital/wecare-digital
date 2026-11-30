@@ -42,5 +42,23 @@ def test_json_response_without_origin_header_is_not_wildcard():
 
 def test_public_redirect_keeps_wildcard():
     redirect = {"statusCode": 302, "headers": {**handler.HEADERS, "Location": "https://wecare.digital"}}
-    assert handler._scope_cors(_event("https://evil.example"), redirect) is redirect
+    event = {**_event("https://evil.example"), "rawPath": "/prod/r/example",
+             "requestContext": {"stage": "prod", "http": {"method": "GET"}}}
+    assert handler._scope_cors(event, redirect) is redirect
     assert redirect["headers"][ACAO] == "*"
+
+
+def test_staff_error_redirect_is_never_wildcard():
+    event = {**_event("https://evil.example"), "rawPath": "/prod/links",
+             "requestContext": {"stage": "prod", "http": {"method": "GET"}}}
+    response = {"statusCode": 302, "headers": {**handler.HEADERS, "Location": "https://wecare.digital/"}}
+    out = handler._scope_cors(event, response)
+    assert out["headers"][ACAO] == "https://wecare.digital"
+    assert out["headers"]["Vary"] == "Origin"
+
+
+def test_staff_preflight_is_origin_scoped():
+    event = {**_event("https://evil.example"), "rawPath": "/links", "httpMethod": "OPTIONS"}
+    out = handler.handler(event, None)
+    assert out["statusCode"] == 200
+    assert out["headers"][ACAO] == "https://wecare.digital"

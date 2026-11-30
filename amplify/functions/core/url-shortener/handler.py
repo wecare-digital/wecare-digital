@@ -249,14 +249,17 @@ def _scope_cors(event, response):
 
     HEADERS carries `Access-Control-Allow-Origin: *` for every response, which was
     right for the anonymous `/r/{code}` redirect and too wide for the staff JSON
-    routes (list, create, update, delete). A redirect carries a Location header, so
-    that is what keeps the wildcard. Everything else gets the same allowed-origin
-    rule as the rest of the backend.
+    routes (list, create, update, delete). Only the actual public GET redirect
+    keeps the wildcard, not a staff route that happens to fall back to a redirect.
     """
     if not isinstance(response, dict):
         return response
     headers = dict(response.get("headers") or {})
-    if "Location" in headers:
+    from lambda_utils.http_path import normalize_path
+    method = event.get("httpMethod") or (event.get("requestContext") or {}).get("http", {}).get("method", "GET")
+    path = normalize_path(event)
+    if (str(method).upper() == "GET" and re.fullmatch(r"/r/[^/]+/?", path)
+            and 300 <= int(response.get("statusCode", 0)) < 400 and "Location" in headers):
         return response
     from lambda_utils.response import cors_headers, extract_origin
     scoped = cors_headers(extract_origin(event), methods=HEADERS["Access-Control-Allow-Methods"],
