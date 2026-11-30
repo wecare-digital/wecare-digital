@@ -104,7 +104,6 @@ import {
   formatLocationClock,
   formatLocationDate,
   formatPollutantValue,
-  freshnessTimeLabel,
   moonPhaseLabel,
   n,
   pruneReadingCache,
@@ -2381,6 +2380,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
       <VayuLokUiStyles />
+      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' }>
+      { hero && <div className="vl-live-workspace-hero">{ hero }</div> }
       {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
           a city or pincode while the map is still loading or if it fails entirely. The map is a
           visualization layer, not a prerequisite for searching or for the environmental data. */}
@@ -2435,6 +2436,81 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
           { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
         </div>
+      </div>
+
+      <div className="vl-live-workspace-location">
+                {/* Keep the selected place and mode together. The hero clock already
+                    displays local time; preserve the standalone/legacy clock fallback. */}
+                <div className="vl-live-reading-header">
+                  <div className="vl-live-air-context" aria-label={ LEGACY_MAP_ENABLED || !onClimateClockChange ? 'Selected location and local time' : 'Selected location' } data-wc-no-translate="true">
+                    <span className="vl-live-air-context-item is-location" title={ place.addr || place.name }>
+                      { LEGACY_MAP_ENABLED && <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg> }
+                      <strong>{ place.name }</strong>
+                    </span>
+                    { ( LEGACY_MAP_ENABLED || !onClimateClockChange ) && <span
+                      className="vl-live-air-context-item is-time"
+                      title={ locationTime.source === 'google'
+                        ? locationTime.timeZoneName
+                        : locationTime.source === 'default'
+                          ? 'India Standard Time'
+                          : locationTime.source === 'pending'
+                            ? 'Finding local time'
+                            : 'Local time unavailable' }
+                    >
+                      <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
+                      <span className="vl-live-local-datetime">
+                        { clockNow == null ? (
+                          <small className="vl-live-local-time-status">Local time</small>
+                        ) : locationTimeReady ? (
+                          <time dateTime={ new Date( clockNow ).toISOString() } suppressHydrationWarning>
+                            { locationDate } · { locationClock } { locationZoneLabel }
+                          </time>
+                        ) : (
+                          <small className="vl-live-local-time-status">{ locationTime.source === 'pending' ? 'Finding local time…' : 'Local time unavailable' }</small>
+                        ) }
+                      </span>
+                    </span> }
+                  </div>
+
+                  {/* Air/Weather toggle - the same tint + saturated dot idiom as the hero's
+                      rotating pill (Air #e0f7c8/#3da35a, Weather #dbeafe/#2563eb). Drives the
+                      existing detailTab state; clicking it triggers no network call. */}
+                  <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
+                    if ( ![ 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( event.key ) ) return;
+                    event.preventDefault();
+                    const next = event.key === 'Home' ? 'air' : event.key === 'End' ? 'weather' : detailTab === 'air' ? 'weather' : 'air';
+                    setDetailTab( next ); onModeChange?.( next );
+                    event.currentTarget.querySelector<HTMLButtonElement>( '#vl-live-' + next + '-tab' )?.focus();
+                  } }>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="vl-live-air-tab"
+                      // Only the active tab's panel is rendered, so only it may point at one -
+                      // an aria-controls naming an absent id is a dangling reference.
+                      aria-controls={ detailTab === 'air' ? 'vl-live-air-panel' : undefined }
+                      aria-selected={ detailTab === 'air' }
+                      tabIndex={ detailTab === 'air' ? 0 : -1 }
+                      className={ `vl-live-air-toggle-btn is-air ${detailTab === 'air' ? 'is-active' : ''}`.trim() }
+                      onClick={ () => { setDetailTab( 'air' ); onModeChange?.( 'air' ); } }
+                    >
+                      <svg className="vl-live-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13a3 3 0 1 0-3-3M2 12h19a2 2 0 1 1-2 2M4 16h9a3 3 0 1 1-3 3"/></svg>Air
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      id="vl-live-weather-tab"
+                      aria-controls={ detailTab === 'weather' ? 'vl-live-weather-panel' : undefined }
+                      aria-selected={ detailTab === 'weather' }
+                      tabIndex={ detailTab === 'weather' ? 0 : -1 }
+                      className={ `vl-live-air-toggle-btn is-weather ${detailTab === 'weather' ? 'is-active' : ''}`.trim() }
+                      onClick={ () => { setDetailTab( 'weather' ); onModeChange?.( 'weather' ); } }
+                    >
+                      <svg className="vl-live-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V1M20 5l2-2M21 11h2M9 5 7 3M14 5a5 5 0 0 1 5 6M6 20a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6Z"/></svg>Weather
+                    </button>
+                  </div>
+                </div>
+
       </div>
 
       <div className="vl-live-shell">
@@ -2514,7 +2590,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </span>
                         ) ) }
                         { airAge && (
-                          <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( airAge.label ) } />
+                          <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.label } />
                         ) }
                       </div>
                     </div>
@@ -2532,7 +2608,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       { Number.isFinite( weather.humidity ) && <span><b>Humidity</b> <span data-wc-no-translate="true">{ weather.humidity }%</span></span> }
                       { Number.isFinite( weather.windSpeed ) && <span><b>Wind</b> <span data-wc-no-translate="true">{ weather.windSpeed } { weather.windUnit || 'km/h' }</span></span> }
                       { weatherAge && (
-                        <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( weatherAge.label ) } />
+                        <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.label } />
                       ) }
                     </div>
                   </div>
@@ -2543,77 +2619,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
               <div className="vl-live-air-card-wrap">
               <aside className="vl-live-air-card" aria-label={ detailTab === 'air' ? 'Air quality details' : 'Weather details' }>
-                {/* Keep the selected place and mode together. The hero clock already
-                    displays local time; preserve the standalone/legacy clock fallback. */}
-                <div className="vl-live-reading-header">
-                  <div className="vl-live-air-context" aria-label={ LEGACY_MAP_ENABLED || !onClimateClockChange ? 'Selected location and local time' : 'Selected location' } data-wc-no-translate="true">
-                    <span className="vl-live-air-context-item is-location" title={ place.addr || place.name }>
-                      { LEGACY_MAP_ENABLED && <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg> }
-                      <strong>{ place.name }</strong>
-                    </span>
-                    { ( LEGACY_MAP_ENABLED || !onClimateClockChange ) && <span
-                      className="vl-live-air-context-item is-time"
-                      title={ locationTime.source === 'google'
-                        ? locationTime.timeZoneName
-                        : locationTime.source === 'default'
-                          ? 'India Standard Time'
-                          : locationTime.source === 'pending'
-                            ? 'Finding local time'
-                            : 'Local time unavailable' }
-                    >
-                      <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
-                      <span className="vl-live-local-datetime">
-                        { clockNow == null ? (
-                          <small className="vl-live-local-time-status">Local time</small>
-                        ) : locationTimeReady ? (
-                          <time dateTime={ new Date( clockNow ).toISOString() } suppressHydrationWarning>
-                            { locationDate } · { locationClock } { locationZoneLabel }
-                          </time>
-                        ) : (
-                          <small className="vl-live-local-time-status">{ locationTime.source === 'pending' ? 'Finding local time…' : 'Local time unavailable' }</small>
-                        ) }
-                      </span>
-                    </span> }
-                  </div>
-
-                  {/* Air/Weather toggle - the same tint + saturated dot idiom as the hero's
-                      rotating pill (Air #e0f7c8/#3da35a, Weather #dbeafe/#2563eb). Drives the
-                      existing detailTab state; clicking it triggers no network call. */}
-                  <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
-                    if ( ![ 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( event.key ) ) return;
-                    event.preventDefault();
-                    const next = event.key === 'Home' ? 'air' : event.key === 'End' ? 'weather' : detailTab === 'air' ? 'weather' : 'air';
-                    setDetailTab( next ); onModeChange?.( next );
-                    event.currentTarget.querySelector<HTMLButtonElement>( '#vl-live-' + next + '-tab' )?.focus();
-                  } }>
-                    <button
-                      type="button"
-                      role="tab"
-                      id="vl-live-air-tab"
-                      // Only the active tab's panel is rendered, so only it may point at one -
-                      // an aria-controls naming an absent id is a dangling reference.
-                      aria-controls={ detailTab === 'air' ? 'vl-live-air-panel' : undefined }
-                      aria-selected={ detailTab === 'air' }
-                      tabIndex={ detailTab === 'air' ? 0 : -1 }
-                      className={ `vl-live-air-toggle-btn is-air ${detailTab === 'air' ? 'is-active' : ''}`.trim() }
-                      onClick={ () => { setDetailTab( 'air' ); onModeChange?.( 'air' ); } }
-                    >
-                      <svg className="vl-live-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13a3 3 0 1 0-3-3M2 12h19a2 2 0 1 1-2 2M4 16h9a3 3 0 1 1-3 3"/></svg>Air
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      id="vl-live-weather-tab"
-                      aria-controls={ detailTab === 'weather' ? 'vl-live-weather-panel' : undefined }
-                      aria-selected={ detailTab === 'weather' }
-                      tabIndex={ detailTab === 'weather' ? 0 : -1 }
-                      className={ `vl-live-air-toggle-btn is-weather ${detailTab === 'weather' ? 'is-active' : ''}`.trim() }
-                      onClick={ () => { setDetailTab( 'weather' ); onModeChange?.( 'weather' ); } }
-                    >
-                      <svg className="vl-live-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V1M20 5l2-2M21 11h2M9 5 7 3M14 5a5 5 0 0 1 5 6M6 20a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6Z"/></svg>Weather
-                    </button>
-                  </div>
-                </div>
 
                 { detailTab === 'air' && (
                   air && displayAir ? (
@@ -2637,7 +2642,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <div className="vl-live-air-summary-meta">
 
                             { airAge && (
-                              <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( airAge.label ) } />
+                              <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.label } />
                             ) }
                           </div>
                         </div>
@@ -2690,7 +2695,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
                       <div className="vl-live-trend-grid">
                         <section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
-                          <h3 id="vl-live-air-forecast-title" className="vl-live-section-title">Forecast</h3>
+                          <h3 id="vl-live-air-forecast-title" className="vl-live-section-title">Hourly air forecast</h3>
                           <div className="vl-live-period-label">Next</div>
                           <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
                             { ( [ 24, 48, 96 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</VayuLokCompactPill> ) }
@@ -2698,8 +2703,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           
                           { outlook && <div className="vl-live-outlook"><span>{ outlook.indexCode === 'uaqi' ? 'Highest Universal AQI' : 'Lowest India AQI' } forecast</span><strong data-wc-no-translate="true">{ outlook.aqi }</strong><small>{ timelineTime( outlook.time ) }</small></div> }
                           { airForecastStatus === 'loading' ? <p className="vl-live-loading-space" role="status">Loading air forecast…</p> : forecastPoints.length ? (
-                            <><VayuLokAirTimeline metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } />
-                            { selectedForecastPoint?.healthRecommendations && <VayuLokHealthGuidance title={ 'Health guidance · ' + timelineTime( selectedForecastPoint.time ) } recommendations={ selectedForecastPoint.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> }</>
+                            <><VayuLokAirTimeline metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timestamp => formatLocationClock( timestamp, displayTimeZoneId ) } />
+                            { selectedForecastPoint?.healthRecommendations && <details className="vl-live-forecast-guidance"><summary className="vl-live-expand-label">Health guidance for selected hour <PublicLimeArrow /></summary><VayuLokHealthGuidance title={ 'Health guidance · ' + timelineTime( selectedForecastPoint.time ) } recommendations={ selectedForecastPoint.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /></details> }</>
                           ) : <><p role="status">Air forecast unavailable.</p><VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill></> }
                         </section>
                         <section className="vl-live-section" aria-labelledby="vl-live-air-history-title">
@@ -2755,7 +2760,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 <span className="vl-live-air-summary-chip" data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '↑' : '↓' } { Math.abs( weather.temperatureChange as number ) }° / 24h</span>
                               ) }
                               { weatherAge && (
-                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ freshnessTimeLabel( weatherAge.label ) } />
+                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.label } />
                               ) }
                             </div>
                           </div>
@@ -2764,7 +2769,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </section>
                         {/* CURRENT METRICS - compact grid, only fields Google returned. */}
                         <section className="vl-live-section vl-live-air-pollutants" aria-label="Conditions">
-                          <h2 className="vl-live-air-pollutants-title">Conditions</h2>
+                          <h2 className="vl-live-air-pollutants-title">Atmosphere</h2>
                           <ul className="vl-live-wx-grid">
                             { primaryWeatherRows.filter( item => LEGACY_MAP_ENABLED || item.k !== 'Feels like' ).map( item => (
                               <li key={ item.k } className="vl-live-wx-grid-item">
@@ -2898,48 +2903,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           return (
                             <div className="vl-live-wx-freshness vl-live-freshness" aria-label={ `Forecast ${age.label.toLowerCase()}` }>
                               <svg className="vl-live-freshness-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
-                              <span>{ freshnessTimeLabel( age.label ) }</span>
+                              <span>{ age.label }</span>
                             </div>
                           );
                         } )() }
 
                         </section>
-                        <section className="vl-live-section" aria-labelledby="vl-live-weather-history-title">
-                          <h3 id="vl-live-weather-history-title" className="vl-live-section-title">History</h3>
-                          <p className="vl-live-reading-note">Last 24 hours</p>
-                        {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
-                        <div className="vl-live-wx-history">
-                          
-                          { !weatherHistoryRequested ? <VayuLokCompactPill onClick={ () => setWeatherHistoryRequested( true ) }>Load history</VayuLokCompactPill> : weatherHistoryLoading ? <p className="vl-live-loading-space" role="status">Loading weather history…</p> : weatherHistory.length ? (
-                            <VayuLokWeatherTimeline
-                              metricKey={ weatherHistoryMetric }
-                              onMetricChange={ setWeatherHistoryMetric }
-                              rows={ weatherHistory }
-                              selectedIndex={ weatherHistoryInspectIdx }
-                              onSelect={ setWeatherHistoryInspectIdx }
-                              formatTime={ timelineTime }
-                              history
-                            />
-                          ) : <p className="vl-live-air-history-empty" role="status">No historical data available.</p> }
-                          { weatherHistoryRequested && !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><VayuLokCompactPill onClick={ retryWeatherHistory }>Try again</VayuLokCompactPill></> }
-                        </div>
-                        { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
-                          const age = relativeAgeLabel( weatherHistoryFetchedAt );
-                          return (
-                            <div className="vl-live-wx-freshness vl-live-freshness" aria-label={ `History ${age.label.toLowerCase()}` }>
-                              <svg className="vl-live-freshness-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
-                              <span>{ freshnessTimeLabel( age.label ) }</span>
-                            </div>
-                          );
-                        } )() }
-
-                        </section>
-                        </div>
                         <section className="vl-live-section" aria-label="Daily weather forecast">
                         { weatherDaily.length > 0 && (
                           <div className="vl-live-wx-daily">
-                            <h2 id="vl-live-daily-heading" className="vl-live-section-title">10-day forecast</h2>
-                            <ul className="vl-live-wx-daily-list" aria-labelledby="vl-live-daily-heading">
+                            <h2 id="vl-live-daily-heading" className="vl-live-section-title">{ weatherDaily.length }-day forecast</h2>
+                            <VayuLokForecastRail label="Daily weather forecast" selected={ selectedDay?.time ?? null }><ul className="vl-live-wx-daily-list" aria-labelledby="vl-live-daily-heading">
                               { weatherDaily.map( ( day, dayIndex ) => (
                                 <li key={ day.time }>
                                   <button type="button" className="vl-live-wx-daily-choice" aria-pressed={ selectedDay?.time === day.time } onClick={ () => setSelectedDayTime( day.time ) }>
@@ -2961,7 +2935,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                   </button>
                                 </li>
                               ) ) }
-                            </ul>
+                            </ul></VayuLokForecastRail>
                             { selectedDay && ( () => {
                               const day = selectedDay;
                               return <div className="vl-live-selected-day" aria-live="polite"><h3>{ day.dateLabel || day.label }</h3><div className="vl-live-day-periods">
@@ -3012,6 +2986,37 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         ) }
                         </section>
+                        <section className="vl-live-section" aria-labelledby="vl-live-weather-history-title">
+                          <h3 id="vl-live-weather-history-title" className="vl-live-section-title">History</h3>
+                          <p className="vl-live-reading-note">Last 24 hours</p>
+                        {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
+                        <div className="vl-live-wx-history">
+                          
+                          { !weatherHistoryRequested ? <VayuLokCompactPill onClick={ () => setWeatherHistoryRequested( true ) }>Load history</VayuLokCompactPill> : weatherHistoryLoading ? <p className="vl-live-loading-space" role="status">Loading weather history…</p> : weatherHistory.length ? (
+                            <VayuLokWeatherTimeline
+                              metricKey={ weatherHistoryMetric }
+                              onMetricChange={ setWeatherHistoryMetric }
+                              rows={ weatherHistory }
+                              selectedIndex={ weatherHistoryInspectIdx }
+                              onSelect={ setWeatherHistoryInspectIdx }
+                              formatTime={ timelineTime }
+                              history
+                            />
+                          ) : <p className="vl-live-air-history-empty" role="status">No historical data available.</p> }
+                          { weatherHistoryRequested && !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><VayuLokCompactPill onClick={ retryWeatherHistory }>Try again</VayuLokCompactPill></> }
+                        </div>
+                        { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
+                          const age = relativeAgeLabel( weatherHistoryFetchedAt );
+                          return (
+                            <div className="vl-live-wx-freshness vl-live-freshness" aria-label={ `History ${age.label.toLowerCase()}` }>
+                              <svg className="vl-live-freshness-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.schedule } /></svg>
+                              <span>{ age.label }</span>
+                            </div>
+                          );
+                        } )() }
+
+                        </section>
+                        </div>
                         <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
                         { WEATHER_INSIGHTS_ENABLED && place.regionCode === 'IN' && <VayuLokWeatherInsights
                           lat={ place.lat }
@@ -3366,6 +3371,58 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             </div> }
           </div>
         </section>
+      </div>
+
+      { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" aria-label="Location map">
+        <div className="vl-live-side-map-heading">
+          <h2>Map view</h2>
+          <p>{ place.name } · { detailTab === 'air' ? 'Current air quality' : 'Current weather' }</p>
+        </div>
+        { detailTab === 'air' ? (
+          <div className="vl-live-map-layer-tabs" role="group" aria-label="Air map layer">
+            { ( [ null, 'AQI', 'PM25' ] as const ).map( metric => <button key={ metric || 'base' } type="button"
+              aria-pressed={ layer === metric } disabled={ metric !== null && ( !MAP_TILES_ENABLED || !mapReady || mapFailed || !hasSelection ) }
+              onClick={ () => { if ( metric ) setHeatmapMetric( metric ); setLayer( metric ); } }>
+              { metric === 'AQI' ? 'Universal AQI' : metric === 'PM25' ? 'PM2.5' : 'Map' }
+            </button> ) }
+          </div>
+        ) : (
+          <div className="vl-live-map-layer-tabs" role="group" aria-label="Weather map and location readings">
+            { ( [ [ 'temperature', 'Temperature' ], [ 'precipitation', 'Precipitation' ], [ 'clouds', 'Cloud cover' ], [ 'wind', 'Wind' ] ] as const ).map( ( [ key, label ] ) =>
+              <button key={ key } type="button" aria-pressed={ weatherMapLayer === key } onClick={ () => setWeatherMapLayer( key ) }>{ label }</button>
+            ) }
+          </div>
+        ) }
+        <div className="vl-live-side-map-stage">
+          { mapMountRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
+            role="img" aria-label={ 'Map around ' + place.name + '. Current geographical context only.' } /> }
+          { !mapMountRequested || !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
+            <strong>{ place.name }</strong>
+            { place.addr && place.addr !== place.name && <span>{ place.addr }</span> }
+            { !hasMapBrowserKey || !MAP_ACCESS_ENABLED ? <p>Map access is not enabled.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : !mapMountRequested ? <button type="button" onClick={ openMap }>Load map</button> : <p>Loading map…</p> }
+          </div> : null }
+          { mapReady && !mapFailed && <div className="vl-live-side-map-controls" role="group" aria-label="Map controls">
+            <button type="button" aria-label="Zoom in" onClick={ () => moveMap( 1 ) }>+</button>
+            <button type="button" aria-label="Zoom out" onClick={ () => moveMap( -1 ) }>−</button>
+            <button type="button" aria-label="Centre selected location" onClick={ () => moveMap( 0 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+          </div> }
+        </div>
+        <div className="vl-live-side-map-context">
+          { detailTab === 'air' ? <>
+            { displayAir && <div className="vl-live-map-point"><span>{ aqiScaleLabel }</span><strong data-wc-no-translate="true">{ displayAir.aqi }</strong><span>{ displayAir.word }</span></div> }
+            { layer && MAP_TILES_ENABLED && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
+              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5 concentration' }</strong>
+              { layer === 'AQI' ? <><span className="vl-live-side-uaqi-ramp" aria-hidden="true" /><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div></> : <p>Current provider PM2.5 tile colours.</p> }
+              <p>Current overlay, not the selected forecast or history hour.</p>
+            </div> : <p>{ MAP_TILES_ENABLED ? 'Select an air quality layer after the map loads.' : 'Heatmap layers are not enabled.' }</p> }
+          </> : <>
+            <div className="vl-live-map-point"><span>{ weatherMapLayer === 'clouds' ? 'Cloud cover' : weatherMapLayer === 'wind' ? 'Wind' : weatherMapLayer === 'precipitation' ? 'Rain chance' : 'Temperature' }</span><strong data-wc-no-translate="true">{ mapWeatherValue }</strong><span>Selected-location reading</span></div>
+            { weatherMapLayer === 'precipitation' ? <p>{ !precipitationAvailable ? 'Precipitation map tiles are unavailable in this region.' : !MAP_TILES_ENABLED ? 'Precipitation tiles are not enabled.' : mapReady && !mapFailed ? 'Current precipitation overlay. Rain chance above is a separate point reading.' : 'Load the map to view current precipitation.' }</p> : <p>Point reading, not a regional heatmap. Current map conditions do not follow forecast or history selection.</p> }
+          </> }
+          { ( detailTab === 'air' ? Boolean( displayAir ) : Boolean( weather ) ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
+        </div>
+      </aside> }
       </div>
 
       <style jsx>{`
