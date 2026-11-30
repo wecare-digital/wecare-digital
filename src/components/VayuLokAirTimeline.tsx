@@ -49,6 +49,14 @@ export function airChartSeries( rows: AirPoint[], metric: Metric ) {
   } );
   return { values, points, path: path.trim(), low, high, commonScale, count: valid.length };
 }
+/** Shade only connected, observed line segments, never across missing hours. */
+export function airHistoryAreaPath( path: string ): string {
+  return ( path.match( /M [^M]+/g ) || [] ).map( segment => {
+    const coordinates = segment.match( /-?\d+(?:\.\d+)?/g ) || [];
+    if ( coordinates.length < 4 ) return '';
+    return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
+  } ).filter( Boolean ).join( ' ' );
+}
 export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, metricKey, onMetricChange }: {
   rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; metricKey?: string; onMetricChange?: ( key: string ) => void;
 } ) {
@@ -64,16 +72,17 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
     if ( next !== null && next !== index ) onSelect( next );
   };
   return (
-    <div className="vl-air-timeline">
+    <div className={ history ? 'vl-air-timeline is-history' : 'vl-air-timeline' }>
       <span className="vl-air-chart-label">Show on chart</span>
       <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
       <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>{ formatTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
         <>
-          <div className="vl-air-chart-scale"><span>Lowest { label( series.low ) }<small>{ formatTime( rows[ series.values.indexOf( series.low ) ].time ) }</small></span><span>Highest { label( series.high ) }<small>{ formatTime( rows[ series.values.indexOf( series.high ) ].time ) }</small></span></div>
+          <div className="vl-air-chart-scale vl-air-extrema"><span>Lowest <strong>{ label( series.low ) }</strong><small>{ formatTime( rows[ series.values.indexOf( series.low ) ].time ) }</small></span><span>Highest <strong>{ label( series.high ) }</strong><small>{ formatTime( rows[ series.values.indexOf( series.high ) ].time ) }</small></span></div>
           <svg className="vl-air-chart" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
             { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ formatPollutantValue( series.high - ( series.high - series.low ) * i / 2 ) }</text></g> ) }
             { selected && <rect x={ selected.x - 4 } y="7" width="8" height="103" rx="3" fill="var(--lime)" opacity=".65" /> }
+            { history && <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-lime)" opacity=".35" /> }
             <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
             { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
           </svg>
@@ -119,6 +128,22 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-air-selection strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-air-details dd{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
         .vl-air-details dt{font-size:var(--public-meta-size);line-height:1.4}
+        .vl-air-extrema strong{font-weight:inherit}
+        .vl-air-timeline.is-history{gap:16px;background:var(--public-bg)}
+        .vl-air-timeline.is-history .vl-air-selection{flex-direction:column;align-items:flex-start;gap:6px}
+        .vl-air-timeline.is-history .vl-air-selection>strong{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
+        .vl-air-timeline.is-history .vl-air-chart{color:var(--public-brand-green);display:block;min-width:0}
+        .vl-air-timeline.is-history .vl-air-extrema{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;order:1;border-top:1px solid var(--public-hairline);padding-top:16px}
+        .vl-air-timeline.is-history .vl-air-extrema strong{display:block;margin:4px 0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);font-variant-numeric:tabular-nums}
+        .vl-air-timeline.is-history .vl-air-scrubber{order:2}
+        .vl-air-timeline.is-history .vl-air-reading{order:3}
+        .vl-air-timeline.is-history .vl-air-reading h4{color:var(--public-heading);text-wrap:balance}
+        .vl-air-timeline.is-history .vl-air-details div{border:0;border-radius:0;padding:8px 0}
+        .vl-air-timeline.is-history .vl-air-details dd{font-weight:var(--public-card-weight);color:var(--public-heading);font-variant-numeric:tabular-nums}
+        .vl-air-timeline.is-history .vl-air-details .is-selected{background:transparent;box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
+        @media(max-width:767px){.vl-air-timeline.is-history .vl-air-selection>strong{font-size:var(--public-mobile-hero-size)}.vl-air-timeline.is-history .vl-air-extrema strong{font-size:var(--public-mobile-card-size)}}
+        @media(max-width:279px){.vl-air-timeline.is-history .vl-air-extrema{grid-template-columns:1fr}}
+
 
 
       `}</style>
