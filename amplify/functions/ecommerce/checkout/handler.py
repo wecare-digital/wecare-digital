@@ -2792,6 +2792,7 @@ def _load_attempt_via(keys, *, provider_order_id: str = ""):
             # reference and compares `amountPaise` -- is never handed the fallback.
             return _attempt_for_gateway_order(ref) or None
         return {"paymentAttemptId": row["paymentAttemptId"],
+                "checkoutMode": row.get("checkoutMode", ""),
                 "customerId": row.get("customerId", ""),
                 "amountPaise": row.get("amountPaise"),
                 "providerPaymentId": row.get("providerPaymentId", ""),
@@ -3044,6 +3045,8 @@ def _website_verify(identity: customer_auth.CustomerIdentity, body: Dict[str, An
     try:
         attempt = _attempt_for_gateway_order(order_id)
         owned = customer_auth.authorize_resource(identity, attempt, owner_field="customerId")
+        if owned.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
+            return _hardened(cors_response(409, {"error": "DUES_RECONCILIATION_REQUIRED"}, origin))
         result = website_checkout.verify_callback(
             customer_id=identity.customer_id,
             presented_order_id=order_id,
@@ -4204,6 +4207,8 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         return cors_response(503, {"error": "TEMPORARILY_UNAVAILABLE"}, origin)
 
     owned = customer_auth.authorize_resource(identity, stored, owner_field="customerId")
+    if owned.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
+        return _hardened(cors_response(409, {"error": "DUES_RECONCILIATION_REQUIRED"}, origin))
     if not owned.get("finalizationStage"):
         # Not yet finalized -- which is the closed-tab shape, where the webhook gave the attempt
         # order identity and nothing wrote the order record. `_finalize_from_claim` decides from
