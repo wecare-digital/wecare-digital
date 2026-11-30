@@ -116,7 +116,7 @@ try {
       import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';
       import { coordinatePlace } from './src/components/VayuLokLive.helpers';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
-      import { airChartSeries } from './src/components/VayuLokAirTimeline';
+      import { airChartSeries, airHistoryAreaPath } from './src/components/VayuLokAirTimeline';
       import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
       for (const value of [null, undefined, '', false, '0', NaN, Infinity]) assert.ok(Number.isNaN(n(value)));
       assert.equal(n(0), 0);
@@ -182,6 +182,19 @@ try {
       assert.equal(daylightPosition(t,'invalid',time),null);
       const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];
       assert.equal(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).commonScale,false);
+      const observedAir = [
+        {time:t,aqi:50,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+3600000,aqi:60,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+7200000,aqi:NaN,indexCode:'ind_cpcb',word:''},
+        {time:t+10800000,aqi:70,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+14400000,aqi:80,indexCode:'ind_cpcb',word:'Satisfactory'}
+      ];
+      const observedSeries=airChartSeries(observedAir,{key:'aqi',label:'AQI',unit:'AQI'});
+      assert.equal(observedSeries.points[2],null);
+      assert.equal((observedSeries.path.match(/M /g)||[]).length,2);
+      assert.equal((airHistoryAreaPath(observedSeries.path).match(/Z/g)||[]).length,2);
+      assert.equal(airHistoryAreaPath('M 42.00 58.00'),'');
+      assert.equal(airHistoryAreaPath(''),'');
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .5), 1);
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .9), 2);
       assert.equal(timelineIndexAtFraction([], .5), null);
