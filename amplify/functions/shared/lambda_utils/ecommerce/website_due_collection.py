@@ -1,0 +1,308 @@
+"""Original-invoice website collection: offline transaction plans, NOT an active rail.
+
+Plans are built only from trusted server-side reads. No function in this module
+executes a transaction, creates a gateway order, or calls the generic cart
+finalizer. The distinct checkout mode must be routed through a dedicated
+verified callback/webhook before any production use.
+"""
+from dataclasses import dataclass
+from decimal import Decimal
+from types import SimpleNamespace
+import re
+
+from boto3.dynamodb.types import TypeSerializer
+
+from lambda_utils import payment_status
+from lambda_utils.ecommerce import customer_checkout_slot as slot
+from lambda_utils.ecommerce import customer_dues, order_keys, payment_attempt
+
+ENABLED = False
+MODE = "WEBSITE_DUE_RAZORPAY_STANDARD"
+FENCE = "websiteDueCollectionAttemptId"
+FINALIZED = "ORIGINAL_INVOICE_FINALIZED"
+PAYMENT_CLAIM_KIND = "WEBSITE_DUE_INVOICE_PAYMENT_CLAIM"
+
+# First rollout deliberately excludes historical/reissued, special-fulfilment
+# and previously initiated invoices; absence of a claim alone is not proof.
+NO_PRIOR = ("paymentId", "providerPaymentId", "paidAt", "providerOrderId",
+            "paymentAttemptId", "paymentLinkId", "paymentRequestId",
+            "previousReferenceId", "sendStatus", "vaultFileId",
+            "fixedPresetId", "postPaymentProcessState")
+INVOICE_FIELDS = ("invoiceNumber", "referenceId", "contactId", "customerUuid",
+                  "customerPhone", "status", "paymentStatus", "currency",
+                  "total", "collectionSeq", "entryPoint", "updatedAt",
+                  "subtotal", "discount", "shipping", "handling", "tax",
+                  "gstRate", "convenienceFee", "orderId", *NO_PRIOR)
+SER = TypeSerializer()
+
+
+class CollectionRefused(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Tables:
+    invoices: str
+    keys: str
+    attempts: str
+    contacts: str
+
+    def __post_init__(self):
+        names = (self.invoices, self.keys, self.attempts, self.contacts)
+        if not all(isinstance(x, str) and x for x in names) or len(set(names)) != 4:
+            raise CollectionRefused("distinct table names required")
+
+
+def _integer(value):
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
+        raise CollectionRefused("exact integer required")
+    if isinstance(value, Decimal) and not value.is_finite():
+        raise CollectionRefused("exact integer required")
+    if value != int(value):
+        raise CollectionRefused("exact integer required")
+    return int(value)
+
+
+def _av(row):
+    return {k: SER.serialize(v) for k, v in row.items()}
+
+
+def _key(table, pk, value):
+    return {"TableName": table, "Key": _av({pk: value})}
+
+
+def _match(row, fields, *, prefix="g"):
+    """Exact snapshot CAS, including absence; no aliases or raw values from HTTP."""
+    names, values, parts = {}, {}, []
+    for i, field in enumerate(dict.fromkeys(fields)):
+        n, v = f"#{prefix}{i}", f":{prefix}{i}"
+        names[n] = field
+        if field in row:
+            values[v] = row[field]
+            parts.append(f"{n} = {v}")
+        else:
+            parts.append(f"attribute_not_exists({n})")
+    return parts, names, values
+
+
+def _guard(row, pk, fields):
+    parts, names, values = _match(row, (pk, *fields))
+    return {"ConditionExpression": " AND ".join(parts),
+            "ExpressionAttributeNames": names,
+            "ExpressionAttributeValues": _av(values)}
+
+
+def _put(table, pk, row):
+    return {"Put": {"TableName": table, "Item": _av(row),
+                    "ConditionExpression": f"attribute_not_exists({pk})"}}
+
+
+def _update(table, pk, key, row, fields, changes):
+    parts, names, values = _match(row, (pk, *fields))
+    setters = []
+    for i, (field, value) in enumerate(changes.items()):
+        n, v = f"#u{i}", f":u{i}"
+        names[n], values[v] = field, value
+        setters.append(f"{n} = {v}")
+    return {"Update": {**_key(table, pk, key),
+                       "UpdateExpression": "SET " + ", ".join(setters),
+                       "ConditionExpression": " AND ".join(parts),
+                       "ExpressionAttributeNames": names,
+                       "ExpressionAttributeValues": _av(values)}}
+
+
+def eligible(invoice, owner, *, reviewed_paise, reviewed_sequence):
+    """The browser's reviewed values are assertions, never price authority."""
+    summary = customer_dues.invoice_summary(invoice, owner)
+    if not summary or _integer(reviewed_paise) != summary["amountPaise"]:
+        raise CollectionRefused("invoice changed or unavailable")
+    sequence = _integer(invoice.get("collectionSeq", 0))
+    if sequence != 0 or _integer(reviewed_sequence) != sequence:
+        raise CollectionRefused("historical collection requires review")
+    if (invoice.get("status") != "created"
+            or payment_status.canonical(invoice.get("paymentStatus"))
+            not in (payment_status.CREATED, payment_status.PENDING)
+            or invoice.get("entryPoint") != "manual"
+            or not order_keys.is_valid_meta_reference_id(invoice["referenceId"])
+            or FENCE in invoice or any(invoice.get(f) for f in NO_PRIOR)):
+        raise CollectionRefused("invoice needs collection review")
+    return summary
+
+
+def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
+                     invoice_id, reviewed_paise, reviewed_sequence, now,
+                     configuration_name, attempt_id):
+    """Compose one atomic transaction; a native claim or another tab must lose.
+
+    This is not an executable route. The production gate remains false.
+    Contact/invoice and account slot are strongly read, and guarded again in
+    the transaction. All provider I/O must follow a distinct POST fence.
+    """
+    if not isinstance(invoice_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", invoice_id):
+        raise CollectionRefused("invalid invoice")
+    if not isinstance(attempt_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", attempt_id):
+        raise CollectionRefused("invalid attempt")
+    now = _integer(now)
+    if now <= 0 or not configuration_name:
+        raise CollectionRefused("invalid reservation configuration")
+    invoice = invoices.get_item(Key={"invoiceId": invoice_id}, ConsistentRead=True).get("Item") or {}
+    if invoice.get("invoiceId") != invoice_id:
+        raise CollectionRefused("invoice unavailable")
+    contact = contacts.get_item(Key={"id": owner.contact_id}, ConsistentRead=True).get("Item") or {}
+    if customer_dues.owner_from_contact(contact, SimpleNamespace(
+            customer_id=owner.customer_id, phone=owner.phone)) != owner:
+        raise CollectionRefused("owner changed")
+    summary = eligible(invoice, owner, reviewed_paise=reviewed_paise,
+                       reviewed_sequence=reviewed_sequence)
+    reference = invoice["referenceId"]
+    request = f"INVPAY#{invoice_id}#0"
+    if (order_keys.resolve_invoice_collection(keys, invoice_id) is not None
+            or order_keys.resolve_payment_reference(keys, reference) is not None
+            or order_keys.resolve_checkout_request_key(keys, customer_id=owner.customer_id,
+                                                       request_key=request) is not None):
+        raise CollectionRefused("existing collection requires reconciliation")
+    prior, _, replaceable = slot._current(keys, attempts, owner.customer_id, now)
+    if not replaceable:
+        raise CollectionRefused("existing customer payment")
+    common = {"customerId": owner.customer_id, "customerUuid": owner.customer_uuid,
+              "invoiceId": invoice_id, "referenceId": reference,
+              "paymentAttemptId": attempt_id, "checkoutMode": MODE,
+              "collectionSeq": 0, "amountPaise": summary["amountPaise"], "currency": "INR"}
+    attempt = payment_attempt.build(customer_id=owner.customer_id, reference_id=reference,
+                                    amount_paise=summary["amountPaise"], currency="INR",
+                                    configuration_name=configuration_name,
+                                    payment_attempt_id=attempt_id, customer_uuid=owner.customer_uuid,
+                                    now=now)
+    attempt.update(common, invoiceNumber=summary["invoiceNumber"], requestKey=request,
+                   razorpayChargedPaise=summary["amountPaise"], finalizationStage="NOT_STARTED",
+                   channel="website", duePhase=slot.RESERVED)
+    claim = {**common, "orderId": order_keys.INVOICE_COLLECT_PREFIX + invoice_id,
+             "kind": order_keys.INVOICE_COLLECT_KIND, FENCE: attempt_id,
+             "claimedAt": now, "duePhase": slot.RESERVED}
+    anchor = {**common, "orderId": order_keys.REQUEST_KEY_PREFIX + owner.customer_id + "#" + request,
+              "kind": "CHECKOUT_REQUEST_KEY", "requestKey": request, "reservedAt": now}
+    payref = {**common, "orderId": order_keys.PAYMENT_REFERENCE_PREFIX + reference,
+              "kind": "PAYMENT_REFERENCE", "payablePaise": summary["amountPaise"],
+              "configurationName": configuration_name, "channel": "website",
+              "createdAt": now, "reservedAt": now}
+    customer_slot = {"orderId": slot.PREFIX + owner.customer_id, "kind": slot.KIND,
+                     "customerId": owner.customer_id, "paymentAttemptId": attempt_id,
+                     "requestKey": request, "phase": slot.RESERVED, "reservedAt": now}
+    slot_put = _put(tables.keys, "orderId", customer_slot)
+    if prior:
+        slot_put["Put"].pop("ConditionExpression")
+        slot_put["Put"].update(_guard(prior, "orderId", ("kind", "customerId",
+            "paymentAttemptId", "requestKey", "phase", "reservedAt",
+            slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS)))
+    return [
+        {"ConditionCheck": {**_key(tables.contacts, "id", owner.contact_id),
+            **_guard(contact, "id", ("contactId", "checkoutCustomerId", "customerUuid",
+                                     "phone", "deletedAt", "isDeleted"))}},
+        _update(tables.invoices, "invoiceId", invoice_id, invoice,
+                (*INVOICE_FIELDS, FENCE), {FENCE: attempt_id}),
+        _put(tables.keys, "orderId", claim), _put(tables.keys, "orderId", anchor),
+        _put(tables.keys, "orderId", payref),
+        _put(tables.attempts, "paymentAttemptId", attempt), slot_put,
+    ]
+
+
+def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
+                    order, payment, verified_account_key_id, verified_account_mode, now):
+    """Plan original-invoice settlement from independently authenticated provider reads.
+
+    Callers must never pass a browser body or webhook entity as provider truth.
+    This atomically claims a payment ID in the shared namespace, marks the
+    existing invoice and attempt paid, and preserves immutable invoice fields.
+    A conditional failure must be reread and reconciled; never retry via cart.
+    """
+    now = _integer(now)
+    aid, iid = attempt.get("paymentAttemptId"), invoice.get("invoiceId")
+    ref, oid, pid = attempt.get("referenceId"), order.get("id"), payment.get("id")
+    amount = _integer(attempt.get("amountPaise"))
+    if (now <= 0 or not aid or not iid or not ref or amount <= 0
+            or not isinstance(oid, str) or not oid.startswith("order_")
+            or not isinstance(pid, str) or not pid.startswith("pay_")
+            or attempt.get("checkoutMode") != MODE or attempt.get("invoiceId") != iid
+            or attempt.get("invoiceNumber") != invoice.get("invoiceNumber")
+            or attempt.get("currency") != "INR"
+            or attempt.get("collectionSeq") != 0
+            or attempt.get("duePhase") != "BOUND"
+            or attempt.get("providerOrderId") != oid
+            or attempt.get("status") not in (payment_attempt.PAYMENT_PENDING,
+                                              payment_attempt.PAYMENT_REQUEST_SENT)
+            or _integer(attempt.get("razorpayChargedPaise")) != amount
+            or claim.get("orderId") != order_keys.INVOICE_COLLECT_PREFIX + iid
+            or claim.get("kind") != order_keys.INVOICE_COLLECT_KIND
+            or claim.get(FENCE) != aid or claim.get("duePhase") != "BOUND"
+            or claim.get("paymentAttemptId") != aid or claim.get("invoiceId") != iid
+            or claim.get("referenceId") != ref or claim.get("providerOrderId") != oid
+            or claim.get("customerId") != attempt.get("customerId")
+            or claim.get("amountPaise") != amount or claim.get("currency") != "INR"
+            or claim.get("collectionSeq") != 0
+            or binding.get("kind") != "GATEWAY_ORDER_BINDING"
+            or binding.get("orderId") != order_keys.GATEWAY_ORDER_PREFIX + oid
+            or binding.get("gatewayOrderId") != oid or binding.get("paymentAttemptId") != aid
+            or binding.get("referenceId") != ref or binding.get("currency") != "INR"
+            or binding.get("amountPaise") != amount
+            or binding.get("accountKeyId") != verified_account_key_id
+            or not verified_account_key_id
+            or binding.get("accountMode") != verified_account_mode
+            or verified_account_mode not in ("live", "test")
+            or customer_slot.get("orderId") != slot.PREFIX + str(attempt.get("customerId") or "")
+            or customer_slot.get("kind") != slot.KIND
+            or customer_slot.get("customerId") != attempt.get("customerId")
+            or customer_slot.get("paymentAttemptId") != aid
+            or customer_slot.get("requestKey") != attempt.get("requestKey")
+            or customer_slot.get("phase") != slot.POST_STARTED
+            or slot._historical_hold(customer_slot)
+            or invoice.get(FENCE) != aid or invoice.get("referenceId") != ref
+            or invoice.get("customerUuid") != attempt.get("customerUuid")
+            or invoice.get("status") != "created"
+            or payment_status.canonical(invoice.get("paymentStatus"))
+            not in (payment_status.CREATED, payment_status.PENDING)
+            or any(invoice.get(f) for f in NO_PRIOR)
+            or invoice.get("entryPoint") != "manual" or invoice.get("currency") != "INR"
+            or _integer(invoice.get("collectionSeq", 0)) != 0
+            or customer_dues.order_record.paise_from_rupees(invoice.get("total")) != amount
+            or order.get("status") != "paid" or order.get("currency") != "INR"
+            or order.get("receipt") != ref
+            or _integer(order.get("amount")) != amount
+            or _integer(order.get("amount_paid")) != amount
+            or _integer(order.get("amount_due")) != 0
+            or payment.get("status") != "captured" or payment.get("captured") is not True
+            or payment.get("order_id") != oid or payment.get("currency") != "INR"
+            or _integer(payment.get("amount")) != amount
+            or _integer(payment.get("amount_refunded")) != 0):
+        raise CollectionRefused("capture or original invoice binding inconsistent")
+    money_claim = {"orderId": order_keys.PROVIDER_PAYMENT_PREFIX + pid,
+                   "kind": PAYMENT_CLAIM_KIND, "providerTransactionId": pid,
+                   "invoiceIdRef": iid, "referenceId": ref, "paymentAttemptId": aid,
+                   "amountPaise": amount, "claimedAt": now}
+    return [
+        _put(tables.keys, "orderId", money_claim),
+        {"ConditionCheck": {**_key(tables.keys, "orderId", binding["orderId"]),
+                            **_guard(binding, "orderId", ("kind", "gatewayOrderId",
+                              "paymentAttemptId", "referenceId", "currency", "amountPaise",
+                              "accountMode", "accountKeyId"))}},
+        {"ConditionCheck": {**_key(tables.keys, "orderId", customer_slot["orderId"]),
+                            **_guard(customer_slot, "orderId", ("kind", "customerId",
+                              "paymentAttemptId", "requestKey", "phase",
+                              slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS))}},
+        _update(tables.invoices, "invoiceId", iid, invoice, (*INVOICE_FIELDS, FENCE),
+                {"status": "paid", "paymentStatus": "captured", "paymentId": pid,
+                 "providerPaymentId": pid, "paidAt": now, "updatedAt": now}),
+        _update(tables.attempts, "paymentAttemptId", aid, attempt, (
+            "checkoutMode", "customerId", "customerUuid", "invoiceId", "invoiceNumber",
+            "referenceId", "currency", "amountPaise", "razorpayChargedPaise",
+            "collectionSeq", "duePhase", "providerOrderId", "status", "attemptRank",
+            "providerPaymentId", "verifiedProviderPaymentId", "finalizationStage"),
+            {"status": payment_attempt.PAYMENT_PAID,
+             "attemptRank": payment_attempt.rank(payment_attempt.PAYMENT_PAID),
+             "duePhase": FINALIZED, "finalizationStage": FINALIZED,
+             "providerPaymentId": pid, "verifiedProviderPaymentId": pid,
+             "verifiedCapturedPaise": amount, "paidAt": now, "updatedAt": now}),
+        _update(tables.keys, "orderId", claim["orderId"], claim, (
+            "kind", FENCE, "paymentAttemptId", "invoiceId", "referenceId", "customerId",
+            "amountPaise", "currency", "collectionSeq", "duePhase", "providerOrderId"),
+            {"duePhase": FINALIZED, "providerPaymentId": pid, "settledAt": now}),
+    ]
