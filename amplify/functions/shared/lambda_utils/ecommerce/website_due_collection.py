@@ -14,7 +14,7 @@ from boto3.dynamodb.types import TypeSerializer
 
 from lambda_utils import payment_status
 from lambda_utils.ecommerce import customer_checkout_slot as slot
-from lambda_utils.ecommerce import customer_dues, order_keys, payment_attempt
+from lambda_utils.ecommerce import customer_dues, order_keys, order_record, payment_attempt
 
 ENABLED = False
 MODE = "WEBSITE_DUE_RAZORPAY_STANDARD"
@@ -165,7 +165,7 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
     if not replaceable:
         raise CollectionRefused("existing customer payment")
     common = {"customerId": owner.customer_id, "customerUuid": owner.customer_uuid,
-              "invoiceId": invoice_id, "referenceId": reference,
+              "contactId": owner.contact_id, "invoiceId": invoice_id, "referenceId": reference,
               "paymentAttemptId": attempt_id, "checkoutMode": MODE,
               "collectionSeq": 0, "amountPaise": summary["amountPaise"], "currency": "INR"}
     attempt = payment_attempt.build(customer_id=owner.customer_id, reference_id=reference,
@@ -237,13 +237,15 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or claim.get("paymentAttemptId") != aid or claim.get("invoiceId") != iid
             or claim.get("referenceId") != ref or claim.get("providerOrderId") != oid
             or claim.get("customerId") != attempt.get("customerId")
-            or claim.get("amountPaise") != amount or claim.get("currency") != "INR"
+            or claim.get("customerUuid") != attempt.get("customerUuid")
+            or claim.get("contactId") != attempt.get("contactId")
+            or _integer(claim.get("amountPaise")) != amount or claim.get("currency") != "INR"
             or claim.get("collectionSeq") != 0
             or binding.get("kind") != "GATEWAY_ORDER_BINDING"
             or binding.get("orderId") != order_keys.GATEWAY_ORDER_PREFIX + oid
             or binding.get("gatewayOrderId") != oid or binding.get("paymentAttemptId") != aid
             or binding.get("referenceId") != ref or binding.get("currency") != "INR"
-            or binding.get("amountPaise") != amount
+            or _integer(binding.get("amountPaise")) != amount
             or binding.get("accountKeyId") != verified_account_key_id
             or not verified_account_key_id
             or binding.get("accountMode") != verified_account_mode
@@ -256,14 +258,16 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or customer_slot.get("phase") != slot.POST_STARTED
             or slot._historical_hold(customer_slot)
             or invoice.get(FENCE) != aid or invoice.get("referenceId") != ref
+            or not attempt.get("customerUuid") or not attempt.get("contactId")
             or invoice.get("customerUuid") != attempt.get("customerUuid")
+            or invoice.get("contactId") != attempt.get("contactId")
             or invoice.get("status") != "created"
             or payment_status.canonical(invoice.get("paymentStatus"))
             not in (payment_status.CREATED, payment_status.PENDING)
             or any(invoice.get(f) for f in NO_PRIOR)
             or invoice.get("entryPoint") != "manual" or invoice.get("currency") != "INR"
             or _integer(invoice.get("collectionSeq", 0)) != 0
-            or customer_dues.order_record.paise_from_rupees(invoice.get("total")) != amount
+            or order_record.paise_from_rupees(invoice.get("total")) != amount
             or order.get("status") != "paid" or order.get("currency") != "INR"
             or order.get("receipt") != ref
             or _integer(order.get("amount")) != amount
@@ -292,7 +296,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
                 {"status": "paid", "paymentStatus": "captured", "paymentId": pid,
                  "providerPaymentId": pid, "paidAt": now, "updatedAt": now}),
         _update(tables.attempts, "paymentAttemptId", aid, attempt, (
-            "checkoutMode", "customerId", "customerUuid", "invoiceId", "invoiceNumber",
+            "checkoutMode", "customerId", "customerUuid", "contactId", "invoiceId", "invoiceNumber",
             "referenceId", "currency", "amountPaise", "razorpayChargedPaise",
             "collectionSeq", "duePhase", "providerOrderId", "status", "attemptRank",
             "providerPaymentId", "verifiedProviderPaymentId", "finalizationStage"),
@@ -302,7 +306,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
              "providerPaymentId": pid, "verifiedProviderPaymentId": pid,
              "verifiedCapturedPaise": amount, "paidAt": now, "updatedAt": now}),
         _update(tables.keys, "orderId", claim["orderId"], claim, (
-            "kind", FENCE, "paymentAttemptId", "invoiceId", "referenceId", "customerId",
+            "kind", FENCE, "paymentAttemptId", "invoiceId", "referenceId", "customerId", "customerUuid", "contactId",
             "amountPaise", "currency", "collectionSeq", "duePhase", "providerOrderId"),
             {"duePhase": FINALIZED, "providerPaymentId": pid, "settledAt": now}),
     ]
