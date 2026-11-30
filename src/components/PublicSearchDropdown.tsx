@@ -58,7 +58,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange 
   }, [ open, index, query ] );
   return (
     <div className="public-picker" ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
-      <button className="public-picker-trigger" ref={ trigger } type="button" aria-label={ label + ': ' + ( selected?.label || 'Select' ) + ', ' + options.length + ' options' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
+      <button className="public-picker-trigger" ref={ trigger } type="button" aria-label={ label + ': ' + ( selected?.label || 'Select' ) + ( selected?.unit ? ' ' + selected.unit : '' ) + ' ' + options.length + ( options.length === 1 ? ' item' : ' items' ) } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
         <span className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span className="public-picker-count">{ options.length } { options.length === 1 ? 'item' : 'items' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
       </button>
