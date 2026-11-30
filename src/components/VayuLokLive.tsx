@@ -2789,7 +2789,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 </ul>
                               ) : null;
                             } )() }
-                            <p className="vl-live-wn3-provenance" translate="no" data-wc-no-translate="true">Weather data: Google</p>
                           </section>
                         ) }
                         </section>
@@ -4295,7 +4294,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         /* Homepage typography and approved desktop/rail design. */
         .vl-live-shell{max-width:var(--public-content-max)}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-utility-heading,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
-        .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
+        .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-live-clock-layout .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-weather-icon{width:64px;height:64px}
         .vl-live-index-choice{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
@@ -4323,9 +4322,23 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-day-periods>.vl-live-open-period{min-width:0;background:#f3f5f0;border:0;border-radius:8px;padding:16px}
         .vl-live-day-periods .vl-live-open-metrics>div{border:0}
         .vl-live-day-periods .vl-live-open-heading{color:var(--public-heading);font-size:var(--public-card-size);line-height:var(--public-card-leading)}
-        @media(max-width:767px){.vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-utility-heading,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{font-size:var(--public-mobile-section-size)}.vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-mobile-card-size)}}
+        @media(max-width:767px){.vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-utility-heading,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{font-size:var(--public-mobile-section-size)} .vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-data-size)}}
         @media(max-width:560px){.vl-live-day-periods{grid-template-columns:minmax(0,1fr)}}
         @media(forced-colors:active){.vl-live-index-choice button[aria-pressed=true],.vl-live-wx-daily-choice[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+        /* Reflow by the actual card width, not just viewport width. Homepage
+           display type belongs to section titles; use its card/data roles for readings. */
+        .vl-live-clock-layout .vl-live-section,.vl-live-clock-layout .vl-live-current-grid>*,.vl-live-clock-layout .vl-live-trend-grid>*,.vl-live-clock-layout .vl-live-integrated-utilities>*,.vl-live-clock-layout .vl-live-air-gauge-meta,.vl-live-clock-layout .vl-live-air-gauge-row>*,.vl-live-clock-layout .vl-live-local-datetime{min-width:0;max-width:100%}
+        .vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-utility-heading,.vl-live-clock-layout .vl-live-air-context-item strong,.vl-live-clock-layout .vl-live-air-gauge-word,.vl-live-clock-layout .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-wx-period-summary,.vl-live-clock-layout .vl-live-wn3-metrics li,.vl-live-clock-layout .vl-live-open-metrics>div,.vl-live-clock-layout .vl-live-expand-label,.vl-live-clock-layout .vl-live-air-context-item time{overflow-wrap:anywhere;white-space:normal;word-break:normal}
+        .vl-live-clock-layout .vl-live-air-pollutant-list,.vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}
+        .vl-live-clock-layout .vl-live-wn3-metrics,.vl-live-clock-layout .vl-live-open-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+        .vl-live-clock-layout .vl-live-air-context-item strong{overflow:visible;text-overflow:clip}
+        .vl-live-clock-layout .vl-live-air-gauge-word{max-width:100%}
+        .vl-live-clock-layout .vl-live-daily-temps{flex-wrap:wrap;justify-content:center;line-height:var(--public-card-leading);gap:4px 8px}
+        .vl-live-clock-layout .vl-live-wx-daily-choice{max-width:100%;min-width:0;white-space:normal}
+        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
+
       `}</style>
     </section>
   );
