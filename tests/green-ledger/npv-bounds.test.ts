@@ -95,3 +95,37 @@ test('import accepts a value at the limit', () => {
   const out = parseImport(JSON.stringify(rec));
   assert.ok(!(!out.ok && out.code === 'IMPORT_INVALID_FIELD'));
 });
+
+test('NPV at 1000 years matches the closed-form annuity to 2 decimals', () => {
+  for (const rate of ['10', '2.5']) {
+    const input = caseInput('SYN-E01');
+    input.project.horizon_years = '1000';
+    input.project.discount_rate_pct = rate;
+    const r = calculate(input);
+    assert.equal(r.npv_inr.kind, 'KNOWN');
+    if (r.npv_inr.kind !== 'KNOWN' || r.net_annual_saving_inr.kind !== 'KNOWN') {
+      return;
+    }
+    const onePlusR = D.add(D.ONE, D.div(D.parseDecimal(rate), D.fromInteger(100)));
+    const r1 = D.div(D.parseDecimal(rate), D.fromInteger(100));
+    // annuity = (1 - (1 + r)^-n) / r, with the power taken exactly and divided once.
+    const discount = D.div(D.ONE, D.pow(onePlusR, 1000), 60);
+    const annuity = D.div(D.sub(D.ONE, discount), r1, 40);
+    const expected = D.sub(D.mul(annuity, r.net_annual_saving_inr.value), D.parseDecimal(input.project.capex_inr as string));
+    assert.equal(D.formatFixed(r.npv_inr.value, 2, true), D.formatFixed(expected, 2, true), `${rate}%`);
+  }
+});
+
+test('a very high rate drives the factor to zero and NPV is minus capex, not an error', () => {
+  const input = caseInput('SYN-E01');
+  input.project.horizon_years = '1000';
+  input.project.discount_rate_pct = '100000000000000';
+  const r = calculate(input);
+  assert.equal(r.npv_inr.kind, 'KNOWN');
+  if (r.npv_inr.kind !== 'KNOWN') {
+    return;
+  }
+  const capex = D.parseDecimal(input.project.capex_inr as string);
+  const gap = D.abs(D.add(r.npv_inr.value, capex));
+  assert.ok(D.compare(gap, D.parseDecimal('0.01')) < 0, `npv ${D.toString(r.npv_inr.value)}`);
+});
