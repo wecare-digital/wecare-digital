@@ -3,6 +3,7 @@ import { usePublicToast } from '../public/PublicToastProvider';
 import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
+import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck } from './SubmitRequestForm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
@@ -10,11 +11,11 @@ const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
 // Only documented pre-provider validation refusals may discard a draft.
 // An arbitrary HTTP 4xx (for example gateway throttling) is not evidence that no payment exists.
 const PRE_PAYMENT_REFUSALS = new Set( [ 'INVALID_REQUEST_FIELDS', 'INVALID_ORDER_NUMBER',
-  'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
+  'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_EXISTING_REQUEST', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
   'SERVICE_PRICE_CHANGED', 'SERVICE_CONTEXT_INVALID' ] );
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
 type State = { state: Phase; orderNumber: string; requestKey?: string; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean };
-type Reply = { state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
+type Reply = { serviceCode?: unknown; state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
 type GatewayOptions = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
 
 function parseOptions ( value: unknown, amount: number ): GatewayOptions | null {
@@ -26,7 +27,7 @@ function parseOptions ( value: unknown, amount: number ): GatewayOptions | null 
     || o.currency !== 'INR' || o.amountPaise !== amount ) return null;
   return o as GatewayOptions;
 }
-type Props = { orderNumber: string; accessToken: string; onDone: () => void; onExpired: () => void; onSaved?: () => void };
+type Props = { orderNumber: string; service?: PaidOrderService; accessToken: string; onDone: () => void; onExpired: () => void; onSaved?: () => void };
 
 function parseState ( reply: Reply, orderNumber: string ): State | null {
   const phase = reply.state;
@@ -48,7 +49,9 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
   };
 }
 
-export default function SubmitRequestJourney ( { orderNumber, accessToken, onDone, onExpired, onSaved }: Props ): React.ReactElement {
+export default function SubmitRequestJourney ( { orderNumber, service = 'submit-request', accessToken, onDone, onExpired, onSaved }: Props ): React.ReactElement {
+  const config = PAID_ORDER_SERVICES[ service ];
+  const isAmendment = service === 'request-amendment';
   const [ ready, setReady ] = useState( false );
   const [ unavailable, setUnavailable ] = useState( false );
   const [ quote, setQuote ] = useState<SubmitRequestQuote | null>( null );
@@ -90,15 +93,16 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     const response = await fetch( ENDPOINT, {
       method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify( { action, selectedOrderNumber: orderNumber, ...fields } ),
+      body: JSON.stringify( { action: isAmendment ? action.replace( 'request-service-web-', 'request-amendment-web-' ) : action, selectedOrderNumber: orderNumber, ...fields } ),
     } );
     if ( response.status === 401 ) {
       if ( mounted.current ) expired.current();
       throw new Error( 'SESSION_EXPIRED' );
     }
     const data = await response.json() as Reply;
+    if ( isAmendment && response.ok && data.serviceCode !== 'REQUEST_AMENDMENT' ) throw new Error( 'SERVICE_CONTEXT_INVALID' );
     return { ok: response.ok, status: response.status, data };
-  }, [ accessToken, orderNumber ] );
+  }, [ accessToken, orderNumber, isAmendment ] );
 
   const applyState = useCallback( ( state: State ) => {
     // A prior receipt can never complete a newer, unconfirmed payment.
@@ -267,7 +271,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
       const gateway = new window.Razorpay( {
         key: options.keyId, order_id: options.orderId,
         amount: options.amountPaise, currency: options.currency,
-        name: 'WECARE.DIGITAL', description: 'Submit Request', image: LOGO_URL,
+        name: 'WECARE.DIGITAL', description: config.title, image: LOGO_URL,
         theme: { color: colors.primary },
         handler: async ( result: RazorpaySuccess ) => {
           if ( verifyingRef.current ) return;
@@ -306,7 +310,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     }
   };
 
-  const pay = async ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => {
+  const pay = async ( input: { orderNumber: string; note: string; existingRequest?: string; expectedTotalPaise: number } ) => {
     // Async callbacks and changePhase mutate this ref. Read the current value
     // at reconciliation time, outside TypeScript's initial idle/failed narrowing.
     const needsPendingRecheck = () => phaseRef.current === 'pending';
@@ -322,6 +326,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     try {
       const result = await call( 'request-service-web-prepare', {
         requestKey: requestKey.current, note: input.note, expectedTotalPaise: input.expectedTotalPaise,
+        ...( isAmendment ? { existingRequest: input.existingRequest } : {} ),
       } );
       if ( !mounted.current ) return;
       const state = result.ok ? parseState( result.data, orderNumber ) : null;
@@ -385,15 +390,15 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   return (
     <div className="sr-journey">
       { ready ? <>
-        <SubmitRequestForm key={ generation } orderNumber={ orderNumber } quote={ quote }
+        <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote }
           quoteUnavailable={ quoteUnavailable } paymentState={ paymentState } failureReason={ failureReason }
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
           paymentCheck={ paymentCheck } />
-      </> : <section className="sr-journey-loading unified-checkout-container" aria-label="Submit Request">
-        <h2>Submit Request</h2>
-        <p role="status">{ unavailable ? 'Submit Request is temporarily unavailable.' : 'Loading…' }</p>
+      </> : <section className="sr-journey-loading unified-checkout-container" aria-label={ config.title }>
+        <h2>{ config.title }</h2>
+        <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
         { unavailable && <button type="button" className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
         <button type="button" className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</button>
       </section> }

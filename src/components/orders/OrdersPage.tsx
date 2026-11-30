@@ -19,14 +19,14 @@ import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerDues from './CustomerDues';
 import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
-import CustomerOrderRequests, { useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
+import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import OrderInvoiceChooser from './OrderInvoiceChooser';
 import PublicNotice from '../public/PublicNotice';
 import PolicyDetails from '../public/PolicyDetails';
 import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -377,8 +377,8 @@ export default function OrdersPage (): React.ReactElement {
     setAttachedAction( action );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
-  const openSubmitRequest = ( number: string ) => {
-    void Router.push( '/checkout/#order=' + encodeURIComponent( number ) );
+  const openPaidRequest = ( number: string, service: PaidOrderService ) => {
+    void Router.push( paidOrderCheckoutHref( number, service ) );
   };
 
   const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {
@@ -446,7 +446,7 @@ export default function OrdersPage (): React.ReactElement {
       const selection = takeOrderRequest();
       const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
       if ( requestedNumber ) {
-        window.location.replace( '/checkout/#order=' + encodeURIComponent( requestedNumber ) );
+        window.location.replace( paidOrderCheckoutHref( requestedNumber, paidOrderServiceFromHash( window.location.hash ) ) );
         return;
       }
       if ( selection ) setRequestSelection( selection );
@@ -550,7 +550,7 @@ export default function OrdersPage (): React.ReactElement {
       void takeOrderRequest();
       const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
       if ( requestedNumber ) {
-        window.location.replace( '/checkout/#order=' + encodeURIComponent( requestedNumber ) );
+        window.location.replace( paidOrderCheckoutHref( requestedNumber, paidOrderServiceFromHash( window.location.hash ) ) );
         return;
       }
       setInvoiceChoice( null );
@@ -654,12 +654,12 @@ export default function OrdersPage (): React.ReactElement {
                   onRefresh={ () => setRequestRevision( value => value + 1 ) }
                   onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
                   onClose={ () => setInvoiceChoice( null ) } /> }
-                { selectedRequest?.id === 'submit-request' && (
+                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' ) && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <p>Choose an order and select Submit Request.</p>
+                    <p>Choose an order and select { selectedRequest.label }.</p>
                   </div>
                 ) }
-                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' ) ) && (
+                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' ) ) && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
                       action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
@@ -826,8 +826,8 @@ export default function OrdersPage (): React.ReactElement {
                                  onDue={ openDues }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
-                                if ( id === 'submit-request' ) {
-                                  openSubmitRequest( order.orderNumber );
+                                if ( id === 'submit-request' || id === 'request-amendment' ) {
+                                  openPaidRequest( order.orderNumber, id );
                                   return;
                                 }
                                 closeAttached();
@@ -843,7 +843,7 @@ export default function OrdersPage (): React.ReactElement {
                               <th scope="row" className="ord-td">
                                 <span className="ord-id-text">
                                   <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
-                                  <span className="ord-subdate">Submit Request · { dateLabel( paid.paidAt ) }</span>
+                                  <span className="ord-subdate">{ servicePaymentLabel( paid.sku ) } · { dateLabel( paid.paidAt ) }</span>
                                   { paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ paid.requestReference }</span> }
                                 </span>
                               </th>

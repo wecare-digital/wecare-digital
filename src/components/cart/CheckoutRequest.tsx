@@ -4,13 +4,14 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import SubmitRequestJourney from '../orders/SubmitRequestJourney';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
+import { paidOrderCheckoutHref, PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 
-function signIn ( number: string ) {
-  window.location.replace( '/auth?return=/checkout/#order=' + encodeURIComponent( number ) );
+function signIn ( number: string, service: PaidOrderService ) {
+  window.location.replace( '/auth?return=' + paidOrderCheckoutHref( number, service ) );
 }
 
 /** The fragment selects a candidate order; the authenticated checkout API proves ownership. */
-export default function CheckoutRequest ( { orderNumber }: { orderNumber: string } ): React.ReactElement {
+export default function CheckoutRequest ( { orderNumber, service = 'submit-request' }: { orderNumber: string; service?: PaidOrderService } ): React.ReactElement {
   const [ token, setToken ] = useState( '' );
   useEffect( () => {
     let live = true;
@@ -20,18 +21,18 @@ export default function CheckoutRequest ( { orderNumber }: { orderNumber: string
         try { session = await restoreSession(); } catch { session = null; }
       }
       if ( !live ) return;
-      if ( !session ) { signIn( orderNumber ); return; }
+      if ( !session ) { signIn( orderNumber, service ); return; }
       setToken( session.accessToken );
     } )();
     return () => { live = false; };
-  }, [ orderNumber ] );
+  }, [ orderNumber, service ] );
 
   return <>
     <Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <main className="request-checkout-page" aria-label="Submit Request checkout">
-      { token ? <SubmitRequestJourney key={ token + ':' + orderNumber } orderNumber={ orderNumber }
+    <main className="request-checkout-page" aria-label={ PAID_ORDER_SERVICES[ service ].title + " checkout" }>
+      { token ? <SubmitRequestJourney key={ token + ':' + orderNumber + ':' + service } orderNumber={ orderNumber } service={ service }
         accessToken={ token } onDone={ () => { void Router.push( '/orders/' ); } }
-        onExpired={ () => { clearSession(); signIn( orderNumber ); } } />
+        onExpired={ () => { clearSession(); signIn( orderNumber, service ); } } />
         : <section className="unified-checkout-container request-loading"><p role="status">Loading…</p><Link href="/orders/" className="auth-action">Back to orders</Link></section> }
     </main>
     <style jsx>{`

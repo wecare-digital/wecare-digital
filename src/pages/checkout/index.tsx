@@ -4,19 +4,19 @@ import React, { useEffect, useState } from 'react';
 import CartPage from '../../components/cart/CartPage';
 import CheckoutStatus from './status';
 import CheckoutRequest from '../../components/cart/CheckoutRequest';
-import { selectedOrderNumberFromHash } from '../../lib/orderRequestSelection';
+import { selectedOrderNumberFromHash, paidOrderServiceFromHash, type PaidOrderService } from '../../lib/orderRequestSelection';
 
 /** Review and payment outcomes share one pathname; a URL hint is never proof of payment. */
 export default function CheckoutPage (): React.ReactElement {
   const router = useRouter();
-  const [ screen, setScreen ] = useState<{ kind: 'review' } | { kind: 'status'; attempt: string } | { kind: 'request'; number: string } | null>( null );
+  const [ screen, setScreen ] = useState<{ kind: 'review' } | { kind: 'status'; attempt: string } | { kind: 'request'; number: string; service: PaidOrderService } | null>( null );
   useEffect( () => {
     if ( !router.isReady ) return;
     const update = () => {
       const id = new URLSearchParams( window.location.search ).get( 'a' )?.trim();
       if ( id ) { setScreen( { kind: 'status', attempt: id } ); return; }
       const number = selectedOrderNumberFromHash( window.location.hash );
-      if ( number ) { setScreen( { kind: 'request', number } ); return; }
+      if ( number ) { setScreen( { kind: 'request', number, service: paidOrderServiceFromHash( window.location.hash ) } ); return; }
       try {
         const resume = window.sessionStorage.getItem( 'wecare.checkout.statusReturn' );
         window.sessionStorage.removeItem( 'wecare.checkout.statusReturn' );
@@ -30,6 +30,6 @@ export default function CheckoutPage (): React.ReactElement {
   }, [ router.isReady, router.asPath ] );
   if ( screen === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" className="unified-checkout-container"><h1>Checkout</h1><p role="status">Loading checkout…</p></main></>;
   if ( screen.kind === 'status' ) return <CheckoutStatus key={ screen.attempt } />;
-  if ( screen.kind === 'request' ) return <CheckoutRequest key={ screen.number } orderNumber={ screen.number } />;
+  if ( screen.kind === 'request' ) return <CheckoutRequest key={ screen.number + ':' + screen.service } orderNumber={ screen.number } service={ screen.service } />;
   return <CartPage />;
 }
