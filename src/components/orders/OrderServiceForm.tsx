@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
 import CustomerOrderRequests, { type CustomerRequest } from './CustomerOrderRequests';
 import OrderServiceFrame from './OrderServiceFrame';
+import DropDocsOrderHistory from './DropDocsOrderHistory';
 import Select from '../ui/Select';
 import { type OrderRequestId } from '../../lib/orderRequestSelection';
 import { type CustomerMenuAction } from '../../lib/customerMenuActions';
@@ -144,6 +145,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       { loaded ? rows.length ? <CustomerOrderRequests id="attached-response-history" requests={ rows } initiallyOpen />
         : <p role="status">No response has been shared for this order yet.</p>
         : <p role="status">Responses are not available. Refresh My Orders and try again.</p> }
+      { linked && <DropDocsOrderHistory key={ linked + ':' + token } token={ token } orderNumber={ linked } /> }
       <div className="osf-actions"><button type="button" className="osf-action" onClick={ onClose }>Done</button></div>
     </OrderServiceFrame>;
   }
