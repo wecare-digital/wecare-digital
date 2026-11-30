@@ -35,6 +35,19 @@ assert.ok(source.includes('recommendations={ selectedForecastPoint.healthRecomme
 assert.ok(source.includes('selectedDay?.time === day.time'));
 assert.ok(source.includes('weatherRequestHours'));
 assert.ok(source.includes('forecastStore.hourlyComplete'));
+ // Keep section display type out of dense reading grids and ensure reflow is
+ // based on available card width rather than the outer screen breakpoint.
+ assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))'));
+ assert.ok(source.includes('.vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight)'));
+ assert.ok(!source.includes('>Source: Google Weather.</p>'));
+ assert.ok(source.includes('<VayuLokAttribution type="weather" />'));
+ assert.ok(source.includes('<VayuLokAttribution type="air" />'));
+ for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+   const timeline = readFileSync('src/components/' + path, 'utf8');
+   assert.ok(timeline.includes('repeat(auto-fit,minmax(min(100%,116px),1fr))'));
+   assert.ok(timeline.includes('white-space:normal;overflow-wrap:anywhere;word-break:normal'));
+ }
+
 execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
 
 execFileSync(process.execPath, ['gcp/vayulok-weather-insights/weather-data.test.mjs'], {stdio:'inherit'});

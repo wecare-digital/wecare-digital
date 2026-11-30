@@ -114,6 +114,12 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-air-details dd{font-size:var(--public-data-size);color:var(--green)}
         @media(max-width:480px){.vl-air-details{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-air-details div{padding:8px 6px}}
         @media(max-width:279px){.vl-air-details{grid-template-columns:minmax(0,1fr)}}
+        .vl-air-details{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+        .vl-air-selection>*,.vl-air-chart-scale>span,.vl-air-reading h4,.vl-air-details dt,.vl-air-details dd{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+        .vl-air-selection strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-air-details dd{font-size:var(--public-data-size);line-height:1.4;letter-spacing:0}
+        .vl-air-details dt{font-size:var(--public-meta-size);line-height:1.4}
+
 
       `}</style>
     </div>

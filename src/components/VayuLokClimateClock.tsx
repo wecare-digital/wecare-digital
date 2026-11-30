@@ -64,6 +64,10 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-extra{border:0;margin-top:12px;padding-top:10px}.vl-clock-events dd{overflow-wrap:anywhere}
         .vl-clock-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         @media(max-width:350px){.vl-clock{padding-inline:4px}.vl-clock-head{gap:4px}}
+        .vl-clock,.vl-clock-head>*,.vl-clock-events>div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+        .vl-clock-events>div{flex:1 1 0}
+        .vl-clock-events dd{white-space:normal;line-height:1.4}
+
       `}</style>
     </section>
   );
