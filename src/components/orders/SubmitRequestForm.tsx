@@ -27,7 +27,7 @@ export type SubmitRequestPaymentState = 'idle' | 'starting' | 'pending' | 'savin
 export type PaymentCheck = 'not_captured' | 'unavailable' | 'review' | 'recent' | 'captured';
 
 const PAYMENT_CHECK_TEXT: Record<PaymentCheck, string> = {
-  not_captured: 'Your payment is not confirmed. You can continue the same payment when available.',
+  not_captured: 'No payment is confirmed. You can continue the same payment or return to Orders. A late payment may still be confirmed.',
   unavailable: 'We could not confirm your payment. Check again or contact support.',
   review: 'This payment needs a support review. Share the reference below with us.',
   recent: 'This payment was checked recently. Wait a moment before checking again.',
@@ -39,6 +39,7 @@ export interface SubmitRequestFormProps {
   quote: SubmitRequestQuote | null;
   quoteUnavailable?: boolean;
   paymentState: SubmitRequestPaymentState;
+  failureReason?: string;
   onReview: () => void;
   onPay: ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => void;
   onCheckStatus: () => void;
@@ -57,7 +58,7 @@ export interface SubmitRequestFormProps {
 const MAX_NOTE_LENGTH = 300;
 
 export default function SubmitRequestForm ( {
-  orderNumber, quote, quoteUnavailable = false, paymentState,
+  orderNumber, quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onCheckStatus, onDone, onNewRequest, canSubmitAnother = false, resumeAmount = 0, onResume,
   attemptAmount = 0, supportReference = '', paymentCheck, lastCheckedAt = 0, checkingStatus = false,
 }: SubmitRequestFormProps ): React.ReactElement {
@@ -66,7 +67,6 @@ export default function SubmitRequestForm ( {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>( null );
   const heading = useRef<HTMLHeadingElement>( null );
-  const payRequested = useRef( false );
   const starting = paymentState === 'starting';
   const pending = paymentState === 'pending';
   const saving = paymentState === 'saving';
@@ -103,16 +103,12 @@ export default function SubmitRequestForm ( {
     : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? pendingTitle : 'Add a note';
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
-  useEffect( () => {
-    // Only a definitive failure may unlock a second explicit payment action.
-    // A network timeout or unconfirmed send belongs in "pending", not "failed".
-    if ( failed ) payRequested.current = false;
-  }, [ failed ] );
+  // The journey owns the synchronous single-flight/phase guard. Do not latch
+  // this form when it rejects a click before any payment action starts.
 
   const pay = () => {
     if ( !noteValid ) { setInvalid( true ); field.current?.focus(); return; }
-    if ( !canPay || !quote || payRequested.current ) return;
-    payRequested.current = true;
+    if ( !canPay || !quote ) return;
     onPay( { orderNumber, note: cleanNote, expectedTotalPaise: quote.totalPayablePaise } );
   };
 
@@ -152,8 +148,12 @@ export default function SubmitRequestForm ( {
           <h3 className="sr-price-title">Payment summary</h3>
           <CheckoutReceipt quote={ receipt } consolidateGst />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
-        { failed && <p className="sr-error" role="alert">Payment was not completed. Start a new request.</p> }
-        <p className="sr-copy">Your request is created only after payment is confirmed. Cancelling before payment discards this draft.</p>
+        { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
+          ? 'Complete your profile under Subscribe, then start a new request.'
+          : failureReason === 'SERVICE_PRICE_CHANGED'
+            ? 'The price changed. Your unpaid draft has expired. Review the new price and add a new note.'
+            : 'Your unpaid draft has expired. Add a new note to start another request.' }</p> }
+        <p className="sr-copy">A request is created only after confirmed payment. Cancel before opening checkout to discard this draft immediately.</p>
       </> }
       { starting && <p className="sr-copy" role="status">Preparing payment…</p> }
       { pending && <p className="sr-copy" role="status">{ paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ]
@@ -180,6 +180,7 @@ export default function SubmitRequestForm ( {
               { canResume && <button type="button" className="sr-action" onClick={ onResume } disabled={ checkingStatus }>Continue payment · { formatPaiseINR( resumeAmount, 'INR' ) }</button> }
               <button type="button" className="sr-action" onClick={ onCheckStatus } disabled={ checkingStatus }>{ checkingStatus ? 'Checking…' : 'Check status' }</button>
               <button type="button" className="sr-action" onClick={ onDone }>Back to orders</button>
+              { pending && <p className="sr-copy">No completed request is shown until payment is confirmed. If a payment is still processing, we must check it before starting another payment.</p> }
             </>
               : <>
                 { quoteUnavailable ? <button type="button" className="sr-action" onClick={ onReview }>Try again</button>

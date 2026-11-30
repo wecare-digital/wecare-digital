@@ -29,6 +29,7 @@ def payments(order):
         return []
     members = {a for a in members if isinstance(a, str) and a}
     result = {}
+    attempt_refs = {}
     for row in reversed(activities):
         if not isinstance(row, dict):
             continue
@@ -38,7 +39,7 @@ def payments(order):
                 or row.get("serviceCode") != "SUBMIT_REQUEST"
                 or row.get("flowCapability") != "submit_request"
                 or row.get("sku") != SKU or not isinstance(ref, str)
-                or not REFERENCE.fullmatch(ref)
+                or not REFERENCE.fullmatch(ref) or ref == order.get("referenceId")
                 or not isinstance(aid, str) or aid not in members
                 or not isinstance(row.get("providerPaymentId"), str)
                 or not row.get("providerPaymentId") or row.get("currency") != "INR"):
@@ -52,9 +53,12 @@ def payments(order):
                  "currency": "INR", "paidAt": stamp,
                  "requestReference": reference if isinstance(reference, str) and REQUEST.fullmatch(reference) else "",
                  "saved": row.get("flowStatus") == "COMPLETED"}
-        # Duplicate references are an integrity problem, not two invoices.
+        # Duplicate references OR attempts with contradictory references are
+        # integrity problems, not multiple invoices. Suppress every affected row.
+        attempt_refs.setdefault(aid, set()).add(ref)
         if ref in result:
             result[ref] = None
         else:
             result[ref] = entry
-    return [entry for entry in result.values() if entry is not None]
+    conflicts = {ref for refs in attempt_refs.values() if len(refs) > 1 for ref in refs}
+    return [entry for ref, entry in result.items() if entry is not None and ref not in conflicts]

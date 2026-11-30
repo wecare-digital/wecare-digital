@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const PRIVACY_UPDATED = '2026-11-26';
+export const PRIVACY_UPDATED = '2026-11-30';
 
 export const PRIVACY_INTRO: string[] = [
   'This policy explains what personal data WECARE.DIGITAL collects, why we collect it, who we share it with, how long we keep it, and what you can ask us to do about it.',
@@ -77,7 +77,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     number: '3.7', heading: 'Cookies and similar technologies', id: 's3-7',
     paragraphs: [
       'We use cookies and similar technologies for sign-in, preferences, security, performance, analytics, communications and advertising, as applicable.',
-      'Where consent is legally required for a category of these technologies, we ask before setting them. Turning some of them off will stop parts of the platform working.',
+      'These technologies may include cookies, local storage, pixels, tags and comparable identifiers. Essential technologies support authentication, security and requested functionality; optional technologies may support analytics, advertising measurement or personalisation.',
+      'Public website pages may load Google Tag Manager and Meta Pixel for measurement and advertising. The technologies used and their behaviour depend on the page, configuration and browser. Browser-based controls may restrict cookies or similar tracking; blocking essential technologies can interfere with sign-in and other requested functions.',
+      'Where prior consent is required by law, optional technologies must not be used until the required consent is obtained. You can also contact one@wecare.digital about your choices. Browser cookie controls do not necessarily prevent every server-side disclosure or revoke consent already given; see sections 6 and 12.',
     ],
   },
   {
@@ -107,6 +109,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'You may decline to provide personal data or withdraw consent at any time through the service\'s consent controls or by writing to one@wecare.digital. Withdrawal is as easy as giving consent where required by law. It does not affect processing lawfully carried out before withdrawal; we stop processing that relies on withdrawn consent, except where continued processing is permitted or required by law.',
       'If particular data is necessary for a requested service, withdrawal of consent or deletion may prevent its commencement or continuation. We will inform you where this applies.',
       'We may process data without consent only where applicable law permits or requires it, including for compliance with a legal obligation or a legally recognised ground for processing.',
+      'Where required, a consent notice identifies the personal data requested, the specific purposes and service or use enabled by that processing, and accessible routes for withdrawal, rights requests and complaints. Separate consent is required for a new purpose that is not covered by an existing lawful ground. Acceptance of the Terms or mere use of the website is not consent to unrelated marketing or data processing.',
+      'We apply the Digital Personal Data Protection Act, 2023 and the Digital Personal Data Protection Rules, 2025 in accordance with their applicable phased commencement. Existing legal protections continue to apply during that transition.',
     ],
   },
   {
@@ -154,6 +158,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'We use service providers for hosting, communications, sign-in, customer support, analytics, security, payments, delivery, document processing and appointments.',
       'Service providers process data for the relevant service under applicable confidentiality, contractual and data-protection requirements. Where sensitive personal information is disclosed to a third party, we obtain prior permission unless the disclosure is otherwise permitted or required by law.',
+      'Depending on the service, providers may include Amazon Web Services for hosting, storage and authentication infrastructure; Google and Meta services for permitted measurement, advertising or communications; Razorpay and other payment processors for transactions; and authorised communications, delivery, document-processing and professional-service partners. These examples are not an exhaustive list. Relevant providers and their roles depend on the service used; contact us for information about applicable recipients as provided by law.',
+      'Where we process personal data on behalf of an enterprise customer under a service agreement, the agreement and applicable law govern our processing instructions, confidentiality, security, subprocessors, assistance with rights requests and return or deletion of data. A customer acting independently remains responsible for its own lawful collection and use of personal data.',
     ],
   },
   {
@@ -201,6 +207,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Marketing messages carry the consent, unsubscribe or opt-out mechanism the law requires.',
       'Messages necessary for your account, order, booking, payment, a security event, a grievance or a service you asked for continue even if you opt out of marketing. They are not marketing.',
       'Where personalised advertising uses your personal data and the law requires consent or a specific choice, we provide that choice.',
+      'Advertising measurement may involve page or event information, device and browser information, identifiers, referral details and permitted conversion information shared with measurement partners, including Google and Meta, through browser tags or server-to-server integrations where used. We do not treat a service enquiry, purchase, address-book entry or acceptance of general terms as permission for unrelated marketing.',
+      'Where we operate a marketplace, we comply with applicable restrictions on using collected consumer information for sales by sellers bearing our marketplace brand or name or for promoting a seller as associated with us. Where the law requires express affirmative consent for that use, we obtain it separately.',
+      'To withdraw marketing consent or object to a particular advertising-related use, email one@wecare.digital with the relevant account or service details. We apply any required restrictions to the relevant processing; device and provider settings may offer additional controls.',
     ],
   },
   {
@@ -209,6 +218,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Certain services use automated tools, including artificial intelligence, to assist with communication, documentation, content, service requests, account security, fraud prevention and service improvement.',
       'Where these tools process personal data, the purposes, lawful grounds, recipients, retention and safeguards in this policy apply. Where required, we obtain consent and provide additional information about the processing.',
       'For questions or a request to review an automated decision that materially affects you, contact one@wecare.digital.',
+      'Where a service uses an external AI provider, relevant inputs and outputs may be processed by that provider to perform the requested function. The provider, processing purpose, retention arrangements and any applicable model-training use depend on the service and its disclosed terms. We do not treat submission of personal or confidential data for a requested service as blanket consent for unrelated model training; a separate lawful basis is required for such use.',
     ],
   },
   {
@@ -217,6 +227,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Some service providers may process personal data outside your country.',
       'International transfers are subject to applicable restrictions and safeguards. Where sensitive personal information is transferred under the applicable Indian rules, the recipient must maintain the required level of protection, and the transfer must be necessary for a lawful contract or have the required consent.',
       'We will change, restrict or stop a transfer arrangement where the law or a government direction requires it.',
+      'Our service infrastructure may involve cloud hosting, communications and other provider systems in more than one jurisdiction. Where a service uses cross-border processing, applicable transfer restrictions and lawful safeguards govern it; contact us for information about the relevant processing arrangement as required by law.',
     ],
   },
   {
@@ -227,6 +238,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Contribution, gift-card, coupon and redemption records may be retained for accounting, tax, refunds, fraud prevention and legal requirements, including after the transaction ends.',
       'Certain transaction, security and financial records may be retained after account closure or an erasure request where required or permitted by applicable law. Section 18 explains your rights.',
       'Personal data is deleted, anonymised or de-identified when no longer required.',
+      'Account and profile data are retained for account administration and any remaining lawful need; service documents and correspondence for fulfilment, support, and applicable legal or professional obligations; payment and invoice records for the applicable accounting, tax and transaction-dispute periods; and security and consent evidence for legally required record-keeping and protection against misuse. The actual period depends on the relevant data and legal obligation.',
+      'Where a statutory minimum retention period applies, including applicable requirements for security logs and processing records under the DPDP Rules, it takes precedence. Where data remain in backups, access and restoration are limited to legitimate purposes and deletion follows the applicable backup-retention cycle. We do not retain data solely because an account was once active.',
     ],
   },
   {
@@ -241,6 +254,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'If we become aware of a personal data breach, we take appropriate steps to assess and respond to it.',
       'We notify affected people and competent authorities when required by law. Notifications include the information required by applicable law, including relevant protective steps.',
+      'Where the applicable DPDP breach-notification rules require it, affected individuals are informed without undue delay and the Data Protection Board is given the required initial information and subsequent details within the prescribed period, including any lawful extension.',
     ],
   },
   {
@@ -250,12 +264,14 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'You may nominate an individual to exercise applicable rights in the event of your death or incapacity, where provided by law.',
       'Send requests to one@wecare.digital, identifying the service or account concerned and your registered email address or phone number where applicable. We may request proportionate information to verify your identity or the authority of a representative. Do not send passwords or verification codes.',
       'An erasure request does not require deletion of information that we must retain by law or are otherwise lawfully permitted to retain. If we cannot fulfil a request, we explain the reason as permitted by law.',
+      'You can request a privacy-rights response or submit a grievance using the email address above without purchasing another service. We may explain the applicable processing and retention criteria, verify the request proportionately, and inform you of lawful limitations or further steps. We facilitate exercise of rights within applicable statutory time limits.',
     ],
   },
   {
     number: '19', heading: 'Account closure', id: 's19',
     paragraphs: [
-      'Where account closure is available you can request it through the platform or through customer support.',
+      'To request deletion of your WECARE.DIGITAL website or app account and associated personal data, email one@wecare.digital with the subject Account and Data Deletion Request. Identify the app or service and the registered email address or phone number. You do not need to reinstall an app to submit this request. Where an account-deletion option is available in the app or platform, you may also use it.',
+      'We verify your identity or authority and handle deletion of the account and associated data in accordance with applicable law. Temporary deactivation is not the same as deletion. Where legitimate retention is necessary, we retain only the relevant records for the applicable purpose and period and explain the limitation as permitted by law.',
       'Closing an account does not delete every record immediately. Data may be kept for completed transactions, legal obligations, fraud prevention, security, an unresolved dispute, or backups. Section 15 describes the retention criteria.',
     ],
   },
@@ -279,6 +295,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'We may update this policy to reflect changes in our services, data-handling practices or applicable law.',
       'Where a change materially affects how we handle your data, or where the law requires notice, we give notice.',
       'Silence, inactivity and continued use do not constitute fresh consent where separate affirmative consent is required.',
+      'You may ask us which privacy notice applies to a particular service or period. If a new or materially different processing purpose requires consent, we seek that consent rather than relying on a general policy update.',
     ],
   },
   {
@@ -287,6 +304,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'For any question, request or complaint about your personal data, contact our Privacy and Grievance Desk: email one@wecare.digital, or call +91 9330994400. Our postal address is in section 24.',
       'We may ask for information necessary to verify your identity or authority. We address privacy grievances promptly and within one month of receipt, or any shorter deadline required by law.',
       'If our grievance process does not resolve your complaint, you may approach the competent authority, regulator, court or statutory forum, including the Data Protection Board of India when the relevant complaint procedure is applicable, after completing any procedure required by law.',
+      'Your request may be made through the Privacy and Grievance Desk even if you no longer have access to your account. A privacy grievance does not limit your right to a competent statutory remedy or any shorter time limit required by law.',
     ],
   },
   {

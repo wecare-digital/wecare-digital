@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const TERMS_UPDATED = '2026-11-26';
+export const TERMS_UPDATED = '2026-11-30';
 
 export const TERMS_INTRO: string[] = [
   'These Terms of Service govern your use of the websites, apps, products and services offered under the WECARE.DIGITAL name (the "Services").',
@@ -31,6 +31,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Some Services carry additional Service-Specific Terms - for example professional or regulated services, Partner Up and other partner programmes, referral and affiliate programmes, gift cards, subscriptions, travel and experiences, digital products, events, enterprise services, customised products, and documentation or processing work.',
       'Where Service-Specific Terms apply, they form part of your agreement for that service.',
       'Service-Specific Terms take precedence for the relevant service to the extent of any inconsistency, subject to applicable law.',
+      'The Consumer Protection (E-Commerce) Rules, 2020, as amended, apply to transactions within their scope. Provisions reflecting the 2026 amendment take effect no later than 1 January 2027, when that amendment comes into force; any protection already required by law applies without waiting for that date.',
     ],
   },
   {
@@ -59,6 +60,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Where an independent Third-Party Provider is identified as the Seller or Service Provider, the underlying goods or services may be supplied by that provider rather than by us.',
       'The applicable listing or order information identifies the supplier and our role before purchase, as required by law.',
       'Our responsibilities are determined by our role in the transaction and applicable law.',
+      'When we operate as a marketplace, we do not impose bundled charges for unrelated services contrary to applicable law. Lawfully offered loyalty or membership benefits may be governed by their separately disclosed conditions.',
     ],
   },
   {
@@ -70,6 +72,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'We may ask a Third-Party Provider to verify its identity, qualifications, registrations, licences or business details.',
       'We may restrict, suspend or remove a provider or a listing where that is reasonably necessary for legal compliance, fraud prevention, the integrity of the Platform, user safety, consumer protection, or to enforce the terms that apply to them.',
       'Any verification is limited to the information checked and does not guarantee a provider\'s suitability, performance or outcome.',
+      'Sellers must provide accurate pre-purchase information, including applicable country-of-origin, best-before or use-before dates, return shipping costs, guarantees, customer-care details, and government-issued business identifiers required by law. Food labelling is subject to applicable food-safety requirements. Sellers must keep required information current and cooperate with lawful consumer-grievance resolution.',
     ],
   },
   {
@@ -79,6 +82,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Depending on the transaction that can include who the Seller or Service Provider is and how to contact them; the material characteristics of the product or service; the price and any compulsory charges; accepted payment methods; delivery and fulfilment information; the cancellation, return, replacement and refund conditions; warranty or guarantee information; and how to raise a grievance.',
       'Where the law requires it, we will also give you a Seller or Service Provider\'s details after a transaction so that you can pursue a grievance or dispute effectively.',
       'Where imported goods or services require importer or country-of-origin disclosures, we provide that information as the law requires.',
+      'For applicable marketplace transactions, seller details include the business name, geographic address, customer-care number, website and email where available, and available ratings or aggregate feedback. After purchase, a written request may be made for the relevant seller\'s headquarters and branch addresses, website, email and other contact information necessary to resolve a dispute. We provide that information to the extent required by law.',
+      'We must clearly identify sponsored listings and must not mislead users by manipulating search results or indexes. Where marketplace ranking disclosures are required, we make available a plain-language description of the main ranking factors, in descending order of importance, and explain their relative significance. Sponsorship is not a guarantee of quality or suitability.',
+      'For applicable imports, we disclose importer information and the complete country name required by packaged-commodity law. Where invoices must identify a seller, the seller\'s name is displayed prominently, in the same font size as our name as required by law.',
     ],
   },
   {
@@ -107,6 +113,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Inactivity, pre-selected paid options and pre-ticked checkboxes do not constitute authorisation for a purchase, subscription or optional charge.',
       'A purchase, booking or subscription requires your affirmative authorisation.',
       'We disclose the compulsory charges that apply to your transaction before you confirm it.',
+      'We do not use prohibited deceptive interfaces or dark patterns to obtain purchases or consent, conceal charges, obstruct cancellation or mislead consumers. We are subject to the Guidelines for Prevention and Regulation of Dark Patterns, 2023 and applicable annual self-audit and certificate-display requirements.',
     ],
   },
   {
@@ -117,6 +124,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'We disclose the compulsory charges before you finally confirm the transaction.',
       'We may change prices and fees for future transactions.',
       'We do not increase an accepted price without your express agreement, except where required by law. If a material pricing error prevents fulfilment on the agreed terms, we contact you and provide any cancellation or refund remedy required by law.',
+      'We do not manipulate prices to obtain unreasonable profits or discriminate arbitrarily between consumers of the same class. When a price reduction is announced, the reduced price and the legally required prior price are disclosed; under the applicable 2026 amendment, the prior price is the lowest price of that good or service during the 30 days preceding the announcement.',
     ],
   },
   {
@@ -137,6 +145,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Where a recurring payment needs your authorisation, we obtain it through the relevant payment mechanism.',
       'Unless we say otherwise or the law requires otherwise, cancelling stops future renewals but does not by itself entitle you to a refund for a billing period that is complete or already under way.',
       'Free trials, introductory offers and promotional subscriptions may carry extra conditions, which we disclose when you enrol.',
+      'Cancellation or withdrawal of a recurring payment authorisation must not be made unreasonably difficult. Contact customer care if you cannot cancel through the disclosed method. Applicable payment-mandate notifications and statutory cancellation and refund rights remain unaffected.',
     ],
   },
   {
@@ -162,6 +171,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Store credit issued under this refund policy is valid for 30 calendar days from the date of issue. Any unused balance expires at the end of that period and cannot be redeemed after expiry, except where applicable law requires otherwise. We will show or communicate the issue date and expiry date when the credit is issued.',
       'Store credit can be used towards eligible WECARE.DIGITAL products and services. It may be issued as account credit or a WECARE.DIGITAL gift-card credit, may carry restrictions we disclose when we issue it, may be non-transferable where disclosed, and may be adjusted if the original transaction is later reversed, disputed, or found to involve fraud.',
       'Store credit is not redeemable for cash and is not returned to the original payment method, unless the law requires a monetary refund.',
+      'The 30-day validity applies only to eligible discretionary refund credits, not to mandatory monetary refunds, purchased gift cards, or regulated prepaid instruments subject to a different statutory or issuer-prescribed validity period. We do not shorten an existing purchased or regulated balance by relabelling it as discretionary credit.',
     ],
   },
   {
@@ -219,6 +229,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     paragraphs: [
       'Approved voluntary cancellations and discretionary adjustments are resolved through WECARE.DIGITAL store credit, rather than a refund to the original payment method.',
       'Required monetary refunds normally return to the original payment method, unless an alternative method is lawfully agreed or permitted.',
+      'A consumer is not required to accept store credit instead of a monetary refund that is due under applicable law. Where a lawful alternative is offered, it is not treated as accepted merely because a consumer remains silent.',
     ],
   },
   {
@@ -226,6 +237,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     paragraphs: [
       'When we accept a monetary refund request, we initiate and process it within a reasonable period and any shorter period prescribed by applicable law or the relevant payment authority.',
       'After initiation, the time for the refund to appear in your account depends on the payment method and provider. Contact us if the refund is delayed; we will assist with tracing it. A payment provider\'s processing time does not extend any legal deadline applicable to us.',
+      'Where a refund is due, we communicate the approved amount and method, any transaction-specific processing estimate available to us, and a refund reference when available. The applicable legal deadline takes precedence over an estimate.',
     ],
   },
   {
@@ -329,6 +341,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Keep a gift-card code secure and treat it like cash: anyone with the code may be able to redeem it. Tell us promptly if you believe a code has been lost, stolen, exposed or used without your authorisation, and we will take reasonable steps - which may include suspending the code while we investigate - but we cannot always recover a balance already spent by someone who had the code. We may void, suspend or reverse a gift card obtained or used through fraud, error, duplicate issuance, automated abuse or another material breach of these Terms.',
       'Promotional balances may have different validity and redemption conditions from purchased balances. We disclose these conditions when the balance is issued. Purchased balances retain the protections required by law.',
       'Gift cards and balances are not normally redeemable for cash. A gift card is not a deposit or banking service. Refunds for orders paid by gift card may return to the card or to account credit where disclosed and lawful, without affecting mandatory monetary refunds. Redemption, validity and expiry are subject to applicable payment-instrument requirements.',
+      'Purchased gift cards, discretionary refund credits and promotional rewards are distinct categories. For instruments issued by a regulated payment provider, the issuer\'s disclosed terms, mandatory validity and revalidation provisions, redemption restrictions, and applicable Reserve Bank of India directions prevail. Nothing in these Terms limits a mandatory payment-instrument or consumer remedy.',
     ],
   },
   {
@@ -347,6 +360,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'A promotion may have eligibility requirements, a validity period, a minimum transaction amount, usage limits, product restrictions and other terms.',
       'Promotional benefits are not redeemable for cash unless expressly permitted or required by law.',
       'We may cancel a promotional benefit obtained through fraud, manipulation, automated abuse, duplicate accounts, or another material breach of the promotion\'s conditions.',
+      'Promotions must not use false urgency, disguised advertising, misleading reference prices or undisclosed compulsory charges. Announced price reductions are subject to section 11 and applicable consumer-protection requirements.',
     ],
   },
   {
@@ -395,6 +409,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Use WECARE.DIGITAL only for lawful purposes.',
       'Prohibited conduct includes fraud or facilitation of fraud, impersonation, misrepresentation of affiliations, threats, harassment, abuse, infringement of intellectual-property or privacy rights, introduction of malicious code, interference with service security, unauthorised access, circumvention of access restrictions, unauthorised collection of personal information, unlawful unsolicited communications, manipulation of reviews or ratings, promotional abuse, material disruption of Services, misuse of automated tools, unlawful listings or requests, and other unlawful conduct.',
       'We may investigate suspected breaches and take proportionate action where necessary.',
+      'Business users of communication or customer-management services must have lawful authority to supply the recipient information they use and to send the relevant messages, respect consent and withdrawal, and comply with applicable communications and provider rules. These Terms do not authorise unsolicited marketing or use of a recipient list merely because it has been uploaded or imported.',
     ],
   },
   {
@@ -512,6 +527,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'We record consumer complaints and provide a ticket or reference number for tracking where required by law.',
       'We acknowledge e-commerce consumer complaints within 48 hours of receipt and redress them within one month of receipt, or within any shorter period required by law.',
       'Dispute and escalation procedures are set out in section 39.',
+      'Consumer complaints may be submitted in writing to one@wecare.digital with the order or booking reference where available and a description of the concern. Where required, the grievance officer provides the complainant with a copy of the recorded complaint in addition to the tracking reference. We participate in the National Consumer Helpline convergence process to the extent required by applicable law.',
+      'You may also seek assistance from the National Consumer Helpline at consumerhelpline.gov.in or by calling 1915, or approach the competent consumer forum. Internal complaint handling does not remove a statutory remedy.',
     ],
   },
   {
@@ -523,6 +540,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Continued use following the effective date of revised Terms constitutes acceptance only to the extent permitted by applicable law.',
       'Fresh affirmative acceptance is obtained where required by law.',
       'A new or materially different service may also carry its own Service-Specific Terms.',
+      'The applicable version is determined by the effective date of the relevant change and the confirmed transaction or service agreement. You may request clarification of the version applicable to your transaction through our customer care address.',
     ],
   },
   {
@@ -586,6 +604,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Where a qualified professional provides a Service, the professional\'s advice and applicable service terms govern.',
       'To request clarification or human review of an automated decision that materially affects you, contact one@wecare.digital. Rights to review or other remedies under applicable law remain unaffected.',
       'Use of these tools is subject to section 26. Section 13 of our Privacy Policy at /privacy/ explains how personal data is handled when automated tools are used.',
+      'Do not provide confidential documents, health information, identity credentials or another person\'s personal data to an automated tool unless the relevant service requires the information and you are authorised to provide it. Any service-specific notice or professional confidentiality obligation remains applicable.',
     ],
   },
   {

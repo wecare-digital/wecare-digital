@@ -382,6 +382,9 @@ export default function OrdersPage (): React.ReactElement {
   };
 
   const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {
+    // Every action opens exactly one attached card. Leaving an unpaid local
+    // note discards it; an already-started attempt is still server-reconciled.
+    closeAttached();
     setInvoiceChoice( { order, initialRef } );
     setRequestRevision( value => value + 1 );
   };

@@ -269,29 +269,34 @@ try {
       }
       if (rotation.issues.some(issue => issue.includes('did not continue'))) result.notes.push('Headline rotation did not continue beyond its first cycle.');
       if (result.words.length > 1) result.notes.push('Visually review balanced wording and screen-reader behavior separately.');
-      // The compact globe must retain working, unclipped native city controls.
-      // This is an additional check; the full WCAG scan below remains unchanged.
+      // The merged map-free Nano Climate page replaces the globe with a clock,
+      // a place combobox and Air/Weather tabs. Audit the actual compact controls;
+      // no provider call or invented reading is needed in this static snapshot.
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
-        const frame = page.frameLocator('iframe.vag-frame');
-        const picker = frame.getByLabel('Globe city', { exact: true });
-        const retry = frame.getByRole('button', { name: 'Retry reading', exact: true });
-        for (const control of [picker, retry]) {
+        const clock = page.getByRole('region', { name: 'Climate Clock', exact: true });
+        await clock.waitFor({ state: 'visible', timeout: 10000 });
+        if (await page.locator('iframe.vag-frame').count()) result.failures.push('Retired globe still rendered');
+        const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
+        const picker = region.getByRole('combobox', { name: 'Search a city or place', exact: true });
+        const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
+        const air = tabs.getByRole('tab', { name: 'Air', exact: true });
+        const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
+        for (const control of [picker, air, weather]) {
           await control.waitFor({ state: 'visible', timeout: 10000 });
+          await control.scrollIntoViewIfNeeded();
           const fits = await control.evaluate(el => {
             const r = el.getBoundingClientRect();
-            return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0
-              && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1;
+            return r.width >= 44 && r.height >= 44 && r.left >= -1 && r.right <= window.innerWidth + 1;
           });
-          if (!fits) result.failures.push('Compact globe control is clipped or smaller than 44px');
+          if (!fits) result.failures.push('Compact Nano Climate control is clipped or smaller than 44px');
         }
-        if (await frame.locator('.city-pin:enabled,.fallback-dot:enabled').count()) {
-          result.failures.push('Compact globe exposes overlapping interactive pins');
-        }
-        await picker.selectOption('london');
-        if ((await frame.locator('#cityPanelName').textContent())?.trim() !== 'London') {
-          result.failures.push('Compact globe city selection did not update the reading panel');
-        }
-        await picker.selectOption('delhi');
+        await picker.focus();
+        if (!(await picker.evaluate(el => el === document.activeElement))) result.failures.push('Compact place search is not keyboard focusable');
+        await weather.click();
+        if (await weather.getAttribute('aria-selected') !== 'true' || await air.getAttribute('aria-selected') !== 'false') result.failures.push('Compact weather selection did not activate');
+        await weather.press('ArrowLeft');
+        if (await air.getAttribute('aria-selected') !== 'true' || !(await air.evaluate(el => el === document.activeElement))) result.failures.push('Compact Air/Weather keyboard navigation failed');
+        await page.evaluate(() => window.scrollTo(0, 0));
       }
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       result.axe = {

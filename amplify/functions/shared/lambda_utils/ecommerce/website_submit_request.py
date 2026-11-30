@@ -88,6 +88,30 @@ def _request_saved(submissions, attempt, *, owner, order_id, number):
             and saved.get("orderNumber") == number)
 
 
+def _definitive_unpaid(pointer, attempt):
+    """Only a proven refusal can expire a website request immediately.
+
+    A local timeout, a dismissed modal or a failed payment is not proof that
+    a previously created Standard Checkout order cannot capture later.
+    Preserve the legacy WhatsApp expiry contract without applying its expiry
+    timestamp to website gateway orders. Never free a contradictory capture.
+    """
+    if any(attempt.get(field) for field in (
+            "paidAt", "verifiedProviderPaymentId", "verifiedCapturedPaise")):
+        return False
+    if pointer.get("sendRefused") is True and not attempt.get("providerOrderId"):
+        return True
+    from lambda_utils.ecommerce import website_checkout
+    if (attempt.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE
+            or str(attempt.get("providerOrderId") or "").startswith("order_")):
+        return False
+    # A legacy native payment may have a terminal status and the native
+    # request's expiry. This does not make an unknown/no-attempt reservation safe.
+    expiry = finalization.integer_paise(attempt.get("paymentRequestExpiresAt"))
+    return (payment_attempt.may_retry(attempt)
+            and expiry is not None and 0 < expiry <= int(time.time()))
+
+
 def state(keys, attempts, *, orders, submissions, owner, order_id, number):
     """No note, customer id or provider details escape this projection.
 
@@ -103,9 +127,7 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
         # Captured payment on its own is never a successful request.
         phase = "received" if _request_saved(
             submissions, attempt, owner=owner, order_id=order_id, number=number) else "saving"
-    elif (pointer.get("sendRefused") is True or
-          (payment_attempt.may_retry(attempt)
-           and 0 < int(attempt.get("paymentRequestExpiresAt") or 0) <= int(time.time()))):
+    elif _definitive_unpaid(pointer, attempt):
         phase = "failed"
     else:
         phase = "pending"
