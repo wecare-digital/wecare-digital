@@ -260,7 +260,7 @@ export const numberField = (rec: Record<string, unknown>, key: string, path: str
   if (v !== null) {
     const whole = /^\s*-?(\d+)/.exec(v);
     if (whole !== null && whole[1].replace(/^0+(?=\d)/, '').length > MAX_IMPORT_INTEGER_DIGITS) {
-      throw bad(`${path}.${key}`, `has more than ${MAX_IMPORT_INTEGER_DIGITS} digits before the decimal point`);
+      throw bad(`${path}.${key}`, `has more than ${MAX_IMPORT_INTEGER_DIGITS} digits before the decimal point, which this import does not accept. Shorten the number and export again`);
     }
   }
   return v;
@@ -414,7 +414,7 @@ export const parseImport = (text: string, registry: RegistryBundle = PRODUCTION_
     const freshHash = inputsHash(input);
     if (parsed.inputsHash !== freshHash) {
       if (sameVersions) {
-        throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs. The file was changed after it was exported, so it was not loaded.');
+        throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs, so the file was not loaded. The file may be damaged or edited. The hash is a consistency check only. It does not prove who made the file or that nobody changed it.');
       }
       warnings.push({ code: 'HASH_CHANGED', message: 'The inputs hash in the file differs from a fresh hash of its inputs. This can happen when the engine version changed.' });
     }

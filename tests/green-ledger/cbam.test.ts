@@ -200,11 +200,12 @@ test('import enforces numeric digit limits, row limits and field lengths', () =>
   assert.ok(!parseCbamImport(JSON.stringify(choice)).ok);
 });
 
-test('energy lines can be taken from a calculator file: mode B quantities stay blank', () => {
+test('energy lines can be taken from a calculator file: quantities stay blank', () => {
   const input = caseInput('SYN-E01');
   const rows = energyRowsFromAssessment(input);
   assert.equal(rows.length, input.lines.length);
-  assert.equal(rows[0].quantity, input.lines[0].baseline_qty ?? '');
+  assert.ok(rows.every((r) => r.quantity === ''), 'calculator quantities are not copied as entries');
+  assert.match(rows[0].source_note, /reporting period/);
   const modeB = structuredClone(input);
   modeB.lines[0].mode = 'B';
   assert.equal(energyRowsFromAssessment(modeB)[0].quantity, '');
@@ -227,5 +228,37 @@ test('the pack library and fields contain no emission factor or default number',
   for (const f of ['cbam.ts', 'cbamFields.ts']) {
     const src = readFileSync(new URL(`../../src/lib/greenLedger/${f}`, import.meta.url), 'utf8');
     assert.ok(!/\btCO2e?\b|kgCO2|emission_factor|default value of/i.test(src.replace(/\/\/.*$/gm, '').replace(/'[^']*'/g, "''")), f);
+  }
+});
+
+test('contradictory none flags are rejected, not exported', () => {
+  const f = fullForm();
+  f.precursors = [{ id: 'R1', name: 'Coke', cn_code: '2704', quantity: '5', unit: 'tonne', origin_note: '' }];
+  assert.ok(buildCbamPack(f, AT).errors.some((e) => e.field === 'no_precursors'));
+  const g = fullForm();
+  g.heat_imported = '10';
+  assert.ok(buildCbamPack(g, AT).errors.some((e) => e.field === 'no_heat_exchange'));
+});
+
+test('verifier text is dropped when no verifier is appointed', () => {
+  const f = fullForm();
+  f.verifier_status = 'none yet';
+  f.verifier_name = 'Hidden Verifier';
+  f.verifier_accreditation = 'ACC-1';
+  const pack = buildCbamPack(f, AT);
+  assert.equal(pack.inputs.verifier_name, '');
+  assert.equal(pack.inputs.verifier_accreditation, '');
+  assert.ok(!exportCbamJson(pack).includes('Hidden Verifier'));
+});
+
+test('hash mismatch message does not claim to prove tampering or integrity', () => {
+  const pack = buildCbamPack(fullForm(), AT);
+  const obj = JSON.parse(exportCbamJson(pack));
+  obj.inputs.installation.operator_name = 'Other';
+  const out = parseCbamImport(JSON.stringify(obj));
+  assert.ok(!out.ok);
+  if (!out.ok) {
+    assert.match(out.message, /does not match/);
+    assert.match(out.message, /consistency check only/);
   }
 });

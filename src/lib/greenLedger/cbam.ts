@@ -36,9 +36,12 @@ export const CBAM_SCHEMA_VERSION = 'gl-cbam-pack/1';
 export const CBAM_PACK_VERSION = '1.0.0';
 export const MAX_CBAM_ROWS = 20;
 
-/** Where the structure comes from. The template may have a newer version. */
+/**
+ * Regulatory statements below (template date, 1 January 2026 start, O3CI and EU Login steps) are unsourced in this
+ * build: the Commission page could not be read by the build tooling. Docs: docs/green-ledger/stage-b/07-cbam-statements.md.
+ * Where the structure comes from. The template may have a newer version. */
 export const TEMPLATE_REFERENCE =
-  'Structure follows the European Commission CBAM communication template for installations, version of 18 December 2024. A newer version may exist. Check the Commission page for the current template.';
+  'Structure follows the European Commission CBAM communication template for installations, version of 18 December 2024. A newer version may exist. This reference was not re-checked against the Commission page when this page was built. Check that page for the current template.';
 
 export const O3CI_PAGE_URL = 'https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-registry-and-reporting_en';
 
@@ -47,13 +50,13 @@ export const CBAM_LIMITS_TEXT: readonly string[] = [
   'This is a draft data list for your buyer or your verifier. It is preparation support for you, the exporter.',
   'It is not checked, accepted or endorsed by the European Commission, a customs authority, your buyer or anyone else.',
   'It holds no emission figures. No default values or emission factors are included, and nothing is calculated from your quantities.',
-  'The EU definitive CBAM regime applies from 1 January 2026. Your buyer or your adviser must say which data they need and in what form.',
+  'The EU definitive CBAM regime is understood to apply from 1 January 2026. Confirm this and the data you need with your buyer or your adviser.',
   'Every figure in the list is exactly as you typed it. A blank entry is UNKNOWN, never zero.',
 ];
 
 export const O3CI_GUIDE: readonly string[] = [
-  'The European Commission offers a free CBAM Registry module for operators outside the EU (called O3CI). An operator can upload installation and emissions data once and share it with EU buyers.',
-  'Registration needs an EU Login account with two-factor authentication. Each user registers individually, then submits an access request. Green Ledger cannot remove these steps and does not log in for you.',
+  'The European Commission describes a CBAM Registry module for operators outside the EU (called O3CI). Check the Commission page for its current terms and cost. An operator can upload installation and emissions data once and share it with EU buyers.',
+  'Registration is understood to need an EU Login account with two-factor authentication. Each user registers individually, then submits an access request. Green Ledger cannot remove these steps and does not log in for you.',
   'Documents for the access request can include proof of representation and the identity of an authorised representative. Read the current registration guide on the Commission page before you start.',
   'EU buyers share their EORI number with the supplier outside the registry.',
 ];
@@ -364,6 +367,9 @@ export const buildCbamPack = (form: CbamForm, generatedAt: string): CbamPack => 
   }
   const heatInText = 'text' in heatIn ? heatIn.text : '';
   const heatOutText = 'text' in heatOut ? heatOut.text : '';
+  if (form.no_heat_exchange && (heatInText !== '' || heatOutText !== '')) {
+    err('no_heat_exchange', 'You ticked that there is no heat imported or exported and also entered heat figures. Clear the tick or the figures.');
+  }
   const heatDone = form.no_heat_exchange || (heatInText !== '' && heatOutText !== '');
   items.push({
     id: 'heat',
@@ -402,6 +408,9 @@ export const buildCbamPack = (form: CbamForm, generatedAt: string): CbamPack => 
       origin_note: origin,
     };
   });
+  if (form.no_precursors && precursors.length > 0) {
+    err('no_precursors', 'You ticked that there are no purchased precursors and also listed precursors. Clear the tick or remove the rows.');
+  }
   if (precursors.length === 0) {
     items.push({
       id: 'precursors',
@@ -426,13 +435,12 @@ export const buildCbamPack = (form: CbamForm, generatedAt: string): CbamPack => 
     value: vStatus === '' ? 'UNKNOWN' : (VERIFIER_OPTIONS.find((o) => o.value === vStatus)?.label ?? vStatus),
     collect: collect(OTHER_FIELDS, 'verifier_status'),
   });
-  let vName = trim(form.verifier_name);
-  let vAcc = trim(form.verifier_accreditation);
+  // Verifier text is kept only while a verifier is appointed, so it never travels hidden in the file.
+  let vName = '';
+  let vAcc = '';
   if (vStatus === 'appointed') {
     vName = textItem('verifier_name', 'Verifier', OTHER_FIELDS, 'verifier_name', '', form.verifier_name, MAX_NAME_LENGTH);
     vAcc = textItem('verifier_accreditation', 'Verifier', OTHER_FIELDS, 'verifier_accreditation', '', form.verifier_accreditation, MAX_NOTE_LENGTH);
-  } else if (vName.length > MAX_NAME_LENGTH || vAcc.length > MAX_NOTE_LENGTH) {
-    err('verifier_name', 'Verifier text is too long.');
   }
 
   const inputs: CbamInputs = {
@@ -643,7 +651,7 @@ const readCbamInputs = (raw: unknown): CbamForm => {
 
 /**
  * Read a saved pack. The checklist stored in the file is ignored and rebuilt from the inputs. A file whose
- * inputs hash does not match its inputs is rejected, so a changed file is never loaded as if it were the original.
+ * inputs hash does not match its inputs is rejected. The hash is unkeyed, so anyone can recompute it: it catches accidental damage, not deliberate editing.
  */
 export const parseCbamImport = (text: string): CbamImportOutcome => {
   try {
@@ -662,7 +670,7 @@ export const parseCbamImport = (text: string): CbamImportOutcome => {
     const form = readCbamInputs(parsed.inputs);
     const fresh = buildCbamPack(form, '').inputsHash;
     if (parsed.inputsHash !== fresh) {
-      throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs. The file was changed after it was exported, so it was not loaded.');
+      throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs, so the file was not loaded. The file may be damaged or edited. The hash is a consistency check only. It does not prove who made the file or that nobody changed it.');
     }
     return { ok: true, form, warnings: [] };
   } catch (e) {
@@ -673,7 +681,9 @@ export const parseCbamImport = (text: string): CbamImportOutcome => {
   }
 };
 
-/** Energy rows taken from a calculator assessment. Only metered, billed or estimated quantities typed there are copied. Nothing is converted or added. */
+const trimmedQty = (v: string | null | undefined): string => (v ?? '').trim();
+
+/** Energy rows taken from a calculator assessment. Carrier and unit are copied. Quantities are not, because the calculator baseline may not cover the reporting period. */
 export const energyRowsFromAssessment = (input: AssessmentInput): EnergyRow[] =>
   input.lines.slice(0, MAX_CBAM_ROWS).map((l, i) => {
     const unit = l.mode === 'A' ? (l.baseline_unit ?? l.unit) : l.unit;
@@ -681,10 +691,10 @@ export const energyRowsFromAssessment = (input: AssessmentInput): EnergyRow[] =>
       id: `E${i + 1}`,
       carrier: l.carrier,
       carrier_label: l.carrier_label ?? '',
-      // Mode B holds equipment power, not a period quantity, so the quantity stays blank (UNKNOWN).
-      quantity: l.mode === 'A' ? (l.baseline_qty ?? '') : '',
+      // The calculator quantity is a baseline for any period, so it is not copied as an entry. The quantity stays blank (UNKNOWN) until the user types the reporting period figure.
+      quantity: '',
       unit,
-      source_note: l.mode === 'A' ? 'From the energy calculator, quantity before the measure. Check it covers the reporting period.' : 'From the energy calculator. Add the period quantity.',
+      source_note: l.mode === 'A' && trimmedQty(l.baseline_qty) !== '' ? `From the energy calculator. Its baseline quantity before the measure was ${trimmedQty(l.baseline_qty)} ${unit}. Enter the quantity for your reporting period.` : 'From the energy calculator. Enter the quantity for your reporting period.',
     };
   });
 
