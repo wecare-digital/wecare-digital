@@ -95,6 +95,7 @@ import {
   formatTimelinePointLabel,
   aqiCategory,
   clamp,
+  coordinatePlace,
   directDistanceKm,
   dominantPollutantLabel,
   formatHistoryPointLabel,
@@ -195,6 +196,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ historyIncomplete, setHistoryIncomplete ] = useState( false );
   const [ dataLoading, setDataLoading ] = useState( false );
   const [ airRateLimited, setAirRateLimited ] = useState( false );
+  const [ weatherRateLimited, setWeatherRateLimited ] = useState( false );
   const airCanLoadExtended = detailTab !== 'air' || Boolean( air );
   const [ refreshNonce, setRefreshNonce ] = useState( 0 );
   const [ forecastFetchedAt, setForecastFetchedAt ] = useState<number | null>( null );
@@ -360,6 +362,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setAir( null );
     setWeather( null );
     setAirRateLimited( false );
+    setWeatherRateLimited( false );
     setDataLoading( Boolean( MAPS_KEY ) );
     setHistoryLoading( false );
     setHistoryIncomplete( false );
@@ -950,6 +953,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         setAir( cached.air );
         setWeather( cached.weather );
         setAirRateLimited( false );
+        setWeatherRateLimited( false );
         setDataLoading( false );
       } );
       return () => cancelAnimationFrame( frame );
@@ -957,11 +961,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     setDataLoading( true );
     setAirRateLimited( false );
+    setWeatherRateLimited( false );
     setAir( null );
     setWeather( null );
     const ac = new AbortController();
-    const store: { air: AirState | null; weather: WeatherState | null; airRateLimited: boolean } = {
-      air: null, weather: null, airRateLimited: false,
+    const store: { air: AirState | null; weather: WeatherState | null; airRateLimited: boolean; weatherRateLimited: boolean } = {
+      air: null, weather: null, airRateLimited: false, weatherRateLimited: false,
     };
 
     // AIR QUALITY - India SKU currentConditions:lookup, India local AQI preferred.
@@ -979,7 +984,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const fetchWeather = async () => {
       try {
         const res = await fetchVayuLokReading( 'weather_current', place, ac.signal );
-        if ( !res.ok ) { if ( res.status === 429 ) store.airRateLimited = true; return; }
+        if ( !res.ok ) { store.weatherRateLimited = res.status === 429; return; }
         const d = await res.json();
         const temp = d?.temperature?.degrees;
         const feels = d?.feelsLikeTemperature?.degrees;
@@ -1058,6 +1063,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         setAir( store.air );
         setWeather( store.weather );
         setAirRateLimited( store.airRateLimited );
+        setWeatherRateLimited( store.weatherRateLimited );
         setDataLoading( false );
       } );
     } )();
@@ -2004,6 +2010,22 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
   const runSearch = useCallback( async ( text: string ) => {
     const requestSeq = ++searchRequestSeqRef.current;
+    const coordinates = coordinatePlace( text );
+    if ( coordinates ) {
+      setResults( [ { name: coordinates.name, addr: coordinates.addr, place: coordinates } ] );
+      setOpen( true );
+      setActive( 0 );
+      setSearchStatus( 'idle' );
+      return;
+    }
+    // A partial coordinate pair is not a Places query. Wait for the second number.
+    if ( /^[\d+.,\s-]+$/.test( text ) && text.includes( ',' ) ) {
+      setResults( [] );
+      setOpen( false );
+      setActive( -1 );
+      setSearchStatus( 'no-results' );
+      return;
+    }
     if ( !MAPS_KEY || !text.trim() ) {
       setResults( [] );
       setOpen( false );
@@ -2082,7 +2104,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setOpen( false );
     setActive( -1 );
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
-    if ( !v.trim() || !MAPS_KEY ) {
+    if ( !v.trim() ) {
       autocompleteTokenRef.current = null;
       setSearchStatus( 'idle' );
       return;
@@ -2357,13 +2379,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
           { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
-          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) }</p> }
+          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } You can also enter latitude, longitude.</p> }
         </div>
       </div>
 
@@ -2940,7 +2962,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                       </>
                     ) : (
                       <>
-                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
+                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : weatherRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
                         { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                       </>
                     ) }
