@@ -111,7 +111,6 @@ class Store:
 
     def settle_args(self):
         args = self.bound_rows()
-        del args["payref"]
         args.update(binding=deepcopy(self.rows["keys"]["GATEWAYORDER#order_fixture"]),
                     order=provider_order(paid=True), payment=provider_payment(),
                     verified_account_key_id=KEY_ID, verified_account_mode="test", now=1003)
@@ -169,7 +168,7 @@ def test_native_or_historical_claim_blocks_before_or_after_plan(key):
 
 @pytest.mark.parametrize("field,value", [("total", Decimal("123.46")), ("status", "cancelled"),
      ("paymentStatus", "authorized"), ("collectionSeq", 1), ("contactId", "contact-b"),
-     ("customerPhone", "+449876543210"), ("referenceId", "other"), ("fixedPresetId", "other"),
+     ("customerPhone", "+449876543210"), ("referenceId", "invalid ref"), ("fixedPresetId", "other"),
      ("providerOrderId", "order_existing"), (due.FENCE, ""), ("entryPoint", "pay_flow")])
 def test_changed_invoice_refuses_and_stale_transaction_loses(field, value):
     s = Store()
