@@ -74,3 +74,42 @@ def test_index_is_not_authority_and_pagination_is_bounded():
     table = Fake()
     assert dues.list_dues(table, owner) == [dues.invoice_summary(INVOICE, owner)]
     assert table.calls == 2
+
+
+class ExactInvoiceTable:
+    def __init__(self, row):
+        self.row = row
+
+    def get_item(self, *, Key, ConsistentRead):
+        assert Key == {"invoiceId": "inv-a"} and ConsistentRead is True
+        return {"Item": self.row}
+
+
+def test_review_reuses_original_total_without_payment_side_effects():
+    owner = dues.owner_from_contact(CONTACT, IDENTITY)
+    invoice = dict(INVOICE, subtotal=Decimal("100"), discount=Decimal("2"),
+                   shipping=Decimal("5"), handling=Decimal("0"), tax=Decimal("18"),
+                   convenienceFee=Decimal("2.45"), customerEmail="private@example.test")
+    result = dues.review_due(ExactInvoiceTable(invoice), owner, "inv-a")
+    assert result == {**dues.invoice_summary(INVOICE, owner), "paymentAvailable": False,
+                      "breakdownPaise": {"subtotal": 10000, "discount": 200, "shipping": 500,
+                                         "handling": 0, "tax": 1800, "convenienceFee": 245}}
+
+
+@pytest.mark.parametrize("change", [{"status": "paid"}, {"contactId": "other"}, {"invoiceId": "other"}, {"providerPaymentId": "pay_existing"}])
+def test_review_refuses_changed_or_foreign_invoice(change):
+    owner = dues.owner_from_contact(CONTACT, IDENTITY)
+    with pytest.raises(dues.DuesUnavailable):
+        dues.review_due(ExactInvoiceTable({**INVOICE, **change}), owner, "inv-a")
+
+
+def test_review_omits_unreconciled_breakdown():
+    owner = dues.owner_from_contact(CONTACT, IDENTITY)
+    result = dues.review_due(ExactInvoiceTable(INVOICE), owner, "inv-a")
+    assert result["breakdownPaise"] is None and result["paymentAvailable"] is False
+
+
+def test_review_refuses_invalid_selection_without_read():
+    owner = dues.owner_from_contact(CONTACT, IDENTITY)
+    with pytest.raises(dues.DuesUnavailable):
+        dues.review_due(None, owner, "../inv-a")

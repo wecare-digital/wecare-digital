@@ -6,6 +6,7 @@ existing invoice and contact records are the authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 from lambda_utils import contact_key, payment_status
@@ -109,3 +110,26 @@ def list_dues(table, owner):
         kwargs["ExclusiveStartKey"] = cursor
     raise DuesUnavailable("too many invoices to verify")
 
+
+
+def review_due(table, owner, invoice_id):
+    """Read an issued invoice by its exact key; never create a collection or reprice it."""
+    if not isinstance(invoice_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", invoice_id):
+        raise DuesUnavailable("invalid invoice")
+    invoice = table.get_item(Key={"invoiceId": invoice_id}, ConsistentRead=True).get("Item")
+    summary = invoice_summary(invoice, owner)
+    if summary is None or summary["invoiceId"] != invoice_id:
+        raise DuesUnavailable("invoice unavailable")
+    # Historical invoices can carry separate legacy charges not represented by
+    # the subtotal. Show a breakdown only when every stored component exists
+    # and reconciles to the original total, exactly in paise. Never invent fees.
+    fields = ("subtotal", "discount", "shipping", "handling", "tax", "convenienceFee")
+    amounts = {field: order_record.paise_from_rupees(invoice.get(field)) for field in fields}
+    breakdown = None
+    if all(value is not None and 0 <= value <= MAX_AMOUNT_PAISE for value in amounts.values()):
+        if amounts["discount"] <= amounts["subtotal"] and (
+            amounts["subtotal"] - amounts["discount"] + amounts["shipping"]
+            + amounts["handling"] + amounts["tax"] + amounts["convenienceFee"]
+        ) == summary["amountPaise"]:
+            breakdown = amounts
+    return {**summary, "breakdownPaise": breakdown, "paymentAvailable": False}
