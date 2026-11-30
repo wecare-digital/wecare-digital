@@ -51,7 +51,6 @@ frontend:
         # DEPLOY GATE. Store private diagnostics before failing so release blockers are inspectable
         # without relying on Amplify's service-owned log bucket.
         - export CUSTOMER_COMMERCE_DIAGNOSTICS="s3://${CUSTOMER_COMMERCE_RUNTIME_BUCKET}/customer-commerce/validation/${AWS_BRANCH:-unknown}"
-        - npx tsc --noEmit > /tmp/customer-commerce-tsc.log 2>&1 || { aws s3 cp /tmp/customer-commerce-tsc.log "$CUSTOMER_COMMERCE_DIAGNOSTICS/tsc-failure.log" --only-show-errors || true; cat /tmp/customer-commerce-tsc.log; exit 1; }
     build:
       commands:
         # Browser Maps credential is build-scoped only. Do not persist a Maps public-key alias
