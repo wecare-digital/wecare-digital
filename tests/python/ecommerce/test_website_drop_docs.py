@@ -729,3 +729,104 @@ def test_unclean_head_denial_is_not_upload_success(tables, monkeypatch):
         s3_factory=lambda: object(), now=NOW)
     assert code == 409 and body == {"error": "DOCUMENT_SCAN_PENDING_OR_UNAVAILABLE"}
     assert not keys.rows[m["orderId"]].get("verifiedFiles")
+
+
+from lambda_utils.ecommerce import website_drop_docs_checkout as checkout_adapter
+from lambda_utils.ecommerce import website_drop_docs_invoice as invoice_proof
+
+
+def test_created_attempt_and_manifest_bind_in_one_transaction(tables, monkeypatch):
+    keys, orders, attempts, _, m, aid = paid_fixture(tables, count=1)
+    current = keys.rows[m["orderId"]]
+    current.pop("paymentAttemptId")
+    current["validatedVersions"] = {v["documentId"]: v for v in current["verifiedFiles"]}
+    orders.rows[ORDER]["paymentStatus"] = "captured"
+    a = attempts.rows.pop(aid)
+    for key in (paid.MANIFEST_FIELD, paid.HASH_FIELD, "providerOrderId", "verifiedProviderPaymentId",
+                "verifiedCapturedPaise", "paidAt", "finalizationStage", "orderId", "orderNumber"):
+        a.pop(key)
+    a.update(status="CREATED", websiteRequestKey=CLICK)
+    keys.rows["PAYREF#" + a["referenceId"]] = {
+        "referenceId": a["referenceId"], "paymentAttemptId": aid, "customerId": OWNER,
+        "websiteForm": paid.VERSION, "amountPaise": a["amountPaise"],
+        paid.MANIFEST_FIELD: m["orderId"], paid.HASH_FIELD: m["verifiedHash"]}
+    txs = []
+    def transact(table, writes):
+        txs.append(writes)
+        assert len(writes) == 5
+        assert writes[0]["ConditionCheck"]["ExpressionAttributeValues"][":phase"]["S"] == "RESERVED"
+        assert "attribute_not_exists(historicalProviderOrderIds)" in writes[0]["ConditionCheck"]["ConditionExpression"]
+        assert writes[2]["ConditionCheck"]["Key"]["orderId"]["S"] == "PAYREF#" + a["referenceId"]
+        assert "attribute_not_exists(paymentAttemptId)" in writes[4]["Put"]["ConditionExpression"]
+        row = {k: TypeDeserializer().deserialize(v) for k, v in writes[4]["Put"]["Item"].items()}
+        assert row["status"] == "CREATED" and "providerOrderId" not in row
+        attempts.rows[aid] = row
+        current["paymentAttemptId"] = aid
+    monkeypatch.setattr(paid, "_transact", transact)
+    saved = checkout_adapter.reserve_bound_attempt(keys, orders, attempts, manifest=current, attempt=a,
+                                                    click_key=CLICK, now=NOW)
+    assert saved[paid.HASH_FIELD] == current["verifiedHash"] and len(txs) == 1
+    with pytest.raises(f003.UploadRejected):
+        checkout_adapter.reserve_bound_attempt(keys, orders, attempts, manifest=current, attempt=a,
+                                                click_key=CLICK, now=NOW)
+    assert len(txs) == 1
+
+
+def test_bounded_promotion_is_not_visible_until_every_version_is_ready(tables, monkeypatch):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=3)
+    copies = []
+    def copy(s3, f, v):
+        copies.append(f["documentId"])
+        return {"sourceVersionId": v["versionId"], "versionId": "final-" + f["documentId"], "sha256": v["sha256"]}
+    monkeypatch.setattr(paid, "_immutable_promote", copy)
+    def update(**kw):
+        assert kw["UpdateExpression"] == "SET promotedVersions=:next"
+        keys.rows[m["orderId"]]["promotedVersions"] = deepcopy(kw["ExpressionAttributeValues"][":next"])
+    monkeypatch.setattr(keys, "update_item", update)
+    def publish(table, writes):
+        assert len(writes) == 6 and "promotedVersions=:versions" in writes[2]["Update"]["ConditionExpression"]
+        rows = [{k: TypeDeserializer().deserialize(v) for k, v in w["Put"]["Item"].items()}
+                for w in writes if "Put" in w]
+        ids = [r["documentId"] for r in rows]
+        for row in rows:
+            docs.rows[row["documentId"]] = row
+        orders.rows[ORDER]["serviceActivities"][0].update(flowStatus="COMPLETED", dropDocsDocumentIds=ids)
+        attempts.rows[aid].update({paid.COMPLETED_FIELD: NOW, paid.DOC_IDS_FIELD: ids})
+        keys.rows[m["orderId"]].update(publishedDocumentIds=ids, publishedAt=NOW)
+    monkeypatch.setattr(paid, "_transact", publish)
+    args = dict(attempt_id=aid, invoice_confirmed=lambda *_: True, now=NOW)
+    assert paid.advance_paid(keys, orders, attempts, docs, object(), **args) == {"complete": False, "count": 2}
+    assert not docs.rows and len(copies) == 2
+    assert paid.advance_paid(keys, orders, attempts, docs, object(), **args) == {"complete": True, "count": 3}
+    assert len(docs.rows) == 3 and len(copies) == 3
+    assert paid.advance_paid(keys, orders, attempts, docs, object(), **args) == {"complete": True, "count": 3}
+    assert len(copies) == 3
+
+
+def test_invoice_proof_requires_same_provider_original_order_and_accepted_receipt(tables, monkeypatch):
+    keys, orders, attempts, _, _, aid = paid_fixture(tables, count=1)
+    a = attempts.rows[aid]
+    a.update(contactId="synthetic-contact", customerPhone="+910000000000")
+    invoice_id = "synthetic-invoice"
+    invoice = {"invoiceId": invoice_id, "invoiceNumber": "TEST-NUMBER", "referenceId": a["referenceId"],
+               "paymentId": a["verifiedProviderPaymentId"], "orderId": a["providerOrderId"],
+               "internalOrderId": ORDER, "orderNumber": NUMBER, "contactId": a["contactId"],
+               "customerPhone": a["customerPhone"], "paymentStatus": "captured", "currency": "INR", "total": "286.87"}
+    invoices = Table({invoice_id: invoice})
+    keys.rows["PAYREF#" + a["referenceId"]] = {
+        "paymentAttemptId": aid, "customerId": OWNER, "websiteForm": paid.VERSION, paid.HASH_FIELD: a[paid.HASH_FIELD]}
+    delivery = Table({})
+    receipt = {"invoiceId": invoice_id, "channel": "whatsapp", "waMessageId": "wamid.synthetic",
+               "status": "accepted", "contactId": a["contactId"], "toNumber": a["customerPhone"],
+               "imageS3Key": "synthetic"}
+    monkeypatch.setattr(invoice_proof.order_keys, "resolve_invoice_delivery", lambda *args, **kw: {
+        "invoiceId": invoice_id, "channel": "whatsapp", "waMessageId": receipt["waMessageId"],
+        "deliveryStatus": invoice_proof.order_keys.DELIVERY_CONFIRMED})
+    monkeypatch.setattr(delivery, "query", lambda **kw: {"Items": [receipt]}, raising=False)
+    args = (keys, invoices, delivery, invoice_id, a, orders.rows[ORDER])
+    assert invoice_proof.confirmed(*args)
+    receipt["status"] = "failed"
+    assert not invoice_proof.confirmed(*args)
+    receipt["status"] = "accepted"
+    invoices.rows[invoice_id]["paymentId"] = "pay_other"
+    assert not invoice_proof.confirmed(*args)
