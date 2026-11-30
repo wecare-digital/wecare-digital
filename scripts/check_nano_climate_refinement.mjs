@@ -1,0 +1,54 @@
+import { build } from 'esbuild';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
+try {
+  const outfile = join(directory, 'regression.cjs');
+  await build({
+    stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
+      import assert from 'node:assert/strict';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue } from './src/components/VayuLokLive.helpers';
+      import { filterPublicOptions } from './src/components/PublicSearchDropdown';
+      import { daylightPosition } from './src/components/VayuLokClimateClock';
+      import { airChartSeries } from './src/components/VayuLokAirTimeline';
+      import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
+      for (const value of [null, undefined, '', false, '0', NaN, Infinity]) assert.ok(Number.isNaN(n(value)));
+      assert.equal(n(0), 0);
+      assert.ok(Number.isNaN(apiTimestamp('2026-02-30T00:00:00Z')));
+      assert.ok(Number.isNaN(apiTimestamp(undefined)));
+      assert.equal(weatherHourFromApi({temperature:{degrees:20}}), null);
+      const time = '2026-11-29T00:00:00Z';
+      const w = weatherHourFromApi({interval:{startTime:time}, relativeHumidity:null, precipitation:{qpf:{quantity:0}}});
+      assert.equal(w.humidity, undefined);
+      assert.equal(w.rainMm, 0);
+      assert.equal(airPointFromApi({indexes:[{code:'uaqi',aqi:55}]}), null);
+      const idx = [{code:'uaqi',aqi:55}];
+      assert.equal(airPointFromApi({dateTime:time,indexes:idx}).word, 'Category unavailable');
+      assert.equal(airStateFromApiData({indexes:idx}).sev, 'unknown');
+      assert.equal(airStateFromApiData({indexes:[{code:'ind_cpcb',aqi:150}]}).word, 'Moderate');
+      assert.notEqual(formatPollutantValue(0.00001), '0');
+      const opts=[{key:'temp',label:'Temperature',unit:'°C'},{key:'rainMm',label:'Precipitation',unit:'mm',searchText:'rain amount'},{key:'rainProb',label:'Rain chance',unit:'%'}];
+      assert.equal(filterPublicOptions(opts, '').length, 3);
+      assert.equal(filterPublicOptions(opts, 'RAIN').length, 2);
+      assert.equal(filterPublicOptions(opts, 'rain amount')[0].key, 'rainMm');
+      assert.equal(filterPublicOptions(opts, 'bogus').length, 0);
+      const cache={old:{ts:0},a:{ts:90},b:{ts:91},c:{ts:92},future:{ts:101}};
+      pruneReadingCache(cache,x=>x.ts,50,100,2);
+      assert.deepEqual(Object.keys(cache).sort(),['b','c']);
+      const t=Date.parse(time);
+      assert.equal(daylightPosition(t+6*3600000,time,'2026-11-29T12:00:00Z').minutes,720);
+      assert.equal(daylightPosition(t,'invalid',time),null);
+      const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];
+      assert.equal(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).commonScale,false);
+      const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
+      assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
+      console.log('Nano Climate: offline refinement regression tests passed.');
+    ` },
+    bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile, logLevel: 'silent'
+  });
+  execFileSync(process.execPath, [outfile], { stdio: 'inherit' });
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

@@ -1,7 +1,7 @@
 """Stage deterministic checkout Lambda zips; NEVER publish or move a live alias.
 
 This is a narrowly scoped build helper. It packages the exact reviewed source
-that Amplify already cloned and writes three versioned binaries + sha manifest.
+that Amplify already cloned and writes versioned checkout and customer-invoice binaries + sha manifest.
 Only a separate explicit, revision-checked AWS release promotes any bundle.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import deploy_all_lambdas as deploy
 
-TARGETS = ("wecare-commerce", "wecare-checkout", "wecare-invoice-engine")
+TARGETS = ("wecare-commerce", "wecare-checkout", "wecare-invoice-engine", "wecare-customer-invoice")
 
 
 def main() -> None:
@@ -36,7 +36,20 @@ def main() -> None:
     summary = {"sourceCommit": args.commit, "packages": {}}
     for name in TARGETS:
         data, members = deploy.build_zip(specs[name])
-        if "handler.py" not in members or not any(
+        if name == "wecare-customer-invoice":
+            required = {
+                "handler.py",
+                "lambda_utils/customer_auth.py",
+                "lambda_utils/customer_session.py",
+                "lambda_utils/rate_limit.py",
+                "lambda_utils/receipt_links.py",
+                "lambda_utils/ecommerce/customer_receipt.py",
+                "lambda_utils/ecommerce/f004_paid_activities.py",
+            }
+            missing = required.difference(members)
+            if missing:
+                raise SystemExit(f"Customer invoice package missing: {', '.join(sorted(missing))}")
+        elif "handler.py" not in members or not any(
                 key.endswith("ecommerce/unified_pricing.py") for key in members):
             raise SystemExit("Checkout package missing handler/pricing module")
         sha = hashlib.sha256(data).hexdigest()
