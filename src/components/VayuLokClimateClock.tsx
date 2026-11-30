@@ -29,7 +29,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const countdown = remaining == null ? ( daylight ? ( daylight.daytime ? 'Daylight' : 'Nighttime' ) : '—' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + ( daylight?.daytime ? 'sunset' : 'sunrise' );
   return (
     <section className="vl-clock" aria-label="Climate Clock">
-      <div className="vl-clock-head"><strong>{ data?.placeName || 'Climate Clock' }</strong>{ data?.placeName && <span>Climate Clock</span> }</div>
+      { data?.placeName && <div className="vl-clock-head"><strong>{ data.placeName }</strong></div> }
       <svg viewBox="0 0 300 172" width="100%" aria-hidden="true" focusable="false">
         <path d="M32 138 A118 106 0 0 1 268 138Z" fill="var(--public-brand-lime)" opacity=".20" />
         <path d="M32 138 A118 106 0 0 1 268 138" stroke="var(--public-brand-green)" strokeOpacity=".4" fill="none" strokeDasharray="3 4" />
@@ -50,9 +50,9 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       <style jsx>{`
         .vl-clock{box-sizing:border-box;width:min(100%,440px);margin:auto;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);font-family:var(--font-sans)}
-        .vl-clock-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+        .vl-clock-head{min-width:0}
         .vl-clock-head strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
-        .vl-clock-head span,.vl-clock-events dt{color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
+        .vl-clock-events dt{color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
         .vl-clock svg{display:block;width:100%;max-width:360px;height:auto;margin:12px auto 4px}
         .vl-clock-time{font-family:var(--font-sans);font-size:var(--public-section-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
         .vl-clock-date{font-size:var(--public-meta-size);font-weight:400}
