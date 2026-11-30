@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { URL } from 'node:url';
-import { cleanSummary, decodeRows, parseNumber } from './weather-data.mjs';
+import { cleanSummary, decodeRows, parseNumber, historyWindow, weatherSql } from './weather-data.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const PROJECT = process.env.GOOGLE_CLOUD_PROJECT || process.env.BQ_PROJECT || 'wecaredigitalbw';
@@ -8,8 +8,7 @@ const DATASET = process.env.WEATHER_INSIGHTS_DATASET || 'weather_insights';
 const LOCATION = process.env.BQ_LOCATION || 'US';
 const TABLE_OVERRIDE = process.env.WEATHER_INSIGHTS_TABLE || 'wecaredigitalbw.weather_insights.weather_history_in';
 // Safety first: no VayuLok request may scan more than 1 GiB. Higher environment
-// values cannot silently bypass this absolute ceiling. Only the 30-day range is
-// served; it reads the raw table under this cap.
+// values cannot silently bypass this absolute ceiling. Both supported ranges use bounded UTC partitions.
 const HARD_MAX_BYTES_PER_QUERY = 1073741824n;
 const GLOBAL_MAX_BYTES_BILLED = String(process.env.BQ_MAX_BYTES_BILLED || '');
 function boundedQueryBytes(value, ceiling = HARD_MAX_BYTES_PER_QUERY) {
@@ -21,6 +20,7 @@ function boundedQueryBytes(value, ceiling = HARD_MAX_BYTES_PER_QUERY) {
   }
 }
 const RANGE_MAX_BYTES_BILLED = {
+  '7d': boundedQueryBytes(process.env.BQ_MAX_BYTES_BILLED_7D || GLOBAL_MAX_BYTES_BILLED),
   '30d': boundedQueryBytes(process.env.BQ_MAX_BYTES_BILLED_30D || GLOBAL_MAX_BYTES_BILLED),
 };
 // Defence in depth: at most eight query attempts per UTC day per process by
@@ -33,6 +33,7 @@ const INSTANCE_MAX_DAILY_QUERY_ATTEMPTS = Math.max(0, Math.min(12,
 ));
 const CACHE_TTL_MS = Number(process.env.INSIGHTS_CACHE_TTL_MS || 24 * 60 * 60 * 1000);
 const RATE_LIMIT_PER_MINUTE = Number(process.env.INSIGHTS_RATE_LIMIT_PER_MINUTE || 30);
+const PROJECT_QUOTA_VERIFIED = process.env.INSIGHTS_PROJECT_QUOTA_VERIFIED === 'true';
 const ALLOW_ORIGINLESS = process.env.ALLOW_ORIGINLESS === '1';
 const DEBUG_SCHEMA = process.env.DEBUG_SCHEMA === '1';
 const ALLOWED_ORIGINS = new Set(
@@ -93,18 +94,13 @@ function rateAllowed(req) {
   const minute = Math.floor(Date.now() / 60000);
   const current = rate.get(key);
   if (!current || current.minute !== minute) {
+    for (const [id, entry] of rate) if (entry.minute !== minute) rate.delete(id);
+    if (rate.size >= 1024) return false;
     rate.set(key, { minute, count: 1 });
     return true;
   }
   current.count += 1;
   return current.count <= RATE_LIMIT_PER_MINUTE;
-}
-
-function startDate() {
-  const now = new Date();
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  d.setUTCDate(d.getUTCDate() - 30);
-  return d.toISOString().slice(0, 10);
 }
 
 function validPath(value) {
@@ -218,8 +214,7 @@ async function discoverSource() {
     humidity: envColumn('WEATHER_INSIGHTS_HUMIDITY_PCT_COLUMN') || findCandidate(fields, COLUMN_CANDIDATES.humidity),
   };
 
-  const missing = ['time', 'temp'].filter((key) => !columns[key]);
-  if (!columns.geography && !(columns.lat && columns.lng)) missing.push('geography_or_lat_lng');
+  const missing = ['time', 'temp', 'rain', 'humidity', 'geography'].filter(key => !columns[key] || !fields.some(field => field.path === columns[key]));
   return {
     ready: missing.length === 0,
     reason: missing.length ? 'column_configuration_required' : 'ready',
@@ -244,6 +239,7 @@ async function runQuery(query, parameters, maximumBytesBilled) {
     useLegacySql: false,
     useQueryCache: true,
     maximumBytesBilled,
+    labels: {component:'nano_climate', feature:'weather_history'},
     timeoutMs: 20000,
     location: LOCATION,
     parameterMode: 'NAMED',
@@ -266,121 +262,13 @@ async function runQuery(query, parameters, maximumBytesBilled) {
       );
     }
   }
-  if (!result.jobComplete) throw new Error('bigquery_query_timeout');
+  if (!result.jobComplete || result.errors?.length || result.pageToken) throw new Error('bigquery_query_incomplete');
+  console.log(JSON.stringify({event:'nano_climate_history_query',bytesProcessed:result.totalBytesProcessed??null,bytesBilled:result.totalBytesBilled??null,cacheHit:result.cacheHit??null}));
   return decodeRows(result);
 }
 
-function weatherSql(source) {
-  const tick = String.fromCharCode(96);
-  const table = tick + source.table + tick;
-  const c = source.columns;
-  const rain = c.rain ? 'SAFE_CAST(' + c.rain + ' AS FLOAT64)' : 'CAST(NULL AS FLOAT64)';
-  const humidity = c.humidity ? 'SAFE_CAST(' + c.humidity + ' AS FLOAT64)' : 'CAST(NULL AS FLOAT64)';
-
-  if (c.geography) {
-    return [
-      'WITH target AS (',
-      '  SELECT ST_GEOGPOINT(@lng, @lat) AS p',
-      '),',
-      'base AS (',
-      '  SELECT',
-      '    ' + c.time + ' AS observed_at,',
-      '    SAFE_CAST(' + c.temp + ' AS FLOAT64) AS temperature_c,',
-      '    ' + rain + ' AS precipitation_mm,',
-      '    ' + humidity + ' AS humidity_pct,',
-      '    ST_DISTANCE(' + c.geography + ', p) AS distance_m',
-      '  FROM ' + table + ', target',
-      '  WHERE ' + c.time + ' >= @start_ts',
-      '    AND ST_DWITHIN(' + c.geography + ', p, 10000)',
-      '  QUALIFY ROW_NUMBER() OVER (',
-      '    PARTITION BY ' + c.time,
-      '    ORDER BY ST_DISTANCE(' + c.geography + ', p)',
-      '  ) = 1',
-      '),',
-      'monthly AS (',
-      '  SELECT',
-      '    EXTRACT(MONTH FROM observed_at) AS month,',
-      '    AVG(temperature_c) AS mean_temperature_c,',
-      '    SUM(precipitation_mm) AS precipitation_mm,',
-      '    AVG(humidity_pct) AS mean_humidity_pct',
-      '  FROM base',
-      '  GROUP BY month',
-      ')',
-      'SELECT',
-      '  AVG(distance_m) / 1000 AS grid_distance_km,',
-      '  MIN(observed_at) AS coverage_start,',
-      '  MAX(observed_at) AS coverage_end,',
-      '  COUNT(*) AS sample_hours,',
-      '  AVG(temperature_c) AS mean_temperature_c,',
-      '  MIN(temperature_c) AS min_temperature_c,',
-      '  MAX(temperature_c) AS max_temperature_c,',
-      '  SUM(precipitation_mm) AS precipitation_mm,',
-      '  AVG(humidity_pct) AS mean_humidity_pct,',
-      '  ARRAY(',
-      '    SELECT AS STRUCT month, mean_temperature_c, precipitation_mm, mean_humidity_pct',
-      '    FROM monthly ORDER BY month',
-      '  ) AS monthly',
-      'FROM base',
-    ].join('\n');
-  }
-
-  return [
-    'WITH candidate_grid AS (',
-    '  SELECT',
-    '    SAFE_CAST(' + c.lat + ' AS FLOAT64) AS grid_lat,',
-    '    SAFE_CAST(' + c.lng + ' AS FLOAT64) AS grid_lng,',
-    '    POW(SAFE_CAST(' + c.lat + ' AS FLOAT64) - @lat, 2) +',
-    '      POW((SAFE_CAST(' + c.lng + ' AS FLOAT64) - @lng) * COS(RADIANS(@lat)), 2) AS distance_score',
-    '  FROM ' + table,
-    '  WHERE ' + c.time + ' >= @start_ts',
-    '    AND SAFE_CAST(' + c.lat + ' AS FLOAT64) BETWEEN @lat - 0.3 AND @lat + 0.3',
-    '    AND SAFE_CAST(' + c.lng + ' AS FLOAT64) BETWEEN @lng - 0.3 AND @lng + 0.3',
-    '  GROUP BY grid_lat, grid_lng',
-    '  ORDER BY distance_score',
-    '  LIMIT 1',
-    '),',
-    'base AS (',
-    '  SELECT',
-    '    ' + c.time + ' AS observed_at,',
-    '    SAFE_CAST(' + c.temp + ' AS FLOAT64) AS temperature_c,',
-    '    ' + rain + ' AS precipitation_mm,',
-    '    ' + humidity + ' AS humidity_pct',
-    '  FROM ' + table + ', candidate_grid',
-    '  WHERE ' + c.time + ' >= @start_ts',
-    '    AND SAFE_CAST(' + c.lat + ' AS FLOAT64) = grid_lat',
-    '    AND SAFE_CAST(' + c.lng + ' AS FLOAT64) = grid_lng',
-    '),',
-    'monthly AS (',
-    '  SELECT',
-    '    EXTRACT(MONTH FROM observed_at) AS month,',
-    '    AVG(temperature_c) AS mean_temperature_c,',
-    '    SUM(precipitation_mm) AS precipitation_mm,',
-    '    AVG(humidity_pct) AS mean_humidity_pct',
-    '  FROM base',
-    '  GROUP BY month',
-    ')',
-    'SELECT',
-    '  SQRT(',
-    '    POW(((SELECT grid_lat FROM candidate_grid) - @lat) * 111.0, 2) +',
-    '    POW(((SELECT grid_lng FROM candidate_grid) - @lng) * 111.0 * COS(RADIANS(@lat)), 2)',
-    '  ) AS grid_distance_km,',
-    '  MIN(observed_at) AS coverage_start,',
-    '  MAX(observed_at) AS coverage_end,',
-    '  COUNT(*) AS sample_hours,',
-    '  AVG(temperature_c) AS mean_temperature_c,',
-    '  MIN(temperature_c) AS min_temperature_c,',
-    '  MAX(temperature_c) AS max_temperature_c,',
-    '  SUM(precipitation_mm) AS precipitation_mm,',
-    '  AVG(humidity_pct) AS mean_humidity_pct,',
-    '  ARRAY(',
-    '    SELECT AS STRUCT month, mean_temperature_c, precipitation_mm, mean_humidity_pct',
-    '    FROM monthly ORDER BY month',
-    '  ) AS monthly',
-    'FROM base',
-  ].join('\n');
-}
-
 async function statusPayload() {
+  if (!PROJECT_QUOTA_VERIFIED) return {ok:false,reason:'unavailable'};
   try {
     const source = await discoverSource();
     return {
@@ -390,7 +278,8 @@ async function statusPayload() {
       location: LOCATION,
       // Enables operators to confirm the Cloud Run revision actually has the
       // protective budget code; AWS Amplify builds do not deploy this service.
-      costGuard: { maxBytesBilledByRange: RANGE_MAX_BYTES_BILLED, instanceMaxDailyQueryAttempts: INSTANCE_MAX_DAILY_QUERY_ATTEMPTS },
+      costGuard: { maxBytesBilledByRange: RANGE_MAX_BYTES_BILLED, instanceMaxDailyQueryAttempts: INSTANCE_MAX_DAILY_QUERY_ATTEMPTS, projectQuotaVerified: PROJECT_QUOTA_VERIFIED },
+      historyRanges: ['7d','30d'],
       reason: source.reason,
       tableCount: source.tableCount,
       table: source.ready || DEBUG_SCHEMA ? source.table : undefined,
@@ -411,12 +300,13 @@ async function statusPayload() {
 async function handleInsights(req, res, url) {
   const origin = String(req.headers.origin || '');
   if (!corsAllowed(req)) return json(res, 403, { error: 'origin_not_allowed' }, origin);
+  if (!PROJECT_QUOTA_VERIFIED) return json(res,503,{error:'unavailable'},origin);
   if (!rateAllowed(req)) return json(res, 429, { error: 'rate_limited' }, origin);
 
   const lat = parseNumber(url.searchParams.get('lat'), -90, 90);
   const lng = parseNumber(url.searchParams.get('lng'), -180, 180);
   const range = String(url.searchParams.get('range') || '30d').toLowerCase();
-  if (lat === null || lng === null || range !== '30d') {
+  if (lat === null || lng === null || !Object.hasOwn(RANGE_MAX_BYTES_BILLED,range)) {
     return json(res, 400, { error: 'invalid_request' }, origin);
   }
 
@@ -424,7 +314,8 @@ async function handleInsights(req, res, url) {
   const gridLat = Math.round(lat * 10) / 10;
   const gridLng = Math.round(lng * 10) / 10;
   const cacheKey = [gridLat.toFixed(1), gridLng.toFixed(1), range].join(':');
-  const cached = cache.get(cacheKey);
+  const cachedEntry = cache.get(cacheKey);
+  const cached = cachedEntry && Date.now() - cachedEntry.ts < 7 * 86400000 ? cachedEntry : null;
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return json(res, 200, { ...cached.body, cached: true }, origin);
   }
@@ -447,11 +338,14 @@ async function handleInsights(req, res, url) {
         error.code = source.reason;
         throw error;
       }
+      const window = historyWindow(range);
       const rows = await runQuery(weatherSql(source), [
         param('lat', 'FLOAT64', gridLat),
         param('lng', 'FLOAT64', gridLng),
-        param('start_ts', 'TIMESTAMP', startDate() + 'T00:00:00Z'),
-      ], RANGE_MAX_BYTES_BILLED['30d']);
+        param('start_ts', 'TIMESTAMP', window.start),
+        param('end_ts', 'TIMESTAMP', window.end),
+        param('expected_hours', 'INT64', window.hours),
+      ], RANGE_MAX_BYTES_BILLED[range]);
       const summary = cleanSummary(rows[0], range);
       if (!summary) {
         const error = new Error('no_historical_weather_for_location');
@@ -480,7 +374,8 @@ async function handleInsights(req, res, url) {
     // Cached data is always preferable to attempting another expensive query.
     if (cached) return json(res, 200, { ...cached.body, cached: true, stale: true }, origin);
     const message = String(error?.message || error);
-    const tooLarge = /maximum bytes billed|bytes.*limit|billingTierLimitExceeded/i.test(message);
+    const tooLarge = /maximum bytes billed|bytes.*limit|limit.*bytes billed|billingTierLimitExceeded/i.test(message);
+    console.warn(JSON.stringify({event:'nano_climate_history_failure',range,costLimit:tooLarge}));
     const code = error?.code || (tooLarge ? 'query_cost_cap_exceeded' : 'weather_insights_query_failed');
     const status = tooLarge || code === 'query_cost_cap_exceeded' ? 422 : code === 'no_historical_weather_for_location' ? 404 : 503;
     return json(res, status, { error: code, detail: DEBUG_SCHEMA ? message : undefined }, origin);
