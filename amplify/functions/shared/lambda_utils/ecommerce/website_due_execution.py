@@ -12,13 +12,14 @@ import re
 from lambda_utils import payment_status
 from lambda_utils.ecommerce import customer_dues, customer_checkout_slot as slot
 from lambda_utils.ecommerce import order_keys, payment_attempt, website_due_collection as plan
+from lambda_utils.ecommerce import website_due_financial as financial
 
 READY = "CHECKOUT_OPTIONS_READY"
 REVIEW = "DUES_RECONCILIATION_REQUIRED"
 CONFIRMING = "DUES_PAYMENT_CONFIRMING"
 PAID = "ORIGINAL_INVOICE_PAID"
-CAPTURE_PREFIX = "DUECAPTURE#"
-CAPTURE_KIND = "WEBSITE_DUE_VERIFIED_CAPTURE"
+CAPTURE_PREFIX = financial.CAPTURE_PREFIX
+CAPTURE_KIND = financial.CAPTURE_KIND
 
 
 class ExecutionRefused(RuntimeError):
@@ -51,7 +52,8 @@ class TestExecution:
     after POST_STARTED. All provider reads use the same pinned test session.
     """
 
-    def __init__(self, *, tables, dynamodb, client, provider, now):
+    def __init__(self, *, tables, financial_tables, dynamodb, client, provider, now,
+                 receipt_exists):
         if (getattr(provider, "mode", None) != "test"
                 or not plan._account(getattr(provider, "key_id", None), "test")):
             raise ExecutionRefused("test provider required")
@@ -60,11 +62,17 @@ class TestExecution:
         if not all(n.startswith("wecare-dues-test-") for n in (
                 tables.invoices, tables.keys, tables.attempts, tables.contacts)):
             raise ExecutionRefused("dedicated test stores required")
+        financial_tables.validate(tables, test_only=True)
+        if not callable(receipt_exists):
+            raise ExecutionRefused("isolated receipt proof required")
+        self.financial_tables, self.receipt_exists = financial_tables, receipt_exists
         self.tables, self.client, self.provider, self.now = tables, client, provider, now
         self.invoices = dynamodb.Table(tables.invoices)
         self.contacts = dynamodb.Table(tables.contacts)
         self.keys = dynamodb.Table(tables.keys)
         self.attempts = dynamodb.Table(tables.attempts)
+        self.payments = dynamodb.Table(financial_tables.payments)
+        self.assets = dynamodb.Table(financial_tables.assets)
 
     def _write(self, operations):
         self.client.transact_write_items(TransactItems=operations)
@@ -315,9 +323,11 @@ class TestExecution:
         return row
 
     def _settle(self, rows, binding, order, payment):
-        self._capture_evidence(rows, order, payment)
+        evidence = self._capture_evidence(rows, order, payment)
         try:
-            self._write(plan.settlement_plan(**rows, binding=binding, order=order,
+            ledger = _read(self.payments, "id", payment["id"])
+            self._write(financial.settlement_with_ledger(financial=self.financial_tables,
+                existing_ledger=ledger, evidence=evidence, **rows, binding=binding, order=order,
                 payment=payment, verified_account_key_id=self.provider.key_id,
                 verified_account_mode="test", now=self.now()))
         except Exception:
@@ -374,11 +384,75 @@ class TestExecution:
                 or evidence.get("accountKeyId") != self.provider.key_id
                 or evidence.get("accountMode") != "test"):
             return _confirming()
-        # This reports original-invoice settlement ONLY. Do not release the
-        # customer slot until the separate ledger/receipt/refund gate is proven.
+        ledger = _read(self.payments, "id", pid)
+        if not financial.ledger_matches(ledger, a) or not financial._unrefunded(invoice):
+            return _confirming()
+        receipt_ready = False
+        asset_type = a.get("websiteDueReceiptAssetType")
+        released = plan._integer(a[financial.RELEASED_AT]) if financial.RELEASED_AT in a else 0
+        if released > 0 and isinstance(asset_type, str):
+            asset = self.assets.get_item(Key={"invoiceId": a["invoiceId"], "assetType": asset_type},
+                                         ConsistentRead=True).get("Item") or {}
+            receipt_ready = financial.receipt_matches(asset, invoice, a) and self.receipt_exists(asset)
         return {"status": PAID, "paymentAvailable": False,
                 "invoiceId": a["invoiceId"], "invoiceNumber": a["invoiceNumber"],
-                "amountPaise": amount, "currency": "INR"}
+                "amountPaise": amount, "currency": "INR",
+                "receiptAvailable": bool(receipt_ready), "slotReleased": released > 0}
+
+    def finish_receipt(self, owner, invoice_id, *, asset_type):
+        """Isolated operator completes the exact rendered paid receipt."""
+        try:
+            rows = self._rows(owner, invoice_id)
+            invoice, attempt = rows["invoice"], rows["attempt"]
+            if self._paid_status(rows).get("status") != PAID:
+                return _confirming()
+            if financial.RELEASED_AT in attempt:
+                return self._paid_status(rows)
+            pid = attempt["verifiedProviderPaymentId"]
+            asset = self.assets.get_item(
+                Key={"invoiceId": invoice_id, "assetType": asset_type},
+                ConsistentRead=True).get("Item") or {}
+            if not financial.receipt_matches(asset, invoice, attempt) or not self.receipt_exists(asset):
+                return _confirming()
+            operations = financial.release_after_receipt(
+                tables=self.tables, financial=self.financial_tables, invoice=invoice,
+                attempt=attempt, collection=rows["claim"],
+                claim=_read(self.keys, "orderId", order_keys.PROVIDER_PAYMENT_PREFIX + pid),
+                evidence=_read(self.keys, "orderId", CAPTURE_PREFIX + pid),
+                ledger=_read(self.payments, "id", pid), asset=asset,
+                customer_slot=rows["customer_slot"], now=self.now())
+            try:
+                self._write(operations)
+            except Exception:
+                pass  # Read back the committed release, not the request's result.
+            return self._paid_status(self._rows(owner, invoice_id))
+        except Exception:
+            return _confirming()
+
+    def recover_capture(self, owner, invoice_id, *, order_id, payment_id):
+        """Webhook-style recovery in isolated test mode; never has a POST right."""
+        try:
+            if not _opaque(order_id, "order_") or not _opaque(payment_id, "pay_"):
+                return _review()
+            rows = self._rows(owner, invoice_id)
+            a = rows["attempt"]
+            if a.get("duePhase") == plan.FINALIZED:
+                return self._paid_status(rows) if a.get("verifiedProviderPaymentId") == payment_id else _review()
+            if a.get("duePhase") == slot.POST_STARTED:
+                order = self._lookup(a["referenceId"])
+                if order is None or order.get("id") != order_id:
+                    return _confirming()
+                self._order(rows, order)
+                self._write(plan.gateway_binding_plan(**rows, provider_order=order,
+                    verified_account_key_id=self.provider.key_id,
+                    verified_account_mode="test", now=self.now()))
+                rows = self._rows(owner, invoice_id)
+                a = rows["attempt"]
+            if a.get("duePhase") != "BOUND" or a.get("providerOrderId") != order_id:
+                return _confirming()
+            return self._bound_status(rows, presented_payment_id=payment_id)
+        except Exception:
+            return _confirming()
 
     def verify_callback(self, owner, invoice_id, *, presented_order_id, payment_id, signature):
         """Signature is a trigger; independently read and prove the capture."""
