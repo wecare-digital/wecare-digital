@@ -320,6 +320,68 @@ try {
       // The merged map-free Nano Climate page replaces the globe with a clock,
       // a place combobox and Air/Weather tabs. Audit the actual compact controls;
       // no provider call or invented reading is needed in this static snapshot.
+      // Exercise the compiled climate CSS with offline test-only rows even if no
+      // provider data is available in the immutable export. Never call the API.
+      if (snapshot && route.path === '/atmos/nano-climate/') {
+        stage = 'climate-reading-reflow';
+        const reflow = await page.evaluate(() => {
+          const root = document.querySelector('.vl-live-clock-layout');
+          const actualAmount = root?.querySelector('.vl-live-amount-line');
+          if (!root || !actualAmount) return { issues: ['Climate reading layout missing'], widths: [] };
+          const scope = [...root.classList].filter(name => name.startsWith('jsx-'));
+          const issues = [], widths = [];
+          const create = (tag, cls, label) => {
+            const node = document.createElement(tag);
+            node.classList.add(cls, ...scope);
+            if (label != null) node.textContent = label;
+            return node;
+          };
+          const fixture = create('div', 'vl-live-wx-daily');
+          const list = create('ul', 'vl-live-wx-daily-list');
+          fixture.append(list);
+          fixture.style.cssText = 'position:absolute;inset-inline-start:0;top:0;visibility:hidden;pointer-events:none;max-width:100%';
+          for (let i = 0; i < 10; i++) {
+            const li = create('li', 'vl-live-reflow-fixture-day');
+            const button = create('button', 'vl-live-wx-daily-choice');
+            button.type = 'button';
+            const icon = create('span', 'vl-live-wx-daily-icon', '☀');
+            const temps = create('span', 'vl-live-daily-temps');
+            const high = document.createElement('strong'), low = document.createElement('small');
+            high.textContent = '−24°'; low.textContent = '−32°'; temps.append(high, low);
+            button.append(create('span', 'vl-live-wx-daily-day', 'Wednesday'), icon,
+              create('span', 'vl-live-wx-daily-cond', 'Mostly cloudy'), temps, document.createElement('small'));
+            button.lastElementChild.textContent = 'Rain 100%';
+            li.append(button); list.append(li);
+          }
+          root.append(fixture);
+          try {
+            // The currency amount is a real rendered control, not a fabricated rate.
+            const code = actualAmount.querySelector('small');
+            const input = actualAmount.querySelector('input');
+            if (!code || !input) issues.push('Missing amount or currency code');
+            else {
+              const a = actualAmount.getBoundingClientRect(), c = code.getBoundingClientRect(), i = input.getBoundingClientRect();
+              if (getComputedStyle(code).whiteSpace !== 'nowrap' || c.left < a.left - 1 || c.right > a.right + 1 || i.right > c.left + 1) issues.push('Currency code wraps or overlaps the amount');
+            }
+            for (const width of [160, 260, 320, 680, 1100, 1280]) {
+              if (width > root.clientWidth) continue;
+              fixture.style.width = width + 'px';
+              const bounds = list.getBoundingClientRect();
+              const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length;
+              const expected = width >= 1260 ? 10 : width >= 680 ? 5 : width >= 300 ? 2 : 1;
+              widths.push({ width, columns, expected });
+              if (columns !== expected || list.scrollWidth > list.clientWidth + 2) issues.push('Daily forecast grid overflow or column mismatch at ' + width);
+              for (const card of list.querySelectorAll('button')) {
+                const r = card.getBoundingClientRect();
+                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast card clipped at ' + width);
+              }
+            }
+          } finally { fixture.remove(); }
+          return { issues, widths };
+        });
+        result.climateReflow = reflow;
+        result.failures.push(...reflow.issues);
+      }
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
         stage = 'climate-compact-controls';
         const clock = page.getByRole('region', { name: 'Climate Clock', exact: true });
