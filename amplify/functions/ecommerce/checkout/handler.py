@@ -1083,7 +1083,8 @@ def _customer_dues_review(identity, invoice_id, origin):
     """Read-only exact invoice review; not a payment preparation action."""
     try:
         invoice = customer_dues.review_due(_table(shared_tables.invoices_table_name()),
-                                           _verified_dues_owner(identity), invoice_id)
+                                           _verified_dues_owner(identity), invoice_id,
+                                           keys_table=_keys_table())
         return _hardened(cors_response(200, {"invoice": invoice}, origin))
     except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
         return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
