@@ -10,8 +10,7 @@
 - it shows real fetched air and weather data, or nothing at all when it has none.
  *
 - The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
-- Conditions, History and Daylight. The page keeps the lighter hero presentation while Weather
-- remains a first-class live section below.
+- Conditions, History and Daylight. Its eyebrow and pill use the shared public hero styles.
  *
 - The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
 - measured width so the pill resizes instead of snapping, a pale tint with a
@@ -136,10 +135,10 @@ const VayuLokPage: React.FC = () => {
           mobileFoundation
           ariaLabel="Nano Climate"
           badgeLabel="Nano Climate by WECARE.DIGITAL"
-          frame="Explore"
+          frame="Intelligence for"
           words={ cycleWords }
           pillKey={ mode }
-          sub="Air quality, weather and climate insights"
+          sub="Environmental data, real-time observations and predictive insights."
           visual={ (
             <div className="vl-hero-visual">
               <VayuLokClimateClock data={ clockData } />
@@ -180,8 +179,8 @@ const VayuLokPage: React.FC = () => {
            down to 861px, where the shared split would stack at 1024px. .vl-page makes
            the selector outrank the component's own .rh-split at every width. */
         .vl-page :global(.rh-layout){gap:48px;padding-bottom:32px}
-        .vl-page :global(.brand-badge){background:#fff;border:1px solid var(--public-brand-lime)}
-        .vl-page :global(.rp-mark){background:#fff!important;box-shadow:inset 0 0 0 1px var(--public-hairline)}
+        /* BrandBadge and RotatingPill own their paint; do not override the shared lime
+           eyebrow or the active word tint. */
         .vl-page :global(.rh-split){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:center}
         .vl-page :global(.rh-hero){align-self:start;padding-top:8px}
         .vl-page :global(.rh-sub){max-width:470px}
@@ -199,11 +198,12 @@ const VayuLokPage: React.FC = () => {
           .vl-page :global(.rh-split){gap:24px}
           .vl-page :global(.rh-sub){max-width:34ch}
           .vl-hero-visual{width:100%;max-width:100%;overflow:hidden;transform:none}
-          /* Nano Climate's longest live capability word is "Conditions" and the frame sits on its
-             own line, so it does not need Grahak/contact's narrow 32/28px safety rungs.
-             Keep the canonical 40px app hero through the phone/foldable range; devicecheck
-             owns the proof and should force a measured exception if this ever stops fitting. */
+          /* Match Home's shared mobile hero scale; the headline pill stays on its own line. */
           .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:var(--public-mobile-hero-size)}
+        }
+        /* Match Home's compact-phone headline rung instead of forcing the 40px app size. */
+        @media(min-width:280px) and (max-width:399px){
+          .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:clamp(27px,9.4vw,32px)}
         }
         /* The 160px stress viewport cannot fit the canonical mobile headline. */
         @media(max-width:279px){
