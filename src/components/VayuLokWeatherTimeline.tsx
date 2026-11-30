@@ -140,14 +140,14 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         <>
           <span className="vl-timeline-chart-label">Show on chart</span>
           <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
-          <div className="vl-timeline-chart">
+          <div className={ history ? 'vl-timeline-chart is-history' : 'vl-timeline-chart' }>
             <div className="vl-timeline-chart-title"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>{ formatTime( row.time ) }</span></div>
-            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale"><span>Lowest { numberLabel( lowest, metric.unit ) }<small>{ formatTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest { numberLabel( highest, metric.unit ) }<small>{ formatTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
+            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ formatTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ formatTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
             <svg className="vl-timeline-plot" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
               { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, '' ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
               { metric.key === 'rainMm' ? series.points.map( ( point, i ) => point && <rect key={ i } x={ point.x - Math.min( 5, 100 / rows.length ) } y={ point.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, 100 - point.y ) } rx="1" fill={ index === i ? 'var(--green)' : 'var(--lime)' } /> ) : <>
-                <path d={ area } fill="var(--lime)" opacity=".45" />
+                <path d={ area } fill="var(--lime)" opacity={ history ? .35 : .45 } />
                 <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
                 { series.points.map( ( point, i ) => point && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
               </> }
@@ -160,12 +160,12 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         <span>Choose a time <strong data-wc-no-translate="true">{ formatTime( row.time ) }</strong></span>
         <VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
       </div>
-      <div className="vl-timeline-selected" aria-live="polite">
+      <div className={ history ? 'vl-timeline-selected is-history' : 'vl-timeline-selected' } aria-live="polite">
         <h4>{ history ? 'Conditions' : 'Forecast' } · { formatTime( row.time ) }</h4>
         { row.icon && <Image src={ row.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> }
         { row.condition && <span>{ row.condition }</span> }
       </div>
-      { details.length ? <ul className="vl-timeline-detail">{ details.map( item => <li key={ item.label } className={ item.label === metric?.label ? 'is-selected' : undefined }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional data</p> }
+      { details.length ? <ul className={ history ? 'vl-timeline-detail is-history' : 'vl-timeline-detail' }>{ details.map( item => <li key={ item.label } className={ item.label === metric?.label ? 'is-selected' : undefined }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional data</p> }
       <style jsx>{`
         .vl-timeline{min-width:0;display:grid;gap:12px;margin-top:12px}
         .vl-timeline-hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;min-width:0;padding-bottom:8px}
@@ -227,6 +227,20 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-detail li strong{color:var(--green)}
         @media(max-width:480px){.vl-timeline-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-timeline-detail li{padding:8px 6px}}
         @media(max-width:279px){.vl-timeline-detail{grid-template-columns:minmax(0,1fr)}}
+        /* History-only presentation, leaving the forecast strip and chart intact. */
+        .vl-timeline-extrema strong{font-weight:inherit}
+        .vl-timeline-chart.is-history{display:grid;gap:16px;background:var(--public-bg);color:var(--public-brand-green)}
+        .vl-timeline-chart.is-history .vl-timeline-chart-title{flex-direction:column;align-items:flex-start;gap:6px;margin:0}
+        .vl-timeline-chart.is-history .vl-timeline-chart-title>strong{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
+        .vl-timeline-chart.is-history .vl-timeline-plot{display:block;min-width:0}
+        .vl-timeline-chart.is-history .vl-timeline-extrema{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;order:1;border-top:1px solid var(--public-hairline);padding-top:16px}
+        .vl-timeline-chart.is-history .vl-timeline-extrema strong{display:block;margin:4px 0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);font-variant-numeric:tabular-nums}
+        .vl-timeline-selected.is-history h4{color:var(--public-heading);text-wrap:balance}
+        .vl-timeline-detail.is-history li{border:0;border-radius:0;padding:8px 0}
+        .vl-timeline-detail.is-history li>strong{font-weight:var(--public-card-weight);color:var(--public-heading);font-variant-numeric:tabular-nums}
+        .vl-timeline-detail.is-history li.is-selected{background:transparent;box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
+        @media(max-width:767px){.vl-timeline-chart.is-history .vl-timeline-chart-title>strong{font-size:var(--public-mobile-hero-size)}.vl-timeline-chart.is-history .vl-timeline-extrema strong{font-size:var(--public-mobile-card-size)}}
+        @media(max-width:279px){.vl-timeline-chart.is-history .vl-timeline-extrema{grid-template-columns:1fr}}
         /* The forecast/history panels may be narrow even on desktop. */
         .vl-timeline-detail{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
         .vl-timeline-chart-title{flex-wrap:wrap;min-width:0}
