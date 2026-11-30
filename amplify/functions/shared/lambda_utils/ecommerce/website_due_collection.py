@@ -19,8 +19,8 @@ from lambda_utils.ecommerce import customer_checkout_slot as slot
 from lambda_utils.ecommerce import customer_dues, order_keys, order_record, payment_attempt
 
 ENABLED = False
-MODE = "WEBSITE_DUE_RAZORPAY_STANDARD"
-FENCE = "websiteDueCollectionAttemptId"
+MODE = payment_attempt.WEBSITE_DUE_MODE
+FENCE = slot.DUE_HOLD
 FINALIZED = "ORIGINAL_INVOICE_FINALIZED"
 PAYMENT_CLAIM_KIND = "WEBSITE_DUE_INVOICE_PAYMENT_CLAIM"
 
@@ -204,13 +204,14 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
               "createdAt": now, "reservedAt": now}
     customer_slot = {"orderId": slot.PREFIX + owner.customer_id, "kind": slot.KIND,
                      "customerId": owner.customer_id, "paymentAttemptId": attempt_id,
-                     "requestKey": request, "phase": slot.RESERVED, "reservedAt": now}
+                     "requestKey": request, "phase": slot.RESERVED, "reservedAt": now,
+                     slot.DUE_HOLD: attempt_id}
     slot_put = _put(tables.keys, "orderId", customer_slot)
     if prior:
         slot_put["Put"].pop("ConditionExpression")
         slot_put["Put"].update(_guard(prior, "orderId", ("kind", "customerId",
             "paymentAttemptId", "requestKey", "phase", "reservedAt",
-            slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS)))
+            slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS, slot.DUE_HOLD)))
     return [
         {"ConditionCheck": {**_key(tables.contacts, "id", owner.contact_id),
             **_guard(contact, "id", ("contactId", "checkoutCustomerId", "customerUuid",
@@ -257,6 +258,7 @@ def _collection_binding(invoice, attempt, claim, customer_slot, payref, *, phase
             or customer_slot.get("customerId") != owner
             or customer_slot.get("paymentAttemptId") != aid
             or customer_slot.get("requestKey") != attempt.get("requestKey")
+            or customer_slot.get(slot.DUE_HOLD) != aid
             or customer_slot.get("phase") != phase or slot._historical_hold(customer_slot)):
         raise CollectionRefused("collection binding inconsistent")
     for row in (claim, payref):
@@ -280,7 +282,7 @@ CLAIM_GUARD = ("kind", FENCE, "customerId", "customerUuid", "contactId", "invoic
                "amountPaise", "currency", "accountKeyId", "accountMode", "invoiceSnapshotHash", "duePhase",
                "providerOrderId")
 SLOT_GUARD = ("kind", "customerId", "paymentAttemptId", "requestKey", "phase",
-              "reservedAt", slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS)
+              "reservedAt", slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS, slot.DUE_HOLD)
 REF_GUARD = ("kind", "customerId", "customerUuid", "contactId", "invoiceId", "referenceId",
              "paymentAttemptId", "checkoutMode", "collectionSeq", "amountPaise", "currency",
              "accountKeyId", "accountMode", "invoiceSnapshotHash", "providerOrderId")
@@ -411,6 +413,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot, 
             or customer_slot.get("paymentAttemptId") != aid
             or customer_slot.get("requestKey") != attempt.get("requestKey")
             or customer_slot.get("phase") != slot.POST_STARTED
+            or customer_slot.get(slot.DUE_HOLD) != aid
             or slot._historical_hold(customer_slot)
             or invoice.get(FENCE) != aid or invoice.get("referenceId") != ref
             or not attempt.get("customerUuid") or not attempt.get("contactId")
@@ -455,7 +458,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot, 
         {"ConditionCheck": {**_key(tables.keys, "orderId", customer_slot["orderId"]),
                             **_guard(customer_slot, "orderId", ("kind", "customerId",
                               "paymentAttemptId", "requestKey", "phase",
-                              slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS))}},
+                              slot.HISTORICAL_ORDER_IDS, slot.HISTORICAL_REFERENCE_IDS, slot.DUE_HOLD))}},
         _update(tables.invoices, "invoiceId", iid, invoice, (*INVOICE_FIELDS, FENCE),
                 {"status": "paid", "paymentStatus": "captured", "paymentId": pid,
                  "providerPaymentId": pid, "paidAt": now, "updatedAt": now}),

@@ -17,9 +17,11 @@ CLOSED = 'CLOSED_BEFORE_PROVIDER'
 PRE_POST_SECONDS = 120
 HISTORICAL_ORDER_IDS = 'historicalProviderOrderIds'
 HISTORICAL_REFERENCE_IDS = 'historicalReferenceIds'
+DUE_HOLD = 'websiteDueCollectionAttemptId'
 # Presence is the fence, including malformed or empty migration metadata.
 _NO_HISTORICAL_HOLD = (' AND attribute_not_exists(historicalProviderOrderIds)'
-                       ' AND attribute_not_exists(historicalReferenceIds)')
+                       ' AND attribute_not_exists(historicalReferenceIds)'
+                       ' AND attribute_not_exists(websiteDueCollectionAttemptId)')
 
 
 class SlotUnavailable(RuntimeError):
@@ -94,6 +96,10 @@ def _historical_hold(row):
     return HISTORICAL_ORDER_IDS in row or HISTORICAL_REFERENCE_IDS in row
 
 
+def _protected_hold(row):
+    return _historical_hold(row) or DUE_HOLD in row
+
+
 def _current(keys, attempts, owner, now):
     if not owner or attempts is None:
         raise SlotUnavailable('payment exclusion requires an owner and attempt store')
@@ -108,7 +114,7 @@ def _current(keys, attempts, owner, now):
     # A migration hold can represent multiple still-payable historical orders.
     # Its anchor attempt alone is not proof that every provider order is closed.
     # Return a review-only row, never expose an anchor as a retryable attempt.
-    if _historical_hold(row):
+    if _protected_hold(row):
         return row, {}, False
     aid = row['paymentAttemptId']
     attempt = _read(attempts, {'paymentAttemptId': aid})
@@ -136,7 +142,7 @@ def acquire(keys, attempts, *, customer_id, request_key, attempt_id, now, fresh)
         raise SlotUnavailable('payment exclusion requires a request and attempt')
     for _ in range(3):
         row, attempt, replaceable = _current(keys, attempts, customer_id, now)
-        if _historical_hold(row):
+        if _protected_hold(row):
             return Decision(False, '', 'ACTIVE')
         if row and row['paymentAttemptId'] == attempt_id:
             if row['requestKey'] != request_key:
