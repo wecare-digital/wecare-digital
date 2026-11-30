@@ -11,7 +11,7 @@ import json
 import time
 from decimal import Decimal
 
-from boto3.dynamodb.types import TypeSerializer
+from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 
 from lambda_utils import media_paths
 from lambda_utils.ecommerce import customer_checkout_slot as slot, order_keys, website_drop_docs as upload
@@ -65,8 +65,21 @@ def _check(table, key, condition, values, names=None):
 
 
 def _transact(table, writes):
-    # boto3 resource meta.client is the low-level DynamoDB client.
-    table.meta.client.transact_write_items(TransactItems=writes)
+    # The resource-bound client marshals Python values itself. Mirror the
+    # established service_request_store transaction adapter to avoid double
+    # serialization (e.g. an S key becoming an M).
+    decode = TypeDeserializer().deserialize
+    native = []
+    for entry in writes:
+        operations = {}
+        for operation, raw in entry.items():
+            spec = dict(raw)
+            for field in ("Key", "Item", "ExpressionAttributeValues"):
+                if field in spec:
+                    spec[field] = {k: decode(v) for k, v in spec[field].items()}
+            operations[operation] = spec
+        native.append(operations)
+    table.meta.client.transact_write_items(TransactItems=native)
 
 
 def verified_entries(manifest):
