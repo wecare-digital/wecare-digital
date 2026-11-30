@@ -327,17 +327,30 @@ async function runScenario(browser,width,mode) {
     assert.equal(verify,1);
     assert.equal(native,0);
     assert.equal(await page.evaluate(()=>localStorage.getItem('wecare.cart.v1')),null);
-    const invoice=page.getByRole('button',{name:'Download invoice',exact:true});
+    // The Firefox runner's accessibility scan can crash the original content
+    // process when it subsequently mounts the invoice radio group. Keep every
+    // preceding scan and assertion, and exercise the download on a fresh
+    // document in the same signed-in, intercepted context. This also tests
+    // session restoration on a paid order. A crash here is still a failure.
+    let invoicePage=page;
+    if(engine==='firefox'){
+      await page.close();
+      invoicePage=await context.newPage();
+      invoicePage.setDefaultTimeout(20000);
+      await invoicePage.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
+      await invoicePage.getByText(order,{exact:true}).waitFor({state:'visible'});
+    }
+    const invoice=invoicePage.getByRole('button',{name:'Download invoice',exact:true});
     assert.equal(await invoice.count(),1,'Paid row must expose invoice action');
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
     // Exercise the signed-link client contract with an intercepted attachment.
     // The file is a fixture marker, not a generated invoice or real bearer URL.
     await invoice.click();
-    const chooser=page.getByRole('region',{name:'Choose invoice'});
+    const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
     await chooser.getByRole('radio',{name:/Order invoice/}).waitFor();
     assert.equal(await chooser.getByRole('radio',{name:/Order invoice/}).isChecked(),true);
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
-    const downloaded=page.waitForEvent('download',{timeout:15000});
+    const downloaded=invoicePage.waitForEvent('download',{timeout:15000});
     await chooser.getByRole('button',{name:'Download invoice',exact:true}).click();
     const attachment=await downloaded;
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
