@@ -1988,6 +1988,12 @@ def _cross_link_invoice_and_order(reference_id: str, invoice_id: str, invoice_nu
         except Exception as inv_err:  # noqa: BLE001
             if not order_keys.is_conditional_failure(inv_err):
                 raise
+        # Native website F003 is a separate paid activity on the original
+        # order. Its invoice points back to that order, but must NEVER replace
+        # the original purchase's invoiceId/invoiceNumber. Exact activity
+        # reference + provider capture remain the join to this service invoice.
+        if (payref or {}).get("websiteForm") == "F003-website-v1":
+            return
         # Order -> invoice (conditional on the order existing; never creates one, never touches a
         # money/identity key the finalization conflict guard compares).
         try:
