@@ -419,6 +419,12 @@ async function runAppointmentGate(browser){
     assert.deepEqual(fieldStyle.border,['0px','0px','0px','0px']);
     assert.equal(fieldStyle.bg,'rgba(209, 244, 112, 0.22)');
     assert.equal(fieldStyle.font,'16px');
+    for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
+      const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
+      assert.deepEqual(style.border,['0px','0px','0px','0px']);
+      assert.equal(style.bg,'rgba(209, 244, 112, 0.22)');
+      assert.equal(style.font,'16px');
+    }
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
     await picker.click();
     const dropdown=page.locator('.ui-popover.public-checkout-select');

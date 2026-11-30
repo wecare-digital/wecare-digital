@@ -172,7 +172,7 @@ export default function AppointmentPlanner (): React.ReactElement {
           { select( 'preferredTime', 'Preferred time window (India Standard Time)', TIME_WINDOWS ) }
         </div>
         <h3>Patient and contact details</h3>
-        <div className={ styles.fields }>
+        <div className={ styles.fields } data-public-field-group="appointment">
           { input( 'patientName', 'Patient name', true ) }
           { input( 'mobile', 'Patient contact number with country code', true, 'tel', 'For example, 919999999999' ) }
           { input( 'email', 'Email', false, 'email' ) }
