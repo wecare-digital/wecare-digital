@@ -25,6 +25,9 @@ def main() -> int:
     for name in CHECKS:
         print(f"== {name} ==", flush=True)
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
+    print("== check_website_flow_forms.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_website_flow_forms.py")],
+                   cwd=ROOT, check=True)
     print("== checkout_release_check.py --source-only ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "checkout_release_check.py"), "--source-only"],
                    cwd=ROOT, check=True)

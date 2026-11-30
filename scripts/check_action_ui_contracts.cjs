@@ -167,8 +167,12 @@ for (const retiredSelector of [
 }
 assert.match(vaultPage, /sf-load-error[\s\S]*?window\.location\.reload\(\)/,
   'A failed file lookup must retain a retry control, without an inline notification');
-assert.match(vaultPage, /waitingForPayment[\s\S]*?Refresh payment status/,
-  'Unresolved WhatsApp payment must expose Refresh, not another payment attempt');
+// The website no longer initiates native payments; the paid-access guard below
+// is still required, including for captures originating outside the website.
+assert.doesNotMatch(vaultPage, /\bhandleVaultPayment\b|\brequestVaultPayment\b|Pay on WhatsApp instead|WhatsApp Review &amp; Pay/,
+  'Vault must not restore the retired website WhatsApp payment action');
+assert.match(vaultPage, /state === 'UNPAID'[\s\S]*?handleWebsiteCheckout/,
+  'Only an unpaid file may enter website checkout');
 assert.match(vaultPage, /disabled aria-label="Payment recorded\. Confirming access\. No additional payment is needed\."/,
   'Pending paid access must remain non-payable and distinguishable without a notice');
 assert.match(vaultPage, /fileStatusLabel\( state \)/,

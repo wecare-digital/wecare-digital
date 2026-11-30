@@ -134,8 +134,10 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
     result = {"state": phase, "orderNumber": number}
     if pointer:
         result["requestKey"] = pointer["requestKey"]
-    if phase in ("pending", "saving"):
-        amount = finalization.integer_paise(attempt.get("amountPaise", pointer.get("amountPaise")))
+    if phase in ("pending", "saving", "received"):
+        # A completed receipt uses the verified attempt, never the draft pointer.
+        amount = finalization.integer_paise(attempt.get("amountPaise") if phase == "received"
+                                          else attempt.get("amountPaise", pointer.get("amountPaise")))
         if amount is not None and amount > 0:
             result["amountPaise"] = amount
         reference = attempt.get("referenceId")

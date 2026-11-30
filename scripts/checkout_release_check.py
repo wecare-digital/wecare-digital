@@ -161,10 +161,12 @@ def check_orders_history_source():
         failures.append('orders: only the legacy request redirect is permitted')
     request_page = source('src/pages/orders/request.tsx')
     if ('noindex' not in request_page or 'window.location.replace' not in request_page
-            or '/orders/#order=' not in request_page or 'SubmitRequestJourney' in request_page
-            or 'OrdersPage' in request_page or '<SubmitRequestJourney' not in orders
-            or 'accessToken={ token }' not in orders):
-        failures.append('orders: Submit Request must use the authenticated inline form; legacy route only redirects')
+            or '/checkout/#order=' not in request_page or 'SubmitRequestJourney' in request_page
+            or 'OrdersPage' in request_page or '<SubmitRequestJourney' in orders
+            or '<CheckoutRequest' not in source('src/pages/checkout/index.tsx')
+            or '<SubmitRequestJourney' not in source('src/components/cart/CheckoutRequest.tsx')
+            or 'accessToken={ token }' not in source('src/components/cart/CheckoutRequest.tsx')):
+        failures.append('checkout: Submit Request must use authenticated checkout; legacy route only redirects')
     if component_dir.exists():
         old_details = [p.name for p in component_dir.iterdir()
                        if p.name.lower().startswith(('orderdetail', 'orderreceipt'))]
@@ -189,7 +191,7 @@ def check_orders_history_source():
         failures.append('orders: static original and paid request rows plus invoice selection are required')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):
         failures.append('orders: static order-number label is missing')
-    if '<OrderActionsMenu' not in jsx or 'MY_INVOICE_URL' not in jsx:
+    if '<OrderActionsMenu' not in jsx or 'fetchInvoiceUrl' not in jsx or 'MY_INVOICE_URL' not in source('src/lib/customerInvoice.ts'):
         failures.append('orders: invoice download and More actions must remain available')
 
     forbidden = (
@@ -216,11 +218,13 @@ def check_orders_history_source():
     helper = re.search(r'export function orderPagePath\s*\([^)]*\)\s*:\s*string\s*\{([^}]*)\}', page_path)
     if not helper or not re.fullmatch(r"\s*return\s+['\"]/orders/['\"];\s*", helper.group(1)):
         failures.append('orders: links must resolve only to /orders/')
-    if (not re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
+    if (re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
+            '<CheckoutStatus' not in source('src/pages/checkout/index.tsx') or
+            '<CheckoutReceipt quote={ receipt } paid' not in checkout_status or
             not re.search(r'href=\{\s*orderPagePath\(', checkout_status) or
             re.search(r"sessionStorage\.setItem\(\s*['\"]wecare\.pendingOrderView", checkout_status) or
             re.search(r'[?&]o=', checkout_status)):
-        failures.append('orders: checkout must return to history without selecting a receipt')
+        failures.append('orders: checkout must retain inline receipt and offer history without selecting an order')
     if re.search(r'\bOrderDetail\b|/orders/\$\{|[?&]o=', actions):
         failures.append('orders: More actions must not open individual-order details')
 

@@ -1,0 +1,1994 @@
+{
+  "submit-request": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/submit-request.json",
+    "flowId": "993516553092471",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "SELECT_TARGET",
+        "title": "Submit Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Choose an order"
+          },
+          {
+            "type": "TextBody",
+            "text": "Select the order or request you need help with."
+          }
+        ],
+        "fields": [
+          {
+            "type": "Dropdown",
+            "name": "selected_target",
+            "label": "Order or request",
+            "required": true,
+            "options": "${data.targets}"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${form.selected_target}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "NOTE"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "NOTE",
+        "title": "Submit Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Add a note"
+          },
+          {
+            "type": "TextBody",
+            "text": "Tell our team what you need help with."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextArea",
+            "name": "note",
+            "label": "Note",
+            "required": true,
+            "maxLength": 300
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "CONFIRMATION"
+              },
+              "payload": {
+                "message": "Your request has been received and linked for review.",
+                "reference_number": "${data.selected_target}",
+                "note": "${form.note}",
+                "submission_id": "PREVIEW"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "CONFIRMATION",
+        "title": "Submit Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Request received"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked to"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.reference_number}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_f004_submit_request",
+                "schema_version": "1",
+                "submission_id": "${data.submission_id}",
+                "reference_number": "${data.reference_number}",
+                "note": "${data.note}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "request-amendment": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/request-amendment.json",
+    "flowId": "2408621596338289",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "SELECT_TARGET",
+        "title": "Request Amendment",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Choose an order"
+          },
+          {
+            "type": "TextBody",
+            "text": "Select the order or request you want to amend."
+          }
+        ],
+        "fields": [
+          {
+            "type": "Dropdown",
+            "name": "selected_target",
+            "label": "Order or request",
+            "required": true,
+            "options": "${data.targets}"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${form.selected_target}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "NOTE"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "NOTE",
+        "title": "Request Amendment",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Request Amendment"
+          },
+          {
+            "type": "TextBody",
+            "text": "Enter the existing request and the change you want to request."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextInput",
+            "name": "request_number",
+            "label": "Existing Request",
+            "required": true,
+            "maxLength": 100,
+            "inputType": "text"
+          },
+          {
+            "type": "TextArea",
+            "name": "change_requested",
+            "label": "Change Requested",
+            "required": true,
+            "maxLength": 300
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "CONFIRMATION"
+              },
+              "payload": {
+                "message": "Your request amendment has been received and linked for review.",
+                "reference_number": "${data.selected_target}",
+                "request_number": "${form.request_number}",
+                "change_requested": "${form.change_requested}",
+                "submission_id": "PREVIEW"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "CONFIRMATION",
+        "title": "Request Amendment",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Amendment received"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked to"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.reference_number}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_f005_request_amendment",
+                "design_service": "request-amendment",
+                "schema_version": "1",
+                "submission_id": "${data.submission_id}",
+                "reference_number": "${data.reference_number}",
+                "request_number": "${data.request_number}",
+                "amendment": "${data.change_requested}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "drop-docs": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/f003-drop-docs.json",
+    "flowId": "39581903361452878",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "SELECT_TARGET",
+        "title": "Drop Docs",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Choose an order"
+          },
+          {
+            "type": "TextBody",
+            "text": "Select the order or request these documents belong to."
+          }
+        ],
+        "fields": [
+          {
+            "type": "Dropdown",
+            "name": "selected_target",
+            "label": "Order or request",
+            "required": true,
+            "options": "${data.targets}"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${form.selected_target}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "NOTE"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "NOTE",
+        "title": "Drop Docs",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Add a note"
+          },
+          {
+            "type": "TextBody",
+            "text": "Tell our team what these documents are for."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextArea",
+            "name": "note",
+            "label": "Note",
+            "required": true,
+            "maxLength": 300
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${data.selected_target}",
+                "note": "${form.note}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "UPLOAD"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "UPLOAD",
+        "title": "Drop Docs",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Upload documents"
+          },
+          {
+            "type": "TextBody",
+            "text": "Choose the files to send."
+          }
+        ],
+        "fields": [
+          {
+            "type": "DocumentPicker",
+            "name": "documents",
+            "label": "Documents",
+            "required": true,
+            "description": "PDF, JPG or PNG",
+            "minFiles": 1,
+            "maxFiles": 10,
+            "maxFileSizeKb": 10240,
+            "allowedMimeTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          }
+        ],
+        "footer": [
+          {
+            "label": "Send documents",
+            "action": {
+              "name": "data_exchange",
+              "payload": {
+                "selected_target": "${data.selected_target}",
+                "note": "${data.note}",
+                "documents": "${form.documents}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "CONFIRMATION",
+        "title": "Drop Docs",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Documents received"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked to"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.reference_number}"
+          },
+          {
+            "type": "TextBody",
+            "text": "Files received: ${data.file_count}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_f003_drop_docs",
+                "schema_version": "7",
+                "submission_id": "${data.submission_id}",
+                "reference_number": "${data.reference_number}",
+                "note": "${data.note}",
+                "documents": "${data.attachments}",
+                "file_count": "${data.file_count}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "shipments-track": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/shipments.json",
+    "flowId": "1804165164183485",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "SELECT_TARGET",
+        "title": "Track Shipping",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Choose an order"
+          },
+          {
+            "type": "TextBody",
+            "text": "Select the order or request you want to track."
+          }
+        ],
+        "fields": [
+          {
+            "type": "Dropdown",
+            "name": "selected_target",
+            "label": "Order or request",
+            "required": true,
+            "options": "${data.targets}"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${form.selected_target}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "NOTE"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "NOTE",
+        "title": "Track Shipping",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Tracking details"
+          },
+          {
+            "type": "TextBody",
+            "text": "Add any tracking reference or delivery details you have."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextArea",
+            "name": "note",
+            "label": "Note",
+            "required": true,
+            "maxLength": 300
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "CONFIRMATION"
+              },
+              "payload": {
+                "message": "Your tracking request has been received and linked for review.",
+                "reference_number": "${data.selected_target}",
+                "note": "${form.note}",
+                "submission_id": "PREVIEW"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "CONFIRMATION",
+        "title": "Track Shipping",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Tracking request received"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked to"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.reference_number}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_f004_submit_request",
+                "schema_version": "1",
+                "submission_id": "${data.submission_id}",
+                "reference_number": "${data.reference_number}",
+                "note": "${data.note}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "request-pickup": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/request-pickup.json",
+    "flowId": "2988393421499259",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "SELECT_TARGET",
+        "title": "Pickup Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Choose an order"
+          },
+          {
+            "type": "TextBody",
+            "text": "Select the order or request you need help with."
+          }
+        ],
+        "fields": [
+          {
+            "type": "Dropdown",
+            "name": "selected_target",
+            "label": "Order or request",
+            "required": true,
+            "options": "${data.targets}"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "selected_target": "${form.selected_target}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "NOTE"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "NOTE",
+        "title": "Pickup Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Pickup details"
+          },
+          {
+            "type": "TextBody",
+            "text": "Tell us where and when you would like us to arrange the pickup."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextArea",
+            "name": "pickup_address",
+            "label": "Pickup address",
+            "required": true,
+            "maxLength": 500
+          },
+          {
+            "type": "DatePicker",
+            "name": "preferred_date",
+            "label": "Preferred pickup date",
+            "required": true
+          },
+          {
+            "type": "Dropdown",
+            "name": "pickup_window",
+            "label": "Preferred time",
+            "required": true,
+            "options": [
+              {
+                "id": "morning",
+                "title": "Morning · 9 AM–12 PM"
+              },
+              {
+                "id": "afternoon",
+                "title": "Afternoon · 12–4 PM"
+              },
+              {
+                "id": "evening",
+                "title": "Evening · 4–7 PM"
+              },
+              {
+                "id": "flexible",
+                "title": "Flexible"
+              }
+            ]
+          },
+          {
+            "type": "TextInput",
+            "name": "package_description",
+            "label": "Items to collect",
+            "required": true,
+            "maxLength": 120,
+            "inputType": "text"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "CONFIRMATION"
+              },
+              "payload": {
+                "message": "Your request has been received and linked for review.",
+                "reference_number": "${data.selected_target}",
+                "note": "${form.package_description}",
+                "submission_id": "PREVIEW",
+                "pickup_address": "${form.pickup_address}",
+                "preferred_date": "${form.preferred_date}",
+                "pickup_window": "${form.pickup_window}",
+                "package_description": "${form.package_description}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "CONFIRMATION",
+        "title": "Pickup Request",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Request received"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked to"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.reference_number}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_f005_request_pickup",
+                "schema_version": "2",
+                "submission_id": "${data.submission_id}",
+                "reference_number": "${data.reference_number}",
+                "note": "${data.note}",
+                "design_service": "request-pickup",
+                "pickup_address": "${data.pickup_address}",
+                "preferred_date": "${data.preferred_date}",
+                "pickup_window": "${data.pickup_window}",
+                "package_description": "${data.package_description}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "leave-review": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/f002-leave-review.json",
+    "flowId": "993862443003108",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "FEEDBACK",
+        "title": "Shape what's next",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "What would you love us to make possible?"
+          },
+          {
+            "type": "TextBody",
+            "text": "Share a feature you wish existed, a simpler way to do something, or an experience worth building on."
+          },
+          {
+            "type": "TextCaption",
+            "text": "Your ideas can help shape what comes next. Shared with our team."
+          }
+        ],
+        "fields": [
+          {
+            "type": "RadioButtonsGroup",
+            "name": "topic",
+            "label": "What's on your mind?",
+            "required": false,
+            "options": [
+              {
+                "id": "feature_request",
+                "title": "A feature I'd love"
+              },
+              {
+                "id": "improvement",
+                "title": "Something to improve"
+              },
+              {
+                "id": "worked_well",
+                "title": "Something I liked"
+              },
+              {
+                "id": "other",
+                "title": "Another thought"
+              }
+            ]
+          },
+          {
+            "type": "TextArea",
+            "name": "idea",
+            "label": "Your thought",
+            "required": true,
+            "helperText": "Imagine what could be better, simpler, or possible. Tell us in your own words."
+          }
+        ],
+        "footer": [
+          {
+            "label": "Next",
+            "action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "REVIEW"
+              },
+              "payload": {
+                "topic": "${form.topic}",
+                "idea": "${form.idea}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "REVIEW",
+        "title": "Ready to share?",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Let's shape what's next"
+          },
+          {
+            "type": "TextBody",
+            "text": "Your idea is ready to share. Thank you for helping us make WECARE.DIGITAL more useful."
+          },
+          {
+            "type": "TextCaption",
+            "text": "Your idea"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.idea}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Tap Submit idea to send it to our team."
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Submit idea",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "flow_key": "wd_leave_review_v2",
+                "schema_version": "4",
+                "topic": "${data.topic}",
+                "idea": "${data.idea}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "subscribe": {
+    "source": "amplify/functions/messaging/whatsapp-business-api/flows/published/subscribe.json",
+    "flowId": "2413873616105042",
+    "version": "7.3",
+    "screens": [
+      {
+        "id": "PROFILE",
+        "title": "Subscribe",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Subscribe"
+          },
+          {
+            "type": "TextBody",
+            "text": "Save your details once for faster service on WECARE.DIGITAL."
+          },
+          {
+            "type": "TextCaption",
+            "text": "Linked WhatsApp number"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.phone_number}"
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextInput",
+            "name": "full_name",
+            "label": "Full name",
+            "required": true,
+            "maxLength": 200
+          },
+          {
+            "type": "TextInput",
+            "name": "username",
+            "label": "WhatsApp username",
+            "required": false,
+            "maxLength": 50,
+            "helperText": "Optional — for your WECARE.DIGITAL profile"
+          },
+          {
+            "type": "TextInput",
+            "name": "company_name",
+            "label": "Organization",
+            "required": false,
+            "maxLength": 200,
+            "helperText": "Optional"
+          },
+          {
+            "type": "TextInput",
+            "name": "designation",
+            "label": "Job title",
+            "required": false,
+            "maxLength": 200,
+            "helperText": "Optional"
+          }
+        ],
+        "footer": [
+          {
+            "label": "Continue",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "phone_number": "${data.phone_number}",
+                "customer_id": "${data.customer_id}",
+                "full_name": "${form.full_name}",
+                "company_name": "${form.company_name}",
+                "designation": "${form.designation}",
+                "address_line1": "${data.address_line1}",
+                "address_line2": "${data.address_line2}",
+                "locality": "${data.locality}",
+                "city": "${data.city}",
+                "state": "${data.state}",
+                "postal_code": "${data.postal_code}",
+                "country": "${data.country}",
+                "country_code": "${data.country_code}",
+                "profile_revision": "${data.profile_revision}",
+                "updated_at": "${data.updated_at}",
+                "username": "${form.username}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "ADDRESS"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "ADDRESS",
+        "title": "Address",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Your address"
+          },
+          {
+            "type": "TextBody",
+            "text": "Used for service, delivery, and account details."
+          }
+        ],
+        "fields": [
+          {
+            "type": "TextInput",
+            "name": "address_line1",
+            "label": "Street address",
+            "required": true,
+            "maxLength": 200
+          },
+          {
+            "type": "TextInput",
+            "name": "address_line2",
+            "label": "Apartment / suite / unit",
+            "required": false,
+            "maxLength": 200,
+            "helperText": "Optional"
+          },
+          {
+            "type": "TextInput",
+            "name": "locality",
+            "label": "Landmark / neighborhood",
+            "required": false,
+            "maxLength": 100,
+            "helperText": "Optional"
+          },
+          {
+            "type": "TextInput",
+            "name": "city",
+            "label": "City",
+            "required": true,
+            "maxLength": 100
+          },
+          {
+            "type": "TextInput",
+            "name": "state",
+            "label": "State / region",
+            "required": true,
+            "maxLength": 100
+          },
+          {
+            "type": "TextInput",
+            "name": "postal_code",
+            "label": "Postal code",
+            "required": true,
+            "maxLength": 100
+          },
+          {
+            "type": "Dropdown",
+            "name": "country",
+            "label": "Country",
+            "required": true,
+            "options": [
+              {
+                "id": "India",
+                "title": "India"
+              },
+              {
+                "id": "Afghanistan",
+                "title": "Afghanistan"
+              },
+              {
+                "id": "Albania",
+                "title": "Albania"
+              },
+              {
+                "id": "Algeria",
+                "title": "Algeria"
+              },
+              {
+                "id": "Andorra",
+                "title": "Andorra"
+              },
+              {
+                "id": "Angola",
+                "title": "Angola"
+              },
+              {
+                "id": "Antigua and Barbuda",
+                "title": "Antigua and Barbuda"
+              },
+              {
+                "id": "Argentina",
+                "title": "Argentina"
+              },
+              {
+                "id": "Armenia",
+                "title": "Armenia"
+              },
+              {
+                "id": "Australia",
+                "title": "Australia"
+              },
+              {
+                "id": "Austria",
+                "title": "Austria"
+              },
+              {
+                "id": "Azerbaijan",
+                "title": "Azerbaijan"
+              },
+              {
+                "id": "Bahamas",
+                "title": "Bahamas"
+              },
+              {
+                "id": "Bahrain",
+                "title": "Bahrain"
+              },
+              {
+                "id": "Bangladesh",
+                "title": "Bangladesh"
+              },
+              {
+                "id": "Barbados",
+                "title": "Barbados"
+              },
+              {
+                "id": "Belarus",
+                "title": "Belarus"
+              },
+              {
+                "id": "Belgium",
+                "title": "Belgium"
+              },
+              {
+                "id": "Belize",
+                "title": "Belize"
+              },
+              {
+                "id": "Benin",
+                "title": "Benin"
+              },
+              {
+                "id": "Bhutan",
+                "title": "Bhutan"
+              },
+              {
+                "id": "Bolivia",
+                "title": "Bolivia"
+              },
+              {
+                "id": "Bosnia and Herzegovina",
+                "title": "Bosnia and Herzegovina"
+              },
+              {
+                "id": "Botswana",
+                "title": "Botswana"
+              },
+              {
+                "id": "Brazil",
+                "title": "Brazil"
+              },
+              {
+                "id": "Brunei",
+                "title": "Brunei"
+              },
+              {
+                "id": "Bulgaria",
+                "title": "Bulgaria"
+              },
+              {
+                "id": "Burkina Faso",
+                "title": "Burkina Faso"
+              },
+              {
+                "id": "Burundi",
+                "title": "Burundi"
+              },
+              {
+                "id": "Cabo Verde",
+                "title": "Cabo Verde"
+              },
+              {
+                "id": "Cambodia",
+                "title": "Cambodia"
+              },
+              {
+                "id": "Cameroon",
+                "title": "Cameroon"
+              },
+              {
+                "id": "Canada",
+                "title": "Canada"
+              },
+              {
+                "id": "Central African Republic",
+                "title": "Central African Republic"
+              },
+              {
+                "id": "Chad",
+                "title": "Chad"
+              },
+              {
+                "id": "Chile",
+                "title": "Chile"
+              },
+              {
+                "id": "China",
+                "title": "China"
+              },
+              {
+                "id": "Colombia",
+                "title": "Colombia"
+              },
+              {
+                "id": "Comoros",
+                "title": "Comoros"
+              },
+              {
+                "id": "Congo",
+                "title": "Congo"
+              },
+              {
+                "id": "Costa Rica",
+                "title": "Costa Rica"
+              },
+              {
+                "id": "Croatia",
+                "title": "Croatia"
+              },
+              {
+                "id": "Cuba",
+                "title": "Cuba"
+              },
+              {
+                "id": "Cyprus",
+                "title": "Cyprus"
+              },
+              {
+                "id": "Czechia",
+                "title": "Czechia"
+              },
+              {
+                "id": "Côte d'Ivoire",
+                "title": "Côte d'Ivoire"
+              },
+              {
+                "id": "DR Congo",
+                "title": "DR Congo"
+              },
+              {
+                "id": "Denmark",
+                "title": "Denmark"
+              },
+              {
+                "id": "Djibouti",
+                "title": "Djibouti"
+              },
+              {
+                "id": "Dominica",
+                "title": "Dominica"
+              },
+              {
+                "id": "Dominican Republic",
+                "title": "Dominican Republic"
+              },
+              {
+                "id": "Ecuador",
+                "title": "Ecuador"
+              },
+              {
+                "id": "Egypt",
+                "title": "Egypt"
+              },
+              {
+                "id": "El Salvador",
+                "title": "El Salvador"
+              },
+              {
+                "id": "Equatorial Guinea",
+                "title": "Equatorial Guinea"
+              },
+              {
+                "id": "Eritrea",
+                "title": "Eritrea"
+              },
+              {
+                "id": "Estonia",
+                "title": "Estonia"
+              },
+              {
+                "id": "Eswatini",
+                "title": "Eswatini"
+              },
+              {
+                "id": "Ethiopia",
+                "title": "Ethiopia"
+              },
+              {
+                "id": "Fiji",
+                "title": "Fiji"
+              },
+              {
+                "id": "Finland",
+                "title": "Finland"
+              },
+              {
+                "id": "France",
+                "title": "France"
+              },
+              {
+                "id": "Gabon",
+                "title": "Gabon"
+              },
+              {
+                "id": "Gambia",
+                "title": "Gambia"
+              },
+              {
+                "id": "Georgia",
+                "title": "Georgia"
+              },
+              {
+                "id": "Germany",
+                "title": "Germany"
+              },
+              {
+                "id": "Ghana",
+                "title": "Ghana"
+              },
+              {
+                "id": "Greece",
+                "title": "Greece"
+              },
+              {
+                "id": "Grenada",
+                "title": "Grenada"
+              },
+              {
+                "id": "Guatemala",
+                "title": "Guatemala"
+              },
+              {
+                "id": "Guinea",
+                "title": "Guinea"
+              },
+              {
+                "id": "Guinea-Bissau",
+                "title": "Guinea-Bissau"
+              },
+              {
+                "id": "Guyana",
+                "title": "Guyana"
+              },
+              {
+                "id": "Haiti",
+                "title": "Haiti"
+              },
+              {
+                "id": "Honduras",
+                "title": "Honduras"
+              },
+              {
+                "id": "Hungary",
+                "title": "Hungary"
+              },
+              {
+                "id": "Iceland",
+                "title": "Iceland"
+              },
+              {
+                "id": "Indonesia",
+                "title": "Indonesia"
+              },
+              {
+                "id": "Iran",
+                "title": "Iran"
+              },
+              {
+                "id": "Iraq",
+                "title": "Iraq"
+              },
+              {
+                "id": "Ireland",
+                "title": "Ireland"
+              },
+              {
+                "id": "Israel",
+                "title": "Israel"
+              },
+              {
+                "id": "Italy",
+                "title": "Italy"
+              },
+              {
+                "id": "Jamaica",
+                "title": "Jamaica"
+              },
+              {
+                "id": "Japan",
+                "title": "Japan"
+              },
+              {
+                "id": "Jordan",
+                "title": "Jordan"
+              },
+              {
+                "id": "Kazakhstan",
+                "title": "Kazakhstan"
+              },
+              {
+                "id": "Kenya",
+                "title": "Kenya"
+              },
+              {
+                "id": "Kiribati",
+                "title": "Kiribati"
+              },
+              {
+                "id": "Kuwait",
+                "title": "Kuwait"
+              },
+              {
+                "id": "Kyrgyzstan",
+                "title": "Kyrgyzstan"
+              },
+              {
+                "id": "Laos",
+                "title": "Laos"
+              },
+              {
+                "id": "Latvia",
+                "title": "Latvia"
+              },
+              {
+                "id": "Lebanon",
+                "title": "Lebanon"
+              },
+              {
+                "id": "Lesotho",
+                "title": "Lesotho"
+              },
+              {
+                "id": "Liberia",
+                "title": "Liberia"
+              },
+              {
+                "id": "Libya",
+                "title": "Libya"
+              },
+              {
+                "id": "Liechtenstein",
+                "title": "Liechtenstein"
+              },
+              {
+                "id": "Lithuania",
+                "title": "Lithuania"
+              },
+              {
+                "id": "Luxembourg",
+                "title": "Luxembourg"
+              },
+              {
+                "id": "Madagascar",
+                "title": "Madagascar"
+              },
+              {
+                "id": "Malawi",
+                "title": "Malawi"
+              },
+              {
+                "id": "Malaysia",
+                "title": "Malaysia"
+              },
+              {
+                "id": "Maldives",
+                "title": "Maldives"
+              },
+              {
+                "id": "Mali",
+                "title": "Mali"
+              },
+              {
+                "id": "Malta",
+                "title": "Malta"
+              },
+              {
+                "id": "Marshall Islands",
+                "title": "Marshall Islands"
+              },
+              {
+                "id": "Mauritania",
+                "title": "Mauritania"
+              },
+              {
+                "id": "Mauritius",
+                "title": "Mauritius"
+              },
+              {
+                "id": "Mexico",
+                "title": "Mexico"
+              },
+              {
+                "id": "Micronesia",
+                "title": "Micronesia"
+              },
+              {
+                "id": "Moldova",
+                "title": "Moldova"
+              },
+              {
+                "id": "Monaco",
+                "title": "Monaco"
+              },
+              {
+                "id": "Mongolia",
+                "title": "Mongolia"
+              },
+              {
+                "id": "Montenegro",
+                "title": "Montenegro"
+              },
+              {
+                "id": "Morocco",
+                "title": "Morocco"
+              },
+              {
+                "id": "Mozambique",
+                "title": "Mozambique"
+              },
+              {
+                "id": "Myanmar",
+                "title": "Myanmar"
+              },
+              {
+                "id": "Namibia",
+                "title": "Namibia"
+              },
+              {
+                "id": "Nauru",
+                "title": "Nauru"
+              },
+              {
+                "id": "Nepal",
+                "title": "Nepal"
+              },
+              {
+                "id": "Netherlands",
+                "title": "Netherlands"
+              },
+              {
+                "id": "New Zealand",
+                "title": "New Zealand"
+              },
+              {
+                "id": "Nicaragua",
+                "title": "Nicaragua"
+              },
+              {
+                "id": "Niger",
+                "title": "Niger"
+              },
+              {
+                "id": "Nigeria",
+                "title": "Nigeria"
+              },
+              {
+                "id": "North Korea",
+                "title": "North Korea"
+              },
+              {
+                "id": "North Macedonia",
+                "title": "North Macedonia"
+              },
+              {
+                "id": "Norway",
+                "title": "Norway"
+              },
+              {
+                "id": "Oman",
+                "title": "Oman"
+              },
+              {
+                "id": "Pakistan",
+                "title": "Pakistan"
+              },
+              {
+                "id": "Palau",
+                "title": "Palau"
+              },
+              {
+                "id": "Palestine",
+                "title": "Palestine"
+              },
+              {
+                "id": "Panama",
+                "title": "Panama"
+              },
+              {
+                "id": "Papua New Guinea",
+                "title": "Papua New Guinea"
+              },
+              {
+                "id": "Paraguay",
+                "title": "Paraguay"
+              },
+              {
+                "id": "Peru",
+                "title": "Peru"
+              },
+              {
+                "id": "Philippines",
+                "title": "Philippines"
+              },
+              {
+                "id": "Poland",
+                "title": "Poland"
+              },
+              {
+                "id": "Portugal",
+                "title": "Portugal"
+              },
+              {
+                "id": "Qatar",
+                "title": "Qatar"
+              },
+              {
+                "id": "Romania",
+                "title": "Romania"
+              },
+              {
+                "id": "Russia",
+                "title": "Russia"
+              },
+              {
+                "id": "Rwanda",
+                "title": "Rwanda"
+              },
+              {
+                "id": "Saint Kitts and Nevis",
+                "title": "Saint Kitts and Nevis"
+              },
+              {
+                "id": "Saint Lucia",
+                "title": "Saint Lucia"
+              },
+              {
+                "id": "Samoa",
+                "title": "Samoa"
+              },
+              {
+                "id": "San Marino",
+                "title": "San Marino"
+              },
+              {
+                "id": "Sao Tome and Principe",
+                "title": "Sao Tome and Principe"
+              },
+              {
+                "id": "Saudi Arabia",
+                "title": "Saudi Arabia"
+              },
+              {
+                "id": "Senegal",
+                "title": "Senegal"
+              },
+              {
+                "id": "Serbia",
+                "title": "Serbia"
+              },
+              {
+                "id": "Seychelles",
+                "title": "Seychelles"
+              },
+              {
+                "id": "Sierra Leone",
+                "title": "Sierra Leone"
+              },
+              {
+                "id": "Singapore",
+                "title": "Singapore"
+              },
+              {
+                "id": "Slovakia",
+                "title": "Slovakia"
+              },
+              {
+                "id": "Slovenia",
+                "title": "Slovenia"
+              },
+              {
+                "id": "Solomon Islands",
+                "title": "Solomon Islands"
+              },
+              {
+                "id": "Somalia",
+                "title": "Somalia"
+              },
+              {
+                "id": "South Africa",
+                "title": "South Africa"
+              },
+              {
+                "id": "South Korea",
+                "title": "South Korea"
+              },
+              {
+                "id": "South Sudan",
+                "title": "South Sudan"
+              },
+              {
+                "id": "Spain",
+                "title": "Spain"
+              },
+              {
+                "id": "Sri Lanka",
+                "title": "Sri Lanka"
+              },
+              {
+                "id": "St Vincent & Grenadines",
+                "title": "St Vincent & Grenadines"
+              },
+              {
+                "id": "Sudan",
+                "title": "Sudan"
+              },
+              {
+                "id": "Suriname",
+                "title": "Suriname"
+              },
+              {
+                "id": "Sweden",
+                "title": "Sweden"
+              },
+              {
+                "id": "Switzerland",
+                "title": "Switzerland"
+              },
+              {
+                "id": "Syria",
+                "title": "Syria"
+              },
+              {
+                "id": "Tajikistan",
+                "title": "Tajikistan"
+              },
+              {
+                "id": "Tanzania",
+                "title": "Tanzania"
+              },
+              {
+                "id": "Thailand",
+                "title": "Thailand"
+              },
+              {
+                "id": "Timor-Leste",
+                "title": "Timor-Leste"
+              },
+              {
+                "id": "Togo",
+                "title": "Togo"
+              },
+              {
+                "id": "Tonga",
+                "title": "Tonga"
+              },
+              {
+                "id": "Trinidad and Tobago",
+                "title": "Trinidad and Tobago"
+              },
+              {
+                "id": "Tunisia",
+                "title": "Tunisia"
+              },
+              {
+                "id": "Turkmenistan",
+                "title": "Turkmenistan"
+              },
+              {
+                "id": "Tuvalu",
+                "title": "Tuvalu"
+              },
+              {
+                "id": "Türkiye",
+                "title": "Türkiye"
+              },
+              {
+                "id": "Uganda",
+                "title": "Uganda"
+              },
+              {
+                "id": "Ukraine",
+                "title": "Ukraine"
+              },
+              {
+                "id": "United Arab Emirates",
+                "title": "United Arab Emirates"
+              },
+              {
+                "id": "United Kingdom",
+                "title": "United Kingdom"
+              },
+              {
+                "id": "United States",
+                "title": "United States"
+              },
+              {
+                "id": "Uruguay",
+                "title": "Uruguay"
+              },
+              {
+                "id": "Uzbekistan",
+                "title": "Uzbekistan"
+              },
+              {
+                "id": "Vanuatu",
+                "title": "Vanuatu"
+              },
+              {
+                "id": "Vatican City",
+                "title": "Vatican City"
+              },
+              {
+                "id": "Venezuela",
+                "title": "Venezuela"
+              },
+              {
+                "id": "Vietnam",
+                "title": "Vietnam"
+              },
+              {
+                "id": "Yemen",
+                "title": "Yemen"
+              },
+              {
+                "id": "Zambia",
+                "title": "Zambia"
+              },
+              {
+                "id": "Zimbabwe",
+                "title": "Zimbabwe"
+              }
+            ]
+          }
+        ],
+        "footer": [
+          {
+            "label": "Review",
+            "action": {
+              "name": "navigate",
+              "payload": {
+                "phone_number": "${data.phone_number}",
+                "customer_id": "${data.customer_id}",
+                "full_name": "${data.full_name}",
+                "company_name": "${data.company_name}",
+                "designation": "${data.designation}",
+                "address_line1": "${form.address_line1}",
+                "address_line2": "${form.address_line2}",
+                "locality": "${form.locality}",
+                "city": "${form.city}",
+                "state": "${form.state}",
+                "postal_code": "${form.postal_code}",
+                "country": "${form.country}",
+                "country_code": "${data.country_code}",
+                "profile_revision": "${data.profile_revision}",
+                "updated_at": "${data.updated_at}",
+                "error_message": "",
+                "username": "${data.username}"
+              },
+              "next": {
+                "type": "screen",
+                "name": "REVIEW"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "REVIEW",
+        "title": "Review",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Review your details"
+          },
+          {
+            "type": "TextBody",
+            "text": "Check everything before saving."
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.error_message}"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "PROFILE"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Full name"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.full_name}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "WhatsApp number"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.phone_number}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "WhatsApp username"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.username}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Organization"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.company_name}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Job title"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.designation}"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "ADDRESS"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Street address"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.address_line1}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.address_line2}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.locality}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "City"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.city}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "State / region"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.state}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Postal code"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.postal_code}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Country"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.country}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Save details",
+            "action": {
+              "name": "data_exchange",
+              "payload": {
+                "profile_version": "3",
+                "phone_number": "${data.phone_number}",
+                "customer_id": "${data.customer_id}",
+                "full_name": "${data.full_name}",
+                "company_name": "${data.company_name}",
+                "designation": "${data.designation}",
+                "address_line1": "${data.address_line1}",
+                "address_line2": "${data.address_line2}",
+                "locality": "${data.locality}",
+                "city": "${data.city}",
+                "state": "${data.state}",
+                "postal_code": "${data.postal_code}",
+                "country": "${data.country}",
+                "country_code": "${data.country_code}",
+                "profile_revision": "${data.profile_revision}",
+                "updated_at": "${data.updated_at}",
+                "username": "${data.username}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "COMPLETE",
+        "title": "Subscribe",
+        "copy": [
+          {
+            "type": "TextHeading",
+            "text": "Subscribed"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.message}"
+          },
+          {
+            "type": "TextBody",
+            "text": "You can now use your saved details across WECARE.DIGITAL services."
+          },
+          {
+            "type": "TextCaption",
+            "text": "Customer ID"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.customer_id}"
+          }
+        ],
+        "fields": [],
+        "footer": [
+          {
+            "label": "Done",
+            "action": {
+              "name": "complete",
+              "payload": {
+                "customer_id": "${data.customer_id}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

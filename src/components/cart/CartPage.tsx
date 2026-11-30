@@ -10,6 +10,7 @@ import { buildPageTitle } from '../../lib/page-title';
  */
 import Head from 'next/head';
 import Link from 'next/link';
+import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../RotatingHero';
@@ -142,7 +143,8 @@ function cartFromDirectTestLink (): CartItem[] {
  */
 function goToCheckoutStatus ( attemptId: string, reviewedBasket: string ): void {
   rememberCheckoutAttempt( attemptId, reviewedBasket );
-  window.location.assign( `/checkout/status/?a=${ encodeURIComponent( attemptId ) }` );
+  const target = `/checkout/?a=${ encodeURIComponent( attemptId ) }`;
+  void Router.replace( target, undefined, { shallow: true } ).catch( () => window.location.assign( target ) );
 }
 /**
  * What to say when the server refuses the contribution amount.
@@ -904,6 +906,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         body: JSON.stringify( {
           action: 'prepare',
           lineItems,
+          expectedTotalPaise,
           requestKey: getCheckoutRequestKey( lineItems ),
           // Omit resetCart unless explicitly requested.
           ...( resetCart ? { resetCart: true } : {} ),
@@ -1487,7 +1490,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     if ( contributionReview || modalOpenRef.current ) return;
     // Legacy channel hints must never start a WhatsApp payment from the site.
     if ( channel === 'whatsapp' ) {
-      setNotice( { kind: 'quiet', message: 'Please choose Pay on Website to continue.' } );
+      setNotice( { kind: 'quiet', message: 'Choose Pay to continue.' } );
       return;
     }
     const chosenChannel: CheckoutChannel = 'website';
@@ -1871,24 +1874,24 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           { word: 'verify', tint: '#dbeafe', dot: '#2563eb' },
           { word: 'pay', tint: '#ede9fe', dot: '#9849e8' },
         ] }
-        sub="Review your order. Choose how to pay."
+        sub="Review your order and pay securely."
         mobileFoundation
         compact
       >
-        <div className="cart-in">
+        <div className="cart-in unified-checkout-container">
           <nav className="cart-progress" aria-label="Checkout progress">
             <span aria-current={ !ready || contributionReview || isEmpty || cartUnavailable ? 'step' : undefined }><b aria-hidden="true">1</b> Review</span>
             <span aria-current={ ready && !contributionReview && !isEmpty && !cartUnavailable && !quoteReady ? 'step' : undefined }><b aria-hidden="true">2</b> Details</span>
             <span aria-current={ quoteReady ? 'step' : undefined }><b aria-hidden="true">3</b> Payment</span>
           </nav>
           <h2 className="cart-heading">{ contributionReview || contributionOnly ? 'Your contribution' : 'Review your checkout' }</h2>
-          <p className="cart-body cart-intro">Review your details and the server-confirmed total before paying securely.</p>
+          <p className="cart-body cart-intro">Review your details and total before paying.</p>
           {!ready && <p className="cart-body" role="status">Loading your cart…</p>}
           { cartUnavailable && <PublicNotice mode="inline" tone="error" message="Your browser is blocking cart storage. Allow site storage and reload to continue." /> }
           { ready && contributionReview && (
             <section className="cart-contribution-review" aria-labelledby="contribution-review-title">
               <h3 className="cart-subheading" id="contribution-review-title">Contribute { CONTRIBUTION_AMOUNT_LABEL }</h3>
-              <p className="cart-body">Review the server-confirmed total and pay securely on the website. Nothing is charged until you choose to pay.</p>
+              <p className="cart-body">Review your total before paying. Nothing is charged until you choose to pay.</p>
               { items.some( item => !isContributionItem( item ) ) && (
                 <p className="cart-status">Your current cart contains other items. Choosing this contribution replaces those items in the current cart. You can keep your current cart instead.</p>
               ) }
@@ -2088,13 +2091,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 ) ) }
               </ul>
               </section>
-              <p className="cart-assurance">Your full price is confirmed before payment. A paid receipt follows verified capture.</p>
+              <p className="cart-assurance">Review your total before paying. Your receipt will appear here after payment.</p>
               </div>
 
               <div className="cart-payment-panel">
               <section className="cart-quote" aria-labelledby="cart-price-heading">
                 <div className="cart-quote-title">
-                  <h2 className="cart-subheading cart-breakdown-heading" id="cart-price-heading">Price breakup</h2>
+                  <h2 className="cart-subheading cart-breakdown-heading" id="cart-price-heading">Price breakdown</h2>
                   <button className="cart-quiet-refresh" type="button" disabled={ quoteLoading || busy || modalOpen || railTerminal || quoteSignInRequired || showProfile }
                     onClick={ () => setQuoteRevision( previous => previous + 1 ) }>
                     Refresh prices
@@ -2106,9 +2109,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 { showProfile && !quoteSignInRequired && <p className="cart-price-note">Save your customer details to review the total.</p> }
                 { contributionQuoteMismatch && <PublicNotice mode="inline" tone="error" message={ CONTRIBUTION_NOT_PAYABLE_MESSAGE } /> }
                 { quoteReady && quote && <CheckoutReceipt quote={ quote } /> }
-                <p className="cart-price-note">The total comes from the live server quotation.
-                   Payments are processed securely through Razorpay.
-                  No payment is completed until the provider confirms capture.</p>
+                <p className="cart-price-note">Review the full amount before paying.</p>
               </section>
 
               {/* The WhatsApp claim sentence. Defined once above, beside the reason it is not
@@ -2142,7 +2143,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 </p>
               ) }
 
-              <div className="cart-actions" role="group" aria-label="Website payment">
+              <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
                   : <>
@@ -2153,7 +2154,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       disabled={ busy || modalOpen || !quoteReady }
                       aria-busy={ busy ? 'true' : undefined }
                     >
-                      { modalOpen ? 'Payment window open' : busy ? 'Preparing…' : ( paymentBlocked ? 'Try again on website' : 'Pay on Website' ) }
+                      { modalOpen ? 'Payment in progress' : busy ? 'Preparing payment…' : ( pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : quoteReady && quote ? 'Pay ' + formatPaiseINR( quote.charges.totalPaise, quote.currency ) : 'Pay' ) }
                     </button>
                   </> }
               </div>
