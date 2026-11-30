@@ -387,7 +387,7 @@ try {
             const activeStyle = getComputedStyle(active);
             if (activeStyle.backgroundColor !== 'rgb(255, 255, 255)' || !activeStyle.boxShadow.includes('rgb(209, 244, 112)')) issues.push('Forecast active period lacks the lime underline');
             const historyStyle = getComputedStyle(history);
-            if (historyStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(historyStyle.borderTopWidth) < 1 || parseFloat(historyStyle.borderTopLeftRadius) < 8) issues.push('History does not use a white bordered card');
+            if (historyStyle.backgroundColor !== 'rgb(255, 255, 255)' || [historyStyle.borderTopWidth, historyStyle.borderRightWidth, historyStyle.borderBottomWidth, historyStyle.borderLeftWidth].some(width => parseFloat(width) < 1) || parseFloat(historyStyle.borderTopLeftRadius) < 8) issues.push('History does not use a white bordered card');
             const metricStyle = getComputedStyle(metric);
             if (metricStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' || metricStyle.borderBottomColor !== 'rgb(209, 244, 112)' || parseFloat(metricStyle.borderBottomWidth) !== 2) issues.push('Timeline metric control does not use the shared search underline');
             // The currency amount is a real rendered control, not a fabricated rate.
