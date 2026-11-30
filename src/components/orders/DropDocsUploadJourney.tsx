@@ -47,9 +47,9 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   const [ retryScan, setRetryScan ] = useState( false );
   const [ sentCount, setSentCount ] = useState( 0 );
   const next = useRef( 2 );
-  const draft = useRef<Draft>();
+  const draft = useRef<Draft | null>( null );
   const running = useRef( false );
-  const lifecycle = useRef<AbortController>();
+  const lifecycle = useRef<AbortController | null>( null );
   const expired = useRef( onExpired );
   useEffect( () => { expired.current = onExpired; }, [ onExpired ] );
   useEffect( () => {
@@ -115,14 +115,16 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         setLocked( true );
       }
       const d = draft.current;
+      if ( !d || signal.aborted ) return;
       const base = { clickKey: d.key };
       let current = parseUploadStatus( await call( 'drop-docs-web-reserve', { ...base, note: d.note, files: d.metadata } ), orderNumber, d.files.length, d.ids );
-      d.ids = current.documents.map( item => item.documentId );
+      const ids = current.documents.map( item => item.documentId );
+      d.ids = ids;
       setStatus( current );
       if ( current.expiresAt <= Math.floor( Date.now() / 1000 ) ) throw new UploadError( 'UPLOAD_EXPIRED' );
       for ( let i = 0; i < d.files.length; i++ ) {
         if ( signal.aborted ) return;
-        const documentId = d.ids[i];
+        const documentId = ids[i];
         if ( current.documents[i].verified || d.sent.has( documentId ) ) continue;
         const signed = await call( 'drop-docs-web-sign-file', { ...base, documentId } );
         const target = uploadTarget( signed, documentId, orderNumber, d.metadata[i] );
@@ -143,13 +145,13 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         if ( doc.verified || checks >= 15 ) continue;
         checks++;
         try {
-          current = parseUploadStatus( await call( 'drop-docs-web-verify-file', { ...base, documentId: doc.documentId } ), orderNumber, d.files.length, d.ids );
+          current = parseUploadStatus( await call( 'drop-docs-web-verify-file', { ...base, documentId: doc.documentId } ), orderNumber, d.files.length, ids );
           setStatus( current );
         } catch ( error ) {
           if ( !( error instanceof UploadError ) || !WAITING.has( error.code ) ) throw error;
         }
       }
-      current = parseUploadStatus( await call( 'drop-docs-web-upload-status', base ), orderNumber, d.files.length, d.ids );
+      current = parseUploadStatus( await call( 'drop-docs-web-upload-status', base ), orderNumber, d.files.length, ids );
       setStatus( current );
       if ( !current.readyForPayment ) {
         setRetryScan( true );
