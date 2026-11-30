@@ -56,7 +56,7 @@ const COPY: Record<View, { title: string; note: string }> = {
   confirming: { title: 'Confirming payment', note: 'We are checking your payment. Please do not pay again.' },
   paid: { title: 'Payment confirmed', note: 'Your payment is confirmed. Thank you for your order.' },
   finalizing: { title: 'Payment confirmed', note: 'Your payment is confirmed. We are preparing your receipt. Please do not pay again.' },
-  failed: { title: 'Payment not completed', note: 'Your payment was not completed. You can try again.' },
+  failed: { title: 'Payment not confirmed', note: 'Check the existing payment before trying again. A delayed confirmation may still arrive.' },
   unavailable: { title: 'Payment status unavailable', note: 'We could not confirm your payment. Check its status before paying again.' },
 };
 
@@ -278,7 +278,7 @@ export default function CheckoutStatus (): React.ReactElement {
 
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" href="/checkout/">Retry payment</Link>
+              <Link className="co-auth-action co-auth-primary" href="/checkout/?active=1">Check existing payment</Link>
             </div>
           ) }
 

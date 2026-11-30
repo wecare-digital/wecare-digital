@@ -329,6 +329,11 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
         ...( isAmendment ? { existingRequest: input.existingRequest } : {} ),
       } );
       if ( !mounted.current ) return;
+      if ( result.status === 409 && ( result.data.error === 'CUSTOMER_PAYMENT_IN_FLIGHT'
+        || result.data.error === 'CUSTOMER_PAYMENT_REVIEW_REQUIRED' ) ) {
+        window.location.replace( '/checkout/?active=1' );
+        return;
+      }
       const state = result.ok ? parseState( result.data, orderNumber ) : null;
       if ( state && state.state !== 'idle' && applyState( state ) ) {
         if ( state.state === 'failed' ) {

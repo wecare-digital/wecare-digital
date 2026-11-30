@@ -108,7 +108,7 @@ from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
-from lambda_utils.ecommerce import customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
+from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
@@ -146,7 +146,9 @@ WEBSITE_SNAPSHOT_TTL_SECONDS = 15 * 60
 #: Reasons that mean "we refuse", as opposed to "we do not know". 409 for the first; 200 for the
 #: provider-ambiguity reasons, where a claim either way about a charge would be dishonest.
 _CART_BLOCKED = (website_checkout.CART_ALREADY_PAID,
-                 website_checkout.CART_PAYMENT_IN_FLIGHT)
+                 website_checkout.CART_PAYMENT_IN_FLIGHT,
+                 website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                 website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED)
 
 #: Checkout mode marker on the attempt, so this path is distinguishable from any other and a test
 #: can assert which flow created it: the in-WhatsApp catalog-service leg, priced from
@@ -660,7 +662,7 @@ def _body(event: Dict[str, Any]) -> Dict[str, Any]:
 def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
     explicit = str(body.get("action") or event.get("action") or "").strip().lower()
     if explicit:
-        if explicit in ("create", "status", "prepare", "quote", "verify", "profile",
+        if explicit in ("create", "status", "active-checkout", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
@@ -885,6 +887,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     body = _body(event)
     action = _action(event, body)
     try:
+        if action == "active-checkout":
+            if set(body) != {"action"}:
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
+            return _active_checkout(identity, origin)
         if action == "status":
             return _status(identity, body, origin)
         if action == "prepare":
@@ -3315,8 +3321,15 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
             prefill={"name": str(profile.get("name") or ""), "contact": identity.phone},
             spec=spec, existing_request=existing_request)
         return answer(200, current)
-    except (ValueError, ServicePriceChanged, catalog_pricing.CatalogPricingError,
-            website_checkout.CheckoutRejected):
+    except website_checkout.CheckoutRejected as exc:
+        if exc.reason in (website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                          website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED):
+            return answer(409, {"error": exc.reason})
+        current = state()
+        if not website_submit_request.can_start(current):
+            return answer(200, current)
+        return answer(409, {"error": "PAYMENT_NOT_READY"})
+    except (ValueError, ServicePriceChanged, catalog_pricing.CatalogPricingError):
         # Never assert failure after an active reservation exists.
         current = state()
         if not website_submit_request.can_start(current):
@@ -3965,6 +3978,29 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         "currency": "INR",
         "message": "Check WhatsApp to complete your payment.",
     }, origin)
+
+
+def _active_checkout(identity, origin):
+    """Discover only the authenticated account's active website payment.
+    No provider call, new payment, raw customer id, or request key is exposed.
+    """
+    row, attempt = customer_checkout_slot.active(
+        _keys_table(), _attempts_table(), customer_id=identity.customer_id, now=int(time.time()))
+    data = {"state": "idle"}
+    if row:
+        data = {"state": "review"}
+        if attempt:
+            aid = attempt.get("paymentAttemptId")
+            if isinstance(aid, str) and aid:
+                data = {"state": "active", "paymentAttemptId": aid}
+                if attempt.get("singleOrderService") is True:
+                    number = attempt.get("selectedOrderNumber")
+                    service = attempt.get("serviceCode")
+                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT"):
+                        data.update(orderNumber=number, serviceCode=service)
+                    else:
+                        data = {"state": "review"}
+    return _hardened(cors_response(200, data, origin))
 
 
 def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
