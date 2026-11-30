@@ -9,6 +9,7 @@ import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
+import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
 import {
   VayuLokCompactPill,
   VayuLokFreshnessStamp,
@@ -181,7 +182,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ historyRetry, setHistoryRetry ] = useState( 0 );
   const [ weatherHistoryRetry, setWeatherHistoryRetry ] = useState( 0 );
   const shortWeatherCoverage = [ 'JP', 'KR' ].includes( String( place.regionCode || '' ).toUpperCase() );
-  const weatherRequestHours = ( shortWeatherCoverage && weatherHours > 72 ? 72 : Math.max( 48, weatherHours ) ) as WeatherForecastHours;
+  const weatherRequestHours = ( shortWeatherCoverage && weatherHours > 72 ? 72 : weatherHours ) as WeatherForecastHours;
   const [ weatherHourInspectIdx, setWeatherHourInspectIdx ] = useState<number | null>( 0 );
   const [ weatherHistoryInspectIdx, setWeatherHistoryInspectIdx ] = useState<number | null>( null );
   // Explicit Air-forecast state machine so the section can show loading skeletons, the real
@@ -192,6 +193,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // Start with 24h history for a lighter first load; 7d remains available on demand.
   // The 30-day range is explicit opt-in, bounded by the existing eight-page guard.
   const [ historyRange, setHistoryRange ] = useState<24 | 168 | 720>( 24 );
+  const [ airHistoryRequested, setAirHistoryRequested ] = useState( false );
+  const [ weatherHistoryRequested, setWeatherHistoryRequested ] = useState( false );
   const [ historyLoading, setHistoryLoading ] = useState( false );
   const [ historyIncomplete, setHistoryIncomplete ] = useState( false );
   const [ dataLoading, setDataLoading ] = useState( false );
@@ -381,6 +384,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setForecastFetchedAt( null );
     setAirHistory( [] );
     setHistoryRange( 24 );
+    setAirHistoryRequested( false );
+    setWeatherHistoryRequested( false );
     setWeatherHistory( [] );
     setWeatherHistoryFetchedAt( null );
     setHistoryInspectIdx( null );
@@ -448,6 +453,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   useEffect( () => {
     if ( !MAPS_KEY || !hasSelection || !mapViewRequested || typeof window === 'undefined' ) {
       setLocationTime( DEFAULT_LOCATION_TIME );
+      return;
+    }
+
+    const localZone = localCityTimeZone( place );
+    if ( localZone ) {
+      setLocationTime( { timeZoneId: localZone, timeZoneName: localZone, shortLabel: timeZoneShortLabel( localZone, localZone ), source: 'fixed' } );
       return;
     }
 
@@ -1397,7 +1408,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   }, [ deferredDataReady, detailTab, place, hasSelection, mapViewRequested, airCanLoadExtended, weatherRequestHours, shortWeatherCoverage, forecastRetry ] );
 
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || detailTab !== 'weather' || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
+    if ( !weatherHistoryRequested || !deferredDataReady || !mapViewRequested || detailTab !== 'weather' || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
     const ac = new AbortController();
     const { lat, lng } = place;
     const historyKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
@@ -1434,10 +1445,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
     void run();
     return () => ac.abort();
-  }, [ deferredDataReady, detailTab, place, hasSelection, mapViewRequested, weatherHistoryRetry ] );
+  }, [ weatherHistoryRequested, deferredDataReady, detailTab, place, hasSelection, mapViewRequested, weatherHistoryRetry ] );
 
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || detailTab !== 'air' || !MAPS_KEY || !hasSelection || !airCanLoadExtended || typeof window === 'undefined' ) return;
+    if ( !airHistoryRequested || !deferredDataReady || !mapViewRequested || detailTab !== 'air' || !MAPS_KEY || !hasSelection || !airCanLoadExtended || typeof window === 'undefined' ) return;
     const ac = new AbortController();
     const { lat, lng } = place;
     setHistoryInspectIdx( null );
@@ -1487,7 +1498,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
     void run().catch( () => { if ( !ac.signal.aborted ) { setHistoryLoading( false ); setHistoryIncomplete( true ); } } );
     return () => ac.abort();
-  }, [ deferredDataReady, detailTab, place, historyRange, hasSelection, mapViewRequested, airCanLoadExtended, historyRetry ] );
+  }, [ airHistoryRequested, deferredDataReady, detailTab, place, historyRange, hasSelection, mapViewRequested, airCanLoadExtended, historyRetry ] );
 
   /* ---------------------------------------------------------------------------------
      RECENTRE the map + move the marker when the place changes (after the map exists).
@@ -2026,6 +2037,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       setSearchStatus( 'no-results' );
       return;
     }
+    const local = localCityResults( text );
+    if ( local.length ) {
+      autocompleteTokenRef.current = null;
+      setResults( local );
+      setActive( 0 );
+      setOpen( true );
+      setSearchStatus( 'idle' );
+      return;
+    }
     if ( !MAPS_KEY || !text.trim() ) {
       setResults( [] );
       setOpen( false );
@@ -2228,7 +2248,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const hasMapBrowserKey = Boolean( MAPS_KEY );
   const locationZoneReady = locationTime.source === 'google'
     || locationTime.source === 'fixed'
-    || ( locationTime.source === 'default' && ( place.regionCode || 'IN' ).toUpperCase() === 'IN' );
+    || ( locationTime.source === 'default' && ( place.regionCode || '' ).toUpperCase() === 'IN' );
   const locationTimeReady = clockNow != null && locationZoneReady;
   const locationClock = locationTimeReady && clockNow != null ? formatLocationClock( clockNow, locationTime.timeZoneId ) : '';
   const locationDate = locationTimeReady && clockNow != null ? formatLocationDate( clockNow, locationTime.timeZoneId ) : '';
@@ -2385,7 +2405,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
           { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
-          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } You can also enter latitude, longitude.</p> }
+          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
         </div>
       </div>
 
@@ -2656,13 +2676,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <h3 id="vl-live-air-history-title" className="vl-live-section-title">History</h3>
                           <div className="vl-live-period-label">Last</div>
                           <div className="vl-live-air-range" role="group" aria-label="Air history range">
-                            { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => setHistoryRange( hours ) }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
+                            { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airHistoryRequested && historyRange === hours ? 'is-active' : '' } aria-pressed={ airHistoryRequested && historyRange === hours } onClick={ () => { setHistoryRange( hours ); setAirHistoryRequested( true ); } }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
                           </div>
                           { !historyLoading && historyIncomplete && airHistory.length > 0 && <p className="vl-live-reading-note">{ airHistory.length } of { historyRange } hourly readings available</p> }
-                          { historyLoading ? <p className="vl-live-loading-space" role="status">Loading air history…</p> : airHistory.length ? (
+                          { !airHistoryRequested ? <p role="status">Choose a time range to load history.</p> : historyLoading ? <p className="vl-live-loading-space" role="status">Loading air history…</p> : airHistory.length ? (
                             <VayuLokAirTimeline history metricKey={ airHistoryMetric } onMetricChange={ setAirHistoryMetric } rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timelineTime } />
                           ) : <p role="status">No historical data available.</p> }
-                          { !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
+                          { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
                         </section>
                       </div>
                       <VayuLokAttribution type="air" />
@@ -2856,7 +2876,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
                         <div className="vl-live-wx-history">
                           
-                          { weatherHistoryLoading ? <p className="vl-live-loading-space" role="status">Loading weather history…</p> : weatherHistory.length ? (
+                          { !weatherHistoryRequested ? <VayuLokCompactPill onClick={ () => setWeatherHistoryRequested( true ) }>Load history</VayuLokCompactPill> : weatherHistoryLoading ? <p className="vl-live-loading-space" role="status">Loading weather history…</p> : weatherHistory.length ? (
                             <VayuLokWeatherTimeline
                               metricKey={ weatherHistoryMetric }
                               onMetricChange={ setWeatherHistoryMetric }
@@ -2867,7 +2887,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                               history
                             />
                           ) : <p className="vl-live-air-history-empty" role="status">No historical data available.</p> }
-                          { !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><VayuLokCompactPill onClick={ retryWeatherHistory }>Try again</VayuLokCompactPill></> }
+                          { weatherHistoryRequested && !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><VayuLokCompactPill onClick={ retryWeatherHistory }>Try again</VayuLokCompactPill></> }
                         </div>
                         { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
                           const age = relativeAgeLabel( weatherHistoryFetchedAt );
