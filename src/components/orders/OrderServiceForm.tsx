@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
 import CustomerOrderRequests, { type CustomerRequest } from './CustomerOrderRequests';
 import OrderServiceFrame from './OrderServiceFrame';
+import Select from '../ui/Select';
 import { type OrderRequestId } from '../../lib/orderRequestSelection';
 import { type CustomerMenuAction } from '../../lib/customerMenuActions';
 import flowInventory from '../../lib/websiteFlowForms.json';
@@ -30,11 +31,16 @@ function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.React
         <legend>{ field.label }{ !field.required && ' (optional)' }</legend>
         { options.map( option => <label key={ option.id }><input type="radio" name={ field.name } value={ option.id } /> { option.title }</label> ) }
       </fieldset>;
+      if ( field.type === 'Dropdown' ) return <div key={ field.name } className="osf-field">
+        <Select label={ field.label } name={ field.name } value="" disabled required={ field.required } menuClassName="public-checkout-select"
+          options={ [ { value: '', label: 'Choose an option' }, ...options.map( option => ( { value: option.id, label: option.title } ) ) ] }
+          onChange={ () => { /* The source-driven preview must never collect data. */ } } />
+        { field.description && <span className="osf-copy">{ field.description }</span> }
+        { field.helperText && <span className="osf-copy">{ field.helperText }</span> }
+      </div>;
       return <label key={ field.name } className="osf-field">
         <span>{ field.label }</span>
         { field.type === 'TextArea' ? <textarea name={ field.name } rows={ 4 } maxLength={ field.maxLength } required={ field.required } />
-          : field.type === 'Dropdown' ? <select name={ field.name } defaultValue="" required={ field.required }><option value="">Choose an option</option>
-            { options.map( option => <option key={ option.id } value={ option.id }>{ option.title }</option> ) }</select>
           : field.type === 'DocumentPicker' ? <input name={ field.name } type="file" accept={ field.allowedMimeTypes?.join( ',' ) }
             multiple={ ( field.maxFiles || 1 ) > 1 } required={ field.required } />
           : <input name={ field.name } type={ field.type === 'DatePicker' ? 'date' : field.type === 'Consent' ? 'checkbox' : 'text' }
@@ -148,13 +154,12 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   const paid = PAID_PREVIEWS.has( action );
   const title = action === 'leave-review' ? 'Leave Review' : action === 'vault' ? 'Vault' : screens[0].title;
   const heading = action === 'vault' ? 'Access your files' : screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
-  return <OrderServiceFrame title={ title } heading={ heading } orderNumber={ orderRequired ? linked : undefined }>
-    { orderRequired && !linked && <label className="osf-field"><span>{ target?.fields[0]?.label || 'Order number' }</span>
-      <select value={ chosen } onChange={ event => setChosen( event.target.value ) }>
-        <option value="">Choose an order</option>
-        { orderNumbers.map( number => <option key={ number } value={ number }>{ number }</option> ) }
-      </select>
-    </label> }
+  const iconLabel = action === 'drop-docs' ? 'Drop Docs' : action === 'shipments-track' ? 'Track' : action === 'request-pickup' ? 'Pickup Request' : title;
+  return <OrderServiceFrame title={ title } heading={ heading } iconLabel={ iconLabel } orderNumber={ orderRequired ? linked : undefined }>
+    { orderRequired && !linked && <div className="osf-field">
+      <Select label={ target?.fields[0]?.label || 'Order number' } value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
+        options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } />
+    </div> }
     { action === 'vault' ? <PreviewFields fields={ [
       { type: 'Dropdown', name: 'file', label: 'Available private files', required: true },
     ] } /> : <SourceSections screens={ screens } /> }

@@ -6,6 +6,7 @@ import { HOSPITAL_CHOICES, REQUEST_TYPES, TIME_WINDOWS, isAssistanceReceipt,
   type HospitalAssistanceRequest, type AssistanceReceipt } from '../../lib/hospitalAssistance';
 import bookingConfig from '../../content/arogyaBookingConfig.json';
 import PublicNotice from './PublicNotice';
+import Select from '../ui/Select';
 import styles from './AppointmentPlanner.module.css';
 
 const EMPTY: HospitalAssistanceRequest = {
@@ -81,6 +82,10 @@ export default function AppointmentPlanner (): React.ReactElement {
   async function submit ( event?: React.FormEvent<HTMLFormElement> ): Promise<void> {
     event?.preventDefault();
     if ( submitting.current || receipt ) return;
+    if ( !pending.current && ( !HOSPITAL_CHOICES.includes( form.hospitalChoice )
+      || !REQUEST_TYPES.includes( form.appointmentType ) || !TIME_WINDOWS.includes( form.preferredTime ) ) ) {
+      setError( 'Choose valid hospital and appointment preferences.' ); return;
+    }
     if ( !pending.current && form.preferredDate < indiaDate() ) { setError( 'Choose today or a future date in India Standard Time.' ); return; }
     submitting.current = true; setBusy( true ); setError( '' );
     try {
@@ -136,9 +141,9 @@ export default function AppointmentPlanner (): React.ReactElement {
     </label>
   );
   const select = ( key: 'hospitalChoice' | 'appointmentType' | 'preferredTime', label: string, choices: readonly string[] ) => (
-    <label htmlFor={ `ay-${key}` }>{ label } *<select id={ `ay-${key}` } name={ key } value={ form[key] } required onChange={ event => update( key, event.target.value ) }>
-      { choices.map( choice => <option key={ choice }>{ choice }</option> ) }
-    </select></label>
+    <Select id={ `ay-${key}` } name={ key } label={ label + ' *' } ariaLabel={ label } value={ form[key] } required disabled={ busy || uncertain }
+      menuClassName="public-checkout-select" options={ choices.map( choice => ( { value: choice, label: choice } ) ) }
+      onChange={ value => { if ( choices.includes( value ) ) update( key, value ); } } />
   );
 
   return <section className={ styles.planner } aria-labelledby="ay-title">
