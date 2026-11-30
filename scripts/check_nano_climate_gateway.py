@@ -44,3 +44,48 @@ with patch.object(gateway, "_dispatch", return_value={"indexes": []}):
         gateway._cached_dispatch("air_current", {**place, "latitude": i})
     assert len(gateway._response_cache) <= gateway.MAX_RESPONSE_CACHE_ENTRIES
 print("Nano Climate gateway: offline bounds, provider parameters and cache tests passed.")
+
+# Simulated provider rate limit: no network, credentials or paid retry.
+from urllib.error import HTTPError
+weather_url = gateway.WEATHER_BASE + "/currentConditions:lookup?key=not-for-logs"
+air_url = gateway.AIR_BASE + "/currentConditions:lookup"
+gateway._provider_cooldowns.clear()
+with patch.object(gateway, "_google_key", return_value="test-key"), \
+     patch.object(gateway.urllib.request, "urlopen", side_effect=HTTPError(
+         weather_url, 429, "Too Many Requests", {"Retry-After": "900"}, None
+     )) as upstream, patch.object(gateway.logger, "warning") as warning:
+    for attempt in range(2):
+        try:
+            gateway._google_json(weather_url)
+        except gateway.ProviderRateLimited as exc:
+            assert exc.status == 429
+            assert 0 < exc.retry_after <= 900
+        else:
+            raise AssertionError("quota response not preserved")
+    assert upstream.call_count == 1
+    assert gateway._provider_wait(gateway._provider_method(air_url)) == 0
+    assert "not-for-logs" not in str(warning.call_args_list)
+    assert "/currentConditions:lookup" in str(warning.call_args_list)
+    event = {
+        "httpMethod": "POST", "path": "/vayulok/environment",
+        "headers": {"origin": "https://wecare.digital"},
+        "body": gateway.json.dumps({**place, "operation": "weather_current"}),
+    }
+    with patch.object(gateway, "_cached_dispatch", side_effect=gateway.ProviderRateLimited(120)):
+        response = gateway.handler(event, None)
+        assert response["statusCode"] == 429
+        assert response["headers"]["Retry-After"] == "120"
+        assert gateway.json.loads(response["body"])["error"] == "rate_limited"
+gateway._provider_cooldowns.clear()
+with patch.object(gateway, "_google_key", return_value="test-key"), \
+     patch.object(gateway.urllib.request, "urlopen", side_effect=HTTPError(
+         weather_url, 403, "Forbidden", {}, None
+     )):
+    try:
+        gateway._google_json(weather_url)
+    except gateway.ProviderFailure as exc:
+        assert exc.status == 502
+    else:
+        raise AssertionError("non-quota error not mapped")
+    assert not gateway._provider_cooldowns
+print("Nano Climate gateway: quota error isolation, cooldown and redaction passed.")
