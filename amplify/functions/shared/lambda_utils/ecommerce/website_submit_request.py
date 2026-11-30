@@ -273,6 +273,7 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
     caller has already owner-checked the original order and freshly priced its SKU.
     """
     from lambda_utils.ecommerce import website_checkout
+    from lambda_utils.integrations import razorpay_orders
     context = dict(orders=orders, submissions=submissions, owner=owner, order_id=order_id, number=number)
     current = state(keys, attempts, **context)
     if not can_start(current):
@@ -305,7 +306,12 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
         # deliberately does NOT. Only a fresh winning per-order allocation may create.
         if not allocation:
             raise website_checkout.CheckoutRejected("F004_CREATE_NOT_OWNED")
-        return create_order(**kwargs)
+        try:
+            return create_order(**kwargs)
+        except razorpay_orders.RazorpayCreateNotStarted:
+            # This fresh winning allocation has local proof that no POST was sent.
+            allocation["providerNotStarted"] = True
+            raise
 
     def find(receipt):
         return find_order_by_receipt(receipt) if allocation else None
@@ -331,6 +337,18 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
         if not can_start(current):
             return current
         raise
+    # Keep generic correlation unchanged. A correlated gateway order, an
+    # attempt row or an unknown provider response always takes precedence.
+    if (allocation.get("providerNotStarted") is True
+            and prepared.status == website_checkout.CHECKOUT_AMBIGUOUS
+            and prepared.reason == "CREATE_UNCONFIRMED"
+            and prepared.payment_attempt_id == allocation.get("attempt")
+            and not prepared.gateway_order_id and not prepared.options):
+        pointer = _owned_pointer(keys, owner, order_id, number)
+        if (pointer.get("paymentAttemptId") == allocation["attempt"]
+                and pointer.get("requestKey") == key
+                and not _owned_attempt(attempts, pointer)):
+            refused(keys, order_id=order_id, attempt_id=allocation["attempt"])
     current = state(keys, attempts, **context)
     if (allocation and prepared.status == website_checkout.CHECKOUT_OPTIONS_READY
             and current.get("requestKey") == key and current["state"] == "pending"):
