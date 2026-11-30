@@ -103,6 +103,8 @@ jobs:
           cat "$RUNNER_TEMP/qa-server.log"; exit 1
       - name: Run public acceptance
         env:
+          # Capture Firefox process stderr on the repeatedly crashing narrow profile.
+          DEBUG: ${{ matrix.engine == 'firefox' && matrix.profile == 'fold' && 'pw:browser' || '' }}
           PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-acceptance
         run: |
           node --check scripts/audit_public_acceptance.mjs

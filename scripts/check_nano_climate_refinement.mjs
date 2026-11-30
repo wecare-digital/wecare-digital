@@ -71,7 +71,8 @@ try {
       import { renderToStaticMarkup } from 'react-dom/server';
       import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
       import VayuLokHealthGuidance from './src/components/VayuLokHealthGuidance';
-      import { readingPayload } from './src/components/VayuLokReadingClient';
+      import { readingPayload, readingRetrySeconds } from './src/components/VayuLokReadingClient';
+      import { coordinatePlace } from './src/components/VayuLokLive.helpers';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
       import { airChartSeries } from './src/components/VayuLokAirTimeline';
       import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
@@ -153,6 +154,15 @@ try {
       assert.equal(airStateForIndex(both,'missing').aqi,170);
       assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
       assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
+      assert.deepEqual(coordinatePlace('28.6, 77.2'), {name:'28.6, 77.2',addr:'Coordinates',lat:28.6,lng:77.2});
+      assert.equal(coordinatePlace('91, 77'),null);
+      assert.equal(coordinatePlace('Delhi'),null);
+      assert.equal(coordinatePlace('28, '),null);
+      assert.equal(coordinatePlace('0, 0').lat,0);
+      assert.equal(readingRetrySeconds(null),300);
+      assert.equal(readingRetrySeconds('120'),120);
+      assert.equal(readingRetrySeconds('900000'),86400);
+      assert.equal(readingRetrySeconds('not a number'),300);
       const place={lat:28.6,lng:77.2,regionCode:'IN'};
       assert.equal(readingPayload('weather_hourly',place,{hours:48}).hours,undefined);
       assert.equal(readingPayload('weather_hourly',place,{hours:240}).hours,240);

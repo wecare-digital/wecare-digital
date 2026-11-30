@@ -7,17 +7,22 @@ Kiro permission rule, never printed.
 
     python scripts/update_razorpay_secret.py api        # key_id + key_secret
     python scripts/update_razorpay_secret.py webhook    # webhook_secret
+    python scripts/update_razorpay_secret.py validate-test  # read-only, no AWS
     python scripts/update_razorpay_secret.py --deprecate-previous api
 
 What it does for `api`:
   1. Prompts for key_id and key_secret (hidden, entered twice).
-  2. Sanity-checks the shape: key_id must start with rzp_live_ or rzp_test_.
+  2. Sanity-checks the shape: only rzp_live_ is accepted for the production secret.
   3. put_secret_value on wecare/razorpay/api, preserving every OTHER field in the
      secret (account_id, mid, mode, notes...) - only the two keys change.
      This creates a new AWSCURRENT and moves the old version to AWSPREVIOUS.
   4. Live-validates the NEW pair against the Razorpay API with a read-only call
      before anything is considered done.
   5. Reports the old and new version ids.
+
+The validate-test action accepts only rzp_test_ credentials, validates them by
+read-only provider authentication, and never creates an AWS client, writes a
+secret or initiates a payment. It is not an isolated checkout deployment.
 
 Deliberately NOT done here:
   * Nothing is revoked at Razorpay. Deactivating the old key is a dashboard
@@ -68,7 +73,7 @@ def ask(label: str, *, expect_prefixes: tuple[str, ...] = ()) -> str:
     return v1
 
 
-def validate_live(key_id: str, key_secret: str) -> bool:
+def validate_credentials(key_id: str, key_secret: str) -> bool:
     """Read-only Razorpay call to prove the new pair authenticates."""
     token = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
     req = urllib.request.Request(
@@ -98,6 +103,17 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     mode = args[0] if args else "api"
     deprecate = "--deprecate-previous" in sys.argv
+    if mode == "validate-test":
+        if deprecate:
+            raise SystemExit("validate-test does not rotate or deprecate secrets")
+        print("=== read-only Razorpay test-mode authentication ===")
+        key_id = ask("key_id", expect_prefixes=("rzp_test_",))
+        key_secret = ask("key_secret")
+        if not key_id.startswith("rzp_test_") or not validate_credentials(key_id, key_secret):
+            raise SystemExit("test credentials not validated; nothing written")
+        print("Test-mode authentication succeeded; no AWS secret or payment was changed.")
+        return 0
+
     sm = boto3.client("secretsmanager", region_name=REGION)
 
     if mode == "api":
@@ -106,13 +122,15 @@ def main() -> int:
         print(f"  current version : {old_ver}")
         print(f"  fields preserved: {sorted(k for k in existing if k not in ('key_id','key_secret'))}")
         print("\n=== enter the NEW Razorpay API credentials (hidden) ===")
-        key_id = ask("key_id", expect_prefixes=("rzp_live_", "rzp_test_"))
+        key_id = ask("key_id", expect_prefixes=("rzp_live_",))
+        # Keep the production destination fail-closed even if the prompt is
+        # replaced. A test-mode authentication success cannot authorize a write.
+        if not key_id.startswith("rzp_live_"):
+            raise SystemExit("production secret requires a live key; nothing written")
         key_secret = ask("key_secret")
-        if key_id.startswith("rzp_test_"):
-            print("  NOTE: this is a TEST key. Live payments will not work with it.")
 
         print("\n=== validating the NEW pair against Razorpay (read-only) ===")
-        if not validate_live(key_id, key_secret):
+        if not validate_credentials(key_id, key_secret):
             raise SystemExit("new credentials did NOT authenticate; nothing written")
         print("  authenticated OK")
 
@@ -155,7 +173,7 @@ def main() -> int:
               "dashboard, then send a test webhook and confirm it verifies.")
         return 0
 
-    raise SystemExit("usage: update_razorpay_secret.py [api|webhook] [--deprecate-previous]")
+    raise SystemExit("usage: update_razorpay_secret.py [api|webhook|validate-test] [--deprecate-previous]")
 
 
 if __name__ == "__main__":
