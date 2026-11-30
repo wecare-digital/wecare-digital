@@ -1,15 +1,23 @@
 """Run against the exact reviewed parser runtime, not a mocked reader.
 
-Explicit release gate: PYTHONPATH=amplify/functions/ecommerce/checkout python -m pytest
+Explicit release gate: F003_RUN_RUNTIME_PARSER_TESTS=1 PYTHONPATH=amplify/functions/ecommerce/checkout python -m pytest
 -q tests/python/ecommerce/test_drop_docs_parser_runtime.py
 Requires the exact pypdf pin and the production Pillow layer build.
 No network, AWS or customer data.
 """
 from io import BytesIO
+import os
+import importlib.util
+from pathlib import Path
 
 import pytest
 
-import drop_docs_content as content
+pytestmark = pytest.mark.skipif(os.environ.get('F003_RUN_RUNTIME_PARSER_TESTS') != '1',
+                                reason='Explicit parser-layer release test; run with F003_RUN_RUNTIME_PARSER_TESTS=1')
+source = Path(__file__).resolve().parents[3] / 'amplify/functions/ecommerce/checkout/drop_docs_content.py'
+spec = importlib.util.spec_from_file_location('f003_parser_under_test', source)
+content = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(content)
 
 
 @pytest.fixture(scope="module")
