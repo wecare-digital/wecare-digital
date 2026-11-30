@@ -3259,7 +3259,10 @@ def _website_f003_payment(identity, body, origin, action):
     owner = identity.customer_id
     now = int(time.time())
     try:
-        api.take_request_budget(keys, owner, action, now=now)
+        if action == "drop-docs-web-prepare" and (not isinstance(click, str) or not upload._HEX32.fullmatch(click)):
+            return answer(400, {"error": "INVALID_REQUEST"})
+        if action != "drop-docs-web-payment-status":
+            api.take_request_budget(keys, owner, action, now=now)
         manifest, a = adapter.owned_bound(keys, orders, attempts, owner=owner, number=number, click_key=click)
         def state():
             current_manifest, current = adapter.owned_bound(
