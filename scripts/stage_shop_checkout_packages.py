@@ -52,6 +52,11 @@ def main() -> None:
         elif "handler.py" not in members or not any(
                 key.endswith("ecommerce/unified_pricing.py") for key in members):
             raise SystemExit("Checkout package missing handler/pricing module")
+        if name in ("wecare-checkout", "wecare-commerce"):
+            required_f003 = {"drop_docs_routes.py", "drop_docs_content.py",
+                             "lambda_utils/ecommerce/website_drop_docs_api.py"}
+            if not required_f003 <= set(members):
+                raise SystemExit("Native F003 upload module missing from staged package")
         sha = hashlib.sha256(data).hexdigest()
         path = out / (name + ".zip")
         path.write_bytes(data)

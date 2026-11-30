@@ -667,7 +667,9 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "customer-dues-list", "drop-docs-web-history"):
+                        "customer-dues-list", "drop-docs-web-history",
+                        "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
+                        "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -926,6 +928,14 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     or set(body) != {"action"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_list(identity, origin)
+        if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
+                      "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_DROP_DOCS_FIELDS"}, origin))
+            import drop_docs_routes
+            status, result = drop_docs_routes.dispatch(
+                body, owner=identity.customer_id, keys=_keys_table(), orders=_orders_table())
+            return _hardened(cors_response(status, result, origin))
         if action == "drop-docs-web-history":
             if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
                     or set(body) not in ({"action", "orderNumber"}, {"action", "orderNumber", "cursor"})):
