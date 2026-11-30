@@ -14,7 +14,7 @@ from decimal import Decimal
 from boto3.dynamodb.types import TypeSerializer
 
 from lambda_utils import media_paths
-from lambda_utils.ecommerce import order_keys, website_drop_docs as upload
+from lambda_utils.ecommerce import customer_checkout_slot as slot, order_keys, website_drop_docs as upload
 
 VERSION = "F003-website-v1"
 SOURCE = "website-drop-docs"
@@ -56,10 +56,12 @@ def _update(table, key, expression, condition, values, names=None):
     return {"Update": row}
 
 
-def _check(table, key, condition, values):
-    return {"ConditionCheck": {"TableName": table.name, "Key": _marshal(key),
-                               "ConditionExpression": condition,
-                               "ExpressionAttributeValues": _marshal(values)}}
+def _check(table, key, condition, values, names=None):
+    row = {"TableName": table.name, "Key": _marshal(key),
+           "ConditionExpression": condition, "ExpressionAttributeValues": _marshal(values)}
+    if names:
+        row["ExpressionAttributeNames"] = names
+    return {"ConditionCheck": row}
 
 
 def _transact(table, writes):
@@ -120,7 +122,6 @@ def _manifest_for_attempt(keys, orders, attempt):
     upload._check_owner(manifest, order, owner)
     _require(manifest.get("orderId") == key
              and order["orderId"] == attempt.get("selectedOrderId")
-             and manifest.get(HASH_FIELD, manifest.get("verifiedHash")) == attempt.get(HASH_FIELD)
              and manifest.get("verifiedHash") == attempt.get(HASH_FIELD),
              "UPLOAD_BINDING_MISMATCH")
     return order, manifest
@@ -155,6 +156,12 @@ def bind_verified_manifest(keys, orders, attempts, *, owner, number, click_key, 
              "UPLOAD_BINDING_UNAVAILABLE")
     common = {":owner": owner, ":oid": manifest["selectedOrderId"], ":number": number}
     writes = [
+        _check(keys, {"orderId": slot.PREFIX + owner},
+               "customerId=:owner AND paymentAttemptId=:aid AND requestKey=:key "
+               "AND #kind=:kind AND #phase=:phase",
+               {":owner": owner, ":aid": aid, ":key": click_key,
+                ":kind": slot.KIND, ":phase": slot.RESERVED},
+               {"#kind": "kind", "#phase": "phase"}),
         _check(orders, {"orderId": manifest["selectedOrderId"]},
                "customerId=:owner AND orderNumber=:number",
                {":owner": owner, ":number": number}),
@@ -177,7 +184,15 @@ def bind_verified_manifest(keys, orders, attempts, *, owner, number, click_key, 
                  ":true": True, ":created": "CREATED", ":manifest": manifest["orderId"],
                  ":hash": manifest["verifiedHash"]}, {"#status": "status"}),
     ]
-    _transact(keys, writes)
+    try:
+        _transact(keys, writes)
+    except Exception:
+        # A same-attempt retry may have committed despite a lost response.
+        saved = _read(keys, "orderId", manifest["orderId"])
+        bound = _read(attempts, "paymentAttemptId", aid)
+        if (saved.get("paymentAttemptId") != aid or bound.get(MANIFEST_FIELD) != saved.get("orderId")
+                or bound.get(HASH_FIELD) != manifest["verifiedHash"]):
+            raise
     saved = _read(keys, "orderId", manifest["orderId"])
     bound = _read(attempts, "paymentAttemptId", aid)
     _require(saved.get("paymentAttemptId") == aid
@@ -336,10 +351,16 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
                 f"SET {COMPLETED_FIELD}=:stamp, {DOC_IDS_FIELD}=:ids",
                 "customerId=:owner AND orderId=:oid AND #status=:paid AND finalizationStage=:stage "
                 "AND websiteForm=:form AND serviceSku=:sku AND verifiedProviderPaymentId=:provider "
+                "AND serviceCode=:service AND flowCapability=:capability AND singleOrderService=:true "
+                "AND amountPaise=:amount AND verifiedCapturedPaise=:amount AND razorpayChargedPaise=:amount "
+                "AND providerOrderId=:gateway AND referenceId=:ref AND currency=:currency "
                 f"AND {MANIFEST_FIELD}=:manifest AND {HASH_FIELD}=:hash "
                 f"AND attribute_not_exists({COMPLETED_FIELD})",
                 {":owner": owner, ":oid": oid, ":paid": "PAYMENT_PAID", ":stage": "ORDER_FINALIZED",
                  ":form": VERSION, ":sku": upload.SKU, ":provider": a["verifiedProviderPaymentId"],
+                 ":service": SERVICE, ":capability": CAPABILITY, ":true": True,
+                 ":amount": a["amountPaise"], ":gateway": a["providerOrderId"],
+                 ":ref": a["referenceId"], ":currency": "INR",
                  ":manifest": manifest["orderId"], ":hash": manifest["verifiedHash"],
                  ":stamp": stamp, ":ids": ids}, {"#status": "status"}),
         _update(keys, {"orderId": manifest["orderId"]},
