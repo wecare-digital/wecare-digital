@@ -6,6 +6,9 @@ A crash/ambiguous write is a reconciliation hold, not a new payment right.
 """
 from __future__ import annotations
 
+import time
+
+from lambda_utils import payment_status
 from lambda_utils.ecommerce import (
     customer_checkout_slot as slot, order_keys, payment_attempt, website_checkout,
     website_drop_docs as upload, website_drop_docs_api as api,
@@ -18,6 +21,8 @@ def reserve_bound_attempt(keys, orders, attempts, *, manifest, attempt, click_ke
     aid = attempt["paymentAttemptId"]
     number = manifest["orderNumber"]
     order = upload.owned_order(keys, orders, owner, number)
+    paid._require(payment_status.canonical(order.get("paymentStatus")) == payment_status.CAPTURED,
+                  "ORDER_UNAVAILABLE")
     current = upload.load_manifest(keys, orders, owner=owner, number=number, click_key=click_key)
     api.reviewable(current, now=now)
     paid._require(current["orderId"] == manifest["orderId"]
@@ -49,6 +54,13 @@ def reserve_bound_attempt(keys, orders, attempts, *, manifest, attempt, click_ke
         paid._check(orders, {"orderId": order["orderId"]},
                     "customerId=:owner AND orderNumber=:number AND paymentStatus=:captured",
                     {":owner": owner, ":number": number, ":captured": order["paymentStatus"]}),
+        paid._check(keys, {"orderId": order_keys.PAYMENT_REFERENCE_PREFIX + attempt["referenceId"]},
+                    "paymentAttemptId=:aid AND customerId=:owner AND websiteForm=:form "
+                    "AND websiteDropDocsVerifiedHash=:hash AND websiteDropDocsManifestKey=:manifest "
+                    "AND amountPaise=:amount AND attribute_not_exists(providerOrderId)",
+                    {":aid": aid, ":owner": owner, ":form": paid.VERSION,
+                     ":hash": current["verifiedHash"], ":manifest": current["orderId"],
+                     ":amount": attempt["amountPaise"]}),
         paid._update(keys, {"orderId": current["orderId"]},
                      "SET paymentAttemptId=:aid, paymentBoundAt=:now",
                      "customerId=:owner AND selectedOrderId=:oid AND orderNumber=:number "
@@ -132,7 +144,7 @@ def prepare(*, keys, orders, attempts, manifest, owner, click_key, snapshot,
                  purchasedSnapshot=website_checkout._bounded_snapshot(
                      snapshot.frozen_data, website_checkout._ATTEMPT_BLOB_BUDGET_BYTES))
         allocation["attempt"] = reserve_bound_attempt(
-            keys, orders, attempts, manifest=manifest, attempt=a, click_key=click_key, now=now)
+            keys, orders, attempts, manifest=manifest, attempt=a, click_key=click_key, now=int(time.time()))
 
     def persist(pending):
         original = allocation.get("attempt")
