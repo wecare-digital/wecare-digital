@@ -667,7 +667,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "customer-dues-list", "drop-docs-web-history",
+                        "customer-dues-list", "customer-dues-review", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                         "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
             return explicit
@@ -928,6 +928,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     or set(body) != {"action"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_list(identity, origin)
+        if action == "customer-dues-review":
+            if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
+                    or set(body) != {"action", "invoiceId"}):
+                return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
+            return _customer_dues_review(identity, body.get("invoiceId"), origin)
         if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                       "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
@@ -1063,17 +1068,35 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
         return item
     return None
 
+def _verified_dues_owner(identity):
+    # The profile lookup uses an eventually consistent index. Re-read the owner.
+    candidate = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
+    contact = _table(CONTACTS_TABLE).get_item(
+        Key={"id": candidate.contact_id}, ConsistentRead=True).get("Item")
+    owner = customer_dues.owner_from_contact(contact, identity)
+    if owner != candidate:
+        raise customer_dues.DuesUnavailable("owner changed")
+    return owner
+
+
+def _customer_dues_review(identity, invoice_id, origin):
+    """Read-only exact invoice review; not a payment preparation action."""
+    try:
+        invoice = customer_dues.review_due(_table(shared_tables.invoices_table_name()),
+                                           _verified_dues_owner(identity), invoice_id)
+        return _hardened(cors_response(200, {"invoice": invoice}, origin))
+    except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
+        return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
+    except Exception as exc:
+        logger.error(json.dumps({"event": "customer_dues_review_unavailable",
+                                 "reason": type(exc).__name__}))
+        return _hardened(cors_response(503, {"error": "DUES_UNAVAILABLE"}, origin))
+
+
 def _customer_dues_list(identity, origin):
     """Read-only customer invoice projection. No provider or collection side effects."""
     try:
-        # The profile lookup uses an eventually consistent index. Re-read the
-        # owner by its canonical key before returning any invoice information.
-        candidate = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
-        contact = _table(CONTACTS_TABLE).get_item(
-            Key={"id": candidate.contact_id}, ConsistentRead=True).get("Item")
-        owner = customer_dues.owner_from_contact(contact, identity)
-        if owner != candidate:
-            raise customer_dues.DuesUnavailable("owner changed")
+        owner = _verified_dues_owner(identity)
         invoices = customer_dues.list_dues(_table(shared_tables.invoices_table_name()), owner)
         return _hardened(cors_response(200, {"invoices": invoices}, origin))
     except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):

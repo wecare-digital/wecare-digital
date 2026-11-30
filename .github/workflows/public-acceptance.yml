@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [wecare.digital]
     paths:
+      - 'src/components/PublicSearchDropdown.tsx'
+      - 'src/components/VayuLok*.tsx'
+      - 'src/components/VayuLok*.ts'
+      - 'src/pages/atmos/nano-climate.tsx'
+      - 'scripts/check_nano_climate_refinement.mjs'
       - 'src/components/cart/**'
       - 'src/components/orders/**'
       - 'src/pages/checkout/**'

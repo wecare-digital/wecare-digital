@@ -60,7 +60,20 @@ export function selectedOrderNumberFromHash ( hash: string ): string | null {
   return isOrderNumber( number ) ? number : null;
 }
 
+export function dueCheckoutHref ( invoiceId: string ): string | null {
+  return /^[A-Za-z0-9_-]{1,128}$/.test( invoiceId ) ? '/checkout/#due=' + encodeURIComponent( invoiceId ) : null;
+}
+
+export function selectedDueInvoiceFromHash ( hash: string ): string | null {
+  const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
+  const id = fields.get( 'due' );
+  return fields.size === 1 && id && dueCheckoutHref( id ) ? id : null;
+}
+
 export function preserveOrderRequest ( destination: string, hash: string ): string {
+  const due = selectedDueInvoiceFromHash( hash );
+  if ( due && ( destination === '/checkout/' || destination === '/checkout' ) ) return dueCheckoutHref( due )!;
+  if ( due && destination === '/auth?return=/checkout/' ) return destination + '#due=' + encodeURIComponent( due );
   if ( hash === '#active=1' && ( destination === '/checkout/' || destination === '/checkout' ) ) return '/checkout/?active=1';
   const number = selectedOrderNumberFromHash( hash );
   if ( number ) {
