@@ -61,6 +61,7 @@ export function selectedOrderNumberFromHash ( hash: string ): string | null {
 }
 
 export function preserveOrderRequest ( destination: string, hash: string ): string {
+  if ( hash === '#active=1' && ( destination === '/checkout/' || destination === '/checkout' ) ) return '/checkout/?active=1';
   const number = selectedOrderNumberFromHash( hash );
   if ( number ) {
     // Keep the selection in the browser fragment across the allowlisted sign-in return.

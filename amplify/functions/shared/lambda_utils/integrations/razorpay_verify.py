@@ -184,6 +184,52 @@ def _entity(path: str, entity_id: str) -> Dict:
     return entity
 
 
+def website_order_recovery(order_id: str, expected_paise: int) -> Dict:
+    """Read the original provider order; never create, cancel or refund one.
+
+    Return retry only when the complete payment list and the order agree that
+    no money is paid/authorized and the full reviewed INR amount remains due.
+    An incomplete list, unexpected entity, pending authorization, or provider
+    outage is not a refusal and cannot permit a new payment.
+    """
+    if (not isinstance(order_id, str) or not order_id.startswith("order_")
+            or type(expected_paise) is not int or expected_paise <= 0):
+        raise RazorpayUnavailable("invalid stored website order")
+    order = _entity("/orders", order_id)
+    if (type(order.get("amount")) is not int or order["amount"] != expected_paise
+            or order.get("currency") != "INR"):
+        raise RazorpayUnavailable("website order amount mismatch")
+    body = _get(f"/orders/{urllib.parse.quote(order_id, safe='')}/payments")
+    items, count = body.get("items"), order.get("attempts")
+    if (not isinstance(items, list) or type(count) is not int or not 0 <= count <= 100
+            or len(items) != count or type(body.get("count")) is not int
+            or body["count"] != len(items)):
+        return {"state": "pending"}
+    seen = set()
+    captured = []
+    for item in items:
+        if (not isinstance(item, dict) or not isinstance(item.get("id"), str)
+                or not item["id"].startswith("pay_") or item["id"] in seen
+                or item.get("order_id") != order_id or item.get("currency") != "INR"
+                or type(item.get("amount")) is not int or item["amount"] != expected_paise):
+            raise RazorpayUnavailable("website payment binding mismatch")
+        seen.add(item["id"])
+        if item.get("status") == CAPTURED:
+            captured.append(item)
+    if len(captured) > 1:
+        raise RazorpayUnavailable("multiple captures require reconciliation")
+    if captured:
+        return {"state": "captured", "paymentId": captured[0]["id"],
+                "amountPaise": expected_paise, "currency": "INR"}
+    if (order.get("status") in ("created", "attempted")
+            and type(order.get("amount_paid")) is int and order["amount_paid"] == 0
+            and type(order.get("amount_due")) is int and order["amount_due"] == expected_paise
+            and order.get("partial_payment", False) is False
+            and all(item.get("status") == "failed" for item in items)):
+        return {"state": "retry"}
+    return {"state": "pending"}
+
+
 def payment_entity(payment_id: str) -> Dict:
     """The full payment entity from `GET /payments/{id}`, for ledger rows built from evidence."""
     return _entity("/payments", payment_id)

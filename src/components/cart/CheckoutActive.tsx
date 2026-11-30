@@ -1,0 +1,70 @@
+import Head from 'next/head';
+import Link from 'next/link';
+import Router from 'next/router';
+import React, { useEffect, useState } from 'react';
+import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
+import { isOrderNumber } from '../../lib/paymentVocabulary';
+import { paidOrderCheckoutHref } from '../../lib/orderRequestSelection';
+
+const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
+type State = 'loading' | 'signed-out' | 'idle' | 'review' | 'error';
+type Active = { state?: unknown; paymentAttemptId?: unknown; orderNumber?: unknown; serviceCode?: unknown };
+
+/** Account recovery does not read, replace, or clear the local shopping basket. */
+export default function CheckoutActive (): React.ReactElement {
+  const [ state, setState ] = useState<State>( 'loading' );
+  const [ revision, setRevision ] = useState( 0 );
+  useEffect( () => {
+    let live = true;
+    const controller = new AbortController();
+    const read = ( token: string ) => fetch( API, {
+      method: 'POST', cache: 'no-store', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ token }` },
+      body: JSON.stringify( { action: 'active-checkout' } ),
+    } );
+    const run = async () => {
+      try {
+        const session = getSession() || await restoreSession();
+        if ( !live ) return;
+        if ( !session ) { setState( 'signed-out' ); return; }
+        let response = await read( session.accessToken );
+        if ( response.status === 401 ) {
+          const renewed = await restoreRejectedSession( session.accessToken );
+          if ( !live ) return;
+          if ( !renewed ) { setState( 'signed-out' ); return; }
+          response = await read( renewed.accessToken );
+        }
+        if ( !live ) return;
+        if ( !response.ok ) { setState( 'error' ); return; }
+        const data = await response.json() as Active;
+        if ( !live ) return;
+        if ( data.state === 'active' && typeof data.paymentAttemptId === 'string'
+          && /^[A-Za-z0-9_-]{1,128}$/.test( data.paymentAttemptId ) ) {
+          const service = data.serviceCode;
+          if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
+            && ( service === 'SUBMIT_REQUEST' || service === 'REQUEST_AMENDMENT' ) ) {
+            await Router.replace( paidOrderCheckoutHref( data.orderNumber, service === 'REQUEST_AMENDMENT' ? 'request-amendment' : 'submit-request' ) );
+          } else if ( service === undefined && data.orderNumber === undefined ) {
+            await Router.replace( '/checkout/?a=' + encodeURIComponent( data.paymentAttemptId ) );
+          } else setState( 'review' );
+          return;
+        }
+        setState( data.state === 'idle' ? 'idle' : 'review' );
+      } catch { if ( live ) setState( 'error' ); }
+    };
+    void run();
+    return () => { live = false; controller.abort(); };
+  }, [ revision ] );
+  return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
+    <main className="unified-checkout-container">
+      <h1>Checkout</h1>
+      <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
+        : state === 'signed-out' ? 'Sign in to check your payments.'
+        : state === 'idle' ? 'No active payment was found. You can review your orders or return to checkout.'
+        : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>
+      { state === 'signed-out' && <Link className="checkout-action" href="/auth?return=/checkout/#active=1">Sign in</Link> }
+      { ( state === 'review' || state === 'error' ) && <button className="checkout-action" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
+      { state !== 'loading' && <Link className="checkout-action" href="/orders/">View orders</Link> }
+      { state === 'idle' && <Link className="checkout-action" href="/checkout/">Review checkout</Link> }
+    </main></>;
+}

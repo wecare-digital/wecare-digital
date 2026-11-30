@@ -108,7 +108,7 @@ from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
-from lambda_utils.ecommerce import customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
+from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
@@ -146,7 +146,9 @@ WEBSITE_SNAPSHOT_TTL_SECONDS = 15 * 60
 #: Reasons that mean "we refuse", as opposed to "we do not know". 409 for the first; 200 for the
 #: provider-ambiguity reasons, where a claim either way about a charge would be dishonest.
 _CART_BLOCKED = (website_checkout.CART_ALREADY_PAID,
-                 website_checkout.CART_PAYMENT_IN_FLIGHT)
+                 website_checkout.CART_PAYMENT_IN_FLIGHT,
+                 website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                 website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED)
 
 #: Checkout mode marker on the attempt, so this path is distinguishable from any other and a test
 #: can assert which flow created it: the in-WhatsApp catalog-service leg, priced from
@@ -660,7 +662,7 @@ def _body(event: Dict[str, Any]) -> Dict[str, Any]:
 def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
     explicit = str(body.get("action") or event.get("action") or "").strip().lower()
     if explicit:
-        if explicit in ("create", "status", "prepare", "quote", "verify", "profile",
+        if explicit in ("create", "status", "active-checkout", "resume-checkout", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
@@ -885,6 +887,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     body = _body(event)
     action = _action(event, body)
     try:
+        if action == "active-checkout":
+            if set(body) != {"action"}:
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
+            return _active_checkout(identity, origin)
+        if action == "resume-checkout":
+            return _resume_checkout(identity, body, origin)
         if action == "status":
             return _status(identity, body, origin)
         if action == "prepare":
@@ -3161,10 +3169,15 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
 
     def recheck_pending(current):
         def read_capture(attempt):
-            reference = attempt["referenceId"]
-            return razorpay_verify.verifier_for_event(
-                order_id=attempt["providerOrderId"],
-                load_attempt=lambda key: attempt if key == reference else None)(reference)
+            # An authorization or incomplete payment listing is not proof
+            # that the original request is safe to retry.
+            amount = finalization.integer_paise(attempt.get("amountPaise"))
+            outcome = razorpay_verify.website_order_recovery(attempt["providerOrderId"], amount)
+            if outcome["state"] == "captured":
+                return True, outcome["paymentId"], outcome["amountPaise"], outcome["currency"]
+            if outcome["state"] == "retry":
+                return False, "", 0, ""
+            raise razorpay_verify.RazorpayUnavailable("website payment still pending")
 
         def settle(attempt, result):
             response = _settle_website_capture(identity, keys, attempt, result, origin)
@@ -3315,8 +3328,15 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
             prefill={"name": str(profile.get("name") or ""), "contact": identity.phone},
             spec=spec, existing_request=existing_request)
         return answer(200, current)
-    except (ValueError, ServicePriceChanged, catalog_pricing.CatalogPricingError,
-            website_checkout.CheckoutRejected):
+    except website_checkout.CheckoutRejected as exc:
+        if exc.reason in (website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                          website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED):
+            return answer(409, {"error": exc.reason})
+        current = state()
+        if not website_submit_request.can_start(current):
+            return answer(200, current)
+        return answer(409, {"error": "PAYMENT_NOT_READY"})
+    except (ValueError, ServicePriceChanged, catalog_pricing.CatalogPricingError):
         # Never assert failure after an active reservation exists.
         current = state()
         if not website_submit_request.can_start(current):
@@ -3967,6 +3987,123 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
     }, origin)
 
 
+def _active_checkout(identity, origin):
+    """Discover only the authenticated account's active website payment.
+    No provider call, new payment, raw customer id, or request key is exposed.
+    """
+    row, attempt = customer_checkout_slot.active(
+        _keys_table(), _attempts_table(), customer_id=identity.customer_id, now=int(time.time()))
+    data = {"state": "idle"}
+    if row:
+        data = {"state": "review"}
+        if attempt:
+            aid = attempt.get("paymentAttemptId")
+            if isinstance(aid, str) and aid:
+                data = {"state": "active", "paymentAttemptId": aid}
+                if attempt.get("singleOrderService") is True:
+                    number = attempt.get("selectedOrderNumber")
+                    service = attempt.get("serviceCode")
+                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT"):
+                        data.update(orderNumber=number, serviceCode=service)
+                    else:
+                        data = {"state": "review"}
+    return _hardened(cors_response(200, data, origin))
+
+
+def _attempt_receipt(attempt):
+    spec = attempt.get("invoiceLines")
+    if not isinstance(spec, dict) or attempt.get("currency") != "INR":
+        return None
+    items = _display_lines(spec.get("lines"))
+    amount = finalization.integer_paise(attempt.get("amountPaise"))
+    charges = _order_charges(spec, items, amount)
+    if not items or charges is None:
+        return None
+    snapshot = attempt.get("purchasedSnapshot") or {}
+    delivery = snapshot.get("delivery") or {} if isinstance(snapshot, dict) else {}
+    if isinstance(delivery, dict) and delivery.get("optionId") in ("express", "contribute-express"):
+        charges["deliveryLabel"] = "Express"
+    return {"currency": "INR", "items": items, "charges": charges}
+
+
+def _resume_binding(keys, slot_row, attempt):
+    """Only the exact owner, attempt, amount and provider order may resume."""
+    if (not slot_row or slot_row.get("phase") != customer_checkout_slot.POST_STARTED
+            or slot_row.get("paymentAttemptId") != attempt.get("paymentAttemptId")
+            or slot_row.get("customerId") != attempt.get("customerId")
+            or attempt.get("singleOrderService") is True
+            or attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
+            or payment_attempt.may_create_order(attempt)
+            or any(attempt.get(k) for k in ("paidAt", "verifiedProviderPaymentId", "verifiedCapturedPaise"))):
+        return None
+    gateway = attempt.get("providerOrderId")
+    amount = finalization.integer_paise(attempt.get("amountPaise"))
+    if (not isinstance(gateway, str) or not gateway.startswith("order_")
+            or not amount or amount <= 0 or attempt.get("currency") != "INR"
+            or finalization.integer_paise(attempt.get("razorpayChargedPaise")) != amount):
+        return None
+    binding = order_keys.resolve_gateway_order(keys, gateway) or {}
+    if (binding.get("customerId") != attempt.get("customerId")
+            or binding.get("paymentAttemptId") != attempt.get("paymentAttemptId")
+            or binding.get("referenceId") != attempt.get("referenceId")
+            or binding.get("requestKey") != slot_row.get("requestKey")
+            or binding.get("gatewayOrderId") != gateway
+            or binding.get("currency") != "INR"
+            or finalization.integer_paise(binding.get("amountPaise")) != amount
+            or not isinstance(binding.get("accountKeyId"), str) or not binding["accountKeyId"]):
+        return None
+    return binding
+
+
+def _resume_checkout(identity, body, origin):
+    """Explicit customer retry of an existing order, never a create path."""
+    if (not isinstance(body, dict) or set(body) != {"action", "paymentAttemptId"}
+            or not isinstance(body.get("paymentAttemptId"), str) or not body["paymentAttemptId"]):
+        return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
+    aid = body["paymentAttemptId"]
+    keys, attempts = _keys_table(), _attempts_table()
+    owned = customer_auth.authorize_resource(identity, attempts.get_item(
+        Key={"paymentAttemptId": aid}, ConsistentRead=True).get("Item"), owner_field="customerId")
+    pending = lambda: _hardened(cors_response(200, {"status": "CHECKOUT_AMBIGUOUS"}, origin))
+    if not INITIATION_ENABLED:
+        return pending()
+    row, current = customer_checkout_slot.active(
+        keys, attempts, customer_id=identity.customer_id, now=int(time.time()))
+    if current.get("paymentAttemptId") != aid or current.get("providerOrderId") != owned.get("providerOrderId"):
+        return pending()
+    binding = _resume_binding(keys, row, current)
+    receipt = _attempt_receipt(current)
+    if not binding or not receipt:
+        return pending()
+    key_id = razorpay_orders.public_key_id()
+    if (binding["accountKeyId"] != key_id
+            or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
+        return pending()
+    amount = finalization.integer_paise(current["amountPaise"])
+    outcome = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount)
+    if outcome["state"] == "captured":
+        result = website_checkout.CallbackResult(
+            status=website_checkout.CALLBACK_VERIFIED_PAID, payment_attempt_id=aid,
+            gateway_order_id=binding["gatewayOrderId"], payment_id=outcome["paymentId"],
+            amount_paise=amount, currency="INR")
+        return _settle_website_capture(identity, keys, current, result, origin)
+    if outcome["state"] != "retry":
+        return pending()
+    # Re-read the exact slot after provider evidence: a concurrent capture or
+    # superseding finalized attempt must not expose payable options.
+    latest_row, latest = customer_checkout_slot.active(
+        keys, attempts, customer_id=identity.customer_id, now=int(time.time()))
+    if (latest.get("paymentAttemptId") != aid
+            or _resume_binding(keys, latest_row, latest) != binding
+            or _attempt_receipt(latest) != receipt):
+        return pending()
+    options = website_checkout._browser_options(
+        key_id=key_id, gateway_order_id=binding["gatewayOrderId"], amount_paise=amount,
+        currency="INR", prefill={}, payment_attempt_id=aid)
+    return _hardened(cors_response(200, {"status": website_checkout.CHECKOUT_OPTIONS_READY,
+                                         "options": options}, origin))
+
+
 def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
             origin: str) -> Dict[str, Any]:
     """Return the customer-safe status of one of the caller's own payment attempts.
@@ -4029,20 +4166,24 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
     catalog_event = catalog_analytics.purchase_facts(owned)
     if catalog_event:
         entry['catalogEvent'] = catalog_event
-    # Only a captured, owned attempt with a committed order can yield a receipt.
+    # A pending website attempt may show its original immutable review, but
+    # only a verified captured order can expose invoice identity or success.
+    try:
+        if owned.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE or (
+                entry.get("orderNumber") and payment_attempt.may_create_order(owned)):
+            receipt = _attempt_receipt(owned)
+            if receipt:
+                entry["receipt"] = receipt
+        if (entry.get("receipt") and not payment_attempt.may_create_order(owned)
+                and owned.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE):
+            slot_row, current = customer_checkout_slot.active(
+                _keys_table(), _attempts_table(), customer_id=identity.customer_id, now=int(time.time()))
+            if current.get("paymentAttemptId") == attempt_id and _resume_binding(_keys_table(), slot_row, current):
+                entry["resumeAvailable"] = True
+    except Exception as error:
+        logger.warning(json.dumps({"event": "checkout_review_unavailable", "error": type(error).__name__}))
     if entry.get("orderNumber") and payment_attempt.may_create_order(owned):
         try:
-            spec = owned.get("invoiceLines")
-            if isinstance(spec, dict):
-                items = _display_lines(spec.get("lines"))
-                amount = finalization.integer_paise(owned.get("amountPaise"))
-                charges = _order_charges(spec, items, amount)
-                if items and charges is not None and owned.get("currency") == "INR":
-                    snapshot = owned.get("purchasedSnapshot") or {}
-                    delivery = snapshot.get("delivery") or {} if isinstance(snapshot, dict) else {}
-                    if isinstance(delivery, dict) and delivery.get("optionId") in ("express", "contribute-express"):
-                        charges["deliveryLabel"] = "Express"
-                    entry["receipt"] = {"currency": "INR", "items": items, "charges": charges}
             # The order's creation time (not the attempt's) is the invoice key.
             # Never substitute an attached service's original purchase invoice.
             order_id = str(owned.get("orderId") or "")

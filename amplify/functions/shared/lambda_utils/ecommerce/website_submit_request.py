@@ -387,6 +387,9 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
         if not can_start(current):
             return current
         raise
+    if prepared.reason in (website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
+                           website_checkout.CUSTOMER_PAYMENT_REVIEW_REQUIRED):
+        raise website_checkout.CheckoutRejected(prepared.reason)
     # Keep generic correlation unchanged. A correlated gateway order, an
     # attempt row or an unknown provider response always takes precedence.
     if (allocation.get("providerNotStarted") is True

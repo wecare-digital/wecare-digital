@@ -58,7 +58,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 
-from lambda_utils.ecommerce import finalization, order_keys, payment_attempt
+from lambda_utils.ecommerce import customer_checkout_slot, finalization, order_keys, payment_attempt
+from lambda_utils.integrations.razorpay_orders import RazorpayCreateNotStarted
 from lambda_utils.ecommerce.checkout_pricing import (
     PricingError, QuoteSnapshot, basket_hash, narrow_basket_hash)
 
@@ -144,6 +145,8 @@ BASKET_IDENTITY_REQUIRED = "BASKET_IDENTITY_REQUIRED"
 #: no reference on its row, so the create provably never started. The one refusal on the resume
 #: path where "no charge was made" may honestly be said.
 CREATE_NOT_STARTED = "CREATE_NOT_STARTED"
+CUSTOMER_PAYMENT_IN_FLIGHT = "CUSTOMER_PAYMENT_IN_FLIGHT"
+CUSTOMER_PAYMENT_REVIEW_REQUIRED = "CUSTOMER_PAYMENT_REVIEW_REQUIRED"
 
 
 class CheckoutRejected(Exception):
@@ -869,130 +872,170 @@ def prepare_checkout(*,
             payment_attempt_id=attempt_id,
         )
 
-    # 4a. A LOSER RESUMES HERE, after the gate and BEFORE the mint. This is the ordering that
-    #     matters: `allocate_payment_reference` mints and durably reserves on every call, so a
-    #     loser reaching step 5 writes a second PAYREF# row that `if_not_exists` cannot undo.
-    if not won:
-        return _resume_lost_request_key(
-            reservation=reservation, keys_table=keys_table, customer_id=customer_id,
-            request_key=request_key, now=now, attempt_id=attempt_id,
-            pay_now_paise=pay_now_paise, full_amount_paise=full_amount_paise,
-            snapshot=snapshot, prefill=prefill, create_order=create_order,
-            find_order_by_receipt=find_order_by_receipt, account_mode_of=account_mode_of,
-            reserve_attempt=reserve_attempt, configuration_name=configuration_name,
-            purchased_snapshot=purchased_snapshot)
+    # One shared customer slot, independent of cart, request key, or service.
+    # The request key is non-payable; the slot must precede all allocation and
+    # provider creation paths, including the legacy stale-claim recovery branch.
+    slot_args = dict(customer_id=customer_id, request_key=request_key, attempt_id=attempt_id)
+    decision = customer_checkout_slot.acquire(
+        keys_table, attempts_table, now=now, fresh=won, **slot_args)
+    if not decision.allowed:
+        return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
+                                reason=(CUSTOMER_PAYMENT_IN_FLIGHT if decision.reason == "ACTIVE"
+                                        else CUSTOMER_PAYMENT_REVIEW_REQUIRED))
 
-    # 4b. ONE LIVE CREATE PER BASKET. The arms at 2a are reads and the rows they read are written
-    #     after `create_order` returns, so two prepares overlapping in time with DIFFERENT request
-    #     keys both passed 2a. Neither the request-key reservation (step 3) nor the create right
-    #     (step 5) can see that: both are keyed on the request key, so two distinct keys each win
-    #     their own claim. This is the same conditional-claim shape moved onto the BASKET — the
-    #     axis this guard claims to protect and the axis a fresh request key cannot bypass.
-    #
-    #     ONE slot is claimed, not both, and the narrow one is preferred: two prepares of the same
-    #     basket are equal on the narrow identity BY CONSTRUCTION, whereas they can differ on the
-    #     fine identity if a non-enumerated term moved — exactly the case the claim must still
-    #     exclude.
-    #     Claiming both would need a TransactWriteItems to be atomic and buys nothing: the two
-    #     keys are derived from one basket, so winning either is winning the basket.
-    if snapshot.cart_id and (presented_narrow or presented_basket):
-        if presented_narrow:
-            won_basket = order_keys.claim_cart_narrow_basket(
-                keys_table, customer_id=customer_id, cart_id=snapshot.cart_id,
-                narrow_hash=presented_narrow, payment_attempt_id=attempt_id,
-                prior_payment_attempt_id=cart_guard.prior_narrow_attempt,
-                request_key=request_key, now=now)
-        else:
-            # No narrow identity available. Fall back to the fine slot rather than skipping the
-            # claim: a weaker exclusion is still an exclusion.
-            won_basket = order_keys.claim_cart_basket(
-                keys_table, customer_id=customer_id, cart_id=snapshot.cart_id,
-                basket_hash=presented_basket, payment_attempt_id=attempt_id,
-                prior_payment_attempt_id=cart_guard.prior_basket_attempt,
-                request_key=request_key, now=now)
-        if not won_basket:
-            # A concurrent prepare holds the basket, or a row moved between 2a and here. Either
-            # way: refuse, create nothing. FAIL-CLOSED by construction, because `claim_*` raises
-            # OrderIdentityUnavailable for anything that is not a lost condition.
-            logger.warning(json.dumps({"event": "website_checkout_basket_claim_held"}))
-            return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
-                                    # DELIBERATELY NO attempt id. The holder's attempt may not
-                                    # EXIST yet — the row we lost to can be a CREATE_CLAIMED slot
-                                    # naming an attempt the winner has not written — and handing
-                                    # that id to /checkout/status/ would point the status page at
-                                    # nothing. An unresolvable attempt id is worse than none.
-                                    reason=CART_PAYMENT_IN_FLIGHT)
+    provider_create = create_order
 
-    # 5. Mint the reference, then take the create right. Both AFTER the gate, so a gate-off
-    #    prepare mints no reference and leaves no payable residue, and both BEFORE the external
-    #    call, so nothing is created without a reference the webhook can reconcile on.
-    #
-    #    THE MINT CANNOT MOVE BELOW THE CREATE RIGHT, and the residue that follows is accepted
-    #    rather than overlooked. `_reference_and_create_right` claims the right and writes the
-    #    reference onto the REQUESTKEY# row in ONE conditional round trip -- that single trip is
-    #    what makes the right and the reference agree -- so it has to be handed a value, which
-    #    means the value exists before the right is known.
-    #
-    #    Consequence: a same-key click that won step 3's reservation but LOSES the create right
-    #    has already minted and durably reserved a `PAYREF#` row that `if_not_exists` cannot
-    #    undo. That row is abandoned, not dangerous: no gateway order is created for it, no
-    #    `providerOrderId` is ever linked to it, and the webhook resolves on
-    #    `notes.referenceId`, which only ever carries the WINNER's reference. It is garbage, and
-    #    the loser correlates on the winner's stored reference below.
-    #    `test_a_lost_create_right_correlates_on_the_stored_reference` pins both halves.
-    if not reference_id and allocate_reference is not None:
-        reference_id = str(allocate_reference(attempt_id, pay_now_paise) or "")
-    if reference_id:
-        reference_id, may_create = _reference_and_create_right(
-            keys_table, customer_id=customer_id, request_key=request_key, now=now,
-            reference_id=reference_id)
-        if not may_create:
-            # A concurrent click took the create right between our reservation and this update.
-            # Correlate on the AUTHORITATIVE reference just read back, never on the one we
-            # minted, and never create a second order.
+    def guarded_create(**kwargs):
+        if not customer_checkout_slot.begin_provider(keys_table, **slot_args):
+            # A stale worker or a lost reply may only correlate to its original
+            # order. It never gets a second provider POST right.
+            raise CheckoutRejected(CUSTOMER_PAYMENT_IN_FLIGHT)
+        try:
+            return provider_create(**kwargs)
+        except RazorpayCreateNotStarted:
+            # Only the winning worker has local proof that no POST was sent.
+            customer_checkout_slot.close_without_provider(
+                keys_table, before=customer_checkout_slot.POST_STARTED, **slot_args)
+            raise
+
+    create_order = guarded_create
+    try:
+        # 4a. A LOSER RESUMES HERE, after the gate and BEFORE the mint. This is the ordering that
+        #     matters: `allocate_payment_reference` mints and durably reserves on every call, so a
+        #     loser reaching step 5 writes a second PAYREF# row that `if_not_exists` cannot undo.
+        if not won:
+            if reservation.get("gatewayOrderId"):
+                # A retry is not a fresh purchase. Read back the existing
+                # provider order through the authenticated recovery action.
+                # Never return stale payable options from a stored binding.
+                return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
+                                        reason=CUSTOMER_PAYMENT_IN_FLIGHT)
+            return _resume_lost_request_key(
+                reservation=reservation, keys_table=keys_table, customer_id=customer_id,
+                request_key=request_key, now=now, attempt_id=attempt_id,
+                pay_now_paise=pay_now_paise, full_amount_paise=full_amount_paise,
+                snapshot=snapshot, prefill=prefill, create_order=create_order,
+                find_order_by_receipt=find_order_by_receipt, account_mode_of=account_mode_of,
+                reserve_attempt=reserve_attempt, configuration_name=configuration_name,
+                purchased_snapshot=purchased_snapshot)
+
+        # 4b. ONE LIVE CREATE PER BASKET. The arms at 2a are reads and the rows they read are written
+        #     after `create_order` returns, so two prepares overlapping in time with DIFFERENT request
+        #     keys both passed 2a. Neither the request-key reservation (step 3) nor the create right
+        #     (step 5) can see that: both are keyed on the request key, so two distinct keys each win
+        #     their own claim. This is the same conditional-claim shape moved onto the BASKET — the
+        #     axis this guard claims to protect and the axis a fresh request key cannot bypass.
+        #
+        #     ONE slot is claimed, not both, and the narrow one is preferred: two prepares of the same
+        #     basket are equal on the narrow identity BY CONSTRUCTION, whereas they can differ on the
+        #     fine identity if a non-enumerated term moved — exactly the case the claim must still
+        #     exclude.
+        #     Claiming both would need a TransactWriteItems to be atomic and buys nothing: the two
+        #     keys are derived from one basket, so winning either is winning the basket.
+        if snapshot.cart_id and (presented_narrow or presented_basket):
+            if presented_narrow:
+                won_basket = order_keys.claim_cart_narrow_basket(
+                    keys_table, customer_id=customer_id, cart_id=snapshot.cart_id,
+                    narrow_hash=presented_narrow, payment_attempt_id=attempt_id,
+                    prior_payment_attempt_id=cart_guard.prior_narrow_attempt,
+                    request_key=request_key, now=now)
+            else:
+                # No narrow identity available. Fall back to the fine slot rather than skipping the
+                # claim: a weaker exclusion is still an exclusion.
+                won_basket = order_keys.claim_cart_basket(
+                    keys_table, customer_id=customer_id, cart_id=snapshot.cart_id,
+                    basket_hash=presented_basket, payment_attempt_id=attempt_id,
+                    prior_payment_attempt_id=cart_guard.prior_basket_attempt,
+                    request_key=request_key, now=now)
+            if not won_basket:
+                # A concurrent prepare holds the basket, or a row moved between 2a and here. Either
+                # way: refuse, create nothing. FAIL-CLOSED by construction, because `claim_*` raises
+                # OrderIdentityUnavailable for anything that is not a lost condition.
+                logger.warning(json.dumps({"event": "website_checkout_basket_claim_held"}))
+                return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
+                                        # DELIBERATELY NO attempt id. The holder's attempt may not
+                                        # EXIST yet — the row we lost to can be a CREATE_CLAIMED slot
+                                        # naming an attempt the winner has not written — and handing
+                                        # that id to /checkout/status/ would point the status page at
+                                        # nothing. An unresolvable attempt id is worse than none.
+                                        reason=CART_PAYMENT_IN_FLIGHT)
+
+        # 5. Mint the reference, then take the create right. Both AFTER the gate, so a gate-off
+        #    prepare mints no reference and leaves no payable residue, and both BEFORE the external
+        #    call, so nothing is created without a reference the webhook can reconcile on.
+        #
+        #    THE MINT CANNOT MOVE BELOW THE CREATE RIGHT, and the residue that follows is accepted
+        #    rather than overlooked. `_reference_and_create_right` claims the right and writes the
+        #    reference onto the REQUESTKEY# row in ONE conditional round trip -- that single trip is
+        #    what makes the right and the reference agree -- so it has to be handed a value, which
+        #    means the value exists before the right is known.
+        #
+        #    Consequence: a same-key click that won step 3's reservation but LOSES the create right
+        #    has already minted and durably reserved a `PAYREF#` row that `if_not_exists` cannot
+        #    undo. That row is abandoned, not dangerous: no gateway order is created for it, no
+        #    `providerOrderId` is ever linked to it, and the webhook resolves on
+        #    `notes.referenceId`, which only ever carries the WINNER's reference. It is garbage, and
+        #    the loser correlates on the winner's stored reference below.
+        #    `test_a_lost_create_right_correlates_on_the_stored_reference` pins both halves.
+        if not reference_id and allocate_reference is not None:
+            reference_id = str(allocate_reference(attempt_id, pay_now_paise) or "")
+        if reference_id:
+            reference_id, may_create = _reference_and_create_right(
+                keys_table, customer_id=customer_id, request_key=request_key, now=now,
+                reference_id=reference_id)
+            if not may_create:
+                # A concurrent click took the create right between our reservation and this update.
+                # Correlate on the AUTHORITATIVE reference just read back, never on the one we
+                # minted, and never create a second order.
+                return _recover_ambiguous_create(
+                    keys_table=keys_table, find_order_by_receipt=find_order_by_receipt,
+                    receipt=_receipt_for(reference_id, request_key), attempt_id=attempt_id,
+                    request_key=request_key, pay_now_paise=pay_now_paise,
+                    full_amount_paise=full_amount_paise, currency="INR",
+                    account_mode_of=account_mode_of, prefill=prefill, error=None,
+                    reserve_attempt=reserve_attempt, snapshot=snapshot, customer_id=customer_id,
+                    configuration_name=configuration_name, reference_id=reference_id,
+                    purchased_snapshot=purchased_snapshot, miss_reason=CREATE_IN_FLIGHT)
+
+        # 6. Create the gateway order. The receipt is the reference when there is one, so ambiguity
+        #    recovery correlates on the same value the webhook reconciles on.
+        receipt = _receipt_for(reference_id, request_key)
+        try:
+            order = create_order(
+                amount_paise=pay_now_paise, receipt=receipt,
+                notes={"paymentAttemptId": attempt_id, "customerId": customer_id,
+                       "snapshotHash": snapshot.snapshot_hash,
+                       # THE field the webhook reads to resolve an attempt. Without it a direct
+                       # Razorpay capture reconciles against nothing and quarantines: money taken,
+                       # no order.
+                       "referenceId": reference_id},
+            )
+        except Exception as error:  # noqa: BLE001 - the provider client's RazorpayUnavailable, etc.
             return _recover_ambiguous_create(
                 keys_table=keys_table, find_order_by_receipt=find_order_by_receipt,
-                receipt=_receipt_for(reference_id, request_key), attempt_id=attempt_id,
-                request_key=request_key, pay_now_paise=pay_now_paise,
-                full_amount_paise=full_amount_paise, currency="INR",
-                account_mode_of=account_mode_of, prefill=prefill, error=None,
-                reserve_attempt=reserve_attempt, snapshot=snapshot, customer_id=customer_id,
+                receipt=receipt, attempt_id=attempt_id, request_key=request_key,
+                pay_now_paise=pay_now_paise, full_amount_paise=full_amount_paise,
+                currency="INR", account_mode_of=account_mode_of,
+                prefill=prefill, error=error, reserve_attempt=reserve_attempt,
+                snapshot=snapshot, customer_id=customer_id,
                 configuration_name=configuration_name, reference_id=reference_id,
-                purchased_snapshot=purchased_snapshot, miss_reason=CREATE_IN_FLIGHT)
+                purchased_snapshot=purchased_snapshot,
+            )
 
-    # 6. Create the gateway order. The receipt is the reference when there is one, so ambiguity
-    #    recovery correlates on the same value the webhook reconciles on.
-    receipt = _receipt_for(reference_id, request_key)
-    try:
-        order = create_order(
-            amount_paise=pay_now_paise, receipt=receipt,
-            notes={"paymentAttemptId": attempt_id, "customerId": customer_id,
-                   "snapshotHash": snapshot.snapshot_hash,
-                   # THE field the webhook reads to resolve an attempt. Without it a direct
-                   # Razorpay capture reconciles against nothing and quarantines: money taken,
-                   # no order.
-                   "referenceId": reference_id},
-        )
-    except Exception as error:  # noqa: BLE001 - the provider client's RazorpayUnavailable, etc.
-        return _recover_ambiguous_create(
-            keys_table=keys_table, find_order_by_receipt=find_order_by_receipt,
-            receipt=receipt, attempt_id=attempt_id, request_key=request_key,
+        return _bind_and_ready(
+            keys_table=keys_table, order=order, attempt_id=attempt_id, request_key=request_key,
             pay_now_paise=pay_now_paise, full_amount_paise=full_amount_paise,
             currency="INR", account_mode_of=account_mode_of,
-            prefill=prefill, error=error, reserve_attempt=reserve_attempt,
-            snapshot=snapshot, customer_id=customer_id,
-            configuration_name=configuration_name, reference_id=reference_id,
+            prefill=prefill, reserve_attempt=reserve_attempt, customer_id=customer_id,
+            configuration_name=configuration_name, snapshot=snapshot, reference_id=reference_id,
             purchased_snapshot=purchased_snapshot,
         )
 
-    return _bind_and_ready(
-        keys_table=keys_table, order=order, attempt_id=attempt_id, request_key=request_key,
-        pay_now_paise=pay_now_paise, full_amount_paise=full_amount_paise,
-        currency="INR", account_mode_of=account_mode_of,
-        prefill=prefill, reserve_attempt=reserve_attempt, customer_id=customer_id,
-        configuration_name=configuration_name, snapshot=snapshot, reference_id=reference_id,
-        purchased_snapshot=purchased_snapshot,
-    )
+    finally:
+        # Conditional on RESERVED, so this cannot unlock a started POST.
+        # A same-key loser must never close the winner's reservation.
+        if won:
+            customer_checkout_slot.close_without_provider(keys_table, **slot_args)
 
 
 def _resume_lost_request_key(*, reservation, keys_table, customer_id, request_key, now,

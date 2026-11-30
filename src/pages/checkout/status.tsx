@@ -12,6 +12,7 @@ import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
+import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const CHECKOUT_STATUS_URL = `${ API_BASE }/ecommerce/checkout/status`;
@@ -27,6 +28,7 @@ interface AttemptView {
   currency?: string | null;
   catalogEvent?: PaidCatalogEvent;
   receipt?: unknown;
+  resumeAvailable?: boolean;
   invoiceIdentity?: { referenceId?: unknown; createdAt?: unknown };
 }
 
@@ -44,19 +46,19 @@ function attemptIdFromUrl (): string {
 
 /** Do not return to an empty payment review if the attempt hint cannot be retained. */
 function redirectStatusAuth ( attemptId: string ): void {
-  let destination = '/orders/';
+  let fragment = '#active=1';
   try {
     window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId );
-    if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) destination = '/checkout/';
-  } catch { /* Orders is the safe authenticated recovery destination. */ }
-  window.location.replace( '/auth?return=' + destination );
+    if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) fragment = '';
+  } catch { /* Account recovery works without session storage. */ }
+  window.location.replace( '/auth?return=/checkout/' + fragment );
 }
 
 const COPY: Record<View, { title: string; note: string }> = {
   confirming: { title: 'Confirming payment', note: 'We are checking your payment. Please do not pay again.' },
   paid: { title: 'Payment confirmed', note: 'Your payment is confirmed. Thank you for your order.' },
   finalizing: { title: 'Payment confirmed', note: 'Your payment is confirmed. We are preparing your receipt. Please do not pay again.' },
-  failed: { title: 'Payment not completed', note: 'Your payment was not completed. You can try again.' },
+  failed: { title: 'Payment not confirmed', note: 'Check the existing payment before trying again. A delayed confirmation may still arrive.' },
   unavailable: { title: 'Payment status unavailable', note: 'We could not confirm your payment. Check its status before paying again.' },
 };
 
@@ -71,6 +73,63 @@ export default function CheckoutStatus (): React.ReactElement {
   const [ invoiceBusy, setInvoiceBusy ] = useState( false );
   const [ invoiceNote, setInvoiceNote ] = useState( '' );
   const invoiceInFlight = useRef( false );
+  const [ resumeAvailable, setResumeAvailable ] = useState( false );
+  const [ resumeBusy, setResumeBusy ] = useState( false );
+  const [ resumeNote, setResumeNote ] = useState( '' );
+  const resumeInFlight = useRef( false );
+
+  const resumePayment = async () => {
+    if ( !resumeAvailable || !receipt || resumeInFlight.current || view === 'paid' || view === 'finalizing' ) return;
+    resumeInFlight.current = true;
+    setResumeBusy( true );
+    setResumeNote( '' );
+    const attemptId = attemptIdFromUrl();
+    let opened = false;
+    const release = () => { resumeInFlight.current = false; setResumeBusy( false ); };
+    try {
+      const session = getSession() || await restoreSession();
+      if ( !session ) { redirectStatusAuth( attemptId ); return; }
+      const response = await fetch( CHECKOUT_STATUS_URL, {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
+        body: JSON.stringify( { action: 'resume-checkout', paymentAttemptId: attemptId } ),
+      } );
+      if ( response.status === 401 ) { redirectStatusAuth( attemptId ); return; }
+      const data = await response.json();
+      if ( response.ok && data.status === 'VERIFIED_PAID' ) { window.location.reload(); return; }
+      const options = data.options;
+      if ( !response.ok || data.status !== 'CHECKOUT_OPTIONS_READY' || !options
+        || options.paymentAttemptId !== attemptId || options.amountPaise !== receipt.charges.totalPaise
+        || options.currency !== 'INR' || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
+        || typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId ) ) {
+        setResumeNote( 'Your payment is still being checked. Please check the status again.' );
+        return;
+      }
+      if ( !await loadRazorpaySdk() || !window.Razorpay ) {
+        setResumeNote( 'The payment window is unavailable. Please try again later.' );
+        return;
+      }
+      const gateway = new window.Razorpay( {
+        key: options.keyId, amount: options.amountPaise, currency: 'INR', order_id: options.orderId,
+        name: 'WECARE.DIGITAL', description: 'Continue your existing payment',
+        theme: { color: '#1a3a2a' },
+        handler: async ( result: RazorpaySuccess ) => {
+          try {
+            await fetch( API_BASE + '/ecommerce/verify-callback', {
+              method: 'POST', cache: 'no-store',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
+              body: JSON.stringify( { action: 'verify', ...result } ),
+            } );
+          } finally { window.location.reload(); }
+        },
+        modal: { ondismiss: () => { release(); setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } },
+      } );
+      gateway.on( 'payment.failed', () => setResumeNote( 'Payment was not confirmed. Check its status before trying again.' ) );
+      gateway.open();
+      opened = true;
+    } catch { setResumeNote( 'Could not check your existing payment. Please check again.' ); }
+    finally { if ( !opened ) release(); }
+  };
   const downloadInvoice = async () => {
     if ( view !== 'paid' || !featureFlags.invoiceDownload || !invoiceIdentity || invoiceInFlight.current ) return;
     invoiceInFlight.current = true;
@@ -134,13 +193,14 @@ export default function CheckoutStatus (): React.ReactElement {
       const data = await response.json() as { attempt?: AttemptView };
       const attempt = data.attempt || {};
       const nextView = viewFor( attempt.status, attempt.orderNumber );
+      const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
+      setReceipt( reviewed && reviewed.charges.totalPaise === attempt.amountPaise
+        && attempt.currency === reviewed.currency ? reviewed : null );
+      setResumeAvailable( attempt.resumeAvailable === true && ( nextView === 'confirming' || nextView === 'failed' ) );
+      setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
       if ( isPaid( attempt.status ) ) settlePaidCheckout( attemptId );
       if ( nextView === 'paid' ) {
         setOrderNumber( String( attempt.orderNumber ) );
-        setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
-        const paidReceipt = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
-        setReceipt( paidReceipt && paidReceipt.charges.totalPaise === attempt.amountPaise
-          && attempt.currency === paidReceipt.currency ? paidReceipt : null );
         const invoice = attempt.invoiceIdentity;
         setInvoiceIdentity( invoice && typeof invoice.referenceId === 'string'
           && /^[A-Za-z0-9_-]+$/.test( invoice.referenceId )
@@ -229,6 +289,15 @@ export default function CheckoutStatus (): React.ReactElement {
             </dl>
           ) }
 
+          { ( view === 'confirming' || view === 'failed' ) && receipt && <section aria-label="Review existing payment" className="co-receipt">
+            <h3>Price breakdown</h3>
+            <CheckoutReceipt quote={ receipt } />
+            { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" type="button"
+              disabled={ resumeBusy } aria-busy={ resumeBusy } onClick={ () => { void resumePayment(); } }>
+              { resumeBusy ? 'Checking payment…' : 'Continue existing payment' }
+            </button></div> }
+            { resumeNote && <p role="status" className="co-note">{ resumeNote }</p> }
+          </section> }
           { view === 'paid' && receipt && <section aria-label="Order receipt" className="co-receipt">
             <h3>Price breakdown</h3>
             <CheckoutReceipt quote={ receipt } paid />
@@ -278,7 +347,7 @@ export default function CheckoutStatus (): React.ReactElement {
 
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" href="/checkout/">Retry payment</Link>
+              <Link className="co-auth-action co-auth-primary" href="/checkout/?active=1">Check existing payment</Link>
             </div>
           ) }
 

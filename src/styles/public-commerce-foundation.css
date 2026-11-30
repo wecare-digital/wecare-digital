@@ -343,6 +343,17 @@
   outline: 2px solid var(--public-brand-green);
   outline-offset: 2px;
 }
+/* The two paid request forms share a deterministic 2px focus ring. Never
+ * animate the outline width between the generic focus state and form state. */
+:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea) {
+  transition-property: background-color, color;
+}
+:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) {
+  outline: 2px solid var(--public-brand-green);
+  outline-offset: 2px;
+  border: 0;
+  box-shadow: none;
+}
 :root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
   inline-size: 100%;
   min-block-size: 52px;
@@ -479,5 +490,6 @@
   :root:has([data-public-auth-button-theme="active"]) :is(.sr-form input,.sr-form textarea,.checkout-profile-grid input,.address-fields input,.osf-field input,.osf-field textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.code-control,.public-form-select .ui-select-trigger):focus,
   :root:has([data-public-auth-button-theme="active"]) .phone-control:focus-within,
   .public-checkout-select .public-select-search:focus-within { outline: 2px solid Highlight; }
+  :root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) { outline: 2px solid Highlight; }
   :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

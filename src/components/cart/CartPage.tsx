@@ -1107,6 +1107,18 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         return { kind: 'OPENED' };
       }
 
+      if ( data.reason === 'CUSTOMER_PAYMENT_IN_FLIGHT' || data.reason === 'CUSTOMER_PAYMENT_REVIEW_REQUIRED' )
+      {
+        // This is NOT the basket currently displayed. Never associate another
+        // attempt with it or clear it after the other payment is confirmed.
+        try {
+          window.sessionStorage.removeItem( CHECKOUT_REQUEST_KEY );
+          window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
+        } catch { /* Storage is optional. */ }
+        void Router.replace( '/checkout/?active=1', undefined, { shallow: true } );
+        return { kind: 'NAVIGATED' };
+      }
+
       if ( status === 'CHECKOUT_AMBIGUOUS' && data.paymentAttemptId )
       {
         goToCheckoutStatus( String( data.paymentAttemptId ), reviewedBasket );
@@ -1910,7 +1922,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           {isEmpty && (
             <div className="cart-empty">
               <p className="cart-body">Your cart is empty.</p>
-              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Explore Shop</Link></div>
+              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Explore Shop</Link><Link className="cart-auth-action" href="/checkout/?active=1">Check existing payment</Link></div>
               { basketClaimLine }
             </div>
           )}
@@ -2158,6 +2170,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     </button>
                   </> }
               </div>
+              { !pendingAttempt && !modalOpen && !railTerminal && (
+                <div className="cart-actions"><Link className="cart-auth-action" href="/checkout/?active=1">Check existing payment</Link></div>
+              ) }
               { pendingAttempt && !modalOpen && !railTerminal && (
                 <div className="cart-actions"><button className="cart-auth-action" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
               ) }
