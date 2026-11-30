@@ -1,79 +1,248 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { formatPaiseINR } from '../../lib/money';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
+import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
+import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
+import RotatingHero from '../RotatingHero';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const lines = [ [ 'subtotal', 'Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
-type Review = { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: 'INR'; breakdownPaise: Record<string, number> | null; paymentAvailable: false; collectionState: 'REVIEW_REQUIRED' | 'DISABLED' };
-type State = 'loading' | 'signed-out' | 'ready' | 'error';
+type Review = { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: 'INR'; breakdownPaise: Record<string, number> | null; paymentAvailable: boolean; collectionState: 'REVIEW_REQUIRED' | 'DISABLED' | 'READY' };
+type Progress = { amountPaise: number; resumeAvailable: boolean; invoiceNumber?: string; receiptAvailable?: boolean; slotReleased?: boolean };
+type State = 'loading' | 'signed-out' | 'ready' | 'pending' | 'paid' | 'error';
 
-/** Existing invoices are reviewed, never converted into a new cart or charged here. */
+function positivePaise ( value: unknown ): value is number {
+  return typeof value === 'number' && Number.isSafeInteger( value ) && value > 0;
+}
+
+function parseReview ( value: unknown, invoiceId: string ): Review | null {
+  if ( !value || typeof value !== 'object' ) return null;
+  const row = value as Partial<Review> & { collectionSequence?: unknown };
+  if ( row.invoiceId !== invoiceId || row.currency !== 'INR'
+    || typeof row.invoiceNumber !== 'string' || !row.invoiceNumber || row.invoiceNumber.length > 128
+    || !positivePaise( row.amountPaise ) || typeof row.paymentAvailable !== 'boolean' ) return null;
+  const ready = row.paymentAvailable === true && row.collectionState === 'READY' && row.collectionSequence === 0;
+  if ( row.paymentAvailable && !ready ) return null;
+  const detail = row.breakdownPaise;
+  const valid = detail && lines.every( ( [ field ] ) => Number.isSafeInteger( detail[field] ) && detail[field] >= 0 )
+    && detail.discount <= detail.subtotal
+    && detail.subtotal - detail.discount + detail.shipping + detail.handling + detail.tax + detail.convenienceFee === row.amountPaise;
+  return { invoiceId, invoiceNumber: row.invoiceNumber, amountPaise: row.amountPaise, currency: 'INR',
+    breakdownPaise: valid ? detail : null, paymentAvailable: ready,
+    collectionState: ready ? 'READY' : row.collectionState === 'DISABLED' ? 'DISABLED' : 'REVIEW_REQUIRED' };
+}
+
+/** An existing invoice is never converted into a cart. Only the server can offer
+ * payment options; this component does not enable the production release gate. */
 export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): React.ReactElement {
   const [ state, setState ] = useState<State>( 'loading' );
   const [ review, setReview ] = useState<Review | null>( null );
+  const [ progress, setProgress ] = useState<Progress | null>( null );
+  const [ note, setNote ] = useState( '' );
+  const [ busy, setBusy ] = useState( false );
   const [ revision, setRevision ] = useState( 0 );
-  useEffect( () => {
-    const controller = new AbortController();
-    let live = true;
-    const read = ( token: string ) => fetch( API, {
-      method: 'POST', cache: 'no-store', signal: controller.signal,
+  const mounted = useRef( false );
+  const operation = useRef( false );
+  const callback = useRef( false );
+
+  const call = useCallback( async ( action: string, fields: Record<string, unknown> = {} ) => {
+    let session = getSession() || await restoreSession();
+    if ( !session ) throw new Error( 'SESSION_EXPIRED' );
+    const send = ( token: string ) => fetch( API, {
+      method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify( { action: 'customer-dues-review', invoiceId } ),
+      body: JSON.stringify( { ...fields, action, invoiceId } ),
     } );
+    let response = await send( session.accessToken );
+    if ( response.status === 401 ) {
+      session = await restoreRejectedSession( session.accessToken );
+      if ( !session ) throw new Error( 'SESSION_EXPIRED' );
+      response = await send( session.accessToken );
+    }
+    if ( response.status === 401 ) throw new Error( 'SESSION_EXPIRED' );
+    return { ok: response.ok, data: await response.json() };
+  }, [ invoiceId ] );
+
+  const apply = useCallback( ( data: Record<string, unknown>, expected?: number ): boolean => {
+    if ( !mounted.current || data.invoiceId !== invoiceId || data.currency !== 'INR'
+      || !positivePaise( data.amountPaise ) || ( expected !== undefined && data.amountPaise !== expected ) ) return false;
+    if ( data.status === 'ORIGINAL_INVOICE_PAID' && typeof data.invoiceNumber === 'string'
+      && !!data.invoiceNumber && data.invoiceNumber.length <= 128 ) {
+      setProgress( { amountPaise: data.amountPaise, resumeAvailable: false, invoiceNumber: data.invoiceNumber,
+        receiptAvailable: data.receiptAvailable === true, slotReleased: data.slotReleased === true } );
+      setState( 'paid' );
+      setNote( '' );
+      return true;
+    }
+    if ( data.status === 'DUES_PAYMENT_CONFIRMING' ) {
+      setProgress( { amountPaise: data.amountPaise, resumeAvailable: data.resumeAvailable === true } );
+      setState( 'pending' );
+      return true;
+    }
+    return false;
+  }, [ invoiceId ] );
+
+  const checkStatus = useCallback( async ( expected?: number ) => {
+    try {
+      const result = await call( 'customer-dues-payment-status' );
+      if ( !mounted.current ) return;
+      if ( result.ok && apply( result.data, expected ) ) return;
+      setProgress( prior => prior ? { ...prior, resumeAvailable: false } : null );
+      setNote( 'Your existing payment could not be confirmed. Please do not pay again.' );
+    } catch ( error ) {
+      if ( !mounted.current ) return;
+      if ( error instanceof Error && error.message === 'SESSION_EXPIRED' ) setState( 'signed-out' );
+      else setNote( 'Payment status is unavailable. Check again before paying.' );
+    }
+  }, [ apply, call ] );
+
+  useEffect( () => {
+    mounted.current = true;
+    let current = true;
     const run = async () => {
       try {
-        const session = getSession() || await restoreSession();
-        if ( !live ) return;
-        if ( !session ) { setState( 'signed-out' ); return; }
-        let response = await read( session.accessToken );
-        if ( response.status === 401 ) {
-          const renewed = await restoreRejectedSession( session.accessToken );
-          if ( !live ) return;
-          if ( !renewed ) { setState( 'signed-out' ); return; }
-          response = await read( renewed.accessToken );
+        const result = await call( 'customer-dues-review' );
+        if ( !current ) return;
+        const value = result.ok ? parseReview( result.data?.invoice, invoiceId ) : null;
+        if ( value ) {
+          setReview( value );
+          setState( 'ready' );
+          if ( value.collectionState !== 'REVIEW_REQUIRED' ) return;
         }
-        if ( !live ) return;
-        if ( !response.ok ) { setState( response.status === 401 ? 'signed-out' : 'error' ); return; }
-        const body = await response.json();
-        if ( !live ) return;
-        const row = body?.invoice;
-        if ( !row || row.invoiceId !== invoiceId || row.currency !== 'INR'
-          || typeof row.invoiceNumber !== 'string' || !row.invoiceNumber || row.invoiceNumber.length > 128
-          || !Number.isSafeInteger( row.amountPaise ) || row.amountPaise <= 0
-          || row.paymentAvailable !== false
-          || ( row.collectionState !== undefined && row.collectionState !== 'REVIEW_REQUIRED' && row.collectionState !== 'DISABLED' ) ) { setState( 'error' ); return; }
-        const detail = row.breakdownPaise;
-        const valid = detail && lines.every( ( [ field ] ) => Number.isSafeInteger( detail[field] ) && detail[field] >= 0 )
-          && detail.discount <= detail.subtotal
-          && detail.subtotal - detail.discount + detail.shipping + detail.handling + detail.tax + detail.convenienceFee === row.amountPaise;
-        setReview( { invoiceId, invoiceNumber: row.invoiceNumber, amountPaise: row.amountPaise, currency: 'INR',
-          breakdownPaise: valid ? detail : null, paymentAvailable: false,
-          collectionState: row.collectionState === 'DISABLED' ? 'DISABLED' : 'REVIEW_REQUIRED' } );
-        setState( 'ready' );
-      } catch { if ( live ) setState( 'error' ); }
+        // A paid invoice is no longer in the outstanding list. Read the
+        // exact collection status to recover a closed tab or paid receipt.
+        const status = await call( 'customer-dues-payment-status' );
+        if ( !current ) return;
+        if ( status.ok && apply( status.data, value?.amountPaise ) ) return;
+        if ( !value ) setState( 'error' );
+      } catch ( error ) {
+        if ( current ) setState( error instanceof Error && error.message === 'SESSION_EXPIRED' ? 'signed-out' : 'error' );
+      }
     };
     void run();
-    return () => { live = false; controller.abort(); };
-  }, [ invoiceId, revision ] );
-  return <><Head><title>Review invoice | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <main className="unified-checkout-container">
-      <h1>Review invoice</h1>
-      { state === 'loading' && <p role="status">Checking your invoice…</p> }
-      { state === 'signed-out' && <Link className="checkout-action" href={ '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
-      { state === 'error' && <><p role="alert">This outstanding invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
-      { state === 'ready' && review && <section aria-label="Original invoice">
-        <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
-        { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
-        <p>Total due <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
-        <p role="status">{ review.collectionState === 'REVIEW_REQUIRED'
-          ? 'This invoice needs payment reconciliation before online collection is available. Do not start another payment for it.'
-          : 'Online payment is not available for this invoice yet.' } No payment was initiated on this screen.</p>
-      </section> }
-      <Link className="checkout-action" href="/orders/">Back to orders</Link>
-    </main>
-    <style jsx>{`section{overflow-wrap:anywhere} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap}`}</style>
+    return () => { current = false; mounted.current = false; };
+  }, [ invoiceId, revision, call, apply ] );
+
+  const pay = async ( resume: boolean ) => {
+    if ( operation.current || callback.current ) return;
+    const amount = resume ? progress?.amountPaise : review?.amountPaise;
+    if ( !positivePaise( amount ) || ( resume ? state !== 'pending' || !progress?.resumeAvailable
+      : state !== 'ready' || !review?.paymentAvailable ) ) return;
+    operation.current = true;
+    setBusy( true );
+    setNote( '' );
+    setProgress( { amountPaise: amount, resumeAvailable: false } );
+    setState( 'pending' );
+    let opened = false;
+    const release = () => {
+      operation.current = false;
+      if ( mounted.current ) setBusy( false );
+    };
+    try {
+      const result = await call( resume ? 'customer-dues-payment-resume' : 'customer-dues-payment-prepare',
+        { expectedTotalPaise: amount, ...( resume ? {} : { collectionSequence: 0 } ) } );
+      if ( !mounted.current ) return;
+      if ( result.ok && apply( result.data, amount ) ) return;
+      const options = result.data?.options;
+      if ( !result.ok || result.data.status !== 'CHECKOUT_OPTIONS_READY' || !options
+        || options.amountPaise !== amount || options.currency !== 'INR'
+        || typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId )
+        || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
+        || !validCheckoutAttemptId( options.paymentAttemptId ) ) {
+        await checkStatus( amount );
+        return;
+      }
+      if ( !await loadRazorpaySdk() || !window.Razorpay || !mounted.current ) {
+        setNote( 'Payment window unavailable. Continue the existing payment after checking its status.' );
+        await checkStatus( amount );
+        return;
+      }
+      const gateway = new window.Razorpay( {
+        key: options.keyId, order_id: options.orderId, amount, currency: 'INR',
+        name: 'WECARE.DIGITAL', description: 'Original invoice payment',
+        theme: { color: '#1a3a2a' },
+        handler: async ( result: RazorpaySuccess ) => {
+          if ( callback.current ) return;
+          callback.current = true;
+          try {
+            if ( result.razorpay_order_id === options.orderId ) {
+              const verified = await call( 'customer-dues-payment-verify', {
+                razorpay_order_id: result.razorpay_order_id, razorpay_payment_id: result.razorpay_payment_id,
+                razorpay_signature: result.razorpay_signature,
+              } );
+              if ( verified.ok && apply( verified.data, amount ) ) return;
+            }
+            await checkStatus( amount );
+          } catch { await checkStatus( amount ); }
+          finally { callback.current = false; release(); }
+        },
+        modal: { ondismiss: () => { if ( !callback.current ) { release(); void checkStatus( amount ); } } },
+      } );
+      gateway.on( 'payment.failed', () => { if ( mounted.current ) setNote( 'Payment not confirmed. Check the existing order before trying again.' ); } );
+      gateway.open();
+      opened = true;
+    } catch { await checkStatus( amount ); }
+    finally { if ( !opened ) release(); }
+  };
+
+  const complete = async () => {
+    if ( operation.current || callback.current || state !== 'paid' || !progress ) return;
+    operation.current = true; setBusy( true );
+    try {
+      const result = await call( 'customer-dues-payment-complete' );
+      if ( !result.ok || !apply( result.data, progress.amountPaise ) ) setNote( 'Your payment is recorded. Receipt preparation is still pending.' );
+    } catch { if ( mounted.current ) setNote( 'Your payment is recorded. Check receipt again later.' ); }
+    finally { operation.current = false; if ( mounted.current ) setBusy( false ); }
+  };
+
+  const download = async () => {
+    if ( operation.current || !progress?.receiptAvailable || state !== 'paid' ) return;
+    operation.current = true; setBusy( true );
+    try {
+      const session = getSession() || await restoreSession();
+      if ( !session ) { setState( 'signed-out' ); return; }
+      const result = await fetchDueInvoiceUrl( session.accessToken, invoiceId );
+      if ( !mounted.current ) return;
+      if ( result.kind === 'ok' ) triggerDownload( result.url );
+      else if ( result.kind === 'expired' ) setState( 'signed-out' );
+      else setNote( 'Could not download the original invoice. Check again later.' );
+    } catch { if ( mounted.current ) setNote( 'Invoice download unavailable.' ); }
+    finally { operation.current = false; if ( mounted.current ) setBusy( false ); }
+  };
+
+  return <><Head><title>Invoice checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
+    <RotatingHero badgeLabel="Checkout" ariaLabel="Original invoice checkout" frame="Review your" words={ [
+      { word: 'invoice', tint: '#e0f7c8', dot: '#3da35a' }, { word: 'payment', tint: '#dbeafe', dot: '#2563eb' },
+    ] } sub="Review and pay the original invoice." compact>
+      <section className="unified-checkout-container" aria-label="Original invoice">
+        { state === 'loading' && <p role="status">Checking your invoice…</p> }
+        { state === 'signed-out' && <Link className="checkout-action" href={ '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
+        { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
+        { state === 'ready' && review && <>
+          <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
+          { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
+          <p>Total due <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
+          { review.paymentAvailable ? <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</button>
+            : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
+        </> }
+        { state === 'pending' && <><h2>Check existing payment</h2><p>Please do not pay again until the existing payment has been checked.</p>
+          { progress && <p>Payment amount <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
+          { progress?.resumeAvailable && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>Continue existing payment</button> }
+          <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</button>
+        </> }
+        { state === 'paid' && progress && <><h2>Original invoice paid</h2><p>Invoice <strong data-wc-no-translate>{ progress.invoiceNumber }</strong></p>
+          <p>Amount paid <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
+          { progress.receiptAvailable ? <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void download(); } }>Download invoice</button>
+            : <><p>Your payment is recorded. We are preparing the original invoice receipt.</p><button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void complete(); } }>Check receipt</button></> }
+        </> }
+        { note && <p role="status">{ note }</p> }
+        <Link className="checkout-action" href="/orders/">Back to orders</Link>
+      </section>
+    </RotatingHero>
+    <style jsx>{`section{overflow-wrap:anywhere;display:grid;gap:12px;min-width:0} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap} p,h2{margin:0}`}</style>
   </>;
 }
