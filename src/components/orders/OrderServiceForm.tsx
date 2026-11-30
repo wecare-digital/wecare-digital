@@ -147,6 +147,20 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       <div className="osf-actions"><button type="button" className="osf-action" onClick={ onClose }>Done</button></div>
     </OrderServiceFrame>;
   }
+  if ( action === 'drop-docs' ) return <OrderServiceFrame title="Drop Docs" heading="Upload documents" iconLabel="Drop Docs" orderNumber={ linked || undefined }>
+    { !linked && <div className="osf-field"><Select label="Order or request" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
+      options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } /></div> }
+    <fieldset className="osf-fields" disabled aria-label="Drop Docs form preview">
+      <label className="osf-field"><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Tell our team what these documents are for." /><small>0 / 300</small></label>
+      <h3>Documents</h3>
+      <label className="osf-field"><span>Document name</span><input type="text" placeholder="Enter document name" /></label>
+      <label className="osf-field"><span>Choose file</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+        <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
+      <button type="button" className="osf-action" disabled>+ Add another document</button>
+    </fieldset>
+    <p className="osf-notice" role="status">Website upload and payment are not available yet. This preview does not collect files or details.</p>
+    <div className="osf-actions"><button type="button" className="osf-action" disabled>Review &amp; Pay</button>{ close }</div>
+  </OrderServiceFrame>;
   const screens = flow?.screens.filter( screen => screen.id !== 'SELECT_TARGET' && screen.fields.length > 0 ) || [];
   const target = flow?.screens.find( screen => screen.id === 'SELECT_TARGET' );
   if ( !screens.length && action !== 'vault' ) return <OrderServiceFrame title="Request" heading="Service unavailable"><div className="osf-actions">{ close }</div></OrderServiceFrame>;
@@ -154,7 +168,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   const paid = PAID_PREVIEWS.has( action );
   const title = action === 'leave-review' ? 'Leave Review' : action === 'vault' ? 'Vault' : screens[0].title;
   const heading = action === 'vault' ? 'Access your files' : screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
-  const iconLabel = action === 'drop-docs' ? 'Drop Docs' : action === 'shipments-track' ? 'Track' : action === 'request-pickup' ? 'Pickup Request' : title;
+  const iconLabel = action === 'shipments-track' ? 'Track' : action === 'request-pickup' ? 'Pickup Request' : title;
   return <OrderServiceFrame title={ title } heading={ heading } iconLabel={ iconLabel } orderNumber={ orderRequired ? linked : undefined }>
     { orderRequired && !linked && <div className="osf-field">
       <Select label={ target?.fields[0]?.label || 'Order number' } value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
