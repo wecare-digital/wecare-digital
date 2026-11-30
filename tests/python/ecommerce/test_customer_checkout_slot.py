@@ -263,3 +263,16 @@ def test_incomplete_provider_payment_list_does_not_enable_retry(monkeypatch):
     monkeypatch.setattr(provider, "_get", lambda path: order if path == "/orders/order_test" else
                         {"items": [], "count": 0})
     assert provider.website_order_recovery("order_test", 30000) == {"state": "pending"}
+
+
+
+def test_paid_request_keeps_customer_exclusion_until_durable_submission():
+    keys, attempts = Keys(), Attempts()
+    assert claim(keys, attempts).allowed and start(keys)
+    attempts.rows['attempt-a'] = paid(singleOrderService=True)
+    assert not claim(keys, attempts, 'other', 'attempt-b').allowed
+    attempts.rows['attempt-a'] = paid(singleOrderService=True, websiteSubmissionId='submission-qa')
+    assert not claim(keys, attempts, 'other', 'attempt-b').allowed
+    attempts.rows['attempt-a'] = paid(singleOrderService=True, websiteSubmissionId='submission-qa',
+                                     websiteRequestCompletedAt=Decimal(1100))
+    assert claim(keys, attempts, 'other', 'attempt-b', now=1101).allowed

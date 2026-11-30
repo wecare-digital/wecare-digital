@@ -904,6 +904,12 @@ def prepare_checkout(*,
         #     matters: `allocate_payment_reference` mints and durably reserves on every call, so a
         #     loser reaching step 5 writes a second PAYREF# row that `if_not_exists` cannot undo.
         if not won:
+            if reservation.get("gatewayOrderId"):
+                # A retry is not a fresh purchase. Read back the existing
+                # provider order through the authenticated recovery action.
+                # Never return stale payable options from a stored binding.
+                return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
+                                        reason=CUSTOMER_PAYMENT_IN_FLIGHT)
             return _resume_lost_request_key(
                 reservation=reservation, keys_table=keys_table, customer_id=customer_id,
                 request_key=request_key, now=now, attempt_id=attempt_id,

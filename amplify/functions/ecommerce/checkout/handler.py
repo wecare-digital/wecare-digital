@@ -3169,10 +3169,15 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
 
     def recheck_pending(current):
         def read_capture(attempt):
-            reference = attempt["referenceId"]
-            return razorpay_verify.verifier_for_event(
-                order_id=attempt["providerOrderId"],
-                load_attempt=lambda key: attempt if key == reference else None)(reference)
+            # An authorization or incomplete payment listing is not proof
+            # that the original request is safe to retry.
+            amount = finalization.integer_paise(attempt.get("amountPaise"))
+            outcome = razorpay_verify.website_order_recovery(attempt["providerOrderId"], amount)
+            if outcome["state"] == "captured":
+                return True, outcome["paymentId"], outcome["amountPaise"], outcome["currency"]
+            if outcome["state"] == "retry":
+                return False, "", 0, ""
+            raise razorpay_verify.RazorpayUnavailable("website payment still pending")
 
         def settle(attempt, result):
             response = _settle_website_capture(identity, keys, attempt, result, origin)

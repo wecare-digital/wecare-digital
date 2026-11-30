@@ -50,6 +50,13 @@ def _positive_paise(value):
 
 def _paid(attempt):
     amount = _positive_paise(attempt.get('amountPaise'))
+    # For attached paid requests, order finalization precedes the durable
+    # website submission. Keep exclusion until the receiver has committed it.
+    if attempt.get('singleOrderService') is True and (
+            not isinstance(attempt.get('websiteSubmissionId'), str)
+            or not attempt['websiteSubmissionId']
+            or _positive_paise(attempt.get('websiteRequestCompletedAt')) is None):
+        return False
     return (attempt.get('checkoutMode') == 'WEBSITE_RAZORPAY_STANDARD'
             and attempt.get('status') == 'PAYMENT_PAID'
             and attempt.get('finalizationStage') == 'ORDER_FINALIZED'
