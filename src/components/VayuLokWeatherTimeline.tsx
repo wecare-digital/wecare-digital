@@ -170,20 +170,20 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline{min-width:0;display:grid;gap:12px;margin-top:12px}
         .vl-timeline-hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;min-width:0;padding-bottom:8px}
         .vl-timeline-hours button{flex:0 0 104px;min-height:var(--tap-min);display:flex;flex-direction:column;align-items:center;gap:5px;scroll-snap-align:start;border:1px solid var(--hair);border-radius:var(--panel-r);padding:10px 6px;background:#fff;color:var(--heading);text-align:center}
-        .vl-timeline-hours button span,.vl-timeline-hours button small{font-size:var(--vl-meta-size);overflow-wrap:anywhere;color:var(--muted)}
+        .vl-timeline-hours button span,.vl-timeline-hours button small{font-size:var(--vl-meta-size);overflow-wrap:break-word;color:var(--muted)}
         .vl-timeline-hours :global(img){width:30px;height:30px;object-fit:contain}
         .vl-timeline-hours button strong{font-size:var(--vl-data-size)}
         .vl-timeline-hours button.is-active,.vl-timeline-metrics button.is-active{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)}
         .vl-timeline-metrics{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
-        .vl-timeline-metrics button{min-width:var(--tap-min);min-height:var(--tap-min);max-width:100%;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:6px 10px;font-size:var(--vl-meta-size);font-weight:700;overflow-wrap:anywhere}
+        .vl-timeline-metrics button{min-width:var(--tap-min);min-height:var(--tap-min);max-width:100%;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:6px 10px;font-size:var(--vl-meta-size);font-weight:700;overflow-wrap:break-word}
         .vl-timeline-chart{border:1px solid var(--hair);border-radius:var(--panel-r);padding:12px;min-width:0;color:var(--green)}
         .vl-timeline-chart-title,.vl-timeline-chart-scale,.vl-timeline-scrubber>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;align-items:baseline}
-        .vl-timeline-chart-title,.vl-timeline-chart-scale,.vl-timeline-scrubber,.vl-timeline-selected{font-size:var(--vl-meta-size);overflow-wrap:anywhere}
+        .vl-timeline-chart-title,.vl-timeline-chart-scale,.vl-timeline-scrubber,.vl-timeline-selected{font-size:var(--vl-meta-size);overflow-wrap:break-word}
         .vl-timeline-chart-scale{color:var(--muted)}
         .vl-timeline-scrubber{display:grid;gap:0;min-width:0}
         .vl-timeline-selected{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
         .vl-timeline-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0}
-        .vl-timeline-detail li{display:flex;min-width:0;flex-direction:column;gap:6px;border:1px solid var(--hair);border-radius:var(--panel-r);padding:12px;background:#fff;overflow-wrap:anywhere}
+        .vl-timeline-detail li{display:flex;min-width:0;flex-direction:column;gap:6px;border:1px solid var(--hair);border-radius:var(--panel-r);padding:12px;background:#fff;overflow-wrap:break-word}
         .vl-timeline-detail li span{color:var(--muted);font-size:var(--vl-meta-size)}
         .vl-timeline-detail li strong{font-size:var(--vl-data-size);color:var(--heading);font-variant-numeric:tabular-nums}
         .vl-timeline button:focus-visible,.vl-timeline input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
