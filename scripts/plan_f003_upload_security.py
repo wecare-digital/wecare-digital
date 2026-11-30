@@ -16,13 +16,24 @@ REGION = "us-east-1"
 STAGING = f"arn:aws:s3:::{BUCKET}/secure/u/service-requests/drop-docs/*"
 FINAL = f"arn:aws:s3:::{BUCKET}/secure/d/public/drop-docs/*"
 SCANNER = f"arn:aws:iam::{ACCOUNT}:role/wecare-f003-malware-scanner"
+WRITERS = [f"arn:aws:iam::{ACCOUNT}:role/{name}" for name in
+           ("wecare-checkout-role", "wecare-commerce-role")]
+CHECKOUT_POLICY_NAME = "F003NativeDropDocsUpload"
+SERVICE_POLICY_NAME = "F003NativeDropDocsVersionRead"
+ORDER = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-OrderTable"
+KEYS = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-CommerceKeys"
+SERVICE = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-service-api"
+
 DOCS = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-DocumentTable"
 
 
 def guard_statements():
-    def deny(sid, actions, condition):
-        return {"Sid": sid, "Effect": "Deny", "Principal": "*",
-                "Action": actions, "Resource": STAGING, "Condition": condition}
+    def deny(sid, actions, condition=None, *, resource=STAGING, principal="*"):
+        row = {"Sid": sid, "Effect": "Deny", "Principal": principal,
+               "Action": actions, "Resource": resource}
+        if condition:
+            row["Condition"] = condition
+        return row
     except_scanner = {"ArnNotEquals": {"aws:PrincipalArn": SCANNER}}
     return [
         deny("F003DenyUnconditionalStagingWrite", "s3:PutObject",
@@ -37,6 +48,18 @@ def guard_statements():
         deny("F003NoUnscannedStagingRead", ["s3:GetObject", "s3:GetObjectVersion"],
              {**except_scanner, "StringNotEquals":
                  {"s3:ExistingObjectTag/GuardDutyMalwareScanStatus": "NO_THREATS_FOUND"}}),
+        # The existing CloudFront grant covers the bucket. A clean scan does not
+        # make staging public or authorize any of the other shared Lambda roles.
+        deny("F003RestrictStagingAccess",
+             ["s3:PutObject", "s3:GetObject", "s3:GetObjectVersion",
+              "s3:GetObjectTagging", "s3:GetObjectVersionTagging"],
+             {"ArnNotEquals": {"aws:PrincipalArn": [SCANNER, *WRITERS]}}),
+        # Until a reviewed cleanup role/retention worker exists, no explicit
+        # DeleteObject or DeleteObjectVersion on staging (including delete markers).
+        # S3's existing lifecycle rules are separate and must still be reconciled.
+        deny("F003ProtectStagingVersions", ["s3:DeleteObject", "s3:DeleteObjectVersion"]),
+        deny("F003DenyCloudFrontVersionReads", ["s3:GetObject", "s3:GetObjectVersion"],
+             resource=[STAGING, FINAL], principal={"Service": "cloudfront.amazonaws.com"}),
     ]
 
 
@@ -55,19 +78,32 @@ def merge_policy(current):
 
 
 def proposed_grants(plan_arn):
-    # Separate policies, no broad s3:* or table wildcard. No delete permission.
-    return {
-        "checkout": [
-            {"Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": DOCS},
-            {"Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject",
-                                          "s3:GetObjectVersion", "s3:GetObjectVersionTagging"],
-             "Resource": STAGING},
-            {"Effect": "Allow", "Action": ["guardduty:GetMalwareProtectionPlan"], "Resource": plan_arn},
-        ],
-        "serviceApi": [
-            {"Effect": "Allow", "Action": ["s3:GetObjectVersion"], "Resource": FINAL},
-        ],
-    }
+    # The two checkout roles receive the same separately named policy. Native
+    # final publication is NOT granted until the paid completion worker is ready.
+    upload = [
+        {"Sid": "F003ReadDocumentHistory", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem"], "Resource": DOCS},
+        {"Sid": "F003VerifyOrderAndManifestAtCommit", "Effect": "Allow",
+         "Action": ["dynamodb:ConditionCheckItem"], "Resource": [ORDER, KEYS]},
+        {"Sid": "F003PrivateStagingObjects", "Effect": "Allow",
+         "Action": ["s3:PutObject", "s3:GetObject", "s3:GetObjectVersion", "s3:GetObjectVersionTagging"],
+         "Resource": STAGING},
+        {"Sid": "F003ScannerReadiness", "Effect": "Allow",
+         "Action": ["guardduty:GetMalwareProtectionPlan"], "Resource": plan_arn},
+    ]
+    # Service API currently shares a role. Keep the new permission limited to
+    # that specific source function and native date/time folders, not all
+    # legacy Drop Docs objects or other functions. Both canonical order-number
+    # forms accepted by order_keys are covered. Presigned runtime acceptance
+    # must confirm the source-function condition; never remove it to pass a test.
+    staff = [
+        {"Sid": "F003ServiceApiVersionRead", "Effect": "Allow",
+         "Action": ["s3:GetObjectVersion"],
+         "Resource": [FINAL[:-1] + "WD-ORD-????????/????-??-??/??-??-??Z/*",
+                      FINAL[:-1] + "????????????/????-??-??/??-??-??Z/*"],
+         "Condition": {"ArnEquals": {"lambda:SourceFunctionArn": SERVICE}}},
+    ]
+    return {"checkout": upload, "commerce": upload, "serviceApi": staff}
 
 
 def main():
