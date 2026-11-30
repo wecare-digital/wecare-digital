@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
-import { rankNavigation } from '../lib/navigationSearch';
 import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
+import VayuLokAttribution from './VayuLokAttribution';
+import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading } from './VayuLokReadingClient';
 import {
   VayuLokCompactPill,
@@ -101,6 +102,8 @@ import {
   freshnessTimeLabel,
   moonPhaseLabel,
   n,
+  pruneReadingCache,
+  apiTimestamp,
   relativeAgeLabel,
   rememberPlace,
   routeDistanceLabel,
@@ -141,11 +144,11 @@ function scrollReadingRail( rail: HTMLElement | null, direction: -1 | 1 ) {
 function ReadingRailControls( { label, onScroll }: { label: string; onScroll: ( direction: -1 | 1 ) => void } ) {
   return (
     <div className="vl-live-rail-nav" role="group" aria-label={ label }>
-      <button type="button" aria-label={ 'Previous ' + label } onClick={ () => onScroll( -1 ) }>‹</button>
-      <button type="button" aria-label={ 'Next ' + label } onClick={ () => onScroll( 1 ) }>›</button>
+      <button type="button" aria-label={ 'Previous ' + label } onClick={ () => onScroll( -1 ) }><PublicLimeArrow direction="left" /></button>
+      <button type="button" aria-label={ 'Next ' + label } onClick={ () => onScroll( 1 ) }><PublicLimeArrow direction="right" /></button>
       <style jsx>{`
         .vl-live-rail-nav{display:flex;gap:6px;flex-shrink:0}
-        .vl-live-rail-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:1px solid var(--hair);border-radius:8px;background:#fff;color:var(--green);font-size:24px;line-height:1;cursor:pointer}
+        .vl-live-rail-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border:0;border-radius:50%;background:var(--lime);color:var(--green);font-size:24px;line-height:1;cursor:pointer}
         .vl-live-rail-nav button:hover{border-color:var(--green)}
         .vl-live-rail-nav button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
       `}</style>
@@ -192,11 +195,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // The 30-day range is explicit opt-in, bounded by the existing eight-page guard.
   const [ historyRange, setHistoryRange ] = useState<24 | 168 | 720>( 24 );
   const [ historyLoading, setHistoryLoading ] = useState( false );
+  const [ historyIncomplete, setHistoryIncomplete ] = useState( false );
   const [ dataLoading, setDataLoading ] = useState( false );
   const [ airRateLimited, setAirRateLimited ] = useState( false );
   const airCanLoadExtended = detailTab !== 'air' || Boolean( air );
   const [ refreshNonce, setRefreshNonce ] = useState( 0 );
-  const [ coreFetchedAt, setCoreFetchedAt ] = useState<number | null>( null );
   const [ forecastFetchedAt, setForecastFetchedAt ] = useState<number | null>( null );
   const [ weatherHistoryFetchedAt, setWeatherHistoryFetchedAt ] = useState<number | null>( null );
   const [ mapCandidate, setMapCandidate ] = useState<PlaceState | null>( null );
@@ -233,14 +236,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ fxAmount, setFxAmount ] = useState( '1' );
   const [ fxBase, setFxBase ] = useState( 'USD' );
   const [ fxQuote, setFxQuote ] = useState( 'INR' );
-  const [ fxBaseInput, setFxBaseInput ] = useState( 'USD' );
-  const [ fxQuoteInput, setFxQuoteInput ] = useState( 'INR' );
   // Currency choices come from the rate provider itself when the Currency tab is opened.
   // The compact fallback list is provider-safe and keeps the control usable if that catalogue
   // request is temporarily unavailable. No browser-wide Intl catalogue is exposed.
   const [ currencyCodes, setCurrencyCodes ] = useState<string[]>( FALLBACK_CURRENCY_CODES );
-  const [ currencyOpenSide, setCurrencyOpenSide ] = useState<CurrencySide | null>( null );
-  const [ currencyActive, setCurrencyActive ] = useState( 0 );
   const currencyCodeSet = useMemo( () => new Set( currencyCodes ), [ currencyCodes ] );
   const [ fxRate, setFxRate ] = useState<FxRateState | null>( null );
   const [ fxLoading, setFxLoading ] = useState( false );
@@ -363,10 +362,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const resetLocationReadings = useCallback( () => {
     setAir( null );
     setWeather( null );
-    setCoreFetchedAt( null );
     setAirRateLimited( false );
     setDataLoading( Boolean( MAPS_KEY ) );
     setHistoryLoading( false );
+    setHistoryIncomplete( false );
     setAirForecast( [] );
     setWeatherHourly( [] );
     setWeatherDaily( [] );
@@ -940,13 +939,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const { lat, lng } = place;
     const cacheKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
 
-    const cached = cache.current[ cacheKey ];
     const CORE_TTL_MS = 15 * 60 * 1000;
+    pruneReadingCache( cache.current, entry => entry.ts, CORE_TTL_MS );
+    const cached = cache.current[ cacheKey ];
     if ( cached && Date.now() - cached.ts < CORE_TTL_MS ) {
       const frame = requestAnimationFrame( () => {
         setAir( cached.air );
         setWeather( cached.weather );
-        setCoreFetchedAt( cached.ts );
         setAirRateLimited( false );
         setDataLoading( false );
       } );
@@ -969,7 +968,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( !res.ok ) { store.airRateLimited = res.status === 429; return; }
         const data = await res.json();
         const parsedAir = airStateFromApiData( data );
-        if ( parsedAir ) store.air = parsedAir;
+        if ( parsedAir ) { store.air = parsedAir; if ( !ac.signal.aborted ) setAir( parsedAir ); }
       } catch { /* silent degradation */ }
     };
 
@@ -1020,7 +1019,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( Number.isFinite( heat ) ) out.heatIndex = Math.round( heat );
         if ( Number.isFinite( wet ) ) out.wetBulb = Math.round( wet );
         if ( Number.isFinite( cloud ) ) out.cloudCover = Math.round( cloud );
-        if ( typeof d?.currentTime === 'string' ) out.currentTime = d.currentTime;
+        if ( typeof d?.currentTime === 'string' && Number.isFinite( apiTimestamp( d.currentTime ) ) ) out.currentTime = d.currentTime;
         if ( typeof condition === 'string' ) out.condition = condition;
         // Extra current fields Google already returns (no extra call).
         if ( typeof d?.weatherCondition?.iconBaseUri === 'string' ) out.icon = d.weatherCondition.iconBaseUri;
@@ -1040,7 +1039,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( Number.isFinite( dMin ) ) out.dayMin = Math.round( dMin );
         if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
         // Only keep weather if at least one field arrived.
-        if ( Object.keys( out ).length ) store.weather = out;
+        if ( Object.keys( out ).length ) { store.weather = out; if ( !ac.signal.aborted ) setWeather( out ); }
       } catch { /* silent degradation */ }
     };
 
@@ -1055,7 +1054,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( ac.signal.aborted ) return;
         setAir( store.air );
         setWeather( store.weather );
-        setCoreFetchedAt( fetchedAt );
         setAirRateLimited( store.airRateLimited );
         setDataLoading( false );
       } );
@@ -1067,8 +1065,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // One daily request supplies both the Climate Clock and the ten-day forecast.
   // The existing request queue and 30-minute per-location cache are shared across tabs.
   useEffect( () => {
-    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !coreFetchedAt ) return;
+    if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection ) return;
     const key = place.lat.toFixed( 4 ) + ',' + place.lng.toFixed( 4 );
+    pruneReadingCache( dailyCache.current, entry => entry.ts, 30 * 60 * 1000 );
     const cached = dailyCache.current[ key ];
     if ( cached && Date.now() - cached.ts < 30 * 60 * 1000 ) {
       setWeatherDaily( cached.rows );
@@ -1080,9 +1079,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       if ( !res.ok || ac.signal.aborted ) return;
       const data = await res.json();
       if ( ac.signal.aborted ) return;
-      const rows: WeatherDay[] = ( Array.isArray( data.forecastDays ) ? data.forecastDays : [] ).map( ( row: any, i: number ) => {
+      const rows: WeatherDay[] = ( Array.isArray( data.forecastDays ) ? data.forecastDays : [] ).filter( ( row: any ) => {
+        const d = row?.displayDate;
+        if ( !Number.isInteger( d?.year ) || !Number.isInteger( d?.month ) || !Number.isInteger( d?.day ) ) return false;
+        const date = new Date( Date.UTC( d.year, d.month - 1, d.day ) );
+        return date.getUTCFullYear() === d.year && date.getUTCMonth() + 1 === d.month && date.getUTCDate() === d.day;
+      } ).map( ( row: any, i: number ) => {
         const d = row?.displayDate || {};
-        const date = d?.year && d?.month && d?.day ? new Date( Date.UTC( d.year, d.month - 1, d.day ) ) : new Date();
+        const date = new Date( Date.UTC( d.year, d.month - 1, d.day ) );
         const day = row?.daytimeForecast || row?.nighttimeForecast || {};
         const night = row?.nighttimeForecast || {};
 
@@ -1160,7 +1164,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     void loadDaily().catch( () => { /* No synthetic fallback. */ } );
     return () => ac.abort();
-  }, [ deferredDataReady, mapViewRequested, hasSelection, place, coreFetchedAt ] );
+  }, [ deferredDataReady, mapViewRequested, hasSelection, place, refreshNonce ] );
 
   /* Extended forecast/history calls are separate from current conditions so a slow
      long-range endpoint never blocks the "Now" experience. */
@@ -1169,6 +1173,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const ac = new AbortController();
     const { lat, lng } = place;
     const forecastKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
+    pruneReadingCache( forecastCache.current, entry => Math.max( entry.airTs || 0, entry.weatherTs || 0 ), 30 * 60 * 1000 );
     const cachedForecast = forecastCache.current[ forecastKey ];
     const FORECAST_TTL_MS = 30 * 60 * 1000;
 
@@ -1366,6 +1371,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const ac = new AbortController();
     const { lat, lng } = place;
     const historyKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}`;
+    pruneReadingCache( weatherHistoryCache.current, entry => entry.ts, 6 * 60 * 60 * 1000 );
     const cached = weatherHistoryCache.current[ historyKey ];
     const WEATHER_HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
     if ( cached && Date.now() - cached.ts < WEATHER_HISTORY_TTL_MS ) {
@@ -1402,7 +1408,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const ac = new AbortController();
     const { lat, lng } = place;
     setHistoryInspectIdx( null );
+    setHistoryIncomplete( false );
     const historyKey = `${lat.toFixed( 4 )},${lng.toFixed( 4 )}:${historyRange}`;
+    pruneReadingCache( historyCache.current, entry => entry.ts, 60 * 60 * 1000 );
     const cachedHistory = historyCache.current[ historyKey ];
     const HISTORY_TTL_MS = historyRange === 24 ? 15 * 60 * 1000 : 60 * 60 * 1000;
     if ( cachedHistory && Date.now() - cachedHistory.ts < HISTORY_TTL_MS ) {
@@ -1417,22 +1425,30 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       const points: AirPoint[] = [];
       let pageToken = '';
       let page = 0;
+      let complete = true;
+      const tokens = new Set<string>();
       do {
         const res = await fetchVayuLokReading( 'air_history', place, ac.signal, { hours: historyRange, ...( pageToken ? { pageToken } : {} ) } );
-        if ( !res.ok || ac.signal.aborted ) break;
+        if ( ac.signal.aborted ) return;
+        if ( !res.ok ) { complete = false; break; }
         const data = await res.json();
         if ( ac.signal.aborted ) return;
-        ( Array.isArray( data.hoursInfo ) ? data.hoursInfo : [] ).forEach( ( row: Record<string, any> ) => {
+        if ( !Array.isArray( data.hoursInfo ) ) { complete = false; break; }
+        data.hoursInfo.forEach( ( row: Record<string, any> ) => {
           const p = airPointFromApi( row );
           if ( p ) points.push( p );
         } );
         pageToken = typeof data.nextPageToken === 'string' ? data.nextPageToken : '';
         page += 1;
+        if ( pageToken && tokens.has( pageToken ) ) { complete = false; break; }
+        if ( pageToken ) tokens.add( pageToken );
       } while ( pageToken && page < 8 && !ac.signal.aborted );
       if ( !ac.signal.aborted ) {
-        points.sort( ( a, b ) => a.time - b.time );
-        if ( points.length ) historyCache.current[ historyKey ] = { ts: Date.now(), points };
-        setAirHistory( points );
+        const unique = Array.from( new Map( points.map( point => [ point.time, point ] ) ).values() ).sort( ( a, b ) => a.time - b.time );
+        const full = complete && !pageToken && unique.length >= historyRange;
+        if ( full ) historyCache.current[ historyKey ] = { ts: Date.now(), points: unique };
+        setHistoryIncomplete( !full );
+        setAirHistory( unique );
         setHistoryLoading( false );
       }
     };
@@ -1915,8 +1931,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const nextQuote = fxBase;
     setFxBase( nextBase );
     setFxQuote( nextQuote );
-    setFxBaseInput( nextBase );
-    setFxQuoteInput( nextQuote );
     if ( fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote && fxRate.rate > 0 ) {
       const reciprocal: FxRateState = {
         base: nextBase,
@@ -1933,75 +1947,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
   };
 
-  const currencySuggestions = useMemo( () => {
-    if ( !currencyOpenSide ) return [];
-    const input = ( currencyOpenSide === 'base' ? fxBaseInput : fxQuoteInput ).trim().toUpperCase();
-    const committed = currencyOpenSide === 'base' ? fxBase : fxQuote;
-    const other = currencyOpenSide === 'base' ? fxQuote : fxBase;
-    const query = input === committed ? '' : input;
-    const available = currencyCodes.filter( code => code !== other );
-    const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( ['en'], { type: 'currency' } ) : null;
-    const matches = !query ? available : rankNavigation( available.map( code => ( { code, label: code, searchText: [ code, names?.of( code ) || '' ].join( ' ' ) } ) ), query ).map( hit => hit.code );
-    if ( !query && matches.includes( committed ) ) {
-      return [ committed, ...matches.filter( code => code !== committed ) ].slice( 0, 8 );
-    }
-    return matches.slice( 0, 8 );
-  }, [ currencyOpenSide, currencyCodes, fxBase, fxBaseInput, fxQuote, fxQuoteInput ] );
-
+  const currencyOptions = useMemo( () => {
+    const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( [ 'en' ], { type: 'currency' } ) : null;
+    return Array.from( new Set( [ ...currencyCodes, fxBase, fxQuote ] ) ).map( code => ( { key: code, label: names?.of( code ) || code, unit: code } ) );
+  }, [ currencyCodes, fxBase, fxQuote ] );
   const chooseCurrency = ( side: CurrencySide, code: string ) => {
-    if ( !currencyCodeSet.has( code ) ) return;
-    if ( side === 'base' ) {
-      setFxBase( code );
-      setFxBaseInput( code );
-    } else {
-      setFxQuote( code );
-      setFxQuoteInput( code );
-    }
-    setFxRate( null );
-    setCurrencyOpenSide( null );
-    setCurrencyActive( 0 );
-  };
-
-  const onCurrencyInputChange = ( side: CurrencySide, value: string ) => {
-    const normalized = value.toUpperCase().replace( /[^A-Z\s-]/g, '' ).slice( 0, 64 );
-    if ( side === 'base' ) setFxBaseInput( normalized );
-    else setFxQuoteInput( normalized );
-    setCurrencyOpenSide( side );
-    setCurrencyActive( 0 );
-  };
-
-  const normalizeCurrencyInput = ( side: CurrencySide ) => {
-    const input = side === 'base' ? fxBaseInput : fxQuoteInput;
-    if ( currencyCodeSet.has( input ) ) {
-      chooseCurrency( side, input );
-      return;
-    }
-    if ( side === 'base' ) setFxBaseInput( fxBase );
-    else setFxQuoteInput( fxQuote );
-    setCurrencyOpenSide( null );
-    setCurrencyActive( 0 );
-  };
-
-  const onCurrencyKeyDown = ( side: CurrencySide, e: React.KeyboardEvent<HTMLInputElement> ) => {
-    if ( e.key === 'Escape' ) {
-      e.preventDefault();
-      if ( side === 'base' ) setFxBaseInput( fxBase );
-      else setFxQuoteInput( fxQuote );
-      setCurrencyOpenSide( null );
-      setCurrencyActive( 0 );
-      return;
-    }
-    if ( !currencySuggestions.length ) return;
-    if ( e.key === 'ArrowDown' ) {
-      e.preventDefault();
-      setCurrencyActive( index => Math.min( index + 1, currencySuggestions.length - 1 ) );
-    } else if ( e.key === 'ArrowUp' ) {
-      e.preventDefault();
-      setCurrencyActive( index => Math.max( 0, index - 1 ) );
-    } else if ( e.key === 'Enter' ) {
-      e.preventDefault();
-      chooseCurrency( side, currencySuggestions[ currencyActive ] );
-    }
+    if ( !currencyCodeSet.has( code ) && code !== fxBase && code !== fxQuote ) return;
+    if ( side === 'base' && code !== fxQuote && code !== fxBase ) { setFxBase( code ); setFxRate( null ); }
+    if ( side === 'quote' && code !== fxBase && code !== fxQuote ) { setFxQuote( code ); setFxRate( null ); }
   };
 
   const runSearch = useCallback( async ( text: string ) => {
@@ -2231,16 +2184,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     if ( !onClimateClockChange ) return;
     const date = clockNow != null && locationZoneReady ? worldDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) : '';
     const today = date ? weatherDaily.find( day => Number.isFinite( day.time ) && new Date( day.time ).toISOString().slice( 0, 10 ) === date ) : undefined;
+    const nextDay = today ? weatherDaily.find( day => day.time === today.time + 86400000 ) : undefined;
     onClimateClockChange( {
       placeName: place.name, now: clockNow,
       timeZoneId: locationZoneReady ? displayTimeZoneId : undefined, zoneLabel: locationZoneLabel || undefined,
-      sunrise: today?.sunrise, sunset: today?.sunset,
+      sunrise: today?.sunrise, sunset: today?.sunset, moonPhase: today?.moonPhase, nextSunrise: nextDay?.sunrise,
     } );
   }, [ onClimateClockChange, place.name, clockNow, locationZoneReady, displayTimeZoneId, locationZoneLabel, weatherDaily ] );
-  const airAge = air?.updatedAt ? relativeAgeLabel( air.updatedAt ) : null;
-  const weatherAge = weather?.currentTime || coreFetchedAt
-    ? relativeAgeLabel( weather?.currentTime || coreFetchedAt || undefined )
-    : null;
+  const airAge = air?.updatedAt && Number.isFinite( apiTimestamp( air.updatedAt ) ) ? relativeAgeLabel( air.updatedAt ) : null;
+  const weatherAge = weather?.currentTime ? relativeAgeLabel( weather.currentTime ) : null;
   const aqiScaleLabel = air?.indexName?.trim()
     || ( air?.indexCode === 'uaqi' ? 'Universal AQI' : 'AQI' );
 
@@ -2346,7 +2298,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               } }
             />
           </div>
-          <ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places" hidden={ !open || !results.length }>
+          <div className="vl-live-suggestion-panel" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
             { results.map( ( r, i ) => (
               <li key={ `${r.name}-${r.addr}-${i}` } id={ `vl-live-search-option-${i}` } role="option" aria-selected={ i === active } onPointerDown={ e => { e.preventDefault(); void choose( r ); } }>
                 <svg className="vl-live-search-result-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg>
@@ -2355,7 +2307,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </span>
               </li>
             ) ) }
-          </ul>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
@@ -2506,7 +2458,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 {/* Air/Weather toggle - the same tint + saturated dot idiom as the hero's
                     rotating pill (Air #e0f7c8/#3da35a, Weather #dbeafe/#2563eb). Drives the
                     existing detailTab state; clicking it triggers no network call. */}
-                <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details">
+                <div className="vl-live-air-toggle" role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
+                  if ( ![ 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( event.key ) ) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'air' : event.key === 'End' ? 'weather' : detailTab === 'air' ? 'weather' : 'air';
+                  setDetailTab( next ); onModeChange?.( next );
+                  event.currentTarget.querySelector<HTMLButtonElement>( '#vl-live-' + next + '-tab' )?.focus();
+                } }>
                   <button
                     type="button"
                     role="tab"
@@ -2515,6 +2473,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     // an aria-controls naming an absent id is a dangling reference.
                     aria-controls={ detailTab === 'air' ? 'vl-live-air-panel' : undefined }
                     aria-selected={ detailTab === 'air' }
+                    tabIndex={ detailTab === 'air' ? 0 : -1 }
                     className={ `vl-live-air-toggle-btn is-air ${detailTab === 'air' ? 'is-active' : ''}`.trim() }
                     onClick={ () => { setDetailTab( 'air' ); onModeChange?.( 'air' ); } }
                   >
@@ -2526,6 +2485,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     id="vl-live-weather-tab"
                     aria-controls={ detailTab === 'weather' ? 'vl-live-weather-panel' : undefined }
                     aria-selected={ detailTab === 'weather' }
+                    tabIndex={ detailTab === 'weather' ? 0 : -1 }
                     className={ `vl-live-air-toggle-btn is-weather ${detailTab === 'weather' ? 'is-active' : ''}`.trim() }
                     onClick={ () => { setDetailTab( 'weather' ); onModeChange?.( 'weather' ); } }
                   >
@@ -2593,7 +2553,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           population-specific text is rendered. Missing groups disappear rather than
                           receiving static/fabricated advice. */}
                       { liveHealthPersonas.length > 0 && (
-                        <details className="vl-live-air-health"><summary className="vl-live-expand-label">Health recommendations</summary>
+                        <details className="vl-live-air-health"><summary className="vl-live-expand-label">Health recommendations <PublicLimeArrow /></summary>
                           <div className="vl-live-reading-rail-heading">
                             <h2 id="vl-live-health-heading" className="vl-live-sr-only">Health recommendations</h2>
                             { liveHealthPersonas.length > 1 && <ReadingRailControls label="health recommendations" onScroll={ direction => scrollReadingRail( healthScrollRef.current, direction ) } /> }
@@ -2618,21 +2578,23 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
                             { ( [ 24, 48, 96 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours }h</VayuLokCompactPill> ) }
                           </div>
-                          <p className="vl-live-reading-note">Forecasts are estimates, not safety alerts.</p>
+                          
                           { airForecastStatus === 'loading' ? <p role="status">Loading air forecast…</p> : airForecastStatus === 'error' ? <p role="status">Air forecast unavailable.</p> : forecastPoints.length ? (
                             <VayuLokAirTimeline rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timestamp => formatHistoryPointLabel( timestamp, displayTimeZoneId, locationZoneLabel ) } />
-                          ) : <p role="status">No air forecast for this place.</p> }
+                          ) : <p role="status">Forecast unavailable.</p> }
                         </section>
                         <section className="vl-live-section" aria-labelledby="vl-live-air-history-title">
                           <h3 id="vl-live-air-history-title" className="vl-live-section-title">History</h3>
                           <div className="vl-live-air-range" role="group" aria-label="Air history range">
                             { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => setHistoryRange( hours ) }>{ hours === 24 ? '24h' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
                           </div>
+                          { !historyLoading && historyIncomplete && airHistory.length > 0 && <p className="vl-live-reading-note">{ airHistory.length } of { historyRange } hourly readings available</p> }
                           { historyLoading ? <p role="status">Loading air history…</p> : airHistory.length ? (
                             <VayuLokAirTimeline history rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timestamp => formatHistoryPointLabel( timestamp, displayTimeZoneId, locationZoneLabel ) } />
-                          ) : <p role="status">Historical readings are not available yet.</p> }
+                          ) : <p role="status">No historical data available.</p> }
                         </section>
                       </div>
+                      <VayuLokAttribution type="air" />
                       { air.indexCode === 'ind_cpcb' && (
                         <section className="vl-live-section" aria-label="AQI guide">
                           <div className="vl-live-aqi-bands"><h4 className="vl-live-open-heading">AQI guide</h4>
@@ -2647,7 +2609,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     </div>
                   ) : (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
-                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality is temporarily unavailable. Please try again later.' : publicActionText( 'blocked' ) }</p>
+                      <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
                       { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                     </div>
                   )
@@ -2748,7 +2710,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         ) }
 
-                        { weatherAlertStatus === 'unsupported' && <p className="vl-live-reading-note">Official weather warnings are not available from this provider for this location.</p> }
+                        { weatherAlertStatus === 'unsupported' && <p className="vl-live-reading-note">Weather warnings unavailable.</p> }
                         {/* WeatherNext 3 model context. Google announced WeatherNext 3
                             integration in its Maps Platform Weather API (September 2026).
                             These are REAL Weather API rows already fetched above, not a
@@ -2795,7 +2757,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </section>
                         { extraWeatherRows.length > 0 && (
                           <details className="vl-live-section vl-live-more-weather">
-                            <summary className="vl-live-expand-label">More weather conditions</summary>
+                            <summary className="vl-live-expand-label">More weather conditions <PublicLimeArrow /></summary>
                             <ul className="vl-live-wx-grid">
                               { extraWeatherRows.map( item => <li key={ item.k } className="vl-live-wx-grid-item"><span className="vl-live-wx-grid-k">{ item.k }</span><span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ item.v }</span></li> ) }
                             </ul>
@@ -2804,7 +2766,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <div className="vl-live-trend-grid">
                         <section className="vl-live-section" aria-labelledby="vl-live-weather-forecast-title">
                           <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
-                          <p className="vl-live-reading-note">Forecasts are estimates, not safety alerts.</p>
+                          
                         {/* HOURLY FORECAST - uses the already returned forecast rows. */}
                         { !weatherHourly.length && <p className="vl-live-air-history-empty" role="status">Forecast readings are not available yet.</p> }
                         { weatherHourly.length > 0 && (
@@ -2852,7 +2814,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                               formatTime={ timestamp => formatHistoryPointLabel( timestamp, displayTimeZoneId, locationZoneLabel ) }
                               history
                             />
-                          ) : <p className="vl-live-air-history-empty" role="status">Historical readings are not available yet.</p> }
+                          ) : <p className="vl-live-air-history-empty" role="status">No historical data available.</p> }
                         </div>
                         { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
                           const age = relativeAgeLabel( weatherHistoryFetchedAt );
@@ -2885,7 +2847,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                     <span className="vl-live-wx-daily-temp" data-wc-no-translate="true">{ Number.isFinite( day.min ) ? `${day.min}°` : '' }{ Number.isFinite( day.min ) && Number.isFinite( day.max ) ? ' — ' : '' }{ Number.isFinite( day.max ) ? `${day.max}°` : '' }</span>
                                     { Number.isFinite( day.rainProb ) && <span className="vl-live-wx-daily-rain" data-wc-no-translate="true">{ day.rainProb }%</span> }
                                   </div>
-                                  <details className="vl-live-wx-daily-expand"><summary className="vl-live-expand-label">Day &amp; night details</summary>
+                                  <details className="vl-live-wx-daily-expand"><summary className="vl-live-expand-label">Day &amp; night details <PublicLimeArrow /></summary>
                                     { ( [ 'day', 'night' ] as const ).map( weatherDayPeriod => ( () => {
                                         const period = weatherDayPeriod === 'night' ? day.nightDetails : day.dayDetails;
                                         const periodIcon = weatherDayPeriod === 'night' ? day.nightIcon : day.icon;
@@ -2924,7 +2886,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                               <dl className="vl-live-open-metrics">
                                                 { bits.map( bit => <div key={ bit.k }><dt>{ bit.k }</dt><dd data-wc-no-translate={ bit.translate ? undefined : 'true' }>{ bit.v }</dd></div> ) }
                                               </dl>
-                                            ) : <p className="vl-live-reading-note">No additional readings for this period.</p> }
+                                            ) : <p className="vl-live-reading-note">No additional data.</p> }
                                           </section>
                                         );
                                     } )() ) }
@@ -2946,11 +2908,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           includeUiStyles={ false }
                         /> }
 
+                        <VayuLokAttribution type="weather" />
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
                       <>
-                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : publicActionText( 'blocked' ) }</p>
+                        <p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : airRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
                         { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
                       </>
                     ) }
@@ -3089,13 +3052,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <SearchClearButton query={ utilityQueries[ 'world-from' ] } onClear={ () => onUtilityQueryChange( 'world-from', '' ) } />
                         <VoiceSearchMic ariaLabel="Search world time from place by voice" onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) } />
                         { utilityOpenSlot === 'world-from' && utilityResults.length > 0 && (
-                          <ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
+                          <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
                             { utilityResults.map( ( result, idx ) => (
                               <li key={ `world-from-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-from-option-${idx}` } role="option" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-from', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3141,13 +3104,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <SearchClearButton query={ utilityQueries[ 'world-to' ] } onClear={ () => onUtilityQueryChange( 'world-to', '' ) } />
                         <VoiceSearchMic ariaLabel="Search world time to place by voice" onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) } />
                         { utilityOpenSlot === 'world-to' && utilityResults.length > 0 && (
-                          <ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
+                          <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
                             { utilityResults.map( ( result, idx ) => (
                               <li key={ `world-to-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-to-option-${idx}` } role="option" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-to', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3176,98 +3139,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                     <input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } />
                   </label>
                   <div className="vl-live-fx-pair" aria-label="Currency pair">
-                    <div className="vl-live-utility-search vl-live-fx-search">
-                      <input
-                        type="search"
-                        role="combobox"
-                        value={ fxBaseInput }
-                        onChange={ e => onCurrencyInputChange( 'base', e.target.value ) }
-                        onFocus={ e => {
-                          setCurrencyOpenSide( 'base' );
-                          setCurrencyActive( 0 );
-                          e.currentTarget.select();
-                        } }
-                        onBlur={ () => normalizeCurrencyInput( 'base' ) }
-                        onKeyDown={ e => onCurrencyKeyDown( 'base', e ) }
-                        aria-label="Base currency"
-                        aria-controls={ currencyOpenSide === 'base' && currencySuggestions.length > 0 ? 'vl-live-fx-base-results' : undefined }
-                        aria-autocomplete="list"
-                        aria-expanded={ currencyOpenSide === 'base' && currencySuggestions.length > 0 }
-                        aria-activedescendant={ currencyOpenSide === 'base' && currencySuggestions.length ? `vl-live-fx-base-option-${currencyActive}` : undefined }
-                        placeholder="Search currency"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={ false }
-                      />
-                      <SearchClearButton query={ fxBaseInput } placement="end" onClear={ () => onCurrencyInputChange( 'base', '' ) } />
-                      { currencyOpenSide === 'base' && currencySuggestions.length > 0 && (
-                        <ul className="vl-live-utility-results" id="vl-live-fx-base-results" role="listbox" aria-label="Available base currencies">
-                          { currencySuggestions.map( ( code, idx ) => (
-                            <li
-                              key={ `base-${code}` }
-                              id={ `vl-live-fx-base-option-${idx}` }
-                              role="option"
-                              aria-selected={ currencyActive === idx }
-                              className={ currencyActive === idx ? 'is-active' : '' }
-                              onPointerDown={ e => { e.preventDefault(); chooseCurrency( 'base', code ); } }
-                              onMouseEnter={ () => setCurrencyActive( idx ) }
-                            >
-                              <strong data-wc-no-translate="true">{ code }</strong>
-                            </li>
-                          ) ) }
-                        </ul>
-                      ) }
-                      { currencyOpenSide === 'base' && !currencySuggestions.length && (
-                        <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span>
-                      ) }
+                    <div className="vl-live-fx-picker">
+                      <PublicSearchDropdown label="Base currency" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
                     </div>
-
                     <button type="button" className="vl-live-tool-swap is-horizontal" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button>
-
-                    <div className="vl-live-utility-search vl-live-fx-search">
-                      <input
-                        type="search"
-                        role="combobox"
-                        value={ fxQuoteInput }
-                        onChange={ e => onCurrencyInputChange( 'quote', e.target.value ) }
-                        onFocus={ e => {
-                          setCurrencyOpenSide( 'quote' );
-                          setCurrencyActive( 0 );
-                          e.currentTarget.select();
-                        } }
-                        onBlur={ () => normalizeCurrencyInput( 'quote' ) }
-                        onKeyDown={ e => onCurrencyKeyDown( 'quote', e ) }
-                        aria-label="Quote currency"
-                        aria-controls={ currencyOpenSide === 'quote' && currencySuggestions.length > 0 ? 'vl-live-fx-quote-results' : undefined }
-                        aria-autocomplete="list"
-                        aria-expanded={ currencyOpenSide === 'quote' && currencySuggestions.length > 0 }
-                        aria-activedescendant={ currencyOpenSide === 'quote' && currencySuggestions.length ? `vl-live-fx-quote-option-${currencyActive}` : undefined }
-                        placeholder="Search currency"
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={ false }
-                      />
-                      <SearchClearButton query={ fxQuoteInput } placement="end" onClear={ () => onCurrencyInputChange( 'quote', '' ) } />
-                      { currencyOpenSide === 'quote' && currencySuggestions.length > 0 && (
-                        <ul className="vl-live-utility-results" id="vl-live-fx-quote-results" role="listbox" aria-label="Available quote currencies">
-                          { currencySuggestions.map( ( code, idx ) => (
-                            <li
-                              key={ `quote-${code}` }
-                              id={ `vl-live-fx-quote-option-${idx}` }
-                              role="option"
-                              aria-selected={ currencyActive === idx }
-                              className={ currencyActive === idx ? 'is-active' : '' }
-                              onPointerDown={ e => { e.preventDefault(); chooseCurrency( 'quote', code ); } }
-                              onMouseEnter={ () => setCurrencyActive( idx ) }
-                            >
-                              <strong data-wc-no-translate="true">{ code }</strong>
-                            </li>
-                          ) ) }
-                        </ul>
-                      ) }
-                      { currencyOpenSide === 'quote' && !currencySuggestions.length && (
-                        <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span>
-                      ) }
+                    <div className="vl-live-fx-picker">
+                      <PublicSearchDropdown label="Target currency" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
                     </div>
                   </div>
 
@@ -3334,7 +3211,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                             <SearchClearButton query={ utilityQueries[ slot ] } onClear={ () => onUtilityQueryChange( slot, '' ) } />
                             <VoiceSearchMic ariaLabel={ `Search ${label.toLowerCase()} by voice` } onTranscript={ transcript => onUtilityVoice( slot, transcript ) } />
                             { utilityOpenSlot === slot && utilityResults.length > 0 && (
-                              <ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
+                              <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
                                 { utilityResults.map( ( result, idx ) => (
                                   <li
                                     key={ `${slot}-${result.name}-${result.addr}-${idx}` }
@@ -3348,7 +3225,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                     <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                                   </li>
                                 ) ) }
-                              </ul>
+                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3403,7 +3280,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
             </div> }
           </div>
         </section>
-        <p className="vl-live-data-credit">Environmental readings and place data: <a href="https://maps.google.com/">Google Maps</a>. Forecasts are estimates; missing readings are not inferred.</p>
       </div>
 
       <style jsx>{`
@@ -4283,8 +4159,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-air-aqi-number{font-size:clamp(48px,6vw,80px);line-height:1;font-weight:600;letter-spacing:-.055em;color:var(--green)!important}
         .vl-live-clock-layout .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight)}
         .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)}
-        .vl-live-data-credit{font-size:var(--public-meta-size);color:var(--muted);margin-top:24px}
-        .vl-live-data-credit a{color:var(--green);text-decoration:underline}
+        .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
+        .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px Roboto,Arial,sans-serif;white-space:nowrap}
+        .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
+        .vl-live-fx-picker{min-width:0;width:100%}
+        @media(max-width:560px){.vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:8px}.vl-live-fx-pair .vl-live-tool-swap{justify-self:center;margin:0;transform:rotate(90deg)}}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-mobile-section-size)}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:1fr}}
 
@@ -4307,7 +4188,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-wx-grid-item{grid-template-columns:minmax(0,1fr);grid-template-areas:'label' 'value';gap:8px}
         .vl-live-clock-layout .vl-live-wx-grid-v{font-size:var(--public-card-size)}
         .vl-live-clock-layout .vl-live-air-health,.vl-live-clock-layout .vl-live-more-weather{margin:0;padding-block:18px;border-top:0;border-bottom:1px solid var(--hair)}
-        .vl-live-expand-label{cursor:pointer;font-size:var(--public-data-size);font-weight:600;color:var(--green);padding:8px 0;min-height:44px}
+        .vl-live-expand-label{cursor:pointer;font-size:var(--public-data-size);font-weight:600;color:var(--green);padding:8px 0;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none}.vl-live-expand-label::-webkit-details-marker{display:none}details[open]>.vl-live-expand-label :global(.public-lime-arrow svg){transform:rotate(180deg)}
         .vl-live-expand-label:focus-visible{outline:2px solid var(--green);outline-offset:2px}
         .vl-live-clock-layout .vl-live-wx-daily-list>li{flex-basis:min(85%,180px)}
         .vl-live-clock-layout .vl-live-wx-daily-list>li:has(details[open]){flex-basis:min(90%,320px)}
