@@ -667,7 +667,9 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "customer-dues-list", "customer-dues-review", "drop-docs-web-history",
+                        "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
+                        "customer-dues-payment-resume", "customer-dues-payment-status",
+                        "customer-dues-payment-verify", "customer-dues-payment-complete", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                         "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote",
                         "drop-docs-web-prepare", "drop-docs-web-payment-status", "drop-docs-web-resume"):
@@ -940,6 +942,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     or set(body) != {"action", "invoiceId"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_review(identity, body.get("invoiceId"), origin)
+        if action.startswith("customer-dues-payment-"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
+            from lambda_utils.ecommerce import website_due_collection as due_plan
+            if due_plan.ENABLED is not True:
+                return _hardened(cors_response(409, {"error": "DUES_PAYMENT_DISABLED"}, origin))
+            from lambda_utils.ecommerce import website_due_runtime
+            try:
+                status, result = website_due_runtime.dispatch(_verified_dues_owner(identity), body)
+                return _hardened(cors_response(status, result, origin))
+            except Exception:
+                return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
         if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                       "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote"):
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
