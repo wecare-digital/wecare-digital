@@ -10,6 +10,7 @@ import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote'
 import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
+import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
 import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
@@ -41,15 +42,18 @@ export function viewFor ( status: string | undefined, orderNumber: string | null
 
 function attemptIdFromUrl (): string {
   if ( typeof window === 'undefined' ) return '';
-  return String( new URLSearchParams( window.location.search ).get( 'a' ) || '' ).trim();
+  const route = resolveCheckoutRoute( window.location.search, window.location.hash );
+  return route.kind === 'status' ? route.attempt : '';
 }
 
 /** Do not return to an empty payment review if the attempt hint cannot be retained. */
 function redirectStatusAuth ( attemptId: string ): void {
   let fragment = '#active=1';
   try {
-    window.sessionStorage.setItem( 'wecare.checkout.statusReturn', attemptId );
-    if ( window.sessionStorage.getItem( 'wecare.checkout.statusReturn' ) === attemptId ) fragment = '';
+    if ( validCheckoutAttemptId( attemptId ) ) {
+      window.sessionStorage.setItem( CHECKOUT_STATUS_RETURN, attemptId );
+      if ( window.sessionStorage.getItem( CHECKOUT_STATUS_RETURN ) === attemptId ) fragment = '';
+    }
   } catch { /* Account recovery works without session storage. */ }
   window.location.replace( '/auth?return=/checkout/' + fragment );
 }
@@ -84,6 +88,7 @@ export default function CheckoutStatus (): React.ReactElement {
     setResumeBusy( true );
     setResumeNote( '' );
     const attemptId = attemptIdFromUrl();
+    if ( !attemptId ) { resumeInFlight.current = false; setResumeBusy( false ); window.location.replace( CHECKOUT_RECOVERY ); return; }
     let opened = false;
     const release = () => { resumeInFlight.current = false; setResumeBusy( false ); };
     try {
@@ -218,11 +223,11 @@ export default function CheckoutStatus (): React.ReactElement {
   useEffect( () => {
     const attemptId = attemptIdFromUrl();
     if ( window.location.pathname.replace( /\/$/, '' ) !== '/checkout' ) {
-      window.location.replace( attemptId ? '/checkout/?a=' + encodeURIComponent( attemptId ) : '/checkout/' );
+      window.location.replace( legacyCheckoutHref( window.location.search, window.location.hash ) );
       return undefined;
     }
     if ( !attemptId ) {
-      setView( 'unavailable' );
+      window.location.replace( CHECKOUT_RECOVERY );
       return undefined;
     }
 
@@ -347,7 +352,7 @@ export default function CheckoutStatus (): React.ReactElement {
 
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" href="/checkout/?active=1">Check existing payment</Link>
+              <Link className="co-auth-action co-auth-primary" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
             </div>
           ) }
 
