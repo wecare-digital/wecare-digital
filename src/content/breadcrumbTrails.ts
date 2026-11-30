@@ -14,6 +14,7 @@ const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   '/atmos/green-ledger': [ HOME, here( 'Green Ledger' ) ],
   '/atmos/green-ledger/energy-calculator': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'Energy calculator' ) ],
   '/atmos/green-ledger/cbam-supplier-pack': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'CBAM supplier pack' ) ],
+  '/atmos/green-ledger/permit-tracker': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'Permit tracker' ) ],
   '/elsewhere/rail': [ HOME, here( 'Rail' ) ],
   '/elsewhere/cruise': [ HOME, here( 'Cruise' ) ],
   // Product pages: Home / Shop / <Product>, matching what /shop/<slug>/ renders, so the trail

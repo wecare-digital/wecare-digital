@@ -406,6 +406,7 @@ const PUBLIC_PAGE_META: Record<string, {
   '/atmos/green-ledger': { name: 'Green Ledger', type: 'WebPage', description: 'Environmental records and sustainability tracking — product information and enquiries.' },
   '/atmos/green-ledger/energy-calculator': { name: 'Green Ledger energy saving calculator', type: 'WebPage', description: 'A free energy saving estimate that runs in your browser.' },
   '/atmos/green-ledger/cbam-supplier-pack': { name: 'Green Ledger CBAM supplier pack', type: 'WebPage', description: 'A free draft data list for exporters to EU buyers that runs in your browser.' },
+  '/atmos/green-ledger/permit-tracker': { name: 'Green Ledger permit tracker', type: 'WebPage', description: 'A free register of your permits, limits and renewal dates that runs in your browser.' },
   '/contact': { name: 'Contact', type: 'ContactPage', description: 'Submit, amend or track a request, drop documents, or leave a review.' },
   '/terms': { name: 'Terms', type: 'WebPage', description: 'Terms of service.' },
   '/privacy': { name: 'Privacy', type: 'WebPage', description: 'How WECARE.DIGITAL handles your data.' },
