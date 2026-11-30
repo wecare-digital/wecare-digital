@@ -20,6 +20,13 @@ export interface EmissionsContext {
   gwp_basis: string;
 }
 
+// Context the calculator page supplies today. Every field is blank because the page has no
+// geography, method or GWP basis inputs yet. Blank fields count as missing, so a factor that is
+// registered later gives UNKNOWN with the missing items named, never a number from a guessed context.
+export const BLANK_EMISSIONS_CONTEXT: EmissionsContext = { geography: '', method_id: '', method_version: '', gwp_basis: '' };
+
+const CONTEXT_FIELDS: Array<keyof EmissionsContext> = ['geography', 'method_id', 'method_version', 'gwp_basis'];
+
 export interface FactorReference {
   factor_id: string;
   factor_version: string;
@@ -72,6 +79,12 @@ export const calculateEmissions = (
   const missingContext: string[] = [];
   if (context === null) {
     missingContext.push('emissions_context');
+  } else {
+    for (const f of CONTEXT_FIELDS) {
+      if (context[f].trim() === '') {
+        missingContext.push(`emissions_context.${f}`);
+      }
+    }
   }
   if (period === null) {
     missingContext.push('project.activity_period');
@@ -83,8 +96,12 @@ export const calculateEmissions = (
   if (!hasCandidate) {
     return unknownResult('NO_AUTHORISED_FACTOR', NO_FACTOR_MESSAGE);
   }
-  if (context === null || period === null) {
-    return unknownResult('EMISSIONS_CONTEXT_MISSING', 'Emissions need the activity period, site geography, method and GWP basis.', missingContext);
+  if (context === null || period === null || missingContext.length > 0) {
+    return unknownResult(
+      'EMISSIONS_CONTEXT_MISSING',
+      `A reviewed emission factor exists for this energy type, but it cannot be applied because these are not provided: ${missingContext.join(', ')}. Emissions need the activity period, site geography, method and GWP basis.`,
+      missingContext,
+    );
   }
 
   const lines: EmissionsLine[] = [];
