@@ -6,51 +6,10 @@
  * All selectors are presentation-only. Server quote, session, delivery and
  * payment state remain with the components that own them.
  */
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-),
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea,
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-) {
-  box-sizing: border-box;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  border: 0;
-  border-block-end: 1px solid var(--public-hairline);
-  border-radius: 0;
-  color: var(--public-text);
-  background-color: transparent;
-  font: var(--public-body-weight) var(--public-body-size)/1.4 var(--font-sans);
-  box-shadow: none;
-  transition: border-color .18s, box-shadow .18s;
-}
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-) {
-  inline-size: 100%;
-  min-block-size: 54px;
-  padding: 0 2px;
-}
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea {
-  inline-size: 100%;
-  padding: 10px 2px;
-  min-block-size: 116px;
-  resize: vertical;
-}
-/* Native pickers are styled by form-controls.css using important token
- * consumers. Supply the public field tokens locally (not on :root).
- * Retain its arrow/calendar indicator and reserved trailing inset. */
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-) {
-  --control-h: 54px;
+/* Keep native date/time affordances; the shared field surface supplies their
+ * fill and focus. Important native-control token consumers are fed locally. */
+:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"]) {
+  --control-h: 52px;
   --control-radius: var(--public-action-radius);
   --control-px: 12px;
   --control-border: transparent;
@@ -61,72 +20,9 @@
   --control-fg-muted: var(--public-muted);
   --focus-ring: none;
   border-width: 0 !important;
-  border-block-end-color: transparent;
-  min-block-size: var(--control-h);
+  min-block-size: 52px;
   padding-inline-start: var(--control-px);
   padding-inline-end: var(--control-arrow-pad);
-}
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-)::placeholder,
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea::placeholder {
-  color: var(--public-muted);
-}
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-):focus,
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus,
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-):focus,
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-)[aria-expanded="true"],
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-)[aria-invalid="true"],
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea[aria-invalid="true"],
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-)[aria-invalid="true"] {
-  border-block-end-color: var(--public-brand-green);
-  box-shadow: 0 2px 0 0 var(--public-brand-green);
-}
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-):focus-visible,
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus-visible,
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-):focus-visible {
-  outline: 2px solid var(--public-brand-green);
-  outline-offset: -2px;
-}
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-):disabled,
-:root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:disabled,
-:root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-):is(:disabled,[aria-disabled="true"]) {
-  opacity: 1;
-  color: var(--public-muted);
-  cursor: not-allowed;
 }
 :root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid,.address-fields) label,
 :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] label,
@@ -310,22 +206,6 @@
   }
 }
 @media (max-width: 767px) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-),
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-) {
-    --control-h: 52px;
-    min-block-size: 52px;
-    font-size: var(--public-mobile-form-font-size);
-  }
-  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea {
-    font-size: var(--public-mobile-form-font-size);
-  }
   :root:has([data-public-auth-button-theme="active"]) :is(.cart-details-panel,.cart-payment-panel) {
     gap: 16px;
   }
@@ -362,31 +242,7 @@
     inline-size: 100%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-),
-  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea,
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-) {
-    transition: none;
-  }
-}
 @media (forced-colors: active) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  .checkout-profile-grid input,
-  .address-fields input,
-  [data-public-field-group="appointment"] input:not([type="radio"]):not([type="checkbox"]):not([type="date"]):not([type="time"]):not([type="datetime-local"])
-):focus,
-  :root:has([data-public-auth-button-theme="active"]) [data-public-field-group="appointment"] textarea:focus,
-  :root:has([data-public-auth-button-theme="active"]) :is(
-  [data-public-field-group="appointment"] select,
-  [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"])
-):focus,
   :root:has([data-public-auth-button-theme="active"]) input:is([type="checkbox"],[type="radio"]):not(:where([data-ui-raw],[data-public-ui],.amplify-input,.gm-style *)):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 0;
@@ -486,6 +342,14 @@
   box-shadow: none;
   outline: 2px solid var(--public-brand-green);
   outline-offset: 2px;
+}
+:root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+  inline-size: 100%;
+  min-block-size: 52px;
+}
+:root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.sr-form input,.sr-form textarea,.osf-field textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.code-control)::placeholder { color: var(--public-muted); }
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.osf-field textarea,.sr-form input,.sr-form textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.public-form-select .ui-select-trigger,.code-control,.phone-control) { transition: none; }
 }
 :root:has([data-public-auth-button-theme="active"]) .phone-control {
   padding-inline: 8px;
