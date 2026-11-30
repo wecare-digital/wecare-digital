@@ -39,6 +39,14 @@ execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/chec
 
 const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
 try {
+  // Stage the same canonical standalone package used by the gated production build.
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', [
+    'scripts/stage_nano_climate_package.py', '--commit', '0'.repeat(40), '--output', join(directory, 'environment-release')
+  ], {stdio:'inherit'});
+  const manifest = JSON.parse(readFileSync(join(directory, 'environment-release', 'manifest.json'), 'utf8'));
+  assert.equal(manifest.function, 'wecare-vayulok-environment');
+  assert.deepEqual(manifest.members, ['handler.py']);
+  assert.match(manifest.sourceBlobSha, /^[a-f0-9]{40}$/);
   const outfile = join(directory, 'regression.cjs');
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
