@@ -63,6 +63,12 @@ def _integer(value):
     return int(value)
 
 
+def _account(key_id, mode):
+    return (isinstance(key_id, str) and mode in ("live", "test")
+            and key_id.startswith("rzp_" + mode + "_")
+            and len(key_id) > len("rzp_" + mode + "_"))
+
+
 def _av(row):
     return {k: SER.serialize(v) for k, v in row.items()}
 
@@ -131,7 +137,7 @@ def eligible(invoice, owner, *, reviewed_paise, reviewed_sequence):
 
 def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
                      invoice_id, reviewed_paise, reviewed_sequence, now,
-                     configuration_name, attempt_id):
+                     configuration_name, account_key_id, account_mode, attempt_id):
     """Compose one atomic transaction; a native claim or another tab must lose.
 
     This is not an executable route. The production gate remains false.
@@ -143,7 +149,7 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
     if not isinstance(attempt_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", attempt_id):
         raise CollectionRefused("invalid attempt")
     now = _integer(now)
-    if now <= 0 or not configuration_name:
+    if now <= 0 or not configuration_name or not _account(account_key_id, account_mode):
         raise CollectionRefused("invalid reservation configuration")
     invoice = invoices.get_item(Key={"invoiceId": invoice_id}, ConsistentRead=True).get("Item") or {}
     if invoice.get("invoiceId") != invoice_id:
@@ -167,7 +173,8 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
     common = {"customerId": owner.customer_id, "customerUuid": owner.customer_uuid,
               "contactId": owner.contact_id, "invoiceId": invoice_id, "referenceId": reference,
               "paymentAttemptId": attempt_id, "checkoutMode": MODE,
-              "collectionSeq": 0, "amountPaise": summary["amountPaise"], "currency": "INR"}
+              "collectionSeq": 0, "amountPaise": summary["amountPaise"], "currency": "INR",
+              "accountKeyId": account_key_id, "accountMode": account_mode}
     attempt = payment_attempt.build(customer_id=owner.customer_id, reference_id=reference,
                                     amount_paise=summary["amountPaise"], currency="INR",
                                     configuration_name=configuration_name,
@@ -202,6 +209,8 @@ def reservation_plan(*, tables, invoices, contacts, keys, attempts, owner,
                 (*INVOICE_FIELDS, FENCE), {FENCE: attempt_id}),
         _put(tables.keys, "orderId", claim), _put(tables.keys, "orderId", anchor),
         _put(tables.keys, "orderId", payref),
+        {"ConditionCheck": {**_key(tables.keys, "orderId", order_keys.LEGACY_REFERENCE_PREFIX + reference),
+                            "ConditionExpression": "attribute_not_exists(orderId)"}},
         _put(tables.attempts, "paymentAttemptId", attempt), slot_put,
     ]
 
@@ -247,9 +256,12 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
             or binding.get("referenceId") != ref or binding.get("currency") != "INR"
             or _integer(binding.get("amountPaise")) != amount
             or binding.get("accountKeyId") != verified_account_key_id
-            or not verified_account_key_id
+            or not _account(verified_account_key_id, verified_account_mode)
             or binding.get("accountMode") != verified_account_mode
-            or verified_account_mode not in ("live", "test")
+            or attempt.get("accountKeyId") != verified_account_key_id
+            or attempt.get("accountMode") != verified_account_mode
+            or claim.get("accountKeyId") != verified_account_key_id
+            or claim.get("accountMode") != verified_account_mode
             or customer_slot.get("orderId") != slot.PREFIX + str(attempt.get("customerId") or "")
             or customer_slot.get("kind") != slot.KIND
             or customer_slot.get("customerId") != attempt.get("customerId")
@@ -298,7 +310,7 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
         _update(tables.attempts, "paymentAttemptId", aid, attempt, (
             "checkoutMode", "customerId", "customerUuid", "contactId", "invoiceId", "invoiceNumber",
             "referenceId", "currency", "amountPaise", "razorpayChargedPaise",
-            "collectionSeq", "duePhase", "providerOrderId", "status", "attemptRank",
+            "collectionSeq", "duePhase", "providerOrderId", "accountKeyId", "accountMode", "status", "attemptRank",
             "providerPaymentId", "verifiedProviderPaymentId", "finalizationStage"),
             {"status": payment_attempt.PAYMENT_PAID,
              "attemptRank": payment_attempt.rank(payment_attempt.PAYMENT_PAID),
@@ -307,6 +319,6 @@ def settlement_plan(*, tables, invoice, attempt, claim, binding, customer_slot,
              "verifiedCapturedPaise": amount, "paidAt": now, "updatedAt": now}),
         _update(tables.keys, "orderId", claim["orderId"], claim, (
             "kind", FENCE, "paymentAttemptId", "invoiceId", "referenceId", "customerId", "customerUuid", "contactId",
-            "amountPaise", "currency", "collectionSeq", "duePhase", "providerOrderId"),
+            "amountPaise", "currency", "collectionSeq", "accountKeyId", "accountMode", "duePhase", "providerOrderId"),
             {"duePhase": FINALIZED, "providerPaymentId": pid, "settledAt": now}),
     ]
