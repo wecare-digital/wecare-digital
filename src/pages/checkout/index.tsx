@@ -6,29 +6,34 @@ import CheckoutStatus from './status';
 import CheckoutRequest from '../../components/cart/CheckoutRequest';
 import CheckoutActive from '../../components/cart/CheckoutActive';
 import CheckoutDue from '../../components/cart/CheckoutDue';
-import { selectedOrderNumberFromHash, selectedDueInvoiceFromHash, paidOrderServiceFromHash, type PaidOrderService } from '../../lib/orderRequestSelection';
+import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, checkoutStatusHref, resolveCheckoutRoute, type CheckoutRoute } from '../../lib/checkoutRoute';
 
 /** Review and payment outcomes share one pathname; a URL hint is never proof of payment. */
 export default function CheckoutPage (): React.ReactElement {
   const router = useRouter();
-  const [ screen, setScreen ] = useState<{ kind: 'review' } | { kind: 'active' } | { kind: 'status'; attempt: string } | { kind: 'request'; number: string; service: PaidOrderService } | { kind: 'due'; invoiceId: string } | null>( null );
+  const [ screen, setScreen ] = useState<Exclude<CheckoutRoute, { kind: 'recover' }> | null>( null );
   useEffect( () => {
     if ( !router.isReady ) return;
     const update = () => {
-      const params = new URLSearchParams( window.location.search );
-      if ( params.get( 'active' ) === '1' || window.location.hash === '#active=1' ) { setScreen( { kind: 'active' } ); return; }
-      const id = params.get( 'a' )?.trim();
-      if ( id ) { setScreen( { kind: 'status', attempt: id } ); return; }
-      const due = selectedDueInvoiceFromHash( window.location.hash );
-      if ( due ) { setScreen( { kind: 'due', invoiceId: due } ); return; }
-      const number = selectedOrderNumberFromHash( window.location.hash );
-      if ( number ) { setScreen( { kind: 'request', number, service: paidOrderServiceFromHash( window.location.hash ) } ); return; }
+      const route = resolveCheckoutRoute( window.location.search, window.location.hash );
+      // A legacy auth return is single-use and may only restore on a bare
+      // checkout. An explicit current selection supersedes an old tab hint.
+      let resume: string | null = null;
       try {
-        const resume = window.sessionStorage.getItem( 'wecare.checkout.statusReturn' );
-        window.sessionStorage.removeItem( 'wecare.checkout.statusReturn' );
-        if ( resume ) { window.location.replace( '/checkout/?a=' + encodeURIComponent( resume ) ); return; }
-      } catch { /* Storage is optional. */ }
-      setScreen( { kind: 'review' } );
+        resume = window.sessionStorage.getItem( CHECKOUT_STATUS_RETURN );
+        window.sessionStorage.removeItem( CHECKOUT_STATUS_RETURN );
+      } catch { /* Account recovery also works without storage. */ }
+      if ( route.kind === 'recover' ) {
+        setScreen( null );
+        window.location.replace( CHECKOUT_RECOVERY );
+        return;
+      }
+      if ( route.kind === 'review' && !route.explicit && resume !== null ) {
+        setScreen( null );
+        window.location.replace( checkoutStatusHref( resume ) );
+        return;
+      }
+      setScreen( route );
     };
     const timer = window.setTimeout( update, 0 );
     window.addEventListener( 'hashchange', update );
