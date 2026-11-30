@@ -32,7 +32,13 @@ def make_pdf(pdf, *, encrypted=False, javascript=False):
     if encrypted:
         writer.encrypt("synthetic-password")
     if javascript:
-        writer.add_js("app.alert('synthetic test')")
+        # pypdf 7 removed add_js. Construct a synthetic active-action dictionary
+        # without executing JavaScript or relying on a deprecated writer helper.
+        from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+        writer.root_object[NameObject("/OpenAction")] = DictionaryObject({
+            NameObject("/S"): NameObject("/JavaScript"),
+            NameObject("/JS"): TextStringObject("app.alert('synthetic test')"),
+        })
     output = BytesIO()
     writer.write(output)
     return output.getvalue()
