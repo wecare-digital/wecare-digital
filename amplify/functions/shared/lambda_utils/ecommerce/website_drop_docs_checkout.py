@@ -152,16 +152,35 @@ def prepare(*, keys, orders, attempts, manifest, owner, click_key, snapshot,
             raise upload.UploadRejected("UPLOAD_BINDING_UNAVAILABLE")
         bind_gateway_attempt(attempts, original=original, pending=pending)
 
+    def exact_order(result, receipt):
+        original = allocation.get("attempt")
+        if not original or not isinstance(result, dict):
+            return None
+        notes = result.get("notes")
+        if (not isinstance(notes, dict) or result.get("receipt") != receipt
+                or type(result.get("amount")) is not int or result["amount"] != expected_amount
+                or result.get("currency") != "INR" or result.get("partial_payment") is not False
+                or notes.get("referenceId") != original["referenceId"]
+                or notes.get("paymentAttemptId") != original["paymentAttemptId"]
+                or notes.get("customerId") != owner or notes.get("snapshotHash") != original["snapshotHash"]):
+            return None
+        return result
+
     def create(**kwargs):
         if not allocation.get("attempt"):
             raise upload.UploadRejected("UPLOAD_BINDING_UNAVAILABLE")
-        return create_order(**kwargs)
+        result = exact_order(create_order(**kwargs), kwargs["receipt"])
+        if result is None:
+            raise upload.UploadRejected("UPLOAD_PROVIDER_BINDING_MISMATCH")
+        return result
+
+    def find(receipt):
+        return exact_order(find_order_by_receipt(receipt), receipt) if allocation.get("attempt") else None
 
     return website_checkout.prepare_checkout(
         customer_id=owner, snapshot=snapshot, presented_snapshot_hash=snapshot.snapshot_hash,
         request_key=click_key, now=now, keys_table=keys, attempts_table=attempts,
-        create_order=create, find_order_by_receipt=lambda receipt: (
-            find_order_by_receipt(receipt) if allocation.get("attempt") else None),
+        create_order=create, find_order_by_receipt=find,
         account_mode_of=account_mode_of, initiation_enabled=initiation_enabled,
         allocate_reference=allocate, reserve_attempt=persist, pre_provider=before_post,
         prefill=prefill, purchased_snapshot=snapshot.frozen_data)
