@@ -44,6 +44,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
+import SearchClearButton from '../SearchClearButton';
+import { PublicLimeArrow } from '../PublicSearchDropdown';
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 export type SelectGroup = { label: string; options: SelectOption[] };
@@ -120,6 +122,10 @@ const Select: React.FC<SelectProps> = ( {
     const listId = `ui-sel-${ uid }-list`;
     const optionId = useCallback( ( index: number ) => `ui-sel-${ uid }-opt-${ index }`, [ uid ] );
 
+    // The public opt-in keeps workspace/native select keyboard semantics unchanged.
+    const publicMenu = menuClassName?.split( /\s+/ ).includes( 'public-checkout-select' ) ?? false;
+    const [ query, setQuery ] = useState( '' );
+    const searchRef = useRef<HTMLInputElement>( null );
     const [ open, setOpen ] = useState( false );
     const [ activeIndex, setActiveIndex ] = useState( -1 );
     const triggerRef = useRef<HTMLButtonElement>( null );
@@ -136,6 +142,13 @@ const Select: React.FC<SelectProps> = ( {
         () => groups.flatMap( group => group.options ),
         [ groups ]
     );
+    const visibleIndices = useMemo( () => {
+        const words = ( publicMenu ? query : '' ).normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
+        return flat.flatMap( ( option, index ) => words.every( word =>
+            ( option.label + ' ' + option.value ).normalize( 'NFKC' ).toLowerCase().includes( word ) ) ? [ index ] : [] );
+    }, [ flat, publicMenu, query ] );
+    const visibleSet = useMemo( () => new Set( visibleIndices ), [ visibleIndices ] );
+
     /**
      * Where each group starts in `flat`, so a rendered option can name its own flat index
      * without a counter mutated during render. A `let` incremented inside the JSX .map reads
@@ -201,6 +214,7 @@ const Select: React.FC<SelectProps> = ( {
 
     const openMenu = useCallback( ( active: number ) => {
         if ( isDisabled ) return;
+        setQuery( '' );
         setActiveIndex( active >= 0 && !flat[ active ]?.disabled ? active : firstEnabled() );
         setOpen( true );
     }, [ isDisabled, flat, firstEnabled ] );
@@ -211,15 +225,48 @@ const Select: React.FC<SelectProps> = ( {
      * call site that re-saves on every selection would otherwise write on a re-pick.
      */
     const commit = useCallback( ( next: string ) => {
+        if ( isDisabled ) return;
         setOpen( false );
         if ( next !== value ) onChange( next );
         triggerRef.current?.focus();
-    }, [ onChange, value ] );
+    }, [ onChange, value, isDisabled ] );
 
-    const onDismiss = useCallback( ( _reason: PopoverDismissReason ) => {
-        // Every dismissal route keeps the current value; Popover restores focus on Escape.
+    const onDismiss = useCallback( ( reason: PopoverDismissReason ) => {
+        // Restore the anchor before native Tab traversal if focus is inside a public portal.
+        if ( publicMenu && reason === 'tab' && searchRef.current?.closest( '[data-ui-popover]' )?.contains( document.activeElement ) ) {
+            triggerRef.current?.focus();
+        }
         setOpen( false );
-    }, [] );
+    }, [ publicMenu ] );
+
+    useEffect( () => {
+        if ( open && publicMenu && !isDisabled ) searchRef.current?.focus( { preventScroll: true } );
+    }, [ open, publicMenu, isDisabled ] );
+
+    const changeSearch = ( next: string ) => {
+        setQuery( next );
+        const words = next.normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
+        setActiveIndex( flat.findIndex( option => !option.disabled && words.every( word =>
+            ( option.label + ' ' + option.value ).normalize( 'NFKC' ).toLowerCase().includes( word ) ) ) );
+    };
+
+    const onSearchKey = ( event: React.KeyboardEvent<HTMLInputElement> ) => {
+        if ( event.nativeEvent.isComposing ) return;
+        const enabled = visibleIndices.filter( index => !flat[ index ].disabled );
+        if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
+            event.preventDefault();
+            if ( !enabled.length ) return;
+            const pos = enabled.indexOf( activeIndex );
+            const direction = event.key === 'ArrowDown' ? 1 : -1;
+            const next = pos < 0 ? ( direction === 1 ? 0 : enabled.length - 1 )
+                : Math.max( 0, Math.min( enabled.length - 1, pos + direction ) );
+            setActiveIndex( enabled[ next ] );
+        } else if ( event.key === 'Enter' ) {
+            // Search must never submit its enclosing form.
+            event.preventDefault();
+            if ( enabled.includes( activeIndex ) ) commit( flat[ activeIndex ].value );
+        }
+    };
 
     /** Keep the active option in view. jsdom implements no scrollIntoView, hence the guard. */
     useEffect( () => {
@@ -265,7 +312,7 @@ const Select: React.FC<SelectProps> = ( {
             case ' ':
             case 'Spacebar':
                 e.preventDefault();
-                if ( activeIndex >= 0 && !flat[ activeIndex ].disabled ) commit( flat[ activeIndex ].value );
+                if ( activeIndex >= 0 && flat[ activeIndex ] && !flat[ activeIndex ].disabled ) commit( flat[ activeIndex ].value );
                 else { setOpen( false ); triggerRef.current?.focus(); }
                 return;
             case 'ArrowDown':
@@ -334,7 +381,7 @@ const Select: React.FC<SelectProps> = ( {
         : ( labelledBy ?? ( label ? labelId : undefined ) );
 
     return (
-        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style }>
+        <div className={ [ 'ui-field', publicMenu && 'public-form-select', className ].filter( Boolean ).join( ' ' ) } style={ style }>
             { label !== undefined && (
                 /*
                  * The visible label the component OWNS. 18 selects in 13 files sit inside a
@@ -361,10 +408,10 @@ const Select: React.FC<SelectProps> = ( {
                 id={ id }
                 role="combobox"
                 className="ui-select-trigger"
-                aria-expanded={ open }
+                aria-expanded={ open && !isDisabled }
                 aria-controls={ listId }
                 aria-haspopup="listbox"
-                aria-activedescendant={ open && activeIndex >= 0 ? optionId( activeIndex ) : undefined }
+                aria-activedescendant={ open && !isDisabled && !publicMenu && activeIndex >= 0 && flat[ activeIndex ] ? optionId( activeIndex ) : undefined }
                 aria-label={ ariaLabel }
                 aria-labelledby={ ariaLabelledBy }
                 aria-invalid={ invalid || undefined }
@@ -378,6 +425,7 @@ const Select: React.FC<SelectProps> = ( {
                 <span className={ selected ? 'ui-select-value' : 'ui-select-placeholder' }>
                     { triggerText }
                 </span>
+                { publicMenu && <PublicLimeArrow direction={ open && !isDisabled ? 'up' : 'down' } /> }
             </button>
 
             { /* So a native <form> submission and new FormData( form ) still see the field.
@@ -385,10 +433,10 @@ const Select: React.FC<SelectProps> = ( {
                  form, required, onBlur or ref - there is no current instance of the failure
                  this prevents. It is defensive design for the next form, and it carries the
                  value the component was GIVEN, matched or not. */ }
-            { name !== undefined && <input type="hidden" name={ name } value={ value } /> }
+            { name !== undefined && <input type="hidden" name={ name } value={ value } disabled={ isDisabled } /> }
 
             <Popover
-                open={ open }
+                open={ open && !isDisabled }
                 anchorRef={ triggerRef }
                 onDismiss={ onDismiss }
                 maxHeight={ maxMenuHeight }
@@ -401,6 +449,14 @@ const Select: React.FC<SelectProps> = ( {
                      rendered element there, so an aria-labelledby pointing at it would be a
                      DANGLING reference - and a dangling reference computes to no name at all,
                      which UiSelect.test.tsx's last case demonstrates. */ }
+                { publicMenu && <div className="public-select-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+                    <input ref={ searchRef } type="text" role="combobox" aria-label={ 'Search ' + ( label || ariaLabel || 'options' ).toLowerCase() }
+                        placeholder="Search options" autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list"
+                        aria-controls={ listId } aria-activedescendant={ activeIndex >= 0 && visibleSet.has( activeIndex ) && flat[ activeIndex ] ? optionId( activeIndex ) : undefined }
+                        value={ query } onChange={ event => changeSearch( event.currentTarget.value ) } onKeyDown={ onSearchKey } />
+                    <SearchClearButton query={ query } placement="inline" onClear={ () => changeSearch( '' ) } />
+                </div> }
                 <ul
                     className="ui-select-menu"
                     id={ listId }
@@ -412,6 +468,7 @@ const Select: React.FC<SelectProps> = ( {
                         const groupLabelId = `ui-sel-${ uid }-grp-${ groupIndex }`;
                         const items = group.options.map( ( option, withinGroup ) => {
                             const index = groupOffsets[ groupIndex ] + withinGroup;
+                            if ( publicMenu && !visibleSet.has( index ) ) return null;
                             return (
                                 <li
                                     key={ `${ option.value }-${ index }` }
@@ -429,6 +486,7 @@ const Select: React.FC<SelectProps> = ( {
                             );
                         } );
 
+                        if ( publicMenu && !items.some( Boolean ) ) return null;
                         if ( !group.label ) return items;
                         return (
                             <li role="presentation" key={ `grp-${ groupIndex }` }>
@@ -440,6 +498,10 @@ const Select: React.FC<SelectProps> = ( {
                         );
                     } ) }
                 </ul>
+                { publicMenu && !visibleIndices.length && <p className="public-select-empty">No matching items</p> }
+                { publicMenu && <div className="public-select-count" role="status" aria-live="polite">
+                    { query.trim() ? visibleIndices.length + ' of ' + flat.length : flat.length } { flat.length === 1 ? 'item' : 'items' }
+                </div> }
             </Popover>
         </div>
     );
