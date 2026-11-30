@@ -146,4 +146,16 @@ def review_due(table, owner, invoice_id, *, keys_table=None):
                            or payment_status.canonical(invoice.get("paymentStatus"))
                            not in (payment_status.CREATED, payment_status.PENDING))
         result["collectionState"] = "REVIEW_REQUIRED" if review_required else "DISABLED"
+        # The original invoice review stays read-only. Do not expose an
+        # initiation option unless the release gate and exact eligibility
+        # both allow it. Existing/ambiguous collections use dedicated recovery.
+        from lambda_utils.ecommerce import website_due_collection as due_plan
+        if due_plan.ENABLED is True and not review_required:
+            try:
+                due_plan.eligible(invoice, owner, reviewed_paise=summary["amountPaise"],
+                                  reviewed_sequence=0)
+                result.update(paymentAvailable=True, collectionState="READY",
+                              collectionSequence=0)
+            except due_plan.CollectionRefused:
+                result["collectionState"] = "REVIEW_REQUIRED"
     return result
