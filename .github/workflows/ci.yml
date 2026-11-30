@@ -69,6 +69,9 @@ jobs:
       - name: Green Ledger calculator UI checks (offline)
         run: node scripts/check_green_ledger_ui.mjs
 
+      - name: Native Drop Docs browser protocol tests (offline)
+        run: node --test tests/drop-docs-upload.test.ts
+
       - name: Offline release contracts
         run: python scripts/check_release_contracts.py
 
