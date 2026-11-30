@@ -17,6 +17,8 @@ CAPTURE_KIND = "WEBSITE_DUE_VERIFIED_CAPTURE"
 RECEIPT_ATTEMPT = "websiteDueReceiptAttemptId"
 RECEIPT_PAYMENT = "websiteDueReceiptPaymentId"
 RELEASED_AT = "websiteDueSlotReleasedAt"
+RECEIPT_OWNER = "websiteDueReceiptOwnerId"
+RECEIPT_TYPE = "websiteDueReceiptAssetType"
 LEDGER_FIELDS = (
     "paymentId", "orderId", "referenceId", "invoiceIdRef", "paymentAttemptId",
     "customerId", "amount", "currency", "status", payment_status.RANK_ATTRIBUTE,
@@ -179,7 +181,7 @@ def release_after_receipt(*, tables, financial, invoice, attempt, collection, cl
             or attempt.get("status") != payment_attempt.PAYMENT_PAID
             or attempt.get("providerPaymentId") != pid
             or plan._integer(attempt.get("verifiedCapturedPaise")) != amount
-            or RELEASED_AT in attempt
+            or RELEASED_AT in attempt or RELEASED_AT in invoice
             or invoice.get(plan.FENCE) != aid or invoice.get("referenceId") != ref
             or invoice.get("contactId") != attempt.get("contactId")
             or invoice.get("customerUuid") != attempt.get("customerUuid")
@@ -220,8 +222,11 @@ def release_after_receipt(*, tables, financial, invoice, attempt, collection, cl
         "Key": plan._av({"invoiceId": iid, "assetType": asset["assetType"]}),
         **plan._guard(asset, "invoiceId", asset_fields)}}
     return [
-        plan._check(tables.invoices, "invoiceId", invoice,
-                    (*plan.INVOICE_FIELDS, plan.FENCE, *refund_fields)),
+        plan._update(tables.invoices, "invoiceId", iid, invoice,
+                     (*plan.INVOICE_FIELDS, plan.FENCE, *refund_fields, RELEASED_AT,
+                      RECEIPT_OWNER, RECEIPT_TYPE, RECEIPT_ATTEMPT, RECEIPT_PAYMENT),
+                     {RELEASED_AT: now, RECEIPT_OWNER: owner, RECEIPT_TYPE: asset["assetType"],
+                      RECEIPT_ATTEMPT: aid, RECEIPT_PAYMENT: pid}),
         plan._check(tables.keys, "orderId", collection,
                     (*plan.CLAIM_GUARD, "providerPaymentId", "settledAt")),
         plan._check(tables.keys, "orderId", claim,
@@ -235,7 +240,7 @@ def release_after_receipt(*, tables, financial, invoice, attempt, collection, cl
         plan._update(tables.attempts, "paymentAttemptId", aid, attempt,
                      (*plan.ATTEMPT_GUARD, "verifiedCapturedPaise", "verifiedProviderPaymentId",
                       RELEASED_AT, *refund_fields),
-                     {RELEASED_AT: now, "websiteDueReceiptAssetType": asset["assetType"]}),
+                     {RELEASED_AT: now, RECEIPT_TYPE: asset["assetType"]}),
         {"Delete": {**plan._key(tables.keys, "orderId", customer_slot["orderId"]),
                     **plan._guard(customer_slot, "orderId", plan.SLOT_GUARD)}},
     ]
