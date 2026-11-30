@@ -186,6 +186,13 @@ const VayuLokPage: React.FC = () => {
         @media(max-width:279px){
           .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:clamp(18px,12vw,28px)}
         }
+        /* At extreme zoom the two labels and icons cannot share a narrow row
+           without clipping. Preserve the two rounded touch targets in one column;
+           regular phone, tablet and desktop layouts remain unchanged. */
+        @media(max-width:220px){
+          .vl-page :global(.vl-live-clock-layout .vl-live-air-toggle){grid-template-columns:minmax(0,1fr)}
+          .vl-page :global(.vl-live-clock-layout .vl-live-air-toggle-btn){white-space:normal;overflow-wrap:anywhere;text-align:center}
+        }
       `}</style>
     </>
   );
