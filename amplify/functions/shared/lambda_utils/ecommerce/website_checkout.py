@@ -771,6 +771,7 @@ def prepare_checkout(*,
                      reference_id: str = "",
                      allocate_reference: Optional[Callable[[str, int], str]] = None,
                      purchased_snapshot: Optional[Mapping[str, Any]] = None,
+                     pre_provider: Optional[Callable[[str, str], None]] = None,
                      ) -> PreparedCheckout:
     """Run every pre-create guard, then (only if enabled) create and bind the gateway order.
 
@@ -904,6 +905,12 @@ def prepare_checkout(*,
         #     matters: `allocate_payment_reference` mints and durably reserves on every call, so a
         #     loser reaching step 5 writes a second PAYREF# row that `if_not_exists` cannot undo.
         if not won:
+            # Native F003 has a durable pre-provider manifest/attempt transaction.
+            # A loser must never enter the legacy stale-key provider-create path.
+            if pre_provider is not None:
+                return PreparedCheckout(status=CHECKOUT_AMBIGUOUS,
+                                        payment_attempt_id=attempt_id,
+                                        reason=CUSTOMER_PAYMENT_IN_FLIGHT)
             if reservation.get("gatewayOrderId"):
                 # A retry is not a fresh purchase. Read back the existing
                 # provider order through the authenticated recovery action.
@@ -1000,6 +1007,14 @@ def prepare_checkout(*,
         # 6. Create the gateway order. The receipt is the reference when there is one, so ambiguity
         #    recovery correlates on the same value the webhook reconciles on.
         receipt = _receipt_for(reference_id, request_key)
+        if pre_provider is not None:
+            # Only the fresh winning worker, after reference/create-right
+            # allocation, while the account-wide slot is still RESERVED.
+            # Any exception prevents the provider POST, even a lost transaction
+            # response. The callback must commit all evidence before returning.
+            if not reference_id:
+                raise CheckoutRejected("PRE_PROVIDER_REFERENCE_REQUIRED")
+            pre_provider(attempt_id, reference_id)
         try:
             order = create_order(
                 amount_paise=pay_now_paise, receipt=receipt,
