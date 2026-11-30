@@ -775,6 +775,7 @@ def _create_order_for_captured_payment(payment: Dict, reference_id: str,
 
             return {
                 'paymentAttemptId': row['paymentAttemptId'],
+                'checkoutMode': row.get('checkoutMode', ''),
                 'customerId': row.get('customerId', ''),
                 'amountPaise': row.get('amountPaise'),
                 'providerPaymentId': row.get('providerPaymentId', ''),
@@ -1143,6 +1144,10 @@ def _verified_legacy_invoice(reference_id: str, payment: Dict, request_id: str,
             }))
             return ''
         invoice = items[0]
+        # A fenced original invoice belongs exclusively to its dedicated rail.
+        # Never treat it as an unbound legacy invoice, even if the GSI is stale.
+        if 'websiteDueCollectionAttemptId' in invoice:
+            return ''
 
         # The invoice's authoritative total, in integer paise. If it is unparseable OR carries
         # sub-paise noise we cannot compare exactly, so we refuse rather than guess: paise() would
@@ -2747,6 +2752,8 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
             return False
 
         inv = found[0]
+        if 'websiteDueCollectionAttemptId' in inv:
+            return False
         if inv.get('status') == 'paid':
             # Already settled (earlier delivery / concurrent writer). The row IS paid, so this is a
             # settled outcome - the legacy caller must NOT release its claim.
@@ -2771,7 +2778,7 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
                 UpdateExpression=set_expr,
                 # Conditional: only settle a row that is not already paid, so a concurrent or
                 # replayed delivery cannot settle twice.
-                ConditionExpression='#st <> :paid',
+                ConditionExpression='#st <> :paid AND attribute_not_exists(websiteDueCollectionAttemptId)',
                 ExpressionAttributeNames=update_names,
                 ExpressionAttributeValues=update_values,
             )
@@ -2784,8 +2791,14 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
                     'referenceId': reference_id,
                     'requestId': request_id,
                 }))
-                # The row is paid, just not by this call. Settled either way.
-                return True
+                # A concurrent original-invoice fence also loses this CAS. Re-read
+                # consistently instead of calling every conditional failure paid.
+                latest = table.get_item(Key={'invoiceId': inv['invoiceId']},
+                                        ConsistentRead=True).get('Item') or {}
+                return (latest.get('referenceId') == reference_id
+                        and 'websiteDueCollectionAttemptId' not in latest
+                        and latest.get('status') == 'paid'
+                        and (not payment_id or latest.get('providerPaymentId') == payment_id))
             raise
         logger.info(json.dumps({
             'event': 'invoice_marked_paid_by_webhook',
