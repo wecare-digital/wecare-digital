@@ -24,7 +24,7 @@ export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 
 }
 
 /** Same interaction and visual tokens as the public language widget. No native select or network call. */
-export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder }: { label: string; searchPlaceholder?: string; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
+export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder, compactCurrency = false }: { label: string; searchPlaceholder?: string; compactCurrency?: boolean; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
   const id = useId();
   const root = useRef<HTMLDivElement>( null );
   const trigger = useRef<HTMLButtonElement>( null );
@@ -57,13 +57,13 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
     }
   }, [ open, index, query ] );
   return (
-    <div className="public-picker" ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
+    <div className={ compactCurrency ? 'public-picker is-compact-currency' : 'public-picker' } ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
       {/* The accessible name includes the actual visible value, unit and item count
           (WCAG Label in Name), not a separately assembled string that can drift. */}
       <span id={ id + '-context' } hidden>{ label }</span>
-      <button className="public-picker-trigger" ref={ trigger } type="button" aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
+      <button className="public-picker-trigger" ref={ trigger } type="button" title={ compactCurrency ? selected?.label : undefined } aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
-        <span id={ id + '-value' } className="public-picker-label">{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</span><span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'option' : 'options' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
+        <span id={ id + '-value' } className="public-picker-label">{ compactCurrency && selected ? <><span className="public-picker-currency-code" data-wc-no-translate="true">{ selected.unit || selected.key }</span>{ selected.label !== ( selected.unit || selected.key ) && <span className="public-picker-currency-name">{ selected.label }</span> }</> : <>{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</> }</span><span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'option' : 'options' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
       </button>
       { open && <div className="public-picker-panel" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search">
@@ -88,6 +88,14 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:8px;background:#f3f5f0;color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
         .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
         .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-muted);white-space:nowrap}
+        /* Currency pairs can be narrow even on desktop. Keep the ISO code intact,
+           truncate only the secondary name, and show the full count in the menu.
+           The referenced count and full name remain available to assistive technology. */
+        .public-picker.is-compact-currency .public-picker-label{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+        .public-picker-currency-code{flex:0 0 auto;white-space:nowrap}
+        .public-picker-currency-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-muted)}
+        .public-picker.is-compact-currency .public-picker-count{display:none}
+        .public-picker.is-compact-currency .public-picker-list button>span{overflow-wrap:break-word;word-break:normal}
         .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:40;background:var(--public-bg,#fff);border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:4px 6px 0}
         .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border:0;background:#f3f5f0;border-radius:8px}
         .public-picker-search:focus-within{outline:2px solid var(--public-brand-green);outline-offset:1px}
