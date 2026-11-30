@@ -12,7 +12,7 @@ export function readingPayload( operation: ReadingOperation, place: Pick<PlaceSt
     longitude: place.lng,
     ...( place.regionCode ? { regionCode: place.regionCode } : {} ),
     ...( operation === 'air_history' && options.hours ? { hours: options.hours } : {} ),
-    ...( operation === 'weather_hourly' && options.hours && options.hours > 48 ? { hours: options.hours } : {} ),
+    ...( operation === 'weather_hourly' && options.hours && options.hours !== 48 ? { hours: options.hours } : {} ),
     ...( ( operation === 'air_history' || operation === 'weather_hourly' ) && options.pageToken ? { pageToken: options.pageToken } : {} ),
   };
 }
@@ -37,7 +37,7 @@ function localRateLimit( seconds: number ): Response {
   } );
 }
 
-export async function fetchVayuLokReading( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, signal: AbortSignal, options: ReadingOptions = {} ): Promise<Response> {
+async function dispatchReading( operation: ReadingOperation, payload: ReturnType<typeof readingPayload>, signal: AbortSignal ): Promise<Response> {
   const turn = dispatchTail.then( async () => {
     if ( signal.aborted ) throw new DOMException( 'Reading request cancelled', 'AbortError' );
     const delay = Math.max( 0, nextStart - Date.now() );
@@ -51,7 +51,7 @@ export async function fetchVayuLokReading( operation: ReadingOperation, place: P
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
-      body: JSON.stringify( readingPayload( operation, place, options ) ),
+      body: JSON.stringify( payload ),
       signal,
     } ).then( response => {
       if ( response.status === 429 ) {
@@ -63,4 +63,53 @@ export async function fetchVayuLokReading( operation: ReadingOperation, place: P
   } );
   dispatchTail = turn.then( () => undefined, () => undefined );
   return ( await turn ).response;
+}
+
+
+// Share only identical in-flight requests, not completed provider data. Every
+// caller receives its own Response clone and may cancel independently. No
+// extra persistence or extension of any provider cache retention.
+type PendingReading = { controller: AbortController; promise: Promise<Response>; subscribers: number };
+const pendingReadings = new Map<string, PendingReading>();
+
+export function fetchVayuLokReading( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, signal: AbortSignal, options: ReadingOptions = {} ): Promise<Response> {
+  if ( signal.aborted ) return Promise.reject( new DOMException( 'Reading request cancelled', 'AbortError' ) );
+  const payload = readingPayload( operation, place, options );
+  const key = JSON.stringify( payload );
+  let entry = pendingReadings.get( key );
+  if ( !entry ) {
+    const controller = new AbortController();
+    const promise = dispatchReading( operation, payload, controller.signal );
+    entry = { controller, promise, subscribers: 0 };
+    pendingReadings.set( key, entry );
+    const created = entry;
+    const clear = () => { if ( pendingReadings.get( key ) === created ) pendingReadings.delete( key ); };
+    void promise.then( clear, clear );
+  }
+  const shared = entry;
+  shared.subscribers++;
+  return new Promise<Response>( ( resolve, reject ) => {
+    let finished = false;
+    const release = () => {
+      if ( finished ) return false;
+      finished = true;
+      signal.removeEventListener( 'abort', cancel );
+      shared.subscribers--;
+      return true;
+    };
+    const cancel = () => {
+      if ( !release() ) return;
+      if ( !shared.subscribers && pendingReadings.get( key ) === shared ) {
+        pendingReadings.delete( key );
+        shared.controller.abort();
+      }
+      reject( new DOMException( 'Reading request cancelled', 'AbortError' ) );
+    };
+    signal.addEventListener( 'abort', cancel, { once: true } );
+    if ( signal.aborted ) cancel();
+    void shared.promise.then( response => {
+      if ( !release() ) return;
+      try { resolve( response.clone() ); } catch ( error ) { reject( error ); }
+    }, error => { if ( release() ) reject( error ); } );
+  } );
 }
