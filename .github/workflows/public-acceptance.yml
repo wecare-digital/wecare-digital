@@ -22,6 +22,7 @@ on:
       - 'amplify/functions/shared/lambda_utils/ecommerce/**'
       - 'scripts/stage_shop_checkout_packages.py'
       - 'scripts/audit_public_acceptance.mjs'
+      - 'scripts/verify_public_reflow.mjs'
       - 'scripts/public_hero_audit.mjs'
       - 'scripts/verify_checkout_fixture.mjs'
       - 'scripts/verify_public_button_theme.mjs'
@@ -122,6 +123,13 @@ jobs:
       - name: Verify component-owned styles
         if: ${{ !cancelled() && matrix.engine == 'chromium' && matrix.profile == 'desktop' }}
         run: node scripts/verify_public_button_theme.mjs
+      - name: Verify Nano Climate reflow at six viewport sizes
+        if: ${{ !cancelled() && !inputs.live_observation && matrix.engine == 'chromium' && matrix.profile == 'desktop' }}
+        env:
+          PUBLIC_QA_NANO_CLIMATE_ONLY: '1'
+        run: |
+          node --check scripts/verify_public_reflow.mjs
+          node scripts/verify_public_reflow.mjs
       - name: Retain reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

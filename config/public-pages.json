@@ -122,6 +122,24 @@
       "description": "A free energy saving estimate that runs in your browser."
     },
     {
+      "path": "/atmos/green-ledger/cbam-supplier-pack",
+      "group": "platform",
+      "name": "Green Ledger CBAM supplier pack",
+      "description": "A free draft data list for exporters to EU buyers that runs in your browser."
+    },
+    {
+      "path": "/atmos/green-ledger/permit-tracker",
+      "group": "platform",
+      "name": "Green Ledger permit tracker",
+      "description": "A free register of your permits, limits and renewal dates that runs in your browser."
+    },
+    {
+      "path": "/atmos/green-ledger/scope-1-2-inventory",
+      "group": "platform",
+      "name": "Green Ledger Scope 1 and 2 inventory",
+      "description": "A free inventory of your fuel and purchased energy data with completeness and period checks that runs in your browser."
+    },
+    {
       "path": "/elsewhere/visa",
       "group": "services",
       "name": "Visa",

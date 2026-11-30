@@ -54,11 +54,14 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes("k: 'Wind', v:"));
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
- assert.ok(source.includes('@container (min-width:680px)'));
- assert.ok(source.includes('@container (min-width:1260px)'));
+ assert.ok(source.includes('@container (max-width:599px)'));
+ assert.ok(source.includes("grid-template-areas:'day icon condition range rain'"));
+ assert.ok(source.includes('dailyForecastTemperatureRanges( weatherDaily )'));
+ assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
+ assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
  assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
- assert.ok(source.includes('@container (min-width:300px)'));
+ assert.ok(source.includes('@container (max-width:279px)'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
@@ -97,7 +100,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, dailyForecastTemperatureRanges } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -116,7 +119,7 @@ try {
       import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';
       import { coordinatePlace } from './src/components/VayuLokLive.helpers';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
-      import { airChartSeries } from './src/components/VayuLokAirTimeline';
+      import { airChartSeries, airHistoryAreaPath } from './src/components/VayuLokAirTimeline';
       import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
       for (const value of [null, undefined, '', false, '0', NaN, Infinity]) assert.ok(Number.isNaN(n(value)));
       assert.equal(n(0), 0);
@@ -182,6 +185,19 @@ try {
       assert.equal(daylightPosition(t,'invalid',time),null);
       const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];
       assert.equal(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).commonScale,false);
+      const observedAir = [
+        {time:t,aqi:50,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+3600000,aqi:60,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+7200000,aqi:NaN,indexCode:'ind_cpcb',word:''},
+        {time:t+10800000,aqi:70,indexCode:'ind_cpcb',word:'Satisfactory'},
+        {time:t+14400000,aqi:80,indexCode:'ind_cpcb',word:'Satisfactory'}
+      ];
+      const observedSeries=airChartSeries(observedAir,{key:'aqi',label:'AQI',unit:'AQI'});
+      assert.equal(observedSeries.points[2],null);
+      assert.equal((observedSeries.path.match(/M /g)||[]).length,2);
+      assert.equal((airHistoryAreaPath(observedSeries.path).match(/Z/g)||[]).length,2);
+      assert.equal(airHistoryAreaPath('M 42.00 58.00'),'');
+      assert.equal(airHistoryAreaPath(''),'');
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .5), 1);
       assert.equal(timelineIndexAtFraction([{time:t},{time:t+3600000},{time:t+7200000*2}], .9), 2);
       assert.equal(timelineIndexAtFraction([], .5), null);
@@ -196,6 +212,14 @@ try {
       assert.equal(airStateForIndex(both,'missing').aqi,170);
       assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
       assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:-10,max:10},{min:0,max:30},{min:0,max:10}]), [
+        {offset:0,width:50},{offset:25,width:75},{offset:25,width:25}
+      ]);
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:5,max:5},{min:5,max:5},{min:0},{max:10},{min:8,max:2},{min:NaN,max:5}]), [
+        {offset:50,width:0},{offset:50,width:0},null,null,null,null
+      ]);
+      assert.deepEqual(dailyForecastTemperatureRanges([]),[]);
+      assert.deepEqual(dailyForecastTemperatureRanges([{min:undefined,max:5}]),[null]);
       assert.deepEqual(coordinatePlace('28.6, 77.2'), {name:'28.6, 77.2',addr:'Coordinates',lat:28.6,lng:77.2});
       assert.equal(coordinatePlace('91, 77'),null);
       assert.equal(coordinatePlace('Delhi'),null);

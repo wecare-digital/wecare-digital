@@ -346,15 +346,41 @@ try {
             button.type = 'button';
             const icon = create('span', 'vl-live-wx-daily-icon', '☀');
             const temps = create('span', 'vl-live-daily-temps');
-            const high = document.createElement('strong'), low = document.createElement('small');
-            high.textContent = '−24°'; low.textContent = '−32°'; temps.append(high, low);
+            const high = create('strong', 'vl-live-reflow-fixture-high', '−24°');
+            const low = create('small', 'vl-live-reflow-fixture-low', '−32°');
+            const track = create('span', 'vl-live-daily-range');
+            const band = create('span', 'vl-live-reflow-fixture-band');
+            band.style.insetInlineStart = '10%'; band.style.width = '70%';
+            track.append(band); temps.append(low, track, high);
             button.append(create('span', 'vl-live-wx-daily-day', 'Wednesday'), icon,
-              create('span', 'vl-live-wx-daily-cond', 'Mostly cloudy'), temps, document.createElement('small'));
-            button.lastElementChild.textContent = 'Rain 100%';
+              create('span', 'vl-live-wx-daily-cond', 'Mostly cloudy'), temps,
+              create('small', 'vl-live-wx-daily-rain-chance', 'Rain 100%'));
             li.append(button); list.append(li);
           }
-          root.append(fixture);
+          // The offline snapshot may have no provider readings. Exercise the
+          // actual compiled, scoped forecast control rules without inventing data.
+          const trend = create('div', 'vl-live-trend-grid');
+          trend.style.cssText = fixture.style.cssText;
+          const forecast = create('section', 'vl-live-section');
+          forecast.setAttribute('aria-labelledby', 'vl-live-air-forecast-title');
+          const heading = create('h3', 'vl-live-section-title', 'Forecast');
+          heading.id = 'vl-live-air-forecast-title';
+          const range = create('div', 'vl-live-air-range');
+          const inactive = create('button', 'vl-ui-compact-pill', '48 hours');
+          const active = create('button', 'vl-ui-compact-pill', '24 hours');
+          active.classList.add('is-active');
+          const metric = create('button', 'public-picker-trigger', 'India AQI');
+          range.append(active, inactive);
+          forecast.append(heading, range, metric);
+          trend.append(forecast);
+          root.append(fixture, trend);
           try {
+            if (parseFloat(getComputedStyle(heading).borderInlineStartWidth) !== 0) issues.push('Air forecast heading still has a legacy accent border');
+            const inactiveStyle = getComputedStyle(inactive);
+            if (inactiveStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(inactiveStyle.borderTopLeftRadius) < 100) issues.push('Forecast period control does not use the white rounded treatment');
+            if (getComputedStyle(active).backgroundColor !== 'rgb(209, 244, 112)') issues.push('Forecast active period does not use the shared lime');
+            const metricStyle = getComputedStyle(metric);
+            if (metricStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' || metricStyle.borderBottomColor !== 'rgb(209, 244, 112)' || parseFloat(metricStyle.borderBottomWidth) !== 2) issues.push('Timeline metric control does not use the shared search underline');
             // The currency amount is a real rendered control, not a fabricated rate.
             const code = actualAmount.querySelector('small');
             const input = actualAmount.querySelector('input');
@@ -368,15 +394,18 @@ try {
               fixture.style.width = width + 'px';
               const bounds = list.getBoundingClientRect();
               const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length;
-              const expected = width >= 1260 ? 10 : width >= 680 ? 5 : width >= 300 ? 2 : 1;
+              const expected = 1;
               widths.push({ width, columns, expected });
               if (columns !== expected || list.scrollWidth > list.clientWidth + 2) issues.push('Daily forecast grid overflow or column mismatch at ' + width);
               for (const card of list.querySelectorAll('button')) {
                 const r = card.getBoundingClientRect();
-                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast card clipped at ' + width);
+                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast row clipped at ' + width);
+                const track = card.querySelector('.vl-live-daily-range');
+                const band = track?.firstElementChild;
+                if (!track || !band || track.clientWidth < 2 || band.getBoundingClientRect().right > track.getBoundingClientRect().right + 1) issues.push('Daily temperature band clipped at ' + width);
               }
             }
-          } finally { fixture.remove(); }
+          } finally { fixture.remove(); trend.remove(); }
           return { issues, widths };
         });
         result.climateReflow = reflow;
