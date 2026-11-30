@@ -21,6 +21,9 @@ interface WeatherInsightsSummary {
   precipitationMm?: number | null;
   meanHumidityPct?: number | null;
   expectedHours: number;
+  temperatureHours?: number | null;
+  precipitationHours?: number | null;
+  humidityHours?: number | null;
   daily: Array<{
     day: string;
     sampleHours: number;
@@ -286,8 +289,8 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
           ) }
           { data.coverageStart && data.coverageEnd && (
             <p className="vl-wi-coverage" data-wc-no-translate="true">
-              Date range: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN' ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN' ) }
-              { data.sampleHours < data.expectedHours ? ' · Partial coverage' : '' }
+              Date range: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN', { timeZone: 'UTC' } ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN', { timeZone: 'UTC' } ) }
+              { ( data.sampleHours < data.expectedHours || [ data.temperatureHours, data.precipitationHours, data.humidityHours ].some( count => Number.isFinite( count ) && Number( count ) < data.expectedHours ) ) ? ' · Partial coverage' : '' }
             </p>
           ) }
           <div className="vl-wi-grid">
@@ -306,7 +309,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
                 <span>{ new Intl.DateTimeFormat( 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' } ).format( new Date( row.day + 'T00:00:00Z' ) ) }</span>
                 <strong>{ fmt( row.maxTemperatureC, '°', 0 ) } <small>{ fmt( row.minTemperatureC, '°', 0 ) }</small></strong>
                 { Number.isFinite( row.precipitationMm ) && <small>Rain { fmt( row.precipitationMm, ' mm' ) }</small> }
-                { row.sampleHours < 24 && <small>{ row.sampleHours } of 24 hours</small> }
+                { ( row.sampleHours < 24 || row.temperatureHours < 24 ) && <small>Partial readings</small> }
               </div> ) }
             </div>
           </div> }
