@@ -226,7 +226,7 @@ export type ImportOutcome =
   | { ok: true; input: AssessmentInput; tariffSteps: string[]; hoursSteps: string[]; warnings: ImportWarning[] }
   | { ok: false; code: ImportCode; message: string };
 
-class ImportError extends Error {
+export class ImportError extends Error {
   code: ImportCode;
   constructor(code: ImportCode, message: string) {
     super(message);
@@ -234,11 +234,11 @@ class ImportError extends Error {
   }
 }
 
-const bad = (path: string, why: string): ImportError => new ImportError('IMPORT_INVALID_FIELD', `${path} ${why}.`);
+export const bad = (path: string, why: string): ImportError => new ImportError('IMPORT_INVALID_FIELD', `${path} ${why}.`);
 
-const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-const textField = (rec: Record<string, unknown>, key: string, path: string, max: number): string | null => {
+export const textField = (rec: Record<string, unknown>, key: string, path: string, max: number): string | null => {
   const v = rec[key];
   if (v === undefined || v === null) {
     return null;
@@ -255,7 +255,7 @@ const textField = (rec: Record<string, unknown>, key: string, path: string, max:
 // Largest whole-number part accepted from an imported file. Larger values are rejected, not clamped.
 export const MAX_IMPORT_INTEGER_DIGITS = 15;
 
-const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => {
+export const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => {
   const v = textField(rec, key, path, MAX_NUMBER_LENGTH);
   if (v !== null) {
     const whole = /^\s*-?(\d+)/.exec(v);
@@ -266,7 +266,7 @@ const numberField = (rec: Record<string, unknown>, key: string, path: string): s
   return v;
 };
 
-const choiceField = (rec: Record<string, unknown>, key: string, path: string, allowed: readonly string[]): string | null => {
+export const choiceField = (rec: Record<string, unknown>, key: string, path: string, allowed: readonly string[]): string | null => {
   const v = textField(rec, key, path, MAX_NAME_LENGTH);
   if (v !== null && v !== '' && !allowed.includes(v)) {
     throw bad(`${path}.${key}`, 'is not one of the supported choices');
