@@ -58,7 +58,13 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('@container (min-width:1260px)'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
  assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
- assert.ok(source.includes('vl-live-amount-line>small{flex:0 0 auto;white-space:nowrap;word-break:keep-all}'));
+ assert.ok(source.includes('@container (min-width:300px)'));
+ assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
+ assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
+ assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
+ assert.ok(source.indexOf('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />') < source.indexOf('{ WEATHER_INSIGHTS_ENABLED && place.regionCode'));
+ assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 1);
+ assert.ok(source.includes('.vl-live-wx-daily-choice>*{min-width:0;max-width:100%}'));
  const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
  assert.ok(credit.includes('Source: Includes weather data from Google.'));
  assert.ok(credit.includes('Source: Includes air quality data from Google'));
