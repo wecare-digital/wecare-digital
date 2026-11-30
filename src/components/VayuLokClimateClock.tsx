@@ -1,7 +1,6 @@
 import React from 'react';
 import type { ClimateClockSnapshot } from './VayuLokLive.types';
 import { formatLocationClock, formatLocationDate, moonPhaseLabel } from './VayuLokLive.helpers';
-import VayuLokAttribution from './VayuLokAttribution';
 
 export function daylightPosition( now: number, sunrise?: string, sunset?: string ) {
   const start = sunrise ? Date.parse( sunrise ) : NaN;
@@ -49,7 +48,6 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         <dl className="vl-clock-events vl-clock-extra"><div><dt>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div><div><dt>Moon phase</dt><dd>{ moonPhaseLabel( data?.moonPhase ) || '—' }</dd></div></dl>
         <span className="vl-clock-sr">{ local ? 'Local time ' + local + ' ' + date + ' ' + ( data?.zoneLabel || '' ) : 'Local time unavailable' }. { countdown }. { daylight ? Math.floor( daylight.minutes / 60 ) + ' hours ' + daylight.minutes % 60 + ' minutes of daylight.' : 'Daylight unavailable.' }</span>
       </div>
-      { ( daylight || data?.moonPhase ) && <VayuLokAttribution type="weather" regionCode={ data?.regionCode } /> }
       <style jsx>{`
         .vl-clock-group{box-sizing:border-box;width:min(100%,440px);min-width:0;margin:auto}
         .vl-clock{box-sizing:border-box;width:100%;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);font-family:var(--font-sans)}
