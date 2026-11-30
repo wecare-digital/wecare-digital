@@ -669,7 +669,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
                         "customer-dues-list", "customer-dues-review", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
-                        "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
+                        "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -934,12 +934,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_review(identity, body.get("invoiceId"), origin)
         if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
-                      "drop-docs-web-sign-file", "drop-docs-web-verify-file"):
+                      "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote"):
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
                 return _hardened(cors_response(400, {"error": "INVALID_DROP_DOCS_FIELDS"}, origin))
             import drop_docs_routes
             status, result = drop_docs_routes.dispatch(
-                body, owner=identity.customer_id, keys=_keys_table(), orders=_orders_table())
+                body, owner=identity.customer_id, keys=_keys_table(), orders=_orders_table(),
+                quote_review=lambda manifest: _website_f003_quote(identity, manifest))
             return _hardened(cors_response(status, result, origin))
         if action == "drop-docs-web-history":
             if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
@@ -3160,6 +3161,30 @@ def _settle_website_capture(identity, keys, owned, result, origin):
         # that is always bound.
         "orderNumber": (outcome.order_number if outcome is not None else "") or None,
     }, origin)
+
+
+def _website_f003_quote(identity, manifest):
+    """Read-only Standard Checkout quote, scoped to a verified native upload."""
+    from lambda_utils.ecommerce import website_drop_docs as upload
+    number = manifest["orderNumber"]
+    order = upload.owned_order(_keys_table(), _orders_table(), identity.customer_id, number)
+    if (order["orderId"] != manifest["selectedOrderId"]
+            or payment_status.canonical(order.get("paymentStatus")) != payment_status.CAPTURED):
+        raise upload.UploadRejected("ORDER_UNAVAILABLE")
+    contract = request_service_contracts.request_service_contract("DROP_DOCS")
+    if (contract is None or contract.sku != upload.SKU or contract.fulfillment_kind != "flow"
+            or contract.flow_capability != "drop_docs"):
+        raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
+    line_items = [{"catalogReference": {"catalogItemId": contract.product_id,
+                   "options": {"variantId": contract.sku}}, "quantity": 1}]
+    verified = {"singleOrder": True, "serviceCode": contract.service_code,
+                "selectedOrderId": order["orderId"], "selectedOrderNumber": number,
+                "sku": contract.sku, "flowCapability": contract.flow_capability,
+                "fulfillmentKind": contract.fulfillment_kind}
+    if service_requests.checkout_preflight(line_items, {}, verified_service_context=verified) is not None:
+        raise upload.UploadRejected("UPLOAD_VERIFICATION_UNAVAILABLE")
+    snapshot = _native_quote(identity, line_items, int(time.time()))
+    return website_submit_request.quote(snapshot, number)
 
 
 def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
