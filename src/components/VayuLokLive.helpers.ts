@@ -20,6 +20,17 @@ import type {
   WorldTimeDestination,
 } from './VayuLokLive.types';
 
+// A literal coordinate selection remains usable when autocomplete/geocoding is
+// unavailable. Do not infer a city, country or AQI index from coordinates.
+export function coordinatePlace( text: string ): PlaceState | null {
+  const parts = text.trim().split( ',' ).map( value => value.trim() );
+  if ( parts.length !== 2 || parts.some( value => !/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test( value ) ) ) return null;
+  const [ lat, lng ] = parts.map( Number );
+  if ( !Number.isFinite( lat ) || !Number.isFinite( lng ) || Math.abs( lat ) > 90 || Math.abs( lng ) > 180 ) return null;
+  const label = `${lat}, ${lng}`;
+  return { name: label, addr: 'Coordinates', lat, lng };
+}
+
 export const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_BROWSER_KEY || '';
 
 // Selected-place marker uses Google's canonical Material Symbols Outlined "location_on"
