@@ -346,11 +346,15 @@ try {
             button.type = 'button';
             const icon = create('span', 'vl-live-wx-daily-icon', '☀');
             const temps = create('span', 'vl-live-daily-temps');
-            const high = document.createElement('strong'), low = document.createElement('small');
-            high.textContent = '−24°'; low.textContent = '−32°'; temps.append(high, low);
+            const high = create('strong', 'vl-live-reflow-fixture-high', '−24°');
+            const low = create('small', 'vl-live-reflow-fixture-low', '−32°');
+            const track = create('span', 'vl-live-daily-range');
+            const band = create('span', 'vl-live-reflow-fixture-band');
+            band.style.insetInlineStart = '10%'; band.style.width = '70%';
+            track.append(band); temps.append(low, track, high);
             button.append(create('span', 'vl-live-wx-daily-day', 'Wednesday'), icon,
-              create('span', 'vl-live-wx-daily-cond', 'Mostly cloudy'), temps, document.createElement('small'));
-            button.lastElementChild.textContent = 'Rain 100%';
+              create('span', 'vl-live-wx-daily-cond', 'Mostly cloudy'), temps,
+              create('small', 'vl-live-wx-daily-rain-chance', 'Rain 100%'));
             li.append(button); list.append(li);
           }
           root.append(fixture);
@@ -368,12 +372,15 @@ try {
               fixture.style.width = width + 'px';
               const bounds = list.getBoundingClientRect();
               const columns = getComputedStyle(list).gridTemplateColumns.split(' ').length;
-              const expected = width >= 1260 ? 10 : width >= 680 ? 5 : width >= 300 ? 2 : 1;
+              const expected = 1;
               widths.push({ width, columns, expected });
               if (columns !== expected || list.scrollWidth > list.clientWidth + 2) issues.push('Daily forecast grid overflow or column mismatch at ' + width);
               for (const card of list.querySelectorAll('button')) {
                 const r = card.getBoundingClientRect();
-                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast card clipped at ' + width);
+                if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast row clipped at ' + width);
+                const track = card.querySelector('.vl-live-daily-range');
+                const band = track?.firstElementChild;
+                if (!track || !band || track.clientWidth < 2 || band.getBoundingClientRect().right > track.getBoundingClientRect().right + 1) issues.push('Daily temperature band clipped at ' + width);
               }
             }
           } finally { fixture.remove(); }
