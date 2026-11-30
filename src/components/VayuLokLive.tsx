@@ -4218,7 +4218,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-integrated-utilities .vl-live-time-input{margin:0 0 16px;font-size:var(--public-meta-size);font-weight:400;color:var(--muted)}
         .vl-live-amount-line{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--lime);min-width:0}
         .vl-live-amount-line:focus-within{border-bottom-color:var(--green)}
-        .vl-live-amount-line small{font-size:var(--public-supporting-size)}
+        .vl-live-amount-line small{font-size:var(--public-supporting-size);color:var(--green,#1a3a2a)}
         .vl-live-integrated-utilities .vl-live-time-input input{min-height:var(--tap-min);width:100%;max-width:none;min-width:0;border:0;border-radius:0;padding:6px 0;box-shadow:none;background:transparent;font:inherit;font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);line-height:var(--public-section-leading);color:var(--green);font-variant-numeric:tabular-nums}
         .vl-live-health-options{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
         .vl-live-health-options button{min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3}
