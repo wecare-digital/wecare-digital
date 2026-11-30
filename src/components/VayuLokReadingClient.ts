@@ -2,7 +2,8 @@ import { API_BASE } from '../config/constants';
 import type { PlaceState } from './VayuLokLive.types';
 
 export type ReadingOperation = 'air_current' | 'weather_current' | 'air_forecast' | 'weather_hourly' | 'weather_daily' | 'weather_alerts' | 'air_history' | 'weather_history';
-type ReadingOptions = { pageToken?: string; hours?: 24 | 168 | 720 };
+export type WeatherForecastHours = 24 | 48 | 72 | 96 | 240;
+type ReadingOptions = { pageToken?: string; hours?: WeatherForecastHours | 168 | 720 };
 
 export function readingPayload( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, options: ReadingOptions = {} ) {
   return {
@@ -11,6 +12,7 @@ export function readingPayload( operation: ReadingOperation, place: Pick<PlaceSt
     longitude: place.lng,
     ...( place.regionCode ? { regionCode: place.regionCode } : {} ),
     ...( operation === 'air_history' && options.hours ? { hours: options.hours } : {} ),
+    ...( operation === 'weather_hourly' && options.hours && options.hours > 48 ? { hours: options.hours } : {} ),
     ...( ( operation === 'air_history' || operation === 'weather_hourly' ) && options.pageToken ? { pageToken: options.pageToken } : {} ),
   };
 }

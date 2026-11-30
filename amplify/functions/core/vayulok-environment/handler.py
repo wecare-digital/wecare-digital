@@ -90,7 +90,7 @@ OPERATION_FIELDS = {
     "air_current": _COMMON_FIELDS,
     "air_grid": _COMMON_FIELDS | {"gridSize"},
     "weather_current": _COMMON_FIELDS,
-    "weather_hourly": _COMMON_FIELDS | {"pageToken"},
+    "weather_hourly": _COMMON_FIELDS | {"pageToken", "hours"},
     "weather_daily": _COMMON_FIELDS,
     "weather_history": _COMMON_FIELDS,
     "weather_alerts": _COMMON_FIELDS,
@@ -108,6 +108,8 @@ OPERATION_FIELDS = {
 _secret_client = None
 _key_cache: Dict[str, Any] = {"loaded": False, "key": "", "loaded_at": 0.0}
 _response_cache: Dict[str, Dict[str, Any]] = {}
+MAX_RESPONSE_CACHE_ENTRIES = 32
+MAX_RESPONSE_CACHE_BYTES = 16 * 1024 * 1024
 
 CACHE_TTLS = {
     "air_current": 15 * 60,
@@ -296,6 +298,17 @@ def _history_hours(payload: Mapping[str, Any]) -> int:
     if hours not in (24, 168, 720):
         raise ValueError("history range must be 24, 168 or 720 hours")
     return hours
+
+
+def _weather_forecast_hours(payload: Mapping[str, Any]) -> int:
+    value = payload.get("hours", 48)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("invalid forecast range")
+    if not math.isfinite(value) or value not in (24, 48, 72, 96, 240):
+        raise ValueError("invalid forecast range")
+    if _region_code(payload) in ("JP", "KR") and value > 72:
+        raise ValueError("forecast range exceeds regional coverage")
+    return int(value)
 
 
 def _grid_size(payload: Mapping[str, Any]) -> int:
@@ -538,12 +551,22 @@ def _cached_dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, An
     ttl = CACHE_TTLS.get(operation, 0)
     key = _cache_key(operation, payload)
     now = time.monotonic()
+    # Bound the process-local cache across arbitrary locations and pages.
+    for expired in [k for k, entry in _response_cache.items() if entry["expires"] <= now]:
+        _response_cache.pop(expired, None)
     cached = _response_cache.get(key)
-    if ttl and cached and now - float(cached.get("ts") or 0.0) < ttl:
+    if ttl and cached:
         return cached["data"]
     data = _dispatch(operation, payload)
     if ttl:
-        _response_cache[key] = {"ts": now, "data": data}
+        size = len(json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        if size <= MAX_RESPONSE_CACHE_BYTES // 4:
+            while _response_cache and (
+                len(_response_cache) >= MAX_RESPONSE_CACHE_ENTRIES
+                or sum(entry["bytes"] for entry in _response_cache.values()) + size > MAX_RESPONSE_CACHE_BYTES
+            ):
+                _response_cache.pop(min(_response_cache, key=lambda k: _response_cache[k]["expires"]))
+            _response_cache[key] = {"expires": time.monotonic() + ttl, "bytes": size, "data": data}
     return data
 
 
@@ -580,7 +603,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                 {
                     "location.latitude": lat,
                     "location.longitude": lng,
-                    "hours": 48,
+                    "hours": _weather_forecast_hours(payload),
                     "pageSize": 24,
                     "unitsSystem": "METRIC",
                     "languageCode": "en",
@@ -657,6 +680,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
             "universalAqi": True,
             "extraComputations": [
                 "LOCAL_AQI",
+                "HEALTH_RECOMMENDATIONS",
                 "POLLUTANT_CONCENTRATION",
                 "DOMINANT_POLLUTANT_CONCENTRATION",
                 "POLLUTANT_ADDITIONAL_INFO",
@@ -676,7 +700,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
         request_body: Dict[str, Any] = {
             "location": {"latitude": lat, "longitude": lng},
             "hours": hours,
-            "pageSize": min(100, hours),
+            "pageSize": min(168, hours),
             "universalAqi": True,
             "extraComputations": [
                 "LOCAL_AQI",
