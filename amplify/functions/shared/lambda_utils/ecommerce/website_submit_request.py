@@ -12,6 +12,7 @@ import json
 import re
 import time
 from typing import Any
+from dataclasses import dataclass
 
 from lambda_utils import canonical_flows, contact_key, contact_store, flow_completion, shared_tables
 from lambda_utils.ecommerce import finalization, order_keys, payment_attempt
@@ -23,6 +24,48 @@ CLOSED_REQUEST_STATUSES = frozenset(("closed", "cancelled"))
 KEY_RE = re.compile(r"[a-f0-9]{32}")
 NOTE_LIMIT = 300
 PROVIDER_RECHECK_SECONDS = 30
+
+
+@dataclass(frozen=True)
+class WebsiteRequestSpec:
+    version: str
+    service: str
+    capability: str
+    key_prefix: str
+    token_prefix: str
+    label: str
+    reference_prefix: str
+    flow_code: str
+    flow_name: str
+    flow_type: str
+
+
+SUBMIT = WebsiteRequestSpec(VERSION, SERVICE, CAPABILITY, "WEBF004", "website:f004:",
+                            "Submit Request", "WD-SR", "01.WD_SR", "WD-F004-Submit-Request", "form_submit")
+AMENDMENT = WebsiteRequestSpec("F005-website-v1", "REQUEST_AMENDMENT", "amend_request",
+                               "WEBF005", "website:f005:", "Request Amendment",
+                               "WD-AMD", "WD_AMEND", "WD-F004-Request-Amendment", "amendment")
+SPECS = {spec.service: spec for spec in (SUBMIT, AMENDMENT)}
+
+
+def clean_existing_request(value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError("INVALID_EXISTING_REQUEST")
+    if not value.strip() or len(value.encode("utf-16-le")) // 2 > 100:
+        raise ValueError("INVALID_EXISTING_REQUEST")
+    return value.strip()
+
+
+def amendment_parent(candidate, *, owner, contact_id, order_id):
+    """Do not link a typed reference to a foreign request or a different order."""
+    if (not isinstance(candidate, dict) or not candidate.get("submissionId")
+            or candidate.get("orderId") != order_id
+            or candidate.get("flowCode") != SUBMIT.flow_code):
+        return {}
+    row_owner = candidate.get("customerId")
+    if row_owner:
+        return candidate if row_owner == owner else {}
+    return candidate if contact_id and candidate.get("contactId") == contact_id else {}
 
 
 def clean_note(value: Any) -> str:
@@ -43,46 +86,49 @@ def _read(table, key_name, key):
     return table.get_item(Key={key_name: key}, ConsistentRead=True).get("Item") or {}
 
 
-def _pointer_id(order_id):
-    return "WEBF004#" + order_id
+def _pointer_id(order_id, spec=SUBMIT):
+    return spec.key_prefix + "#" + order_id
 
 
-def _click_id(owner, key):
-    return "WEBF004KEY#" + owner + "#" + key
+def _click_id(owner, key, spec=SUBMIT):
+    return spec.key_prefix + "KEY#" + owner + "#" + key
 
 
-def _owned_pointer(keys, owner, order_id, number):
-    row = _read(keys, "orderId", _pointer_id(order_id))
-    if row and (row.get("kind") != VERSION or row.get("customerId") != owner
+def _owned_pointer(keys, owner, order_id, number, spec=SUBMIT):
+    row = _read(keys, "orderId", _pointer_id(order_id, spec))
+    if row and (row.get("kind") != spec.version or row.get("customerId") != owner
                 or row.get("selectedOrderId") != order_id or row.get("selectedOrderNumber") != number):
         raise RuntimeError("F004 pointer ownership mismatch")
     return row
 
 
-def _owned_attempt(attempts, pointer):
+def _owned_attempt(attempts, pointer, spec=SUBMIT):
     aid = str(pointer.get("paymentAttemptId") or "")
     row = _read(attempts, "paymentAttemptId", aid) if aid else {}
-    if row and (row.get("websiteForm") != VERSION
+    if row and (row.get("websiteForm") != spec.version
                 or row.get("customerId") != pointer.get("customerId")
                 or row.get("selectedOrderId") != pointer.get("selectedOrderId")
                 or row.get("selectedOrderNumber") != pointer.get("selectedOrderNumber")
                 or row.get("websiteRequestKey") != pointer.get("requestKey")
-                or row.get("serviceCode") != SERVICE
+                or row.get("serviceCode") != spec.service
                 or row.get("singleOrderService") is not True):
         raise RuntimeError("F004 attempt ownership mismatch")
     return row
 
 
-def is_saved_website_request(row):
+def is_saved_website_request(row, spec=None):
     aid = row.get("paymentAttemptId")
-    return bool(aid and row.get("channel") == flow_completion.CHANNEL_WEBSITE
-                and row.get("flowToken") == f"website:f004:{aid}")
+    candidates = (spec,) if spec is not None else (SUBMIT, AMENDMENT)
+    return bool(isinstance(aid, str) and aid and row.get("channel") == flow_completion.CHANNEL_WEBSITE
+                and any(row.get("flowToken") == candidate.token_prefix + aid
+                        and (candidate is SUBMIT or row.get("flowCode") == candidate.flow_code)
+                        for candidate in candidates))
 
 
-def _request_saved(submissions, attempt, *, owner, order_id, number):
+def _request_saved(submissions, attempt, *, owner, order_id, number, spec=SUBMIT):
     sid = str(attempt.get("websiteSubmissionId") or "")
     saved = _read(submissions, "submissionId", sid) if sid else {}
-    return (is_saved_website_request(saved)
+    return (is_saved_website_request(saved, spec)
             and saved.get("paymentAttemptId") == attempt.get("paymentAttemptId")
             and saved.get("customerId") == owner and saved.get("orderId") == order_id
             and saved.get("orderNumber") == number)
@@ -112,21 +158,21 @@ def _definitive_unpaid(pointer, attempt):
             and expiry is not None and 0 < expiry <= int(time.time()))
 
 
-def state(keys, attempts, *, orders, submissions, owner, order_id, number):
+def state(keys, attempts, *, orders, submissions, owner, order_id, number, spec=SUBMIT):
     """No note, customer id or provider details escape this projection.
 
     A support case may remain open while a new independent paid request is
     raised. An ambiguous payment still holds the per-order create lock.
     """
-    pointer = _owned_pointer(keys, owner, order_id, number)
-    attempt = _owned_attempt(attempts, pointer)
+    pointer = _owned_pointer(keys, owner, order_id, number, spec)
+    attempt = _owned_attempt(attempts, pointer, spec)
     status = str(attempt.get("status") or "")
     if not pointer:
         phase = "idle"
     elif status == payment_attempt.PAYMENT_PAID:
         # Captured payment on its own is never a successful request.
         phase = "received" if _request_saved(
-            submissions, attempt, owner=owner, order_id=order_id, number=number) else "saving"
+            submissions, attempt, owner=owner, order_id=order_id, number=number, spec=spec) else "saving"
     elif _definitive_unpaid(pointer, attempt):
         phase = "failed"
     else:
@@ -146,7 +192,7 @@ def state(keys, attempts, *, orders, submissions, owner, order_id, number):
             and order_keys.is_valid_meta_reference_id(reference) else number)
     if phase == "pending":
         options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number,
-                                 request_key=pointer["requestKey"])
+                                 request_key=pointer["requestKey"], spec=spec)
         if options:
             result.update(resumeAvailable=True, amountPaise=options["amountPaise"])
     elif phase == "received":
@@ -160,18 +206,18 @@ def can_start(current):
     return current["state"] in ("idle", "failed") or current.get("canSubmitAnother") is True
 
 
-def resume_options(keys, attempts, *, owner, order_id, number, request_key=None):
+def resume_options(keys, attempts, *, owner, order_id, number, request_key=None, spec=SUBMIT):
     """Reopen ONLY the same owner-bound website gateway order, never mint another.
 
     Legacy WhatsApp attempts and unbound/ambiguous creates are status-only. The
     amount comes from the frozen attempt and is checked against both bindings.
     """
     from lambda_utils.ecommerce import website_checkout
-    pointer = _owned_pointer(keys, owner, order_id, number)
+    pointer = _owned_pointer(keys, owner, order_id, number, spec)
     if (not pointer or pointer.get("sendRefused")
             or request_key is not None and pointer["requestKey"] != request_key):
         return None
-    attempt = _owned_attempt(attempts, pointer)
+    attempt = _owned_attempt(attempts, pointer, spec)
     if (attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
             or attempt.get("status") != payment_attempt.PAYMENT_PENDING
             or attempt.get("paidAt") or attempt.get("verifiedProviderPaymentId")
@@ -193,8 +239,8 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None)
             or not binding.get("accountKeyId")
             or payref.get("customerId") != owner or payref.get("paymentAttemptId") != aid
             or payref.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
-            or payref.get("websiteForm") != VERSION or payref.get("amountPaise") != amount
-            or line.get("singleOrder") is not True or line.get("serviceCode") != SERVICE
+            or payref.get("websiteForm") != spec.version or payref.get("amountPaise") != amount
+            or line.get("singleOrder") is not True or line.get("serviceCode") != spec.service
             or line.get("selectedOrderId") != order_id or line.get("selectedOrderNumber") != number):
         return None
     return website_checkout._browser_options(
@@ -203,15 +249,15 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None)
 
 
 def recheck_payment(keys, attempts, *, owner, order_id, number, now,
-                    active_key, read_capture, settle):
+                    active_key, read_capture, settle, spec=SUBMIT):
     """Check only the existing owned gateway order. Never create or release an attempt."""
     from lambda_utils.ecommerce import website_checkout
-    pointer = _owned_pointer(keys, owner, order_id, number)
-    attempt = _owned_attempt(attempts, pointer)
+    pointer = _owned_pointer(keys, owner, order_id, number, spec)
+    attempt = _owned_attempt(attempts, pointer, spec)
     if not attempt:
         return "review"
     options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number,
-                             request_key=pointer["requestKey"])
+                             request_key=pointer["requestKey"], spec=spec)
     if (not options or options["paymentAttemptId"] != attempt.get("paymentAttemptId")
             or options["orderId"] != attempt.get("providerOrderId")):
         return "review"
@@ -265,7 +311,7 @@ def recheck_payment(keys, attempts, *, owner, order_id, number, now,
 def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, number, key, note, snapshot,
                    expected_amount, now, initiation_enabled, create_order,
                    find_order_by_receipt, account_mode_of, payref_fields,
-                   attempt_fields, reserve_attempt, prefill):
+                   attempt_fields, reserve_attempt, prefill, spec=SUBMIT, existing_request=""):
     """Use the proven Standard Checkout engine with the F004 per-order lock.
 
     Only the winning allocation may contact the provider. A second key, stale
@@ -274,7 +320,7 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
     """
     from lambda_utils.ecommerce import website_checkout
     from lambda_utils.integrations import razorpay_orders
-    context = dict(orders=orders, submissions=submissions, owner=owner, order_id=order_id, number=number)
+    context = dict(orders=orders, submissions=submissions, owner=owner, order_id=order_id, number=number, spec=spec)
     current = state(keys, attempts, **context)
     if not can_start(current):
         return current
@@ -283,20 +329,20 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
     if quote(snapshot, number)["totalPayablePaise"] != expected_amount:
         raise ValueError("SERVICE_PRICE_CHANGED")
     # A request key is single-use even after its previous attempt completed.
-    if _read(keys, "orderId", _click_id(owner, key)):
+    if _read(keys, "orderId", _click_id(owner, key, spec)):
         raise ValueError("REQUEST_KEY_CONFLICT")
     allocation = {}
 
     def allocate(aid, amount):
         if amount != expected_amount or not reserve(
-                keys, attempts, key=key, note=note, amount=amount, attempt_id=aid, **context):
+                keys, attempts, key=key, note=note, amount=amount, attempt_id=aid, existing_request=existing_request, **context):
             raise website_checkout.CheckoutRejected("F004_REQUEST_ALREADY_RESERVED")
         try:
             reference = order_keys.allocate_payment_reference(
                 keys, payment_attempt_id=aid, extra=payref_fields)
         except Exception:
             # No provider call has taken place. Release only this exact reservation.
-            refused(keys, order_id=order_id, attempt_id=aid)
+            refused(keys, order_id=order_id, attempt_id=aid, spec=spec)
             raise
         allocation.update(attempt=aid, reference=reference)
         return reference
@@ -344,21 +390,22 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
             and prepared.reason == "CREATE_UNCONFIRMED"
             and prepared.payment_attempt_id == allocation.get("attempt")
             and not prepared.gateway_order_id and not prepared.options):
-        pointer = _owned_pointer(keys, owner, order_id, number)
+        pointer = _owned_pointer(keys, owner, order_id, number, spec)
         if (pointer.get("paymentAttemptId") == allocation["attempt"]
                 and pointer.get("requestKey") == key
-                and not _owned_attempt(attempts, pointer)):
-            refused(keys, order_id=order_id, attempt_id=allocation["attempt"])
+                and not _owned_attempt(attempts, pointer, spec)):
+            refused(keys, order_id=order_id, attempt_id=allocation["attempt"], spec=spec)
     current = state(keys, attempts, **context)
     if (allocation and prepared.status == website_checkout.CHECKOUT_OPTIONS_READY
             and current.get("requestKey") == key and current["state"] == "pending"):
-        options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number)
+        options = resume_options(keys, attempts, owner=owner, order_id=order_id, number=number, spec=spec)
         if options and options["paymentAttemptId"] == allocation["attempt"]:
             current["options"] = options
     return current
 
 
-def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key, note, amount, attempt_id):
+def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key, note, amount, attempt_id,
+            spec=SUBMIT, existing_request=""):
     """One create right. A competing click or any uncertain write cannot send.
 
     Per-click anchors are never removed, even after a newer request succeeds.
@@ -367,23 +414,26 @@ def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key
     if not valid_key(key):
         raise ValueError("INVALID_REQUEST_KEY")
     note = clean_note(note)
+    fields = [order_id, number, note, amount]
+    if spec is AMENDMENT:
+        fields.append(clean_existing_request(existing_request))
     fingerprint = hashlib.sha256(json.dumps(
-        [order_id, number, note, amount], ensure_ascii=True, separators=(",", ":")
+        fields, ensure_ascii=True, separators=(",", ":")
     ).encode()).hexdigest()
-    click_id = _click_id(owner, key)
+    click_id = _click_id(owner, key, spec)
     old_click = _read(keys, "orderId", click_id)
     if old_click:
-        if (old_click.get("kind") != VERSION or old_click.get("intentFingerprint") != fingerprint
+        if (old_click.get("kind") != spec.version or old_click.get("intentFingerprint") != fingerprint
                 or old_click.get("customerId") != owner):
             raise ValueError("REQUEST_KEY_CONFLICT")
         return False
-    previous = _owned_pointer(keys, owner, order_id, number)
+    previous = _owned_pointer(keys, owner, order_id, number, spec)
     current = state(keys, attempts, orders=orders, submissions=submissions,
-                    owner=owner, order_id=order_id, number=number)
+                    owner=owner, order_id=order_id, number=number, spec=spec)
     if not can_start(current):
         return False
     row = {
-        "kind": VERSION, "customerId": owner, "selectedOrderId": order_id,
+        "kind": spec.version, "customerId": owner, "selectedOrderId": order_id,
         "selectedOrderNumber": number, "requestKey": key,
         "paymentAttemptId": attempt_id, "reservedAt": int(time.time()), "amountPaise": amount,
     }
@@ -396,11 +446,11 @@ def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key
         raise
     try:
         if previous:
-            keys.put_item(Item={"orderId": _pointer_id(order_id), **row},
+            keys.put_item(Item={"orderId": _pointer_id(order_id, spec), **row},
                           ConditionExpression="paymentAttemptId = :previous AND customerId = :owner",
                           ExpressionAttributeValues={":previous": previous["paymentAttemptId"], ":owner": owner})
         else:
-            keys.put_item(Item={"orderId": _pointer_id(order_id), **row},
+            keys.put_item(Item={"orderId": _pointer_id(order_id, spec), **row},
                           ConditionExpression="attribute_not_exists(orderId)")
     except Exception as exc:
         if order_keys.is_conditional_failure(exc):
@@ -409,9 +459,9 @@ def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key
     return True
 
 
-def refused(keys, *, order_id, attempt_id):
+def refused(keys, *, order_id, attempt_id, spec=SUBMIT):
     """Only a proven pre-send failure or explicit sender refusal may release."""
-    keys.update_item(Key={"orderId": _pointer_id(order_id)},
+    keys.update_item(Key={"orderId": _pointer_id(order_id, spec)},
                      UpdateExpression="SET sendRefused=:yes",
                      ConditionExpression="paymentAttemptId=:attempt",
                      ExpressionAttributeValues={":yes": True, ":attempt": attempt_id})
@@ -442,7 +492,7 @@ def quote(snapshot, number):
     return {"orderNumber": number, "currency": q.currency, **parts}
 
 
-def complete(db, attempts, attempt, *, contact, phone, reference_id):
+def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT):
     """Called only by the existing verified post-invoice internal dispatcher.
 
     Verify the paid attempt, its original order and exact service activity, then
@@ -454,8 +504,8 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id):
     number = str(attempt.get("selectedOrderNumber") or "")
     cid = contact_key.resolve(contact)
     note = clean_note(attempt.get("websiteRequestNote"))
-    if (attempt.get("websiteForm") != VERSION or not valid_key(attempt.get("websiteRequestKey"))
-            or attempt.get("serviceCode") != SERVICE or attempt.get("flowCapability") != CAPABILITY
+    if (attempt.get("websiteForm") != spec.version or not valid_key(attempt.get("websiteRequestKey"))
+            or attempt.get("serviceCode") != spec.service or attempt.get("flowCapability") != spec.capability
             or attempt.get("singleOrderService") is not True or not all((aid, owner, oid, number, cid, phone))
             or attempt.get("status") != payment_attempt.PAYMENT_PAID
             or attempt.get("finalizationStage") != "ORDER_FINALIZED"
@@ -470,29 +520,49 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id):
     order = _read(orders, "orderId", oid)
     activities = [(i, a) for i, a in enumerate(order.get("serviceActivities") or [])
                   if isinstance(a, dict) and a.get("paymentAttemptId") == aid
-                  and a.get("serviceCode") == SERVICE and a.get("flowCapability") == CAPABILITY
+                  and a.get("serviceCode") == spec.service and a.get("flowCapability") == spec.capability
                   and a.get("providerPaymentId") == attempt.get("verifiedProviderPaymentId")
                   and a.get("amountPaise") == attempt.get("amountPaise")]
     if (order.get("customerId") != owner or order.get("orderNumber") != number
             or aid not in (order.get("serviceActivityPaymentIds") or []) or len(activities) != 1):
         raise ValueError("UNVERIFIED_F004_ORDER_ACTIVITY")
     form = {"selected_target": "order:" + number, "note": note, "order_id": oid,
-            "subject": "Submit Request", "description": note}
+            "subject": spec.label, "description": note}
     name = str(contact.get("name") or "").strip()
-    token = "website:f004:" + aid
+    token = spec.token_prefix + aid
+    status = "open"
+    parent = {}
+    amendment_extra = {}
+    if spec is AMENDMENT:
+        from lambda_utils import request_amendment_response
+        existing = clean_existing_request(attempt.get("websiteExistingRequest"))
+        table = db.Table(shared_tables.flow_submissions_table_name())
+        parent = amendment_parent(request_amendment_response._find_parent(table, existing),
+                                  owner=owner, contact_id=cid, order_id=oid)
+        status = "submitted" if parent else "awaiting_order_verification"
+        form = {"selected_target": "order:" + number, "reference_number": number,
+                "request_number": existing, "change_requested": note, "amendment": note,
+                "order_id": oid, "subject": spec.label, "description": note}
+        amendment_extra = {"customerRequestReference": existing,
+                           "customerOrderReference": number, "amendmentType": "Customer amendment",
+                           "parentVerification": "verified" if parent else "unverified"}
+        if parent:
+            amendment_extra["parentSubmissionId"] = parent["submissionId"]
+            if parent.get("submissionNumber"):
+                amendment_extra["parentSubmissionNumber"] = parent["submissionNumber"]
     result = flow_completion.claim_completion(
-        flow_token=token, screen="CONFIRMATION", flow_code="01.WD_SR",
-        flow_type="form_submit", phone=contact_store.digits(phone), contact_id=cid,
-        sender_name=name, form_data=form, reference_prefix="WD-SR", status="open",
+        flow_token=token, screen="CONFIRMATION", flow_code=spec.flow_code,
+        flow_type=spec.flow_type, phone=contact_store.digits(phone), contact_id=cid,
+        sender_name=name, form_data=form, reference_prefix=spec.reference_prefix, status=status,
         channel=flow_completion.CHANNEL_WEBSITE, ttl_seconds=0,
         extra={
-            "flowId": canonical_flows.canonical_flow_id(CAPABILITY),
-            "flowName": "WD-F004-Submit-Request", "flowVersion": "7.3", "schemaVersion": "1",
+            "flowId": canonical_flows.canonical_flow_id(spec.capability),
+            "flowName": spec.flow_name, "flowVersion": "7.3", "schemaVersion": "1",
             "source": "website", "customerId": owner, "customerPhone": contact_store.digits(phone),
             "customerName": name, "targetType": "order", "targetReference": number,
             "orderId": oid, "orderNumber": number, "paymentAttemptId": aid,
             "referenceId": reference_id, "singleOrderService": True, "paymentStatus": "paid",
-            "subject": "Submit Request", "description": note,
+            "subject": spec.label, "description": note, **amendment_extra,
         },
     )
     if result.status not in ("created", "duplicate"):
@@ -502,7 +572,8 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id):
     if (saved.get("paymentAttemptId") != aid or saved.get("customerId") != owner
             or saved.get("orderId") != oid or saved.get("orderNumber") != number
             or saved.get("channel") != flow_completion.CHANNEL_WEBSITE
-            or saved.get("description") != note or saved.get("flowToken") != token):
+            or saved.get("description") != note or saved.get("flowToken") != token
+            or (spec is AMENDMENT and saved.get("customerRequestReference") != existing)):
         raise RuntimeError("F004_SUBMISSION_READBACK_MISMATCH")
     index = activities[0][0]
     prefix = f"serviceActivities[{index}]"
@@ -513,7 +584,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id):
     # The actual saved row is also the staff Flow Responses record. Update the
     # existing contact projection without inventing a WhatsApp conversation message.
     stamp = saved.get("createdAt")
-    if stamp:
+    if stamp and spec is SUBMIT:
         try:
             db.Table(shared_tables.contacts_table_name()).update_item(
                 Key={"id": cid},
@@ -523,10 +594,20 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id):
         except Exception as exc:
             if not order_keys.is_conditional_failure(exc):
                 raise
+    if spec is AMENDMENT:
+        # The original request remains the media/follow-up parent.
+        try:
+            db.Table(shared_tables.contacts_table_name()).update_item(
+                Key={"id": cid}, UpdateExpression="SET lastFlowSubmissionId=:sid",
+                ConditionExpression="attribute_exists(id) AND checkoutCustomerId=:owner",
+                ExpressionAttributeValues={":sid": sid, ":owner": owner})
+        except Exception as exc:
+            if not order_keys.is_conditional_failure(exc):
+                raise
     attempts.update_item(Key={"paymentAttemptId": aid},
                          UpdateExpression="SET websiteSubmissionId=:sid, websiteRequestCompletedAt=:now",
                          ConditionExpression="#s=:paid AND websiteForm=:version AND customerId=:owner AND (attribute_not_exists(websiteSubmissionId) OR websiteSubmissionId=:sid)",
                          ExpressionAttributeNames={"#s": "status"},
                          ExpressionAttributeValues={":sid": sid, ":now": int(time.time()), ":paid": payment_attempt.PAYMENT_PAID,
-                                                    ":version": VERSION, ":owner": owner})
-    return {"outcome": "WEBSITE_REQUEST_COMPLETED", "serviceCode": SERVICE}
+                                                    ":version": spec.version, ":owner": owner})
+    return {"outcome": "WEBSITE_REQUEST_COMPLETED", "serviceCode": spec.service}

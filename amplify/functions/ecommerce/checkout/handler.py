@@ -664,6 +664,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
+                        "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
                         "customer-dues-list"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
@@ -932,6 +933,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if action in ("request-service-web-quote", "request-service-web-start", "request-service-web-status",
                       "request-service-web-prepare", "request-service-web-resume"):
             return _website_f004(identity, body, origin, action)
+        if action in ("request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare"):
+            return _website_f004(identity, body, origin, action.replace("request-amendment-web-", "request-service-web-", 1),
+                                 spec=website_submit_request.AMENDMENT)
         if action == "create":
             # Only the authenticated public API dispatch enters here. Native
             # catalog and staff payment flows have separate, proven entrypoints.
@@ -3099,29 +3103,37 @@ def _settle_website_capture(identity, keys, owned, result, origin):
     }, origin)
 
 
-def _website_f004_ready() -> bool:
+def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
     """Read-only handshake with the active post-invoice receiver."""
     try:
         response = _lambda_client().invoke(
             FunctionName="wecare-whatsapp-business-api:live",
             InvocationType="RequestResponse",
-            Payload=json.dumps({"internalAction": "websiteF004Readiness"}).encode(),
+            Payload=json.dumps({"internalAction": "websiteF005Readiness" if spec is website_submit_request.AMENDMENT
+                                            else "websiteF004Readiness"}).encode(),
         )
         result = json.loads(response["Payload"].read())
         return (not response.get("FunctionError")
-                and result.get("version") == website_submit_request.VERSION)
+                and result.get("version") == spec.version)
     except Exception:
         return False
 
 
-def _website_f004(identity, body, origin, action):
+def _website_f004(identity, body, origin, action, spec=website_submit_request.SUBMIT):
     """Authenticated order-scoped quote, start and status for the F004 website form."""
     def answer(code, data):
+        if spec is website_submit_request.AMENDMENT and code == 200:
+            data = dict(data, serviceCode=spec.service)
         return _hardened(cors_response(code, data, origin))
+
+    def receiver_ready():
+        return _website_f004_ready() if spec is website_submit_request.SUBMIT else _website_f004_ready(spec)
 
     allowed = {"action", "selectedOrderNumber"}
     if action in ("request-service-web-start", "request-service-web-prepare"):
         allowed |= {"requestKey", "note", "expectedTotalPaise"}
+        if spec is website_submit_request.AMENDMENT:
+            allowed.add("existingRequest")
     elif action == "request-service-web-status":
         allowed.add("reconcile")
     if not isinstance(body, dict) or set(body) - allowed:
@@ -3145,7 +3157,7 @@ def _website_f004(identity, body, origin, action):
         return website_submit_request.state(
             keys, _attempts_table(), orders=_orders_table(),
             submissions=_table(shared_tables.flow_submissions_table_name()),
-            owner=identity.customer_id, order_id=oid, number=number)
+            owner=identity.customer_id, order_id=oid, number=number, spec=spec)
 
     def recheck_pending(current):
         def read_capture(attempt):
@@ -3162,7 +3174,7 @@ def _website_f004(identity, body, origin, action):
             outcome = website_submit_request.recheck_payment(
                 keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
                 now=int(time.time()), active_key=razorpay_orders.public_key_id,
-                read_capture=read_capture, settle=settle)
+                read_capture=read_capture, settle=settle, spec=spec)
         except Exception as error:  # Payment stays locked if the provider or storage is unavailable.
             logger.warning(json.dumps({"event": "f004_payment_recheck_unavailable",
                                        "error": type(error).__name__}))
@@ -3179,13 +3191,13 @@ def _website_f004(identity, body, origin, action):
         if body.get("reconcile") is True and current["state"] == "pending":
             current = recheck_pending(current)
         # Existing attempts stay readable even during a receiver rollback.
-        if current["state"] == "idle" and not _website_f004_ready():
+        if current["state"] == "idle" and not receiver_ready():
             return answer(503, {"error": "WEBSITE_FORM_UNAVAILABLE"})
         return answer(200, current)
     # Old browser bundles must fail closed rather than sending a WhatsApp payment.
     if action == "request-service-web-start":
         return answer(409, {"error": "WEBSITE_PAYMENT_CLIENT_UPDATE_REQUIRED"})
-    if not _website_f004_ready():
+    if not receiver_ready():
         return answer(503, {"error": "WEBSITE_FORM_UNAVAILABLE"})
     if action == "request-service-web-resume":
         current = state()
@@ -3194,16 +3206,16 @@ def _website_f004(identity, body, origin, action):
             if current.get("paymentCheck") == "not_captured":
                 options = website_submit_request.resume_options(
                     keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
-                    request_key=current["requestKey"])
+                    request_key=current["requestKey"], spec=spec)
                 if options:
                     current["options"] = options
         return answer(200, current)
     current = state()
     if not website_submit_request.can_start(current):
         return answer(200, current)
-    contract = request_service_contracts.request_service_contract(website_submit_request.SERVICE)
+    contract = request_service_contracts.request_service_contract(spec.service)
     if (contract is None or contract.fulfillment_kind != "flow"
-            or contract.flow_capability != website_submit_request.CAPABILITY):
+            or contract.flow_capability != spec.capability):
         return answer(503, {"error": "WEBSITE_FORM_UNAVAILABLE"})
     line_items = [{"catalogReference": {"catalogItemId": contract.product_id,
                    "options": {"variantId": contract.sku}}, "quantity": 1}]
@@ -3227,11 +3239,17 @@ def _website_f004(identity, body, origin, action):
         note = website_submit_request.clean_note(body.get("note"))
     except ValueError:
         return answer(400, {"error": "INVALID_NOTE"})
+    existing_request = ""
+    if spec is website_submit_request.AMENDMENT:
+        try:
+            existing_request = website_submit_request.clean_existing_request(body.get("existingRequest"))
+        except ValueError:
+            return answer(400, {"error": "INVALID_EXISTING_REQUEST"})
     key = body.get("requestKey")
     amount = body.get("expectedTotalPaise")
     if not website_submit_request.valid_key(key) or type(amount) is not int or amount <= 0:
         return answer(400, {"error": "INVALID_REQUEST"})
-    verified.update(websiteForm=website_submit_request.VERSION,
+    verified.update(websiteForm=spec.version,
                     websiteRequestKey=key, websiteRequestNote=note)
     refusal = service_requests.checkout_preflight(line_items, {}, verified_service_context=verified)
     if refusal is not None:
@@ -3245,7 +3263,7 @@ def _website_f004(identity, body, origin, action):
         # Distinct requests for the same SKU must not share the generic cart's
         # permanent paid-basket lock. The server-owned order and one-use F004
         # key scope the cart; the F004 pointer still excludes concurrent payments.
-        snapshot = _native_quote(identity, line_items, now, f004_scope=[oid, key])
+        snapshot = _native_quote(identity, line_items, now, f004_scope=[oid, key] if spec is website_submit_request.SUBMIT else [oid, spec.service, key])
         if website_submit_request.quote(snapshot, number)["totalPayablePaise"] != amount:
             return answer(409, {"error": "SERVICE_PRICE_CHANGED"})
         invoice_lines = _website_invoice_lines(snapshot)
@@ -3271,7 +3289,7 @@ def _website_f004(identity, body, origin, action):
             "cartId": snapshot.cart_id, "cartRevision": snapshot.cart_revision,
             "quoteHash": snapshot.snapshot_hash, "quoteExpiresAt": snapshot.expires_at,
             "collectionPaise": snapshot.quote.collection_before_convenience_paise,
-            "policyVersion": snapshot.policy_version, "websiteForm": website_submit_request.VERSION,
+            "policyVersion": snapshot.policy_version, "websiteForm": spec.version,
             **service_requests.payref_extra(line_items, {}, line_paise=service_paise,
                                             verified_service_context=verified),
         }
@@ -3280,9 +3298,11 @@ def _website_f004(identity, body, origin, action):
             "serviceKind": single["serviceCode"], "serviceSku": single["sku"],
             "selectedOrderId": oid, "selectedOrderNumber": number,
             "flowCapability": single["flowCapability"], "invoiceLines": invoice_lines,
-            "websiteForm": website_submit_request.VERSION, "websiteRequestKey": key,
+            "websiteForm": spec.version, "websiteRequestKey": key,
             "websiteRequestNote": note,
         }
+        if spec is website_submit_request.AMENDMENT:
+            attempt_fields["websiteExistingRequest"] = existing_request
         current = website_submit_request.prepare_native(
             keys=keys, attempts=_attempts_table(), orders=_orders_table(),
             submissions=_table(shared_tables.flow_submissions_table_name()),
@@ -3292,7 +3312,8 @@ def _website_f004(identity, body, origin, action):
             find_order_by_receipt=razorpay_orders.find_order_by_receipt,
             account_mode_of=razorpay_orders.account_mode, payref_fields=payref_fields,
             attempt_fields=attempt_fields, reserve_attempt=_reserve_website_attempt,
-            prefill={"name": str(profile.get("name") or ""), "contact": identity.phone})
+            prefill={"name": str(profile.get("name") or ""), "contact": identity.phone},
+            spec=spec, existing_request=existing_request)
         return answer(200, current)
     except (ValueError, ServicePriceChanged, catalog_pricing.CatalogPricingError,
             website_checkout.CheckoutRejected):

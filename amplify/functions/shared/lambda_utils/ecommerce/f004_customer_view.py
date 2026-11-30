@@ -10,10 +10,10 @@ MAX_REQUESTS_PER_ORDER = 12
 MAX_DISPLAY_UPDATES = 8
 MAX_UPDATE_LENGTH = 500
 UPDATE_FIELD = "websiteCustomerUpdates"
-_REQUEST_REFERENCE = re.compile(r"WD-SR-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
+_REQUEST_REFERENCE = re.compile(r"WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
 _UPDATE_ID = re.compile(r"[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")
 _UNSAFE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_PUBLIC_STATUSES = {"open", "in_progress", "resolved", "closed", "cancelled"}
+_PUBLIC_STATUSES = {"open", "in_progress", "resolved", "closed", "cancelled", "submitted", "awaiting_order_verification"}
 
 
 def order_numbers(raw):
@@ -84,17 +84,22 @@ def history(keys, orders, submissions, owner, numbers):
             continue
         references = {}
         for activity in reversed(activities):
-            if isinstance(activity, dict) and activity.get("serviceCode") == website_submit_request.SERVICE:
+            if not isinstance(activity, dict):
+                continue
+            service = activity.get("serviceCode")
+            spec = website_submit_request.SPECS.get(service) if isinstance(service, str) else None
+            if spec is not None:
                 reference = activity.get("flowSubmissionId")
-                if isinstance(reference, str) and _REQUEST_REFERENCE.fullmatch(reference):
-                    references.setdefault(reference, activity.get("paymentAttemptId"))
+                if (isinstance(reference, str) and reference.startswith(spec.reference_prefix + "-")
+                        and _REQUEST_REFERENCE.fullmatch(reference)):
+                    references.setdefault(reference, (activity.get("paymentAttemptId"), spec))
         requests = []
         for reference in list(references)[:MAX_REQUESTS_PER_ORDER]:
             saved = _read(submissions, "submissionId", reference)
-            if (not website_submit_request.is_saved_website_request(saved)
+            if (not website_submit_request.is_saved_website_request(saved, references[reference][1])
                     or saved.get("customerId") != owner or saved.get("orderId") != order_id
                     or saved.get("orderNumber") != number
-                    or saved.get("paymentAttemptId") != references[reference]):
+                    or saved.get("paymentAttemptId") != references[reference][0]):
                 continue
             status = saved.get("status")
             status = status if isinstance(status, str) and status in _PUBLIC_STATUSES else ""
