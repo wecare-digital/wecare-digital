@@ -923,7 +923,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     detach();
 
-    const mapType = weatherPrecipitationMapType( place );
+    const mapType = weatherPrecipitationMapType( { lat: place.lat, lng: place.lng, regionCode: place.regionCode } );
     if ( !mapType ) return undefined;
 
     const w = window as unknown as { google?: { maps?: {
