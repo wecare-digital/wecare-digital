@@ -140,6 +140,19 @@ def load_manifest(keys, orders, *, owner, number, click_key):
     return _check_owner(row, order, owner)
 
 
+def build_manifest(order, key, owner, number, note, files, fingerprint, stamp):
+    """Pure builder for validated metadata. Persist conditionally before signing."""
+    entries = []
+    for f in files:
+        document_id = uuid.uuid4().hex
+        staged, final = _paths(number, stamp, document_id, f["extension"])
+        entries.append(dict(f, documentId=document_id, stagingKey=staged, finalKey=final))
+    return {"orderId": key, "kind": KIND, "customerId": owner,
+            "selectedOrderId": order["orderId"], "orderNumber": number,
+            "createdAt": stamp, "uploadExpiresAt": stamp + UPLOAD_WINDOW,
+            "note": note, "fingerprint": fingerprint, "files": entries}
+
+
 def reserve_manifest(keys, orders, *, owner, number, click_key, note, files, now=None):
     """Create one immutable manifest; replay must match identical metadata.
 
@@ -162,15 +175,7 @@ def reserve_manifest(keys, orders, *, owner, number, click_key, note, files, now
     old = _read(keys, key)
     if old:
         return replay(old)
-    entries = []
-    for f in files:
-        document_id = uuid.uuid4().hex
-        staged, final = _paths(number, stamp, document_id, f["extension"])
-        entries.append(dict(f, documentId=document_id, stagingKey=staged, finalKey=final))
-    row = {"orderId": key, "kind": KIND, "customerId": owner,
-           "selectedOrderId": order["orderId"], "orderNumber": number,
-           "createdAt": stamp, "uploadExpiresAt": stamp + UPLOAD_WINDOW,
-           "note": note, "fingerprint": fingerprint, "files": entries}
+    row = build_manifest(order, key, owner, number, note, files, fingerprint, stamp)
     try:
         keys.put_item(Item=row, ConditionExpression="attribute_not_exists(orderId)")
     except Exception as exc:
