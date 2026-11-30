@@ -5,6 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { paidOrderCheckoutHref } from '../../lib/orderRequestSelection';
+import { checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import RotatingHero from '../RotatingHero';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
 type State = 'loading' | 'signed-out' | 'idle' | 'review' | 'error';
@@ -38,8 +40,7 @@ export default function CheckoutActive (): React.ReactElement {
         if ( !response.ok ) { setState( 'error' ); return; }
         const data = await response.json() as Active;
         if ( !live ) return;
-        if ( data.state === 'active' && typeof data.paymentAttemptId === 'string'
-          && /^[A-Za-z0-9_-]{1,128}$/.test( data.paymentAttemptId ) ) {
+        if ( data.state === 'active' && validCheckoutAttemptId( data.paymentAttemptId ) ) {
           const service = data.serviceCode;
           if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
             && ( service === 'SUBMIT_REQUEST' || service === 'REQUEST_AMENDMENT' ) ) {
@@ -47,7 +48,7 @@ export default function CheckoutActive (): React.ReactElement {
           } else if ( service === 'DROP_DOCS' && typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber ) ) {
             await Router.replace( '/orders/#drop-docs=' + encodeURIComponent( data.orderNumber ) );
           } else if ( service === undefined && data.orderNumber === undefined ) {
-            await Router.replace( '/checkout/?a=' + encodeURIComponent( data.paymentAttemptId ) );
+            await Router.replace( checkoutStatusHref( data.paymentAttemptId ) );
           } else setState( 'review' );
           return;
         }
@@ -58,8 +59,11 @@ export default function CheckoutActive (): React.ReactElement {
     return () => { live = false; controller.abort(); };
   }, [ revision ] );
   return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <main className="unified-checkout-container">
-      <h1>Checkout</h1>
+    <RotatingHero badgeLabel="Checkout" ariaLabel="Payment recovery" frame="Check your existing" words={ [
+      { word: 'payment', tint: '#e0f7c8', dot: '#3da35a' },
+      { word: 'status', tint: '#dbeafe', dot: '#2563eb' },
+    ] } sub="Recover an earlier payment without starting another." compact>
+      <section className="co-card unified-checkout-container" aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Sign in to check your payments.'
         : state === 'idle' ? 'No active payment was found. You can review your orders or return to checkout.'
@@ -68,5 +72,8 @@ export default function CheckoutActive (): React.ReactElement {
       { ( state === 'review' || state === 'error' ) && <button className="checkout-action" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
       { state !== 'loading' && <Link className="checkout-action" href="/orders/">View orders</Link> }
       { state === 'idle' && <Link className="checkout-action" href="/checkout/">Review checkout</Link> }
-    </main></>;
+      </section>
+    </RotatingHero>
+    <style jsx>{`section{border:1px solid var(--public-border, #e5e7eb);border-radius:14px;box-shadow:none;padding:16px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}section p{margin:0}`}</style>
+  </>;
 }
