@@ -3128,17 +3128,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   ) }
                 </section>
                 <section className="vl-live-tool-panel vl-live-currency-panel" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <h2 id="vl-live-currency-title" className="vl-live-utility-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Currency converter</h2>
+                  <h2 id="vl-live-currency-title" className="vl-live-utility-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Currency</h2>
                   <label className="vl-live-time-input"><span>Amount</span>
                     <span className="vl-live-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
                   </label>
                   <div className="vl-live-fx-pair" aria-label="Currency pair">
                     <div className="vl-live-fx-picker">
-                      <PublicSearchDropdown label="Base currency" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
+                      <PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
                     </div>
                     <button type="button" className="vl-live-tool-swap is-horizontal" onClick={ swapFxPair } aria-label="Swap currencies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>
                     <div className="vl-live-fx-picker">
-                      <PublicSearchDropdown label="Target currency" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
+                      <PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
                     </div>
                   </div>
 
@@ -4162,6 +4162,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px Roboto,Arial,sans-serif;white-space:nowrap}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
+        /* Let the open currency menu use the full utility panel's space instead of
+           squeezing long currency names into the narrow paired trigger. */
+        @media(min-width:481px){
+          .vl-live-fx-picker :global(.public-picker-panel){width:max(100%,260px);inset-inline-end:auto}
+          .vl-live-fx-picker:last-child :global(.public-picker-panel){inset-inline-start:auto;inset-inline-end:0}
+        }
         @media(max-width:560px){.vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:8px}.vl-live-fx-pair .vl-live-tool-swap{justify-self:center;margin:0;transform:rotate(90deg)}}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-mobile-section-size)}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:1fr}}
