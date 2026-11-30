@@ -29,7 +29,8 @@ class Table:
 
     def get_item(self, *, Key, ConsistentRead):
         assert ConsistentRead is True
-        return {"Item": deepcopy(self.rows.get(Key["orderId"], {}))}
+        assert len(Key) == 1
+        return {"Item": deepcopy(self.rows.get(next(iter(Key.values())), {}))}
 
     def put_item(self, *, Item, ConditionExpression):
         assert ConditionExpression == "attribute_not_exists(orderId)"
@@ -415,3 +416,88 @@ def test_bind_checks_existing_customer_slot_and_no_provider_creation(tables, mon
     assert paid.bind_verified_manifest(keys, orders, attempts, **args)["paymentAttemptId"] == aid
     assert paid.bind_verified_manifest(keys, orders, attempts, **args)["paymentAttemptId"] == aid
     assert len(writes_seen) == 4
+
+
+from lambda_utils.ecommerce import website_drop_docs_view as view
+
+
+def test_resource_transaction_marshals_exactly_once(monkeypatch):
+    from types import SimpleNamespace
+    from decimal import Decimal
+    captured = []
+    client = SimpleNamespace(transact_write_items=lambda **kw: captured.append(kw))
+    table = SimpleNamespace(name="keys", meta=SimpleNamespace(client=client))
+    tx = paid._update(table, {"orderId": "order"}, "SET test=:v",
+                      "attribute_exists(orderId)", {":v": 7})
+    paid._transact(table, [tx])
+    spec = captured[0]["TransactItems"][0]["Update"]
+    assert spec["Key"] == {"orderId": "order"}
+    assert spec["ExpressionAttributeValues"] == {":v": Decimal(7)}
+
+
+def published_fixture(tables):
+    keys, orders, attempts, docs, m, aid = paid_fixture(tables, count=2)
+    ids = [f["documentId"] for f in m["files"]]
+    for f, v in paid.verified_entries(m):
+        row = paid._document(attempts.rows[aid], orders.rows[ORDER], m, f, v,
+                             "final-version-" + f["documentId"], NOW)
+        docs.rows[row["documentId"]] = row
+    orders.rows[ORDER]["serviceActivities"][0].update(flowStatus="COMPLETED", dropDocsDocumentIds=ids)
+    attempts.rows[aid].update({paid.COMPLETED_FIELD: NOW, paid.DOC_IDS_FIELD: ids})
+    keys.rows[m["orderId"]].update(publishedDocumentIds=ids, publishedAt=NOW)
+    return keys, orders, attempts, docs, ids
+
+
+def test_order_history_and_exact_private_download(tables):
+    keys, orders, attempts, docs, ids = published_fixture(tables)
+    args = (keys, orders, attempts, docs)
+    staff = view.staff_documents(*args, order_id=ORDER)
+    assert len(staff) == 2 and all(r["orderId"] == ORDER for r in staff)
+    history = view.customer_history(*args, owner=OWNER, number=NUMBER)
+    assert history["orderNumber"] == NUMBER and len(history["documents"]) == 2
+    assert all("storageKey" not in r and "storageVersionId" not in r for r in history["documents"])
+    params = view.download_params(*args, document_id=ids[0], owner=OWNER)
+    assert params["VersionId"] == "final-version-" + ids[0]
+    assert params["ResponseContentDisposition"] == "attachment"
+    with pytest.raises(f003.UploadRejected):
+        view.download_params(*args, document_id=ids[0], owner="another-owner")
+    with pytest.raises(f003.UploadRejected):
+        view.customer_history(*args, owner="another-owner", number=NUMBER)
+    docs.rows[ids[0]]["storageKey"] = "secure/d/public/drop-docs/another-order/file.pdf"
+    with pytest.raises(f003.UploadRejected):
+        view.download_params(*args, document_id=ids[0], owner=OWNER)
+
+
+def test_staff_response_order_only_and_customer_projection(tables, monkeypatch):
+    keys, orders, attempts, docs, ids = published_fixture(tables)
+    args = (keys, orders, attempts, docs)
+    updates = []
+
+    def update(**kw):
+        assert kw["Key"] == {"orderId": ORDER}
+        assert kw["UpdateExpression"] == "SET #responses=:next"
+        assert kw["ExpressionAttributeNames"] == {"#responses": view.RESPONSES}
+        assert "customerId=:owner" in kw["ConditionExpression"]
+        v = kw["ExpressionAttributeValues"]
+        assert v[":owner"] == OWNER and v[":number"] == NUMBER
+        orders.rows[ORDER][view.RESPONSES] = deepcopy(v[":next"])
+        updates.append(kw)
+    monkeypatch.setattr(orders, "update_item", update)
+    info = dict(order_id=ORDER, actor="staff-sub", update_id="11111111-1111-4111-8111-111111111111",
+                text="We have received the documents.", now=NOW)
+    assert view.publish_response(*args, **info) is True
+    assert view.publish_response(*args, **info) is False
+    assert len(updates) == 1
+    with pytest.raises(f003.UploadRejected, match="RESPONSE_CONFLICT"):
+        view.publish_response(*args, **dict(info, text="Changed"))
+    history = view.customer_history(*args, owner=OWNER, number=NUMBER)
+    assert history["responses"] == [{"text": info["text"], "postedAt": NOW}]
+    assert orders.rows[ORDER][view.RESPONSES][0]["postedBy"] == "staff-sub"
+
+
+def test_unpublished_order_cannot_receive_response(tables):
+    keys, orders, attempts, docs, _, _ = paid_fixture(tables, count=1)
+    with pytest.raises(f003.UploadRejected, match="DROP_DOCS_NOT_PUBLISHED"):
+        view.publish_response(keys, orders, attempts, docs, order_id=ORDER, actor="staff",
+                              update_id="11111111-1111-4111-8111-111111111111",
+                              text="Not yet available")
