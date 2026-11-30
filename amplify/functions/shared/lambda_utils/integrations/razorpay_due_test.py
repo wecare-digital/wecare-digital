@@ -1,8 +1,8 @@
-"""Pinned, TEST-only Razorpay session for isolated original-invoice acceptance.
+"""Pinned Razorpay sessions for original-invoice collections.
 
-Construct only with an operator-supplied test credential pair from an approved
-isolated secret store. No default secret, environment fallback, or live mode.
-No credential or provider error body is ever logged. No retries on POST.
+TestProvider remains test-only. LiveProvider additionally requires the source
+release gate. Both take trusted server-supplied credentials; no environment
+fallback, redirects, credential logging or retries on POST.
 """
 import base64
 import hashlib
@@ -28,15 +28,17 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-class TestProvider:
-    mode = "test"
-
-    def __init__(self, *, key_id, key_secret, opener=None):
-        if (not isinstance(key_id, str) or not key_id.startswith("rzp_" + "test_")
-                or len(key_id) <= len("rzp_" + "test_")
+class _PinnedProvider:
+    def __init__(self, *, mode, key_id, key_secret, opener=None):
+        if mode not in ("test", "live"):
+            raise TestProviderUnavailable("invalid provider mode")
+        prefix = "rzp_" + mode + "_"
+        if (not isinstance(key_id, str) or not key_id.startswith(prefix)
+                or len(key_id) <= len(prefix)
                 or not isinstance(key_secret, str) or not key_secret
                 or any(c.isspace() for c in key_id + key_secret)):
-            raise TestProviderUnavailable("test credentials required")
+            raise TestProviderUnavailable("matching provider credentials required")
+        self.mode = mode
         self.key_id = key_id
         self._secret = key_secret
         self._open = opener or urllib.request.build_opener(_NoRedirect()).open
@@ -58,7 +60,7 @@ class TestProvider:
         except (OSError, ValueError, UnicodeError) as exc:
             # Includes HTTPError, URLError and timeouts. POST ambiguity is
             # resolved by the caller's persistent receipt; never retry here.
-            raise TestProviderUnavailable("test provider request failed") from None
+            raise TestProviderUnavailable("provider request failed") from None
         if not isinstance(result, dict):
             raise TestProviderUnavailable("invalid provider response")
         return result
@@ -132,3 +134,16 @@ class TestProvider:
         expected = hmac.new(self._secret.encode(), (order_id + "|" + payment_id).encode(),
                             hashlib.sha256).hexdigest()
         return hmac.compare_digest(expected, signature)
+
+
+class TestProvider(_PinnedProvider):
+    def __init__(self, *, key_id, key_secret, opener=None):
+        super().__init__(mode="test", key_id=key_id, key_secret=key_secret, opener=opener)
+
+
+class LiveProvider(_PinnedProvider):
+    def __init__(self, *, key_id, key_secret):
+        from lambda_utils.ecommerce import website_due_collection as plan
+        if plan.ENABLED is not True:
+            raise TestProviderUnavailable("live dues are disabled")
+        super().__init__(mode="live", key_id=key_id, key_secret=key_secret)
