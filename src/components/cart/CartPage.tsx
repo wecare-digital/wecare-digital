@@ -37,6 +37,7 @@ import type { CartItem, CheckoutLineItem } from '../../lib/cart';
 import type { ShopProduct } from '../../content/shop';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { formatPaiseINR } from '../../lib/money';
+import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY } from '../../lib/checkoutRoute';
 // The WhatsApp catalogue hand-off. The page owns WHEN to claim; the module owns HOW, so the
 // request shape has one definition. See `src/lib/whatsappBasket.ts`.
 import {
@@ -142,8 +143,8 @@ function cartFromDirectTestLink (): CartItem[] {
  * then: the hand-off itself proves nothing about money.
  */
 function goToCheckoutStatus ( attemptId: string, reviewedBasket: string ): void {
-  rememberCheckoutAttempt( attemptId, reviewedBasket );
-  const target = `/checkout/?a=${ encodeURIComponent( attemptId ) }`;
+  if ( validCheckoutAttemptId( attemptId ) ) rememberCheckoutAttempt( attemptId, reviewedBasket );
+  const target = checkoutStatusHref( attemptId );
   void Router.replace( target, undefined, { shallow: true } ).catch( () => window.location.assign( target ) );
 }
 /**
@@ -1115,7 +1116,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_KEY );
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
         } catch { /* Storage is optional. */ }
-        void Router.replace( '/checkout/?active=1', undefined, { shallow: true } );
+        void Router.replace( CHECKOUT_RECOVERY, undefined, { shallow: true } );
         return { kind: 'NAVIGATED' };
       }
 
