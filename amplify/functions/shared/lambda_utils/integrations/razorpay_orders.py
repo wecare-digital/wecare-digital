@@ -98,6 +98,10 @@ class RazorpayUnavailable(RuntimeError):
     """
 
 
+class RazorpayCreateNotStarted(RazorpayUnavailable):
+    """Local refusal before any Orders API POST; never an HTTP or transport error."""
+
+
 def _client():
     global _secrets_client
     if _secrets_client is None:
@@ -168,7 +172,11 @@ def create_order(*, amount_paise: int, receipt: str,
     if not receipt:
         raise ValueError("receipt is required to correlate an order on timeout")
 
-    creds = _credentials()
+    try:
+        creds = _credentials()
+    except RazorpayUnavailable:
+        # No Orders API request has been constructed or sent.
+        raise RazorpayCreateNotStarted("required payment credentials unavailable") from None
     payload = json.dumps({
         "amount": int(amount_paise),
         "currency": "INR",

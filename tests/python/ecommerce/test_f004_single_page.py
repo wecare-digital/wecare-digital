@@ -204,3 +204,87 @@ def test_invoice_body_keeps_original_compatibility(invoice_handler):
         (PARENT, STAMP, "png", REF), None)
     assert invoice_handler._validated(dict(body, serviceReferenceId=PARENT))[0] is None
     assert invoice_handler._validated(dict(body, serviceReferenceId="other"))[0] is None
+
+
+def test_razorpay_credential_refusal_is_proven_pre_post(monkeypatch):
+    from lambda_utils.integrations import razorpay_orders as provider
+
+    def unavailable():
+        raise provider.RazorpayUnavailable("synthetic unavailable")
+
+    def unexpected_post(*args, **kwargs):
+        pytest.fail("No provider POST may be attempted after local credential refusal")
+
+    monkeypatch.setattr(provider, "_credentials", unavailable)
+    monkeypatch.setattr(provider.urllib.request, "urlopen", unexpected_post)
+    with pytest.raises(provider.RazorpayCreateNotStarted):
+        provider.create_order(amount_paise=7468, receipt="synthetic-qa")
+
+
+@pytest.mark.parametrize("pre_post, gateway_seen, attempt_seen, expected", [
+    (True, False, False, "failed"),
+    (False, False, False, "pending"),
+    (True, True, False, "pending"),
+    (True, False, True, "pending"),
+])
+def test_only_proven_fresh_pre_provider_refusal_expires(
+        monkeypatch, pre_post, gateway_seen, attempt_seen, expected):
+    from lambda_utils.ecommerce import website_checkout
+    from lambda_utils.integrations import razorpay_orders as provider
+    key = "a" * 32
+    pointer_id = f004._pointer_id(OID)
+
+    class Keys(Table):
+        def update_item(self, *, Key, ConditionExpression, ExpressionAttributeValues, **kwargs):
+            assert Key == {"orderId": pointer_id}
+            assert ConditionExpression == "paymentAttemptId=:attempt"
+            assert self.rows[pointer_id]["paymentAttemptId"] == ExpressionAttributeValues[":attempt"]
+            self.rows[pointer_id]["sendRefused"] = True
+
+    keys = Keys({})
+    attempts = Table({})
+    monkeypatch.setattr(f004, "quote", lambda snapshot, number: {"totalPayablePaise": 7468})
+
+    def reserve(_keys, _attempts, **kwargs):
+        keys.rows[pointer_id] = {
+            "kind": f004.VERSION, "customerId": OWNER, "selectedOrderId": OID,
+            "selectedOrderNumber": NUMBER, "requestKey": key, "paymentAttemptId": AID,
+            "amountPaise": 7468,
+        }
+        return True
+
+    monkeypatch.setattr(f004, "reserve", reserve)
+    monkeypatch.setattr(order_keys, "allocate_payment_reference", lambda *a, **k: REF)
+
+    def create(**kwargs):
+        error = provider.RazorpayCreateNotStarted if pre_post else provider.RazorpayUnavailable
+        raise error("synthetic provider error")
+
+    def engine(**kwargs):
+        assert kwargs["allocate_reference"](AID, 7468) == REF
+        with pytest.raises(provider.RazorpayUnavailable):
+            kwargs["create_order"](amount_paise=7468)
+        if attempt_seen:
+            attempts.rows[AID] = dict(paid_attempt(), websiteRequestKey=key,
+                                     status=payment_attempt.PAYMENT_PENDING,
+                                     checkoutMode="WEBSITE_RAZORPAY_STANDARD",
+                                     providerOrderId="order_test", websiteSubmissionId="")
+        return website_checkout.PreparedCheckout(
+            status=website_checkout.CHECKOUT_AMBIGUOUS, payment_attempt_id=AID,
+            gateway_order_id="order_test" if gateway_seen else "", reason="CREATE_UNCONFIRMED")
+
+    monkeypatch.setattr(website_checkout, "prepare_checkout", engine)
+
+    class Snapshot:
+        snapshot_hash = "synthetic"
+        frozen_data = {}
+
+    current = f004.prepare_native(
+        keys=keys, attempts=attempts, orders=Table({}), submissions=Table({}),
+        owner=OWNER, order_id=OID, number=NUMBER, key=key, note="synthetic",
+        snapshot=Snapshot(), expected_amount=7468, now=STAMP, initiation_enabled=True,
+        create_order=create, find_order_by_receipt=lambda _: None, account_mode_of=lambda _: "test",
+        payref_fields={}, attempt_fields={}, reserve_attempt=lambda _: None, prefill={})
+    assert current["state"] == expected
+    assert f004.can_start(current) is (expected == "failed")
+    assert bool(keys.rows[pointer_id].get("sendRefused")) is (expected == "failed")
