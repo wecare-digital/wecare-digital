@@ -60,3 +60,19 @@ No Scope 1 fuel factor was registered. The CEA guide uses IPCC 2006 Guidelines d
 ## Calculator change in this stage
 
 `src/components/greenLedger/EnergyCalculator.tsx` now passes `BLANK_EMISSIONS_CONTEXT` (all four fields empty, defined in `src/lib/greenLedger/emissions.ts`). With the production bundle, the result is unchanged: UNKNOWN with `NO_AUTHORISED_FACTOR`. When a factor exists for an energy type, the page shows UNKNOWN with `EMISSIONS_CONTEXT_MISSING` and a message that names each missing item (`emissions_context.geography`, `emissions_context.method_id`, `emissions_context.method_version`, `emissions_context.gwp_basis`, and `project.activity_period` when absent). The page has no input fields for these yet. Adding them is a follow-up that needs the method and geography decisions above.
+
+## Decision (2026-11-30)
+
+Owner decision on blocker 3 only (which figure applies):
+
+- The grid weighted average (Average, 0.675 tCO2/MWh rounded in guide Table S, FY 2025-26, Version 22.0) is the figure for Scope 2 location-based calculations and for corporate and product footprints.
+- OM, BM and CM are CDM project baseline figures. They are allowed only for avoided-emission or project screening. They are reported separately and are never netted against Scope 2 or any gross total.
+- The guide reports CO2 only, so any future entry must say so in `gwp_basis` and not claim CO2e.
+
+This resolves blocker 3 only. The other blockers stay open:
+
+1. **Licence unverified.** On 2026-11-30 data.gov.in returned EHOSTUNREACH, archive.org returned 403, and the CEA copyright pages returned 404. The owner is to ask CEA in writing for reuse terms.
+2. **Validity window is derived**, not stated by the publisher.
+4. **No second reviewer** has checked the evidence.
+
+This decision does not say the factor may be reused or shipped. No CEA entry is registered, none is ACTIVE, and `bundle.json` stays empty. A non-ACTIVE candidate entry was not added either, because putting the number in the bundle would be redistribution, which blocker 1 leaves unresolved. Emissions stay UNKNOWN (`NO_AUTHORISED_FACTOR`).
