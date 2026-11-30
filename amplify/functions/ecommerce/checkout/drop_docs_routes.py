@@ -19,6 +19,7 @@ from lambda_utils.ecommerce import website_drop_docs_api as api
 from lambda_utils.ecommerce import website_drop_docs_paid as paid
 
 UPLOAD_RELEASED = False
+PAYMENT_RELEASED = False
 
 ACTIONS = {
     "drop-docs-web-readiness": {"action"},
@@ -45,6 +46,13 @@ def ready():
                 and bucket.get("ObjectPrefixes") == [upload.STAGING_PREFIX])
     except Exception:
         return False
+
+
+def payment_ready():
+    # Independent explicit release attestation. Never use the browser readiness
+    # response as authority to initiate a payment.
+    return (PAYMENT_RELEASED and os.environ.get("WEBSITE_F003_PAYMENT_ENABLED") == paid.VERSION
+            and ready())
 
 
 def dispatch(body, *, owner, keys, orders, s3_factory=None, quote_review=None, now=None):
@@ -86,7 +94,7 @@ def dispatch(body, *, owner, keys, orders, s3_factory=None, quote_review=None, n
             if not isinstance(quote, dict) or quote.get("orderNumber") != number:
                 return 503, {"error": "QUOTE_UNAVAILABLE"}
             # Quote only. Never return options or initiate a provider order.
-            return 200, {"contract": paid.VERSION, "quote": quote, "paymentAvailable": False}
+            return 200, {"contract": paid.VERSION, "quote": quote, "paymentAvailable": payment_ready()}
         doc_id = body.get("documentId")
         if not isinstance(doc_id, str) or not upload._HEX32.fullmatch(doc_id):
             return 400, {"error": "INVALID_DOCUMENT_ID"}

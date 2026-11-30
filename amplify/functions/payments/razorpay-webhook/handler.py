@@ -3434,6 +3434,30 @@ def _dispatch_post_invoice_service_flow(*, reference_id: str, payment_attempt_id
     """
     if not reference_id or not payment_attempt_id or not order_id:
         return True
+    # Website F003 already owns the named documents. Route only this exact
+    # verified PAYREF contract to the Commerce worker, never to a WA Flow.
+    # Synchronous acknowledgement is required: partial promotion or transport
+    # ambiguity keeps the durable post-capture retry marker. No dispatch claim
+    # is consumed merely by an accepted Lambda invocation.
+    try:
+        payref = order_keys.resolve_payment_reference(dynamodb.Table(COMMERCE_KEYS_TABLE), reference_id) or {}
+        if payref.get("websiteForm") == "F003-website-v1":
+            line = payref.get("serviceLine") or {}
+            if (not invoice_id or payref.get("paymentAttemptId") != payment_attempt_id
+                    or line.get("singleOrder") is not True or line.get("serviceCode") != "DROP_DOCS"
+                    or line.get("selectedOrderId") != order_id or line.get("sku") != "RDD9P3M7"):
+                return False
+            response = lambda_client.invoke(
+                FunctionName=COMMERCE_FUNCTION, InvocationType="RequestResponse",
+                Payload=json.dumps({"internalAction": "completeWebsiteF003", "invoiceId": invoice_id,
+                                    "paymentAttemptId": payment_attempt_id, "referenceId": reference_id,
+                                    "orderId": order_id}).encode("utf-8"))
+            result = json.loads(response["Payload"].read())
+            return (not response.get("FunctionError") and result.get("outcome") == "DROP_DOCS_COMPLETE")
+    except Exception as error:
+        logger.warning(json.dumps({"event": "post_invoice_service_context_unavailable",
+                                   "error": type(error).__name__}))
+        return False
     if invoice_id:
         claimed = _claim_dispatch(invoice_id, _SERVICE_FLOW_DISPATCH_CHANNEL, request_id)
         if claimed is None:

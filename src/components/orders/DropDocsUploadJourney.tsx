@@ -1,11 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
+import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
+import { LOGO_URL } from '../../lib/schema';
+import { colors } from '../../lib/design-tokens';
+import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { acceptedFile, metadata, parseUploadStatus, uploadTarget, F003_CONTRACT,
   MAX_DOCS, MAX_FILE_BYTES, MAX_TOTAL_BYTES, type DocumentMetadata, type UploadStatus } from '../../lib/dropDocsUpload';
 
 const ENDPOINT = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 type Row = { id: number; name: string; file?: File };
+type Payment = { state: 'idle' | 'pending' | 'saving' | 'received'; orderNumber: string; amountPaise?: number; paymentAttemptId?: string; canSubmitAnother?: boolean };
+type Options = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
+function paymentFrom ( raw: unknown, orderNumber: string ): Payment {
+  if ( !raw || typeof raw !== 'object' ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+  const r = raw as Partial<Payment> & { contract?: unknown };
+  if ( r.contract !== F003_CONTRACT || r.orderNumber !== orderNumber ||
+    ![ 'idle', 'pending', 'saving', 'received' ].includes( r.state || '' ) ||
+    ( r.state !== 'idle' && ( typeof r.paymentAttemptId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test( r.paymentAttemptId )
+      || typeof r.amountPaise !== 'number' || !Number.isSafeInteger( r.amountPaise ) || r.amountPaise <= 0 ) ) ||
+    ( r.state === 'received' && r.canSubmitAnother !== true ) ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+  return r as Payment;
+}
+function optionsFrom ( raw: unknown, p: Payment ): Options | null {
+  if ( !raw || typeof raw !== 'object' || p.state !== 'pending' ) return null;
+  const r = raw as Partial<Options>;
+  return typeof r.keyId === 'string' && /^rzp_(test|live)_[A-Za-z0-9]+$/.test( r.keyId )
+    && typeof r.orderId === 'string' && /^order_[A-Za-z0-9]+$/.test( r.orderId )
+    && r.amountPaise === p.amountPaise && r.paymentAttemptId === p.paymentAttemptId && r.currency === 'INR'
+    ? r as Options : null;
+}
 type Draft = { key: string; note: string; metadata: DocumentMetadata[]; files: File[]; ids?: string[]; sent: Set<string> };
 type Props = { token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
 class UploadError extends Error { constructor ( readonly code: string ) { super( code ); } }
@@ -22,7 +46,7 @@ const MESSAGE: Record<string, string> = {
 function receiptFrom ( raw: unknown, orderNumber: string ): CheckoutQuote {
   if ( !raw || typeof raw !== 'object' ) throw new UploadError( 'QUOTE_UNAVAILABLE' );
   const r = raw as Record<string, unknown>;
-  if ( r.contract !== F003_CONTRACT || r.paymentAvailable !== false || !r.quote || typeof r.quote !== 'object' ) throw new UploadError( 'QUOTE_UNAVAILABLE' );
+  if ( r.contract !== F003_CONTRACT || typeof r.paymentAvailable !== 'boolean' || !r.quote || typeof r.quote !== 'object' ) throw new UploadError( 'QUOTE_UNAVAILABLE' );
   const q = r.quote as Record<string, unknown>;
   if ( q.orderNumber !== orderNumber ) throw new UploadError( 'QUOTE_UNAVAILABLE' );
   const result = parseCheckoutQuote( { status: 'QUOTE_READY', quote: {
@@ -43,6 +67,12 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   const [ busy, setBusy ] = useState( false );
   const [ status, setStatus ] = useState<UploadStatus>();
   const [ receipt, setReceipt ] = useState<CheckoutQuote>();
+  const [ paymentAvailable, setPaymentAvailable ] = useState( false );
+  const [ payment, setPayment ] = useState<Payment>();
+  const [ paymentUncertain, setPaymentUncertain ] = useState( false );
+  const paymentStarted = useRef( false );
+  const modal = useRef( false );
+  const verifying = useRef( false );
   const [ message, setMessage ] = useState( '' );
   const [ retryScan, setRetryScan ] = useState( false );
   const [ sentCount, setSentCount ] = useState( 0 );
@@ -58,6 +88,23 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     if ( !orderNumber ) return () => controller.abort();
     void ( async () => {
       try {
+        // Recover the latest owner-bound payment before collecting a fresh file,
+        // including on rollback. Do not mark received from a browser callback.
+        const recovery = await fetch( ENDPOINT, {
+          method: 'POST', cache: 'no-store', signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify( { action: 'drop-docs-web-payment-status', orderNumber } ),
+        } );
+        if ( controller.signal.aborted ) return;
+        if ( recovery.status === 401 ) { expired.current(); return; }
+        // Older backend: never proceed to data collection when recovery is uncertain.
+        if ( !recovery.ok ) return;
+        const previous = paymentFrom( await recovery.json(), orderNumber );
+        if ( controller.signal.aborted ) return;
+        if ( previous.state !== 'idle' && previous.state !== 'received' ) {
+          setPayment( previous ); setLocked( true ); setReady( true ); paymentStarted.current = true;
+          return;
+        }
         const response = await fetch( ENDPOINT, {
           method: 'POST', cache: 'no-store', signal: controller.signal,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -158,8 +205,10 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         setMessage( 'Files are awaiting security verification. Check again after a minute.' );
         return;
       }
-      setReceipt( receiptFrom( await call( 'drop-docs-web-quote', base ), orderNumber ) );
-      setMessage( 'Documents verified. Review the amount below. Payment is not yet available.' );
+      const reviewed = await call( 'drop-docs-web-quote', base );
+      setReceipt( receiptFrom( reviewed, orderNumber ) );
+      setPaymentAvailable( reviewed.paymentAvailable === true );
+      setMessage( reviewed.paymentAvailable === true ? 'Documents verified. Review the amount and continue to payment.' : 'Documents verified. Payment is not yet available.' );
     } catch ( error ) {
       if ( !signal.aborted ) {
         setRetryScan( Boolean( draft.current ) );
@@ -171,6 +220,91 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     }
   }
 
+  async function checkPayment ( resume = false, prepare = false ) {
+    const signal = lifecycle.current?.signal;
+    if ( !signal || signal.aborted || running.current || modal.current || verifying.current ) return;
+    if ( prepare && ( !draft.current || !receipt || !paymentAvailable || paymentStarted.current ) ) return;
+    if ( resume && ( payment?.state !== 'pending' || !payment.paymentAttemptId ) ) return;
+    running.current = true; setBusy( true );
+    if ( prepare ) {
+      // Irreversible UI latch before the network call. Any uncertain result
+      // goes to existing-checkout status, never another prepare.
+      paymentStarted.current = true;
+      setPaymentUncertain( true );
+    }
+    setMessage( '' );
+    try {
+      const fields = prepare ? { action: 'drop-docs-web-prepare', clickKey: draft.current!.key,
+        expectedTotalPaise: receipt!.charges.totalPaise } : resume
+        ? { action: 'drop-docs-web-resume', paymentAttemptId: payment!.paymentAttemptId }
+        : { action: 'drop-docs-web-payment-status' };
+      const response = await fetch( ENDPOINT, {
+        method: 'POST', cache: 'no-store', signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify( { ...fields, orderNumber } ),
+      } );
+      if ( signal.aborted ) return;
+      if ( response.status === 401 ) { expired.current(); return; }
+      if ( !response.ok ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+      const raw = await response.json();
+      const p = paymentFrom( raw, orderNumber );
+      if ( p.state === 'idle' && paymentStarted.current ) {
+        setMessage( 'Payment could not be confirmed. Check again or contact support; do not pay twice.' );
+        return;
+      }
+      if ( payment?.paymentAttemptId && p.paymentAttemptId !== payment.paymentAttemptId ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+      setPayment( p ); setPaymentUncertain( false );
+      if ( p.state !== 'pending' || ( !prepare && !resume ) ) return;
+      const options = optionsFrom( raw.options, p );
+      if ( !options ) return;
+      if ( !await loadRazorpaySdk() || signal.aborted || !window.Razorpay ) {
+        setMessage( 'Payment is reserved. Continue the existing payment when ready.' ); return;
+      }
+      modal.current = true;
+      const gateway = new window.Razorpay( {
+        key: options.keyId, order_id: options.orderId, amount: options.amountPaise, currency: options.currency,
+        name: 'WECARE.DIGITAL', description: 'Drop Docs', image: LOGO_URL, theme: { color: colors.primary },
+        handler: async ( result: RazorpaySuccess ) => {
+          if ( verifying.current || signal.aborted ) return;
+          verifying.current = true; modal.current = false;
+          try {
+            const verified = await fetch( ENDPOINT.replace( '/checkout', '/verify-callback' ), {
+              method: 'POST', cache: 'no-store', signal,
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify( { action: 'verify', razorpay_order_id: result.razorpay_order_id,
+                razorpay_payment_id: result.razorpay_payment_id, razorpay_signature: result.razorpay_signature } ),
+            } );
+            if ( verified.status === 401 && !signal.aborted ) expired.current();
+          } catch { /* The independent verified capture webhook owns recovery. */ }
+          finally {
+            verifying.current = false;
+            if ( !signal.aborted ) setMessage( 'Check payment status to confirm document publication.' );
+          }
+        },
+        modal: { ondismiss: () => { modal.current = false; if ( !signal.aborted ) setMessage( 'Payment may still be pending. Check its status before retrying.' ); } },
+      } );
+      gateway.on( 'payment.failed', () => { if ( !signal.aborted ) setMessage( 'Check the existing payment. A failed callback does not authorize another payment.' ); } );
+      gateway.open();
+    } catch {
+      modal.current = false;
+      if ( !signal.aborted ) setMessage( 'Payment status is unavailable. Check the existing payment before continuing.' );
+    } finally {
+      running.current = false;
+      if ( !signal.aborted ) setBusy( false );
+    }
+  }
+
+  if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields">
+    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Payment pending' }</h3>
+    { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
+    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : 'Do not start another payment while this one is unresolved.' }</p>
+    { message && <p role="status">{ message }</p> }
+    <div className="osf-actions">
+      { payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
+      { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy } onClick={ () => { void checkPayment( true ); } }>Continue existing payment</button> }
+      <button type="button" className="osf-action" disabled={ busy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
+    </div>
+  </div>;
   if ( !ready ) return <>{ preview }</>;
   return <div className="osf-fields">
     <fieldset className="osf-fields" disabled={ locked || busy }>
@@ -197,7 +331,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     { receipt && <CheckoutReceipt quote={ receipt } itemSku="RDD9P3M7" requestSummary /> }
     <div className="osf-actions">
       { !receipt && <button type="button" className="osf-action" disabled={ busy || ( !locked && !valid ) } onClick={ () => { void run(); } }>{ busy ? 'Checking documents…' : retryScan ? 'Retry / check verification' : 'Upload & review' }</button> }
-      { receipt && <button type="button" className="osf-action" disabled>Pay</button> }
+      { receipt && <button type="button" className="osf-action" disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>Pay</button> }
       <button type="button" className="osf-action" disabled={ busy } onClick={ onClose }> { locked ? 'Close' : 'Cancel' } </button>
     </div>
     { locked && !receipt && <small>Keep this page open to retry this upload. Closing may require waiting for the upload window to expire.</small> }

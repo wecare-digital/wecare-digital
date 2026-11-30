@@ -26,7 +26,7 @@ import PolicyDetails from '../public/PolicyDetails';
 import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedDropDocsOrderFromHash, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -369,7 +369,7 @@ export default function OrdersPage (): React.ReactElement {
     setRequestSelection( null );
     setRequestOrderNumber( '' );
     setDuesOpen( false );
-    if ( orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) || websiteFormFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
+    if ( selectedDropDocsOrderFromHash( window.location.hash ) || orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) || websiteFormFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
   };
   const openAttached = ( action: AttachedService, number = '' ) => {
     closeAttached();
@@ -449,7 +449,9 @@ export default function OrdersPage (): React.ReactElement {
         window.location.replace( paidOrderCheckoutHref( requestedNumber, paidOrderServiceFromHash( window.location.hash ) ) );
         return;
       }
-      if ( selection ) setRequestSelection( selection );
+      const dropDocsOrder = selectedDropDocsOrderFromHash( window.location.hash );
+      if ( dropDocsOrder ) { setRequestSelection( 'drop-docs' ); setRequestOrderNumber( dropDocsOrder ); }
+      else if ( selection ) setRequestSelection( selection );
 
       // Start the authorised history request first. Never prefetch another customer's data.
       setView( 'loading' );
@@ -457,7 +459,7 @@ export default function OrdersPage (): React.ReactElement {
 
       // Old browser handoffs may still select a form, but are never permission to send.
       const serviceAction = takeCustomerMenuAction();
-      const formAction = websiteFormFromHash( window.location.hash ) || ( selection ? null : serviceAction );
+      const formAction = dropDocsOrder ? null : websiteFormFromHash( window.location.hash ) || ( selection ? null : serviceAction );
       if ( formAction ) setAttachedAction( formAction );
 
       // The bootstrap may promote WhatsApp-first orders; run it concurrently
@@ -554,10 +556,11 @@ export default function OrdersPage (): React.ReactElement {
         return;
       }
       setInvoiceChoice( null );
-      setAttachedAction( websiteFormFromHash( window.location.hash ) );
-      setRequestOrderNumber( '' );
+      const dropDocsOrder = selectedDropDocsOrderFromHash( window.location.hash );
+      setAttachedAction( dropDocsOrder ? null : websiteFormFromHash( window.location.hash ) );
+      setRequestOrderNumber( dropDocsOrder || '' );
       setDuesOpen( false );
-      setRequestSelection( selected );
+      setRequestSelection( dropDocsOrder ? 'drop-docs' : selected );
     };
     window.addEventListener( 'hashchange', onHashChange );
     return () => window.removeEventListener( 'hashchange', onHashChange );
