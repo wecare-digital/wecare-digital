@@ -2789,7 +2789,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                                 </ul>
                               ) : null;
                             } )() }
-                            <p className="vl-live-wn3-provenance">Data: Google</p>
+                            <p className="vl-live-wn3-provenance" translate="no" data-wc-no-translate="true">Weather data: Google</p>
                           </section>
                         ) }
                         </section>
@@ -3770,8 +3770,25 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           }
         }
         /* Overflow safety: grid/flex children may shrink and long labels wrap instead of spilling. */
-        .vl-live-wn3-outlook,.vl-live-wn3-metrics li,.vl-live-wx-grid-item,.vl-live-wx-grid-k,.vl-live-wx-grid-v,.vl-live-wx-alert-src{min-width:0;max-width:100%;overflow-wrap:anywhere}
-        .vl-live-wn3-metrics li>span,.vl-live-wn3-metrics li>strong,.vl-live-wn3-metrics li>small{min-width:0;overflow-wrap:anywhere}
+        .vl-live-wn3-outlook,.vl-live-wn3-metrics li,.vl-live-wx-grid-item,.vl-live-wx-grid-k,.vl-live-wx-grid-v,.vl-live-wx-alert-src{min-width:0;max-width:100%;overflow-wrap:break-word}
+        .vl-live-wn3-metrics li>span,.vl-live-wn3-metrics li>small{min-width:0;overflow-wrap:break-word}
+        /* Keep a value and its unit together; only free text wraps. */
+        .vl-live-wn3-metrics li>strong,.vl-live-wx-grid-v,.vl-live-wx-daily-temp,.vl-live-daily-temps,.vl-live-open-metrics dd,.vl-live-time-difference>strong,.vl-timeline-detail li strong{min-width:0;white-space:nowrap;overflow-wrap:normal}
+        /* Overflow safety for Forecast, History, 10-day strip, Day/Night, World time and Currency. */
+        .vl-live-air-forecast,.vl-live-wx-history,.vl-live-wx-daily,.vl-live-selected-day,.vl-live-day-periods,.vl-live-tools,.vl-live-tools-layout,.vl-live-tools-left,.vl-live-tools-right,.vl-live-tool-panel,.vl-live-world-pair,.vl-live-world-place,.vl-live-world-datetime,.vl-live-fx-pair,.vl-live-fx-picker,.vl-live-fx-result,.vl-live-time-difference,.vl-live-time-city,.vl-live-time-date,.vl-live-reading-note,.vl-live-loading-space,.vl-live-section-title,.vl-live-air-range,.vl-live-wx-daily-list,.vl-live-wx-daily-list>li{min-width:0;max-width:100%}
+        .vl-live-tools-layout{grid-template-columns:minmax(0,1fr)}
+        @media(min-width:1024px){.vl-live-tools-layout{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
+        .vl-live-world-place>strong,.vl-live-world-place>b{max-width:100%;min-width:0}
+        .vl-live-reading-note,.vl-live-loading-space,.vl-live-time-city,.vl-live-time-date,.vl-live-fx-result>small,.vl-live-fx-result>span,.vl-live-selected-day>h3,.vl-live-wx-daily-day{overflow-wrap:break-word}
+        .vl-live-fx-result>strong{min-width:0;overflow-wrap:break-word}
+        .vl-live-daily-temps{flex-wrap:wrap}
+        .vl-live-wx-daily-row{grid-template-columns:minmax(0,68px) 30px minmax(0,1fr) auto auto}
+        .vl-live-day-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
+        @media(max-width:700px){.vl-live-world-pair{grid-template-columns:minmax(0,1fr)}.vl-live-day-periods{grid-template-columns:minmax(0,1fr)}.vl-live-wx-daily-list>li{flex-basis:min(89%,320px)}}
+        /* Suggestion 3: 24-hour highlights become one scrollable strip on narrow screens. */
+        @media(max-width:700px){.vl-live-wn3-metrics{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}.vl-live-wn3-metrics li{flex:0 0 min(78%,220px);scroll-snap-align:start}}
+        /* Suggestion 4: tabular numerals for every reading. */
+        .vl-live-wx-grid-v,.vl-live-wx-daily-temp,.vl-live-open-metrics dd,.vl-live-world-place>b,.vl-live-fx-result>strong{font-variant-numeric:tabular-nums}
         @media(max-width:700px){
           .vl-live-wn3-metrics{grid-template-columns:minmax(0,1fr)}
           .vl-live{--vl-hero-size:var(--public-mobile-hero-size);--vl-card-heading-size:var(--public-mobile-card-size);--vl-metric-size:var(--public-mobile-section-size);--vl-meta-size:var(--public-meta-size);--vl-compact-copy-size:var(--vl-subtext-size)}
@@ -4002,11 +4019,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-time-input input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
         .vl-live-world-datetime{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hair);border-top:3px solid #3da35a;border-radius:var(--panel-r);padding:16px;margin-top:10px;background:#fff;color:var(--heading);font-variant-numeric:tabular-nums}
         .vl-live-world-place:last-child .vl-live-world-datetime{border-top-color:#9849e8}
-        .vl-live-world-datetime strong{font-size:var(--public-card-size);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+        .vl-live-world-datetime strong{font-size:var(--public-card-size);font-weight:700;line-height:1.3;overflow-wrap:break-word}
         .vl-live-world-datetime small,.vl-live-world-datetime>span{font-size:var(--vl-meta-size);font-weight:500;color:var(--muted)}
         .vl-live-time-difference{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--hair);color:var(--body)}
         .vl-live-time-difference h4{margin:0;font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track);color:var(--heading)}
-        .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+        .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);font-variant-numeric:tabular-nums;overflow-wrap:normal}
         .vl-live-time-city{font-size:var(--vl-body-size);font-weight:var(--vl-body-weight);line-height:var(--vl-body-lh);letter-spacing:var(--vl-body-track)}
         .vl-live-time-date{font-size:var(--vl-meta-size);font-weight:400;color:var(--muted)}
         @media(min-width:901px){.vl-live-map-shell{grid-template-columns:minmax(340px,440px) minmax(0,1fr);column-gap:24px}}
@@ -4124,7 +4141,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-open-metrics>div{padding:7px 0}
         .vl-live-wn3-outlook{background:#fff;box-shadow:none;padding:14px}
         .vl-live-wn3-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-        .vl-live-wn3-metrics li{padding:10px 8px;overflow-wrap:anywhere}
+        .vl-live-wn3-metrics li{padding:10px 8px;overflow-wrap:break-word}
         .vl-live-more-weather .vl-live-wx-grid{margin:12px 0 0}
         .vl-live-more-weather .vl-live-wx-grid-item:last-child:nth-child(odd){grid-column:auto}
         .vl-live-section+.vl-live-section{margin-top:20px;padding-top:18px}
@@ -4168,7 +4185,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
-         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 var(--public-meta-size,14px)/1.4 Roboto,Arial,sans-serif;white-space:nowrap;min-width:0}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 var(--public-meta-size,14px)/1.4 Roboto,Arial,sans-serif;white-space:normal;overflow-wrap:break-word;max-width:100%;min-width:0}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of

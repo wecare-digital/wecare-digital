@@ -1,6 +1,6 @@
 # Nano Climate: suggested UI improvements
 
-Not implemented. Recommendations for a follow-up.
+Items 3 and 4 (tabular numerals only) and the item 8 overflow checks at the CSS level are implemented. The rest are recommendations for a follow-up because they change layout, markup or behavior.
 
 1. Collapse "Conditions", "More weather conditions" and "Next 24 hours" into one tabbed card (Now, Hourly, Daily) to shorten the page.
 2. Add a sticky section index (Current, Hourly, Forecast, History, Time, Currency) on desktop and a bottom sheet on mobile.

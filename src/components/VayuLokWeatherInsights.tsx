@@ -259,7 +259,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       </div>
 
       <p className="vl-wi-source-note">
-        Google · Estimated
+        Weather data: Google, estimated
       </p>
       { status === 'loading' && <p className="vl-wi-note" role="status">Loading past weather…</p> }
 
@@ -329,6 +329,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
 
       <style jsx>{`
         .vl-wi{margin-top:var(--vl-section-gap);padding-top:var(--vl-section-gap);border:0;font-family:var(--font-sans)}
+        .vl-wi-head>div,.vl-wi-head h4,.vl-wi-head p{min-width:0;overflow-wrap:break-word}.vl-wi-grid span{min-width:0;overflow-wrap:break-word}.vl-wi-grid strong{white-space:nowrap}.vl-wi-bar-slot strong,.vl-wi-bar-slot span{overflow-wrap:normal;white-space:nowrap}.vl-wi-day small,.vl-wi-trend-head span{overflow-wrap:break-word}
         .vl-wi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4)}
         .vl-wi-head h4{margin:0;color:var(--public-heading);font-size:var(--vl-panel-heading-size,var(--public-data-size));font-weight:var(--vl-panel-heading-weight,700);line-height:var(--vl-panel-heading-lh,1.35);letter-spacing:var(--vl-panel-heading-track,-.18px)}
         .vl-wi-head p{margin:6px 0 0;color:var(--public-muted);font-size:var(--vl-subtext-size,var(--public-supporting-size));font-weight:600;line-height:1.4;letter-spacing:0}
@@ -339,7 +340,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
          .vl-wi-source-note{min-width:0;overflow-wrap:anywhere;margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
         .vl-wi-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
         .vl-wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:var(--space-3);border:0;border-radius:0;overflow:hidden;background:transparent}
-        .vl-wi-grid>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);background:#f3f5f0;border-radius:8px}
+        .vl-wi-grid>div{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);background:#f3f5f0;border-radius:8px}
         .vl-wi-grid span{color:var(--public-muted);font-size:var(--vl-subtext-size,var(--public-supporting-size));font-weight:600;line-height:1.4}
         .vl-wi-grid strong{color:var(--public-heading);font-size:var(--vl-data-size,var(--public-cta-font-size));font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;text-align:end}
         .vl-wi-trend{margin-top:var(--space-4)}
@@ -349,7 +350,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         .vl-wi-trend-head{display:flex;justify-content:space-between;gap:var(--space-3);align-items:baseline}
         .vl-wi-trend-head strong{font-size:var(--vl-data-size,var(--public-cta-font-size));font-weight:700;color:var(--public-body)}
         .vl-wi-trend-head span{font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;color:var(--public-muted)}
-        .vl-wi-bars{display:grid;grid-template-columns:repeat(12,minmax(18px,1fr));gap:4px;align-items:end;height:138px;margin-top:var(--space-2);padding:10px 8px 6px;border:1px solid var(--hair);border-radius:var(--radius-lg);background:#fff}
+        .vl-wi-bars{display:grid;min-width:0;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:138px;margin-top:var(--space-2);padding:10px 8px 6px;border:1px solid var(--hair);border-radius:var(--radius-lg);background:#fff}
         .vl-wi-bar-slot{display:grid;grid-template-rows:1fr auto auto;gap:3px;min-width:0;height:100%;text-align:center}
         .vl-wi-bar-wrap{display:flex;align-items:flex-end;justify-content:center;min-height:0}
         .vl-wi-bar{width:min(16px,80%);min-height:6px;border-radius:5px 5px 2px 2px;background:var(--lime)}
