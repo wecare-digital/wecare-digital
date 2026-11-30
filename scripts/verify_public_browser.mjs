@@ -597,6 +597,22 @@ try {
             assert.equal(await field.inputValue(), '');
             await clear.waitFor({state: 'hidden'});
           }
+          if (route.name === 'atmos-nano-climate') {
+            for (const side of ['from', 'to']) {
+              const field = page.locator('#vl-live-world-' + side);
+              const clear = field.locator('..').getByRole('button', {name: 'Clear search', exact: true});
+              await field.fill('London');
+              await clear.waitFor({state: 'visible', timeout: 10000});
+              await assertSharedSearchGeometry(field, name + '-world-' + side);
+              await clear.click();
+              assert.equal(await field.inputValue(), '');
+              assert.ok(await field.evaluate(el => el === document.activeElement), name + ': utility search focus not restored');
+              await field.fill('London');
+              await field.press('Escape');
+              assert.equal(await field.inputValue(), '');
+              await clear.waitFor({state: 'hidden'});
+            }
+          }
           results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
         } catch (error) {
           results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'fail', error: String(error)});
