@@ -252,7 +252,19 @@ const textField = (rec: Record<string, unknown>, key: string, path: string, max:
   return v;
 };
 
-const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => textField(rec, key, path, MAX_NUMBER_LENGTH);
+// Largest whole-number part accepted from an imported file. Larger values are rejected, not clamped.
+export const MAX_IMPORT_INTEGER_DIGITS = 15;
+
+const numberField = (rec: Record<string, unknown>, key: string, path: string): string | null => {
+  const v = textField(rec, key, path, MAX_NUMBER_LENGTH);
+  if (v !== null) {
+    const whole = /^\s*-?(\d+)/.exec(v);
+    if (whole !== null && whole[1].replace(/^0+(?=\d)/, '').length > MAX_IMPORT_INTEGER_DIGITS) {
+      throw bad(`${path}.${key}`, `has more than ${MAX_IMPORT_INTEGER_DIGITS} digits before the decimal point`);
+    }
+  }
+  return v;
+};
 
 const choiceField = (rec: Record<string, unknown>, key: string, path: string, allowed: readonly string[]): string | null => {
   const v = textField(rec, key, path, MAX_NAME_LENGTH);
