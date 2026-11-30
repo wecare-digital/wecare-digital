@@ -430,27 +430,43 @@ async function runAppointmentGate(browser){
     console.log(JSON.stringify({engine,appointmentGate:true,signInAtSubmit:true,syntheticOnly:true}));
   } finally {await context.close();}
 }
-async function verifyF004Journey() {
+async function verifyPaidRequestJourney(amendment = false) {
   await withIsolatedBrowser(async browser => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 }, serviceWorkers: 'block', acceptDownloads: true, ignoreHTTPSErrors: snapshot,
     });
-    const number = 'WD-ORD-7ZTSG8X7', reference = 'WD-SR-AB1234CD', requestKey = 'a'.repeat(32);
-    const legacyRequestPath = '/orders/request/#order=' + number;
-    const requestPath = '/checkout/#order=' + number;
+    const service = amendment ? 'f005' : 'f004';
+    const serviceTitle = amendment ? 'Request Amendment' : 'Submit Request';
+    const sku = amendment ? 'RAM5Q8K4' : 'RSR7M2P9';
+    const actionPrefix = amendment ? 'request-amendment-web-' : 'request-service-web-';
+    const noteLabel = amendment ? 'Change Requested' : 'Note';
+    const draftHeading = amendment ? 'Request Amendment' : 'Add a note';
+    const receivedHeading = amendment ? 'Amendment received' : 'Request received';
+    const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
+    const priceChanged = amendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.';
+    const amount = amendment ? 28687 : 7468;
+    const payLabel = amendment ? 'Pay ₹286.87' : 'Pay ₹74.68';
+    const serviceContext = amendment ? { serviceCode: 'REQUEST_AMENDMENT' } : {};
+    const number = 'WD-ORD-7ZTSG8X7', reference = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'AB1234CD', requestKey = 'a'.repeat(32);
+    const selection = '#order=' + number + (amendment ? '&service=request-amendment' : '');
+    const legacyRequestPath = '/orders/request/' + selection;
+    const requestPath = '/checkout/' + selection;
     const freshKey = 'b'.repeat(32), secondKey = 'c'.repeat(32), thirdKey = 'd'.repeat(32);
-    const paidReference = 'WD-PAY-FIXTURE', paidReference2 = 'WD-PAY-FIXTURE2', reference2 = 'WD-SR-DC1234BA';
-    const options = { keyId: 'rzp_test_fixture', orderId: 'order_f004_fixture', amountPaise: 7468,
-      currency: 'INR', paymentAttemptId: 'qa-f004-attempt' };
-    const options2 = { ...options, orderId: 'order_f004_fixture2', paymentAttemptId: 'qa-f004-attempt2' };
-    const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: 7468,
-      itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
-      convenienceFeePaise: 181, convenienceGstPaise: 33 };
+    const paidReference = 'WD-PAY-FIXTURE', paidReference2 = 'WD-PAY-FIXTURE2', reference2 = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'DC1234BA';
+    const options = { keyId: 'rzp_test_fixture', orderId: 'order_'+service+'_fixture', amountPaise: amount,
+      currency: 'INR', paymentAttemptId: 'qa-'+service+'-attempt' };
+    const options2 = { ...options, orderId: 'order_'+service+'_fixture2', paymentAttemptId: 'qa-'+service+'-attempt2' };
+    // Synthetic, reconciled quote values only; production prices remain server-owned.
+    const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: amount,
+      ...(amendment ? { itemSubtotalPaise: 19900, supplyGstPaise: 3582, delightPaise: 117,
+        expressPaise: 4500, convenienceFeePaise: 697, convenienceGstPaise: 125 }
+        : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
+          convenienceFeePaise: 181, convenienceGstPaise: 33 }) };
     let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, quotes = 0, invoiceReads = 0, refusals = 0;
     let activeKey = requestKey, activeOptions = options;
-    const state = () => ({ state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
-      ...(phase === 'pending' ? { amountPaise: 7468, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
-      ...(phase === 'received' ? { canSubmitAnother: true, amountPaise: 7468 } : {}) });
+    const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
+      ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
+      ...(phase === 'received' ? { canSubmitAnother: true, amountPaise: amount } : {}) });
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       await context.addInitScript(() => {
@@ -499,25 +515,27 @@ async function verifyF004Journey() {
               reference: row.reference, status: 'in_progress', active: true, createdAt: 1700000000+index,
               updatedAt: 1700003600+index, updates: [{ text: 'We are reviewing your request.', postedAt: 1700003600+index }],
             })).reverse() }, servicePaymentsByOrder: { [number]: saved.map((row,index) => ({
-              referenceId: row.paidReference, sku: 'RSR7M2P9', currency: 'INR', amountPaise: 7468,
+              referenceId: row.paidReference, sku, currency: 'INR', amountPaise: amount,
               paidAt: 1700000000+index, requestReference: row.reference, saved: true,
             })).reverse() } });
           }
           assert.equal(body.selectedOrderNumber, number);
-          if (body.action === 'request-service-web-status') {
+          if (body.action === actionPrefix+'status') {
             if (body.reconcile && phase === 'pending') {
               rechecks++;
               return json(route, { ...state(), paymentCheck: 'not_captured' });
             }
             return json(route, state());
           }
-          if (body.action === 'request-service-web-quote') {
+          if (body.action === actionPrefix+'quote') {
             quotes++;
-            return json(route, { quote: requestQuote, requestKey: verifies === 0 ? requestKey
+            return json(route, { ...serviceContext, quote: requestQuote, requestKey: verifies === 0 ? requestKey
               : verifies === 1 ? (refusals ? secondKey : freshKey) : thirdKey });
           }
-          if (body.action === 'request-service-web-prepare') {
-            assert.equal(body.expectedTotalPaise, 7468);
+          if (body.action === actionPrefix+'prepare') {
+            assert.equal(body.expectedTotalPaise, amount);
+            if (amendment) assert.equal(body.existingRequest, 'WD-SR-ABCDEF12');
+            else assert.ok(!('existingRequest' in body));
             if (body.requestKey === freshKey) {
               assert.equal(body.note, 'Refused synthetic draft');
               refusals++;
@@ -530,7 +548,7 @@ async function verifyF004Journey() {
             prepares++; phase = 'pending';
             return json(route, { ...state(), options: activeOptions });
           }
-          if (body.action === 'request-service-web-resume') return json(route,
+          if (body.action === actionPrefix+'resume') return json(route,
             { ...state(), options: activeOptions, paymentCheck: 'not_captured' });
           return json(route, { error: 'UNEXPECTED_F004_ACTION' }, 400);
         }
@@ -540,17 +558,24 @@ async function verifyF004Journey() {
       const page = await context.newPage();
       await page.goto(new URL(legacyRequestPath, origin).href, { waitUntil: 'domcontentloaded' });
       await page.locator('#auth-code').waitFor();
-      assert.equal(new URL(page.url()).hash, '#order=' + number);
+      assert.equal(new URL(page.url()).hash, selection);
       await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/checkout/' && url.hash === '#order=' + number);
-      await page.getByRole('textbox', { name: 'Note' }).fill('Synthetic request');
+      await page.waitForURL(url => url.pathname === '/checkout/' && url.hash === selection);
+      await page.getByRole('textbox', { name: noteLabel }).fill('Synthetic request');
       await page.getByText('GST', { exact: true }).waitFor();
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
       const form = page.locator('.sr-form');
-      const payButton = form.getByRole('button', { name: 'Pay ₹74.68', exact: true });
-      await form.getByText('RSR7M2P9', { exact: true }).waitFor();
+      const payButton = form.getByRole('button', { name: payLabel, exact: true });
+      await form.getByText(sku, { exact: true }).waitFor();
+      if (amendment) {
+        const existing = form.getByRole('textbox', { name: 'Existing Request' });
+        assert.equal(await existing.getAttribute('maxlength'), '100');
+        assert.equal(await form.getByRole('textbox', { name: noteLabel }).getAttribute('maxlength'), '300');
+        assert.equal(await payButton.isEnabled(), false);
+        await existing.fill('WD-SR-ABCDEF12');
+      }
       assert.equal(await form.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
       assert.equal(await form.getByText('Secure website payment', { exact: true }).count(), 0);
       assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
@@ -568,18 +593,18 @@ async function verifyF004Journey() {
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
-      const noteStyle = await form.getByRole('textbox', { name: 'Note' }).evaluate(el => {
+      const noteStyle = await form.getByRole('textbox', { name: noteLabel }).evaluate(el => {
         const s = getComputedStyle(el); return [s.borderTopWidth,s.borderBottomWidth,s.fontSize];
       });
       assert.deepEqual(noteStyle, ['0px','1px','16px']);
-      await page.screenshot({ path: join(out, engine+'-f004-single-screen.png') });
+      await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
       const automaticRecheck = page.waitForResponse(response => {
         const req = response.request();
         if (req.method() !== 'POST' || new URL(req.url()).pathname !== '/api/ecommerce/checkout') return false;
         const body = req.postDataJSON();
-        return body?.action === 'request-service-web-status' && body.reconcile === true;
+        return body?.action === actionPrefix+'status' && body.reconcile === true;
       }, { timeout: 20000 });
       await page.evaluate(() => window.fixtureDismiss());
       await automaticRecheck;
@@ -593,41 +618,51 @@ async function verifyF004Journey() {
       await second.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
       for (const candidate of [page, second]) {
         assert.equal(await candidate.getByRole('button', { name: /Check status|Continue payment|Refresh request status/ }).count(), 0);
-        assert.equal(await candidate.getByRole('button', { name: 'Pay ₹74.68', exact: true }).count(), 0);
+        assert.equal(await candidate.getByRole('button', { name: payLabel, exact: true }).count(), 0);
       }
       await second.close();
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
       // Simulate a delayed provider callback for the original gateway order.
       assert.equal(await page.evaluate(() => window.fixtureOpen), 1);
       await page.evaluate(() => window.fixtureCapture());
-      await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
+      await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/checkout/');
       await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
       await page.getByText('Amount paid', { exact: true }).waitFor();
-      assert.match(await page.locator('.receipt-total').innerText(), /74\.68/);
+      assert.ok((await page.locator('.receipt-total').innerText()).includes(amendment ? '286.87' : '74.68'));
       // A durable paid request unlocks a fresh draft even while the staff request remains open.
-      await page.getByRole('button', { name: 'Submit another request', exact: true }).click();
-      await page.getByRole('heading', { name: 'Add a note', exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
+      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
+      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       await page.getByText('GST', { exact: true }).waitFor();
       assert.ok(quotes >= 2);
-      assert.equal(await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).isEnabled(), false);
+      assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).isEnabled(), false);
       // A definitive pre-payment refusal expires the draft without opening a modal.
-      await page.getByRole('textbox', { name: 'Note' }).fill('Refused synthetic draft');
-      await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
-      await page.getByText('Price changed. Enter a new note.', { exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
+      if (amendment) {
+        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        assert.equal(await existing.inputValue(), '');
+        await existing.fill('WD-SR-ABCDEF12');
+      }
+      await page.getByRole('textbox', { name: noteLabel }).fill('Refused synthetic draft');
+      await page.getByRole('button', { name: payLabel, exact: true }).click();
+      await page.getByText(priceChanged, { exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       assert.equal(await page.evaluate(() => window.fixtureOpen), 1);
       await page.getByText('GST', { exact: true }).waitFor();
-      await page.getByRole('textbox', { name: 'Note' }).fill('Second synthetic request');
-      await page.getByRole('button', { name: 'Pay ₹74.68', exact: true }).click();
+      if (amendment) {
+        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        assert.equal(await existing.inputValue(), '');
+        await existing.fill('WD-SR-ABCDEF12');
+      }
+      await page.getByRole('textbox', { name: noteLabel }).fill('Second synthetic request');
+      await page.getByRole('button', { name: payLabel, exact: true }).click();
       await page.waitForFunction(() => window.fixtureOpen === 2);
       assert.equal(await page.evaluate(() => window.fixtureOrder), options2.orderId);
       await page.evaluate(() => window.fixtureCapture());
-      await page.getByRole('heading', { name: 'Request received', exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Submit another request', exact: true }).click();
-      await page.getByRole('heading', { name: 'Add a note', exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
+      await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
+      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
+      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       // Leaving a local, unpaid draft via site navigation creates no attempt.
       assert.equal(await page.locator('.sr-form').getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
       await page.goto(new URL('/orders/', origin).href, { waitUntil:'domcontentloaded' });
@@ -644,12 +679,12 @@ async function verifyF004Journey() {
       }
       await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Choose order or request invoice' }).click();
       const chooser = page.getByRole('region', { name: 'Choose invoice' });
-      await chooser.getByRole('radio', { name: /Submit Request invoice 1/ }).waitFor();
-      assert.equal(await chooser.getByRole('radio', { name: /Submit Request invoice 1/ }).isChecked(), true);
+      await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 1') }).waitFor();
+      assert.equal(await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 1') }).isChecked(), true);
       await chooser.getByRole('button', { name: 'Download invoice', exact: true }).click();
       await chooser.getByText('This invoice is not available yet. Check again later.', { exact: true }).waitFor();
       assert.equal(invoiceReads, 1);
-      await chooser.getByRole('radio', { name: /Submit Request invoice 2/ }).check();
+      await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 2') }).check();
       const downloaded = page.waitForEvent('download', { timeout: 20000 });
       await chooser.getByRole('button', { name: 'Download invoice', exact: true }).click();
       const attachment = await downloaded;
@@ -657,20 +692,21 @@ async function verifyF004Journey() {
       assert.equal(invoiceReads, 2);
       await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
-      await page.getByRole('heading', { name: 'Add a note', exact: true }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: 'Note' }).inputValue(), '');
+      await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
+      assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       assert.equal(prepares, 2);
       assert.equal(verifies, 2);
       assert.equal(refusals, 1);
       assert.ok(rechecks >= 1);
-      await page.screenshot({ path: join(out, engine+'-f004-paid-history.png') });
-      console.log(JSON.stringify({ engine, f004: true, prepares, verifies, refusals, rechecks, quotes, invoiceReads, syntheticInvoiceDownloaded: true, syntheticOnly: true }));
+      await page.screenshot({ path: join(out, engine+'-'+service+'-paid-history.png') });
+      console.log(JSON.stringify({ engine, service, f004: !amendment, f005: amendment, prepares, verifies, refusals, rechecks, quotes, invoiceReads, syntheticInvoiceDownloaded: true, syntheticOnly: true }));
     } finally { await context.close(); }
   });
 }
 try {
   if(snapshot || process.env.PUBLIC_QA_F004_ONLY === '1'){
-    try{await verifyF004Journey();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
+    try{await verifyPaidRequestJourney();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
+    try{await verifyPaidRequestJourney(true);}catch(e){failures.push(engine+' F005 fixture: '+String(e.message).slice(0,500));}
   }
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyAppointmentGate();}catch(e){failures.push(engine+' appointment fixture: '+String(e.message).slice(0,500));}
