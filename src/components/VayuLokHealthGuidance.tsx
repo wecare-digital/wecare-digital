@@ -57,6 +57,11 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
       .vl-health-recommendation p{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking)}
       @media(max-width:767px){.vl-health-title,.vl-health-recommendation h4{font-size:var(--public-mobile-card-size)}.vl-health-recommendation{padding:16px}}
       @media(max-width:279px){.vl-health-recommendation{padding:12px}}
+      .vl-health-guidance,.vl-health-title,.vl-health-recommendation,.vl-health-recommendation h4{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;word-break:normal}
+      .vl-health-rail button>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+      .vl-health-title,.vl-health-recommendation h4{align-items:flex-start}
+      .vl-health-recommendation p{max-width:var(--public-reading-max);overflow-wrap:anywhere}
+
       @media(forced-colors:active){.vl-health-rail{scrollbar-color:auto}.vl-health-rail button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
     `}</style>
   </section>;
