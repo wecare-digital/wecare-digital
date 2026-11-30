@@ -4386,6 +4386,30 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         /* Currency code ("USD") never splits; the amount input shrinks instead. */
         .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
         .vl-live-amount-line>small{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+        /* Weather mode: the 10-day strip fits without sideways scrolling. */
+        .vl-live-clock-layout .vl-live-wx-daily-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;overflow:visible;padding:3px 0 8px;scroll-snap-type:none;touch-action:auto}
+        .vl-live-clock-layout .vl-live-wx-daily-list>li{flex:none;min-width:0;max-width:100%;overflow:visible}
+        .vl-live-clock-layout .vl-live-wx-daily-choice{box-sizing:border-box;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-open-metrics dd{white-space:normal;overflow-wrap:anywhere}
+        @media(min-width:1180px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.vl-live-clock-layout .vl-live-wx-daily-choice{padding:12px 4px}}
+        @media(max-width:700px){
+          .vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:minmax(0,1fr);gap:6px}
+          .vl-live-clock-layout .vl-live-wx-daily-choice{display:grid;grid-template-columns:64px 28px minmax(0,1fr) auto auto;grid-template-areas:'day icon cond temps rain';align-items:center;justify-items:start;gap:8px;min-height:48px;padding:10px 12px;text-align:start}
+          .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-day{grid-area:day}
+          .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon{grid-area:icon}
+          .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{grid-area:cond}
+          .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps{grid-area:temps;justify-content:flex-end;flex-wrap:nowrap}
+          .vl-live-clock-layout .vl-live-wx-daily-choice>small{grid-area:rain;justify-self:end;white-space:nowrap}
+          .vl-live-clock-layout .vl-live-wn3-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));overflow:visible;padding-bottom:0}
+          .vl-live-clock-layout .vl-live-wn3-metrics li{flex:none;min-width:0}
+        }
+        @media(max-width:420px){
+          .vl-live-clock-layout .vl-live-wx-daily-choice{grid-template-columns:44px 28px minmax(0,1fr) auto;grid-template-areas:'day icon cond temps' 'day icon rain rain'}
+          .vl-live-clock-layout .vl-live-wx-daily-choice>small{justify-self:start}
+        }
+
+      
 
       `}</style>
     </section>
