@@ -16,7 +16,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     paragraphs: [
       'WECARE.DIGITAL is the brand the Services are offered under. WECARE.DIGITAL BHARATWORKS is the business that operates it.',
       'The Platform means any website, app, portal, interface, software or tool we operate under the WECARE.DIGITAL name.',
-      'The Services means everything we make available through WECARE.DIGITAL, now or in future. That can include physical products; customised or made-to-order products; marketplace services; professional and expert services; consultations and assistance; documentation and processing work; bookings and appointments; travel and experiences; events and programmes; dispute-resolution and facilitation services; digital products and content; memberships and subscriptions; customer support; digital assistance; payment and fulfilment services; partner and referral programmes; gift cards, credits and promotions; and other services introduced in the future.',
+      'The Services are everything we make available through WECARE.DIGITAL, now or in the future. That can include physical products; customised or made-to-order products; marketplace services; professional and expert services; consultations and assistance; documentation and processing work; bookings and appointments; travel and experiences; events and programmes; dispute-resolution and facilitation services; digital products and content; memberships and subscriptions; customer support; digital assistance; payment and fulfilment services; partner and referral programmes; gift cards, credits and promotions; and other services introduced in the future.',
       'A User - "you" - is any person or organisation using the Services.',
       'A Seller is anyone offering goods through the Platform. A Service Provider is any professional, expert, consultant, practitioner, institution, organisation or agency providing services through it. A Third-Party Provider means a Seller, Service Provider or other independent business whose products or services are available through the Platform.',
       'User Content means anything you submit: reviews, ratings, photographs, text, documents, comments, messages and files.',
@@ -31,7 +31,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Some Services carry additional Service-Specific Terms - for example professional or regulated services, Partner Up and other partner programmes, referral and affiliate programmes, gift cards, subscriptions, travel and experiences, digital products, events, enterprise services, customised products, and documentation or processing work.',
       'Where Service-Specific Terms apply, they form part of your agreement for that service.',
       'Service-Specific Terms take precedence for the relevant service to the extent of any inconsistency, subject to applicable law.',
-      'The Consumer Protection (E-Commerce) Rules, 2020, as amended, apply to transactions within their scope. Provisions reflecting the 2026 amendment take effect no later than 1 January 2027, when that amendment comes into force; any protection already required by law applies without waiting for that date.',
+      'The Consumer Protection (E-Commerce) Rules, 2020, as amended, apply to transactions within their scope. The requirements introduced by the 2026 amendment apply no later than 1 January 2027, when the amendment comes into force. You remain entitled to any protection already available under the law.',
     ],
   },
   {
@@ -113,7 +113,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Inactivity, pre-selected paid options and pre-ticked checkboxes do not constitute authorisation for a purchase, subscription or optional charge.',
       'A purchase, booking or subscription requires your affirmative authorisation.',
       'We disclose the compulsory charges that apply to your transaction before you confirm it.',
-      'We do not use prohibited deceptive interfaces or dark patterns to obtain purchases or consent, conceal charges, obstruct cancellation or mislead consumers. We are subject to the Guidelines for Prevention and Regulation of Dark Patterns, 2023 and applicable annual self-audit and certificate-display requirements.',
+      'We do not use prohibited deceptive practices (dark patterns) to obtain purchases or consent, hide charges, make cancellation difficult or mislead you. The Guidelines for Prevention and Regulation of Dark Patterns, 2023 apply. Where required by law, we review our services for dark patterns each year and publish the required certificate.',
     ],
   },
   {
@@ -171,7 +171,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Store credit issued under this refund policy is valid for 30 calendar days from the date of issue. Any unused balance expires at the end of that period and cannot be redeemed after expiry, except where applicable law requires otherwise. We will show or communicate the issue date and expiry date when the credit is issued.',
       'Store credit can be used towards eligible WECARE.DIGITAL products and services. It may be issued as account credit or a WECARE.DIGITAL gift-card credit, may carry restrictions we disclose when we issue it, may be non-transferable where disclosed, and may be adjusted if the original transaction is later reversed, disputed, or found to involve fraud.',
       'Store credit is not redeemable for cash and is not returned to the original payment method, unless the law requires a monetary refund.',
-      'The 30-day validity applies only to eligible discretionary refund credits, not to mandatory monetary refunds, purchased gift cards, or regulated prepaid instruments subject to a different statutory or issuer-prescribed validity period. We do not shorten an existing purchased or regulated balance by relabelling it as discretionary credit.',
+      'The 30-day validity applies only to eligible discretionary refund credits, not to mandatory monetary refunds, purchased gift cards, or regulated prepaid instruments subject to a different statutory or issuer-prescribed validity period. We do not shorten the validity of a purchased or regulated balance by treating it as discretionary store credit.',
     ],
   },
   {
@@ -334,14 +334,14 @@ export const TERMS_SECTIONS: LegalSection[] = [
     
     number: '21.1', heading: 'WECARE.DIGITAL gift card conditions', id: 's21-1',
     paragraphs: [
-      'A WECARE.DIGITAL gift card may be bought by you, given to you by someone else, or issued by us as part of a promotion or as an agreed alternative to a money refund. When a gift card is bought or issued, it is activated and a balance is loaded onto it in Indian rupees, as disclosed at the time.',
-      'Redeem a gift card at checkout for eligible WECARE.DIGITAL products and services. It covers up to the available confirmed balance; any remainder is payable using another accepted method.',
+      'You may buy a WECARE.DIGITAL gift card, receive one as a gift, or receive one through a promotion or as an agreed alternative to a monetary refund. When we issue or sell a gift card, we activate it and tell you its available value in Indian rupees and the applicable conditions.',
+      'You can redeem a gift card at checkout for eligible WECARE.DIGITAL products and services, up to its available balance.',
       'If the gift-card balance is less than the amount due, pay the difference using another accepted method. Any unused balance remains available for later eligible purchases, subject to its disclosed validity.',
       'Gift cards may have disclosed validity, expiry, minimum-order, product or other restrictions. Store credit issued under section 14 is valid for 30 calendar days as described in section 14.2.',
-      'Keep a gift-card code secure and treat it like cash: anyone with the code may be able to redeem it. Tell us promptly if you believe a code has been lost, stolen, exposed or used without your authorisation, and we will take reasonable steps - which may include suspending the code while we investigate - but we cannot always recover a balance already spent by someone who had the code. We may void, suspend or reverse a gift card obtained or used through fraud, error, duplicate issuance, automated abuse or another material breach of these Terms.',
+      'Keep a gift-card code secure and treat it like cash: anyone with the code may be able to redeem it. Tell us promptly if you believe a code has been lost, stolen, exposed or used without your authorisation, and we will take reasonable steps - which may include suspending the code while we investigate - but we cannot always recover a balance already spent by someone who had the code. We may void, suspend or reverse a gift card obtained or used through fraud, error (including a gift card issued more than once), misuse of automated tools or another material breach of these Terms.',
       'Promotional balances may have different validity and redemption conditions from purchased balances. We disclose these conditions when the balance is issued. Purchased balances retain the protections required by law.',
       'Gift cards and balances are not normally redeemable for cash. A gift card is not a deposit or banking service. Refunds for orders paid by gift card may return to the card or to account credit where disclosed and lawful, without affecting mandatory monetary refunds. Redemption, validity and expiry are subject to applicable payment-instrument requirements.',
-      'Purchased gift cards, discretionary refund credits and promotional rewards are distinct categories. For instruments issued by a regulated payment provider, the issuer\'s disclosed terms, mandatory validity and revalidation provisions, redemption restrictions, and applicable Reserve Bank of India directions prevail. Nothing in these Terms limits a mandatory payment-instrument or consumer remedy.',
+      'Purchased gift cards, discretionary refund credits and promotional rewards are distinct categories. For instruments issued by a regulated payment provider, the issuer\'s disclosed terms and applicable Reserve Bank of India directions prevail, including requirements for validity, renewal or revalidation and redemption. Nothing in these Terms limits a mandatory payment-instrument or consumer remedy.',
     ],
   },
   {
@@ -506,7 +506,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     number: '35', heading: 'Account suspension and termination', id: 's35',
     paragraphs: [
       'You can stop using the Services at any time.',
-      'Where account closure is available, you can request it through your account or through customer support.',
+      'To request deletion of your account and associated personal data, email one@wecare.digital. Where an account-deletion option is available, you may also use it. Section 19 of our Privacy Policy at /privacy/ explains the procedure and lawful retention of records.',
       'We may restrict, suspend or terminate access where that is reasonably necessary because of suspected fraud, a security risk, unlawful activity, a material breach of these Terms, abuse of other users or providers, repeated payment failure, misuse of the Platform, or another legitimate reason.',
       'We give reasonable notice and an opportunity to remedy a breach where appropriate, except where immediate action is reasonably necessary for safety, security, fraud prevention or legal compliance. Any additional notice or remedy required by law remains available.',
       'Termination does not affect accrued rights and obligations, including refund rights, payment obligations, dispute rights, confidentiality, intellectual-property provisions and other provisions intended to survive termination.',
@@ -527,8 +527,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'We record consumer complaints and provide a ticket or reference number for tracking where required by law.',
       'We acknowledge e-commerce consumer complaints within 48 hours of receipt and redress them within one month of receipt, or within any shorter period required by law.',
       'Dispute and escalation procedures are set out in section 39.',
-      'Consumer complaints may be submitted in writing to one@wecare.digital with the order or booking reference where available and a description of the concern. Where required, the grievance officer provides the complainant with a copy of the recorded complaint in addition to the tracking reference. We participate in the National Consumer Helpline convergence process to the extent required by applicable law.',
-      'You may also seek assistance from the National Consumer Helpline at consumerhelpline.gov.in or by calling 1915, or approach the competent consumer forum. Internal complaint handling does not remove a statutory remedy.',
+      'Consumer complaints may be submitted in writing to one@wecare.digital with the order or booking reference where available and a description of the concern. Where required, the grievance officer provides the complainant with a copy of the recorded complaint in addition to the tracking reference. Where required by law, we work with the National Consumer Helpline to resolve consumer complaints.',
+      'You may also seek assistance from the National Consumer Helpline at consumerhelpline.gov.in or by calling 1915, or approach the competent consumer forum. Making a complaint to us does not limit your legal rights or remedies.',
     ],
   },
   {
@@ -538,7 +538,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Where the law requires it, or where a change materially affects your rights, we give you appropriate notice.',
       'Changes apply prospectively and do not reduce accrued rights or alter confirmed transactions without lawful grounds or your required agreement.',
       'Continued use following the effective date of revised Terms constitutes acceptance only to the extent permitted by applicable law.',
-      'Fresh affirmative acceptance is obtained where required by law.',
+      'Where required by law, we ask you to expressly accept the revised Terms.',
       'A new or materially different service may also carry its own Service-Specific Terms.',
       'The applicable version is determined by the effective date of the relevant change and the confirmed transaction or service agreement. You may request clarification of the version applicable to your transaction through our customer care address.',
     ],
@@ -604,7 +604,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Where a qualified professional provides a Service, the professional\'s advice and applicable service terms govern.',
       'To request clarification or human review of an automated decision that materially affects you, contact one@wecare.digital. Rights to review or other remedies under applicable law remain unaffected.',
       'Use of these tools is subject to section 26. Section 13 of our Privacy Policy at /privacy/ explains how personal data is handled when automated tools are used.',
-      'Do not provide confidential documents, health information, identity credentials or another person\'s personal data to an automated tool unless the relevant service requires the information and you are authorised to provide it. Any service-specific notice or professional confidentiality obligation remains applicable.',
+      'Do not provide confidential documents, health information, identity information or another person\'s personal data to an automated tool unless the relevant service requires the information and you are authorised to provide it. Any service-specific notice or professional confidentiality obligation remains applicable.',
     ],
   },
   {
