@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Scrolling only: all selected data and chart inspection remain owned by the caller. */
 export default function VayuLokForecastRail( { label, selected, children }: {
@@ -8,7 +8,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
 } ) {
   const viewport = useRef<HTMLDivElement>( null );
   const [ edges, setEdges ] = useState( { previous: false, next: false } );
-  const measure = () => {
+  const measure = useCallback( () => {
     const el = viewport.current;
     const first = el?.firstElementChild?.firstElementChild;
     const last = el?.firstElementChild?.lastElementChild;
@@ -19,7 +19,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
     const previous = rtl ? a.right > bounds.right + 2 : a.left < bounds.left - 2;
     const next = rtl ? b.left < bounds.left - 2 : b.right > bounds.right + 2;
     setEdges( old => old.previous === previous && old.next === next ? old : { previous, next } );
-  };
+  }, [] );
   useEffect( () => {
     const el = viewport.current;
     if ( !el ) return;
@@ -29,7 +29,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
     observer.observe( el );
     if ( el.firstElementChild ) observer.observe( el.firstElementChild );
     return () => observer.disconnect();
-  }, [] );
+  }, [ measure ] );
   useEffect( () => {
     const el = viewport.current;
     const active = el?.querySelector<HTMLElement>( '[aria-pressed="true"]' );
@@ -38,7 +38,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
     const delta = inner.left < outer.left ? inner.left - outer.left : inner.right > outer.right ? inner.right - outer.right : 0;
     if ( delta ) el.scrollBy( { left: delta, behavior: 'auto' } );
     measure();
-  }, [ selected ] );
+  }, [ selected, measure ] );
   const scroll = ( direction: -1 | 1 ) => {
     const el = viewport.current;
     if ( !el ) return;

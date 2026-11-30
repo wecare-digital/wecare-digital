@@ -167,6 +167,7 @@ const VayuLokPage: React.FC = () => {
            live application and the clock wrapper. */
         .vl-page :global(.rh-layout){padding-bottom:32px}
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
+        .vl-page :global(.vl-live-connected-workspace .rh-layout){padding-inline:0}
         @media(min-width:1101px){
           .vl-page :global(.vl-live-connected-workspace .rh-shell){padding-top:0}
           .vl-page :global(.vl-live-connected-workspace .rh-layout){padding:0 0 20px;gap:18px}

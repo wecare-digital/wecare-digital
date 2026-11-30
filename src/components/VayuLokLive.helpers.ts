@@ -79,7 +79,10 @@ export function weatherPrecipitationMapType( place: Pick<PlaceState, 'lat' | 'ln
   const region = ( place.regionCode || '' ).toUpperCase();
   const inUsBounds = place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50;
   const inEuBounds = place.lat >= 34 && place.lat <= 72 && place.lng >= -25 && place.lng <= 45;
-  return region === 'US' || inUsBounds ? US_PRECIPITATION_MAP_TYPE : inEuBounds ? EU_PRECIPITATION_MAP_TYPE : null;
+  // Require a known covered region as well as geographic bounds; do not guess
+  // tile coverage from a coordinate-only selection or nearby continent.
+  const europe = [ 'AT', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK' ];
+  return region === 'US' && inUsBounds ? US_PRECIPITATION_MAP_TYPE : inEuBounds && europe.includes( region ) ? EU_PRECIPITATION_MAP_TYPE : null;
 }
 
 // Weather and Air Quality APIs need a point, not a whole-country coordinate.

@@ -773,7 +773,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
 
     // init is async (it awaits importLibrary); wrap so no unhandled promise floats.
-    const runInit = () => { void init(); };
+    const runInit = () => { void init().catch( () => { if ( !cancelled && mapMountRequested ) setMapFailed( true ); } ); };
 
     // Do not use the script element's 'load' event as the readiness signal.
     // With Google's loading=async mode, API readiness is intentionally decoupled
@@ -2438,7 +2438,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         </div>
       </div>
 
-      <div className="vl-live-workspace-location">
+      <section className="vl-live-workspace-location" ref={ mapRegionRef } aria-label="Selected climate location">
                 {/* Keep the selected place and mode together. The hero clock already
                     displays local time; preserve the standalone/legacy clock fallback. */}
                 <div className="vl-live-reading-header">
@@ -2511,13 +2511,64 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   </div>
                 </div>
 
-      </div>
+      </section>
+
+      { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" aria-label="Location map">
+        <div className="vl-live-side-map-heading">
+          <h2>Map view</h2>
+          <p>{ place.name } · { detailTab === 'air' ? 'Current air quality' : 'Current weather' }</p>
+        </div>
+        { detailTab === 'air' ? (
+          <div className="vl-live-map-layer-tabs" role="group" aria-label="Air map layer">
+            { ( [ null, 'AQI', 'PM25' ] as const ).map( metric => <button key={ metric || 'base' } type="button"
+              aria-pressed={ layer === metric } disabled={ metric !== null && ( !MAP_TILES_ENABLED || !mapReady || mapFailed || !hasSelection ) }
+              onClick={ () => { if ( metric ) setHeatmapMetric( metric ); setLayer( metric ); } }>
+              { metric === 'AQI' ? 'Universal AQI' : metric === 'PM25' ? 'PM2.5' : 'Map' }
+            </button> ) }
+          </div>
+        ) : (
+          <div className="vl-live-map-layer-tabs" role="group" aria-label="Weather map and location readings">
+            { ( [ [ 'temperature', 'Temperature' ], [ 'precipitation', 'Precipitation' ], [ 'clouds', 'Cloud cover' ], [ 'wind', 'Wind' ] ] as const ).map( ( [ key, label ] ) =>
+              <button key={ key } type="button" aria-pressed={ weatherMapLayer === key } onClick={ () => setWeatherMapLayer( key ) }>{ label }</button>
+            ) }
+          </div>
+        ) }
+        <div className="vl-live-side-map-stage">
+          { mapMountRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
+            role="img" aria-label={ 'Map around ' + place.name + '. Current geographical context only.' } /> }
+          { !mapMountRequested || !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
+            <strong>{ place.name }</strong>
+            { place.addr && place.addr !== place.name && <span>{ place.addr }</span> }
+            { !hasMapBrowserKey || !MAP_ACCESS_ENABLED ? <p>Map access is not enabled.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : !mapMountRequested ? <button type="button" onClick={ openMap }>Load map</button> : <p>Loading map…</p> }
+          </div> : null }
+          { mapReady && !mapFailed && <div className="vl-live-side-map-controls" role="group" aria-label="Map controls">
+            <button type="button" aria-label="Zoom in" onClick={ () => moveMap( 1 ) }>+</button>
+            <button type="button" aria-label="Zoom out" onClick={ () => moveMap( -1 ) }>−</button>
+            <button type="button" aria-label="Centre selected location" onClick={ () => moveMap( 0 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+          </div> }
+        </div>
+        <div className="vl-live-side-map-context">
+          { detailTab === 'air' ? <>
+            { displayAir && <div className="vl-live-map-point"><span>{ displayAir.indexName || ( displayAir.indexCode === 'uaqi' ? 'Universal AQI' : displayAir.indexCode === 'ind_cpcb' ? 'India AQI' : 'AQI' ) }</span><strong data-wc-no-translate="true">{ displayAir.aqi }</strong><span>{ displayAir.word }</span></div> }
+            { layer && MAP_TILES_ENABLED && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
+              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5 concentration' }</strong>
+              { layer === 'AQI' ? <><span className="vl-live-side-uaqi-ramp" aria-hidden="true" /><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div></> : <p>Current provider PM2.5 tile colours.</p> }
+              <p>Current overlay, not the selected forecast or history hour.</p>
+            </div> : <p>{ MAP_TILES_ENABLED ? 'Select an air quality layer after the map loads.' : 'Heatmap layers are not enabled.' }</p> }
+          </> : <>
+            <div className="vl-live-map-point"><span>{ weatherMapLayer === 'clouds' ? 'Cloud cover' : weatherMapLayer === 'wind' ? 'Wind' : weatherMapLayer === 'precipitation' ? 'Rain chance' : 'Temperature' }</span><strong data-wc-no-translate="true">{ mapWeatherValue }</strong><span>Selected-location reading</span></div>
+            { weatherMapLayer === 'precipitation' ? <p>{ !precipitationAvailable ? 'Precipitation map tiles are unavailable in this region.' : !MAP_TILES_ENABLED ? 'Precipitation tiles are not enabled.' : mapReady && !mapFailed ? 'Current precipitation overlay. Rain chance above is a separate point reading.' : 'Load the map to view current precipitation.' }</p> : <p>Point reading, not a regional heatmap. Current map conditions do not follow forecast or history selection.</p> }
+          </> }
+          { ( detailTab === 'air' ? Boolean( displayAir ) : Boolean( weather ) ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
+        </div>
+      </aside> }
 
       <div className="vl-live-shell">
 
 
         <div className="vl-live-workspace">
-          <section className="vl-live-map-region" ref={ mapRegionRef } aria-label="Local air and weather readings">
+          <section className="vl-live-map-region" aria-label="Local air and weather readings">
             <div className="vl-live-map-shell">
 
               {/* Full-height details card. On desktop it occupies the leading grid column
@@ -3373,56 +3424,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         </section>
       </div>
 
-      { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" aria-label="Location map">
-        <div className="vl-live-side-map-heading">
-          <h2>Map view</h2>
-          <p>{ place.name } · { detailTab === 'air' ? 'Current air quality' : 'Current weather' }</p>
-        </div>
-        { detailTab === 'air' ? (
-          <div className="vl-live-map-layer-tabs" role="group" aria-label="Air map layer">
-            { ( [ null, 'AQI', 'PM25' ] as const ).map( metric => <button key={ metric || 'base' } type="button"
-              aria-pressed={ layer === metric } disabled={ metric !== null && ( !MAP_TILES_ENABLED || !mapReady || mapFailed || !hasSelection ) }
-              onClick={ () => { if ( metric ) setHeatmapMetric( metric ); setLayer( metric ); } }>
-              { metric === 'AQI' ? 'Universal AQI' : metric === 'PM25' ? 'PM2.5' : 'Map' }
-            </button> ) }
-          </div>
-        ) : (
-          <div className="vl-live-map-layer-tabs" role="group" aria-label="Weather map and location readings">
-            { ( [ [ 'temperature', 'Temperature' ], [ 'precipitation', 'Precipitation' ], [ 'clouds', 'Cloud cover' ], [ 'wind', 'Wind' ] ] as const ).map( ( [ key, label ] ) =>
-              <button key={ key } type="button" aria-pressed={ weatherMapLayer === key } onClick={ () => setWeatherMapLayer( key ) }>{ label }</button>
-            ) }
-          </div>
-        ) }
-        <div className="vl-live-side-map-stage">
-          { mapMountRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
-            role="img" aria-label={ 'Map around ' + place.name + '. Current geographical context only.' } /> }
-          { !mapMountRequested || !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
-            <strong>{ place.name }</strong>
-            { place.addr && place.addr !== place.name && <span>{ place.addr }</span> }
-            { !hasMapBrowserKey || !MAP_ACCESS_ENABLED ? <p>Map access is not enabled.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : !mapMountRequested ? <button type="button" onClick={ openMap }>Load map</button> : <p>Loading map…</p> }
-          </div> : null }
-          { mapReady && !mapFailed && <div className="vl-live-side-map-controls" role="group" aria-label="Map controls">
-            <button type="button" aria-label="Zoom in" onClick={ () => moveMap( 1 ) }>+</button>
-            <button type="button" aria-label="Zoom out" onClick={ () => moveMap( -1 ) }>−</button>
-            <button type="button" aria-label="Centre selected location" onClick={ () => moveMap( 0 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
-          </div> }
-        </div>
-        <div className="vl-live-side-map-context">
-          { detailTab === 'air' ? <>
-            { displayAir && <div className="vl-live-map-point"><span>{ displayAir.indexName || ( displayAir.indexCode === 'uaqi' ? 'Universal AQI' : displayAir.indexCode === 'ind_cpcb' ? 'India AQI' : 'AQI' ) }</span><strong data-wc-no-translate="true">{ displayAir.aqi }</strong><span>{ displayAir.word }</span></div> }
-            { layer && MAP_TILES_ENABLED && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
-              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5 concentration' }</strong>
-              { layer === 'AQI' ? <><span className="vl-live-side-uaqi-ramp" aria-hidden="true" /><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div></> : <p>Current provider PM2.5 tile colours.</p> }
-              <p>Current overlay, not the selected forecast or history hour.</p>
-            </div> : <p>{ MAP_TILES_ENABLED ? 'Select an air quality layer after the map loads.' : 'Heatmap layers are not enabled.' }</p> }
-          </> : <>
-            <div className="vl-live-map-point"><span>{ weatherMapLayer === 'clouds' ? 'Cloud cover' : weatherMapLayer === 'wind' ? 'Wind' : weatherMapLayer === 'precipitation' ? 'Rain chance' : 'Temperature' }</span><strong data-wc-no-translate="true">{ mapWeatherValue }</strong><span>Selected-location reading</span></div>
-            { weatherMapLayer === 'precipitation' ? <p>{ !precipitationAvailable ? 'Precipitation map tiles are unavailable in this region.' : !MAP_TILES_ENABLED ? 'Precipitation tiles are not enabled.' : mapReady && !mapFailed ? 'Current precipitation overlay. Rain chance above is a separate point reading.' : 'Load the map to view current precipitation.' }</p> : <p>Point reading, not a regional heatmap. Current map conditions do not follow forecast or history selection.</p> }
-          </> }
-          { ( detailTab === 'air' ? Boolean( displayAir ) : Boolean( weather ) ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
-        </div>
-      </aside> }
       </div>
 
       <style jsx>{`
