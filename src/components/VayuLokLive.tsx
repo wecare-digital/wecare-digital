@@ -4331,7 +4331,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-mode-icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
         .vl-live-period-label{font-size:var(--public-meta-size);color:var(--muted);margin-bottom:6px}
         /* History keeps the actual provider-supported ranges and shared pill controls. */
-        .vl-live-clock-layout #vl-live-air-history-title,.vl-live-clock-layout #vl-live-weather-history-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
+        .vl-live-clock-layout #vl-live-air-forecast-title,.vl-live-clock-layout #vl-live-air-history-title,.vl-live-clock-layout #vl-live-weather-history-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill){border:0;border-radius:9999px;background:var(--public-bg);box-shadow:inset 0 0 0 1px var(--public-hairline);padding-inline:14px;min-height:var(--tap-min);font-weight:600}
         .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill.is-active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
         .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill:hover){background:var(--public-hover-surface)}
@@ -4410,6 +4410,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-daily-temps{flex-wrap:wrap;justify-content:center;line-height:var(--public-card-leading);gap:4px 8px}
         .vl-live-clock-layout .vl-live-wx-daily-choice{max-width:100%;min-width:0;white-space:normal}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere}
+        /* Match all visible forecast/history period selectors and chart dropdowns
+           to the already approved flat search and rounded control treatment.
+           The shared dropdown and legacy-map presentation remain unchanged. */
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-trend-grid .vl-live-section :global(.vl-ui-compact-pill){border:0;border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);box-shadow:inset 0 0 0 1px var(--public-hairline);padding-inline:14px;min-height:var(--tap-min);font-weight:600}
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill.is-active){background:var(--public-brand-lime);box-shadow:none}
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section :global(.vl-ui-compact-pill:not(.is-active):hover){background:var(--public-hover-surface)}
+        .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-trigger){min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight)}
+        .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search){border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent}
+        .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search:focus-within){outline:none;box-shadow:var(--public-search-focus-shadow)}
+        @media(forced-colors:active){.vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search:focus-within),.vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill.is-active){outline:2px solid Highlight;outline-offset:-2px}}
+
         .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
         /* Legacy utility searches still position their mic inside the field. */
