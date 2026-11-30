@@ -11,6 +11,9 @@ try {
       import assert from 'node:assert/strict';
       import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference } from './src/components/VayuLokLive.helpers';
       import { filterPublicOptions } from './src/components/PublicSearchDropdown';
+      import React from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
       import { daylightPosition } from './src/components/VayuLokClimateClock';
       import { airChartSeries } from './src/components/VayuLokAirTimeline';
       import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
@@ -53,6 +56,15 @@ try {
       assert.equal(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).commonScale,false);
       const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
       assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
+      const sliderMarkup=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
+      assert.ok(sliderMarkup.includes('type="range"'));
+      assert.ok(sliderMarkup.includes('aria-valuetext="3 PM"'));
+      assert.ok(sliderMarkup.includes('max="6"'));
+      assert.ok(sliderMarkup.includes('value="3"'));
+      assert.ok(sliderMarkup.includes('--vl-slider-progress:50%'));
+      assert.ok(!sliderMarkup.includes('<button'));
+      const singleSlider=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:0,count:1,onSelect:()=>{},valueText:'Now'}));
+      assert.ok(singleSlider.includes('disabled=""'));
       console.log('Nano Climate: offline refinement regression tests passed.');
     ` },
     bundle: true, platform: 'node', format: 'cjs', packages: 'external', outfile, logLevel: 'silent'
