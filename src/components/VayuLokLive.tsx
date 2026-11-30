@@ -4,6 +4,7 @@ import SearchClearButton from './SearchClearButton';
 import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
+import VayuLokForecastRail from './VayuLokForecastRail';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
@@ -69,7 +70,7 @@ import {
   DEFAULT_LOCATION_TIME,
   DEFAULT_PLACE,
   DEFAULT_WORLD_TIME_DESTINATION,
-  EU_PRECIPITATION_MAP_TYPE,
+  weatherPrecipitationMapType,
   FALLBACK_CURRENCY_CODES,
   FX_API_BASE,
   FX_RATE_TTL_MS,
@@ -83,7 +84,6 @@ import {
   ROUTE_REQUEST_ENABLED,
   SEARCH_DEBOUNCE_MS,
   UNAVAILABLE_LOCATION_TIME,
-  US_PRECIPITATION_MAP_TYPE,
   WEATHER_ALERT_REGION_CODES,
   WEATHER_MAP_TILE_BASE,
   WORLD_SEARCH_DEBOUNCE_MS,
@@ -155,7 +155,10 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
 
 // Default to the map-free design; legacy map is an explicit rollback only.
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
-const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null, onClimateClockChange } ) => {
+// Verify provider quota and billing headroom before enabling either paid map gate.
+const MAP_ACCESS_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_MAP_ENABLED === 'true';
+const MAP_TILES_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_MAP_TILES_ENABLED === 'true';
+const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null, onClimateClockChange, hero } ) => {
   // Load the owner-selected local destination immediately so the map and live panels
   // are useful on first paint; search/recent-place selection replaces this destination.
   const [ place, setPlace ] = useState<PlaceState>( DEFAULT_PLACE );
@@ -164,6 +167,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // Nano Climate's weather/AQI map is below the hero. Defer paid Google calls until
   // the visitor is approaching this real map, not on every landing-page view.
   const [ mapViewRequested, setMapViewRequested ] = useState( false );
+  const [ mapUserRequested, setMapUserRequested ] = useState( false );
+  const [ weatherMapLayer, setWeatherMapLayer ] = useState<'temperature' | 'precipitation' | 'clouds' | 'wind'>( 'temperature' );
+  // Readings/Places retain their existing deferral. Map construction is a distinct opt-in.
+  const mapMountRequested = LEGACY_MAP_ENABLED || ( MAP_ACCESS_ENABLED && mapUserRequested );
   const [ mapVisible, setMapVisible ] = useState( false );
   const [ mapReady, setMapReady ] = useState( false );
   const [ mapFailed, setMapFailed ] = useState( false );
@@ -596,11 +603,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   }, [ place.lat, place.lng, clearAlertBoundary ] );
 
   useEffect( () => {
-    if ( !LEGACY_MAP_ENABLED || !MAPS_KEY || !mapViewRequested || mapReady ) return;
+    if ( !mapMountRequested || !MAPS_KEY || !mapViewRequested || mapReady ) return;
     setMapFailed( false );
     const id = window.setTimeout( () => setMapFailed( true ), 12_000 );
     return () => window.clearTimeout( id );
-  }, [ mapReady, mapInitNonce, mapViewRequested ] );
+  }, [ mapReady, mapInitNonce, mapViewRequested, mapMountRequested ] );
 
   /* ---------------------------------------------------------------------------------
      MAP. Fires on load WHEN a key is present. The Maps JS script is injected once per
@@ -615,6 +622,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
 
     let cancelled = false;
+    let initializedHost: HTMLDivElement | null = null;
+    const cleanup = () => {
+      cancelled = true;
+      ( initializedHost as ( HTMLDivElement & { __vlCleanup?: () => void } ) | null )?.__vlCleanup?.();
+      if ( initializedHost ) {
+        ( markerRef.current as { setMap?: ( map: null ) => void } | null )?.setMap?.( null );
+        markerRef.current = null;
+        mapRef.current = null;
+      }
+    };
 
     // Wait up to ~5s for the canvas ref to attach. The effect can fire its init
     // before React has painted the conditionally-rendered map canvas, in which case
@@ -647,8 +664,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
 
     const init = async () => {
-      // Bootstrap remains available to Places; do not construct a map in the default design.
-      if ( !LEGACY_MAP_ENABLED ) return;
+      // Bootstrap remains available to Places without constructing a billable map.
+      if ( !mapMountRequested ) return;
       const g = await waitForMaps();
       if ( cancelled || !g ) return;
       const host = await waitForHost();
@@ -682,8 +699,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         // Match the approved reference composition: India prominent, Himalaya/China above,
         // Arabian Sea + Bay of Bengal below. The map has worldwide data, but its camera is
         // destination-driven: only search/recent-place selection moves it.
-        center: { lat: 22.9734, lng: 78.6569 },
-        zoom: 4,
+        center: LEGACY_MAP_ENABLED ? { lat: 22.9734, lng: 78.6569 } : { lat: place.lat, lng: place.lng },
+        zoom: LEGACY_MAP_ENABLED ? 4 : 11,
         mapTypeId: 'roadmap',
         backgroundColor: '#ffffff',
         // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
@@ -708,9 +725,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // On first load show the entire India region in the actual weather/AQI
       // Google map, whatever the viewport's aspect ratio. A fixed zoom can crop
       // India on mobile, and the default city's marker must not zoom in for us.
-      ( map as {
+      if ( LEGACY_MAP_ENABLED ) ( map as {
         fitBounds?: ( bounds: typeof INDIA_OVERVIEW_BOUNDS, padding?: number ) => void;
       } ).fitBounds?.( INDIA_OVERVIEW_BOUNDS, 24 );
+      initializedHost = host;
+      framedPlaceRef.current = LEGACY_MAP_ENABLED ? DEFAULT_PLACE : null;
       mapRef.current = map;
 
       // Show the Google canvas as soon as the Map constructor succeeds. Google paints
@@ -760,19 +779,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     // Do not use the script element's 'load' event as the readiness signal.
     // With Google's loading=async mode, API readiness is intentionally decoupled
     // from that event. runInit() waits for google.maps and then importLibrary().
-    if ( w.google?.maps ) { runInit(); return () => {
-      cancelled = true;
-      ( mapHost.current as ( HTMLDivElement & { __vlCleanup?: () => void } ) | null )?.__vlCleanup?.();
-    }; }
+    if ( w.google?.maps ) { runInit(); return cleanup; }
 
     const ID = 'gmaps-js';
     const existing = document.getElementById( ID );
     if ( existing ) {
       runInit();
-      return () => {
-      cancelled = true;
-      ( mapHost.current as ( HTMLDivElement & { __vlCleanup?: () => void } ) | null )?.__vlCleanup?.();
-    };
+      return cleanup;
     }
 
     const script = document.createElement( 'script' );
@@ -784,12 +797,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     // Start the same namespace-readiness path immediately; it will resolve once
     // the async loader exposes google.maps, without depending on a DOM load event.
     runInit();
-    return () => {
-      cancelled = true;
-      ( mapHost.current as ( HTMLDivElement & { __vlCleanup?: () => void } ) | null )?.__vlCleanup?.();
-    };
+    return cleanup;
     // mapInitNonce lets the map-failed "Try again" button re-run initialisation.
-  }, [ mapInitNonce, mapViewRequested ] );
+  }, [ mapInitNonce, mapViewRequested, mapMountRequested ] );
 
   // Reframe only the DEFAULT India overview after orientation/container resize.
   // Explicit city selections keep their chosen camera. No extra Maps API load.
@@ -807,7 +817,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       if ( !rect || ( Math.abs( rect.width - width ) < 8 && Math.abs( rect.height - height ) < 8 ) ) return;
       width = rect.width;
       height = rect.height;
-      if ( framedPlaceRef.current === DEFAULT_PLACE ) map.fitBounds?.( INDIA_OVERVIEW_BOUNDS, 24 );
+      if ( LEGACY_MAP_ENABLED && framedPlaceRef.current === DEFAULT_PLACE ) map.fitBounds?.( INDIA_OVERVIEW_BOUNDS, 24 );
     } );
     observer.observe( host );
     return () => observer.disconnect();
@@ -818,7 +828,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
      products. Only one tile overlay is attached at a time; the selected destination still owns
      current conditions, forecast and history data independently of the visual map layer. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || ( !LEGACY_MAP_ENABLED && !MAP_TILES_ENABLED ) || typeof window === 'undefined' ) return;
 
     const map = mapRef.current;
 
@@ -851,14 +861,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     // Weather mode owns the visual map surface, so no AQI/PM2.5 tile can remain attached.
     if ( detailTab !== 'air' ) {
       detachHeatmap();
-      requestAnimationFrame( () => { setDataLoading( false ); } );
       return;
     }
 
     // No layer active -> ensure the heatmap overlay is detached and the single-point air clears.
     if ( !layer ) {
       detachHeatmap();
-      requestAnimationFrame( () => { setDataLoading( false ); } );
       return;
     }
     if ( !map ) return;
@@ -888,7 +896,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         omt.push( imageMapType );
         heatmapOverlayRef.current = imageMapType;
       }
-      requestAnimationFrame( () => { setDataLoading( false ); } );
       return () => { detachHeatmap(); };
     }
 
@@ -901,7 +908,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
      the United States and Europe. They are mounted lazily only while Weather is active;
      unsupported regions use the local Weather-data sky/cloud/wind visual below. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || ( !LEGACY_MAP_ENABLED && ( !MAP_TILES_ENABLED || weatherMapLayer !== 'precipitation' ) ) || typeof window === 'undefined' ) return;
     const map = mapRef.current as { overlayMapTypes?: {
       getLength?: () => number;
       getAt?: ( i: number ) => unknown;
@@ -925,14 +932,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     detach();
 
-    const region = ( place.regionCode || '' ).toUpperCase();
-    const inUsBounds = place.lat >= 18 && place.lat <= 72 && place.lng >= -170 && place.lng <= -50;
-    const inEuBounds = place.lat >= 34 && place.lat <= 72 && place.lng >= -25 && place.lng <= 45;
-    const mapType = region === 'US' || inUsBounds
-      ? US_PRECIPITATION_MAP_TYPE
-      : inEuBounds
-        ? EU_PRECIPITATION_MAP_TYPE
-        : null;
+    const mapType = weatherPrecipitationMapType( place );
     if ( !mapType ) return undefined;
 
     const w = window as unknown as { google?: { maps?: {
@@ -943,7 +943,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     if ( !gmaps?.ImageMapType || !gmaps?.Size || !omt.push ) return undefined;
 
     const overlay = new gmaps.ImageMapType( {
-      name: mapType === US_PRECIPITATION_MAP_TYPE ? 'vl-live-us-precipitation' : 'vl-live-eu-precipitation',
+      name: 'vl-live-current-precipitation',
       tileSize: new gmaps.Size( 256, 256 ),
       minZoom: 0,
       maxZoom: 16,
@@ -954,7 +954,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     omt.push( overlay );
     weatherOverlayRef.current = overlay;
     return () => { detach(); };
-  }, [ detailTab, mapReady, hasSelection, place.lat, place.lng, place.regionCode ] );
+  }, [ detailTab, mapReady, hasSelection, place.lat, place.lng, place.regionCode, weatherMapLayer ] );
 
   /* ---------------------------------------------------------------------------------
      ATMOSPHERE VISUAL. No extra provider request is made here. The live Weather API payload
@@ -1574,7 +1574,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
           map.setCenter?.( { lat: place.lat, lng: place.lng } );
-          map.setZoom?.( 14 );
+          map.setZoom?.( LEGACY_MAP_ENABLED ? 14 : 11 );
         }
         framedPlaceRef.current = place;
       }
@@ -2363,6 +2363,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   ].filter( ( item ): item is { k: string; v: string } => item !== null ) : [];
   const fxNumber = fxAmount.trim() === '' ? NaN : Number( fxAmount );
   const fxConverted = fxRate && Number.isFinite( fxNumber ) && fxNumber >= 0 ? fxNumber * fxRate.rate : NaN;
+  const precipitationAvailable = Boolean( weatherPrecipitationMapType( place ) );
+  const mapWeatherValue = weatherMapLayer === 'temperature' ? ( Number.isFinite( weather?.temp ) ? weather!.temp + '°C' : 'Unavailable' )
+    : weatherMapLayer === 'clouds' ? ( Number.isFinite( weather?.cloudCover ) ? weather!.cloudCover + '%' : 'Unavailable' )
+      : weatherMapLayer === 'wind' ? ( Number.isFinite( weather?.windSpeed ) ? weather!.windSpeed + ' ' + ( weather?.windUnit || 'km/h' ) + ( weather?.windDir ? ' ' + weather.windDir : '' ) : 'Unavailable' )
+        : Number.isFinite( weather?.rainProb ) ? weather!.rainProb + '% rain chance' : 'Unavailable';
+  const retryMap = () => { setMapFailed( false ); setMapVisible( false ); setMapReady( false ); setMapInitNonce( n => n + 1 ); };
+  const openMap = () => { setMapViewRequested( true ); setMapUserRequested( true ); };
+  const moveMap = ( delta: number ) => {
+    const map = mapRef.current as { getZoom?: () => number | undefined; setZoom?: ( n: number ) => void; setCenter?: ( p: { lat: number; lng: number } ) => void } | null;
+    if ( !map || !mapReady || mapFailed ) return;
+    if ( delta === 0 ) { map.setCenter?.( { lat: place.lat, lng: place.lng } ); map.setZoom?.( 11 ); return; }
+    const zoom = map.getZoom?.();
+    if ( typeof zoom === 'number' && Number.isFinite( zoom ) ) map.setZoom?.( Math.min( 16, Math.max( 2, zoom + delta ) ) );
+  };
 
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
