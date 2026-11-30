@@ -4315,6 +4315,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-air-toggle-btn.is-active{border:0;background:var(--lime);color:var(--green);box-shadow:none}
         .vl-live-mode-icon{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
         .vl-live-period-label{font-size:var(--public-meta-size);color:var(--muted);margin-bottom:6px}
+        /* History keeps the actual provider-supported ranges and shared pill controls. */
+        .vl-live-clock-layout #vl-live-air-history-title,.vl-live-clock-layout #vl-live-weather-history-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
+        .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill){border:0;border-radius:9999px;background:var(--public-bg);box-shadow:inset 0 0 0 1px var(--public-hairline);padding-inline:14px;min-height:var(--tap-min);font-weight:600}
+        .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill.is-active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
+        .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill:hover){background:var(--public-hover-surface)}
+
         .vl-live-clock-layout .vl-live-air-range{flex-wrap:wrap;overflow:visible;gap:6px;max-width:100%}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-health-options button{border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)}
