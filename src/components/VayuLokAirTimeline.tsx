@@ -77,7 +77,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-air-measurement{font-size:var(--public-supporting-size);border-bottom:1px solid var(--hair)}
         .vl-air-measurement select{max-width:100%;min-height:var(--tap-min);font:inherit;color:var(--green);background:#fff;border:0}
         .vl-air-selection{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;color:var(--muted);font-size:var(--public-meta-size)}
-        .vl-air-selection strong{color:var(--green);font-size:var(--public-section-size);font-weight:600;letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
+        .vl-air-selection strong{color:var(--green);font-size:var(--vl-metric-size,var(--public-section-size));font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);font-variant-numeric:tabular-nums}
         .vl-air-chart-scale,.vl-air-scrubber{font-size:var(--public-meta-size);color:var(--muted);overflow-wrap:anywhere}
         .vl-air-scrubber{display:grid;gap:4px}.vl-air-scrubber input{width:100%;min-width:0;min-height:var(--tap-min);accent-color:var(--green)}
         .vl-air-timeline summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--green);min-height:44px;padding:10px 0;display:flex;justify-content:space-between;align-items:center;list-style:none}.vl-air-timeline summary::-webkit-details-marker{display:none}.vl-air-timeline details[open] summary :global(.public-lime-arrow svg){transform:rotate(180deg)}

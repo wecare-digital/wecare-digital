@@ -725,6 +725,24 @@ export function resolveWorldDateTime( value: string, zone: string ): { instant: 
   return { instant: instants[ 0 ] ?? null, ambiguous: instants.length > 1 };
 }
 
+/** Public, destination-relative labels; the existing timezone calculation handles DST. */
+export function worldTimeOffsetLabel( minutes: number ): string {
+  if ( !Number.isFinite( minutes ) ) return '—';
+  if ( minutes === 0 ) return 'Same local time';
+  const absolute = Math.abs( minutes );
+  const hours = Math.floor( absolute / 60 ), remainder = absolute % 60;
+  const duration = [ hours ? hours + 'h' : '', remainder ? remainder + 'm' : '' ].filter( Boolean ).join( ' ' );
+  return duration + ( minutes > 0 ? ' ahead' : ' behind' );
+}
+
+export function worldDayDifferenceLabel( days: number ): string {
+  if ( !Number.isFinite( days ) ) return '';
+  if ( days === 0 ) return 'Same date';
+  if ( days === 1 ) return 'Next day';
+  if ( days === -1 ) return 'Previous day';
+  return Math.abs( days ) + ' days ' + ( days > 0 ? 'ahead' : 'behind' );
+}
+
 export function worldTimeDifference( instant: number, from: string, to: string ): number | null {
   const delta = wallEpoch( worldDateTimeInput( instant, to ) ) - wallEpoch( worldDateTimeInput( instant, from ) );
   return Number.isFinite( delta ) ? Math.round( delta / 60000 ) : null;
