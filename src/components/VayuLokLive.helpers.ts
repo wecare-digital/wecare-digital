@@ -804,6 +804,21 @@ export function airForecastOutlook( rows: readonly AirPoint[] ): AirPoint | null
     && ( !best || ( code === 'uaqi' ? row.aqi > best.aqi : row.aqi < best.aqi ) ) ? row : best, null );
 }
 
+/** Common scale for the daily low/high bars. Never invent a missing range. */
+export function dailyForecastTemperatureRanges( days: readonly { min?: number; max?: number }[] ): ({ offset: number; width: number } | null)[] {
+  const pairs = days.map( day => typeof day.min === 'number' && Number.isFinite( day.min )
+    && typeof day.max === 'number' && Number.isFinite( day.max ) && day.max >= day.min
+    ? { min: day.min, max: day.max } : null );
+  const valid = pairs.filter( ( pair ): pair is { min: number; max: number } => pair !== null );
+  if ( !valid.length ) return pairs.map( () => null );
+  const low = Math.min( ...valid.map( pair => pair.min ) );
+  const high = Math.max( ...valid.map( pair => pair.max ) );
+  const span = high - low;
+  return pairs.map( pair => !pair ? null : span === 0
+    ? { offset: 50, width: 0 }
+    : { offset: ( pair.min - low ) / span * 100, width: ( pair.max - pair.min ) / span * 100 } );
+}
+
 export function formatTimelinePointLabel( value: number, timeZoneId: string, zoneLabel: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
   try {
