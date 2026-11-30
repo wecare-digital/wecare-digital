@@ -8,7 +8,7 @@ const time = ( value: number ) => new Date( value * 1000 ).toLocaleString( [], {
 export default function DropDocsOrderHistory ( { token, orderNumber }: { token: string; orderNumber: string } ) {
   const [cursor, setCursor] = useState<string | null>( null );
   const [revision, setRevision] = useState( 0 );
-  const [state, setState] = useState<{ key: string; page?: Page; error?: boolean }>();
+  const [state, setState] = useState<{ key: string; token: string; page?: Page; error?: boolean }>();
   const key = JSON.stringify( [ orderNumber, cursor, revision ] );
   useEffect( () => {
     const controller = new AbortController();
@@ -23,15 +23,15 @@ export default function DropDocsOrderHistory ( { token, orderNumber }: { token: 
         const body = await response.json();
         if ( body.contract !== 'F003-website-v1' || body.orderNumber !== orderNumber
           || !Array.isArray( body.documents ) || !Array.isArray( body.responses ) ) throw new Error( 'Unavailable' );
-        if ( !controller.signal.aborted ) setState( { key, page: body as Page } );
+        if ( !controller.signal.aborted ) setState( { key, token, page: body as Page } );
       } catch {
-        if ( !controller.signal.aborted ) setState( { key, error: true } );
+        if ( !controller.signal.aborted ) setState( { key, token, error: true } );
       }
     };
     void load();
     return () => controller.abort();
   }, [ token, orderNumber, cursor, key ] );
-  const current = state?.key === key ? state : undefined;
+  const current = state?.key === key && state.token === token ? state : undefined;
   const page = current?.page;
   return <section className="drop-docs-history" aria-label="Drop Docs order history">
     <h3>Drop Docs</h3>
