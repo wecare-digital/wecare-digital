@@ -94,6 +94,7 @@ import {
   airStateForIndex,
   airForecastOutlook,
   formatTimelinePointLabel,
+  dailyForecastTemperatureRanges,
   aqiCategory,
   clamp,
   coordinatePlace,
@@ -2297,6 +2298,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const outlook = airForecastOutlook( forecastPoints );
   const selectedForecastPoint = forecastPoints[ Math.max( 0, Math.min( forecastPoints.length - 1, airForecastInspectIdx ) ) ];
   const selectedDay = weatherDaily.find( day => day.time === selectedDayTime ) || weatherDaily[ 0 ];
+  const dailyTemperatureRanges = dailyForecastTemperatureRanges( weatherDaily );
   const timelineTime = ( timestamp: number ) => formatTimelinePointLabel( timestamp, displayTimeZoneId, locationZoneLabel );
   const retryForecast = () => {
     const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}:${detailTab === 'air' ? 'air' : weatherRequestHours}`;
@@ -2843,7 +2845,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         ) }
                         <div className="vl-live-trend-grid">
                         <section className="vl-live-section" aria-labelledby="vl-live-weather-forecast-title">
-                          <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
+                          <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">{ LEGACY_MAP_ENABLED ? 'Forecast' : 'Hourly forecast' }</h3>
                           
                         <div className="vl-live-air-forecast">
                           <span className="vl-live-period-label">Next</span>
@@ -2854,7 +2856,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                           { weatherForecastLoading ? <p className="vl-live-loading-space" role="status">Loading weather forecast…</p> : weatherHourly.length ? <>
                             { weatherForecastIncomplete && weatherHourly.length < Math.min( weatherHours, weatherRequestHours ) && <p className="vl-live-reading-note">{ weatherHourly.length } of { Math.min( weatherHours, weatherRequestHours ) } hourly readings available</p> }
-                            <VayuLokWeatherTimeline metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ weatherHourly.slice( 0, Math.min( weatherHours, weatherRequestHours ) ) } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } />
+                            <VayuLokWeatherTimeline metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ weatherHourly.slice( 0, Math.min( weatherHours, weatherRequestHours ) ) } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timestamp => formatLocationClock( timestamp, displayTimeZoneId ) } />
                           </> : <p role="status">Weather forecast unavailable.</p> }
                           { !weatherForecastLoading && ( weatherForecastIncomplete || !weatherHourly.length ) && <VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill> }
                         </div>
@@ -2905,14 +2907,24 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <div className="vl-live-wx-daily">
                             <h2 id="vl-live-daily-heading" className="vl-live-section-title">10-day forecast</h2>
                             <ul className="vl-live-wx-daily-list" aria-labelledby="vl-live-daily-heading">
-                              { weatherDaily.map( day => (
+                              { weatherDaily.map( ( day, dayIndex ) => (
                                 <li key={ day.time }>
                                   <button type="button" className="vl-live-wx-daily-choice" aria-pressed={ selectedDay?.time === day.time } onClick={ () => setSelectedDayTime( day.time ) }>
                                     <span className="vl-live-wx-daily-day">{ day.label }</span>
-                                    { day.icon ? <img className="vl-live-wx-daily-icon" src={ `${day.icon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> : null }
+                                    { day.icon ? <img className="vl-live-wx-daily-icon" src={ `${day.icon}.png` } alt="" aria-hidden="true" data-wc-no-translate="true" /> : !LEGACY_MAP_ENABLED ? <span className="vl-live-wx-daily-icon-spacer" aria-hidden="true" /> : null }
                                     { day.condition && <span className="vl-live-wx-daily-cond">{ day.condition }</span> }
-                                    <span className="vl-live-daily-temps" data-wc-no-translate="true">{ Number.isFinite( day.max ) && <strong aria-label={ 'High ' + day.max + ' degrees Celsius' }>{ day.max }°</strong> }{ Number.isFinite( day.min ) && <small aria-label={ 'Low ' + day.min + ' degrees Celsius' }>{ day.min }°</small> }</span>
-                                    { Number.isFinite( day.rainProb ) && <small>Rain { day.rainProb }%</small> }
+                                    { LEGACY_MAP_ENABLED ? (
+                                      <span className="vl-live-daily-temps" data-wc-no-translate="true">{ Number.isFinite( day.max ) && <strong aria-label={ 'High ' + day.max + ' degrees Celsius' }>{ day.max }°</strong> }{ Number.isFinite( day.min ) && <small aria-label={ 'Low ' + day.min + ' degrees Celsius' }>{ day.min }°</small> }</span>
+                                    ) : (
+                                      <span className="vl-live-daily-temps" data-wc-no-translate="true">
+                                        <small aria-label={ Number.isFinite( day.min ) ? 'Low ' + day.min + ' degrees Celsius' : 'Low unavailable' }>{ Number.isFinite( day.min ) ? day.min + '°' : '—' }</small>
+                                        <span className="vl-live-daily-range" aria-hidden="true">
+                                          { dailyTemperatureRanges[ dayIndex ] && <span style={ { insetInlineStart: `min(${dailyTemperatureRanges[ dayIndex ]!.offset}%, calc(100% - 2px))`, width: `max(2px, ${dailyTemperatureRanges[ dayIndex ]!.width}%)` } } /> }
+                                        </span>
+                                        <strong aria-label={ Number.isFinite( day.max ) ? 'High ' + day.max + ' degrees Celsius' : 'High unavailable' }>{ Number.isFinite( day.max ) ? day.max + '°' : '—' }</strong>
+                                      </span>
+                                    ) }
+                                    { Number.isFinite( day.rainProb ) && <small className="vl-live-wx-daily-rain-chance">Rain { day.rainProb }%</small> }
                                   </button>
                                 </li>
                               ) ) }
@@ -4399,21 +4411,32 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-wn3-metrics li>strong,.vl-live-clock-layout .vl-live-open-metrics dd{font-size:var(--public-data-size);line-height:1.4;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
         .vl-live-clock-layout .vl-live-open-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:8px 16px}
         .vl-live-clock-layout .vl-live-day-periods .vl-live-open-heading,.vl-live-clock-layout .vl-live-selected-day>h3{line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        /* One width-based forecast layout. All cards remain fully visible; no
-           clipped last day, fixed-width mobile tracks or hidden page overflow. */
+        /* One forecast row per day, on the same white surface as the Home page.
+           The bars share one scale across the available complete low/high pairs. */
         .vl-live-clock-layout .vl-live-wx-daily{container-type:inline-size;min-width:0;max-width:100%}
-        .vl-live-clock-layout .vl-live-wx-daily-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;padding:0;margin-top:12px;scroll-snap-type:none;touch-action:auto}
-        .vl-live-clock-layout .vl-live-wx-daily-list>li{min-width:0;max-width:100%;flex:none;overflow:visible}
-        .vl-live-clock-layout .vl-live-wx-daily-choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:100%;min-width:0;max-width:100%;min-height:152px;padding:12px 8px;text-align:center;white-space:normal;overflow-wrap:anywhere;transition:background-color .15s ease}
+        .vl-live-clock-layout .vl-live-wx-daily-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0;overflow:visible;padding:0;margin-top:12px;scroll-snap-type:none;touch-action:auto}
+        .vl-live-clock-layout .vl-live-wx-daily-list>li{min-width:0;max-width:100%;flex:none;overflow:visible;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0}
+        .vl-live-clock-layout .vl-live-wx-daily-list>li:last-child{border-bottom:0}
+        .vl-live-clock-layout .vl-live-wx-daily-choice{display:grid;grid-template-columns:minmax(0,.75fr) 36px minmax(0,1fr) minmax(0,1.55fr) minmax(0,.65fr);grid-template-areas:'day icon condition range rain';align-items:center;gap:12px;width:100%;height:auto;min-width:0;max-width:100%;min-height:64px;padding:12px 8px;text-align:start;white-space:normal;overflow-wrap:anywhere;background:var(--public-bg);border:0;border-radius:0;color:var(--public-heading);transition:background-color .15s ease}
         .vl-live-clock-layout .vl-live-wx-daily-choice>*{min-width:0;max-width:100%}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;white-space:normal}
-        .vl-live-clock-layout .vl-live-wx-daily-choice>small{white-space:normal;overflow-wrap:break-word}
-        .vl-live-clock-layout .vl-live-wx-daily-choice:hover,.vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{transform:none;box-shadow:none}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-day{grid-area:day;color:var(--public-heading);font-size:var(--public-supporting-size);font-weight:600;line-height:var(--public-body-leading);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon,.vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-icon-spacer{grid-area:icon;width:32px;height:32px;object-fit:contain}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-cond{grid-area:condition;white-space:normal;overflow:visible;text-overflow:clip;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps{grid-area:range;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr) minmax(0,max-content);align-items:center;gap:8px;white-space:normal;font-variant-numeric:tabular-nums}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-temps strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);overflow-wrap:anywhere}
+        .vl-live-daily-range{display:block;position:relative;height:6px;min-width:0;background:var(--public-hairline);border-radius:var(--pill-r);overflow:hidden}
+        .vl-live-daily-range>span{display:block;position:absolute;inset-block:0;background:var(--public-brand-lime);border-radius:var(--pill-r)}
+        .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-wx-daily-rain-chance{grid-area:rain;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-wx-daily-choice[aria-pressed=true]{background:var(--public-hover-surface);box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
+        .vl-live-clock-layout .vl-live-wx-daily-choice:hover,.vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{transform:none}
         .vl-live-clock-layout .vl-live-wx-daily-choice:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
-        @container (min-width:300px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @container (min-width:680px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}}
-        @container (min-width:1260px){.vl-live-clock-layout .vl-live-wx-daily-list{grid-template-columns:repeat(10,minmax(0,1fr))}}
+        @container (max-width:599px){
+          .vl-live-clock-layout .vl-live-wx-daily-choice{grid-template-columns:minmax(0,.8fr) 32px minmax(0,1.5fr);grid-template-areas:'day icon range' 'condition condition rain';gap:6px 8px}
+        }
+        @container (max-width:279px){
+          .vl-live-clock-layout .vl-live-wx-daily-choice{grid-template-columns:minmax(0,1fr) 32px;grid-template-areas:'day icon' 'condition condition' 'range range' 'rain rain';padding:10px 4px}
+        }
         /* Keep currency codes and dropdowns contained at hover/focus; wrap names,
            not codes, and do not use a wider floating menu outside its column. */
         .vl-live-clock-layout .vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box}
