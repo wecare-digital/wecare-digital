@@ -92,7 +92,7 @@ function SubscribeForm ( { token, onExpired, onClose }: { token: string; onExpir
     { state === 'error' && <p role="alert">Your profile could not be loaded.</p> }
     { state === 'ready' && profile && <>
       <div className="osf-linked"><span>Linked WhatsApp number</span><strong data-wc-no-translate="true">{ profile.phone }</strong></div>
-      <CheckoutProfile accessToken={ token } mode="create" initial={ profile } saveLabel="Save details" subscribeCopy />
+      <CheckoutProfile accessToken={ token } mode="create" initial={ profile } saveLabel="Save details" subscribeCopy
         onReady={ () => setState( 'saved' ) } onSessionExpired={ onExpired } onCancel={ onClose } />
     </> }
     { state !== 'ready' && <div className="osf-actions">
