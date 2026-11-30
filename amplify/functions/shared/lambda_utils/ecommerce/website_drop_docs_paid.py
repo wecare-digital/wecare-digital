@@ -325,11 +325,32 @@ def _saved_rows(documents, a, order, manifest, pairs):
                  and row.get("orderId") == order["orderId"] and row.get("orderNumber") == order["orderNumber"]
                  and row.get("dropDocsPaymentAttemptId") == a["paymentAttemptId"]
                  and row.get("dropDocsVerifiedHash") == manifest["verifiedHash"]
+                 and row.get("documentId") == f["documentId"]
                  and row.get("sha256") == v["sha256"] and row.get("storageKey") == f["finalKey"]
-                 and row.get("storageVersionId") not in (None, "", "null"),
+                 and row.get("s3Bucket") == media_paths.BUCKET
+                 and row.get("fileName") == f["name"] and row.get("originalFileName") == f["fileName"]
+                 and row.get("mimeType") == v["contentType"] and _integer(row.get("fileSize")) == v["size"]
+                 and isinstance(row.get("storageVersionId"), str)
+                 and row["storageVersionId"] not in ("", "null"),
                  "DROP_DOCS_PUBLICATION_INCONSISTENT")
         rows.append(row)
     return rows
+
+
+def _published_readback(keys, orders, attempts, documents, aid, manifest_key, pairs):
+    a = _read(attempts, "paymentAttemptId", aid)
+    manifest = _read(keys, "orderId", manifest_key)
+    order = _read(orders, "orderId", a.get("selectedOrderId"))
+    ids = [f["documentId"] for f, _ in pairs]
+    matches = [r for r in (order.get("serviceActivities") or []) if isinstance(r, dict)
+               and r.get("paymentAttemptId") == aid]
+    _require(order.get("customerId") == a.get("customerId") == manifest.get("customerId")
+             and order.get("orderNumber") == a.get("selectedOrderNumber") == manifest.get("orderNumber")
+             and aid in (order.get("serviceActivityPaymentIds") or []) and len(matches) == 1
+             and matches[0].get("flowStatus") == "COMPLETED"
+             and matches[0].get("dropDocsDocumentIds") == ids,
+             "DROP_DOCS_PUBLICATION_INCONSISTENT")
+    return _saved_rows(documents, a, order, manifest, pairs)
 
 
 def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_confirmed, now=None):
@@ -342,7 +363,7 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
     a, order, manifest, index, activity, pairs = paid_context(
         keys, orders, attempts, attempt_id, invoice_confirmed=invoice_confirmed)
     if manifest.get("publishedDocumentIds") or a.get(COMPLETED_FIELD):
-        return _saved_rows(documents, a, order, manifest, pairs)
+        return _published_readback(keys, orders, attempts, documents, attempt_id, manifest["orderId"], pairs)
     stamp = int(time.time()) if now is None else int(now)
     rows = []
     for f, v in pairs:
@@ -394,6 +415,5 @@ def promote_paid(keys, orders, attempts, documents, s3, *, attempt_id, invoice_c
         paid = _read(attempts, "paymentAttemptId", aid)
         if not saved.get("publishedDocumentIds") or not paid.get(COMPLETED_FIELD):
             raise
-        return _saved_rows(documents, paid, order, saved, pairs)
-    return _saved_rows(documents, _read(attempts, "paymentAttemptId", aid), order,
-                       _read(keys, "orderId", manifest["orderId"]), pairs)
+        return _published_readback(keys, orders, attempts, documents, aid, manifest["orderId"], pairs)
+    return _published_readback(keys, orders, attempts, documents, aid, manifest["orderId"], pairs)
