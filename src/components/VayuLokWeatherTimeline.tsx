@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
+import PublicSearchDropdown from './PublicSearchDropdown';
+import VayuLokTimeSlider from './VayuLokTimeSlider';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 
@@ -147,7 +148,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
       ) }
       <div className="vl-timeline-scrubber">
         <span>Select time <strong data-wc-no-translate="true">{ index + 1 } / { rows.length }</strong></span>
-        <div className="vl-timeline-nav"><button type="button" aria-label="Previous reading" disabled={ index === 0 } onClick={ () => onSelect( index - 1 ) }><PublicLimeArrow direction="left" /></button><input aria-label="Select time" type="range" min="0" max={ rows.length - 1 } step="1" value={ index } disabled={ rows.length < 2 } onChange={ event => onSelect( Number( event.currentTarget.value ) ) } aria-valuetext={ formatTime( row.time ) } /><button type="button" aria-label="Next reading" disabled={ index === rows.length - 1 } onClick={ () => onSelect( index + 1 ) }><PublicLimeArrow direction="right" /></button></div>
+        <VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
       </div>
       <div className="vl-timeline-selected" aria-live="polite">
         <strong data-wc-no-translate="true">{ formatTime( row.time ) }</strong>
@@ -170,8 +171,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-chart-title,.vl-timeline-chart-scale,.vl-timeline-scrubber>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;align-items:baseline}
         .vl-timeline-chart-title,.vl-timeline-chart-scale,.vl-timeline-scrubber,.vl-timeline-selected{font-size:var(--vl-meta-size);overflow-wrap:anywhere}
         .vl-timeline-chart-scale{color:var(--muted)}
-        .vl-timeline-scrubber{display:grid;gap:4px;min-width:0}
-        .vl-timeline-scrubber input{width:100%;min-width:0;min-height:var(--tap-min);accent-color:var(--green)}
+        .vl-timeline-scrubber{display:grid;gap:0;min-width:0}
         .vl-timeline-selected{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
         .vl-timeline-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0}
         .vl-timeline-detail li{display:flex;min-width:0;flex-direction:column;gap:6px;border:1px solid var(--hair);border-radius:var(--panel-r);padding:12px;background:#fff;overflow-wrap:anywhere}
@@ -206,7 +206,6 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-timeline-chart-title strong{font-size:var(--vl-metric-size,var(--public-section-size));font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
         .vl-timeline-detail li{border:0;border-top:1px solid var(--hair);border-radius:0;padding:9px 0}
         .vl-timeline-selected{border:0;padding:0}
-        .vl-timeline-nav{display:flex;align-items:center;gap:8px}.vl-timeline-nav button{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--lime);padding:0}.vl-timeline-nav button:disabled{opacity:.4;cursor:default}.vl-timeline-nav input{flex:1;min-width:0}
       `}</style>
     </div>
   );
