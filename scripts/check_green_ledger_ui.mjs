@@ -217,6 +217,10 @@ try {
       `export { default as PermitReport } from '${rel('src/components/greenLedger/PermitReport.tsx')}';`,
       `export * as permits from '${rel('src/lib/greenLedger/permits.ts')}';`,
       `export * as permitFields from '${rel('src/lib/greenLedger/permitFields.ts')}';`,
+      `export { default as Scope12Inventory } from '${rel('src/components/greenLedger/Scope12Inventory.tsx')}';`,
+      `export { default as Scope12Report } from '${rel('src/components/greenLedger/Scope12Report.tsx')}';`,
+      `export * as scope12 from '${rel('src/lib/greenLedger/scope12.ts')}';`,
+      `export * as scope12Fields from '${rel('src/lib/greenLedger/scope12Fields.ts')}';`,
       `export * as fields from '${rel('src/lib/greenLedger/fields.ts')}';`,
       '',
     ].join('\n'),
@@ -581,6 +585,125 @@ try {
     ok(JSON.parse(m.permits.exportPermitJson(reg)).inputs.permits[1].valid_to === '', 'JSON keeps blank entries blank');
     const ics = m.permits.exportPermitIcs(reg);
     ok(/BEGIN:VEVENT/.test(ics) && !/https?:|ATTACH|URL[:;]/i.test(ics), 'calendar file must hold events and no links');
+  });
+  // ---------------------------------------------------------------- Scope 1 and 2 inventory
+  const s12Src = readFileSync('src/components/greenLedger/Scope12Inventory.tsx', 'utf8');
+  const s12Page = readFileSync('src/pages/atmos/green-ledger/scope-1-2-inventory.tsx', 'utf8');
+  const s12Blank = m.scope12.emptyScope12Form();
+  s12Blank.lines = [m.scope12.emptyActivity('L1')];
+  const s12Form = renderToStaticMarkup(React.createElement(m.Scope12Inventory, { initialForm: s12Blank }));
+  const s12FormEmpty = renderToStaticMarkup(React.createElement(m.Scope12Inventory));
+  const s12Ctl = [...s12Form.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const s12LabelFors = new Set([...s12Form.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
+  const s12Ids = [...s12Form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
+
+  check('scope 1 and 2 page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
+    ok((stripped.get('src/pages/atmos/green-ledger/scope-1-2-inventory.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
+    ok(/<RotatingHero\b/.test(s12Page) && /insideMain/.test(s12Page) && /<PageMeta\b/.test(s12Page), 'hero and meta');
+    for (const f of ['Scope12Inventory', 'Scope12Report']) {
+      const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
+      ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
+    }
+  });
+  check('scope 1 and 2 form: unique ids, every control labelled, every field has a "Why do we need this?" disclosure', () => {
+    ok(new Set(s12Ids).size === s12Ids.length, `duplicate ids: ${s12Ids.filter((x, i) => s12Ids.indexOf(x) !== i).join(', ')}`);
+    ok(s12Ctl.length >= 24, `expected at least 24 controls, found ${s12Ctl.length}`);
+    for (const c of s12Ctl) {
+      const id = attr(c, 'id');
+      ok(id && s12LabelFors.has(id), `control ${id} has no <label for>`);
+    }
+    const fieldControls = s12Ctl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
+    const helps = (s12Form.match(/<details class="gl-help"><summary>Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
+  });
+  check('scope 1 and 2 form: no control starts with a value and nothing defaults to 0', () => {
+    for (const c of s12Ctl) {
+      if (/type="text"/.test(c)) {
+        ok(/value=""/.test(c), `text control starts non-empty: ${c.slice(0, 100)}`);
+      }
+      ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
+      ok(!/\bchecked\b/.test(c), `checkbox starts ticked: ${c.slice(0, 100)}`);
+    }
+    const bare = s12FormEmpty.replace(/<input id="gl-import-file"[^>]*>/, '');
+    const emptyCtl = [...bare.matchAll(/<(input|select)\b[^>]*>/g)].map((x) => attr(x[0], 'id'));
+    ok(emptyCtl.every((id) => /^gl-context-/.test(id)), `the empty page has controls other than import and context: ${emptyCtl.join(', ')}`);
+  });
+  check('scope 1 and 2 form: states blank is UNKNOWN, no login, no factor registered, no banned words', () => {
+    for (const t of [textOf(s12Form), textOf(s12FormEmpty)]) {
+      ok(/A blank field is UNKNOWN, never 0/.test(t) && /No login, no email and no payment/.test(t), 'blank or no-login text missing');
+      ok(/No emission factor is registered in this version, so every emission figure and every total shows UNKNOWN/.test(t), 'no-factor text missing');
+      ok(m.scope12.findScope12BannedWords(t).length === 0, `banned words: ${m.scope12.findScope12BannedWords(t).join(', ')}`);
+      ok(!/[\u2014\u2013]/.test(t), 'dash in form text');
+    }
+  });
+  check('scope 1 and 2 field definitions: label, help and collect text; unique ids; no banned words; first option is blank', () => {
+    for (const [group, list] of Object.entries({ context: m.scope12Fields.CONTEXT_FIELDS, activity: m.scope12Fields.ACTIVITY_FIELDS })) {
+      ok(new Set(list.map((f) => f.id)).size === list.length, `duplicate field id in ${group}`);
+      for (const f of list) {
+        ok(f.label && f.help.length >= 20 && f.collect, `${group} field ${f.id} lacks label, help or collect text`);
+        ok(m.scope12.findScope12BannedWords(`${f.label} ${f.help} ${f.collect}`).length === 0, `banned word in ${group} field ${f.id}`);
+        ok(!f.options || (f.options[0].value === '' && f.options.every((o) => !/^0$/.test(o.value))), `${group} field ${f.id} must start with a blank option and have none valued 0`);
+      }
+    }
+  });
+  check('scope 1 and 2 styles: gl- scoped, 44px targets, focus, reduced motion, forced colours, print, reflow', () => {
+    const css = (s12Src.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+    ok(css.length > 500, 'style block not found');
+    const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
+    for (const raw of selectors) {
+      for (const sel of raw.split(',').map((x) => x.trim()).filter(Boolean)) {
+        ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
+      }
+    }
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
+      ok(re.test(css), `${what} rule missing`);
+    }
+    const s12Vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2].toLowerCase()]));
+    ok(JSON.stringify(s12Vars) === JSON.stringify(vars), 'colour variables differ from the energy calculator');
+  });
+
+  const s12Html = (form) => {
+    const inv = m.scope12.buildScope12Inventory(form, '2026-03-01T00:00:00.000Z');
+    const html = renderToStaticMarkup(
+      React.createElement(m.Scope12Report, { inv, headingRef: { current: null }, onDownloadJson() {}, onDownloadCsv() {}, onPrint() {}, onEdit() {} }),
+    );
+    return { inv, html, text: textOf(html) };
+  };
+  const s12Filled = m.scope12.emptyScope12Form();
+  s12Filled.context = { ...m.scope12.emptyContext(), organisation: 'SYN Org', period_start: '2025-04-01', period_end: '2025-06-30' };
+  s12Filled.lines = [
+    { ...m.scope12.emptyActivity('L1'), facility: 'SYN Plant', category: 'purchased_electricity', period_start: '2025-04-01', period_end: '2025-04-30', quantity: '1000', unit: 'kWh', evidence_status: 'held' },
+    { ...m.scope12.emptyActivity('L2'), facility: 'SYN Plant', category: 'stationary_combustion', energy_type: 'SYN fuel' },
+  ];
+  for (const [name, f] of [['empty', m.scope12.emptyScope12Form()], ['partly filled', s12Filled]]) {
+    const { inv, html, text } = s12Html(f);
+    check(`scope 1 and 2 report (${name}): sections, UNKNOWN as text with a symbol, limits wording, no banned words`, () => {
+      const headings = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((x) => x[1]);
+      const expected = ['Status', 'Totals', 'Activity lines', 'Emission lines', 'Completeness', 'Period coverage', 'Limits of this inventory'];
+      ok(JSON.stringify(headings) === JSON.stringify(expected), `headings were ${headings.join(' | ')}`);
+      for (const l of m.scope12.SCOPE12_LIMITS_TEXT) ok(text.includes(l), 'limits wording missing');
+      ok(text.includes(inv.inputsHash) && text.includes(inv.inventoryId) && text.includes(inv.bundleHash), 'hash, id or registry hash missing');
+      ok(m.scope12.findScope12BannedWords(text).length === 0, `banned words: ${m.scope12.findScope12BannedWords(text).join(', ')}`);
+      ok(!/[\u2014\u2013]/.test(text), 'dash in report text');
+      const total = (html.match(/<span class="gl-unknown">/g) ?? []).length;
+      const good = (html.match(/<span class="gl-unknown"><span aria-hidden="true">\u26a0 <\/span>UNKNOWN/g) ?? []).length;
+      ok(total === good, `${total - good} UNKNOWN cells lack the symbol or the word`);
+      ok(inv.totals.every((t) => t.status === 'UNKNOWN' && t.value === null), 'production bundle total must be UNKNOWN');
+      ok(!/\btCO2e?\b|kgCO2|CO2e/.test(text), 'emission unit text with no registered factor');
+      if (name === 'partly filled') {
+        ok(total > 0 && text.includes('NO_AUTHORISED_FACTOR') && text.includes('MARKET_BASED_NO_INSTRUMENT'), 'reason codes missing');
+        ok(text.includes('2025-05-01') && text.includes('2025-06-30'), 'period gap missing');
+      }
+    });
+  }
+  check('scope 1 and 2 exports: CSV and JSON write UNKNOWN as text and never a zero emission', () => {
+    const { inv } = s12Html(s12Filled);
+    const csv = m.scope12.exportScope12Csv(inv, 'lines');
+    ok(/,UNKNOWN,,NO_AUTHORISED_FACTOR,/.test(csv), 'CSV must write UNKNOWN with its code');
+    ok(!/,0,,/.test(csv), 'CSV must never write a zero emission');
+    const json = JSON.parse(m.scope12.exportScope12Json(inv));
+    ok(json.totals.every((t) => t.value === null), 'JSON totals must be null');
+    ok(json.inputs.lines[1].quantity === '', 'JSON keeps blank entries blank');
   });
 } finally {
   rmSync(dir, { recursive: true, force: true });
