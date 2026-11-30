@@ -6,7 +6,7 @@ import {
   VayuLokUiStyles,
 } from './VayuLokUiPrimitives';
 
-type Range = '30d';
+type Range = '7d' | '30d';
 
 interface WeatherInsightsSummary {
   ok?: boolean;
@@ -20,9 +20,14 @@ interface WeatherInsightsSummary {
   maxTemperatureC?: number | null;
   precipitationMm?: number | null;
   meanHumidityPct?: number | null;
-  monthly?: Array<{
-    month: number;
+  expectedHours: number;
+  daily: Array<{
+    day: string;
+    sampleHours: number;
+    temperatureHours: number;
     meanTemperatureC?: number | null;
+    minTemperatureC?: number | null;
+    maxTemperatureC?: number | null;
     precipitationMm?: number | null;
     meanHumidityPct?: number | null;
   }>;
@@ -43,7 +48,7 @@ interface Props {
 const INSIGHTS_URL = ( process.env.NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_URL || '' ).replace( /\/$/, '' );
 export const WEATHER_INSIGHTS_ENABLED = process.env.NEXT_PUBLIC_VAYULOK_WEATHER_INSIGHTS_ENABLED === 'true' && Boolean( INSIGHTS_URL );
 // Match the server's 0.1-degree cache grid across remounts and reloads.
-const LOCAL_HISTORY_STORE = 'vayulok-weather-history-cache-v1';
+const LOCAL_HISTORY_STORE = 'vayulok-weather-history-cache-v2';
 const HISTORY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const HISTORY_STALE_FALLBACK_MS = 7 * HISTORY_CACHE_TTL_MS;
 
@@ -105,11 +110,7 @@ function formatWeatherHistoryStamp( value: number, timeZoneId: string, zoneLabel
   }
 }
 
-const RANGE_LABELS: Record<Range, string> = {
-  '30d': '30D',
-};
-
-const MONTHS = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
+const RANGE_LABELS: Record<Range, string> = { '7d': '7 days', '30d': '30 days' };
 
 const VayuLokWeatherInsights: React.FC<Props> = ( {
   lat,
@@ -119,7 +120,8 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
   zoneLabel = 'IST',
   includeUiStyles = true,
 } ) => {
-  const [ range, setRange ] = useState<Range>( '30d' );
+  const [ range, setRange ] = useState<Range | null>( null );
+  const [ retry, setRetry ] = useState( 0 );
   const [ data, setData ] = useState<WeatherInsightsSummary | null>( null );
   const [ fetchedAt, setFetchedAt ] = useState<number | null>( null );
   const [ status, setStatus ] = useState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>( 'idle' );
@@ -128,6 +130,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
 
 
   useEffect( () => {
+    if ( !range ) return;
     if ( !INSIGHTS_URL || !Number.isFinite( lat ) || !Number.isFinite( lng ) ) {
       setStatus( 'unavailable' );
       return;
@@ -148,6 +151,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
 
     const ac = new AbortController();
     setStatus( 'loading' );
+    setData( null );
     setErrorCode( '' );
 
     const showStaleOrError = ( code: string, unavailable: boolean ) => {
@@ -180,7 +184,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         const guard = await guardResponse.json().catch( () => ( {} ) );
         if ( ac.signal.aborted ) return;
         const allowedBytes = Number( guard?.costGuard?.maxBytesBilledByRange?.[ range ] );
-        if ( !guardResponse.ok || !Number.isFinite( allowedBytes )
+        if ( !guardResponse.ok || guard?.costGuard?.projectQuotaVerified !== true || !Array.isArray( guard?.historyRanges ) || !guard.historyRanges.includes( range ) || !Number.isFinite( allowedBytes )
           || allowedBytes <= 0 || allowedBytes > 1_073_741_824 ) {
           showStaleOrError( 'query_budget_reached', true );
           return;
@@ -191,7 +195,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         const body = await res.json().catch( () => ( {} ) );
         if ( ac.signal.aborted ) return;
 
-        if ( !res.ok || !body?.ok || !Number.isFinite( body?.sampleHours ) ) {
+        if ( !res.ok || !body?.ok || body.range !== range || !Number.isFinite( body?.sampleHours ) || !Array.isArray( body.daily ) || !body.daily.length ) {
           const code = String( body?.error || 'unavailable' );
           showStaleOrError( code, [
             'linked_dataset_missing', 'linked_dataset_empty', 'column_configuration_required',
@@ -218,26 +222,11 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
 
     void run();
     return () => ac.abort();
-  }, [ lat, lng, range ] );
+  }, [ lat, lng, range, retry ] );
 
-  const monthly = useMemo( () => {
-    const rows = Array.isArray( data?.monthly ) ? data?.monthly : [];
-    return rows
-      .filter( row => Number.isInteger( row.month ) && row.month >= 1 && row.month <= 12
-        && Number.isFinite( row.meanTemperatureC ) )
-      .slice()
-      .sort( ( a, b ) => a.month - b.month );
-  }, [ data ] );
-
-  const maxMonthlyTemp = useMemo( () => {
-    const vals = monthly.map( row => Number( row.meanTemperatureC ) ).filter( Number.isFinite );
-    return vals.length ? Math.max( ...vals ) : 0;
-  }, [ monthly ] );
-
-  const minMonthlyTemp = useMemo( () => {
-    const vals = monthly.map( row => Number( row.meanTemperatureC ) ).filter( Number.isFinite );
-    return vals.length ? Math.min( ...vals ) : 0;
-  }, [ monthly ] );
+  const daily = useMemo( () => ( Array.isArray( data?.daily ) ? data.daily : [] )
+    .filter( row => /^\d{4}-\d{2}-\d{2}$/.test( row.day ) && Number.isFinite( Date.parse( row.day + 'T00:00:00Z' ) ) )
+    .slice().sort( ( a, b ) => a.day.localeCompare( b.day ) ), [ data ] );
 
   if ( !INSIGHTS_URL ) return null;
 
@@ -246,8 +235,8 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       { includeUiStyles && <VayuLokUiStyles /> }
       <div className="vl-wi-head">
         <div>
-          <VayuLokSectionHeading>Historical weather data</VayuLokSectionHeading>
-          <p>Past modelled weather for { placeName || 'this place' }</p>
+          <VayuLokSectionHeading>Past weather</VayuLokSectionHeading>
+          <p>Estimated past conditions for { placeName || 'this place' }</p>
         </div>
         <div className="vl-wi-range" role="group" aria-label="Weather history range">
           { ( Object.keys( RANGE_LABELS ) as Range[] ).map( item => (
@@ -256,7 +245,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
               className={ range === item ? 'is-active' : '' }
               aria-pressed={ range === item }
               onClick={ () => {
-                setRange( item );
+                setData( null ); setStatus( 'loading' ); setRange( item ); setRetry( value => value + 1 );
                 analyticsEvent( 'vayulok_weather_insights_range', item );
               } }
             >
@@ -267,10 +256,9 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       </div>
 
       <p className="vl-wi-source-note">
-        These Google long-term weather records describe modelled forecast conditions,
-        not independently verified weather-station observations or official alerts.
+        Source: Google · Estimated past weather
       </p>
-      { status === 'loading' && <span className="vl-wi-sr" role="status">Loading weather history…</span> }
+      { status === 'loading' && <p className="vl-wi-note" role="status">Loading past weather…</p> }
 
       { status === 'unavailable' && (
         <div className="vl-wi-note" role="status">
@@ -288,17 +276,18 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         </div>
       ) }
 
+      { ( status === 'unavailable' || status === 'error' ) && range && <VayuLokCompactPill onClick={ () => setRetry( value => value + 1 ) }>Try again</VayuLokCompactPill> }
       { status === 'ready' && data && (
         <>
           { data.stale && (
             <div className="vl-wi-note" role="status">
-              Showing saved history because fresh data is temporarily unavailable.
+              Last available readings.
             </div>
           ) }
           { data.coverageStart && data.coverageEnd && (
             <p className="vl-wi-coverage" data-wc-no-translate="true">
               Date range: { new Date( data.coverageStart ).toLocaleDateString( 'en-IN' ) } – { new Date( data.coverageEnd ).toLocaleDateString( 'en-IN' ) }
-              { Number.isFinite( data.gridDistanceKm ) ? ` · model location ~${Number( data.gridDistanceKm ).toFixed( 1 )} km` : '' }
+              { data.sampleHours < data.expectedHours ? ' · Partial coverage' : '' }
             </p>
           ) }
           <div className="vl-wi-grid">
@@ -307,33 +296,20 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
             <div><span>High</span><strong data-wc-no-translate="true">{ fmt( data.maxTemperatureC, '°C' ) }</strong></div>
             <div><span>Rain</span><strong data-wc-no-translate="true">{ fmt( data.precipitationMm, ' mm' ) }</strong></div>
             <div><span>Humidity</span><strong data-wc-no-translate="true">{ fmt( data.meanHumidityPct, '%' ) }</strong></div>
-            <div><span>Hours covered</span><strong data-wc-no-translate="true">{ Number( data.sampleHours || 0 ).toLocaleString( 'en-IN' ) }</strong></div>
+            <div><span>Hours available</span><strong data-wc-no-translate="true">{ Number( data.sampleHours || 0 ).toLocaleString( 'en-IN' ) }</strong></div>
           </div>
 
-          { monthly.length > 1 && (
-            <div className="vl-wi-trend">
-              <div className="vl-wi-trend-head">
-                <strong>Monthly temperature</strong>
-                <span>Monthly average</span>
-              </div>
-              <div className="vl-wi-bars" aria-label="Monthly temperature">
-                { monthly.map( row => {
-                  const temp = Number( row.meanTemperatureC );
-                  const span = Math.max( 1, maxMonthlyTemp - minMonthlyTemp );
-                  const height = Number.isFinite( temp ) ? 28 + ( ( temp - minMonthlyTemp ) / span ) * 52 : 12;
-                  return (
-                    <div className="vl-wi-bar-slot" key={ row.month }>
-                      <div className="vl-wi-bar-wrap">
-                        <div className="vl-wi-bar" style={ { height: `${height}%` } } aria-hidden="true" />
-                      </div>
-                      <strong data-wc-no-translate="true">{ fmt( row.meanTemperatureC, '°', 0 ) }</strong>
-                      <span>{ MONTHS[ row.month - 1 ] }</span>
-                    </div>
-                  );
-                } ) }
-              </div>
+          { daily.length > 0 && <div className="vl-wi-trend">
+            <div className="vl-wi-trend-head"><strong>Daily temperatures</strong><span>UTC dates</span></div>
+            <div className="vl-wi-daily" role="group" aria-label="Daily estimated weather">
+              { daily.map( row => <div key={ row.day } className="vl-wi-day">
+                <span>{ new Intl.DateTimeFormat( 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' } ).format( new Date( row.day + 'T00:00:00Z' ) ) }</span>
+                <strong>{ fmt( row.maxTemperatureC, '°', 0 ) } <small>{ fmt( row.minTemperatureC, '°', 0 ) }</small></strong>
+                { Number.isFinite( row.precipitationMm ) && <small>Rain { fmt( row.precipitationMm, ' mm' ) }</small> }
+                { row.sampleHours < 24 && <small>{ row.sampleHours } of 24 hours</small> }
+              </div> ) }
             </div>
-          ) }
+          </div> }
 
           { fetchedAt && (
             <VayuLokFreshnessStamp
@@ -349,7 +325,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
       ) }
 
       <style jsx>{`
-        .vl-wi{margin-top:var(--vl-section-gap);padding-top:var(--vl-section-gap);border-top:1px solid var(--hair);font-family:var(--font-sans)}
+        .vl-wi{margin-top:var(--vl-section-gap);padding-top:var(--vl-section-gap);border:0;font-family:var(--font-sans)}
         .vl-wi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4)}
         .vl-wi-head h4{margin:0;color:var(--public-heading);font-size:var(--vl-panel-heading-size,var(--public-data-size));font-weight:var(--vl-panel-heading-weight,700);line-height:var(--vl-panel-heading-lh,1.35);letter-spacing:var(--vl-panel-heading-track,-.18px)}
         .vl-wi-head p{margin:6px 0 0;color:var(--public-muted);font-size:var(--vl-subtext-size,var(--public-supporting-size));font-weight:600;line-height:1.4;letter-spacing:0}
@@ -359,11 +335,14 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         .vl-wi-coverage{margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
          .vl-wi-source-note{margin:var(--space-3) 0 0;color:var(--public-muted);font-size:var(--vl-meta-size,var(--public-meta-size));line-height:1.5}
         .vl-wi-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-        .vl-wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:var(--space-3);border:1px solid var(--hair);border-radius:var(--radius-lg);overflow:hidden;background:var(--hair)}
-        .vl-wi-grid>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);background:#fff}
+        .vl-wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:var(--space-3);border:0;border-radius:0;overflow:hidden;background:transparent}
+        .vl-wi-grid>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-4);background:#f3f5f0;border-radius:8px}
         .vl-wi-grid span{color:var(--public-muted);font-size:var(--vl-subtext-size,var(--public-supporting-size));font-weight:600;line-height:1.4}
         .vl-wi-grid strong{color:var(--public-heading);font-size:var(--vl-data-size,var(--public-cta-font-size));font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;text-align:end}
         .vl-wi-trend{margin-top:var(--space-4)}
+        .vl-wi-daily{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-color:var(--lime) #edf0e9;scrollbar-width:thin;scroll-snap-type:x proximity}
+        .vl-wi-day{flex:1 0 100px;min-width:100px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;padding:12px 8px;background:#f3f5f0;color:var(--public-heading);border-radius:8px;text-align:center;scroll-snap-align:start;font-size:var(--public-meta-size)}
+        .vl-wi-day strong{font-size:var(--public-card-size)}.vl-wi-day small{font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-wi-trend-head{display:flex;justify-content:space-between;gap:var(--space-3);align-items:baseline}
         .vl-wi-trend-head strong{font-size:var(--vl-data-size,var(--public-cta-font-size));font-weight:700;color:var(--public-body)}
         .vl-wi-trend-head span{font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;color:var(--public-muted)}

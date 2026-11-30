@@ -37,6 +37,7 @@ assert.ok(source.includes('weatherRequestHours'));
 assert.ok(source.includes('forecastStore.hourlyComplete'));
 execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
 
+execFileSync(process.execPath, ['gcp/vayulok-weather-insights/weather-data.test.mjs'], {stdio:'inherit'});
 const directory = mkdtempSync(join(process.cwd(), '.nano-climate-qa-'));
 try {
   // Stage the same canonical standalone package used by the gated production build.

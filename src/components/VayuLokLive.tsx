@@ -2927,7 +2927,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           </div>
                         ) }
                         </section>
-                        { WEATHER_INSIGHTS_ENABLED && <VayuLokWeatherInsights
+                        { WEATHER_INSIGHTS_ENABLED && place.regionCode === 'IN' && <VayuLokWeatherInsights
                           lat={ place.lat }
                           lng={ place.lng }
                           placeName={ place.name }
