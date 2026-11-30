@@ -109,6 +109,35 @@ function SubscribeForm ( { token, onExpired, onClose }: { token: string; onExpir
   </OrderServiceFrame>;
 }
 
+/** Preview-only row controls: show the exact repeated layout without collecting
+ * names, notes or local files before the upload/payment receiver is ready. */
+function DropDocsPreviewFields (): React.ReactElement {
+  const [ids, setIds] = useState( [ 1 ] );
+  const next = useRef( 2 );
+  return <div className="osf-fields">
+    <fieldset className="osf-fields" disabled aria-label="Drop Docs note preview">
+      <label className="osf-field"><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Tell our team what these documents are for." /><small>0 / 300</small></label>
+    </fieldset>
+    <h3>Documents</h3>
+    { ids.map( ( id, index ) => <div key={ id } className="osf-fields">
+      <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
+        { ids.length > 1 && <button type="button" className="drop-docs-remove" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</button> }</div>
+      <fieldset className="osf-fields" disabled aria-label={ `Document ${index + 1} preview` }>
+        <label className="osf-field"><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Enter document name" /></label>
+        <label className="osf-field"><span>Choose file</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+          <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
+      </fieldset>
+    </div> ) }
+    <button type="button" className="osf-action" disabled={ ids.length >= 50 } onClick={ () => { const id = next.current++; setIds( old => old.length < 50 ? [ ...old, id ] : old ); } }>+ Add another document</button>
+    <small>{ ids.length } / 50 document slots · Max 250 MB total</small>
+    <style jsx>{`
+      .drop-docs-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .drop-docs-remove{border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer}
+      .drop-docs-remove:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
+    `}</style>
+  </div>;
+}
+
 type Props = {
   action: AttachedService; token: string; orderNumber?: string; orderNumbers: readonly string[];
   requestsByOrder: Record<string, CustomerRequest[]>; onClose: () => void; onExpired: () => void;
@@ -145,21 +174,14 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       { loaded ? rows.length ? <CustomerOrderRequests id="attached-response-history" requests={ rows } initiallyOpen />
         : <p role="status">No response has been shared for this order yet.</p>
         : <p role="status">Responses are not available. Refresh My Orders and try again.</p> }
-      { linked && <DropDocsOrderHistory key={ linked + ':' + token } token={ token } orderNumber={ linked } /> }
+      { linked && <DropDocsOrderHistory key={ linked } token={ token } orderNumber={ linked } /> }
       <div className="osf-actions"><button type="button" className="osf-action" onClick={ onClose }>Done</button></div>
     </OrderServiceFrame>;
   }
   if ( action === 'drop-docs' ) return <OrderServiceFrame title="Drop Docs" heading="Upload documents" iconLabel="Drop Docs" orderNumber={ linked || undefined }>
     { !linked && <div className="osf-field"><Select label="Order number" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
       options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } /></div> }
-    <fieldset className="osf-fields" disabled aria-label="Drop Docs form preview">
-      <label className="osf-field"><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Tell our team what these documents are for." /><small>0 / 300</small></label>
-      <h3>Documents</h3>
-      <label className="osf-field"><span>Document name</span><input type="text" placeholder="Enter document name" /></label>
-      <label className="osf-field"><span>Choose file</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
-        <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
-      <button type="button" className="osf-action" disabled>+ Add another document</button>
-    </fieldset>
+    <DropDocsPreviewFields />
     <p className="osf-notice" role="status">Website upload and payment are not available yet. This preview does not collect files or details.</p>
     <div className="osf-actions"><button type="button" className="osf-action" disabled>Review &amp; Pay</button>{ close }</div>
   </OrderServiceFrame>;
