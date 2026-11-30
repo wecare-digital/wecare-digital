@@ -330,6 +330,9 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
   };
 
   const pay = async ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => {
+    // Async callbacks and changePhase mutate this ref. Read the current value
+    // at reconciliation time, outside TypeScript's initial idle/failed narrowing.
+    const needsPendingRecheck = () => phaseRef.current === 'pending';
     if ( ( phaseRef.current !== 'idle' && phaseRef.current !== 'failed' )
       || starting.current || checking.current || quoting.current || ambiguous.current
       || !requestKey.current || !quote || quote.orderNumber !== orderNumber
@@ -379,7 +382,7 @@ export default function SubmitRequestJourney ( { orderNumber, accessToken, onDon
     }
     finally {
       starting.current = false;
-      if ( mounted.current && phaseRef.current === 'pending' ) void checkStatus();
+      if ( mounted.current && needsPendingRecheck() ) void checkStatus();
     }
   };
 
