@@ -116,6 +116,12 @@
       "description": "Environmental records and sustainability tracking — product information and enquiries."
     },
     {
+      "path": "/atmos/green-ledger/energy-calculator",
+      "group": "platform",
+      "name": "Green Ledger energy saving calculator",
+      "description": "A free energy saving estimate that runs in your browser."
+    },
+    {
       "path": "/elsewhere/visa",
       "group": "services",
       "name": "Visa",

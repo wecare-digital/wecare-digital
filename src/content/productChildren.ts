@@ -46,7 +46,9 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       "note": "No carbon accounting, credits, certification or regulated reporting capability is offered or guaranteed on this page.",
       "words": cycle( 'records', 'resources', 'impact', 'progress' ),
       "ctaLabel": "Contact us",
-      "ctaHref": "/contact/"
+      "ctaHref": "/contact/",
+      "ctaLabel2": "Try the free energy saving calculator",
+      "ctaHref2": "/atmos/green-ledger/energy-calculator/"
     },
   },
   {
