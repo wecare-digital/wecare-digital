@@ -49,7 +49,24 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))'));
  assert.ok(source.includes('.vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight)'));
  assert.ok(!source.includes('>Source: Google Weather.</p>'));
- assert.ok(source.includes('<VayuLokAttribution type="weather" />'));
+ assert.ok(source.includes('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />'));
+ assert.ok(!source.includes('>Source: Google Weather.</p>'));
+ assert.ok(source.includes("k: 'Wind', v:"));
+ assert.ok(source.includes('vl-live-wx-grid-detail'));
+ assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
+ assert.ok(source.includes('@container (min-width:680px)'));
+ assert.ok(source.includes('@container (min-width:1260px)'));
+ assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
+ assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
+ assert.ok(source.includes('vl-live-amount-line>small{flex:0 0 auto;white-space:nowrap;word-break:keep-all}'));
+ const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
+ assert.ok(credit.includes('Source: Includes weather data from Google.'));
+ assert.ok(credit.includes('Source: Includes air quality data from Google'));
+ assert.ok(credit.includes('気象データ提供：株式会社ウェザーニューズ'));
+ assert.ok(credit.includes('날씨 정보 제공: 웨더뉴스'));
+ assert.ok(credit.includes('translate="no"'));
+ assert.ok(credit.includes('.vl-credit-maps{white-space:nowrap;'));
+
  assert.ok(source.includes('<VayuLokAttribution type="air" />'));
  for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
    const timeline = readFileSync('src/components/' + path, 'utf8');
@@ -80,6 +97,15 @@ try {
       import { renderToStaticMarkup } from 'react-dom/server';
       import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
       import VayuLokHealthGuidance from './src/components/VayuLokHealthGuidance';
+      import VayuLokAttribution from './src/components/VayuLokAttribution';
+      const weatherCredit = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode:'JP'}));
+      assert.ok(weatherCredit.includes('Google Maps'));
+      assert.ok(weatherCredit.includes('Source: Includes weather data from Google.'));
+      assert.ok(weatherCredit.includes('気象データ提供：株式会社ウェザーニューズ'));
+      assert.ok(!weatherCredit.includes('날씨 정보 제공'));
+      const airCredit = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'air',regionCode:'KR'}));
+      assert.ok(airCredit.includes('Source: Includes air quality data from Google'));
+      assert.ok(!airCredit.includes('날씨 정보 제공'));
       import { readingPayload, readingRetrySeconds, fetchVayuLokReading } from './src/components/VayuLokReadingClient';
       import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';
       import { coordinatePlace } from './src/components/VayuLokLive.helpers';
