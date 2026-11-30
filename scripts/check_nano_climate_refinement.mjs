@@ -83,6 +83,13 @@ try {
       assert.ok(currencyMarkup.includes('Central African CFA Franc'));
       assert.ok(currencyMarkup.includes('3 options'));
       assert.ok(currencyMarkup.includes('title="Central African CFA Franc"'));
+      // Actual text nodes must separate visual code/name/count. A CSS gap does
+      // not contribute a separator to speech, textContent or label-in-name.
+      const currencyButton=currencyMarkup.slice(currencyMarkup.indexOf('<button'),currencyMarkup.indexOf('</button>'));
+      const currencyText=currencyButton.replace(/<[^>]+>/g,'').split(' ').filter(Boolean).join(' ').trim();
+      assert.ok(currencyText.includes('XAF Central African CFA Franc 3 options'),currencyText);
+      const metricButton=pickerMarkup.slice(pickerMarkup.indexOf('<button'),pickerMarkup.indexOf('</button>'));
+      assert.ok(metricButton.replace(/<[^>]+>/g,'').split(' ').filter(Boolean).join(' ').includes('Temperature °C 3 options'));
       assert.equal(filterPublicOptions(currencies,'Central African')[0].key,'XAF');
       assert.equal(filterPublicOptions(currencies,'XAF')[0].key,'XAF');
       const cache={old:{ts:0},a:{ts:90},b:{ts:91},c:{ts:92},future:{ts:101}};
