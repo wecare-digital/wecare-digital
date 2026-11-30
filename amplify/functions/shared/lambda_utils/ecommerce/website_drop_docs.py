@@ -199,6 +199,8 @@ def presign_uploads(s3, manifest, *, now=None):
     authority follows from a signed POST. S3 versions prevent replacement races.
     """
     stamp = int(time.time()) if now is None else int(now)
+    if "verifiedFiles" in manifest:
+        raise UploadRejected("UPLOAD_ALREADY_VERIFIED")
     remaining = min(PRESIGN_SECONDS, int(manifest["uploadExpiresAt"]) - stamp)
     if remaining <= 0:
         raise UploadRejected("UPLOAD_EXPIRED")
@@ -267,3 +269,47 @@ def inspect_staged_file(s3, manifest, document_id, *, validate_content):
     # immutable verified manifest to one payment attempt BEFORE checkout.
     return {"documentId": document_id, "versionId": version, "sha256": f["sha256"],
             "size": size, "contentType": f["contentType"]}
+
+
+def freeze_manifest(keys, orders, s3, *, owner, number, click_key, validate_content, now=None):
+    """Persist the scanned versions once, for a future exact payment binding.
+
+    This is not a payment initiation endpoint. On a race, reuse only the committed
+    immutable versions, even if another POST created newer object versions.
+    """
+    manifest = load_manifest(keys, orders, owner=owner, number=number, click_key=click_key)
+    if "verifiedFiles" in manifest:
+        return manifest
+    stamp = int(time.time()) if now is None else int(now)
+    if stamp >= int(manifest["uploadExpiresAt"]):
+        raise UploadRejected("UPLOAD_EXPIRED")
+    verified = [
+        inspect_staged_file(s3, manifest, f["documentId"], validate_content=validate_content)
+        for f in manifest["files"]
+    ]
+    # The file IDs and ordered list tie the versions to the immutable named manifest.
+    frozen_hash = hashlib.sha256(json.dumps(
+        {"manifest": manifest["fingerprint"], "versions": verified},
+        sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    try:
+        keys.update_item(
+            Key={"orderId": manifest["orderId"]},
+            UpdateExpression="SET verifiedFiles=:files, verifiedHash=:hash, verifiedAt=:stamp",
+            ConditionExpression=(
+                "customerId=:owner AND selectedOrderId=:order AND #kind=:kind "
+                "AND fingerprint=:fingerprint AND attribute_not_exists(verifiedFiles)"
+            ),
+            ExpressionAttributeNames={"#kind": "kind"},
+            ExpressionAttributeValues={
+                ":files": verified, ":hash": frozen_hash, ":stamp": stamp,
+                ":owner": owner, ":order": manifest["selectedOrderId"],
+                ":kind": KIND, ":fingerprint": manifest["fingerprint"],
+            })
+    except Exception as exc:
+        if not order_keys.is_conditional_failure(exc):
+            raise
+    saved = load_manifest(keys, orders, owner=owner, number=number, click_key=click_key)
+    if ("verifiedFiles" not in saved or not saved.get("verifiedHash")
+            or saved.get("fingerprint") != manifest["fingerprint"]):
+        raise UploadRejected("UPLOAD_VERIFICATION_NOT_SAVED")
+    return saved
