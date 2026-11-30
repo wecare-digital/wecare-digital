@@ -58,6 +58,8 @@ def _published_attempt(keys, orders, attempts, documents, order, activity):
 
 
 def _staff_order(orders, order_id):
+    if not isinstance(order_id, str) or not order_id:
+        raise upload.UploadRejected("ORDER_UNAVAILABLE")
     order = paid._read(orders, "orderId", order_id)
     if (not order_id or order.get("orderId") != order_id or not order.get("customerId")
             or not order_keys.is_public_order_number(order.get("orderNumber"))):
@@ -191,4 +193,75 @@ def publish_response(keys, orders, attempts, documents, *, order_id, actor, upda
                         return False
                     raise upload.UploadRejected("RESPONSE_CONFLICT") from exc
         raise upload.UploadRejected("RESPONSE_RETRY_REQUIRED") from exc
+    return True
+
+
+def order_page(keys, orders, attempts, documents, *, number, owner=None, cursor=None):
+    """One paid batch (<=50 files) per page, newest first. No bucket listing.
+
+    For staff, owner=None requires a verified staff route. Customer routes
+    must pass the authenticated owner. Cursor is the existing payment attempt
+    ID, an opaque paging token, not a new business reference.
+    """
+    if not order_keys.is_public_order_number(number):
+        raise upload.UploadRejected("ORDER_UNAVAILABLE")
+    if owner is None:
+        oid = paid._read(keys, "orderId", order_keys.ORDER_NUMBER_PREFIX + number).get("orderIdRef")
+        order = _staff_order(orders, oid)
+        if order["orderNumber"] != number:
+            raise upload.UploadRejected("ORDER_UNAVAILABLE")
+    else:
+        order = upload.owned_order(keys, orders, owner, number)
+    activities = list(reversed(_completed(order)))
+    start = 0
+    if cursor is not None:
+        matches = [i for i, (_, a) in enumerate(activities) if a["paymentAttemptId"] == cursor]
+        if len(matches) != 1:
+            raise upload.UploadRejected("INVALID_CURSOR")
+        start = matches[0] + 1
+    rows = []
+    next_cursor = None
+    if start < len(activities):
+        _, activity = activities[start]
+        saved = _published_attempt(keys, orders, attempts, documents, order, activity)
+        for row in saved:
+            if row.get("archivedAt"):
+                continue
+            item = {"documentId": row["documentId"], "name": row["fileName"],
+                    "fileName": row["originalFileName"], "size": row["fileSize"],
+                    "contentType": row["mimeType"], "status": row["verificationStatus"],
+                    "createdAt": row["createdAt"]}
+            if owner is None:
+                item.update(note=row["remarks"], paidAt=row["dropDocsPaidAt"],
+                            paymentReference=row["dropDocsPaymentReference"])
+            rows.append(item)
+        if start + 1 < len(activities):
+            next_cursor = activity["paymentAttemptId"]
+    return {"orderNumber": number, "documents": rows,
+            "responses": public_responses(order) if activities else [],
+            "nextCursor": next_cursor}
+
+
+def review_document(keys, orders, attempts, documents, *, document_id, actor, status, now=None):
+    """Only review status; no replacement, archive, Vault publication or renaming."""
+    actor = upload._text(actor, 180)
+    if status not in ("approved", "rejected"):
+        raise upload.UploadRejected("INVALID_REVIEW_STATUS")
+    params = download_params(keys, orders, attempts, documents, document_id=document_id)
+    row = paid._read(documents, "documentId", document_id)
+    if row.get("sourceType") != paid.SOURCE or row.get("storageVersionId") != params["VersionId"]:
+        raise upload.UploadRejected("DOCUMENT_UNAVAILABLE")
+    stamp = int(time.time()) if now is None else int(now)
+    if row.get("verificationStatus") == status:
+        return False
+    documents.update_item(
+        Key={"documentId": document_id},
+        UpdateExpression="SET verificationStatus=:status, reviewedBy=:actor, reviewedAt=:now, updatedAt=:now",
+        ConditionExpression=("sourceType=:source AND customerId=:owner AND orderId=:order "
+                             "AND storageVersionId=:version AND verificationStatus=:previous "
+                             "AND attribute_not_exists(archivedAt)"),
+        ExpressionAttributeValues={":source": paid.SOURCE, ":owner": row["customerId"],
+                                   ":order": row["orderId"], ":version": params["VersionId"],
+                                   ":previous": row["verificationStatus"], ":status": status,
+                                   ":actor": actor, ":now": stamp})
     return True

@@ -1241,6 +1241,42 @@ export interface Document {
 
 const DOCUMENTS_BASE = `${WA_BIZ_BASE}/documents`;
 
+// Native F003 has a distinct, order-bound projection. Never silently use the
+// legacy document list/metadata API if the versioned server contract is absent.
+export const WEBSITE_DROP_DOCS_CONTRACT = 'F003-website-v1';
+export interface DropDocsOrderPage {
+  contract: string;
+  orderNumber: string;
+  documents: { documentId: string; name: string; fileName: string; size: number;
+    contentType: string; status: string; createdAt: number; note?: string;
+    paidAt?: number; paymentReference?: string }[];
+  responses: { text: string; postedAt: number }[];
+  nextCursor: string | null;
+}
+
+export async function listWebsiteDropDocsOrder ( orderNumber: string, cursor?: string ) {
+  const params = new URLSearchParams( { source: 'website-drop-docs', orderNumber } );
+  if ( cursor ) params.set( 'cursor', cursor );
+  return apiCallResult<DropDocsOrderPage>( `${DOCUMENTS_BASE}?${params}` );
+}
+
+export async function reviewWebsiteDropDocsDocument ( documentId: string, status: 'approved' | 'rejected' ) {
+  return apiCallResult<{ contract: string; updated: boolean }>( `${DOCUMENTS_BASE}/${encodeURIComponent( documentId )}`, {
+    method: 'PUT', body: JSON.stringify( { _action: 'drop_docs_review', status } ),
+  } );
+}
+
+export async function publishWebsiteDropDocsResponse ( documentId: string, id: string, text: string ) {
+  return apiCallResult<{ contract: string; updated: boolean }>( `${DOCUMENTS_BASE}/${encodeURIComponent( documentId )}`, {
+    method: 'PUT', body: JSON.stringify( { _action: 'drop_docs_publish_response', id, text } ),
+  } );
+}
+
+export async function getWebsiteDropDocsDownload ( documentId: string ) {
+  return apiCallResult<{ contract: string; url: string }>( `${DOCUMENTS_BASE}/${encodeURIComponent( documentId )}/download` );
+}
+
+
 export async function listDocuments ( params?: {
   status?: string;
   source?: string;

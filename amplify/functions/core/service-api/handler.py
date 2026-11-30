@@ -42,6 +42,7 @@ from botocore.exceptions import ClientError
 from lambda_utils import contact_store, flow_completion, flow_records, media_paths, shared_tables
 from lambda_utils.audit import record_audit
 from lambda_utils.ecommerce import order_patch, order_record, service_request_input
+from lambda_utils.ecommerce import website_drop_docs as f003_upload, website_drop_docs_paid as f003_paid, website_drop_docs_view as f003_view
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -782,6 +783,67 @@ def _delete_draft(flow_code: str, phone: str = 'web-user') -> Dict:
 # DOCUMENTS
 # ============================================================================
 
+def _f003_tables():
+    return (dynamodb.Table(shared_tables.commerce_keys_table_name()),
+            dynamodb.Table(ORDERS_TABLE),
+            dynamodb.Table(shared_tables.payment_attempts_table_name()),
+            dynamodb.Table(DOCUMENTS_TABLE))
+
+
+def _f003_staff(event, *, write=False):
+    # require_auth may skip internal calls; native staff operations explicitly
+    # require a verified staff principal rather than trusting body reviewedBy.
+    auth = event.get('_auth') or {}
+    allowed = ('Admin', 'Operator') if write else ('Admin', 'Operator', 'Viewer')
+    return str(auth.get('username') or '') if auth.get('role') in allowed else ''
+
+
+def _f003_order_page(params, event):
+    if not _f003_staff(event):
+        return _resp(403, {'error': 'STAFF_AUTH_REQUIRED'})
+    if not set(params) <= {'source', 'orderNumber', 'cursor'}:
+        return _resp(400, {'error': 'INVALID_DROP_DOCS_FIELDS'})
+    try:
+        page = f003_view.order_page(*_f003_tables(), number=params.get('orderNumber'),
+                                   cursor=params.get('cursor') or None)
+        return _resp(200, {'contract': f003_paid.VERSION, **page})
+    except f003_upload.UploadRejected:
+        return _resp(404, {'error': 'DROP_DOCS_ORDER_UNAVAILABLE'})
+    except Exception as exc:
+        logger.warning(json.dumps({'event': 'drop_docs_order_read_unavailable', 'reason': type(exc).__name__}))
+        return _resp(503, {'error': 'DROP_DOCS_UNAVAILABLE'})
+
+
+def _f003_document_route(doc, method, body, event, *, download=False):
+    actor = _f003_staff(event, write=method in ('PUT', 'PATCH'))
+    if not actor:
+        return _resp(403, {'error': 'STAFF_AUTH_REQUIRED'})
+    doc_id = doc['documentId']
+    try:
+        if method == 'GET' and download:
+            params = f003_view.download_params(*_f003_tables(), document_id=doc_id)
+            url = s3_client.generate_presigned_url('get_object', Params=params, ExpiresIn=300)
+            return _resp(200, {'contract': f003_paid.VERSION, 'url': url})
+        if method in ('PUT', 'PATCH') and not download:
+            action = body.get('_action')
+            if action == 'drop_docs_review' and set(body) == {'_action', 'status'}:
+                changed = f003_view.review_document(*_f003_tables(), document_id=doc_id,
+                                                   actor=actor, status=body['status'])
+                return _resp(200, {'contract': f003_paid.VERSION, 'updated': True, 'changed': changed})
+            if action == 'drop_docs_publish_response' and set(body) == {'_action', 'id', 'text'}:
+                f003_view.download_params(*_f003_tables(), document_id=doc_id)
+                changed = f003_view.publish_response(*_f003_tables(), order_id=doc['orderId'],
+                                                    actor=actor, update_id=body['id'], text=body['text'])
+                return _resp(200, {'contract': f003_paid.VERSION, 'updated': True, 'changed': changed})
+        # No generic metadata read/write, replacement, archive, Vault or reference action.
+        return _resp(409, {'error': 'DROP_DOCS_NATIVE_ACTION_REQUIRED'})
+    except f003_upload.UploadRejected:
+        return _resp(409, {'error': 'DROP_DOCS_ACTION_UNAVAILABLE'})
+    except Exception as exc:
+        logger.warning(json.dumps({'event': 'drop_docs_action_unavailable', 'reason': type(exc).__name__}))
+        return _resp(503, {'error': 'DROP_DOCS_UNAVAILABLE'})
+
+
 def _list_documents(params: Dict) -> Dict:
     table = dynamodb.Table(DOCUMENTS_TABLE)
     status = params.get('status')
@@ -795,7 +857,7 @@ def _list_documents(params: Dict) -> Dict:
     else:
         resp = table.scan()
 
-    items = resp.get('Items', [])
+    items = [i for i in resp.get('Items', []) if i.get('sourceType') != f003_paid.SOURCE]
     # Historical inbound code mirrored every WhatsApp image/document into DocumentTable.
     # Those rows are conversation attachments, not Drop Docs business records. Keep an
     # explicit source=whatsapp diagnostic query, but exclude them from the normal workspace.
@@ -858,7 +920,7 @@ def _get_document(doc_id: str) -> Dict:
     table = dynamodb.Table(DOCUMENTS_TABLE)
     resp = table.get_item(Key={'documentId': doc_id})
     item = resp.get('Item')
-    if not item:
+    if not item or item.get('sourceType') == f003_paid.SOURCE:
         return _resp(404, {'error': 'Document not found'})
     return _resp(200, item)
 
@@ -1015,6 +1077,8 @@ def _get_document_download_url(doc_id: str) -> Dict:
     if not item:
         return _resp(404, {'error': 'Document not found'})
 
+    if item.get('sourceType') == f003_paid.SOURCE:
+        return _resp(409, {'error': 'DROP_DOCS_NATIVE_ACTION_REQUIRED'})
     storage_key = item.get('storageKey') or item.get('fileUrl', '')
     if not storage_key:
         return _resp(404, {'error': 'No file available'})
@@ -1790,14 +1854,20 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _delete_draft(flow_code)
 
         # ── DOCUMENTS ──
-        elif '/documents/' in path and '/download' in path:
-            doc_id = _extract_path_param(path, 'documents')
-            return _get_document_download_url(doc_id)
         elif '/documents/' in path:
             doc_id = _extract_path_param(path, 'documents')
+            current = dynamodb.Table(DOCUMENTS_TABLE).get_item(
+                Key={'documentId': doc_id}, ConsistentRead=True).get('Item') or {}
+            is_download = path.rstrip('/').endswith('/download')
+            if current.get('sourceType') == f003_paid.SOURCE:
+                return _f003_document_route(current, method, body, event, download=is_download)
+            if str(body.get('_action') or '').startswith('drop_docs_'):
+                return _resp(404, {'error': 'DROP_DOCS_DOCUMENT_UNAVAILABLE'})
+            if is_download and method == 'GET':
+                return _get_document_download_url(doc_id)
             if method == 'GET':
                 return _get_document(doc_id)
-            elif method in ('PUT', 'PATCH'):
+            elif method in ('PUT', 'PATCH') and not is_download:
                 action = str(body.get('_action') or '').strip().lower()
                 if action == 'confirm_upload':
                     return _confirm_document_upload(doc_id)
@@ -1808,8 +1878,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _update_document(doc_id, body)
         elif '/documents' in path:
             if method == 'GET':
+                if params.get('source') == f003_paid.SOURCE:
+                    return _f003_order_page(params, event)
                 return _list_documents(params)
             elif method == 'POST':
+                if str(body.get('_action') or '').startswith('drop_docs_'):
+                    return _resp(400, {'error': 'DROP_DOCS_NATIVE_ACTION_REQUIRED'})
                 if str(body.get('_action') or '').strip().lower() == 'upload_init':
                     return _init_document_upload(body)
                 return _create_document(body)

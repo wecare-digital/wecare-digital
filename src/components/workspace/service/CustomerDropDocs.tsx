@@ -15,6 +15,7 @@ import { fetchServicePrices, rupeesFromPaise, type ServicePrice } from '../../..
 import { useToastContext } from '../../../contexts/ToastContext';
 import ServiceDataState from '../../../components/service/ServiceDataState';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
+import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
 
 function maskedPhone(value?: string): string {
   const digits = (value || '').replace(/\D/g, '');
@@ -105,7 +106,7 @@ export default function CustomerDropDocs() {
         <div>
           <p className="cdd-eyebrow">Service / Drop Docs / Customer uploads</p>
           <h1>Drop Docs</h1>
-          <p>Customers upload their own documents through the paid WhatsApp Drop Docs Flow. Staff review received files here. <strong>Staff file uploads and publication belong in Vault.</strong></p>
+          <p>Staff review paid website and WhatsApp Drop Docs uploads here. <strong>Staff file uploads and publication belong in Vault.</strong></p>
         </div>
         <button type="button" onClick={() => { void refresh(); }} disabled={loading}>Refresh submissions</button>
       </header>
@@ -144,9 +145,10 @@ export default function CustomerDropDocs() {
         <PaymentTemplateMedia serviceLabel="Drop Docs" templates={templates} />
       </section>
 
+      <WebsiteDropDocsOrders />
       <section className="cdd-panel" aria-label="Customer-submitted Drop Docs files">
         <div className="cdd-rowhead">
-          <div><h2>Customer-submitted files</h2>
+          <div><h2>WhatsApp-submitted files</h2>
             <p>Only F003 document records linked to a paid request, payment attempt and customer are shown. Manual Vault uploads are excluded.</p>
           </div>
           <span>{loading ? 'Loading…' : String(rows.length) + ' document(s)'}</span>

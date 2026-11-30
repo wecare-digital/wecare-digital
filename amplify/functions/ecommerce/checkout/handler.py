@@ -667,7 +667,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "customer-dues-list"):
+                        "customer-dues-list", "drop-docs-web-history"):
             return explicit
         # Never reinterpret an unrecognized explicit read (especially 'quote')
         # as create: payment attempts and provider orders are side effects.
@@ -926,6 +926,24 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     or set(body) != {"action"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_list(identity, origin)
+        if action == "drop-docs-web-history":
+            if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
+                    or set(body) not in ({"action", "orderNumber"}, {"action", "orderNumber", "cursor"})):
+                return _hardened(cors_response(400, {"error": "INVALID_DROP_DOCS_FIELDS"}, origin))
+            from lambda_utils.ecommerce import website_drop_docs as f003_upload
+            from lambda_utils.ecommerce import website_drop_docs_paid as f003_paid
+            from lambda_utils.ecommerce import website_drop_docs_view as f003_view
+            try:
+                docs = _table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable")
+                page = f003_view.order_page(
+                    _keys_table(), _orders_table(), _table(shared_tables.payment_attempts_table_name()), docs,
+                    owner=identity.customer_id, number=body.get("orderNumber"), cursor=body.get("cursor"))
+                return _hardened(cors_response(200, {"contract": f003_paid.VERSION, **page}, origin))
+            except f003_upload.UploadRejected:
+                return _hardened(cors_response(404, {"error": "DROP_DOCS_ORDER_UNAVAILABLE"}, origin))
+            except Exception as exc:
+                logger.warning(json.dumps({"event": "drop_docs_history_unavailable", "reason": type(exc).__name__}))
+                return _hardened(cors_response(503, {"error": "DROP_DOCS_UNAVAILABLE"}, origin))
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))

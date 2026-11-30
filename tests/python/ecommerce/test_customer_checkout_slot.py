@@ -276,3 +276,17 @@ def test_paid_request_keeps_customer_exclusion_until_durable_submission():
     attempts.rows['attempt-a'] = paid(singleOrderService=True, websiteSubmissionId='submission-qa',
                                      websiteRequestCompletedAt=Decimal(1100))
     assert claim(keys, attempts, 'other', 'attempt-b', now=1101).allowed
+
+
+def test_native_drop_docs_requires_exact_durable_document_completion():
+    a = paid(singleOrderService=True, websiteForm='F003-website-v1',
+             serviceCode='DROP_DOCS', serviceSku='RDD9P3M7', flowCapability='drop_docs',
+             websiteSubmissionId='not-a-valid-f003-completion', websiteRequestCompletedAt=1100)
+    assert not slot._paid(a)
+    a.update(websiteDropDocsCompletedAt=1100, websiteDropDocsVerifiedHash='a' * 64,
+             websiteDropDocsDocumentIds=['b' * 32])
+    assert slot._paid(a)
+    for bad in ([], ['b' * 32, 'b' * 32], ['bad'], [123]):
+        assert not slot._paid(dict(a, websiteDropDocsDocumentIds=bad))
+    assert not slot._paid(dict(a, serviceSku='RAM5Q8K4'))
+    assert not slot._paid(dict(a, verifiedCapturedPaise=1))
