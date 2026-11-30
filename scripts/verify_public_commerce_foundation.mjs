@@ -43,9 +43,12 @@ try {
         if (path === '/auth/' || path === '/orders/') {
           const field = page.locator('.phone-control > input');
           await field.focus();
-          const style = await page.locator('.phone-control').evaluate(el => ({radius:getComputedStyle(el).borderRadius,shadow:getComputedStyle(el).boxShadow}));
-          assert.equal(style.radius, '0px');
-          assert.notEqual(style.shadow, 'none');
+          const style = await page.locator('.phone-control').evaluate(el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineWidth,border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};});
+          assert.equal(style.radius, '6px');
+          assert.equal(style.shadow, 'none');
+          assert.equal(style.outline, '2px');
+          assert.deepEqual(style.border, ['0px','0px','0px','0px']);
+          assert.equal(style.background,'rgba(209, 244, 112, 0.22)');
           assert.equal(await page.locator('.country-trigger').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
         }
         if (path.includes('test=')) {
