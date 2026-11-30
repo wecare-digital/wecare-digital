@@ -9,7 +9,6 @@ import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
-import { coordinatePlace } from './VayuLokLive.helpers';
 import {
   VayuLokCompactPill,
   VayuLokFreshnessStamp,
@@ -96,6 +95,7 @@ import {
   formatTimelinePointLabel,
   aqiCategory,
   clamp,
+  coordinatePlace,
   directDistanceKm,
   dominantPollutantLabel,
   formatHistoryPointLabel,
@@ -2018,6 +2018,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       setSearchStatus( 'idle' );
       return;
     }
+    // A partial coordinate pair is not a Places query. Wait for the second number.
+    if ( /^[\d+.,\s-]+$/.test( text ) && text.includes( ',' ) ) {
+      setResults( [] );
+      setOpen( false );
+      setActive( -1 );
+      setSearchStatus( 'no-results' );
+      return;
+    }
     if ( !MAPS_KEY || !text.trim() ) {
       setResults( [] );
       setOpen( false );
@@ -2371,7 +2379,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
