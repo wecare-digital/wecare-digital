@@ -597,7 +597,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
 
     if operation == "weather_hourly":
         token = _page_token(payload)
-        return _google_json(
+        data = _google_json(
             _query(
                 f"{WEATHER_BASE}/forecast/hours:lookup",
                 {
@@ -611,6 +611,12 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
                 },
             )
         )
+        # Gateway capability metadata, not a weather reading. Clients using the
+        # old live alias retain the working 48-hour forecast until this is deployed.
+        data["gatewayCapabilities"] = {
+            "hourlyForecastHours": [24, 48, 72] if region_code in ("JP", "KR") else [24, 48, 96, 240]
+        }
+        return data
 
     if operation == "weather_daily":
         return _google_json(

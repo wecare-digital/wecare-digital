@@ -173,6 +173,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ selectedDayTime, setSelectedDayTime ] = useState<number | null>( null );
   const [ currentIndexCode, setCurrentIndexCode ] = useState( '' );
   const [ weatherForecastLoading, setWeatherForecastLoading ] = useState( false );
+  const [ extendedWeatherAvailable, setExtendedWeatherAvailable ] = useState( false );
   const [ weatherForecastIncomplete, setWeatherForecastIncomplete ] = useState( false );
   const [ weatherHistoryLoading, setWeatherHistoryLoading ] = useState( false );
   const [ forecastRetry, setForecastRetry ] = useState( 0 );
@@ -278,6 +279,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const forecastCache = useRef<Record<string, {
     airTs?: number;
     weatherTs?: number;
+    extendedWeatherAvailable?: boolean;
     hourly: WeatherHour[];
     alerts: WeatherAlertRow[];
     alertStatus: 'idle' | 'loading' | 'active' | 'none' | 'unsupported' | 'error';
@@ -364,6 +366,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setAirForecast( [] );
     setWeatherHourly( [] );
     setWeatherHours( 24 );
+    setExtendedWeatherAvailable( false );
     setSelectedDayTime( null );
     setWeatherForecastLoading( false );
     setWeatherForecastIncomplete( false );
@@ -1189,6 +1192,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
     if ( detailTab === 'weather' && cachedForecast?.weatherTs && Date.now() - cachedForecast.weatherTs < FORECAST_TTL_MS ) {
       setWeatherHourly( cachedForecast.hourly );
+      setExtendedWeatherAvailable( Boolean( cachedForecast.extendedWeatherAvailable ) );
       setWeatherForecastLoading( false );
       setWeatherForecastIncomplete( false );
       setWeatherAlerts( cachedForecast.alerts );
@@ -1210,10 +1214,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     const forecastStore: {
       hourly: WeatherHour[];
       hourlyComplete: boolean;
+      extendedWeatherAvailable: boolean;
       alerts: WeatherAlertRow[];
       alertStatus: 'idle' | 'loading' | 'active' | 'none' | 'unsupported' | 'error';
       airForecast: AirPoint[];
-    } = { hourly: [], hourlyComplete: false, alerts: [], alertStatus: 'loading', airForecast: [] };
+    } = { hourly: [], hourlyComplete: false, extendedWeatherAvailable: false, alerts: [], alertStatus: 'loading', airForecast: [] };
 
     const getJson = async ( operation: 'weather_hourly' | 'weather_daily' | 'weather_alerts', pageToken = '' ) => {
       const res = await fetchVayuLokReading( operation, place, ac.signal, { ...( pageToken ? { pageToken } : {} ), ...( operation === 'weather_hourly' ? { hours: weatherRequestHours } : {} ) } );
@@ -1231,6 +1236,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           const data = await getJson( 'weather_hourly', pageToken );
           if ( ac.signal.aborted ) return;
           if ( !data || !Array.isArray( data.forecastHours ) ) { complete = false; break; }
+          if ( page === 0 ) {
+            const supported = data.gatewayCapabilities?.hourlyForecastHours;
+            forecastStore.extendedWeatherAvailable = Array.isArray( supported ) && supported.includes( shortWeatherCoverage ? 72 : 240 );
+            setExtendedWeatherAvailable( forecastStore.extendedWeatherAvailable );
+          }
           rows.push( ...( data.forecastHours.map( ( row: Record<string, any> ) => weatherHourFromApi( row ) ).filter( Boolean ) as WeatherHour[] ) );
           pageToken = typeof data.nextPageToken === 'string' ? data.nextPageToken : '';
           if ( !pageToken ) break;
@@ -1368,6 +1378,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       else if ( detailTab === 'weather' && forecastStore.hourlyComplete && forecastStore.alertStatus !== 'error' ) forecastCache.current[ forecastKey ] = {
             ...previous,
             weatherTs: fetchedAt,
+            extendedWeatherAvailable: forecastStore.extendedWeatherAvailable,
             hourly: forecastStore.hourly,
             alerts: forecastStore.alerts,
             alertStatus: forecastStore.alertStatus,
@@ -1377,7 +1388,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       }
     } );
     return () => ac.abort();
-  }, [ deferredDataReady, detailTab, place, hasSelection, mapViewRequested, airCanLoadExtended, weatherRequestHours, forecastRetry ] );
+  }, [ deferredDataReady, detailTab, place, hasSelection, mapViewRequested, airCanLoadExtended, weatherRequestHours, shortWeatherCoverage, forecastRetry ] );
 
   useEffect( () => {
     if ( !deferredDataReady || !mapViewRequested || detailTab !== 'weather' || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
@@ -2797,7 +2808,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <div className="vl-live-air-forecast">
                           <span className="vl-live-period-label">Next</span>
                           <div className="vl-live-air-range" role="group" aria-label="Weather forecast range">
-                            { ( shortWeatherCoverage ? [ 24, 48, 72 ] as const : [ 24, 48, 96, 240 ] as const ).map( hours =>
+                            { ( !extendedWeatherAvailable ? [ 24, 48 ] as const : shortWeatherCoverage ? [ 24, 48, 72 ] as const : [ 24, 48, 96, 240 ] as const ).map( hours =>
                               <VayuLokCompactPill key={ hours } className={ Math.min( weatherHours, weatherRequestHours ) === hours ? 'is-active' : '' } aria-pressed={ Math.min( weatherHours, weatherRequestHours ) === hours } onClick={ () => setWeatherHours( hours ) }>{ hours < 72 ? hours + ' hours' : hours / 24 + ' days' }</VayuLokCompactPill>
                             ) }
                           </div>

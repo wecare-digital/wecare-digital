@@ -17,7 +17,8 @@ for hours in (24, 48, 72, 96, 240):
     payload = {**place, "hours": hours, "operation": "weather_hourly"}
     gateway._validate_payload_fields("weather_hourly", payload)
     with patch.object(gateway, "_google_json", return_value={}) as upstream:
-        gateway._dispatch("weather_hourly", payload)
+        response = gateway._dispatch("weather_hourly", payload)
+        assert response["gatewayCapabilities"]["hourlyForecastHours"] == [24, 48, 96, 240]
         query = parse_qs(urlparse(upstream.call_args.args[0]).query)
         assert query["hours"] == [str(hours)] and query["pageSize"] == ["24"]
 for invalid in (True, "240", 241, 48.5, -1, 720):
