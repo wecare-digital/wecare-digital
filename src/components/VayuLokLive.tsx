@@ -3092,7 +3092,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   <div className="vl-live-world-pair">
                     <div className="vl-live-world-place">
                       
-                      <div className="vl-live-utility-search">
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
                           id="vl-live-world-from"
                           type="search"
@@ -3133,20 +3133,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       
-                      <small className="vl-live-place-selection">{ worldFrom.addr }</small>
                       { worldFrom.clock ? (
                         <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
                           <strong>{ worldFrom.clock }</strong><small>{ worldFrom.date }</small>
                           <small>{ [ worldFrom.zone, worldFrom.offset ].filter( Boolean ).join( ' · ' ) }</small>
                         </time>
                       ) : <small role="status">Local time unavailable</small> }
+                      <small className="vl-live-place-selection">{ worldFrom.addr }</small>
                     </div>
 
                     <button type="button" className="vl-live-tool-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>
 
                     <div className="vl-live-world-place">
                       
-                      <div className="vl-live-utility-search">
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
                           id="vl-live-world-to"
                           type="search"
@@ -3185,13 +3185,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
                       </div>
                       
-                      <small className="vl-live-place-selection">{ worldTo.addr }</small>
                       { worldTo.clock ? (
                         <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
                           <strong>{ worldTo.clock }</strong><small>{ worldTo.date }</small>
                           <small>{ [ worldTo.zone, worldTo.offset ].filter( Boolean ).join( ' · ' ) }</small>
                         </time>
                       ) : <small role="status">Local time unavailable</small> }
+                      <small className="vl-live-place-selection">{ worldTo.addr }</small>
                     </div>
                   </div>
                   { worldOffset != null && Number.isFinite( worldOffset ) && (
@@ -3205,36 +3205,39 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                 </section>
                 <section className="vl-live-tool-panel vl-live-currency-panel" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
                   <h2 id="vl-live-currency-title" className="vl-live-utility-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Currency</h2>
-                  <label className="vl-live-time-input"><span>Amount</span>
-                    <span className="vl-live-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
-                  </label>
                   <div className="vl-live-fx-pair" aria-label="Currency pair">
-                    <div className="vl-live-fx-picker">
-                      <PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
+                    <div className="vl-live-fx-side">
+                      <div className="vl-live-fx-picker">
+                        <PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
+                      </div>
+                      <label className="vl-live-time-input"><span>Amount</span>
+                        <span className="vl-live-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
+                      </label>
                     </div>
                     <button type="button" className="vl-live-tool-swap is-horizontal" onClick={ swapFxPair } aria-label="Swap currencies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg></button>
-                    <div className="vl-live-fx-picker">
-                      <PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
+                    <div className="vl-live-fx-side">
+                      <div className="vl-live-fx-picker">
+                        <PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
+                      </div>
+                      <div className="vl-live-fx-result" aria-live="polite">
+                        { fxLoading ? (
+                          <span>Loading reference rate…</span>
+                        ) : fxError ? (
+                          <><span>Rate unavailable.</span><VayuLokCompactPill onClick={ () => { void loadFxRate( fxBase, fxQuote ); } }>Try again</VayuLokCompactPill></>
+                        ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
+                          <>
+                            <span className="vl-live-converted-label">Converted amount</span>
+                            <strong data-wc-no-translate="true">
+                              { Number.isFinite( fxConverted ) ? fxConverted.toLocaleString( 'en-IN', { style: 'currency', currency: fxQuote, maximumFractionDigits: 6 } ) : '—' }
+                            </strong>
+                            <small data-wc-no-translate="true">1 { fxBase } = { fxRate.rate.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) } { fxQuote }{ fxRate.date ? ' · ' + fxRate.date : '' }</small>
+                            { !Number.isFinite( fxConverted ) && <span>Enter a valid amount.</span> }
+                          </>
+                        ) : (
+                          <span>Exchange rate —</span>
+                        ) }
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="vl-live-fx-result" aria-live="polite">
-                    { fxLoading ? (
-                      <span>Loading reference rate…</span>
-                    ) : fxError ? (
-                      <><span>Rate unavailable.</span><VayuLokCompactPill onClick={ () => { void loadFxRate( fxBase, fxQuote ); } }>Try again</VayuLokCompactPill></>
-                    ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
-                      <>
-                        <span className="vl-live-converted-label">Converted amount</span>
-                        <strong data-wc-no-translate="true">
-                          { Number.isFinite( fxConverted ) ? fxConverted.toLocaleString( 'en-IN', { style: 'currency', currency: fxQuote, maximumFractionDigits: 6 } ) : '—' }
-                        </strong>
-                        <small data-wc-no-translate="true">1 { fxBase } = { fxRate.rate.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) } { fxQuote }{ fxRate.date ? ' · ' + fxRate.date : '' }</small>
-                        { !Number.isFinite( fxConverted ) && <span>Enter a valid amount.</span> }
-                      </>
-                    ) : (
-                      <span>Exchange rate —</span>
-                    ) }
                   </div>
                 </section>
             </div>
@@ -4502,6 +4505,35 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%;inset-inline:0}
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-list button>span){min-width:0;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-currency-code){white-space:nowrap;flex:0 0 auto}
+        /* Utilities follow Home's flat search fields and stacked, balanced pair layout.
+           Scope changes to the visible time/currency tools; the optional route tool is untouched. */
+        .vl-live-clock-layout .vl-live-integrated-utilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4.3vw,56px);align-items:start;background:var(--public-bg)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading{margin:0 0 24px;color:var(--public-heading);text-wrap:balance}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading svg{color:var(--public-brand-green)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap{justify-self:center;align-self:center;margin:0;transform:rotate(90deg);background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:50%}
+        .vl-live-clock-layout .vl-live-world-search .vl-live-utility-empty{position:static;flex:1 0 100%;min-width:0;max-width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight);opacity:1}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place:last-child .vl-live-world-datetime{margin:4px 0 0;gap:4px;padding:0;border:0;background:transparent}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime small,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input{margin:0;gap:4px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);padding:0 10px;background:transparent}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line:focus-within{outline:none;box-shadow:var(--public-search-focus-shadow)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{min-height:var(--public-search-compact-height);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input:focus-visible{outline:none}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-trigger){min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search){border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search:focus-within){outline:none;box-shadow:var(--public-search-focus-shadow)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result{margin:0;padding:4px 0 0;min-height:0;gap:4px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference{margin:16px 0 0;padding:0;gap:4px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+        @media(max-width:860px){.vl-live-clock-layout .vl-live-integrated-utilities{grid-template-columns:minmax(0,1fr);gap:40px}}
+        @media(max-width:767px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-section-size)}}
+        @media(max-width:279px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{padding-inline:4px;gap:4px}.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}}
+        @media(forced-colors:active){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line:focus-within,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search:focus-within){outline:2px solid Highlight;outline-offset:-2px}}
+
         .vl-live-clock-layout .vl-live-air-pollutant-info:hover,.vl-live-clock-layout .vl-live-air-pollutant-info:focus-visible{transform:none;box-shadow:none}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}.vl-live-clock-layout .vl-live-wx-grid-v,.vl-live-clock-layout .vl-live-air-pollutant-value{font-size:var(--public-data-size);line-height:1.4}.vl-live-clock-layout .vl-live-wn3-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))}}
 
