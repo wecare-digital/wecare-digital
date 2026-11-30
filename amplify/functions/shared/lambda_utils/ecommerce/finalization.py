@@ -281,6 +281,10 @@ def _accept_paid_single_order_service(*, attempts, orders, attempt,
         'flowStatus': 'PENDING',
         'paidAt': now,
     }
+    if attempt.get("websiteForm") == "F003-website-v1" and service_code == "DROP_DOCS":
+        # Exact native website invoice projection; never classify legacy WA
+        # Drop Docs or manufacture a request reference.
+        activity["websiteForm"] = "F003-website-v1"
     try:
         orders.update_item(
             Key={'orderId': selected_order_id},
