@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import type { ServicePayment } from './CustomerOrderRequests';
+import { servicePaymentLabel, type ServicePayment } from './CustomerOrderRequests';
 import { formatPaiseINR } from '../../lib/money';
 
 type Props = {
@@ -30,7 +30,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
         <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) || 'Amount unavailable' }</span></label> }
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
         <input type="radio" name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
-        <span><strong>Submit Request invoice { payments.length - index }</strong>
+        <span><strong>{ servicePaymentLabel( payment.sku ) } invoice { payments.slice( index ).filter( item => item.sku === payment.sku ).length }</strong>
           <small>{ date( payment.paidAt ) }</small>
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>

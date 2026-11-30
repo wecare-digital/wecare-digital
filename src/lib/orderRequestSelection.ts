@@ -36,11 +36,26 @@ export function orderRequestMenuHref ( label: string, href: string ): string {
   return request ? `/orders/#request=${request.id}` : form ? `/orders/#service=${form}` : href;
 }
 
+export type PaidOrderService = 'submit-request' | 'request-amendment';
+export const PAID_ORDER_SERVICES = {
+  'submit-request': { title: 'Submit Request', sku: 'RSR7M2P9' },
+  'request-amendment': { title: 'Request Amendment', sku: 'RAM5Q8K4' },
+} as const;
+
+export function paidOrderServiceFromHash ( hash: string ): PaidOrderService {
+  return selectedOrderNumberFromHash( hash ) && new URLSearchParams( hash.replace( /^#/, '' ) ).get( 'service' ) === 'request-amendment'
+    ? 'request-amendment' : 'submit-request';
+}
+
+export function paidOrderCheckoutHref ( number: string, service: PaidOrderService = 'submit-request' ): string {
+  return '/checkout/#order=' + encodeURIComponent( number ) + ( service === 'request-amendment' ? '&service=request-amendment' : '' );
+}
+
 /** A fragment is only a selection hint. Checkout verifies order ownership. */
 export function selectedOrderNumberFromHash ( hash: string ): string | null {
   const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
   const numbers = fields.getAll( 'order' );
-  if ( numbers.length !== 1 || fields.size !== 1 ) return null;
+  if ( numbers.length !== 1 || ( fields.size !== 1 && !( fields.size === 2 && fields.get( 'service' ) === 'request-amendment' ) ) ) return null;
   const number = numbers[0].toUpperCase();
   return isOrderNumber( number ) ? number : null;
 }
@@ -49,7 +64,7 @@ export function preserveOrderRequest ( destination: string, hash: string ): stri
   const number = selectedOrderNumberFromHash( hash );
   if ( number ) {
     // Keep the selection in the browser fragment across the allowlisted sign-in return.
-    const selection = `#order=${encodeURIComponent( number )}`;
+    const selection = paidOrderCheckoutHref( number, paidOrderServiceFromHash( hash ) ).slice( '/checkout/'.length );
     if ( destination === ORDER_REQUEST_SIGN_IN || destination === '/auth?return=/checkout/' ) return '/auth?return=/checkout/' + selection;
     if ( [ '/orders/', '/orders', '/checkout/', '/checkout' ].includes( destination ) ) return '/checkout/' + selection;
     return destination;

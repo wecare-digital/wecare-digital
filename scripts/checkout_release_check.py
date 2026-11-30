@@ -161,7 +161,7 @@ def check_orders_history_source():
         failures.append('orders: only the legacy request redirect is permitted')
     request_page = source('src/pages/orders/request.tsx')
     if ('noindex' not in request_page or 'window.location.replace' not in request_page
-            or '/checkout/#order=' not in request_page or 'SubmitRequestJourney' in request_page
+            or 'paidOrderCheckoutHref' not in request_page or 'SubmitRequestJourney' in request_page
             or 'OrdersPage' in request_page or '<SubmitRequestJourney' in orders
             or '<CheckoutRequest' not in source('src/pages/checkout/index.tsx')
             or '<SubmitRequestJourney' not in source('src/components/cart/CheckoutRequest.tsx')

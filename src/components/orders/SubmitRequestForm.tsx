@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
+import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 
 /**
  * F004 website form. Presentation only: the authenticated checkout controller owns
@@ -32,18 +33,17 @@ const PAYMENT_CHECK_TEXT: Partial<Record<PaymentCheck, string>> = {
   captured: 'Payment received. Saving request…',
 };
 
-// This stable SKU identifies the existing F004 catalogue contract; all charges
-// still come exclusively from the owner-authorized server quote.
-const SUBMIT_REQUEST_SKU = 'RSR7M2P9';
+// Both services use this same layout and server-authoritative payment summary.
 
 export interface SubmitRequestFormProps {
   orderNumber: string;
+  service?: PaidOrderService;
   quote: SubmitRequestQuote | null;
   quoteUnavailable?: boolean;
   paymentState: SubmitRequestPaymentState;
   failureReason?: string;
   onReview: () => void;
-  onPay: ( input: { orderNumber: string; note: string; expectedTotalPaise: number } ) => void;
+  onPay: ( input: { orderNumber: string; note: string; existingRequest?: string; expectedTotalPaise: number } ) => void;
   attemptAmount?: number;
   supportReference?: string;
   paymentCheck?: PaymentCheck;
@@ -55,11 +55,14 @@ export interface SubmitRequestFormProps {
 const MAX_NOTE_LENGTH = 300;
 
 export default function SubmitRequestForm ( {
-  orderNumber, quote, quoteUnavailable = false, paymentState, failureReason = '',
+  orderNumber, service = 'submit-request', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
+  const [ existingRequest, setExistingRequest ] = useState( '' );
+  const isAmendment = service === 'request-amendment';
+  const config = PAID_ORDER_SERVICES[ service ];
   const [ invalid, setInvalid ] = useState( false );
   const id = useId();
   const field = useRef<HTMLTextAreaElement>( null );
@@ -72,12 +75,13 @@ export default function SubmitRequestForm ( {
   const failed = paymentState === 'failed';
   const cleanNote = note.trim();
   const noteValid = cleanNote.length > 0 && note.length <= MAX_NOTE_LENGTH;
+  const existingValid = !isAmendment || ( existingRequest.trim().length > 0 && existingRequest.length <= 100 );
   const receipt = quote && quote.orderNumber === orderNumber ? parseCheckoutQuote( {
     status: 'QUOTE_READY',
     quote: {
       currency: quote.currency,
       items: [ {
-        name: 'Submit Request', quantity: 1,
+        name: config.title, quantity: 1,
         unitPricePaise: quote.itemSubtotalPaise, totalPaise: quote.itemSubtotalPaise,
       } ],
       charges: {
@@ -93,9 +97,10 @@ export default function SubmitRequestForm ( {
     },
   } ) : null;
   const price = receipt ? formatPaiseINR( receipt.charges.totalPaise, receipt.currency ) : '';
-  const canPay = Boolean( price && noteValid && !starting && !waiting && !received && !quoteUnavailable );
-  const title = received ? 'Request received'
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Payment pending' : 'Add a note';
+  const canPay = Boolean( price && noteValid && existingValid && !starting && !waiting && !received && !quoteUnavailable );
+  const draft = !received && !starting && !waiting;
+  const title = received ? ( isAmendment ? 'Amendment received' : 'Request received' )
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Payment pending' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -105,13 +110,14 @@ export default function SubmitRequestForm ( {
   const pay = () => {
     if ( !noteValid ) { setInvalid( true ); field.current?.focus(); return; }
     if ( !canPay || !quote ) return;
-    onPay( { orderNumber, note: cleanNote, expectedTotalPaise: quote.totalPayablePaise } );
+    onPay( { orderNumber, note: cleanNote, ...( isAmendment ? { existingRequest: existingRequest.trim() } : {} ), expectedTotalPaise: quote.totalPayablePaise } );
   };
 
   return (
     <section className="sr-form unified-checkout-container" aria-labelledby={ id + '-heading' }>
       <div className="sr-mark" aria-hidden="true" />
-      <h1 className="sr-title">Submit Request</h1>
+      <h1 className="sr-title" ref={ isAmendment && draft ? heading : undefined }
+        id={ isAmendment && draft ? id + '-heading' : undefined } tabIndex={ isAmendment && draft ? -1 : undefined }>{ config.title }</h1>
       <div className="sr-linked">
         <span className="sr-caption">Linked to</span>
         <strong data-wc-no-translate="true">{ orderNumber }</strong>
@@ -119,10 +125,16 @@ export default function SubmitRequestForm ( {
       { received && <div className="sr-check" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
-      <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2>
-      { !received && !starting && !waiting && <p className="sr-copy">Tell our team what you need help with.</p> }
-      { !received && !starting && !waiting && <>
-        <label htmlFor={ id + '-note' }>Note</label>
+      { !( isAmendment && draft ) && <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2> }
+      { draft && <p className="sr-copy">{ isAmendment ? 'Enter the existing request and the change you want to request.' : 'Tell our team what you need help with.' }</p> }
+      { draft && <>
+        { isAmendment && <>
+          <label htmlFor={ id + '-existing' }>Existing Request</label>
+          <input id={ id + '-existing' } type="text" required maxLength={ 100 } value={ existingRequest }
+            onChange={ event => setExistingRequest( event.target.value ) } />
+          <div className="sr-count">{ existingRequest.length } / 100</div>
+        </> }
+        <label htmlFor={ id + '-note' }>{ isAmendment ? 'Change Requested' : 'Note' }</label>
         <textarea
           id={ id + '-note' } ref={ field } rows={ 3 } maxLength={ MAX_NOTE_LENGTH }
           value={ note } required aria-invalid={ invalid || undefined }
@@ -130,23 +142,23 @@ export default function SubmitRequestForm ( {
           onChange={ event => { setNote( event.target.value ); setInvalid( false ); } }
         />
         <div className="sr-count" id={ id + '-count' }>{ note.length } / { MAX_NOTE_LENGTH }</div>
-        { invalid && <p className="sr-error" id={ id + '-error' } role="alert">Enter a note.</p> }
+        { invalid && <p className="sr-error" id={ id + '-error' } role="alert">{ isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
           <h3 className="sr-price-title">Payment summary</h3>
-          <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ SUBMIT_REQUEST_SKU } requestSummary />
+          <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
           ? 'Complete your profile under Subscribe.'
           : failureReason === 'SERVICE_PRICE_CHANGED'
-            ? 'Price changed. Enter a new note.'
+            ? ( isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
         <h3 className="sr-price-title">Price breakdown</h3>
-        <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ SUBMIT_REQUEST_SKU } requestSummary paid />
+        <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary paid />
       </section> }
       { ( waiting || received ) && <div className="sr-recovery">
         { attemptAmount > 0 && !( received && receipt && receipt.charges.totalPaise === attemptAmount ) && <p>{ received ? 'Amount paid' : 'Payment amount' } <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
@@ -155,7 +167,7 @@ export default function SubmitRequestForm ( {
       <div className="sr-actions">
         { received ? <>
           <button type="button" className="sr-action auth-action" onClick={ onDone }>Done</button>
-          { canSubmitAnother && <button type="button" className="sr-action auth-action" onClick={ onNewRequest }>Submit another request</button> }
+          { canSubmitAnother && <button type="button" className="sr-action auth-action" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
         </>
           : starting ? <button type="button" className="sr-action auth-action" disabled>Preparing payment…</button>
             : waiting ? <button type="button" className="sr-action auth-action" onClick={ onDone }>Back to orders</button>
@@ -169,13 +181,14 @@ export default function SubmitRequestForm ( {
         .sr-mark{width:48px;height:48px;margin:0 0 24px;border-radius:12px;background:var(--public-brand-lime) url('https://wecare.digital/get/o/stream/media/m/wecaredigital.png') center/34px 34px no-repeat}
         .sr-title{margin:0 0 20px;color:var(--public-brand-green);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
         h2,.sr-price-title{margin:0 0 12px;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);font-weight:var(--public-card-weight);color:var(--public-heading);overflow-wrap:anywhere}
-        h2:focus{outline:none}
+        h2:focus,.sr-title:focus{outline:none}
         .sr-copy{color:var(--public-body);margin:0 0 20px}.sr-caption{font-size:var(--public-meta-size);color:var(--public-muted)}
         .sr-linked{display:flex;flex-direction:column;gap:2px;margin:0 0 24px}
         .sr-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         label{display:block;margin:0 0 10px;font-weight:600;font-size:var(--public-supporting-size)}
         textarea{width:100%;min-height:116px;display:block;resize:vertical;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;padding:10px 2px;box-sizing:border-box;background:transparent;color:var(--public-text);font:inherit;outline:none}
-        textarea:focus,textarea[aria-invalid=true]{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
+        input{width:100%;min-height:48px;display:block;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;padding:10px 2px;box-sizing:border-box;background:transparent;color:var(--public-text);font:inherit;outline:none}
+        textarea:focus,textarea[aria-invalid=true],input:focus{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
         .sr-count{text-align:right;color:var(--public-muted);font-size:var(--public-meta-size);margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0}
         .sr-pricing{margin-top:22px;padding:18px 0 0;border:0;border-top:1px solid var(--public-hairline);border-radius:0;min-width:0}
@@ -185,7 +198,7 @@ export default function SubmitRequestForm ( {
         .sr-actions{display:grid;gap:10px;margin-top:22px;width:100%}
         .sr-action{width:100%;min-width:0}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-brand-lime);border-radius:12px;color:var(--public-brand-green)}
-        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px;background-size:32px 32px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea{font-size:var(--public-mobile-form-font-size)}}
+        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px;background-size:32px 32px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input{font-size:var(--public-mobile-form-font-size)}}
         @media(max-width:359px){.sr-form{padding-inline:16px}}
         @media(max-width:279px){.sr-form{padding-inline:10px}}
       `}</style>
