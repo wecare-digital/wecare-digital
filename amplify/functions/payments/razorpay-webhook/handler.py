@@ -1899,6 +1899,38 @@ def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool 
     if not isinstance(notes, dict):
         notes = {}
 
+    # The original-invoice collection must never enter cart order creation
+    # or legacy invoice matching. Event notes can nominate a candidate but
+    # only persisted provenance and authenticated provider readback settle it.
+    from lambda_utils.ecommerce import website_due_collection as due_plan
+    due_candidate = notes.get("purpose") == due_plan.MODE
+    due_reference = notes.get("referenceId") or notes.get("reference_id") or notes.get("ref") or ""
+    if due_plan.ENABLED is True:
+        try:
+            due_keys = dynamodb.Table(COMMERCE_KEYS_TABLE)
+            due_binding = order_keys.resolve_gateway_order(due_keys, order_id) if order_id else {}
+            due_ref = order_keys.resolve_payment_reference(due_keys, due_reference) if isinstance(due_reference, str) and due_reference else {}
+            due_candidate = (due_candidate
+                or (due_binding or {}).get("checkoutMode") == due_plan.MODE
+                or (due_ref or {}).get("checkoutMode") == due_plan.MODE)
+        except Exception:
+            # Do not fall through to an alternate financial rail when the
+            # authoritative provenance read is unavailable.
+            _quarantine_unverified_capture("", payment_id, None, request_id)
+            return
+    if due_candidate:
+        try:
+            if due_plan.ENABLED is True:
+                from lambda_utils.ecommerce import website_due_runtime
+                if website_due_runtime.webhook_capture(order_id, payment_id):
+                    return
+        except Exception as error:
+            logger.warning(json.dumps({"event": "due_capture_recovery_unavailable",
+                                       "error": type(error).__name__, "requestId": request_id}))
+        _quarantine_unverified_capture(due_reference if isinstance(due_reference, str) else "",
+                                       payment_id, None, request_id)
+        return
+
     # Partner prepaid wallet funding is not a customer purchase order and therefore must not burn
     # a GST invoice number. It DOES belong in the common captured-payment ledger after the stored
     # top-up intent and Razorpay readback prove the amount and tenant.
