@@ -152,11 +152,8 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
   Pressure: 'M4 19a9 9 0 1 1 16 0H4ZM12 15l4-5M5 12h2m5-6v2m5 4h2',
 };
 
-// Default to the map-free design; legacy map is an explicit rollback only.
+// Retain the legacy layout only as an explicit rollback option.
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
-// Verify provider quota and billing headroom before enabling either paid map gate.
-const MAP_ACCESS_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_MAP_ENABLED === 'true';
-const MAP_TILES_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_MAP_TILES_ENABLED === 'true';
 const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, externalLocation = null, onClimateClockChange, hero } ) => {
   // Load the owner-selected local destination immediately so the map and live panels
   // are useful on first paint; search/recent-place selection replaces this destination.
@@ -166,10 +163,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // Nano Climate's weather/AQI map is below the hero. Defer paid Google calls until
   // the visitor is approaching this real map, not on every landing-page view.
   const [ mapViewRequested, setMapViewRequested ] = useState( false );
-  const [ mapUserRequested, setMapUserRequested ] = useState( false );
   const [ weatherMapLayer, setWeatherMapLayer ] = useState<'temperature' | 'precipitation' | 'clouds' | 'wind'>( 'temperature' );
-  // Readings/Places retain their existing deferral. Map construction is a distinct opt-in.
-  const mapMountRequested = LEGACY_MAP_ENABLED || ( MAP_ACCESS_ENABLED && mapUserRequested );
   const [ mapVisible, setMapVisible ] = useState( false );
   const [ mapReady, setMapReady ] = useState( false );
   const [ mapFailed, setMapFailed ] = useState( false );
@@ -275,7 +269,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   // AQI readings and forecasts still load normally; users can enable AQI/PM2.5 tiles
   // with the existing Heatmap switch or metric pills. This does not replace project quotas.
   const [ heatmapMetric, setHeatmapMetric ] = useState<'AQI' | 'PM25'>( 'AQI' );
-  const [ layer, setLayer ] = useState<'AQI' | 'PM25' | null>( null );
+  const [ layer, setLayer ] = useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' );
 
   // Health Recommendations: which persona's advisory is shown under the Air panel. Defaults
   // to the Elderly persona (index 1) per the reference design. Pure UI state - no fetch.
@@ -323,7 +317,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const currencyCatalogLoadedRef = useRef( false );
   const currencyPanelRef = useRef<HTMLElement | null>( null );
   // The google.maps.ImageMapType instance for the continuous AQI heatmap tile overlay
-  // (FEAT-001). Attached only after explicit heatmap activation,
+  // (FEAT-001). Attached when an Air heatmap layer is selected (UAQI by default),
   // pushed onto map.overlayMapTypes, and detached idempotently on toggle-off /
   // switch-to-PM2.5 / unmount. On the keyless path it is NEVER constructed.
   //
@@ -602,11 +596,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   }, [ place.lat, place.lng, clearAlertBoundary ] );
 
   useEffect( () => {
-    if ( !mapMountRequested || !MAPS_KEY || !mapViewRequested || mapReady ) return;
+    if ( !MAPS_KEY || !mapViewRequested || mapReady ) return;
     setMapFailed( false );
     const id = window.setTimeout( () => setMapFailed( true ), 12_000 );
     return () => window.clearTimeout( id );
-  }, [ mapReady, mapInitNonce, mapViewRequested, mapMountRequested ] );
+  }, [ mapReady, mapInitNonce, mapViewRequested ] );
 
   /* ---------------------------------------------------------------------------------
      MAP. Fires on load WHEN a key is present. The Maps JS script is injected once per
@@ -663,8 +657,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
 
     const init = async () => {
-      // Bootstrap remains available to Places without constructing a billable map.
-      if ( !mapMountRequested ) return;
       const g = await waitForMaps();
       if ( cancelled || !g ) return;
       const host = await waitForHost();
@@ -773,7 +765,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     };
 
     // init is async (it awaits importLibrary); wrap so no unhandled promise floats.
-    const runInit = () => { void init().catch( () => { if ( !cancelled && mapMountRequested ) setMapFailed( true ); } ); };
+    const runInit = () => { void init().catch( () => { if ( !cancelled ) setMapFailed( true ); } ); };
 
     // Do not use the script element's 'load' event as the readiness signal.
     // With Google's loading=async mode, API readiness is intentionally decoupled
@@ -798,7 +790,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     runInit();
     return cleanup;
     // mapInitNonce lets the map-failed "Try again" button re-run initialisation.
-  }, [ mapInitNonce, mapViewRequested, mapMountRequested ] );
+  }, [ mapInitNonce, mapViewRequested ] );
 
   // Reframe only the DEFAULT India overview after orientation/container resize.
   // Explicit city selections keep their chosen camera. No extra Maps API load.
@@ -827,7 +819,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
      products. Only one tile overlay is attached at a time; the selected destination still owns
      current conditions, forecast and history data independently of the visual map layer. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || ( !LEGACY_MAP_ENABLED && !MAP_TILES_ENABLED ) || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
 
     const map = mapRef.current;
 
@@ -870,8 +862,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     }
     if ( !map ) return;
 
-    // AQI/PM2.5 -> continuous heatmap TILE overlay. Attach only after the visitor
-    // turns on a heatmap, never on initial map load or in the keyless path.
+    // AQI/PM2.5 -> continuous provider heatmap tiles. Attach the selected layer
+    // once the map is ready; detach it on a layer or mode change.
     if ( layer === 'AQI' || layer === 'PM25' ) {
       detachHeatmap();
       const w = window as unknown as { google?: { maps?: {
@@ -907,7 +899,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
      the United States and Europe. They are mounted lazily only while Weather is active;
      unsupported regions use the local Weather-data sky/cloud/wind visual below. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || ( !LEGACY_MAP_ENABLED && ( !MAP_TILES_ENABLED || weatherMapLayer !== 'precipitation' ) ) || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || ( !LEGACY_MAP_ENABLED && weatherMapLayer !== 'precipitation' ) || typeof window === 'undefined' ) return;
     const map = mapRef.current as { overlayMapTypes?: {
       getLength?: () => number;
       getAt?: ( i: number ) => unknown;
@@ -2368,7 +2360,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       : weatherMapLayer === 'wind' ? ( Number.isFinite( weather?.windSpeed ) ? weather!.windSpeed + ' ' + ( weather?.windUnit || 'km/h' ) + ( weather?.windDir ? ' ' + weather.windDir : '' ) : 'Unavailable' )
         : Number.isFinite( weather?.rainProb ) ? weather!.rainProb + '% rain chance' : 'Unavailable';
   const retryMap = () => { setMapFailed( false ); setMapVisible( false ); setMapReady( false ); setMapInitNonce( n => n + 1 ); };
-  const openMap = () => { setMapViewRequested( true ); setMapUserRequested( true ); };
   const moveMap = ( delta: number ) => {
     const map = mapRef.current as { getZoom?: () => number | undefined; setZoom?: ( n: number ) => void; setCenter?: ( p: { lat: number; lng: number } ) => void } | null;
     if ( !map || !mapReady || mapFailed ) return;
@@ -2521,7 +2512,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         { detailTab === 'air' ? (
           <div className="vl-live-map-layer-tabs" role="group" aria-label="Air map layer">
             { ( [ null, 'AQI', 'PM25' ] as const ).map( metric => <button key={ metric || 'base' } type="button"
-              aria-pressed={ layer === metric } disabled={ metric !== null && ( !MAP_TILES_ENABLED || !mapReady || mapFailed || !hasSelection ) }
+              aria-pressed={ layer === metric } disabled={ metric !== null && ( !mapReady || mapFailed || !hasSelection ) }
               onClick={ () => { if ( metric ) setHeatmapMetric( metric ); setLayer( metric ); } }>
               { metric === 'AQI' ? 'Universal AQI' : metric === 'PM25' ? 'PM2.5' : 'Map' }
             </button> ) }
@@ -2534,13 +2525,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           </div>
         ) }
         <div className="vl-live-side-map-stage">
-          { mapMountRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
+          { mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
             role="img" aria-label={ 'Map around ' + place.name + '. Current geographical context only.' } /> }
-          { !mapMountRequested || !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
+          { !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
             <strong>{ place.name }</strong>
             { place.addr && place.addr !== place.name && <span>{ place.addr }</span> }
-            { !hasMapBrowserKey || !MAP_ACCESS_ENABLED ? <p>Map access is not enabled.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : !mapMountRequested ? <button type="button" onClick={ openMap }>Load map</button> : <p>Loading map…</p> }
+            { !hasMapBrowserKey ? <p>Map unavailable.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : <p>Loading map…</p> }
           </div> : null }
           { mapReady && !mapFailed && <div className="vl-live-side-map-controls" role="group" aria-label="Map controls">
             <button type="button" aria-label="Zoom in" onClick={ () => moveMap( 1 ) }>+</button>
@@ -2551,14 +2542,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         <div className="vl-live-side-map-context">
           { detailTab === 'air' ? <>
             { displayAir && <div className="vl-live-map-point"><span>{ displayAir.indexName || ( displayAir.indexCode === 'uaqi' ? 'Universal AQI' : displayAir.indexCode === 'ind_cpcb' ? 'India AQI' : 'AQI' ) }</span><strong data-wc-no-translate="true">{ displayAir.aqi }</strong><span>{ displayAir.word }</span></div> }
-            { layer && MAP_TILES_ENABLED && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
+            { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
               <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5 concentration' }</strong>
               { layer === 'AQI' ? <><span className="vl-live-side-uaqi-ramp" aria-hidden="true" /><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div></> : <p>Current provider PM2.5 tile colours.</p> }
               <p>Current overlay, not the selected forecast or history hour.</p>
-            </div> : <p>{ MAP_TILES_ENABLED ? 'Select an air quality layer after the map loads.' : 'Heatmap layers are not enabled.' }</p> }
+            </div> : <p>{ !hasMapBrowserKey || mapFailed ? 'Map unavailable.' : mapReady ? 'Select an air quality layer to view current conditions.' : 'Loading map…' }</p> }
           </> : <>
             <div className="vl-live-map-point"><span>{ weatherMapLayer === 'clouds' ? 'Cloud cover' : weatherMapLayer === 'wind' ? 'Wind' : weatherMapLayer === 'precipitation' ? 'Rain chance' : 'Temperature' }</span><strong data-wc-no-translate="true">{ mapWeatherValue }</strong><span>Selected-location reading</span></div>
-            { weatherMapLayer === 'precipitation' ? <p>{ !precipitationAvailable ? 'Precipitation map tiles are unavailable in this region.' : !MAP_TILES_ENABLED ? 'Precipitation tiles are not enabled.' : mapReady && !mapFailed ? 'Current precipitation overlay. Rain chance above is a separate point reading.' : 'Load the map to view current precipitation.' }</p> : <p>Point reading, not a regional heatmap. Current map conditions do not follow forecast or history selection.</p> }
+            { weatherMapLayer === 'precipitation' ? <p>{ !precipitationAvailable ? 'Precipitation map tiles are unavailable in this region.' : mapReady && !mapFailed ? 'Current precipitation overlay. Rain chance above is a separate point reading.' : !hasMapBrowserKey || mapFailed ? 'Map unavailable.' : 'Loading current precipitation…' }</p> : <p>Point reading, not a regional heatmap. Current map conditions do not follow forecast or history selection.</p> }
           </> }
           { ( detailTab === 'air' ? Boolean( displayAir ) : Boolean( weather ) ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
         </div>

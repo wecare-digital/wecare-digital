@@ -60,8 +60,10 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('vl-live-wx-daily-list>li{width:112px;'));
  assert.equal((source.match(/<h2 id="vl-live-daily-heading"/g) || []).length, 1);
  assert.ok(source.indexOf('aria-label="Daily weather forecast"') < source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
- assert.ok(source.includes('LEGACY_MAP_ENABLED || ( MAP_ACCESS_ENABLED && mapUserRequested )'));
- assert.ok(source.includes('!MAP_TILES_ENABLED || weatherMapLayer !== \'precipitation\''));
+ assert.ok(source.includes("useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' )"));
+ assert.ok(source.includes('mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
+ assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
+ assert.ok(source.includes("!LEGACY_MAP_ENABLED && weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));
  assert.ok(source.includes('Point reading, not a regional heatmap'));
  assert.ok(source.includes('Current overlay, not the selected forecast or history hour'));

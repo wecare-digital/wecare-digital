@@ -427,7 +427,8 @@ try {
         if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
         await air.click();
         if (!(await map.getByRole('group', { name: 'Air map layer' }).isVisible())) result.failures.push('Air mode has no matching map controls');
-        if (snapshot && await map.locator('.vl-live-side-map-canvas').count()) result.failures.push('Billable map mounted without explicit activation');
+        if (await map.getByRole('button', { name: 'Load map', exact: true }).count()) result.failures.push('Manual map activation gate returned');
+        if (await map.getByRole('button', { name: 'Universal AQI', exact: true }).getAttribute('aria-pressed') !== 'true') result.failures.push('Default Air heatmap is not selected');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
