@@ -2825,7 +2825,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           { detailTab === 'air' ? <>
             { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
               <strong>PM2.5 heatmap</strong>
-              <p>Google's Indigo/Persian concentration palette · current area conditions.</p>
+              <p>Google&apos;s Indigo/Persian concentration palette · current area conditions.</p>
               <label className="vl-live-overlay-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ heatmapOpacity }%</strong></span><input type="range" min={ 20 } max={ 100 } step={ 1 } value={ heatmapOpacity } aria-label="Heatmap opacity" aria-valuetext={ heatmapOpacity + '%' } onChange={ event => changeHeatmapOpacity( Number( event.currentTarget.value ) ) } /></label>
             </div> : null }
           </> : <>
