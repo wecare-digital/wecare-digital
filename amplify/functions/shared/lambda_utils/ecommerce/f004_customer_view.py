@@ -10,10 +10,10 @@ MAX_REQUESTS_PER_ORDER = 12
 MAX_DISPLAY_UPDATES = 8
 MAX_UPDATE_LENGTH = 500
 UPDATE_FIELD = "websiteCustomerUpdates"
-_REQUEST_REFERENCE = re.compile(r"WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
+_REQUEST_REFERENCE = re.compile(r"WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
 _UPDATE_ID = re.compile(r"[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")
 _UNSAFE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_PUBLIC_STATUSES = {"open", "in_progress", "resolved", "closed", "cancelled", "submitted", "awaiting_order_verification"}
+_PUBLIC_STATUSES = {"open", "in_progress", "resolved", "closed", "cancelled", "submitted", "awaiting_order_verification", "pending_confirmation"}
 
 
 def order_numbers(raw):
