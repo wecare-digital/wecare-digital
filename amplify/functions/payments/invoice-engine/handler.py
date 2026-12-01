@@ -2925,7 +2925,17 @@ def ensure_invoice_image(invoice_id: str, request_id: str) -> Dict:
         return _resp(503, {'error': 'Invoice image state is temporarily unavailable'})
     paid_at = int(invoice.get('paidAt') or 0)
     asset_at = int((asset or {}).get('generatedAt') or (asset or {}).get('createdAt') or 0)
-    if asset and (not paid_at or asset_at >= paid_at):
+    # A due receipt must identify the captured attempt/payment, not merely
+    # share a timestamp with an unpaid preview. Only render a new version of
+    # the same invoice; do not allocate a replacement number.
+    due_fence = invoice.get("websiteDueCollectionAttemptId")
+    due_paid = ("websiteDueCollectionAttemptId" in invoice and
+                pay_status.canonical(invoice.get("paymentStatus")) == pay_status.CAPTURED)
+    due_receipt_ok = (not due_paid or
+                      bool(due_fence and invoice.get("providerPaymentId")
+                           and (asset or {}).get("websiteDueReceiptAttemptId") == due_fence
+                           and (asset or {}).get("websiteDueReceiptPaymentId") == invoice["providerPaymentId"]))
+    if asset and due_receipt_ok and (not paid_at or asset_at >= paid_at):
         s3_key = str(asset.get('s3Key') or '')
         return _resp(200, {
             'invoiceId': invoice_id,
@@ -2950,18 +2960,36 @@ def generate_invoice_image(invoice_id: str, request_id: str) -> Dict:
     if not invoice_id:
         return _resp(400, {'error': 'invoiceId required'})
 
-    # Fetch invoice + items
+    # The paid rendition must come from a consistent read, especially when
+    # the original invoice has just been settled in a transaction.
     table = dynamodb.Table(INVOICES_TABLE)
-    resp = table.get_item(Key={'invoiceId': invoice_id})
+    resp = table.get_item(Key={'invoiceId': invoice_id}, ConsistentRead=True)
     invoice = resp.get('Item')
     if not invoice:
         return _resp(404, {'error': 'Invoice not found'})
 
     items_table = dynamodb.Table(INVOICE_ITEMS_TABLE)
-    items_resp = items_table.query(
-        KeyConditionExpression=boto3.dynamodb.conditions.Key('invoiceId').eq(invoice_id)
-    )
-    items = sorted(items_resp.get('Items', []), key=lambda x: int(x.get('itemIndex', 0)))
+    query = {"KeyConditionExpression": boto3.dynamodb.conditions.Key('invoiceId').eq(invoice_id),
+             "ConsistentRead": True}
+    items = []
+    while True:
+        items_resp = items_table.query(**query)
+        items.extend(items_resp.get("Items", []))
+        if not items_resp.get("LastEvaluatedKey"):
+            break
+        query["ExclusiveStartKey"] = items_resp["LastEvaluatedKey"]
+    items = sorted(items, key=lambda x: int(x.get('itemIndex', 0)))
+    due_receipt = {}
+    if ("websiteDueCollectionAttemptId" in invoice
+            and invoice.get("status") == "paid"
+            and pay_status.canonical(invoice.get("paymentStatus")) == pay_status.CAPTURED
+            and invoice.get("websiteDueCollectionAttemptId")
+            and invoice.get("providerPaymentId")
+            and invoice.get("paymentId") == invoice["providerPaymentId"]
+            and invoice.get("paidAt")
+            and not invoice.get("refundAmountPaise") and not invoice.get("refundStatus")):
+        due_receipt = {"websiteDueReceiptAttemptId": invoice["websiteDueCollectionAttemptId"],
+                       "websiteDueReceiptPaymentId": invoice["providerPaymentId"]}
 
     # Render to PNG using pure-Python bitmap font (zero dependencies, proven working)
     png_bytes = _generate_receipt_png(invoice, items)
@@ -2982,6 +3010,11 @@ def generate_invoice_image(invoice_id: str, request_id: str) -> Dict:
     }
     if invoice_number:
         object_metadata['invoice-number'] = invoice_number
+    if due_receipt:
+        object_metadata.update({
+            'due-attempt-id': due_receipt["websiteDueReceiptAttemptId"],
+            'due-payment-id': due_receipt["websiteDueReceiptPaymentId"],
+        })
 
     s3.put_object(
         Bucket=MEDIA_BUCKET,
@@ -3017,6 +3050,7 @@ def generate_invoice_image(invoice_id: str, request_id: str) -> Dict:
         'referenceId': ref_id,
         'version': int(time.time()),
         'generatedAt': int(time.time()),
+        **due_receipt,
     })
 
     # The URL is a bearer grant, so the key is logged and the URL is not.
