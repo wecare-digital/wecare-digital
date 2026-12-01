@@ -48,7 +48,7 @@ const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
-const sdk = 'window.Razorpay=class{constructor(o){this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"qa-order",razorpay_signature:"qa-signature"});}};';
+const sdk = 'window.Razorpay=class{constructor(o){this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
 const staticPage = new Set(['/','/shop/','/checkout/','/checkout/status/','/checkout/success/','/auth','/auth/','/orders/','/orders/request/','/elsewhere/arogya-yatra/']);
 const allowedStatic = url => url.origin===origin.origin && (
   staticPage.has(url.pathname) || url.pathname.startsWith('/_next/static/') ||
@@ -101,7 +101,7 @@ async function runScenario(browser,width,mode) {
         if(body.action==='prepare'){
           assert.equal(body.expectedTotalPaise,amount,'Prepare must carry reviewed total');
           prepare++;
-          return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt,options:{keyId:'rzp_test_fixture',orderId:'qa-order',amountPaise:amount,currency:'INR'}});
+          return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt,options:{keyId:'rzp_test_fixture',orderId:'order_fixtureCheckout',amountPaise:amount,currency:'INR'}});
         }
         return json(route,{error:'UNEXPECTED_FIXTURE_ACTION'},400);
       }
@@ -490,16 +490,16 @@ async function verifyPaidRequestJourney(amendment = false) {
     const requestPath = '/checkout/' + selection;
     const freshKey = 'b'.repeat(32), secondKey = 'c'.repeat(32), thirdKey = 'd'.repeat(32);
     const paidReference = 'WD-PAY-FIXTURE', paidReference2 = 'WD-PAY-FIXTURE2', reference2 = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'DC1234BA';
-    const options = { keyId: 'rzp_test_fixture', orderId: 'order_'+service+'_fixture', amountPaise: amount,
+    const options = { keyId: 'rzp_test_fixture', orderId: 'order_'+service+'Fixture', amountPaise: amount,
       currency: 'INR', paymentAttemptId: 'qa-'+service+'-attempt' };
-    const options2 = { ...options, orderId: 'order_'+service+'_fixture2', paymentAttemptId: 'qa-'+service+'-attempt2' };
+    const options2 = { ...options, orderId: 'order_'+service+'Fixture2', paymentAttemptId: 'qa-'+service+'-attempt2' };
     // Synthetic, reconciled quote values only; production prices remain server-owned.
     const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: amount,
       ...(amendment ? { itemSubtotalPaise: 19900, supplyGstPaise: 3582, delightPaise: 117,
         expressPaise: 4500, convenienceFeePaise: 697, convenienceGstPaise: 125 }
         : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
           convenienceFeePaise: 181, convenienceGstPaise: 33 }) };
-    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, quotes = 0, invoiceReads = 0, refusals = 0;
+    let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, refusals = 0;
     let activeKey = requestKey, activeOptions = options;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
       ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
@@ -585,8 +585,12 @@ async function verifyPaidRequestJourney(amendment = false) {
             prepares++; phase = 'pending';
             return json(route, { ...state(), options: activeOptions });
           }
-          if (body.action === actionPrefix+'resume') return json(route,
-            { ...state(), options: activeOptions, paymentCheck: 'not_captured' });
+          if (body.action === actionPrefix+'resume') {
+            assert.equal(body.requestKey, activeKey);
+            assert.equal(body.expectedTotalPaise, amount);
+            resumes++;
+            return json(route, { ...state(), options: activeOptions, paymentCheck: 'not_captured' });
+          }
           return json(route, { error: 'UNEXPECTED_F004_ACTION' }, 400);
         }
         if (method === 'GET' && allowedStatic(url)) return route.continue();
@@ -689,8 +693,13 @@ async function verifyPaidRequestJourney(amendment = false) {
       }
       await second.close();
       assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
-      // Simulate a delayed provider callback for the original gateway order.
-      assert.equal(await page.evaluate(() => window.fixtureOpen), 1);
+      // Reopen the original provider order through the explicit recovery action,
+      // never by preparing a replacement order.
+      await page.getByRole('button', { name: 'Continue existing payment', exact: true }).click();
+      await page.waitForFunction(() => window.fixtureOpen === 2);
+      assert.equal(await page.evaluate(() => window.fixtureOrder), options.orderId);
+      assert.equal(prepares, 1);
+      assert.equal(resumes, 1);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/checkout/');
@@ -714,7 +723,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.getByRole('button', { name: payLabel, exact: true }).click();
       await page.getByText(priceChanged, { exact: true }).waitFor();
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
-      assert.equal(await page.evaluate(() => window.fixtureOpen), 1);
+      assert.equal(await page.evaluate(() => window.fixtureOpen), 2);
       await page.getByText('GST', { exact: true }).waitFor();
       if (amendment) {
         const existing = page.getByRole('textbox', { name: 'Existing Request' });
@@ -723,7 +732,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       }
       await page.getByRole('textbox', { name: noteLabel }).fill('Second synthetic request');
       await page.getByRole('button', { name: payLabel, exact: true }).click();
-      await page.waitForFunction(() => window.fixtureOpen === 2);
+      await page.waitForFunction(() => window.fixtureOpen === 3);
       assert.equal(await page.evaluate(() => window.fixtureOrder), options2.orderId);
       await page.evaluate(() => window.fixtureCapture());
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
@@ -824,7 +833,10 @@ async function verifyAccountRecovery() {
           }
           return json(route,{error:'UNEXPECTED_FIXTURE_ACTION'},400);
         }
-        if(url.href===invoiceUrl&&method==='GET'&&snapshot) return route.continue();
+        if(url.href===invoiceUrl&&method==='GET') {
+          if(snapshot) return route.continue();
+          return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
+        }
         if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr') return route.continue();
         if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url)) return route.continue();
         return route.abort();
@@ -875,11 +887,84 @@ async function verifyAccountRecovery() {
   });
 }
 
+/** A fully isolated original-invoice payment and receipt sequence.
+ * The mock merchant never forwards a network call; one prepare, one same-order
+ * resume and a verified status/receipt read are required. */
+async function verifyDueJourney() {
+  return withIsolatedBrowser(async browser => {
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,acceptDownloads:true});
+    const invoiceId='qa-invoice', invoiceNumber='INV-QA-001', gatewayId='order_fixtureDue', aid='qa-due-attempt';
+    const token='qa-due-only-token', dueAmount=12345;
+    let prepared=0,resumed=0,verified=0,reads=0,downloads=0,paid=false,receipt=false;
+    const progress=()=>({status:paid?'ORIGINAL_INVOICE_PAID':'DUES_PAYMENT_CONFIRMING',invoiceId,invoiceNumber,amountPaise:dueAmount,currency:'INR',resumeAvailable:!paid,receiptAvailable:receipt,slotReleased:receipt});
+    const options={status:'CHECKOUT_OPTIONS_READY',options:{keyId:'rzp_test_fixture',orderId:gatewayId,paymentAttemptId:aid,amountPaise:dueAmount,currency:'INR'}};
+    try {
+      if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
+      await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if(url.href==='https://checkout.razorpay.com/v1/checkout.js') return route.fulfill({status:200,contentType:'application/javascript',body:'window.Razorpay=class{constructor(o){this.o=o;}on(){}open(){window.dueOpen=(window.dueOpen||0)+1;window.dueOrder=this.o.order_id;window.dueDismiss=()=>this.o.modal.ondismiss();window.dueCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixtureDue",razorpay_signature:"synthetic"});}};'});
+        if(method==='OPTIONS'&&isFixtureApi(url)) return route.fulfill({status:204,headers:cors});
+        if(method==='POST'&&isFixtureApi(url)){
+          const body=req.postDataJSON();
+          if(url.pathname==='/api/ecommerce/customer-session') return json(route,{accessToken:token,expiresAt:Date.now()+3600000});
+          assert.equal(req.headers().authorization,'Bearer '+token);
+          if(url.pathname==='/api/ecommerce/my-invoice'){
+            assert.deepEqual(body,{dueInvoiceId:invoiceId,format:'png'});
+            assert.equal(receipt,true);
+            downloads++;return json(route,{available:true,url:invoiceUrl});
+          }
+          assert.equal(url.pathname,'/api/ecommerce/checkout');assert.equal(body.invoiceId,invoiceId);
+          switch(body.action){
+            case 'customer-dues-review':
+              return json(route,{invoice:{invoiceId,invoiceNumber,amountPaise:dueAmount,currency:'INR',paymentAvailable:!prepared,collectionState:prepared?'REVIEW_REQUIRED':'READY',collectionSequence:0,breakdownPaise:null}});
+            case 'customer-dues-payment-prepare':
+              assert.equal(++prepared,1);assert.equal(body.expectedTotalPaise,dueAmount);assert.equal(body.collectionSequence,0);return json(route,options);
+            case 'customer-dues-payment-status':reads++;return json(route,progress());
+            case 'customer-dues-payment-resume':
+              assert.equal(prepared,1);assert.equal(body.expectedTotalPaise,dueAmount);resumed++;return json(route,options);
+            case 'customer-dues-payment-verify':
+              assert.equal(body.razorpay_order_id,gatewayId);assert.equal(body.razorpay_payment_id,'pay_fixtureDue');assert.equal(++verified,1);paid=true;return json(route,progress());
+            case 'customer-dues-payment-complete':
+              assert.equal(paid,true);receipt=true;return json(route,progress());
+            default: throw new Error('Unexpected due fixture action: '+body.action);
+          }
+        }
+        if(url.href===invoiceUrl&&method==='GET'){
+          if(snapshot)return route.continue();
+          return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
+        }
+        if(method==='GET'&&allowedStatic(url)&&req.resourceType()!=='fetch'&&req.resourceType()!=='xhr')return route.continue();
+        if(method==='GET'&&url.pathname.startsWith('/_next/data/')&&allowedStatic(url))return route.continue();
+        return route.abort();
+      });
+      const page=await context.newPage();page.setDefaultTimeout(20000);
+      await page.goto(new URL('/checkout/#due='+invoiceId,origin).href,{waitUntil:'domcontentloaded'});
+      await page.getByRole('button',{name:/^Pay /}).click();
+      await page.waitForFunction(()=>window.dueOpen===1);
+      await page.evaluate(()=>window.dueDismiss());
+      await page.getByRole('button',{name:'Continue existing payment',exact:true}).click();
+      await page.waitForFunction(()=>window.dueOpen===2);
+      assert.equal(await page.evaluate(()=>window.dueOrder),gatewayId);
+      assert.equal(prepared,1);assert.equal(resumed,1);
+      await page.evaluate(()=>window.dueCapture());
+      await page.getByRole('heading',{name:'Original invoice paid',exact:true}).waitFor();
+      await page.getByRole('button',{name:'Check receipt',exact:true}).click();
+      const download=page.waitForEvent('download',{timeout:20000});
+      await page.getByRole('button',{name:'Download invoice',exact:true}).click();
+      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      assert.equal(downloads,1);assert.equal(verified,1);assert.ok(reads>=1);
+      console.log(JSON.stringify({engine,duesJourney:true,prepared,resumed,verified,downloads,syntheticOnly:true}));
+    } finally {await context.close();}
+  });
+}
+
 try {
-  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+  if((snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyDueJourney();}catch(e){failures.push(engine+' dues fixture: '+String(e.message).slice(0,500));}
     try{await verifyAccountRecovery();}catch(e){failures.push(engine+' account recovery fixture: '+String(e.message).slice(0,500));}
   }
-  if(snapshot || process.env.PUBLIC_QA_F004_ONLY === '1'){
+  if(snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1' || process.env.PUBLIC_QA_F004_ONLY === '1'){
     try{await verifyPaidRequestJourney();}catch(e){failures.push(engine+' F004 fixture: '+String(e.message).slice(0,500));}
     try{await verifyPaidRequestJourney(true);}catch(e){failures.push(engine+' F005 fixture: '+String(e.message).slice(0,500));}
   }

@@ -95,6 +95,12 @@ function claimedLines ( value: unknown ): ClaimedLine[] {
  */
 const BASKET_STASH_KEY = 'wc.basketToken';
 
+/** Explicit checkout selections must never replay another sign-in's basket. */
+export function discardBasketToken (): void {
+  if ( typeof window === 'undefined' ) return;
+  try { window.sessionStorage.removeItem( BASKET_STASH_KEY ); } catch { /* Storage unavailable. */ }
+}
+
 /** A token that could plausibly have been issued. The same bound the server applies. */
 const usableToken = ( value: string ): string =>
   value.length > 0 && value.length <= 100 ? value : '';
@@ -134,28 +140,19 @@ export function rememberBasketToken ( token: string ): void {
  */
 export function basketTokenFromUrl (): string {
   if ( typeof window === 'undefined' ) return '';
-  let fromUrl = '';
-  try
-  {
-    // Bounded here as well as on the server. A token this long was never issued, and sending it
-    // would only make the server refuse it after a round trip.
-    fromUrl = usableToken( new URLSearchParams( window.location.search ).get( BASKET_PARAM ) || '' );
+  const query = new URLSearchParams( window.location.search );
+  const candidates = query.getAll( BASKET_PARAM );
+  const explicit = candidates.length > 0 || [ 'a', 'active', 'test', 'contribute', 'due', 'order', 'service' ].some( key => query.has( key ) );
+  let stashed = '';
+  try {
+    stashed = window.sessionStorage.getItem( BASKET_STASH_KEY ) || '';
+    discardBasketToken();
+  } catch { /* A valid explicit URL still works without storage. */ }
+  if ( explicit ) {
+    return candidates.length === 1 && ![ 'a', 'active', 'test', 'contribute', 'due', 'order', 'service' ].some( key => query.has( key ) )
+      ? usableToken( candidates[0] ) : '';
   }
-  catch
-  {
-    fromUrl = '';
-  }
-  if ( fromUrl ) return fromUrl;
-  try
-  {
-    const stashed = window.sessionStorage.getItem( BASKET_STASH_KEY ) || '';
-    window.sessionStorage.removeItem( BASKET_STASH_KEY );
-    return usableToken( stashed );
-  }
-  catch
-  {
-    return '';
-  }
+  return usableToken( stashed );
 }
 
 /**

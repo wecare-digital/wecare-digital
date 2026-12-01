@@ -427,10 +427,7 @@ function getCheckoutRequestKey ( lineItems: CheckoutLineItem[] ): string {
   // (same lines, new intent) mints a fresh key instead of resuming the superseded attempt. The
   // server refuses that resume with INTENT_CHANGED regardless; this saves the round trip. Every
   // other basket's fingerprint is byte-identical to before.
-  const serviceIntent = serviceIntentFor( lineItems );
-  const fingerprint = serviceIntent
-    ? `${ basketFingerprint( lineItems ) }|intent:${ serviceIntent }`
-    : basketFingerprint( lineItems );
+  const fingerprint = basketFingerprint( lineItems );
   const minted = window.sessionStorage.getItem( CHECKOUT_REQUEST_BASKET );
   const existing = window.sessionStorage.getItem( CHECKOUT_REQUEST_KEY );
   if ( existing && minted === fingerprint ) return existing;
@@ -542,6 +539,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * succeeded a millisecond earlier.
    */
   const basketClaimedRef = useRef<boolean>( false );
+  const basketTokenRef = useRef<string>( '' );
+  const basketClaimBusyRef = useRef( false );
+  const [ basketClaimBusy, setBasketClaimBusy ] = useState( false );
   /** The one sentence a non-successful claim leaves on screen, or `null`. */
   const [ basketClaim, setBasketClaim ] = useState<string | null>( null );
 
@@ -671,6 +671,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return;
         }
         if ( !live ) return;
+        if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Refresh prices before paying.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
         timeout = window.setTimeout( () => controller.abort(), 15000 );
         const response = await fetch( PREPARE_CHECKOUT_URL, {
@@ -775,22 +776,23 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * new cart" control does. With a NON-empty cart the sentence is true as written, and is shown.
    */
   useEffect( () => {
-    const token = basketTokenFromUrl();
+    const token = basketTokenRef.current || basketTokenFromUrl();
     if ( !token || basketClaimedRef.current ) return;
-    basketClaimedRef.current = true;
-
-    const session = getSession();
-    if ( !session )
-    {
-      // Return to canonical checkout without a basket query; preserve the
-      // single-use token in sessionStorage until the authenticated claim.
-      rememberBasketToken( token );
-      window.location.assign( SIGN_IN_PATH );
-      return;
-    }
-
+    basketTokenRef.current = token;
+    basketClaimBusyRef.current = true;
+    setBasketClaimBusy( true );
     let live = true;
     void ( async () => {
+      // Restore the persisted session before attempting sign-in again. The
+      // microtask also lets StrictMode's first effect cleanup run before a POST.
+      const session = await Promise.resolve().then( () => getSession() || restoreSession() ).catch( () => null );
+      if ( !live || basketClaimedRef.current ) return;
+      basketClaimedRef.current = true;
+      if ( !session ) {
+        rememberBasketToken( token );
+        window.location.assign( SIGN_IN_PATH );
+        return;
+      }
       let outcome = await claimBasket( session.accessToken, token );
       if ( !live ) return;
       if ( outcome.kind === 'CART_IN_USE' && readCart().length === 0 )
@@ -810,7 +812,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         return;
       }
       setBasketClaim( claimMessage( outcome ) );
-    } )();
+    } )().catch( () => {
+      if ( live ) setBasketClaim( 'Could not confirm the linked basket. Check your cart before paying.' );
+    } ).finally( () => {
+      if ( live ) { basketClaimBusyRef.current = false; setBasketClaimBusy( false ); }
+    } );
     return () => { live = false; };
   }, [] );
 
@@ -874,14 +880,16 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     session: CustomerSession,
     lineItems: ReturnType<typeof toLineItems>,
     expectedTotalPaise: number,
+    reviewedFingerprint: string,
     // AN ARGUMENT, not a ref read inside the body, for the same reason `lineItems` is one: this
     // callback closes over no state, so what it sends has to be handed to it.
     resetCart = false,
   ): Promise<Outcome> => {
-    const reviewedBasket = basketFingerprint( lineItems );
+    const reviewedBasket = reviewedFingerprint;
     try
     {
-      let serviceIntent = serviceIntentFor( lineItems );
+      if ( !reviewedBasket || basketFingerprint() !== reviewedBasket || basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
+      const serviceIntent = serviceIntentFor( lineItems );
       const services = lineItems.filter( line => SERVICE_PRODUCT_IDS.has( line.catalogReference.catalogItemId ) );
       const submit = SERVICE_CHOICES.find( choice => choice.kind === 'SUBMIT_REQUEST' )!;
       if ( !serviceIntent && services.length === 1 && services[ 0 ].quantity === 1
@@ -894,8 +902,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return { kind: 'SERVICE_REFUSED', message: intent.kind === 'refused'
             ? intent.message : 'We could not start your service. Nothing has been charged. Please try again.' };
         }
+        if ( basketFingerprint() !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
         rememberServiceIntent( submit.variantId, intent.intent.intentId );
-        serviceIntent = intent.intent.intentId;
+        // The newly bound service requires its own reviewed quote before pay.
+        return { kind: 'QUOTE_CHANGED' };
       }
       // Website checkout always uses Razorpay prepare; it cannot send a WhatsApp payment.
       const response = await fetch( PREPARE_CHECKOUT_URL, {
@@ -958,8 +968,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       {
         const options = data.options;
         if (
-          !options.keyId || !options.orderId || typeof options.amountPaise !== 'number'
-          || !options.currency || !data.paymentAttemptId
+          typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId )
+          || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
+          || !Number.isSafeInteger( options.amountPaise ) || typeof options.amountPaise !== 'number'
+          || options.amountPaise <= 0 || !options.currency || !validCheckoutAttemptId( data.paymentAttemptId )
+          || ( options.paymentAttemptId !== undefined && options.paymentAttemptId !== data.paymentAttemptId )
         )
         {
           return { kind: 'MALFORMED' };
@@ -1011,6 +1024,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             modalOpenRef.current = false;
             setModalOpen( false );
             try {
+              if ( result.razorpay_order_id !== options.orderId ) {
+                goToCheckoutStatus( attemptId, reviewedBasket );
+                return;
+              }
               const verified = await fetch( VERIFY_CHECKOUT_URL, {
                 method: 'POST',
                 headers: {
@@ -1028,7 +1045,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 status?: string;
                 paymentAttemptId?: string;
               };
-              if ( verified.ok && String( verdict.status || '' ).toUpperCase() === 'VERIFIED_PAID' )
+              if ( verified.ok && String( verdict.status || '' ).toUpperCase() === 'VERIFIED_PAID'
+                && verdict.paymentAttemptId === attemptId )
               {
                 /*
                  * THE FINALIZATION THE DOCBLOCK AT THE TOP OF THIS FILE PROMISES. "Cart/resume
@@ -1061,7 +1079,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
                 }
                 // The same hand-off as every other path: remember the attempt, then navigate.
-                goToCheckoutStatus( String( verdict.paymentAttemptId || attemptId ), reviewedBasket );
+                goToCheckoutStatus( attemptId, reviewedBasket );
                 return;
               }
               /*
@@ -1073,7 +1091,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                * a latched cart, told to "check your orders". The screen never says a charge was
                * or was not made; the cart is emptied there only if this attempt is reported PAID.
                */
-              goToCheckoutStatus( String( verdict.paymentAttemptId || attemptId ), reviewedBasket );
+              goToCheckoutStatus( attemptId, reviewedBasket );
             } catch {
               // The verify request itself failed. Same hand-off: the attempt is the one Razorpay
               // just returned, and the status screen asks the server about it.
@@ -1500,7 +1518,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         publicActionText( 'blocked' ) } );
       return;
     }
-    if ( contributionReview || modalOpenRef.current ) return;
+    if ( contributionReview || modalOpenRef.current || basketClaimBusyRef.current ) return;
     // Legacy channel hints must never start a WhatsApp payment from the site.
     if ( channel === 'whatsapp' ) {
       setNotice( { kind: 'quiet', message: 'Choose Pay to continue.' } );
@@ -1699,7 +1717,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // the top of `proceed`, and the retry and the rotation below deliberately omit it: both are
       // re-posts of a request whose cart was already abandoned, and abandoning it a second time
       // would mint a third cart.
-      let outcome = await postPrepare( session, lineItems, expectedTotalPaise, resetCart );
+      let outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor, resetCart );
 
       // ONE BOUNDED RETRY AFTER A SAVE. `phone-index` is a GLOBAL secondary index and cannot be
       // read strongly consistent, so a `prepare` issued seconds after a save can legitimately see
@@ -1713,7 +1731,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       {
         justSavedRef.current = false;
         await sleep( POST_SAVE_RETRY_MS );
-        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
       }
 
       // ONE ROTATION ON `INTENT_CHANGED`, and this is the ONE `CHECKOUT_REJECTED` reason a
@@ -1755,7 +1773,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_KEY );
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
         }
-        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
       }
 
       applyOutcome( outcome, session );
@@ -1848,7 +1866,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   } )();
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
-    && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+    && !basketClaimBusy && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   /**
    * THE WHATSAPP CLAIM SENTENCE, when the claim did not simply work. One line, no amount, no retry
    * button: every outcome's own sentence already names the action that helps, and a button here
@@ -1862,9 +1880,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * of the link they had just opened. Rendered in both branches from one definition, in the same
    * position within the list branch as before, so nothing moves for a customer who has items.
    */
-  const basketClaimLine = basketClaim ? (
+  const basketClaimLine = basketClaimBusy || basketClaim ? (
     <p className="cart-status" role="status" data-wc-basket-claim="true">
-      { basketClaim }
+      { basketClaimBusy ? 'Checking your linked basket…' : basketClaim }
     </p>
   ) : null;
 

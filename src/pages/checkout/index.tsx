@@ -6,6 +6,7 @@ import CheckoutStatus from './status';
 import CheckoutRequest from '../../components/cart/CheckoutRequest';
 import CheckoutActive from '../../components/cart/CheckoutActive';
 import CheckoutDue from '../../components/cart/CheckoutDue';
+import { discardBasketToken } from '../../lib/whatsappBasket';
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, checkoutStatusHref, resolveCheckoutRoute, type CheckoutRoute } from '../../lib/checkoutRoute';
 
 /** Review and payment outcomes share one pathname; a URL hint is never proof of payment. */
@@ -23,6 +24,9 @@ export default function CheckoutPage (): React.ReactElement {
         resume = window.sessionStorage.getItem( CHECKOUT_STATUS_RETURN );
         window.sessionStorage.removeItem( CHECKOUT_STATUS_RETURN );
       } catch { /* Account recovery also works without storage. */ }
+      // A new explicit route supersedes any prior basket sign-in handoff.
+      // Do this before mounting CartPage, which may consume a test selector.
+      if ( route.kind !== 'review' || route.explicit || resume !== null ) discardBasketToken();
       if ( route.kind === 'recover' ) {
         setScreen( null );
         window.location.replace( CHECKOUT_RECOVERY );
