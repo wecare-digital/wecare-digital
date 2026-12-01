@@ -69,7 +69,8 @@ export function airForecastHighlights( rows: readonly AirPoint[], index: string,
 }
 export function weatherForecastHighlights( rows: readonly WeatherHour[], now: number ) {
   if ( !finiteClimate( now ) ) return null;
-  const future = rows.filter( row => finiteClimate( row.time ) && row.time >= now );
+  const seen = new Set<number>();
+  const future = rows.filter( row => finiteClimate( row.time ) && row.time >= now && !seen.has( row.time ) && Boolean( seen.add( row.time ) ) );
   const temp = extrema( reported( future, row => row.temp ) );
   const humidity = extrema( reported( future, row => row.humidity ) );
   const rain = extrema( reported( future, row => row.rainProb ) );
@@ -92,13 +93,13 @@ export function historicalAirChange( current: AirState, history: readonly AirPoi
   const time = apiTimestamp( current.updatedAt );
   const value = airIndexValue( current, index );
   if ( !finiteClimate( time ) || value === null ) return null;
-  const previous = reported( history, row => row.time < time ? airIndexValue( row, index ) : null ).at( 0 );
+  const previous = reported( history, row => row.time < time ? airIndexValue( row, index ) : null )[0];
   return previous ? { ...previous, current: value, change: value - previous.value, currentTime: time } : null;
 }
 export function historicalWeatherChange( current: WeatherState, history: readonly WeatherHour[], key: 'temp' | 'humidity' ) {
   const time = apiTimestamp( current.currentTime );
   const value = current[key];
   if ( !finiteClimate( time ) || !finiteClimate( value ) ) return null;
-  const previous = reported( history, row => row.time < time ? row[key] : null ).at( 0 );
+  const previous = reported( history, row => row.time < time ? row[key] : null )[0];
   return previous ? { ...previous, current: value, change: value - previous.value, currentTime: time } : null;
 }
