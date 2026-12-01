@@ -88,6 +88,7 @@ ORDERS_BY_CUSTOMER_INDEX = os.environ.get(
     "ORDERS_BY_CUSTOMER_INDEX", "customerId-createdAt-index")
 
 INVOICES_TABLE = os.environ.get("INVOICES_TABLE", "stack-wecare-digital-InvoicesTable")
+CONTACTS_TABLE = os.environ.get("CONTACTS_TABLE", "stack-wecare-digital-ContactsTable")
 INVOICES_BY_REFERENCE_INDEX = os.environ.get(
     "INVOICES_BY_REFERENCE_INDEX", "referenceId-index")
 INVOICE_ASSETS_TABLE = os.environ.get(
@@ -324,6 +325,73 @@ def _available_false(origin: str) -> Dict[str, Any]:
     return _no_store(cors_response(200, {"available": False}, origin))
 
 
+def _respond_due(identity, body, origin):
+    """Separate exact-invoice grant; no order fabricated for an invoice-only payment."""
+    from lambda_utils import payment_status, media_paths
+    from lambda_utils.ecommerce import customer_dues, website_due_collection as due_plan
+    from lambda_utils.ecommerce import website_due_financial as financial
+    if due_plan.ENABLED is not True:
+        return _available_false(origin)
+    iid = body.get("dueInvoiceId")
+    if (set(body) != {"dueInvoiceId", "format"} or body.get("format") != "png"
+            or not isinstance(iid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", iid)):
+        return _no_store(cors_response(400, {"error": "INVALID_BODY"}, origin))
+    try:
+        # The release transaction stamped these exact fields after the ledger,
+        # capture, current provider and object metadata checks. Limit both
+        # exact-key reads to attributes required for this read-only grant.
+        fields = ("invoiceId", "invoiceNumber", "referenceId", "contactId",
+                  "customerUuid", "customerPhone", "status", "paymentStatus",
+                  "paymentId", "providerPaymentId", "paidAt", "refundAmountPaise",
+                  "refundStatus", "refundIds", "refundId", "lastRefundId",
+                  "disputeId", "disputeStatus", due_plan.FENCE,
+                  financial.RELEASED_AT, financial.RECEIPT_OWNER, financial.RECEIPT_TYPE,
+                  financial.RECEIPT_ATTEMPT, financial.RECEIPT_PAYMENT)
+        names = {f"#f{i}": field for i, field in enumerate(fields)}
+        invoice = _table(INVOICES_TABLE).get_item(Key={"invoiceId": iid}, ConsistentRead=True,
+            ProjectionExpression=", ".join(names), ExpressionAttributeNames=names).get("Item") or {}
+        aid, pid = invoice.get(due_plan.FENCE), invoice.get("providerPaymentId")
+        if (invoice.get("invoiceId") != iid
+                or invoice.get(financial.RECEIPT_OWNER) != identity.customer_id
+                or not isinstance(aid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", aid)
+                or not isinstance(pid, str) or not re.fullmatch(r"pay_[A-Za-z0-9]+", pid)
+                or invoice.get("paymentId") != pid
+                or invoice.get(financial.RECEIPT_ATTEMPT) != aid
+                or invoice.get(financial.RECEIPT_PAYMENT) != pid
+                or due_plan._integer(invoice.get(financial.RELEASED_AT)) <= 0
+                or invoice.get("status") != "paid"
+                or payment_status.canonical(invoice.get("paymentStatus")) != payment_status.CAPTURED
+                or not financial._unrefunded(invoice)
+                or not invoice.get("contactId")):
+            return _available_false(origin)
+        contact = _table(CONTACTS_TABLE).get_item(
+            Key={"id": invoice["contactId"]}, ConsistentRead=True,
+            ProjectionExpression="id, contactId, checkoutCustomerId, customerUuid, phone, deletedAt, isDeleted",
+        ).get("Item") or {}
+        owner = customer_dues.owner_from_contact(contact, identity)
+        if (owner.contact_id != invoice["contactId"]
+                or owner.customer_uuid != invoice.get("customerUuid")
+                or not customer_dues._same_full_phone(invoice.get("customerPhone"), owner.phone)):
+            return _available_false(origin)
+        asset_type = invoice.get(financial.RECEIPT_TYPE)
+        if not isinstance(asset_type, str):
+            return _available_false(origin)
+        asset = _table(INVOICE_ASSETS_TABLE).get_item(
+            Key={"invoiceId": iid, "assetType": asset_type}, ConsistentRead=True).get("Item") or {}
+        if (not financial.receipt_matches(asset, invoice,
+                {"paymentAttemptId": aid, "verifiedProviderPaymentId": pid})
+                or not asset["s3Key"].startswith(media_paths.INVOICE_CUSTOMER_IMAGE_PREFIX)):
+            return _available_false(origin)
+        url = receipt_links.assert_not_permanent(receipt_links.signed_url(
+            _s3_client(), bucket=MEDIA_BUCKET, key=asset["s3Key"],
+            filename=_download_name(str(invoice.get("invoiceNumber") or ""), str(invoice["referenceId"]), "png"),
+            ttl_seconds=LINK_TTL_SECONDS))
+        return _no_store(cors_response(200, {"available": True, "url": url}, origin))
+    except Exception as exc:
+        logger.warning(json.dumps({"event": "due_invoice_unavailable", "error": type(exc).__name__}))
+        return _available_false(origin)
+
+
 def _respond(event: Dict[str, Any], origin: str) -> Dict[str, Any]:
     """The request, in the fixed order of operations this module's docstring describes."""
     rc = event.get("requestContext", {}) or {}
@@ -356,6 +424,8 @@ def _respond(event: Dict[str, Any], origin: str) -> Dict[str, Any]:
     body = _body(event)
     if body is None:
         return _no_store(cors_response(400, {"error": "INVALID_BODY"}, origin))
+    if "dueInvoiceId" in body:
+        return _respond_due(identity, body, origin)
     validated, error = _validated(body)
     if error or validated is None:
         return _no_store(cors_response(400, {"error": error}, origin))

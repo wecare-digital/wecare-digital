@@ -667,7 +667,9 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "request-amendment-web-resume", "customer-dues-list", "customer-dues-review", "drop-docs-web-history",
+                        "request-amendment-web-resume", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
+                        "customer-dues-payment-resume", "customer-dues-payment-status",
+                        "customer-dues-payment-verify", "customer-dues-payment-complete", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                         "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote",
                         "drop-docs-web-prepare", "drop-docs-web-payment-status", "drop-docs-web-resume"):
@@ -940,6 +942,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     or set(body) != {"action", "invoiceId"}):
                 return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
             return _customer_dues_review(identity, body.get("invoiceId"), origin)
+        if action.startswith("customer-dues-payment-"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_DUES_REQUEST"}, origin))
+            from lambda_utils.ecommerce import website_due_collection as due_plan
+            if due_plan.ENABLED is not True:
+                return _hardened(cors_response(409, {"error": "DUES_PAYMENT_DISABLED"}, origin))
+            from lambda_utils.ecommerce import website_due_runtime
+            try:
+                status, result = website_due_runtime.dispatch(_verified_dues_owner(identity), body)
+                return _hardened(cors_response(status, result, origin))
+            except Exception:
+                return _hardened(cors_response(409, {"error": "DUES_UNAVAILABLE"}, origin))
         if action in ("drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
                       "drop-docs-web-sign-file", "drop-docs-web-verify-file", "drop-docs-web-quote"):
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
@@ -4312,6 +4326,34 @@ def _active_checkout(identity, origin):
     data = {"state": "idle"}
     if row:
         data = {"state": "review"}
+        # A due hold is not a generic cart attempt. Recover only its exact
+        # original invoice and only through the enabled dedicated rail.
+        if not attempt and customer_checkout_slot.DUE_HOLD in row and not customer_checkout_slot._historical_hold(row):
+            from lambda_utils.ecommerce import website_due_collection as due_plan
+            if due_plan.ENABLED is True:
+                try:
+                    from lambda_utils.ecommerce import website_due_execution as due_execution
+                    from lambda_utils.ecommerce import customer_dues
+                    aid = row.get("paymentAttemptId")
+                    if due_execution._opaque(aid) and row.get(customer_checkout_slot.DUE_HOLD) == aid:
+                        candidate = _attempts_table().get_item(Key={"paymentAttemptId": aid}, ConsistentRead=True).get("Item") or {}
+                        owner = _verified_dues_owner(identity)
+                        iid = candidate.get("invoiceId")
+                        if (due_execution._opaque(iid)
+                                and candidate.get("checkoutMode") == due_plan.MODE
+                                and candidate.get("paymentAttemptId") == aid
+                                and candidate.get("customerId") == identity.customer_id
+                                and candidate.get("contactId") == owner.contact_id
+                                and candidate.get("customerUuid") == owner.customer_uuid):
+                            invoice = _table(shared_tables.invoices_table_name()).get_item(
+                                Key={"invoiceId": iid}, ConsistentRead=True).get("Item") or {}
+                            if (invoice.get(due_plan.FENCE) == aid
+                                    and invoice.get("referenceId") == candidate.get("referenceId")
+                                    and invoice.get("contactId") == owner.contact_id
+                                    and invoice.get("customerUuid") == owner.customer_uuid):
+                                data = {"state": "active", "paymentAttemptId": aid, "dueInvoiceId": iid}
+                except Exception:
+                    pass  # Never route an inconsistent or historical hold to a payable screen.
         if attempt:
             aid = attempt.get("paymentAttemptId")
             if isinstance(aid, str) and aid:
