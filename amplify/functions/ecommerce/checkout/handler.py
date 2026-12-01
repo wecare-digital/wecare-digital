@@ -4412,7 +4412,9 @@ def _active_checkout(identity, origin):
                 if attempt.get("singleOrderService") is True:
                     number = attempt.get("selectedOrderNumber")
                     service = attempt.get("serviceCode")
-                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT", "DROP_DOCS", "REQUEST_PICKUP"):
+                    if (order_keys.is_public_order_number(number)
+                            and (service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT", "DROP_DOCS")
+                                 or (service == "REQUEST_PICKUP" and attempt.get("websiteForm") == "PICKUP-website-v1"))):
                         data.update(orderNumber=number, serviceCode=service)
                     else:
                         data = {"state": "review"}
