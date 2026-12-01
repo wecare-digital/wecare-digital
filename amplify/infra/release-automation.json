@@ -243,7 +243,8 @@
             "Status": "ENABLED",
             "GroupName": "/aws/codebuild/wecare-release-automation"
           }
-        }
+        },
+        "ConcurrentBuildLimit": 3
       }
     },
     "TriggerRole": {
