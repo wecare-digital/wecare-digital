@@ -90,7 +90,9 @@ export default function CheckoutStatus (): React.ReactElement {
     const attemptId = attemptIdFromUrl();
     if ( !attemptId ) { resumeInFlight.current = false; setResumeBusy( false ); window.location.replace( CHECKOUT_RECOVERY ); return; }
     let opened = false;
-    const release = () => { resumeInFlight.current = false; setResumeBusy( false ); };
+    let verifying = false;
+    const current = () => attemptIdFromUrl() === attemptId;
+    const release = () => { resumeInFlight.current = false; if ( current() ) setResumeBusy( false ); };
     try {
       const session = getSession() || await restoreSession();
       if ( !session ) { redirectStatusAuth( attemptId ); return; }
@@ -101,6 +103,7 @@ export default function CheckoutStatus (): React.ReactElement {
       } );
       if ( response.status === 401 ) { redirectStatusAuth( attemptId ); return; }
       const data = await response.json();
+      if ( !current() ) return;
       if ( response.ok && data.status === 'VERIFIED_PAID' ) { window.location.reload(); return; }
       const options = data.options;
       if ( !response.ok || data.status !== 'CHECKOUT_OPTIONS_READY' || !options
@@ -110,7 +113,7 @@ export default function CheckoutStatus (): React.ReactElement {
         setResumeNote( 'Your payment is still being checked. Please check the status again.' );
         return;
       }
-      if ( !await loadRazorpaySdk() || !window.Razorpay ) {
+      if ( !await loadRazorpaySdk() || !window.Razorpay || !current() ) {
         setResumeNote( 'The payment window is unavailable. Please try again later.' );
         return;
       }
@@ -119,15 +122,21 @@ export default function CheckoutStatus (): React.ReactElement {
         name: 'WECARE.DIGITAL', description: 'Continue your existing payment',
         theme: { color: '#1a3a2a' },
         handler: async ( result: RazorpaySuccess ) => {
+          if ( verifying ) return;
+          verifying = true;
           try {
-            await fetch( API_BASE + '/ecommerce/verify-callback', {
-              method: 'POST', cache: 'no-store',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
-              body: JSON.stringify( { action: 'verify', ...result } ),
-            } );
-          } finally { window.location.reload(); }
+            if ( result.razorpay_order_id === options.orderId ) {
+              await fetch( API_BASE + '/ecommerce/verify-callback', {
+                method: 'POST', cache: 'no-store',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
+                body: JSON.stringify( { action: 'verify', razorpay_order_id: result.razorpay_order_id,
+                  razorpay_payment_id: result.razorpay_payment_id, razorpay_signature: result.razorpay_signature } ),
+              } );
+            }
+          } catch { /* The independent provider status remains the authority. */ }
+          finally { if ( current() ) window.location.reload(); else release(); }
         },
-        modal: { ondismiss: () => { release(); setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } },
+        modal: { ondismiss: () => { if ( !verifying ) { release(); if ( current() ) setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } } },
       } );
       gateway.on( 'payment.failed', () => setResumeNote( 'Payment was not confirmed. Check its status before trying again.' ) );
       gateway.open();
@@ -160,13 +169,15 @@ export default function CheckoutStatus (): React.ReactElement {
     } catch { /* A return hint never establishes payment or file ownership. */ }
   }, [] );
 
-  const poll = useCallback( async ( attemptId: string ): Promise<boolean> => {
+  const poll = useCallback( async ( attemptId: string, stopped: () => boolean ): Promise<boolean> => {
+    const stale = () => stopped() || attemptIdFromUrl() !== attemptId;
     let session;
     try {
       session = getSession() || await restoreSession();
     } catch {
       return false;
     }
+    if ( stale() ) return true;
     if ( !session ) {
       redirectStatusAuth( attemptId );
       return true;
@@ -182,12 +193,15 @@ export default function CheckoutStatus (): React.ReactElement {
         body: JSON.stringify( { action: 'status', paymentAttemptId: attemptId } ),
       } );
       let response = await readStatus( session.accessToken );
+      if ( stale() ) return true;
       if ( response.status === 401 ) {
         // The same opaque refusal covers missing/foreign attempts and stale tokens.
         // Try a single session renewal; never loop or turn a refusal into a new payment.
         const renewed = await restoreRejectedSession( session.accessToken );
+        if ( stale() ) return true;
         if ( !renewed ) { redirectStatusAuth( attemptId ); return true; }
         response = await readStatus( renewed.accessToken );
+        if ( stale() ) return true;
         if ( response.status === 401 ) { setView( 'unavailable' ); return true; }
       }
       if ( !response.ok ) {
@@ -196,6 +210,7 @@ export default function CheckoutStatus (): React.ReactElement {
       }
 
       const data = await response.json() as { attempt?: AttemptView };
+      if ( stale() ) return true;
       const attempt = data.attempt || {};
       const nextView = viewFor( attempt.status, attempt.orderNumber );
       const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
@@ -236,7 +251,7 @@ export default function CheckoutStatus (): React.ReactElement {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async (): Promise<void> => {
       if ( stopped ) return;
-      const done = await poll( attemptId );
+      const done = await poll( attemptId, () => stopped );
       if ( stopped || done ) return;
       if ( Date.now() - startedAt > POLL_CEILING_MS ) {
         setStalled( true );
