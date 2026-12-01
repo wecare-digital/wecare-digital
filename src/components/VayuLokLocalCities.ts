@@ -119,3 +119,8 @@ export function localCityResults( text: string ): SearchResult[] {
 export function localCityTimeZone( place: Pick<PlaceState, 'lat' | 'lng'> ): string | undefined {
   return LOCAL_CITIES.find( city => city.lat === place.lat && city.lng === place.lng )?.timeZone;
 }
+
+/** Existing curated cities only; no new location dataset or provider lookup. */
+export function climateComparisonCities(): PlaceState[] {
+  return LOCAL_CITIES.map( city => ( { name: city.name, addr: city.name, lat: city.lat, lng: city.lng, regionCode: city.regionCode } ) );
+}
