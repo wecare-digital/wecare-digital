@@ -464,17 +464,10 @@ try {
           if (!hero || !grid || !search || !location || !map || !content || !clock || !readout || !arch) return ['Standalone hero or clock layout missing'];
           if (grid.contains(hero) || !hero.classList.contains('is-compact') || rect(hero).bottom > rect(search).top + 2 || rect(hero).bottom > rect(map).top + 2) issues.push('Hero shares the environmental grid or overlaps its controls');
           if (rect(map).bottom > rect(content).top + 2 || Math.abs(rect(location).width - rect(content).width) > 2) issues.push('Map restricts content beyond the current-reading row');
-          const safe = arch.querySelector('.vl-clock-safe-zone');
-          const embedded = clock.querySelector('.vl-clock-stage')?.classList.contains('is-embedded');
           const text = rect(readout);
-          const zone = safe ? rect(safe) : null;
-          const protectedText = embedded ? zone && text.left >= zone.left - 1 && text.right <= zone.right + 1 && text.top >= zone.top - 1 && text.bottom <= zone.bottom + 1 : text.top >= rect(arch).bottom - 1;
-          const marker = arch.querySelector('.vl-clock-sun-marker');
-          if (embedded && marker) {
-            const m = rect(marker), x = (m.left + m.right)/2, y = (m.top + m.bottom)/2;
-            if (Math.hypot(Math.max(text.left-x,x-text.right,0),Math.max(text.top-y,y-text.bottom,0)) < Math.max(m.width,m.height)/2) issues.push('Climate Clock sun enters the protected readout');
-          }
-          if (!protectedText || arch.querySelector('text') || readout.scrollWidth > readout.clientWidth + 2) issues.push('Climate Clock readout leaves its protected area or overflows');
+          const horizon = clock.querySelector('.vl-clock-horizon');
+          const events = clock.querySelector('.vl-clock-events');
+          if (!horizon || !events || text.bottom > rect(horizon).top + 1 || rect(arch).bottom > rect(events).top + 1 || arch.querySelector('text') || readout.scrollWidth > readout.clientWidth + 2 || clock.scrollWidth > clock.clientWidth + 2) issues.push('Climate Clock readout, horizon or solar events overlap or overflow');
           const bounds = arch.getBBox(), view = arch.viewBox.baseVal;
           if (bounds.x < view.x - 1 || bounds.y < view.y - 1 || bounds.x + bounds.width > view.x + view.width + 1 || bounds.y + bounds.height > view.y + view.height + 1) issues.push('Solar marker or arch exceeds its drawing bounds');
           return issues;

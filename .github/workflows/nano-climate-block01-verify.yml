@@ -8,6 +8,8 @@ on:
       # The suite includes repository-wide lint; verify this release-blocking fix too.
       - 'src/components/orders/WebsiteNonpaymentJourney.tsx'
       - 'scripts/check_nano_climate_presentation.mjs'
+      - 'scripts/audit_nano_climate_block01.mjs'
+      - 'scripts/audit_public_acceptance.mjs'
       - '.github/workflows/nano-climate-block01-verify.yml'
 
 permissions:
@@ -38,3 +40,19 @@ jobs:
         run: npx eslint . --quiet
       - name: Presentation regression
         run: node scripts/check_nano_climate_presentation.mjs
+      - name: Install isolated Chromium QA tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nano-clock-qa" --no-package-lock --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/nano-clock-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render actual clock component at responsive widths
+        env:
+          NANO_QA_PACKAGE_JSON: ${{ runner.temp }}/nano-clock-qa/package.json
+        run: node scripts/audit_nano_climate_block01.mjs
+      - name: Preserve component screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nano-climate-block01-horizon-qa
+          path: nano-block01-qa/
+          retention-days: 7
+          if-no-files-found: warn
