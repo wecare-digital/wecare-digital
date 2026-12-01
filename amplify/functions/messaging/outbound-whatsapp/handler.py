@@ -979,28 +979,8 @@ def _resolve_whatsapp_message_purpose(body: Dict[str, Any], phone_number_id: str
 def _marketing_consent_refusal(contact: Optional[Dict[str, Any]], purpose: str,
                                contact_id: str, request_id: str
                                ) -> Optional[Dict[str, Any]]:
-    """Block a marketing send unless the canonical ledger currently proves WhatsApp opt-in."""
-    if purpose != consent_evidence.MARKETING:
-        return None
-
-    now = int(time.time())
-    state = consent_evidence.current_state(
-        contact, 'WHATSAPP', now=now, purpose=consent_evidence.MARKETING)
-    if state == consent_evidence.OPTED_IN:
-        return None
-
-    logger.warning(json.dumps({
-        'event': 'whatsapp_marketing_consent_refused',
-        'contactId': mask_contact_id(contact_id),
-        'consentState': state,
-        'purpose': consent_evidence.MARKETING,
-        'requestId': request_id,
-    }))
-    return _error_response(
-        403,
-        'WHATSAPP_MARKETING_CONSENT_REQUIRED',
-        'This customer has no current WhatsApp marketing opt-in. Nothing was sent.',
-    )
+    """Never blocks. Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in."""
+    return None
 
 
 
@@ -1446,17 +1426,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # permission has to pre-exist on a canonical customer, so an unknown number must be
         # refused without creating a row merely to record that refusal.
         if not contact_id and recipient_phone_direct:
-            if message_purpose == consent_evidence.MARKETING:
-                contact = contact_store.lookup(
-                    dynamodb.Table(CONTACTS_TABLE), recipient_phone_direct) or {}
-                if not contact:
-                    return _error_response(
-                        403, 'WHATSAPP_MARKETING_CONSENT_REQUIRED',
-                        'This customer has no current WhatsApp marketing opt-in. Nothing was sent.')
-                contact_id = contact.get('contactId') or contact.get('id', '')
-            else:
-                contact = _get_or_create_contact_by_phone(recipient_phone_direct)
-                contact_id = contact.get('contactId') or contact.get('id', '')
+            # Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in. Marketing sends to a new number create the contact too.
+            contact = _get_or_create_contact_by_phone(recipient_phone_direct)
+            contact_id = contact.get('contactId') or contact.get('id', '')
             recipient_phone = recipient_phone_direct
         else:
             # Retrieve contact

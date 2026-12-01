@@ -84,9 +84,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if not email:
             return _response(400, {'error': 'Contact has no email address'})
         
-        # Check opt-in status
-        if not contact.get('optInEmail', False) and not contact.get('allowlistEmail', False):
-            return _response(403, {'error': 'Contact has not opted in for email'})
+        # Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in. No email opt-in check.
         
         # Generate message ID
         message_id = str(uuid.uuid4())

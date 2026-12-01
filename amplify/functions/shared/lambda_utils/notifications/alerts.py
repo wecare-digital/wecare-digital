@@ -475,42 +475,6 @@ class AlertStore:
 # ── processor: consent ─────────────────────────────────────────────────────────
 
 
-def consent_verdict(phone_e164: str, channel: str, *, contacts_table: Any = None,
-                    now: int) -> str:
-    """'' when allowed, else the reason. Unreadable consent fails closed.
-
-    OPTED_OUT on the channel (any purpose, or SERVICE) always blocks.
-    NOTIF_ALERT_CONSENT_MODE, read per call, selects the rest:
-    - ``implicit`` (default): default opt-in. No record or PENDING is allowed.
-    - ``explicit``: requires an explicit SERVICE OPTED_IN ('no_consent' otherwise).
-    Any unrecognised value resolves to the stricter ``explicit``.
-    """
-    from lambda_utils import contact_store
-    from lambda_utils.identity import consent
-
-    try:
-        table = contacts_table
-        if table is None:
-            import boto3
-            table = boto3.resource(
-                "dynamodb", region_name=os.environ.get("AWS_REGION", "us-east-1")
-            ).Table(CONTACTS_TABLE)
-        contact = contact_store.lookup(table, phone_e164)
-    except Exception as exc:  # noqa: BLE001
-        log_event(logger, "alert_consent_unverifiable", level="error", error=_error_code(exc),
-                  alert="NOTIF_ALERT_CONSENT_UNVERIFIABLE")
-        return "consent_unverifiable"
-    ch = channel.upper()
-    states = {consent.current_state(contact, ch, now=now),
-              consent.current_state(contact, ch, now=now, purpose=consent.SERVICE)}
-    if consent.OPTED_OUT in states:
-        return "opted_out"
-    mode = (os.environ.get("NOTIF_ALERT_CONSENT_MODE") or "implicit").strip().lower()
-    if mode == "implicit":
-        return ""
-    if consent.current_state(contact, ch, now=now, purpose=consent.SERVICE) != consent.OPTED_IN:
-        return "no_consent"
-    return ""
 
 
 # ── processor: senders ─────────────────────────────────────────────────────────
