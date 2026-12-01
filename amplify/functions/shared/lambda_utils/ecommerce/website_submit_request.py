@@ -15,7 +15,7 @@ from typing import Any
 from dataclasses import dataclass
 
 from lambda_utils import canonical_flows, contact_key, contact_store, flow_completion, shared_tables
-from lambda_utils.ecommerce import finalization, order_keys, payment_attempt
+from lambda_utils.ecommerce import customer_checkout_slot, finalization, order_keys, payment_attempt
 
 VERSION = "F004-website-v1"
 SERVICE = "SUBMIT_REQUEST"
@@ -228,8 +228,18 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None,
     aid = str(attempt.get("paymentAttemptId") or "")
     gateway = str(attempt.get("providerOrderId") or "")
     reference = str(attempt.get("referenceId") or "")
-    amount = int(attempt.get("amountPaise") or 0)
-    if not aid or not gateway or not reference or amount <= 0:
+    amount = finalization.integer_paise(attempt.get("amountPaise"))
+    if (not aid or not gateway or not reference or not amount or amount <= 0
+            or attempt.get("currency") != "INR"
+            or finalization.integer_paise(attempt.get("razorpayChargedPaise")) != amount):
+        return None
+    slot_row, active = customer_checkout_slot.active(keys, attempts, customer_id=owner, now=int(time.time()))
+    if (not slot_row or slot_row.get("phase") != customer_checkout_slot.POST_STARTED
+            or slot_row.get("requestKey") != pointer["requestKey"]
+            or slot_row.get("paymentAttemptId") != aid
+            or active.get("paymentAttemptId") != aid
+            or active.get("providerOrderId") != gateway
+            or active.get("websiteRequestKey") != pointer["requestKey"]):
         return None
     binding = order_keys.resolve_gateway_order(keys, gateway) or {}
     payref = order_keys.resolve_payment_reference(keys, reference) or {}
@@ -239,6 +249,8 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None,
             or binding.get("requestKey") != pointer["requestKey"]
             or binding.get("currency") != "INR" or binding.get("amountPaise") != amount
             or not binding.get("accountKeyId")
+            or binding.get("accountMode") not in ("test", "live")
+            or not str(binding["accountKeyId"]).startswith("rzp_" + binding["accountMode"] + "_")
             or payref.get("customerId") != owner or payref.get("paymentAttemptId") != aid
             or payref.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
             or payref.get("websiteForm") != spec.version or payref.get("amountPaise") != amount

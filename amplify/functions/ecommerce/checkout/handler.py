@@ -667,7 +667,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
+                        "request-amendment-web-resume", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
                         "customer-dues-payment-resume", "customer-dues-payment-status",
                         "customer-dues-payment-verify", "customer-dues-payment-complete", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
@@ -1000,7 +1000,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if action in ("request-service-web-quote", "request-service-web-start", "request-service-web-status",
                       "request-service-web-prepare", "request-service-web-resume"):
             return _website_f004(identity, body, origin, action)
-        if action in ("request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare"):
+        if action in ("request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
+                      "request-amendment-web-resume"):
             return _website_f004(identity, body, origin, action.replace("request-amendment-web-", "request-service-web-", 1),
                                  spec=website_submit_request.AMENDMENT)
         if action == "create":
@@ -3425,6 +3426,8 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
             allowed.add("existingRequest")
     elif action == "request-service-web-status":
         allowed.add("reconcile")
+    elif action == "request-service-web-resume":
+        allowed |= {"requestKey", "expectedTotalPaise"}
     if not isinstance(body, dict) or set(body) - allowed:
         return answer(400, {"error": "INVALID_REQUEST_FIELDS"})
     if "reconcile" in body and type(body["reconcile"]) is not bool:
@@ -3494,16 +3497,62 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
     if not receiver_ready():
         return answer(503, {"error": "WEBSITE_FORM_UNAVAILABLE"})
     if action == "request-service-web-resume":
+        # Reopening the payment modal requires a fresh provider read, not
+        # the cached no-capture verdict used for ordinary status polling.
+        # Bind the customer's explicit click to the exact displayed request
+        # and amount; a stale tab must not adopt a newer request's order.
         current = state()
-        if current["state"] == "pending" and INITIATION_ENABLED:
-            current = recheck_pending(current)
-            if current.get("paymentCheck") == "not_captured":
-                options = website_submit_request.resume_options(
-                    keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
-                    request_key=current["requestKey"], spec=spec)
-                if options:
-                    current["options"] = options
-        return answer(200, current)
+        request_key = body.get("requestKey")
+        amount = body.get("expectedTotalPaise")
+        if (not website_submit_request.valid_key(request_key)
+                or type(amount) is not int or amount <= 0):
+            return answer(400, {"error": "INVALID_REQUEST"})
+        if (current["state"] != "pending" or not INITIATION_ENABLED
+                or current.get("requestKey") != request_key
+                or current.get("amountPaise") != amount):
+            return answer(200, current)
+        def same_options():
+            return website_submit_request.resume_options(
+                keys, _attempts_table(), owner=identity.customer_id, order_id=oid, number=number,
+                request_key=request_key, spec=spec)
+        try:
+            options = same_options()
+            if (not options or options["amountPaise"] != amount
+                    or options["keyId"] != razorpay_orders.public_key_id()):
+                current.pop("resumeAvailable", None)
+                current["paymentCheck"] = "review"
+                return answer(200, current)
+            outcome = razorpay_verify.website_order_recovery(options["orderId"], amount)
+            if outcome["state"] == "captured":
+                stored = _attempts_table().get_item(
+                    Key={"paymentAttemptId": options["paymentAttemptId"]},
+                    ConsistentRead=True).get("Item")
+                owned = customer_auth.authorize_resource(identity, stored, owner_field="customerId")
+                if (same_options() == options and outcome["amountPaise"] == amount
+                        and outcome["currency"] == "INR"):
+                    _settle_website_capture(identity, keys, owned, website_checkout.CallbackResult(
+                        status=website_checkout.CALLBACK_VERIFIED_PAID,
+                        payment_attempt_id=options["paymentAttemptId"],
+                        gateway_order_id=options["orderId"], payment_id=outcome["paymentId"],
+                        amount_paise=amount, currency="INR"), origin)
+                return answer(200, state())
+            latest = state()
+            if (outcome["state"] == "retry" and latest["state"] == "pending"
+                    and latest.get("requestKey") == request_key
+                    and latest.get("amountPaise") == amount and same_options() == options
+                    and options["keyId"] == razorpay_orders.public_key_id()):
+                latest.update(options=options, paymentCheck="not_captured")
+            else:
+                latest.pop("resumeAvailable", None)
+                if latest["state"] == "pending":
+                    latest["paymentCheck"] = "review"
+            return answer(200, latest)
+        except Exception as exc:
+            logger.warning(json.dumps({"event": "website_request_resume_unavailable",
+                                       "error": type(exc).__name__}))
+            current.pop("resumeAvailable", None)
+            current["paymentCheck"] = "unavailable"
+            return answer(200, current)
     current = state()
     if not website_submit_request.can_start(current):
         return answer(200, current)

@@ -5,6 +5,7 @@ import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckou
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
+import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck } from './SubmitRequestForm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
@@ -15,16 +16,16 @@ const PRE_PAYMENT_REFUSALS = new Set( [ 'INVALID_REQUEST_FIELDS', 'INVALID_ORDER
   'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_EXISTING_REQUEST', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
   'SERVICE_PRICE_CHANGED', 'SERVICE_CONTEXT_INVALID' ] );
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
-type State = { state: Phase; orderNumber: string; requestKey?: string; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean };
-type Reply = { serviceCode?: unknown; state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown };
+type State = { state: Phase; orderNumber: string; requestKey?: string; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean; resumeAvailable: boolean };
+type Reply = { serviceCode?: unknown; state?: unknown; orderNumber?: unknown; requestKey?: unknown; canSubmitAnother?: unknown; quote?: SubmitRequestQuote; error?: string; amountPaise?: unknown; supportReference?: unknown; paymentCheck?: unknown; options?: unknown; resumeAvailable?: unknown };
 type GatewayOptions = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
 
 function parseOptions ( value: unknown, amount: number ): GatewayOptions | null {
   if ( !value || typeof value !== 'object' || !Number.isSafeInteger( amount ) || amount <= 0 ) return null;
   const o = value as Partial<GatewayOptions>;
-  if ( typeof o.keyId !== 'string' || !o.keyId.startsWith( 'rzp_' )
-    || typeof o.orderId !== 'string' || !o.orderId.startsWith( 'order_' )
-    || typeof o.paymentAttemptId !== 'string' || !o.paymentAttemptId
+  if ( typeof o.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( o.keyId )
+    || typeof o.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( o.orderId )
+    || !validCheckoutAttemptId( o.paymentAttemptId )
     || o.currency !== 'INR' || o.amountPaise !== amount ) return null;
   return o as GatewayOptions;
 }
@@ -47,6 +48,7 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
     paymentCheck: paymentCheck === 'not_captured' || paymentCheck === 'unavailable' || paymentCheck === 'review'
       || paymentCheck === 'recent' || paymentCheck === 'captured' ? paymentCheck : undefined,
     canSubmitAnother: phase === 'received' && reply.canSubmitAnother === true,
+    resumeAvailable: phase === 'pending' && !!key && amountPaise > 0 && reply.resumeAvailable === true,
   };
 }
 
@@ -64,6 +66,9 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const [ supportReference, setSupportReference ] = useState( '' );
   const [ paymentCheck, setPaymentCheck ] = useState<PaymentCheck>();
   const [ canSubmitAnother, setCanSubmitAnother ] = useState( false );
+  const [ resumeAvailable, setResumeAvailable ] = useState( false );
+  const [ resumeBusy, setResumeBusy ] = useState( false );
+  const [ modalOpen, setModalOpen ] = useState( false );
   const modalRef = useRef( false );
   const verifyingRef = useRef( false );
   const callbackRunning = useRef( false );
@@ -109,6 +114,14 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     // A prior receipt can never complete a newer, unconfirmed payment.
     if ( state.requestKey && state.requestKey === previousKey.current ) return false;
     if ( state.state === 'idle' && ambiguous.current ) return false;
+    const pinned = requestKey.current || acceptedKey.current;
+    if ( pinned && state.state !== 'idle' && state.requestKey !== pinned
+      && ( ambiguous.current || [ 'starting', 'pending', 'saving' ].includes( phaseRef.current ) ) ) {
+      setResumeAvailable( false );
+      ambiguous.current = true;
+      void Router.replace( CHECKOUT_RECOVERY );
+      return false;
+    }
     if ( state.state === 'received' && state.canSubmitAnother && requestKey.current && !acceptedKey.current
       && state.requestKey !== requestKey.current ) return false;
     const confirmsActivePayment = state.requestKey && state.requestKey === ( requestKey.current || acceptedKey.current )
@@ -134,6 +147,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       }
     }
     setCanSubmitAnother( state.canSubmitAnother );
+    setResumeAvailable( state.resumeAvailable );
     if ( state.state === 'received' && confirmsActivePayment ) {
       toastRef.current( 'success' );
       savedCallback.current?.();
@@ -262,9 +276,11 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
     if ( phaseRef.current !== 'pending' || modalRef.current || verifyingRef.current ) return;
     modalRef.current = true;
+    setModalOpen( true );
     const close = () => {
       modalRef.current = false;
       if ( mounted.current ) {
+        setModalOpen( false );
         void checkStatus();
       }
     };
@@ -332,7 +348,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       if ( !mounted.current ) return;
       if ( result.status === 409 && ( result.data.error === 'CUSTOMER_PAYMENT_IN_FLIGHT'
         || result.data.error === 'CUSTOMER_PAYMENT_REVIEW_REQUIRED' ) ) {
-        void Router.replace( '/checkout/?active=1' );
+        void Router.replace( CHECKOUT_RECOVERY );
         return;
       }
       const state = result.ok ? parseState( result.data, orderNumber ) : null;
@@ -374,6 +390,40 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
   };
 
+  const resume = async () => {
+    const key = acceptedKey.current;
+    const amount = attemptAmount;
+    if ( !resumeAvailable || phaseRef.current !== 'pending' || !key || amount <= 0
+      || starting.current || checking.current || modalRef.current || callbackRunning.current ) return;
+    starting.current = true;
+    setResumeBusy( true );
+    setResumeAvailable( false );
+    try {
+      const result = await call( 'request-service-web-resume', { requestKey: key, expectedTotalPaise: amount } );
+      if ( !mounted.current ) return;
+      const state = result.ok ? parseState( result.data, orderNumber ) : null;
+      if ( !state || state.requestKey !== key || state.amountPaise !== amount || !applyState( state ) ) {
+        setPaymentCheck( 'review' );
+        return;
+      }
+      if ( state.state === 'pending' && state.paymentCheck === 'not_captured'
+        && parseOptions( result.data.options, amount ) ) {
+        // Only a fresh provider-checked response can clear an uncertain
+        // callback latch. The backend returns the same bound order.
+        verifyingRef.current = false;
+        await openGateway( result.data.options, amount );
+      }
+    } catch {
+      if ( mounted.current ) setPaymentCheck( 'unavailable' );
+    } finally {
+      starting.current = false;
+      if ( mounted.current ) {
+        setResumeBusy( false );
+        if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true );
+      }
+    }
+  };
+
   const newRequest = () => {
     if ( !canSubmitAnother ) return;
     previousKey.current = acceptedKey.current;
@@ -388,6 +438,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     setSupportReference( '' );
     setPaymentCheck( undefined );
     setCanSubmitAnother( false );
+    setResumeAvailable( false );
     setFailureReason( '' );
     setGeneration( value => value + 1 );
     changePhase( 'idle' );
@@ -401,7 +452,9 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
-          paymentCheck={ paymentCheck } />
+          paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable }
+          recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
+          onCheckPayment={ () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } } />
       </> : <section className="sr-journey-loading unified-checkout-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
