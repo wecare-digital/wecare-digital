@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+
+const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
+const root = source.indexOf('  return (\n    <section className={ LEGACY_MAP_ENABLED ?');
+assert.ok(root >= 0);
+for (const cls of ['vl-live-current-grid','vl-live-air-pollutant-list','vl-live-air-aqi-number','vl-live-wx-grid']) {
+  assert.ok(source.indexOf('className="' + cls) > root, cls + ' must be inside the styled JSX tree');
+}
+assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
+assert.ok(source.includes("useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' )"));
+assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
+assert.ok(source.includes('fetchVayuLokReading( mode === \'air\' ? \'air_current\' : \'weather_current\', target, signal )'));
+assert.ok(source.includes('CLIMATE_UNITS_KEY'));
+assert.ok(source.includes('historicalAirChange( air, airHistory'));
+assert.ok(source.includes('weatherStateFromApiData( d )'));
+const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
+assert.ok(comparison.includes('await load( other, mode, ac.signal )'));
+assert.ok(comparison.includes('controller.current?.abort()'));
+assert.ok(comparison.includes('samePoint( place, other )'));
+assert.ok(!comparison.includes('localStorage.setItem'));
+const manifest = JSON.parse(readFileSync('public/manifest.json','utf8'));
+assert.equal(manifest.start_url,'/');
+assert.ok(manifest.shortcuts.some(row => row.url === '/atmos/nano-climate/'));
+
+const directory = mkdtempSync(join(process.cwd(),'.nano-presentation-qa-'));
+try {
+  const outfile = join(directory,'presentation.cjs');
+  await build({
+    stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+      import assert from 'node:assert/strict';
+      import React from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange } from './src/components/VayuLokPresentation';
+      import { weatherStateFromApiData, airStateFromApiData } from './src/components/VayuLokLive.helpers';
+      import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
+      import { climateLocationResult, climateLocationRef, climateShareHash, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
+      import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
+      import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
+      import VayuLokCompare from './src/components/VayuLokCompare';
+      import { climateComparisonCities } from './src/components/VayuLokLocalCities';
+
+      assert.deepEqual(climateMeasure(0,'°C','imperial'),{value:32,unit:'°F'});
+      assert.deepEqual(climateMeasure(100,'°C','imperial'),{value:212,unit:'°F'});
+      assert.deepEqual(climateMeasure(-40,'°C','imperial'),{value:-40,unit:'°F'});
+      assert.deepEqual(climateMeasure(10,'°C','imperial',true),{value:18,unit:'°F'});
+      assert.equal(climateMeasure(1.609344,'km','imperial').value,1);
+      assert.equal(climateMeasure(25.4,'mm','imperial').value,1);
+      assert.equal(climateMeasure(1,'m/s','metric').value,3.6);
+      assert.equal(climateMeasure(1,'mph','metric').value,1.609344);
+      assert.equal(climateMeasure(33.8638866667,'hPa','imperial').value,1);
+      assert.equal(climateMeasure(50,'%','imperial').value,50);
+      assert.equal(formatClimateMeasure(undefined,'°C','imperial'),'—');
+      assert.equal(formatClimateMeasure(NaN,'mm','metric'),'—');
+      assert.equal(formatClimateMeasure(0,'°C','imperial'),'32°F');
+      assert.equal(formatClimateMeasure(10,'°C','imperial',true),'18°F');
+      assert.notEqual(formatClimateMeasure(.01,'mm','imperial'),'0 in');
+      const current = weatherStateFromApiData({temperature:{degrees:0},relativeHumidity:0,precipitation:{qpf:{quantity:0}},currentTime:'2026-12-01T03:00:00Z',wind:{speed:{value:10,unit:'MILES_PER_HOUR'}}});
+      assert.equal(current.temp,0);assert.equal(current.humidity,0);assert.equal(current.rainMm,0);assert.equal(current.windUnit,'mph');
+      assert.equal(weatherStateFromApiData({temperature:{degrees:null}}),null);
+      const hour = 3600000, t = Date.parse('2026-12-01T00:00:00Z');
+      const a = [
+        {time:t-hour,aqi:0,indexCode:'ind_cpcb',universalAqi:100,word:'Good'},
+        {time:t,aqi:320,indexCode:'ind_cpcb',universalAqi:20,word:'Very poor'},
+        {time:t+hour,aqi:350,indexCode:'ind_cpcb',universalAqi:10,word:'Very poor'},
+        {time:t+2*hour,aqi:310,indexCode:'ind_cpcb',universalAqi:25,word:'Very poor'},
+        {time:t+3*hour,aqi:80,indexCode:'us_epa',universalAqi:30,word:'Unknown'}
+      ];
+      const local = airForecastHighlights(a,'ind_cpcb',t);
+      assert.equal(local.best.value,310);assert.equal(local.worst.value,350);assert.equal(local.best.index,3);assert.equal(local.count,3);
+      const universal = airForecastHighlights(a,'uaqi',t);
+      assert.equal(universal.best.value,30);assert.equal(universal.worst.value,10);
+      assert.equal(airIndexValue(a[4],'ind_cpcb'),null);
+      assert.equal(airForecastHighlights(a,'us_epa',t),null);
+      assert.equal(airForecastHighlights(a,'ind_cpcb',t+4*hour),null);
+      assert.equal(airForecastHighlights(a.slice(0,2),'ind_cpcb',t),null);
+      const w = [
+        {time:t-hour,temp:99,rainMm:100},
+        {time:t,temp:10,rainMm:1,rainProb:50,humidity:40,windSpeed:10,windUnit:'km/h'},
+        {time:t+hour,temp:12,rainMm:2,rainProb:70,humidity:60,windSpeed:10,windUnit:'mph'},
+        {time:t+hour,temp:100,rainMm:50},
+        {time:t+2*hour,temp:14},
+        {time:t+3*hour,temp:16,rainMm:1,rainProb:40,windSpeed:3,windUnit:'m/s'},
+        {time:t+4*hour,temp:NaN,rainMm:0},
+        {time:NaN,temp:-99}
+      ];
+      const outlook=weatherForecastHighlights(w,t);
+      assert.equal(outlook.count,5);assert.equal(outlook.temp.low.value,10);assert.equal(outlook.temp.high.value,16);
+      assert.equal(outlook.humidity.high.value,60);assert.equal(outlook.rain.high.value,70);
+      assert.equal(outlook.wind.high.value,16.09344);
+      assert.deepEqual(outlook.rainWindows,[{start:t,end:t+2*hour,hours:2},{start:t+3*hour,end:t+4*hour,hours:1}]);
+      assert.equal(weatherForecastHighlights(w,t+5*hour).count,0);
+      const c=airStateFromApiData({dateTime:'2026-12-01T03:00:00Z',indexes:[{code:'ind_cpcb',aqi:330},{code:'uaqi',aqi:20}]});
+      assert.equal(historicalAirChange(c,a.slice(1),'ind_cpcb').change,10);
+      assert.equal(historicalAirChange(c,a.slice(2),'uaqi').change,10);
+      assert.equal(historicalAirChange({...c,updatedAt:undefined},a,'ind_cpcb'),null);
+      assert.equal(historicalWeatherChange(current,w.slice(1),'temp').change,-10);
+      const alert = {id:'a',title:'Official test warning',source:'Test authority',startTime:'2026-12-01T00:00:00Z',expires:'2026-12-01T02:00:00Z'};
+      assert.equal(activeNotificationAlerts([alert],t).length,1);
+      assert.equal(activeNotificationAlerts([alert],t+2*hour).length,0);
+      assert.equal(activeNotificationAlerts([{...alert,source:undefined}],t).length,0);
+      assert.equal(activeNotificationAlerts([{...alert,expires:undefined}],t).length,0);
+
+      const cities=climateComparisonCities();
+      assert.equal(cities.length,11);
+      const delhi=cities.find(city=>city.name==='New Delhi');
+      assert.ok(delhi);
+      assert.equal(climateLocationRef(delhi),'city:New Delhi');
+      assert.equal(climateLocationResult('point:91,0'),null);
+      assert.deepEqual(parseClimateShareHash(climateShareHash('city:New Delhi','weather')),{ref:'city:New Delhi',mode:'weather'});
+      const timelineProps={selectedIndex:0,onSelect:()=>{},formatTime:timestamp=>new Date(timestamp).toISOString(),forecastStrip:true};
+      const airHtml=renderToStaticMarkup(React.createElement(VayuLokAirTimeline,{...timelineProps,rows:a.slice(1,4),now:t,metricKey:'aqi'}));
+      assert.ok(airHtml.includes('Relatively better hour'));
+      assert.ok(airHtml.includes('not a safe-outdoor-activity recommendation'));
+      const weatherHtml=renderToStaticMarkup(React.createElement(VayuLokWeatherTimeline,{...timelineProps,rows:[{time:t,temp:0},{time:t+hour,temp:10}],now:t,units:'imperial'}));
+      assert.ok(weatherHtml.includes('32°F'));assert.ok(weatherHtml.includes('50°F'));
+      assert.ok(weatherHtml.includes('18°F'));assert.ok(weatherHtml.includes('Forecast outlook'));
+      const compareHtml=renderToStaticMarkup(React.createElement(VayuLokCompare,{place:delhi,mode:'air',air:c,weather:null,units:'metric',resolve:async()=>{throw Error('unexpected geocoding');},load:async()=>{throw Error('unexpected reading request');}}));
+      assert.ok(compareHtml.includes('Compare locations'));
+      assert.ok(!compareHtml.includes('Compare now'));
+      console.log('Nano Climate presentation: offline conversion, forecast, comparison and notification regression checks passed.');
+    `},
+    bundle:true,platform:'node',format:'cjs',packages:'external',outfile,logLevel:'silent'
+  });
+  execFileSync(process.execPath,[outfile],{stdio:'inherit'});
+} finally { rmSync(directory,{recursive:true,force:true}); }

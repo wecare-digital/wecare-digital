@@ -481,11 +481,29 @@ try {
         const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
         await weather.click();
         await verifyReadingScope('weather');
+        if (climateFixture) {
+          const imperial = region.getByRole('button', {name:'Imperial · °F',exact:true});
+          await imperial.click();
+          if (await imperial.getAttribute('aria-pressed') !== 'true') result.failures.push('Imperial units not selected');
+          if (!(await current.locator('.vl-live-air-aqi-unit').textContent()).includes('°F')) result.failures.push('Current weather unit did not update');
+          if (!(await current.locator('.vl-live-air-aqi-number').textContent()).includes('73.4')) result.failures.push('Current temperature did not convert from 23 Celsius');
+          await region.getByRole('button',{name:'Metric · °C',exact:true}).click();
+        }
         if (!(await map.getByRole('group', { name: 'Weather map and location readings' }).isVisible())) result.failures.push('Weather mode has no matching map controls');
         await map.getByRole('button', { name: 'Precipitation', exact: true }).click();
         if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
         await air.click();
         await verifyReadingScope('air');
+        if (climateFixture) {
+          const compare = region.locator('.nc-compare');
+          await compare.locator('summary').click();
+          await compare.getByLabel('Second location',{exact:true}).selectOption('city:London');
+          await compare.getByRole('button',{name:'Compare now',exact:true}).click();
+          const london = compare.getByRole('region',{name:'London comparison readings',exact:true});
+          await london.waitFor({state:'visible',timeout:20000});
+          if (!(await london.textContent()).includes('Universal AQI')) result.failures.push('Comparison is missing common-scale AQI');
+          await compare.locator('summary').click();
+        }
         if (!(await map.getByRole('group', { name: 'Air map layer' }).isVisible())) result.failures.push('Air mode has no matching map controls');
         if (await map.getByRole('button', { name: 'Load map', exact: true }).count()) result.failures.push('Manual map activation gate returned');
         if (await map.getByRole('button', { name: 'Universal AQI', exact: true }).getAttribute('aria-pressed') !== 'true') result.failures.push('Default Air heatmap is not selected');

@@ -9,7 +9,10 @@
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "orientation": "any",
-  "categories": ["business", "lifestyle"],
+  "categories": [
+    "business",
+    "lifestyle"
+  ],
   "lang": "en-IN",
   "dir": "ltr",
   "prefer_related_applications": false,
@@ -19,6 +22,14 @@
       "sizes": "1080x1080",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nano Climate",
+      "short_name": "Climate",
+      "description": "Air quality and weather",
+      "url": "/atmos/nano-climate/"
     }
   ]
 }
