@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
@@ -2612,12 +2613,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <div className="vl-live-air-aqi-score">
                             <div className="vl-live-weather-temperature">
                               <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
-                              { !LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }
+                              { !LEGACY_MAP_ENABLED && weather.icon && <Image unoptimized className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }
                             </div>
                             <span className="vl-live-air-aqi-unit">Temperature · °C</span>
                           </div>
                           <div className="vl-live-air-gauge-meta">
-                            { LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
+                            { LEGACY_MAP_ENABLED && weather.icon && <Image unoptimized className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
                             <strong className="vl-live-air-gauge-word">{ weather.condition || 'Weather' }</strong>
                             <div className="vl-live-air-summary-meta">
                               { Number.isFinite( weather.feelsLike ) && (
@@ -2926,12 +2927,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <div className="vl-live-air-aqi-score">
                             <div className="vl-live-weather-temperature">
                               <strong className="vl-live-air-aqi-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? `${weather.temp}°` : '—' }</strong>
-                              { !LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }
+                              { !LEGACY_MAP_ENABLED && weather.icon && <Image unoptimized className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }
                             </div>
                             <span className="vl-live-air-aqi-unit">Temperature · °C</span>
                           </div>
                           <div className="vl-live-air-gauge-meta">
-                            { LEGACY_MAP_ENABLED && weather.icon && <img className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
+                            { LEGACY_MAP_ENABLED && weather.icon && <Image unoptimized className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
                             <strong className="vl-live-air-gauge-word">{ weather.condition || 'Weather' }</strong>
                             <div className="vl-live-air-summary-meta">
                               { Number.isFinite( weather.feelsLike ) && (
