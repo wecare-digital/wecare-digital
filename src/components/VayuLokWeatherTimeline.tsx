@@ -86,13 +86,18 @@ interface Props {
   forecastStrip?: boolean;
   formatHour?: ( timestamp: number ) => string;
   formatDay?: ( timestamp: number ) => string;
+  formatDisplayTime?: ( timestamp: number ) => string;
+  formatAxisTime?: ( timestamp: number ) => string;
+  formatZone?: ( timestamp: number ) => string;
   metricKey?: string;
   onMetricChange?: ( key: string ) => void;
 }
 
 /** Presentation only: selecting a metric, an hour, or a chart point never fetches data. */
-export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, metricKey, onMetricChange }: Props ) {
+export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: Props ) {
   const [ chosenMetric, setChosenMetric ] = useState<Metric>( 'temp' );
+  const displayTime = formatDisplayTime || formatTime;
+  const axisTime = formatAxisTime || displayTime;
   const index = selectedTimelineIndex( rows.length, selectedIndex, history );
   const available = METRICS.filter( metric => rows.some( row => timelineValue( row, metric.key ) !== null ) );
   const metric = available.find( item => item.key === ( metricKey ?? chosenMetric ) ) || available[ 0 ];
@@ -147,7 +152,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
             const label = formatTime( hour.time );
             return (
               <button type="button" key={ hourIndex } aria-pressed={ index === hourIndex } aria-label={ [ label, hour.condition, finite( hour.temp ) ? numberLabel( hour.temp, '°C' ) : 'Temperature unavailable' ].filter( Boolean ).join( ', ' ) } title={ label } onClick={ () => onSelect( hourIndex ) }>
-                { formatDay && <span data-wc-no-translate="true">{ formatDay( hour.time ) }</span> }
+                { formatDay && <span className="vl-hour-date" data-wc-no-translate="true">{ hourIndex === 0 || formatDay( hour.time ) !== formatDay( rows[ hourIndex - 1 ].time ) ? formatDay( hour.time ) : '\u00a0' }</span> }
                 <span data-wc-no-translate="true">{ formatHour && finite( hour.time ) ? formatHour( hour.time ) : label }</span>
                 { hour.icon ? <Image src={ hour.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> : <span className="vl-timeline-hour-icon-spacer" aria-hidden="true" /> }
                 <strong data-wc-no-translate="true">{ finite( hour.temp ) ? hour.temp + '°' : '—' }</strong>
@@ -159,11 +164,11 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
       ) }
       { metric && series && (
         <>
-          <span className="vl-timeline-chart-label">Show on chart</span>
+          <div className="vl-timeline-metric-label"><span className="vl-timeline-chart-label">Metric</span>{ formatZone && <small>{ formatZone( row.time ) }</small> }</div>
           <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
           <div className={ history ? 'vl-timeline-chart is-history' : 'vl-timeline-chart' }>
-            <div className="vl-timeline-chart-title"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>{ formatTime( row.time ) }</span></div>
-            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ formatTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ formatTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
+            <div className="vl-timeline-chart-title"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>{ displayTime( row.time ) }</span></div>
+            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
             <svg className="vl-timeline-plot" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
               { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, '' ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
@@ -173,20 +178,21 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
                 { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
               </> }
             </svg>
-            <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ formatTime( rows[ 0 ].time ) }</span><span>{ formatTime( rows[ rows.length - 1 ].time ) }</span></div>
+            <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
           </div>
         </>
       ) }
-      <div className="vl-timeline-scrubber">
-        <span>Choose a time</span>
+      { ( history || !forecastStrip ) && <div className="vl-timeline-scrubber">
         <VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
-      </div>
-      <div className={ history ? 'vl-timeline-selected is-history' : 'vl-timeline-selected' } aria-live="polite">
-        <h4>Details{ !metric && ' · ' + formatTime( row.time ) }</h4>
-        { row.icon && <Image src={ row.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> }
-        { row.condition && <span>{ row.condition }</span> }
-      </div>
-      { details.length ? <ul className={ history ? 'vl-timeline-detail is-history' : 'vl-timeline-detail' }>{ details.map( item => <li key={ item.label } className={ item.label === metric?.label ? 'is-selected' : undefined }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional data</p> }
+      </div> }
+      <details className={ history ? 'vl-timeline-selected is-history' : 'vl-timeline-selected' }>
+        <summary>More conditions{ !metric && ' · ' + displayTime( row.time ) }</summary>
+        <div className="vl-timeline-condition">
+          { row.icon && <Image src={ row.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> }
+          { row.condition && <span>{ row.condition }</span> }
+        </div>
+        { details.some( item => item.label !== metric?.label ) ? <ul className={ history ? 'vl-timeline-detail is-history' : 'vl-timeline-detail' }>{ details.filter( item => item.label !== metric?.label ).map( item => <li key={ item.label }><span>{ item.label }</span><strong data-wc-no-translate="true">{ item.value }</strong></li> ) }</ul> : <p role="status">No additional data</p> }
+      </details>
       <style jsx>{`
         .vl-timeline{min-width:0;display:grid;gap:12px;margin-top:12px}
         .vl-timeline-hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;min-width:0;padding-bottom:8px}
@@ -280,6 +286,10 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
 
 
 
+        .vl-timeline-metric-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--public-muted);font-size:var(--public-meta-size)}
+        .vl-timeline-metric-label small{font-size:var(--public-meta-size);overflow-wrap:anywhere}
+        .vl-hour-date{min-height:1.3em;font-weight:600}
+        .vl-timeline{gap:8px;margin-top:8px}.vl-timeline-forecast-strip button{width:72px;flex-basis:72px;padding:6px 3px;gap:4px}.vl-timeline-forecast-strip button>strong{font-size:var(--vl-forecast-value,18px)}.vl-timeline-chart-title strong,.vl-timeline-chart.is-history .vl-timeline-chart-title>strong{font-size:var(--vl-reading-value,22px);letter-spacing:-.02em}.vl-timeline-selected,.vl-timeline-selected.is-history{display:block;padding:8px 0 0;margin:0;border:0;border-top:1px solid var(--public-hairline);background:transparent;border-radius:0}.vl-timeline-selected>summary{min-height:44px;display:list-item;padding:12px 0;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}.vl-timeline-condition{display:flex;align-items:center;gap:6px}.vl-timeline-detail{margin-top:6px}
       `}</style>
     </div>
   );
