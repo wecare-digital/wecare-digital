@@ -535,38 +535,28 @@ export function timeZoneShortLabel( timeZoneId: string, timeZoneName: string, in
 }
 
 export function formatLocationClock( now: number, timeZoneId: string ): string {
-  try {
-    return new Intl.DateTimeFormat( 'en-IN', {
-      timeZone: timeZoneId,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    } ).format( new Date( now ) );
-  } catch {
-    return new Intl.DateTimeFormat( 'en-IN', {
-      timeZone: DEFAULT_LOCATION_TIME.timeZoneId,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    } ).format( new Date( now ) );
-  }
+  if ( !Number.isFinite( now ) ) return '—';
+  const options: Intl.DateTimeFormatOptions = { timeZone: timeZoneId, hour: 'numeric', minute: '2-digit', hour12: true };
+  try { return new Intl.DateTimeFormat( 'en-IN', options ).format( new Date( now ) ).toUpperCase(); }
+  catch { return new Intl.DateTimeFormat( 'en-IN', { ...options, timeZone: 'UTC' } ).format( new Date( now ) ).toUpperCase(); }
 }
 
 export function formatLocationDate( now: number, timeZoneId: string ): string {
-  const options: Intl.DateTimeFormatOptions = {
-    timeZone: timeZoneId,
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  };
-  try {
-    return new Intl.DateTimeFormat( 'en-IN', options ).format( new Date( now ) );
-  } catch {
-    return new Intl.DateTimeFormat( 'en-IN', { ...options, timeZone: DEFAULT_LOCATION_TIME.timeZoneId } ).format( new Date( now ) );
-  }
+  if ( !Number.isFinite( now ) ) return '—';
+  const options: Intl.DateTimeFormatOptions = { timeZone: timeZoneId, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+  let parts: Intl.DateTimeFormatPart[];
+  try { parts = new Intl.DateTimeFormat( 'en-IN', options ).formatToParts( new Date( now ) ); }
+  catch { parts = new Intl.DateTimeFormat( 'en-IN', { ...options, timeZone: 'UTC' } ).formatToParts( new Date( now ) ); }
+  const part = ( type: string ) => parts.find( item => item.type === type )?.value || '';
+  return part( 'weekday' ) + ', ' + part( 'day' ) + ' ' + part( 'month' ) + ' ' + part( 'year' );
 }
 
+/** Civil reference dates (e.g. FX) must not move into a different timezone. */
+export function formatReferenceDate( date: string ): string {
+  if ( !/^\d{4}-\d{2}-\d{2}$/.test( date ) ) return date;
+  const instant = apiTimestamp( date + 'T00:00:00Z' );
+  return Number.isFinite( instant ) ? new Intl.DateTimeFormat( 'en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' } ).format( new Date( instant ) ) : date;
+}
 
 export function formatHistoryStamp( value: number, timeZoneId: string, zoneLabel: string ): string {
   try {
@@ -584,17 +574,8 @@ export function formatHistoryStamp( value: number, timeZoneId: string, zoneLabel
 }
 
 export function formatHistoryPointLabel( value: number, timeZoneId: string, zoneLabel: string ): string {
-  try {
-    const label = new Intl.DateTimeFormat( 'en-IN', {
-      timeZone: timeZoneId,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    } ).format( new Date( value ) );
-    return `${label} ${zoneLabel}`;
-  } catch {
-    return `${new Date( value ).toISOString().slice( 11, 16 )} UTC`;
-  }
+  if ( !Number.isFinite( value ) ) return '—';
+  return formatLocationClock( value, timeZoneId ) + ' ' + timeZoneShortLabel( timeZoneId, zoneLabel || timeZoneId, value );
 }
 
 /* Parse a currentConditions:lookup payload into the LEFT-card AirState (AQI value +
@@ -833,13 +814,41 @@ export function dailyForecastTemperatureRanges( days: readonly { min?: number; m
 /** Short calendar label in the selected location, not the browser's timezone. */
 export function formatTimelineDayLabel( value: number, timeZoneId: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
-  const options: Intl.DateTimeFormatOptions = { timeZone: timeZoneId, day: '2-digit', month: 'short' };
+  const options: Intl.DateTimeFormatOptions = { timeZone: timeZoneId, day: 'numeric', month: 'short' };
   try { return new Intl.DateTimeFormat( 'en-IN', options ).format( new Date( value ) ); }
   catch { return new Intl.DateTimeFormat( 'en-IN', { ...options, timeZone: 'UTC' } ).format( new Date( value ) ); }
 }
 
 /** Provider displayDate is a civil date encoded at UTC midnight, not an instant
  * to shift again into the location's timezone. */
+/** displayDate is a civil date encoded at UTC midnight; match hourly instants
+ * in the actual selected timezone, without shifting displayDate itself. */
+export function weatherHoursOnDay<T extends { time: number }>( rows: readonly T[], day: number, timeZoneId: string ): T[] {
+  if ( !Number.isFinite( day ) ) return [];
+  const date = new Date( day ).toISOString().slice( 0, 10 );
+  return rows.filter( row => Number.isFinite( row.time ) && worldDateTimeInput( row.time, timeZoneId ).slice( 0, 10 ) === date );
+}
+
+/** Extend the existing request only for an explicitly selected day, respecting
+ * real midnight boundaries (including 23/25-hour DST days) and regional caps. */
+export function weatherHoursForDay( day: number, now: number, timeZoneId: string, extended: boolean, shortCoverage: boolean ): 24 | 48 | 72 | 96 | 240 | null {
+  if ( !Number.isFinite( day ) || !Number.isFinite( now ) ) return null;
+  const localDate = worldDateTimeInput( now, timeZoneId ).slice( 0, 10 );
+  if ( !localDate ) return null;
+  const offset = Math.round( ( day - Date.parse( localDate + 'T00:00:00Z' ) ) / 86400000 );
+  if ( offset < 0 ) return null;
+  const supported = ( !extended ? [ 24, 48 ] : shortCoverage ? [ 24, 48, 72 ] : [ 24, 48, 96, 240 ] ) as ( 24 | 48 | 72 | 96 | 240 )[];
+  const cap = supported[ supported.length - 1 ];
+  const startDate = new Date( day ).toISOString().slice( 0, 10 );
+  const endDate = new Date( day + 86400000 ).toISOString().slice( 0, 10 );
+  const start = resolveWorldDateTime( startDate + 'T00:00', timeZoneId ).instant;
+  const end = resolveWorldDateTime( endDate + 'T00:00', timeZoneId ).instant;
+  const startHours = start === null ? Math.max( 0, offset - 1 ) * 24 : ( start - now ) / 3600000;
+  if ( startHours >= cap || ( end !== null && end <= now ) ) return null;
+  const required = end === null ? ( offset + 1 ) * 24 : Math.max( 1, Math.ceil( ( end - now ) / 3600000 ) );
+  return supported.find( hours => hours >= required ) || cap;
+}
+
 export function weatherForecastDayLabel( value: number, now: number | null, timeZoneId?: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
   const localDate = now !== null && timeZoneId ? worldDateTimeInput( now, timeZoneId ).slice( 0, 10 ) : '';
@@ -847,10 +856,16 @@ export function weatherForecastDayLabel( value: number, now: number | null, time
     ? 'Today' : new Intl.DateTimeFormat( 'en-IN', { weekday: 'short', timeZone: 'UTC' } ).format( new Date( value ) );
 }
 
+/** Hourly rail: omit :00, never round an actual local time. */
+export function formatTimelineHourLabel( value: number, timeZoneId: string ): string {
+  return formatLocationClock( value, timeZoneId ).replace( /:00(?=\s)/, '' );
+}
+
+export function formatCompactTimelinePointLabel( value: number, timeZoneId: string ): string {
+  return Number.isFinite( value ) ? formatTimelineDayLabel( value, timeZoneId ) + ' · ' + formatTimelineHourLabel( value, timeZoneId ) : '—';
+}
+
 export function formatTimelinePointLabel( value: number, timeZoneId: string, zoneLabel: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
-  try {
-    const label = new Intl.DateTimeFormat( 'en-IN', { timeZone: timeZoneId, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true } ).format( new Date( value ) );
-    return label + ' ' + timeZoneShortLabel( timeZoneId, zoneLabel || timeZoneId, value );
-  } catch { return new Date( value ).toISOString().replace( 'T', ' ' ).slice( 0, 16 ) + ' UTC'; }
+  return formatCompactTimelinePointLabel( value, timeZoneId ) + ' ' + timeZoneShortLabel( timeZoneId, zoneLabel || timeZoneId, value );
 }

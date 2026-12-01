@@ -28,7 +28,8 @@ assert.ok(!source.includes('Weather warnings unavailable.'));
 assert.ok(source.includes("weatherAlertStatus === 'active' && weatherAlerts.length > 0"));
 for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLokWeatherTimeline.tsx','vl-timeline-selected']]) {
   const timeline = readFileSync('src/components/' + path, 'utf8');
-  assert.ok(timeline.includes('Show on chart'));
+  assert.ok(timeline.includes('>Metric</span>'));
+  assert.ok(timeline.includes('history || !forecastStrip'));
   assert.ok(timeline.includes('onPointerDown={ chooseChartTime }'));
   assert.ok(timeline.includes(cls));
   assert.ok(!timeline.includes('Reading details'));
@@ -67,11 +68,23 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
  assert.ok(source.includes('@container (max-width:540px)'));
- assert.ok(source.includes("grid-template-areas:'hero map' 'search map' 'location map' 'content map'"));
+ assert.ok(source.includes("grid-template-areas:'hero map' 'search map' 'location map' 'current map' 'content map'"));
+ assert.ok(source.includes("grid-template-areas:'hero' 'search' 'location' 'current' 'map' 'content'"));
+ assert.equal((source.match(/className="vl-live-current-slot"/g) || []).length, 1);
  assert.ok(source.includes('vl-live-wx-daily-list{display:flex;align-items:stretch;width:max-content'));
  assert.ok(source.includes('vl-live-wx-daily-list>li{width:112px;'));
- assert.equal((source.match(/<h2 id="vl-live-daily-heading"/g) || []).length, 1);
- assert.ok(source.indexOf('aria-label="Daily weather forecast"') < source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
+ assert.equal((source.match(/id="vl-live-weather-forecast-title"/g) || []).length, 1);
+ assert.ok(source.indexOf('label="Daily weather forecast"') < source.indexOf('rows={ selectedDayHours }'));
+ assert.ok(source.indexOf('rows={ selectedDayHours }') < source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
+ assert.ok(!source.includes('aria-label="Weather forecast range"'));
+ assert.ok(!source.includes('>Next 24 hours<'));
+ assert.ok(!source.includes('VayuLokWeatherInsights'));
+ assert.ok(!source.includes('vl-live-daily-heading'));
+ assert.ok(source.includes('weatherHoursOnDay( weatherHourly, selectedDayKey, displayTimeZoneId )'));
+ assert.ok(source.includes('neededWeatherHours > weatherHours'));
+ assert.ok(source.includes('day.time >= todayCivil'));
+ assert.ok(source.includes('--public-hero-size:40px;--public-mobile-hero-size:36px;--public-section-size:22px;'));
+ assert.ok(source.includes('formatDisplayTime={ selectedDay ? timelineHour : timelineCompact }'));
  assert.ok(source.includes("useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' )"));
  assert.ok(source.includes('mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
  assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
@@ -94,7 +107,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  }
  const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
  assert.ok(page.includes("const cycleWords = [ mode === 'weather' ? capabilityWords.weather : capabilityWords.air ];"));
- assert.ok(source.includes('dailyForecastTemperatureRanges( weatherDaily )'));
+ assert.ok(source.includes('dailyForecastTemperatureRanges( forecastDays )'));
  assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
  assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
@@ -103,7 +116,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
- assert.ok(source.indexOf('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />') < source.indexOf('{ WEATHER_INSIGHTS_ENABLED && place.regionCode'));
+ assert.ok(source.indexOf('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />') > source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
  assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 1);
  assert.ok(source.includes('.vl-live-wx-daily-choice>*{min-width:0;max-width:100%}'));
  const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
@@ -138,7 +151,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -251,7 +264,26 @@ try {
       assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
       assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
       const midnightIndia=Date.parse('2026-11-30T19:00:00Z');
-      assert.equal(formatTimelineDayLabel(midnightIndia,'Asia/Kolkata'),'01 Dec');
+      assert.equal(formatTimelineDayLabel(midnightIndia,'Asia/Kolkata'),'1 Dec');
+      assert.equal(formatLocationDate(midnightIndia,'Asia/Kolkata'),'Tue, 1 Dec 2026');
+      assert.equal(formatLocationClock(midnightIndia,'Asia/Kolkata'),'12:30 AM');
+      assert.equal(formatTimelineHourLabel(Date.parse('2026-12-01T00:30:00Z'),'Asia/Kolkata'),'6 AM');
+      assert.equal(formatReferenceDate('2026-12-01'),'1 Dec 2026');
+      const localDay=Date.UTC(2026,11,1), localNow=Date.parse('2026-12-01T00:30:00Z');
+      const testHours=Array.from({length:72},(_,i)=>({time:localNow+i*3600000,temp:i}));
+      assert.equal(weatherHoursOnDay(testHours,localDay,'Asia/Kolkata').length,18);
+      assert.equal(weatherHoursOnDay(testHours,localDay+86400000,'Asia/Kolkata').length,24);
+      assert.equal(weatherHoursOnDay(testHours,localDay+86400000,'Asia/Kolkata')[0].temp,18);
+      assert.equal(weatherHoursForDay(localDay,localNow,'Asia/Kolkata',true,false),24);
+      assert.equal(weatherHoursForDay(localDay+86400000,localNow,'Asia/Kolkata',true,false),48);
+      assert.equal(weatherHoursForDay(localDay+2*86400000,localNow,'Asia/Kolkata',true,false),96);
+      assert.equal(weatherHoursForDay(localDay+2*86400000,localNow,'Asia/Kolkata',false,false),24*2);
+      assert.equal(weatherHoursForDay(localDay+2*86400000,localNow,'Asia/Kolkata',true,true),72);
+      assert.equal(weatherHoursForDay(localDay+9*86400000,localNow,'Asia/Kolkata',true,false),240);
+      assert.equal(weatherHoursForDay(localDay+9*86400000,localNow,'Asia/Kolkata',true,true),null);
+      const dstDay=Date.UTC(2026,10,1), dstStart=Date.parse('2026-11-01T04:00:00Z');
+      assert.equal(weatherHoursOnDay(Array.from({length:26},(_,i)=>({time:dstStart+i*3600000})),dstDay,'America/New_York').length,25);
+      assert.equal(weatherHoursForDay(dstDay,dstStart,'America/New_York',true,false),48);
       assert.equal(weatherForecastDayLabel(Date.UTC(2026,11,1),midnightIndia,'Asia/Kolkata'),'Today');
       assert.equal(weatherForecastDayLabel(Date.UTC(2026,10,30),midnightIndia,'Asia/Kolkata'),'Mon');
       assert.equal(weatherForecastDayLabel(Date.UTC(2026,11,1),midnightIndia,'America/New_York'),'Tue');
