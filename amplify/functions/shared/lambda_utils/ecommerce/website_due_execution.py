@@ -56,7 +56,10 @@ class _Execution:
                 or not plan._account(getattr(provider, "key_id", None), mode)
                 or mode == "live" and plan.ENABLED is not True):
             raise ExecutionRefused("matching enabled provider required")
-        financial_tables.validate(tables, test_only=mode == "test")
+        try:
+            financial_tables.validate(tables, test_only=mode == "test")
+        except plan.CollectionRefused as exc:
+            raise ExecutionRefused("collection stores unavailable") from exc
         names = (tables.invoices, tables.keys, tables.attempts, tables.contacts,
                  financial_tables.payments, financial_tables.assets)
         if mode == "live" and any(n.startswith("wecare-dues-test-") for n in names):
