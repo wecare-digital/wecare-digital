@@ -784,6 +784,15 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if invoice_route:
         import invoice_engine as commerce_invoice_engine
         return commerce_invoice_engine.handler(event, context)
+    if event.get("internalAction") == "f003ReleasePreflight":
+        if set(event) != {"internalAction"}:
+            return cors_response(403, {"error": "Internal invocation required"}, origin)
+        import drop_docs_routes
+        from lambda_utils.ecommerce import website_drop_docs_paid as paid
+        return {"contract": paid.VERSION,
+                "uploadAvailable": drop_docs_routes.ready(),
+                "paymentAvailable": bool(INITIATION_ENABLED and drop_docs_routes.payment_ready()),
+                "publicationEnabled": os.environ.get("WEBSITE_F003_PUBLICATION_ENABLED") == paid.VERSION}
     if event.get("internalAction") == "completeWebsiteF003":
         # Internal service-to-service invocation only. The worker independently
         # proves the captured invoice and receipt; caller assertions never suffice.
