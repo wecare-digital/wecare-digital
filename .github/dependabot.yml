@@ -15,13 +15,15 @@
 #
 # Manifests covered (verified present, each with its own lockfile where npm):
 #   /                                              package.json + package-lock.json
-#   /amplify                                       package.json + package-lock.json
 #   /tools/audit, /gcp/vayulok-weather-insights    package.json (no dependencies yet)
 #   /requirements-dev.txt                          pip
 #   /requirements-ci.in + requirements-ci.txt      pip (pip-compile, hash-locked)
 #   /amplify/functions/operations/docs-scraper     requirements.txt + Dockerfile
 #   /gcp/vayulok-weather-insights                  Dockerfile
 #   /.github/workflows                             GitHub Actions (SHA-pinned)
+#
+# Every same-repo PR auto-merges on open (.github/workflows/auto-merge.yml), so
+# each ecosystem below is grouped to keep it to about one PR per manifest a month.
 
 version: 2
 
@@ -68,11 +70,10 @@ updates:
   # individually-broken PRs. Read the header of requirements-dev.txt before
   # merging - this file does NOT define the Lambda runtime.
   #
-  # This entry also covers requirements-ci.in and requirements-ci.txt, the
-  # hash-locked set the CI Verify job installs: Dependabot reads every
+  # This entry also covers requirements-ci.in and requirements-ci.txt (no CI
+  # installs them since CI was removed on 2026-12-01): Dependabot reads every
   # requirements*.txt and *.in file in the directory, and a second pip entry for
-  # "/" would be rejected. requirements-ci.txt is pip-compile output, and the
-  # PR's own Verify run installs it with --require-hashes.
+  # "/" would be rejected. requirements-ci.txt is pip-compile output.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:

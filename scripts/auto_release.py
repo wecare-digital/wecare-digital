@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Automatic Lambda release for one commit. Run by the CodeBuild project
+`wecare-release-automation` (amplify/infra/release-automation.json) from a clean
+clone at COMMIT, after Amplify built that exact commit successfully.
+
+What it does, in order:
+1. Zip fleet: `deploy_all_lambdas.py <every non-payment function>`. Unchanged
+   functions are skipped by the script itself (sha match), so this is a no-op
+   when nothing changed.
+2. Payment functions are NEVER deployed here (the CodeBuild role also has an
+   explicit IAM Deny for them). A dry run reports which ones are behind.
+3. wecare-docs-scraper (container image): rebuilt with the existing
+   `wecare-docs-scraper-image-build` project when its source or lambda_utils
+   changed since the live image's commit, then the function is pointed at the
+   new digest.
+4. wecare-arogya-booking (CloudFormation): when the built zip differs from the
+   live CodeSha256, a change set is created and executed ONLY if it modifies
+   nothing but the Function's Code/Runtime. Anything else is left for a human.
+5. One SNS email summarising what changed, what failed, and what is behind.
+
+Usage: python scripts/auto_release.py --commit <sha> [--reason TEXT] [--dry-run]
+Exit code 1 when any step failed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import boto3
+
+ROOT = Path(__file__).resolve().parents[1]
+REGION = "us-east-1"
+ACCOUNT = "775261844268"
+TOPIC = f"arn:aws:sns:{REGION}:{ACCOUNT}:wecare-alarm-notifications"
+# Keep in sync with the explicit Deny in amplify/infra/release-automation.json.
+PAYMENT_FUNCTIONS = (
+    "wecare-checkout", "wecare-commerce", "wecare-razorpay-webhook",
+    "wecare-invoice-engine", "wecare-payments-read", "wecare-secure-files",
+    "wecare-whatsapp-business-api", "wecare-customer-invoice", "wecare-billing",
+)
+DOCS_FUNCTION = "wecare-docs-scraper"
+DOCS_PROJECT = "wecare-docs-scraper-image-build"
+DOCS_REPO = "wecare-docs-scraper"
+DOCS_PATHS = ("amplify/functions/operations/docs-scraper", "amplify/functions/shared/lambda_utils")
+AROGYA_STACK = "wecare-arogya-booking"
+AROGYA_FUNCTION = "wecare-arogya-booking"
+
+session = boto3.session.Session(region_name=REGION)
+lam = session.client("lambda")
+report: list[str] = []
+failures: list[str] = []
+
+
+def log(msg: str) -> None:
+    print(msg, flush=True)
+
+
+def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
+    log("$ " + " ".join(cmd[:6]) + (" ..." if len(cmd) > 6 else ""))
+    return subprocess.run(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, text=True,
+                          capture_output=True, **kw)
+
+
+def deploy_script(args: list[str], echo: bool = True) -> subprocess.CompletedProcess:
+    proc = run([sys.executable, "scripts/deploy_all_lambdas.py", *args])
+    if echo:
+        sys.stdout.write(proc.stdout[-20000:])
+    sys.stdout.write(proc.stderr[-5000:])
+    return proc
+
+
+def zip_functions() -> list[str]:
+    proc = deploy_script(["--list"], echo=False)
+    names = []
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] != "->" and re.fullmatch(r"[a-z0-9-]+", parts[0]):
+            names.append(parts[0])
+    if not names:
+        raise RuntimeError("deploy_all_lambdas.py --list returned no functions")
+    return names
+
+
+def per_function(output: str, marker: str) -> list[str]:
+    """Names of functions whose block in deploy_all output contains `marker`."""
+    hits, current = [], None
+    for line in output.splitlines():
+        m = re.fullmatch(r"  ([a-z0-9-]+)", line)
+        if m:
+            current = m.group(1)
+        elif current and marker in line and current not in hits:
+            hits.append(current)
+    return hits
+
+
+def summary_line(output: str) -> str:
+    found = re.findall(r"updated=\d+ unchanged=\d+ failed=\d+[^\n]*", output)
+    return found[-1] if found else "no summary line"
+
+
+def release_zip_fleet(dry_run: bool) -> None:
+    names = [n for n in zip_functions() if n not in PAYMENT_FUNCTIONS]
+    proc = deploy_script((["--dry-run"] if dry_run else []) + names)
+    line = summary_line(proc.stdout)
+    changed = per_function(proc.stdout, "WOULD UPDATE" if dry_run else "$LATEST -> sha")
+    log(f"Zip fleet ({len(names)} non-payment functions): {line}")
+    if changed:
+        report.append(f"Zip fleet {'would update' if dry_run else 'deployed'}: " + ", ".join(changed)
+                      + f"  [{line}]")
+    if proc.returncode != 0:
+        failures.append(f"deploy_all_lambdas.py exited {proc.returncode}")
+
+
+def report_payment_drift() -> None:
+    proc = deploy_script(["--dry-run", *PAYMENT_FUNCTIONS])
+    behind = per_function(proc.stdout, "WOULD UPDATE")
+    if behind:
+        report.append("Payment functions BEHIND main (deploy manually after review): "
+                      + ", ".join(behind))
+    if proc.returncode != 0:
+        failures.append(f"payment dry run exited {proc.returncode}")
+
+
+def git(*args: str) -> subprocess.CompletedProcess:
+    return run(["git", *args])
+
+
+def release_docs_scraper(commit: str, dry_run: bool) -> None:
+    ecr = session.client("ecr")
+    resolved = lam.get_function(FunctionName=DOCS_FUNCTION)["Code"]["ResolvedImageUri"]
+    digest = resolved.split("@", 1)[1]
+    tags = ecr.describe_images(repositoryName=DOCS_REPO,
+                               imageIds=[{"imageDigest": digest}])["imageDetails"][0].get("imageTags", [])
+    live_commit = next((m.group(1) for t in tags if (m := re.fullmatch(r"sha-([0-9a-f]{40})-b\d+", t))), None)
+    if live_commit == commit:
+        return
+    if live_commit and git("cat-file", "-e", f"{live_commit}^{{commit}}").returncode == 0:
+        if git("diff", "--quiet", live_commit, commit, "--", *DOCS_PATHS).returncode == 0:
+            return
+    report.append(f"docs-scraper: source changed since live image ({(live_commit or 'unknown')[:9]})")
+    if dry_run:
+        return
+    cb = session.client("codebuild")
+    spec = cb.batch_get_projects(names=[DOCS_PROJECT])["projects"][0]["source"]["buildspec"]
+    spec, n = re.subn(r'test "\$RELEASE_SHA" = "[0-9a-f]{40}"', f'test "$RELEASE_SHA" = "{commit}"', spec)
+    if n != 1:
+        failures.append("docs-scraper: could not pin RELEASE_SHA in the image buildspec")
+        return
+    build = cb.start_build(projectName=DOCS_PROJECT, buildspecOverride=spec,
+                           environmentVariablesOverride=[{"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}])["build"]
+    deadline = time.time() + 40 * 60
+    while True:
+        build = cb.batch_get_builds(ids=[build["id"]])["builds"][0]
+        if build["buildStatus"] != "IN_PROGRESS" or time.time() > deadline:
+            break
+        time.sleep(20)
+    if build["buildStatus"] != "SUCCEEDED":
+        failures.append(f"docs-scraper image build {build['id']} {build['buildStatus']}")
+        return
+    tag = f"sha-{commit}-b{build['buildNumber']}"
+    new = ecr.describe_images(repositoryName=DOCS_REPO, imageIds=[{"imageTag": tag}])["imageDetails"][0]["imageDigest"]
+    repo_uri = resolved.split("@", 1)[0]
+    lam.update_function_code(FunctionName=DOCS_FUNCTION, ImageUri=f"{repo_uri}@{new}")
+    lam.get_waiter("function_updated_v2").wait(FunctionName=DOCS_FUNCTION)
+    live = lam.get_function(FunctionName=DOCS_FUNCTION)["Code"]["ResolvedImageUri"]
+    if not live.endswith(new):
+        failures.append("docs-scraper: live image does not match the new digest")
+        return
+    report.append(f"docs-scraper: deployed {tag} ({new[:19]}); rollback digest {digest}")
+
+
+def release_arogya(dry_run: bool) -> None:
+    out = Path(tempfile.mkdtemp(prefix="arogya-"))
+    proc = run([sys.executable, "scripts/build_arogya_booking.py", "--output", str(out)])
+    if proc.returncode != 0:
+        failures.append("arogya: build_arogya_booking.py failed: " + proc.stderr[-500:])
+        return
+    manifest = json.loads((out / "manifest.json").read_text())
+    live = lam.get_function_configuration(FunctionName=AROGYA_FUNCTION)["CodeSha256"]
+    if live == manifest["codeSha256"]:
+        return
+    report.append(f"arogya-booking: live code {live[:10]} differs from {manifest['codeSha256'][:10]}")
+    if dry_run:
+        return
+    s3 = session.client("s3")
+    cfn = session.client("cloudformation")
+    s3.upload_file(str(out / "arogya-booking.zip"), manifest["s3Bucket"], manifest["s3Key"])
+    stack = cfn.describe_stacks(StackName=AROGYA_STACK)["Stacks"][0]
+    params = [{"ParameterKey": p["ParameterKey"], "ParameterValue": manifest["s3Key"]}
+              if p["ParameterKey"] == "CodeKey" else {"ParameterKey": p["ParameterKey"], "UsePreviousValue": True}
+              for p in stack["Parameters"]]
+    name = f"auto-{manifest['sha256'][:12]}-{int(time.time())}"
+    cfn.create_change_set(StackName=AROGYA_STACK, ChangeSetName=name, ChangeSetType="UPDATE",
+                          TemplateBody=(out / "arogya-booking.json").read_text(), Parameters=params,
+                          Capabilities=["CAPABILITY_NAMED_IAM"])
+    try:
+        cfn.get_waiter("change_set_create_complete").wait(StackName=AROGYA_STACK, ChangeSetName=name)
+    except Exception as exc:  # noqa: BLE001 - reported, change set removed below
+        failures.append(f"arogya: change set failed: {exc}")
+        cfn.delete_change_set(StackName=AROGYA_STACK, ChangeSetName=name)
+        return
+    changes = cfn.describe_change_set(StackName=AROGYA_STACK, ChangeSetName=name)["Changes"]
+    safe = all(
+        c["ResourceChange"]["Action"] == "Modify"
+        and c["ResourceChange"]["LogicalResourceId"] == "Function"
+        and c["ResourceChange"].get("Replacement") == "False"
+        and all(d["Target"].get("Name") in ("Code", "Runtime") for d in c["ResourceChange"].get("Details", []))
+        for c in changes)
+    if not changes or not safe:
+        summary = [(c["ResourceChange"]["LogicalResourceId"], c["ResourceChange"]["Action"]) for c in changes]
+        failures.append(f"arogya: change set {name} touches more than Function code ({summary}); left for manual review")
+        return
+    cfn.execute_change_set(StackName=AROGYA_STACK, ChangeSetName=name)
+    cfn.get_waiter("stack_update_complete").wait(StackName=AROGYA_STACK, WaiterConfig={"Delay": 15, "MaxAttempts": 80})
+    if lam.get_function_configuration(FunctionName=AROGYA_FUNCTION)["CodeSha256"] != manifest["codeSha256"]:
+        failures.append("arogya: live CodeSha256 does not match the manifest after update")
+        return
+    url = next((o["OutputValue"] for o in stack.get("Outputs", []) if o["OutputKey"] == "FunctionUrl"), None)
+    status = None
+    if url:
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, data=b"{}", method="POST",
+                                                          headers={"Content-Type": "application/json"}), timeout=15)
+            status = 200
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+        except OSError:
+            status = "unreachable"
+    report.append(f"arogya-booking: deployed {manifest['codeSha256'][:10]} (unauthenticated POST -> {status}, expected 401)")
+    if status != 401:
+        failures.append(f"arogya: probe returned {status}, expected 401")
+
+
+def notify(commit: str, reason: str, dry_run: bool) -> None:
+    body = "\n".join([f"Commit: {commit}", f"Trigger: {reason}", f"Dry run: {dry_run}", "",
+                      *(report or ["Everything is current; nothing deployed."]),
+                      *(["", "FAILURES:", *failures] if failures else [])])
+    log("\n" + body)
+    # Silent when nothing changed and nothing is behind; otherwise one email.
+    if not report and not failures:
+        log("Nothing changed; no email.")
+        return
+    subject = ("Release automation FAILED" if failures else "Release automation") + f" {commit[:9]}"
+    session.client("sns").publish(TopicArn=TOPIC, Subject=subject[:100], Message=body)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--commit", required=True)
+    ap.add_argument("--reason", default="manual")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-notify", action="store_true", help="print the summary, send no email")
+    args = ap.parse_args()
+    head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+    if head != args.commit:
+        sys.exit(f"Checkout is at {head}, not {args.commit}")
+    os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    for step in (lambda: release_zip_fleet(args.dry_run), report_payment_drift,
+                 lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run)):
+        try:
+            step()
+        except Exception as exc:  # noqa: BLE001 - one failed step must not hide the others
+            failures.append(f"{type(exc).__name__}: {exc}")
+    if args.no_notify:
+        print("\n".join(report + failures) or "Everything is current.")
+    else:
+        notify(args.commit, args.reason, args.dry_run)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

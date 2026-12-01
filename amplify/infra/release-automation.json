@@ -1,0 +1,416 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Release automation - deploys non-payment Lambdas, docs-scraper and Arogya after each successful Amplify build of wecare.digital, retries transient Amplify failures once, and runs a daily drift check.",
+  "Resources": {
+    "ReleaseLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/wecare-release-automation",
+        "RetentionInDays": 30
+      }
+    },
+    "TriggerLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/wecare-release-automation-trigger",
+        "RetentionInDays": 30
+      }
+    },
+    "ReleaseRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wecare-release-automation-build",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "775261844268"
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "release",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "Logs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "arn:aws:logs:us-east-1:775261844268:log-group:/aws/codebuild/wecare-release-automation:*"
+                },
+                {
+                  "Sid": "AmplifyRead",
+                  "Effect": "Allow",
+                  "Action": [
+                    "amplify:ListJobs",
+                    "amplify:GetJob"
+                  ],
+                  "Resource": "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital/jobs/*"
+                },
+                {
+                  "Sid": "LambdaList",
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:ListFunctions",
+                    "lambda:GetLayerVersion"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Sid": "LambdaDeploy",
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:GetFunction",
+                    "lambda:GetFunctionConfiguration",
+                    "lambda:GetAlias",
+                    "lambda:ListVersionsByFunction",
+                    "lambda:UpdateFunctionCode",
+                    "lambda:UpdateFunctionConfiguration",
+                    "lambda:PublishVersion",
+                    "lambda:UpdateAlias",
+                    "lambda:ListTags",
+                    "lambda:GetFunctionCodeSigningConfig",
+                    "lambda:GetRuntimeManagementConfig",
+                    "lambda:GetFunctionRecursionConfig",
+                    "lambda:GetFunctionUrlConfig",
+                    "lambda:GetPolicy"
+                  ],
+                  "Resource": [
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:stack-wecare-url-shortener",
+                    "arn:aws:lambda:us-east-1:775261844268:function:stack-wecare-url-shortener:*"
+                  ]
+                },
+                {
+                  "Sid": "NeverTouchPaymentFunctions",
+                  "Effect": "Deny",
+                  "Action": [
+                    "lambda:UpdateFunctionCode",
+                    "lambda:UpdateFunctionConfiguration",
+                    "lambda:PublishVersion",
+                    "lambda:UpdateAlias",
+                    "lambda:CreateAlias",
+                    "lambda:DeleteAlias",
+                    "lambda:PutFunctionConcurrency",
+                    "lambda:DeleteFunction",
+                    "lambda:AddPermission",
+                    "lambda:RemovePermission"
+                  ],
+                  "Resource": [
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-checkout",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-checkout:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-commerce",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-commerce:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-razorpay-webhook",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-razorpay-webhook:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-invoice-engine",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-invoice-engine:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-payments-read",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-payments-read:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-secure-files",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-secure-files:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-whatsapp-business-api",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-whatsapp-business-api:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-customer-invoice",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-customer-invoice:*",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-billing",
+                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-billing:*"
+                  ]
+                },
+                {
+                  "Sid": "DocsImageBuild",
+                  "Effect": "Allow",
+                  "Action": [
+                    "codebuild:StartBuild",
+                    "codebuild:BatchGetBuilds",
+                    "codebuild:BatchGetProjects"
+                  ],
+                  "Resource": "arn:aws:codebuild:us-east-1:775261844268:project/wecare-docs-scraper-image-build"
+                },
+                {
+                  "Sid": "DocsImageRead",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:DescribeImages",
+                    "ecr:BatchGetImage",
+                    "ecr:GetDownloadUrlForLayer"
+                  ],
+                  "Resource": "arn:aws:ecr:us-east-1:775261844268:repository/wecare-docs-scraper"
+                },
+                {
+                  "Sid": "ArogyaArtifacts",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:GetObject",
+                    "s3:GetObjectVersion"
+                  ],
+                  "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/arogya-booking/releases/*"
+                },
+                {
+                  "Sid": "ArogyaStack",
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:CreateChangeSet",
+                    "cloudformation:DescribeChangeSet",
+                    "cloudformation:ExecuteChangeSet",
+                    "cloudformation:DeleteChangeSet",
+                    "cloudformation:GetTemplate"
+                  ],
+                  "Resource": "arn:aws:cloudformation:us-east-1:775261844268:stack/wecare-arogya-booking/*"
+                },
+                {
+                  "Sid": "ArogyaPassRole",
+                  "Effect": "Allow",
+                  "Action": "iam:PassRole",
+                  "Resource": "arn:aws:iam::775261844268:role/wecare-arogya-booking-Role-hsOv7mzm6Ayq",
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "lambda.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Sid": "Notify",
+                  "Effect": "Allow",
+                  "Action": "sns:Publish",
+                  "Resource": "arn:aws:sns:us-east-1:775261844268:wecare-alarm-notifications"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ReleaseProject": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": "ReleaseLogs",
+      "Properties": {
+        "Name": "wecare-release-automation",
+        "Description": "Deploys non-payment Lambdas, docs-scraper and Arogya for the newest successful Amplify commit (scripts/auto_release.py)",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "ReleaseRole",
+            "Arn"
+          ]
+        },
+        "ConcurrentBuildLimit": 1,
+        "TimeoutInMinutes": 90,
+        "QueuedTimeoutInMinutes": 30,
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "Image": "aws/codebuild/standard:7.0"
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "version: 0.2\nenv:\n  shell: bash\nphases:\n  install:\n    commands:\n      - pip3 install --quiet --disable-pip-version-check uv\n      - uv python install 3.14\n      - uv venv --quiet --python 3.14 /tmp/venv\n      - VIRTUAL_ENV=/tmp/venv uv pip install --quiet boto3\n  build:\n    commands:\n      - |\n        set -euo pipefail\n        export PYTHONDONTWRITEBYTECODE=1 AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1\n        test \"$(aws sts get-caller-identity --query Account --output text)\" = 775261844268\n        reason=\"${RELEASE_REASON:-manual}\"\n        DRY_RUN=\"${DRY_RUN:-}\"  # set DRY_RUN=1 on start-build to deploy nothing\n        last=\"\"; rc=0\n        # Up to 3 rounds: a merge that lands while this build runs is picked up here,\n        # because the trigger does not start a second build while one is running.\n        for round in 1 2 3; do\n          read -r status commit < <(aws amplify list-jobs --app-id d22dm4b0jn71jw --branch-name wecare.digital --max-results 1 --query 'jobSummaries[0].[status,commitId]' --output text)\n          if [ \"$status\" != SUCCEED ]; then echo \"Newest Amplify job is $status ($commit); its SUCCEED event will start a release.\"; break; fi\n          [ \"$commit\" = \"$last\" ] && break\n          echo \"== Round $round: releasing $commit ==\"\n          dir=\"/tmp/release-$commit\"\n          git clone --quiet --filter=blob:none --no-checkout https://github.com/wecare-digital/wecare-digital.git \"$dir\"\n          git -C \"$dir\" checkout --quiet --detach \"$commit\"\n          test \"$(git -C \"$dir\" rev-parse HEAD)\" = \"$commit\"\n          (cd \"$dir\" && /tmp/venv/bin/python scripts/auto_release.py --commit \"$commit\" --reason \"$reason\" ${DRY_RUN:+--dry-run}) || rc=1\n          last=\"$commit\"\n        done\n        exit $rc\n"
+        },
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/wecare-release-automation"
+          }
+        }
+      }
+    },
+    "TriggerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wecare-release-automation-trigger",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "trigger",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": "arn:aws:logs:us-east-1:775261844268:log-group:/aws/lambda/wecare-release-automation-trigger:*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "codebuild:StartBuild",
+                    "codebuild:ListBuildsForProject",
+                    "codebuild:BatchGetBuilds"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ReleaseProject",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "amplify:ListJobs",
+                    "amplify:GetJob",
+                    "amplify:StartJob"
+                  ],
+                  "Resource": [
+                    "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital",
+                    "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital/jobs/*"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "TriggerFunction": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": "TriggerLogs",
+      "Properties": {
+        "FunctionName": "wecare-release-automation-trigger",
+        "Runtime": "python3.14",
+        "Handler": "index.handler",
+        "Timeout": 60,
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "TriggerRole",
+            "Arn"
+          ]
+        },
+        "ReservedConcurrentExecutions": 1,
+        "Environment": {
+          "Variables": {
+            "APP_ID": "d22dm4b0jn71jw",
+            "BRANCH": "wecare.digital",
+            "PROJECT": "wecare-release-automation"
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"Source of the wecare-release-automation-trigger Lambda. It is embedded\nverbatim as ZipFile code in release-automation.json; change both together.\n\n- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.\n- Amplify job FAILED with a transient reason -> retry it once.\n- Daily schedule -> start the release build (deploys anything missed, reports drift).\n\"\"\"\nimport os\n\nimport boto3\n\nAPP, BRANCH, PROJECT = os.environ[\"APP_ID\"], os.environ[\"BRANCH\"], os.environ[\"PROJECT\"]\nTRANSIENT = (\"timed out\", \"timeout\", \"rate limit\", \"throttl\", \"internal error\", \"internalfailure\")\namplify = boto3.client(\"amplify\")\ncodebuild = boto3.client(\"codebuild\")\n\n\ndef start_release(reason):\n    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder=\"DESCENDING\")[\"ids\"][:3]\n    if ids and any(b[\"buildStatus\"] == \"IN_PROGRESS\" for b in codebuild.batch_get_builds(ids=ids)[\"builds\"]):\n        # The running build re-reads the newest Amplify job before it exits.\n        print(\"release build already running; it will pick up the newest commit\")\n        return\n    build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[\n        {\"name\": \"RELEASE_REASON\", \"value\": reason, \"type\": \"PLAINTEXT\"}])[\"build\"]\n    print(\"started\", build[\"id\"], reason)\n\n\ndef maybe_retry(job_id):\n    latest = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=1)[\"jobSummaries\"][0]\n    if latest[\"jobId\"] != job_id:\n        print(\"newer job exists; no retry\")\n        return\n    job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)[\"job\"]\n    if job[\"summary\"].get(\"jobType\") == \"RETRY\":\n        print(\"job is already a retry; not retrying again\")\n        return\n    reasons = \" \".join((s.get(\"statusReason\") or \"\") for s in job.get(\"steps\", [])).lower()\n    if not any(word in reasons for word in TRANSIENT):\n        print(\"failure is not transient; no retry:\", reasons[:300])\n        return\n    new = amplify.start_job(appId=APP, branchName=BRANCH, jobType=\"RETRY\", jobId=job_id,\n                            jobReason=f\"auto-retry of job {job_id}\")\n    print(\"retried\", job_id, \"as\", new[\"jobSummary\"][\"jobId\"])\n\n\ndef handler(event, _context):\n    if event.get(\"source\") == \"aws.amplify\":\n        detail = event.get(\"detail\", {})\n        if detail.get(\"appId\") != APP or detail.get(\"branchName\") != BRANCH:\n            return\n        if detail.get(\"jobStatus\") == \"SUCCEED\":\n            start_release(f\"amplify job {detail.get('jobId')}\")\n        elif detail.get(\"jobStatus\") == \"FAILED\":\n            maybe_retry(detail.get(\"jobId\"))\n    elif event.get(\"source\") == \"schedule\":\n        start_release(\"daily\")\n"
+        }
+      }
+    },
+    "AmplifyRule": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "wecare-release-automation-amplify",
+        "Description": "Amplify wecare.digital job finished - release or retry",
+        "EventPattern": {
+          "source": [
+            "aws.amplify"
+          ],
+          "detail-type": [
+            "Amplify Deployment Status Change"
+          ],
+          "detail": {
+            "appId": [
+              "d22dm4b0jn71jw"
+            ],
+            "branchName": [
+              "wecare.digital"
+            ],
+            "jobStatus": [
+              "SUCCEED",
+              "FAILED"
+            ]
+          }
+        },
+        "Targets": [
+          {
+            "Id": "trigger",
+            "Arn": {
+              "Fn::GetAtt": [
+                "TriggerFunction",
+                "Arn"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "DailyRule": {
+      "Type": "AWS::Events::Rule",
+      "Properties": {
+        "Name": "wecare-release-automation-daily",
+        "Description": "Daily release and drift check at 09:00 IST",
+        "ScheduleExpression": "cron(30 3 * * ? *)",
+        "Targets": [
+          {
+            "Id": "trigger",
+            "Arn": {
+              "Fn::GetAtt": [
+                "TriggerFunction",
+                "Arn"
+              ]
+            },
+            "Input": "{\"source\":\"schedule\"}"
+          }
+        ]
+      }
+    },
+    "AmplifyPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "TriggerFunction"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "AmplifyRule",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "DailyPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "TriggerFunction"
+        },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "DailyRule",
+            "Arn"
+          ]
+        }
+      }
+    }
+  }
+}

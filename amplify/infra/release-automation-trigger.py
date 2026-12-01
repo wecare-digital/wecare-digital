@@ -1,0 +1,57 @@
+"""Source of the wecare-release-automation-trigger Lambda. It is embedded
+verbatim as ZipFile code in release-automation.json; change both together.
+
+- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.
+- Amplify job FAILED with a transient reason -> retry it once.
+- Daily schedule -> start the release build (deploys anything missed, reports drift).
+"""
+import os
+
+import boto3
+
+APP, BRANCH, PROJECT = os.environ["APP_ID"], os.environ["BRANCH"], os.environ["PROJECT"]
+TRANSIENT = ("timed out", "timeout", "rate limit", "throttl", "internal error", "internalfailure")
+amplify = boto3.client("amplify")
+codebuild = boto3.client("codebuild")
+
+
+def start_release(reason):
+    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:3]
+    if ids and any(b["buildStatus"] == "IN_PROGRESS" for b in codebuild.batch_get_builds(ids=ids)["builds"]):
+        # The running build re-reads the newest Amplify job before it exits.
+        print("release build already running; it will pick up the newest commit")
+        return
+    build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
+        {"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}])["build"]
+    print("started", build["id"], reason)
+
+
+def maybe_retry(job_id):
+    latest = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=1)["jobSummaries"][0]
+    if latest["jobId"] != job_id:
+        print("newer job exists; no retry")
+        return
+    job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)["job"]
+    if job["summary"].get("jobType") == "RETRY":
+        print("job is already a retry; not retrying again")
+        return
+    reasons = " ".join((s.get("statusReason") or "") for s in job.get("steps", [])).lower()
+    if not any(word in reasons for word in TRANSIENT):
+        print("failure is not transient; no retry:", reasons[:300])
+        return
+    new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RETRY", jobId=job_id,
+                            jobReason=f"auto-retry of job {job_id}")
+    print("retried", job_id, "as", new["jobSummary"]["jobId"])
+
+
+def handler(event, _context):
+    if event.get("source") == "aws.amplify":
+        detail = event.get("detail", {})
+        if detail.get("appId") != APP or detail.get("branchName") != BRANCH:
+            return
+        if detail.get("jobStatus") == "SUCCEED":
+            start_release(f"amplify job {detail.get('jobId')}")
+        elif detail.get("jobStatus") == "FAILED":
+            maybe_retry(detail.get("jobId"))
+    elif event.get("source") == "schedule":
+        start_release("daily")
