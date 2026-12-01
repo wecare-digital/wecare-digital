@@ -123,6 +123,7 @@ import {
   timeZoneShortLabel,
   unitTermLabel,
   weatherHourFromApi,
+  weatherStateFromApiData,
   worldDateTimeInput,
   worldTimeDifference,
   worldTimeOffsetLabel,
@@ -1055,68 +1056,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         const res = await fetchVayuLokReading( 'weather_current', place, ac.signal );
         if ( !res.ok ) { store.weatherRateLimited = res.status === 429; return; }
         const d = await res.json();
-        const temp = d?.temperature?.degrees;
-        const feels = d?.feelsLikeTemperature?.degrees;
-        const humidity = d?.relativeHumidity;
-        const windSpeed = d?.wind?.speed?.value;
-        const windUnit = d?.wind?.speed?.unit;
-        const windDeg = d?.wind?.direction?.degrees;
-        const condition = d?.weatherCondition?.description?.text;
-        const out: WeatherState = {};
-        if ( Number.isFinite( temp ) ) out.temp = Math.round( temp );
-        if ( Number.isFinite( feels ) ) out.feelsLike = Math.round( feels );
-        if ( Number.isFinite( humidity ) ) out.humidity = Math.round( humidity );
-        if ( Number.isFinite( windSpeed ) ) {
-          out.windSpeed = Math.round( windSpeed );
-          out.windUnit = windUnitLabel( typeof windUnit === 'string' ? windUnit : undefined );
-        }
-        if ( Number.isFinite( windDeg ) ) {
-          out.windDir = windDirection( windDeg );
-          out.windDeg = ( ( windDeg % 360 ) + 360 ) % 360;
-        }
-        const gust = n( d?.wind?.gust?.value );
-        const rainMm = n( d?.precipitation?.qpf?.quantity );
-        const rainProb = n( d?.precipitation?.probability?.percent );
-        const stormProb = n( d?.thunderstormProbability );
-        const uv = n( d?.uvIndex );
-        const visibility = n( d?.visibility?.distance );
-        const pressure = n( d?.airPressure?.meanSeaLevelMillibars );
-        const dew = n( d?.dewPoint?.degrees );
-        const heat = n( d?.heatIndex?.degrees );
-        const wet = n( d?.wetBulbTemperature?.degrees );
-        const cloud = n( d?.cloudCover );
-        if ( Number.isFinite( gust ) ) out.windGust = Math.round( gust );
-        if ( Number.isFinite( rainMm ) ) out.rainMm = rainMm;
-        if ( Number.isFinite( rainProb ) ) out.rainProb = Math.round( rainProb );
-        if ( Number.isFinite( stormProb ) ) out.stormProb = Math.round( stormProb );
-        if ( Number.isFinite( uv ) ) out.uv = Math.round( uv );
-        if ( Number.isFinite( visibility ) ) out.visibilityKm = visibility;
-        if ( Number.isFinite( pressure ) ) out.pressureHpa = Math.round( pressure );
-        if ( Number.isFinite( dew ) ) out.dewPoint = Math.round( dew );
-        if ( Number.isFinite( heat ) ) out.heatIndex = Math.round( heat );
-        if ( Number.isFinite( wet ) ) out.wetBulb = Math.round( wet );
-        if ( Number.isFinite( cloud ) ) out.cloudCover = Math.round( cloud );
-        if ( typeof d?.currentTime === 'string' && Number.isFinite( apiTimestamp( d.currentTime ) ) ) out.currentTime = d.currentTime;
-        if ( typeof condition === 'string' ) out.condition = condition;
-        // Extra current fields Google already returns (no extra call).
-        if ( typeof d?.weatherCondition?.iconBaseUri === 'string' ) out.icon = d.weatherCondition.iconBaseUri;
-        if ( typeof d?.isDaytime === 'boolean' ) out.isDaytime = d.isDaytime;
-        const chill = n( d?.windChill?.degrees );
-        if ( Number.isFinite( chill ) ) out.windChill = Math.round( chill );
-        if ( typeof d?.precipitation?.probability?.type === 'string' ) out.precipitationType = d.precipitation.probability.type;
-        // currentConditionsHistory: recent 24h change, day min/max and accumulated precip -
-        // returned on the same response, so no second request.
-        const hist = d?.currentConditionsHistory;
-        const tChange = n( hist?.temperatureChange?.degrees );
-        const dMax = n( hist?.maxTemperature?.degrees );
-        const dMin = n( hist?.minTemperature?.degrees );
-        const qpf = n( hist?.qpf?.quantity );
-        if ( Number.isFinite( tChange ) ) out.temperatureChange = Math.round( tChange * 10 ) / 10;
-        if ( Number.isFinite( dMax ) ) out.dayMax = Math.round( dMax );
-        if ( Number.isFinite( dMin ) ) out.dayMin = Math.round( dMin );
-        if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
+        const out = weatherStateFromApiData( d );
         // Only keep weather if at least one field arrived.
-        if ( Object.keys( out ).length ) { store.weather = out; if ( !ac.signal.aborted ) setWeather( out ); }
+        if ( out ) { store.weather = out; if ( !ac.signal.aborted ) setWeather( out ); }
       } catch { /* silent degradation */ }
     };
 
