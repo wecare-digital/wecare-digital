@@ -145,6 +145,8 @@ class _Execution:
 
     def prepare(self, owner, invoice_id, *, reviewed_paise, reviewed_sequence):
         """Reserve once, then drive the single acknowledged provider-create right."""
+        if self.mode == "live" and not plan.INITIATION_ENABLED:
+            return _review()
         try:
             if plan._integer(reviewed_sequence) != 0:
                 return _review()
@@ -179,6 +181,8 @@ class _Execution:
             if a.get("duePhase") == plan.FINALIZED:
                 return self._paid_status(rows)
             if a.get("duePhase") == slot.RESERVED:
+                if self.mode == "live" and not plan.INITIATION_ENABLED:
+                    return _review()
                 # Existing order before any acknowledged create right is suspicious.
                 if self._lookup(a["referenceId"]) is not None:
                     return _review()
@@ -283,7 +287,8 @@ class _Execution:
                     "checkoutMode", "collectionSeq", "amountPaise", "currency",
                     "accountKeyId", "accountMode", "invoiceSnapshotHash", "providerOrderId")):
                 return _review()
-        if (order.get("status") in ("created", "attempted")
+        if ((self.mode == "test" or plan.INITIATION_ENABLED)
+                and order.get("status") in ("created", "attempted")
                 and plan._integer(order.get("amount_paid")) == 0
                 and plan._integer(order.get("amount_due")) == amount
                 and all(p.get("status") == "failed" for p in payments)):
