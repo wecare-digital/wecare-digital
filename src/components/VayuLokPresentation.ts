@@ -37,6 +37,42 @@ export function formatClimateMeasure( value: number | undefined, unit: string, u
   return climateNumber( result.value, result.unit ) + ( withUnit && result.unit ? ( result.unit.startsWith( '°' ) || result.unit === '%' ? '' : ' ' ) + result.unit : '' );
 }
 
+/**
+ * Documented reading palettes, not map-tile palettes. Keep the source index
+ * internal to the current panel; the displayed endpoints identify its scale.
+ * https://developers.google.com/maps/documentation/air-quality/laqis
+ */
+export function currentAirDial( index: string | undefined, value: number ) {
+  const scale = index === 'ind_cpcb' ? {
+    maximum: 500, direction: 'Lower is better',
+    stops: [ 0, 50.5, 100.5, 200.5, 300.5, 400.5, 500 ],
+    colors: [ '#00B050', '#92D050', '#FFFF00', '#FF6500', '#FF0000', '#C00000' ],
+  } : index === 'uaqi' ? {
+    maximum: 100, direction: 'Higher is better',
+    stops: [ 0, .5, 19.5, 39.5, 59.5, 79.5, 100 ],
+    colors: [ '#800000', '#FF0000', '#FF8C00', '#FFFF00', '#84CF33', '#009E3A' ],
+  } : null;
+  if ( !scale || !finiteClimate( value ) || value < 0 || value > scale.maximum ) return null;
+  const point = ( fraction: number ) => {
+    const angle = Math.PI * ( 1 - fraction );
+    return { x: 160 + 136 * Math.cos( angle ), y: 158 - 136 * Math.sin( angle ) };
+  };
+  const segments = scale.colors.map( ( color, i ) => {
+    const from = point( scale.stops[i] / scale.maximum );
+    const to = point( scale.stops[i + 1] / scale.maximum );
+    return { color, path: 'M' + from.x + ' ' + from.y + ' A136 136 0 0 1 ' + to.x + ' ' + to.y };
+  } );
+  return { maximum: scale.maximum, direction: scale.direction, segments, marker: point( value / scale.maximum ) };
+}
+
+/** A forecast range is for the selected location's civil date, not the past
+ * 24 hours. Never imply a current reading is in-range when it is not. */
+export function currentTemperatureRange( current: number | undefined, low: number | undefined, high: number | undefined ) {
+  if ( !finiteClimate( low ) || !finiteClimate( high ) || low > high ) return null;
+  const fraction = finiteClimate( current ) && current >= low && current <= high && high > low ? ( current - low ) / ( high - low ) : null;
+  return { low, high, fraction };
+}
+
 export function airIndexValue( point: AirPoint | AirState, index: string ): number | null {
   let value: number | undefined;
   if ( 'time' in point ) {
