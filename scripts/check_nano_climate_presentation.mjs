@@ -17,6 +17,23 @@ assert.ok(source.includes('fetchVayuLokReading( mode === \'air\' ? \'air_current
 assert.ok(source.includes('CLIMATE_UNITS_KEY'));
 assert.ok(source.includes('historicalAirChange( air, airHistory'));
 assert.ok(source.includes('weatherStateFromApiData( d )'));
+assert.ok(source.includes('const displayAir = air;'));
+assert.ok(!source.includes('aria-label="Air quality index scale"'));
+assert.ok(source.includes('reportedAirColor( displayAir )'));
+assert.ok(source.includes('vl-live-local-aqi-ramp'));
+assert.ok(source.includes('vl-live-uaqi-reading-ramp'));
+assert.ok(source.includes('streetViewControl: !LEGACY_MAP_ENABLED'));
+assert.ok(!source.includes('vl-live-side-map-controls'));
+assert.ok(!source.includes('Weather map and location readings'));
+assert.ok(source.includes(') : precipitationAvailable ? ('));
+assert.ok(source.includes('setPrecipitationLocation( weatherLayerLocation )'));
+assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:16px'));
+assert.ok(source.includes('LEGACY_MAP_ENABLED && extraWeatherRows.length > 0'));
+assert.ok(source.includes('aria-label="Metric units (Celsius)"'));
+assert.ok(source.includes('aria-label="Imperial units (Fahrenheit)"'));
+assert.ok(source.includes('Number.isFinite( weather.stormProb ) ?'));
+assert.ok(!source.includes('setWeatherMapLayer'));
+
 const page = readFileSync('src/pages/atmos/nano-climate.tsx','utf8');
 assert.ok(page.includes('<RotatingHero\n          insideMain\n          mobileFoundation\n          compact'));
 assert.ok(page.indexOf('</RotatingHero>') < page.indexOf('<VayuLokLive mode='));
@@ -74,7 +91,7 @@ try {
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange } from './src/components/VayuLokPresentation';
-      import { weatherStateFromApiData, airStateFromApiData } from './src/components/VayuLokLive.helpers';
+      import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
       import { climateLocationResult, climateLocationRef, climateShareHash, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
@@ -102,6 +119,26 @@ try {
       const current = weatherStateFromApiData({temperature:{degrees:0},relativeHumidity:0,precipitation:{qpf:{quantity:0}},currentTime:'2026-12-01T03:00:00Z',wind:{speed:{value:10,unit:'MILES_PER_HOUR'}}});
       assert.equal(current.temp,0);assert.equal(current.humidity,0);assert.equal(current.rainMm,0);assert.equal(current.windUnit,'mph');
       assert.equal(weatherStateFromApiData({temperature:{degrees:null}}),null);
+      const localReading=airStateFromApiData({indexes:[
+        {code:'uaqi',aqi:18,category:'Poor air quality',color:{red:1}},
+        {code:'ind_cpcb',aqi:312,aqiDisplay:'312',category:'Very poor air quality',color:{red:1},dominantPollutant:'pm25'}
+      ],pollutants:[{code:'pm25',displayName:'PM2.5',concentration:{value:141,units:'MICROGRAMS_PER_CUBIC_METER'}}]});
+      assert.equal(localReading.indexCode,'ind_cpcb');
+      assert.equal(localReading.aqi,312);
+      assert.equal(localReading.universalIndex.aqi,18);
+      assert.equal(localReading.dominant,'pm25');
+      assert.equal(localReading.pollutants[0].unit,'µg/m³');
+      assert.equal(reportedAirColor(localReading),'rgb(255,0,0)');
+      const universalReading=airStateFromApiData({indexes:[{code:'uaqi',aqi:0,aqiDisplay:'0',color:{red:128,alpha:255},category:'Poor air quality'}]});
+      assert.equal(universalReading.indexCode,'uaqi');
+      assert.equal(universalReading.aqi,0);
+      assert.equal(reportedAirColor(universalReading),'rgb(128,0,0)');
+      assert.equal(reportedAirColor(airStateFromApiData({indexes:[{code:'uaqi',aqi:89,color:{red:48,green:175,blue:55,alpha:255}}]})),'rgb(48,175,55)');
+      assert.equal(reportedAirColor(airStateFromApiData({indexes:[{code:'uaqi',aqi:50,color:{red:-1}}]})),null);
+      assert.equal(reportedAirColor(airStateFromApiData({indexes:[{code:'uaqi',aqi:50}]})),null);
+      assert.equal(weatherPrecipitationMapType({lat:28.6139,lng:77.209,regionCode:'IN'}),null);
+      assert.equal(weatherPrecipitationMapType({lat:40.7,lng:-74,regionCode:'US'}),'US_PRECIPITATION_CURRENT');
+      assert.equal(weatherPrecipitationMapType({lat:51.5,lng:-0.12,regionCode:'GB'}),'EU_PRECIPITATION_CURRENT');
       const hour = 3600000, t = Date.parse('2026-12-01T00:00:00Z');
       const sunrise=new Date(t).toISOString(), sunset=new Date(t+12*hour).toISOString();
       for(let i=0;i<=1440;i++){

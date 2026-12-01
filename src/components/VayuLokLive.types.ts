@@ -74,7 +74,7 @@ export interface AirIndexInfo {
   category?: string;
   dominantPollutant?: string;
   regionCode?: string;
-  color?: { red?: number; green?: number; blue?: number };
+  color?: { red?: number; green?: number; blue?: number; alpha?: number };
 }
 
 export interface AirState {
