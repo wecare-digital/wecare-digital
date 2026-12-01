@@ -48,6 +48,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   const mounted = useRef( false );
   const operation = useRef( false );
   const callback = useRef( false );
+  const statusRead = useRef( 0 );
   const settled = useRef( false );
 
   const call = useCallback( async ( action: string, fields: Record<string, unknown> = {} ) => {
@@ -89,15 +90,16 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   }, [ invoiceId ] );
 
   const checkStatus = useCallback( async ( expected?: number ) => {
+    const read = ++statusRead.current;
     try {
       const result = await call( 'customer-dues-payment-status' );
-      if ( !mounted.current ) return;
+      if ( !mounted.current || read !== statusRead.current ) return;
       if ( result.ok && apply( result.data, expected ) ) return;
       if ( settled.current ) return;
       setProgress( prior => prior ? { ...prior, resumeAvailable: false } : null );
       setNote( 'Your existing payment could not be confirmed. Please do not pay again.' );
     } catch ( error ) {
-      if ( !mounted.current ) return;
+      if ( !mounted.current || read !== statusRead.current || settled.current ) return;
       if ( error instanceof Error && error.message === 'SESSION_EXPIRED' ) setState( 'signed-out' );
       else setNote( 'Payment status is unavailable. Check again before paying.' );
     }
@@ -136,6 +138,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
     if ( !positivePaise( amount ) || ( resume ? state !== 'pending' || !progress?.resumeAvailable
       : state !== 'ready' || !review?.paymentAvailable ) ) return;
     operation.current = true;
+    statusRead.current += 1;
     setBusy( true );
     setNote( '' );
     setProgress( { amountPaise: amount, resumeAvailable: false } );
@@ -169,8 +172,9 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         name: 'WECARE.DIGITAL', description: 'Original invoice payment',
         theme: { color: '#1a3a2a' },
         handler: async ( result: RazorpaySuccess ) => {
-          if ( callback.current ) return;
+          if ( callback.current || settled.current ) return;
           callback.current = true;
+          statusRead.current += 1;
           try {
             if ( result.razorpay_order_id === options.orderId ) {
               const verified = await call( 'customer-dues-payment-verify', {
@@ -183,7 +187,13 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
           } catch { await checkStatus( amount ); }
           finally { callback.current = false; release(); }
         },
-        modal: { ondismiss: () => { if ( !callback.current ) { release(); void checkStatus( amount ); } } },
+        modal: { ondismiss: () => {
+          if ( !callback.current ) {
+            // Hold the local operation until the status read completes. A
+            // dismissed modal has not made a fresh retry safe.
+            void checkStatus( amount ).finally( release );
+          }
+        } },
       } );
       gateway.on( 'payment.failed', () => { if ( mounted.current ) setNote( 'Payment not confirmed. Check the existing order before trying again.' ); } );
       gateway.open();
