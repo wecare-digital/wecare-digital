@@ -52,7 +52,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: nano-climate-block01-horizon-qa
+          name: nano-climate-block01-tall-arch-qa
           path: nano-block01-qa/
           retention-days: 7
           if-no-files-found: warn
