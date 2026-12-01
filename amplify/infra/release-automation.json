@@ -186,6 +186,12 @@
                   }
                 },
                 {
+                  "Sid": "ArogyaRoleRead",
+                  "Effect": "Allow",
+                  "Action": "iam:GetRole",
+                  "Resource": "arn:aws:iam::775261844268:role/wecare-arogya-booking-Role-hsOv7mzm6Ayq"
+                },
+                {
                   "Sid": "Notify",
                   "Effect": "Allow",
                   "Action": "sns:Publish",
