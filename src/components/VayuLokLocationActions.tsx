@@ -41,7 +41,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
       { notice && <span className="nc-location-notice" role="status">{ notice }</span> }
       { manualLink && <label className="nc-manual-link">Location link<input readOnly value={ manualLink } onFocus={ event => event.currentTarget.select() } /></label> }
       <style jsx>{`
-        .nc-location-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px;min-width:0;width:100%;max-width:100%;color:var(--public-body)}
+        .nc-location-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px;min-width:0;width:fit-content;max-width:100%;color:var(--public-body)}
         .nc-location-copy{min-width:0;overflow-wrap:anywhere}
         .nc-location-share{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);cursor:pointer}
         .nc-location-share:hover:not(:disabled){background:var(--public-hover-surface)}
