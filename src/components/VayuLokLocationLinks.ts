@@ -30,7 +30,7 @@ export function climateLocationResult( ref: string ): SearchResult | null {
   if ( typeof ref !== 'string' || ref.length > 600 ) return null;
   const value = ref.slice( ref.indexOf( ':' ) + 1 );
   if ( ref.startsWith( 'id:' ) && validPlaceId( value ) ) {
-    return { name: 'Saved location', addr: '', prediction: { placeId: value } };
+    return { name: 'Shared location', addr: '', prediction: { placeId: value } };
   }
   if ( ref.startsWith( 'city:' ) ) {
     return localCityResults( value ).find( item => item.place?.name === value ) || null;

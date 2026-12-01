@@ -500,7 +500,26 @@ try {
         const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
         const air = tabs.getByRole('tab', { name: 'Air', exact: true });
         const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
+        const verifyMode = async (selected, inactive, panel, heroWord) => {
+          if (await selected.getAttribute('aria-selected') !== 'true' || await inactive.getAttribute('aria-selected') !== 'false') result.failures.push('Air/Weather selection is not synchronized');
+          if (await selected.getAttribute('tabindex') !== '0' || await inactive.getAttribute('tabindex') !== '-1') result.failures.push('Air/Weather roving focus is incorrect');
+          if (!(await region.locator(panel).isVisible())) result.failures.push('Selected mode panel is missing');
+          await page.waitForFunction(word => document.querySelector('.vl-page .rh-head')?.textContent?.includes(word), heroWord);
+          const fits = await tabs.evaluate(el => {
+            const bounds = el.getBoundingClientRect();
+            const buttons = [...el.querySelectorAll('[role="tab"]')];
+            return buttons.length === 2 && buttons.every(button => {
+              const rect = button.getBoundingClientRect();
+              return rect.width >= 44 && rect.height >= 44 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1;
+            });
+          });
+          if (!fits) result.failures.push('Air/Weather toggle overflows or has undersized targets');
+        };
+        const share = region.getByRole('button',{name:'Copy location link',exact:true});
+        if (await share.count() !== 1 || (await share.textContent())?.trim()) result.failures.push('Expected one icon-only location link control');
+        if (await region.getByRole('button',{name:'Save location',exact:true}).count() || await region.locator('.nc-location-actions details').count()) result.failures.push('Retired location history controls returned');
         await weather.click();
+        await verifyMode(weather,air,'#vl-live-weather-panel','Weather');
         await verifyReadingScope('weather');
         if (climateFixture) {
           const imperial = region.getByRole('button', {name:'Imperial · °F',exact:true});
@@ -514,6 +533,12 @@ try {
         await map.getByRole('button', { name: 'Precipitation', exact: true }).click();
         if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
         await air.click();
+        await verifyMode(air,weather,'#vl-live-air-panel','Air');
+        await air.focus();
+        await air.press('End');
+        await verifyMode(weather,air,'#vl-live-weather-panel','Weather');
+        await weather.press('Home');
+        await verifyMode(air,weather,'#vl-live-air-panel','Air');
         await verifyReadingScope('air');
         if (climateFixture) {
           const compare = region.locator('.nc-compare');

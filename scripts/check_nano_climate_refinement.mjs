@@ -103,9 +103,11 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('CLIMATE_AQI_KEY'));
  assert.ok(!source.includes('rememberPlace( next )'));
  const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx', 'utf8');
- assert.ok(locationActions.includes('Save location'));
+ assert.ok(!locationActions.includes('Save location'));
  assert.ok(locationActions.includes('Copy location link'));
- assert.ok(locationActions.includes('Clear recent locations'));
+ assert.ok(!locationActions.includes('Clear recent locations'));
+ assert.ok(!locationActions.includes('localStorage.setItem'));
+ assert.ok(locationActions.includes('aria-label="Copy location link"'));
  assert.ok(locationActions.includes('navigator.clipboard.writeText'));
 
  const weatherTimeline = readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8');
