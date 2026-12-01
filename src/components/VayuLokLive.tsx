@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
 import SearchClearButton from './SearchClearButton';
-import VayuLokWeatherInsights, { WEATHER_INSIGHTS_ENABLED } from './VayuLokWeatherInsights';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -2318,18 +2317,19 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   } );
   const forecastPoints = airForecast.slice( 0, airForecastHours );
   const displayAir = air ? airStateForIndex( air, currentIndexCode ) : null;
-  const selectedDay = weatherDaily.find( day => day.time === selectedDayTime )
-    || weatherDaily.find( day => weatherForecastDayLabel( day.time, clockNow, locationZoneReady ? displayTimeZoneId : undefined ) === 'Today' )
-    || weatherDaily[ 0 ];
-  const dailyTemperatureRanges = dailyForecastTemperatureRanges( weatherDaily );
+  const todayCivil = clockNow !== null && locationZoneReady ? Date.parse( worldDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) + 'T00:00:00Z' ) : NaN;
+  const forecastDays = useMemo( () => weatherDaily.filter( day => !Number.isFinite( todayCivil ) || day.time >= todayCivil ), [ weatherDaily, todayCivil ] );
+  const selectedDay = forecastDays.find( day => day.time === selectedDayTime ) || forecastDays[ 0 ];
+  const dailyTemperatureRanges = dailyForecastTemperatureRanges( forecastDays );
   const timelineTime = ( timestamp: number ) => formatTimelinePointLabel( timestamp, displayTimeZoneId, locationZoneLabel );
   const timelineDay = ( timestamp: number ) => formatTimelineDayLabel( timestamp, displayTimeZoneId );
   const timelineHour = ( timestamp: number ) => formatTimelineHourLabel( timestamp, displayTimeZoneId );
   const timelineCompact = ( timestamp: number ) => formatCompactTimelinePointLabel( timestamp, displayTimeZoneId );
   const timelineZone = ( timestamp: number ) => timeZoneShortLabel( displayTimeZoneId, locationZoneLabel || displayTimeZoneId, timestamp );
-  const selectedDayHours = selectedDay ? weatherHoursOnDay( weatherHourly, selectedDay.time, displayTimeZoneId ) : weatherHourly.slice( 0, 24 );
-  const neededWeatherHours = selectedDayTime !== null && selectedDay && clockNow !== null && locationZoneReady
-    ? weatherHoursForDay( selectedDay.time, clockNow, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ) : null;
+  const selectedDayKey = selectedDay?.time ?? null;
+  const selectedDayHours = useMemo( () => selectedDayKey !== null ? ( locationZoneReady ? weatherHoursOnDay( weatherHourly, selectedDayKey, displayTimeZoneId ) : [] ) : weatherHourly.slice( 0, 24 ), [ weatherHourly, selectedDayKey, displayTimeZoneId, locationZoneReady ] );
+  const neededWeatherHours = useMemo( () => selectedDayTime !== null && selectedDayKey !== null && clockNow !== null && locationZoneReady
+    ? weatherHoursForDay( selectedDayKey, clockNow, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ) : null, [ selectedDayTime, selectedDayKey, clockNow, locationZoneReady, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ] );
   useEffect( () => {
     if ( detailTab === 'weather' && neededWeatherHours !== null && neededWeatherHours > weatherHours ) setWeatherHours( neededWeatherHours );
   }, [ detailTab, neededWeatherHours, weatherHours ] );
@@ -2688,8 +2688,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         <div className="vl-live-side-map-context">
           { detailTab === 'air' ? <>
             { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
-              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5 concentration' }</strong>
-              { layer === 'AQI' ? <><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div><small className="vl-live-map-palette">Red/purple → green/white</small></> : <p>Indigo/Persian palette · PM2.5 concentration</p> }
+              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5' }</strong>
+              { layer === 'AQI' ? <><div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div><small className="vl-live-map-palette">Red/purple → green/white</small></> : <p>Indigo/Persian concentration palette</p> }
             </div> : <p>{ !hasMapBrowserKey || mapFailed ? 'Map unavailable.' : mapReady ? 'Current location' : 'Loading map…' }</p> }
           </> : <>
             <div className="vl-live-map-point"><span>{ weatherMapLayer === 'clouds' ? 'Cloud cover' : weatherMapLayer === 'wind' ? 'Wind' : weatherMapLayer === 'precipitation' ? 'Rain chance' : 'Temperature' }</span><strong data-wc-no-translate="true">{ mapWeatherValue }</strong><span>Current local reading</span></div>
@@ -2911,10 +2911,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <div className="vl-live-trend-grid">
                         <section className="vl-live-section vl-live-unified-forecast" aria-labelledby="vl-live-weather-forecast-title">
                           <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
-                        { weatherDaily.length > 0 && (
+                        { forecastDays.length > 0 && (
                           <div className="vl-live-wx-daily">
                             <VayuLokForecastRail label="Daily weather forecast" selected={ selectedDay?.time ?? null }><ul className="vl-live-wx-daily-list" aria-label="Daily forecast days">
-                              { weatherDaily.map( ( day, dayIndex ) => (
+                              { forecastDays.map( ( day, dayIndex ) => (
                                 <li key={ day.time }>
                                   <button type="button" className="vl-live-wx-daily-choice" aria-pressed={ selectedDay?.time === day.time } onClick={ () => chooseForecastDay( day.time ) }>
                                     <span className="vl-live-wx-daily-day">{ weatherForecastDayLabel( day.time, clockNow, locationZoneReady ? displayTimeZoneId : undefined ) }</span>
@@ -2942,8 +2942,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         <div className="vl-live-air-forecast vl-live-selected-hours" aria-busy={ weatherForecastLoading || ( neededWeatherHours !== null && neededWeatherHours > weatherRequestHours ) }>
                           { selectedDay && <h4 className="vl-live-selected-date" data-wc-no-translate="true">{ formatLocationDate( selectedDay.time, 'UTC' ) }</h4> }
                           { selectedDayHours.length > 0 ? <VayuLokWeatherTimeline key={ selectedDay?.time ?? 'hourly' } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ selectedDayHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ selectedDay ? timelineHour : timelineCompact } formatAxisTime={ selectedDay ? timelineHour : timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ selectedDay ? undefined : timelineDay } />
-                            : weatherForecastLoading || ( neededWeatherHours !== null && neededWeatherHours > weatherRequestHours ) ? <p className="vl-live-loading-space" role="status">Loading hourly forecast…</p> : <p className="vl-live-reading-note" role="status">{ selectedDay ? 'Hourly readings unavailable for this day.' : 'Forecast unavailable.' }</p> }
-                          { !weatherForecastLoading && ( weatherForecastIncomplete || !weatherHourly.length ) && ( !selectedDay || neededWeatherHours !== null || selectedDayHours.length > 0 ) && <VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill> }
+                            : weatherForecastLoading || ( neededWeatherHours !== null && neededWeatherHours > weatherRequestHours ) ? <p className="vl-live-loading-space" role="status">Loading hourly forecast…</p> : <p className="vl-live-reading-note" role="status">{ selectedDay && !locationZoneReady ? ( locationTime.source === 'pending' ? 'Finding local time…' : 'Local timezone unavailable.' ) : selectedDay ? 'Hourly readings unavailable for this day.' : 'Forecast unavailable.' }</p> }
+                          { !weatherForecastLoading && ( neededWeatherHours === null || neededWeatherHours <= weatherRequestHours ) && ( weatherForecastIncomplete || !weatherHourly.length ) && ( !selectedDay || neededWeatherHours !== null || selectedDayHours.length > 0 || selectedDay.time === todayCivil ) && <VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill> }
                         </div>
                             { selectedDay && ( () => {
                               const day = selectedDay;
@@ -3027,15 +3027,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                         </section>
                         </div>
                         <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
-                        { WEATHER_INSIGHTS_ENABLED && place.regionCode === 'IN' && <VayuLokWeatherInsights
-                          lat={ place.lat }
-                          lng={ place.lng }
-                          placeName={ place.name }
-                          timeZoneId={ locationTime.timeZoneId }
-                          zoneLabel={ locationZoneLabel }
-                          includeUiStyles={ false }
-                        /> }
-
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -4479,7 +4470,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-wn3-metrics li>strong,.vl-live-clock-layout .vl-live-open-metrics dd{font-size:var(--public-data-size);line-height:1.4;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
         .vl-live-clock-layout .vl-live-open-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:8px 16px}
         .vl-live-clock-layout .vl-live-day-periods .vl-live-open-heading,.vl-live-clock-layout .vl-live-selected-day>h3{line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        .vl-live-clock-layout #vl-live-weather-forecast-title,.vl-live-clock-layout #vl-live-daily-heading{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance;color:var(--public-heading)}
+        .vl-live-clock-layout #vl-live-weather-forecast-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance;color:var(--public-heading)}
         /* One horizontally scrolling card per available day, with a shared
            temperature scale. Selection still owns the single day/night detail block. */
         .vl-live-clock-layout .vl-live-wx-daily{min-width:0;max-width:100%}
@@ -4754,6 +4745,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         @media(max-width:319px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{justify-self:stretch;text-align:start;grid-template-columns:minmax(0,1fr) minmax(0,48px)}}
         @container(max-width:300px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:20px minmax(0,1fr);grid-template-areas:'icon label' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:start;text-align:start}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{font-size:20px}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:clamp(18px,12vw,28px)}.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}}
+
+        .vl-live-clock-layout .vl-live-loading-space{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;font-size:var(--public-meta-size)}
+        .vl-live-clock-layout .vl-live-loading-space::before{content:'';display:block;width:min(100%,280px);height:40px;border-radius:6px;background:linear-gradient(90deg,#f3f5f0 30%,var(--public-hover-surface) 50%,#f3f5f0 70%);background-size:200% 100%;animation:vl-reading-loading 1.8s ease-in-out infinite}
+        @keyframes vl-reading-loading{from{background-position:100% 0}to{background-position:-100% 0}}
+        @media(prefers-reduced-motion:reduce){.vl-live-clock-layout .vl-live-loading-space::before{animation:none}}
 
       `}</style>
     </section>

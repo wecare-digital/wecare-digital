@@ -111,7 +111,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         { Number.isFinite( row.aqi ) && metric.key !== 'aqi' && <div><dt>AQI</dt><dd>{ formatPollutantValue( row.aqi ) }</dd></div> }
         { row.indexCode && <div><dt>Index</dt><dd>{ row.indexCode === 'ind_cpcb' ? 'India AQI' : row.indexCode === 'uaqi' ? 'Universal AQI' : 'Local AQI' }</dd></div> }
         { row.dominant && <div><dt>Dominant pollutant</dt><dd>{ POLLUTANT_LABELS[ row.dominant ] || row.dominant }</dd></div> }
-        { row.localAqi != null && row.indexCode !== 'uaqi' && metric.key !== 'local-aqi' && <div className="is-selected"><dt>Local AQI</dt><dd>{ row.localAqi }</dd></div> }
+        { row.localAqi != null && row.indexCode !== 'uaqi' && metric.key !== 'local-aqi' && <div><dt>Local AQI</dt><dd>{ row.localAqi }</dd></div> }
         { row.universalAqi != null && row.indexCode !== 'uaqi' && metric.key !== 'universal-aqi' && <div><dt>Universal AQI</dt><dd>{ row.universalAqi }</dd></div> }
         { row.pollutants?.filter( p => metric.key !== p.code + ':' + p.unit ).map( p => <div key={ p.code + ':' + p.unit }><dt>{ p.label || POLLUTANT_LABELS[ p.code ] || p.code }</dt><dd data-wc-no-translate="true">{ formatPollutantValue( p.value ) } { p.unit }</dd></div> ) }
       </dl></details>
