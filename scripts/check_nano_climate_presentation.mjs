@@ -30,7 +30,17 @@ const clockSource = readFileSync('src/components/VayuLokClimateClock.tsx','utf8'
 assert.ok(clockSource.indexOf('className="vl-clock-readout"') < clockSource.indexOf('className="vl-clock-arch"'));
 assert.ok(!clockSource.includes('<text '));
 
+const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx','utf8');
+assert.ok(!/Save location|Saved &amp; recent|localStorage\.setItem/.test(locationActions));
+assert.ok(locationActions.includes('aria-label="Copy location link"'));
+assert.ok(locationActions.includes('title="Copy location link"'));
+assert.ok(source.includes('const detailTab = controlledMode ? mode : localDetailTab;'));
+assert.ok(source.includes("selectDetailTab( 'air' )") && source.includes("selectDetailTab( 'weather' )"));
+assert.ok(source.includes('data-public-search-field="compact"'));
+assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+assert.ok(!source.includes('flex-basis:200px'));
 const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
+assert.ok(!/readClimateBookmarks|CLIMATE_FAVOURITES_KEY|CLIMATE_RECENTS_KEY/.test(comparison));
 assert.ok(comparison.includes('await load( other, mode, ac.signal )'));
 assert.ok(comparison.includes('controller.current?.abort()'));
 assert.ok(comparison.includes('samePoint( place, other )'));
@@ -54,6 +64,7 @@ try {
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
       import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
       import VayuLokCompare from './src/components/VayuLokCompare';
+      import VayuLokLocationActions from './src/components/VayuLokLocationActions';
       import VayuLokClimateClock, { daylightPosition } from './src/components/VayuLokClimateClock';
       import { climateComparisonCities } from './src/components/VayuLokLocalCities';
 
@@ -148,6 +159,12 @@ try {
       const weatherHtml=renderToStaticMarkup(React.createElement(VayuLokWeatherTimeline,{...timelineProps,rows:[{time:t,temp:0},{time:t+hour,temp:10}],now:t,units:'imperial'}));
       assert.ok(weatherHtml.includes('32°F'));assert.ok(weatherHtml.includes('50°F'));
       assert.ok(weatherHtml.includes('18°F'));assert.ok(weatherHtml.includes('Forecast outlook'));
+      const shareHtml=renderToStaticMarkup(React.createElement(VayuLokLocationActions,{place:delhi,mode:'air',enabled:true},React.createElement('span',null,'New Delhi')));
+      const shareButton=shareHtml.match(/<button[^>]*>[\\s\\S]*?<\\/button>/)?.[0] || '';
+      assert.ok(shareButton.includes('aria-label="Copy location link"'));
+      assert.ok(shareButton.includes('<svg'));
+      assert.ok(!shareButton.includes('>Copy location link<'));
+      assert.ok(!shareHtml.includes('Save location') && !shareHtml.includes('<details'));
       const compareHtml=renderToStaticMarkup(React.createElement(VayuLokCompare,{place:delhi,mode:'air',air:c,weather:null,units:'metric',resolve:async()=>{throw Error('unexpected geocoding');},load:async()=>{throw Error('unexpected reading request');}}));
       assert.ok(compareHtml.includes('Compare locations'));
       assert.ok(!compareHtml.includes('Compare now'));
