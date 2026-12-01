@@ -1,6 +1,6 @@
 name: Auto-merge
 # Turns on GitHub auto-merge (squash) for every PR opened from a branch in this
-# repo. The PR then merges itself once the required "Verify" check passes.
+# repo. With no required checks (CI removed 2026-12-01) the PR merges at once.
 #
 # pull_request_target runs THIS file from the base branch, never from the PR,
 # and nothing here checks out or runs PR code, so a branch cannot edit this
@@ -8,8 +8,7 @@ name: Auto-merge
 #
 # AUTOMERGE_TOKEN (Actions + Dependabot secret) is a fine-grained PAT with
 # Contents and Pull requests read/write on this repo. GITHUB_TOKEN is not used
-# for the merge: merges made with it do not start the push CI run that
-# Amplify's release gate (scripts/require_release_ci.py) waits for.
+# for the merge: merges made with it do not trigger other workflows.
 on:
   pull_request_target:
     types: [opened, reopened, ready_for_review, synchronize]
@@ -36,4 +35,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+        # --auto fails when nothing is pending ("clean status"); then merge directly.
+        run: gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"
