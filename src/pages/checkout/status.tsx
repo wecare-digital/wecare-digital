@@ -10,6 +10,7 @@ import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote'
 import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
+import { vaultCheckoutReturnFor, forgetVaultCheckoutReturn } from '../../lib/vaultCheckoutReturn';
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
@@ -163,10 +164,7 @@ export default function CheckoutStatus (): React.ReactElement {
   };
 
   useEffect( () => {
-    try {
-      const file = window.sessionStorage.getItem( 'wecare.vault.websiteCheckoutReturnFile' ) || '';
-      if ( /^[A-Za-z0-9_-]{1,120}$/.test( file ) ) setVaultReturnFile( file );
-    } catch { /* A return hint never establishes payment or file ownership. */ }
+    setVaultReturnFile( vaultCheckoutReturnFor( attemptIdFromUrl() ) );
   }, [] );
 
   const poll = useCallback( async ( attemptId: string, stopped: () => boolean ): Promise<boolean> => {
@@ -338,7 +336,7 @@ export default function CheckoutStatus (): React.ReactElement {
                    client-side navigation would carry over from this page. */
                 <a className="co-auth-action co-auth-primary"
                   href={ `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` }
-                  onClick={ () => { try { window.sessionStorage.removeItem( 'wecare.vault.websiteCheckoutReturnFile' ); } catch { /* best effort */ } } }>
+                  onClick={ forgetVaultCheckoutReturn }>
                   Return to Vault
                 </a>
               ) }
