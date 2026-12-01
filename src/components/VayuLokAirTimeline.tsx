@@ -117,7 +117,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
         </div>
       </VayuLokForecastRail> }
       <div className="vl-timeline-metric-label"><span className="vl-air-chart-label">Metric</span>{ formatZone && <small>{ formatZone( row.time ) }</small> }</div>
-      <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
+      <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics.map( item => ( { ...item, unit: item.unit === 'AQI' ? '' : item.unit } ) ) } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
       { ( indiaScale || universalScale ) && <p className="vl-air-scale-note">{ indiaScale ? 'India AQI · Lower is better' : 'Universal AQI · Higher is better' }</p> }
       <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>Selected · { displayTime( row.time ) }{ metric.key === 'aqi' && value !== null ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
