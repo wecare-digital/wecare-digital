@@ -111,15 +111,20 @@ try {
               const utilities = root.querySelector('.vl-live-integrated-utilities');
               const panels = utilities ? [...utilities.querySelectorAll(':scope > .vl-live-tool-panel')] : [];
               const clockEvents = clock ? [...clock.querySelectorAll('.vl-clock-events > div')] : [];
+              const clockReadout = clock?.querySelector('.vl-clock-readout');
+              const clockArch = clock?.querySelector('.vl-clock-arch');
+              const heroBlock = hero?.closest('.rh-shell');
+              const mapStage = map?.querySelector('.vl-live-side-map-stage');
+              const locationBlock = root.querySelector('.vl-live-workspace-location');
               return {
                 singleLandmarks: document.querySelectorAll('main').length === 1 && root.querySelectorAll('h1').length === 1,
-                mapWorkspace: Boolean(workspace && map && readings && inside(map, workspace) && inside(readings, workspace) && !overlaps(map, readings) && (window.innerWidth >= 1101 ? (getComputedStyle(workspace).direction === 'rtl' ? map.getBoundingClientRect().right <= readings.getBoundingClientRect().left + 2 : map.getBoundingClientRect().left >= readings.getBoundingClientRect().right - 2) : map.getBoundingClientRect().bottom <= readings.getBoundingClientRect().top + 2)),
+                mapWorkspace: Boolean(workspace && map && readings && locationBlock && inside(map, workspace) && inside(readings, workspace) && !overlaps(map, readings) && locationBlock.getBoundingClientRect().bottom <= map.getBoundingClientRect().top + 2 && map.getBoundingClientRect().bottom <= readings.getBoundingClientRect().top + 2 && Math.abs(readings.getBoundingClientRect().width - locationBlock.getBoundingClientRect().width) <= 2),
                 currentBeforeMap: Boolean(current && map && readings && inside(current, workspace) && !overlaps(current, map) && (window.innerWidth >= 1101 || current.getBoundingClientRect().bottom <= map.getBoundingClientRect().top + 2)),
                 compactType: Boolean(current && readings && parseFloat(getComputedStyle(current).getPropertyValue('--public-body-size')) === 15 && parseFloat(getComputedStyle(readings).getPropertyValue('--public-section-size')) === 22),
-                mapViewport: Boolean(map && (window.innerWidth < 1101 || window.innerHeight <= 600 || (getComputedStyle(map).position === 'sticky' && Math.abs(map.getBoundingClientRect().height - (window.innerHeight - 112)) <= 3))),
-                hero: Boolean(hero && visual && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual)),
-                clock: Boolean(clock && clock.querySelector('svg') && inside(clock, visual || root)
-                  && inside(clock.querySelector('svg'), clock) && clockEvents.length === 4
+                mapViewport: Boolean(map && mapStage && inside(mapStage, map) && mapStage.getBoundingClientRect().height >= 238 && getComputedStyle(map).position !== 'sticky'),
+                hero: Boolean(hero && visual && heroBlock && workspace && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual) && !workspace.contains(heroBlock) && heroBlock.classList.contains('is-compact') && heroBlock.getBoundingClientRect().bottom <= workspace.getBoundingClientRect().top + 2),
+                clock: Boolean(clock && clockReadout && clockArch && inside(clock, visual || root)
+                  && inside(clockReadout, clock) && textFits(clockReadout) && inside(clockArch, clock) && !overlaps(clockReadout, clockArch) && !clockArch.querySelector('text') && clockEvents.length === 4
                   && clockEvents.every(event => inside(event) && textFits(event))),
                 selectedLocation: Boolean(location && inside(location) && textFits(location)
                   && !root.querySelector('.vl-live-local-datetime')),

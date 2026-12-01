@@ -448,6 +448,27 @@ try {
         await map.waitFor({ state: 'visible', timeout: 10000 });
         const current = page.locator('.vl-live-current-slot');
         await current.waitFor({ state: 'visible', timeout: 10000 });
+        const heroLayoutIssues = await page.locator('main.vl-page').evaluate(root => {
+          const hero = root.querySelector('.rh-shell');
+          const grid = root.querySelector('.vl-live-connected-workspace');
+          const search = root.querySelector('.vl-live-map-search');
+          const location = root.querySelector('.vl-live-workspace-location');
+          const map = root.querySelector('.vl-live-side-map');
+          const content = root.querySelector('.vl-live-shell');
+          const clock = hero?.querySelector('.vl-clock-group');
+          const readout = clock?.querySelector('.vl-clock-readout');
+          const arch = clock?.querySelector('.vl-clock-arch');
+          const issues = [];
+          const rect = el => el.getBoundingClientRect();
+          if (!hero || !grid || !search || !location || !map || !content || !clock || !readout || !arch) return ['Standalone hero or clock layout missing'];
+          if (grid.contains(hero) || !hero.classList.contains('is-compact') || rect(hero).bottom > rect(search).top + 2 || rect(hero).bottom > rect(map).top + 2) issues.push('Hero shares the environmental grid or overlaps its controls');
+          if (rect(map).bottom > rect(content).top + 2 || Math.abs(rect(location).width - rect(content).width) > 2) issues.push('Map restricts content beyond the current-reading row');
+          if (rect(readout).bottom > rect(arch).top + 1 || arch.querySelector('text') || readout.scrollWidth > readout.clientWidth + 2) issues.push('Climate Clock text overlaps the solar arch or overflows');
+          const bounds = arch.getBBox(), view = arch.viewBox.baseVal;
+          if (bounds.x < view.x - 1 || bounds.y < view.y - 1 || bounds.x + bounds.width > view.x + view.width + 1 || bounds.y + bounds.height > view.y + view.height + 1) issues.push('Solar marker or arch exceeds its drawing bounds');
+          return issues;
+        });
+        result.failures.push(...heroLayoutIssues);
         const verifyReadingScope = async mode => {
           if (!climateFixture) return;
           const grid = current.locator('.vl-live-current-grid');

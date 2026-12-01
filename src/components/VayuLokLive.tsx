@@ -2500,8 +2500,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
       <VayuLokUiStyles />
-      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' }>
       { hero && <div className="vl-live-workspace-hero">{ hero }</div> }
+      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' }>
       {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
           a city or pincode while the map is still loading or if it fails entirely. The map is a
           visualization layer, not a prerequisite for searching or for the environmental data. */}
@@ -4857,10 +4857,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-size:var(--public-data-size)}
         }
 
-        /* Connected workspace: one reading tree, one location, one persistent map.
-           The hero, search and mode header occupy the same leading column as the data. */
-        .vl-live-connected-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'hero' 'search' 'location' 'current' 'map' 'content';gap:0;max-width:var(--public-content-max);width:100%;margin:0 auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right);align-items:start;min-width:0}
-        .vl-live-connected-workspace>.vl-live-workspace-hero{grid-area:hero;min-width:0;max-width:100%}
+        /* Standalone hero above the application. The map shares only the current-reading
+           row on desktop; search, location and all later content use the full measure. */
+        .vl-live-connected-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'content';gap:0;max-width:var(--public-content-max);width:100%;margin:0 auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right);align-items:start;min-width:0}
         .vl-live-connected-workspace>.vl-live-map-search{grid-area:search;min-width:0;width:100%;max-width:none;margin:0 0 18px}
         .vl-live-connected-workspace>.vl-live-workspace-location{grid-area:location;min-width:0;max-width:100%}
         .vl-live-connected-workspace>.vl-live-current-slot{grid-area:current;min-width:0;max-width:100%;container-type:inline-size}
@@ -4902,9 +4901,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result{margin:0;padding:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-panel{margin-top:12px}
         @media(min-width:1101px){
-          .vl-live-connected-workspace{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:'hero map' 'search map' 'location map' 'current map' 'content map';column-gap:clamp(20px,2.5vw,36px);padding-block-start:clamp(112px,11vw,156px)}
-          .vl-live-side-map{position:sticky;top:96px;height:calc(100svh - 112px);grid-template-rows:auto minmax(0,1fr) auto;min-height:0;overflow:visible;margin:0}
-          .vl-live-side-map-stage{height:100%;min-height:0}
+          .vl-live-connected-workspace{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:'search search' 'location location' 'current map' 'content content';column-gap:clamp(20px,2.5vw,36px)}
+          .vl-live-side-map{position:relative;top:auto;height:auto;grid-template-rows:auto;min-height:0;margin:0 0 24px}
+          .vl-live-side-map-stage{height:clamp(280px,30vw,440px);min-height:240px}
           .vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{gap:24px}
         }
         @media(max-height:600px){.vl-live-side-map{position:relative;top:auto;height:auto;grid-template-rows:auto;max-height:none}.vl-live-side-map-stage{height:clamp(240px,56vw,440px)}}
@@ -4920,7 +4919,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{justify-self:start;text-align:start}
         }
         @media(horizontal-viewport-segments:2){
-          .vl-live-connected-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:'hero' 'search' 'location' 'current' 'map' 'content';width:env(viewport-segment-width 0 0);max-width:env(viewport-segment-width 0 0);margin-left:env(viewport-segment-left 0 0);margin-right:auto;padding-block-start:0}
+          .vl-live-connected-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'content';width:env(viewport-segment-width 0 0);max-width:env(viewport-segment-width 0 0);margin-left:env(viewport-segment-left 0 0);margin-right:auto;padding-block-start:0}
           :global([dir='rtl']) .vl-live-connected-workspace{width:env(viewport-segment-width 1 0);max-width:env(viewport-segment-width 1 0);margin-left:env(viewport-segment-left 1 0);margin-right:0}
           .vl-live-side-map{position:relative;top:auto;height:auto;grid-template-rows:auto;max-height:none}.vl-live-side-map-stage{height:clamp(240px,56vw,440px)}
         }

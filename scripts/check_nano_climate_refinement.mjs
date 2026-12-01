@@ -68,8 +68,8 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
  assert.ok(source.includes('@container (max-width:540px)'));
- assert.ok(source.includes("grid-template-areas:'hero map' 'search map' 'location map' 'current map' 'content map'"));
- assert.ok(source.includes("grid-template-areas:'hero' 'search' 'location' 'current' 'map' 'content'"));
+ assert.ok(source.includes("grid-template-areas:'search search' 'location location' 'current map' 'content content'"));
+ assert.ok(source.includes("grid-template-areas:'search' 'location' 'current' 'map' 'content'"));
  assert.equal((source.match(/className="vl-live-current-slot"/g) || []).length, 1);
  // Current reading elements must be emitted inside the root styled-jsx tree.
  // Hoisted JSX variables lose the generated class, leaving raw lists and controls.
@@ -139,7 +139,8 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('Local reading, not a regional heatmap.'));
  assert.ok(!source.includes('>Map view<'));
  assert.ok(!source.includes('<VayuLokAttribution type={ detailTab }'));
- assert.ok(source.includes('height:calc(100svh - 112px);grid-template-rows:auto minmax(0,1fr) auto'));
+ assert.ok(source.includes('height:clamp(280px,30vw,440px);min-height:240px'));
+ assert.ok(!source.includes("grid-template-areas:'hero map'"));
  assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));
  const rail = readFileSync('src/components/VayuLokForecastRail.tsx', 'utf8');
  assert.ok(rail.includes('overflow-x:auto'));
