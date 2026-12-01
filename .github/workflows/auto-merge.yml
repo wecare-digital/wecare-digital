@@ -1,0 +1,39 @@
+name: Auto-merge
+# Turns on GitHub auto-merge (squash) for every PR opened from a branch in this
+# repo. The PR then merges itself once the required "Verify" check passes.
+#
+# pull_request_target runs THIS file from the base branch, never from the PR,
+# and nothing here checks out or runs PR code, so a branch cannot edit this
+# workflow to read AUTOMERGE_TOKEN.
+#
+# AUTOMERGE_TOKEN (Actions + Dependabot secret) is a fine-grained PAT with
+# Contents and Pull requests read/write on this repo. GITHUB_TOKEN is not used
+# for the merge: merges made with it do not start the push CI run that
+# Amplify's release gate (scripts/require_release_ci.py) waits for.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+  # Manual run: only checks that AUTOMERGE_TOKEN works; merges nothing.
+  workflow_dispatch:
+permissions: {}
+jobs:
+  enable:
+    name: Enable auto-merge
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check token
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::AUTOMERGE_TOKEN secret is empty or missing"; exit 1; }
+          push="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push')"
+          test "$push" = "true" || { echo "::error::AUTOMERGE_TOKEN cannot write to $GITHUB_REPOSITORY"; exit 1; }
+          echo "AUTOMERGE_TOKEN works and can write to $GITHUB_REPOSITORY"
+      - name: Enable auto-merge (squash)
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
