@@ -869,3 +869,17 @@ export function formatTimelinePointLabel( value: number, timeZoneId: string, zon
   if ( !Number.isFinite( value ) ) return '—';
   return formatCompactTimelinePointLabel( value, timeZoneId ) + ' ' + timeZoneShortLabel( timeZoneId, zoneLabel || timeZoneId, value );
 }
+
+/** Summarize only returned finite readings. Missing endpoints cannot imply a change. */
+export function summarizeTimelineValues( values: readonly ( number | null )[] ) {
+  const finite = ( value: number | null | undefined ): value is number => typeof value === 'number' && Number.isFinite( value );
+  const reported = values.filter( finite );
+  const first = values[ 0 ], last = values[ values.length - 1 ];
+  const sum = reported.reduce( ( total, value ) => total + value, 0 );
+  return {
+    count: reported.length,
+    mean: reported.length ? sum / reported.length : null,
+    total: reported.length ? sum : null,
+    change: values.length > 1 && finite( first ) && finite( last ) ? last - first : null,
+  };
+}

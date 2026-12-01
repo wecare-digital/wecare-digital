@@ -80,6 +80,29 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
    assert.ok(first > scopedRender, cls + ' must render inside the scoped JSX tree');
  }
  assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
+ assert.equal((source.match(/aria-label="Weather alerts"/g) || []).length, 1);
+ assert.ok(source.indexOf('aria-label="Weather alerts"') < source.indexOf('className="vl-live-current-slot"'));
+ assert.ok(source.includes('Lower is better'));
+ assert.ok(source.includes('Higher is better'));
+ assert.ok(source.includes('vl-live-provider-uaqi'));
+ assert.ok(source.includes('rgb(99,20,161) 0%'));
+ assert.ok(source.includes('aria-label="Heatmap opacity"'));
+ assert.ok(source.includes('setOpacity?.( next / 100 )'));
+ assert.ok(source.includes('opacity: heatmapOpacityRef.current / 100'));
+ assert.ok(source.includes('aria-label="Toggle full screen map"'));
+ assert.ok(source.includes('Update time unavailable'));
+ assert.ok(source.includes('Older reading · '));
+ assert.ok(source.includes('vl-live-dominant-tag'));
+ assert.ok(source.includes('vl-live-location-label'));
+ const weatherTimeline = readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8');
+ assert.ok(weatherTimeline.includes('const hourValue = metric ? timelineValue( hour, metric.key ) : null'));
+ assert.ok(weatherTimeline.includes('Sum of reported hourly amounts'));
+ for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+   const timeline = readFileSync('src/components/' + path, 'utf8');
+   assert.ok(timeline.includes('summarizeTimelineValues'));
+   assert.ok(timeline.includes('First-to-last change'));
+   assert.ok(timeline.includes('Mean of reported readings'));
+ }
  assert.ok(source.includes('vl-live-wx-daily-list{display:flex;align-items:stretch;width:max-content'));
  assert.ok(source.includes('vl-live-wx-daily-list>li{width:112px;'));
  assert.equal((source.match(/id="vl-live-weather-forecast-title"/g) || []).length, 1);
@@ -160,7 +183,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -253,6 +276,12 @@ try {
         {time:t+14400000,aqi:80,indexCode:'ind_cpcb',word:'Satisfactory'}
       ];
       const observedSeries=airChartSeries(observedAir,{key:'aqi',label:'AQI',unit:'AQI'});
+      assert.deepEqual(summarizeTimelineValues(observedSeries.values),{count:4,mean:65,total:260,change:30});
+      assert.deepEqual(summarizeTimelineValues([null,0,2,NaN]),{count:2,mean:1,total:2,change:null});
+      assert.deepEqual(summarizeTimelineValues([]),{count:0,mean:null,total:null,change:null});
+      assert.deepEqual(summarizeTimelineValues([0]),{count:1,mean:0,total:0,change:null});
+      assert.equal(summarizeTimelineValues([1,null,4]).change,3);
+      assert.equal(summarizeTimelineValues(airChartSeries(a,{key:'aqi',label:'AQI',unit:'AQI'}).values).mean,null);
       assert.equal(observedSeries.points[2],null);
       assert.equal((observedSeries.path.match(/M /g)||[]).length,2);
       assert.equal((airHistoryAreaPath(observedSeries.path).match(/Z/g)||[]).length,2);
