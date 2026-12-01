@@ -85,7 +85,22 @@ def settlement_with_ledger(*, financial, existing_ledger, evidence, **args):
     payment, now = args["payment"], plan._integer(args["now"])
     pid, amount = payment.get("id"), plan._integer(attempt.get("amountPaise"))
     financial.validate(tables, test_only=attempt.get("accountMode") == "test")
+    if not _unrefunded(args["invoice"]) or not _unrefunded(attempt):
+        raise plan.CollectionRefused("refund or dispute requires review")
     operations = plan.settlement_plan(**args)
+    # Include the exact existing refund/dispute fields in each relevant CAS.
+    # The state may have changed after provider readback.
+    fields = ("refundAmountPaise", "refundStatus", "refundIds", "refundId",
+              "lastRefundId", "disputeId", "disputeStatus")
+    for operation in operations:
+        update = operation.get("Update")
+        if not update or update["TableName"] not in (tables.invoices, tables.attempts):
+            continue
+        row = args["invoice"] if update["TableName"] == tables.invoices else attempt
+        parts, names, values = plan._match(row, fields, prefix="refund")
+        update["ConditionExpression"] += " AND " + " AND ".join(parts)
+        update["ExpressionAttributeNames"].update(names)
+        update["ExpressionAttributeValues"].update(plan._av(values))
     if not _evidence_matches(evidence, attempt, pid):
         raise plan.CollectionRefused("capture evidence missing or changed")
     record = {
@@ -239,8 +254,12 @@ def release_after_receipt(*, tables, financial, invoice, attempt, collection, cl
         asset_check,
         plan._update(tables.attempts, "paymentAttemptId", aid, attempt,
                      (*plan.ATTEMPT_GUARD, "verifiedCapturedPaise", "verifiedProviderPaymentId",
-                      RELEASED_AT, *refund_fields),
-                     {RELEASED_AT: now, RECEIPT_TYPE: asset["assetType"]}),
+                      RELEASED_AT, "postCapturePending", "postCapturePaymentId",
+                      "postCaptureStep", *refund_fields),
+                     {RELEASED_AT: now, RECEIPT_TYPE: asset["assetType"],
+                      "postCapturePending": "COMPLETED", "postCapturePaymentId": pid,
+                      "postCaptureStep": "due_receipt_complete", "postCaptureSettledAt": now,
+                      "postCaptureUpdatedAt": now}),
         {"Delete": {**plan._key(tables.keys, "orderId", customer_slot["orderId"]),
                     **plan._guard(customer_slot, "orderId", plan.SLOT_GUARD)}},
     ]

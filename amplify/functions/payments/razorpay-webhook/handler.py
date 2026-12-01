@@ -4493,6 +4493,12 @@ def _reconcile_in_flight_attempt(attempt: Dict[str, Any], keys_table: Any,
     from lambda_utils.ecommerce import wa_payment_request, website_checkout
     from lambda_utils.integrations import meta_payment_binding, razorpay_verify
 
+    # Dedicated original-invoice recovery has no generic cart/Meta create path.
+    from lambda_utils.ecommerce import website_due_collection as due_plan
+    if attempt.get("checkoutMode") == due_plan.MODE:
+        from lambda_utils.ecommerce import website_due_runtime
+        return website_due_runtime.recover_attempt(attempt.get("paymentAttemptId"))
+
     # Skip anything that has since reached a terminal/paid state (a redelivery or the browser
     # path may have settled it between the read and here).
     if not settle_paid and (str(attempt.get('status') or '') not in _RECONCILABLE_STATUSES
@@ -4637,7 +4643,7 @@ def _sweep_stale_attempts(request_id: str) -> Dict[str, Any]:
     keys_table = dynamodb.Table(COMMERCE_KEYS_TABLE)
     # The invoice leg stays PAYMENT_READINESS_CHECKED after sending, so it is swept too.
     statuses = (payment_attempt.PAYMENT_REQUEST_SENT, payment_attempt.PAYMENT_PENDING,
-                payment_attempt.PAYMENT_READINESS_CHECKED)
+                payment_attempt.PAYMENT_READINESS_CHECKED, payment_attempt.CREATED)
     attempts_table = dynamodb.Table(PAYMENT_ATTEMPTS_TABLE)
     try:
         for status in statuses:
@@ -4647,6 +4653,15 @@ def _sweep_stale_attempts(request_id: str) -> Dict[str, Any]:
                      'KeyConditionExpression': (Key('status').eq(status)
                                                 & Key('createdAt').between(low, high)),
                      'Limit': _SWEEP_PAGE_LIMIT, 'ScanIndexForward': False}
+            if status == payment_attempt.CREATED:
+                from boto3.dynamodb.conditions import Attr
+                from lambda_utils.ecommerce import website_due_collection as due_plan
+                if not due_plan.ENABLED:
+                    continue
+                # A lost provider POST response can leave a dues attempt CREATED.
+                # Never route ordinary CREATED attempts through generic recovery.
+                query["FilterExpression"] = (Attr("checkoutMode").eq(due_plan.MODE)
+                    & Attr("duePhase").eq("POST_STARTED"))
             while True:
                 if time.time() > in_flight_deadline:
                     counts['deferred'] += 1
@@ -4762,6 +4777,19 @@ def _sweep_paid_without_invoice(attempts_table: Any, keys_table: Any, now: int, 
             if not reference_id or not paid_at or paid_at > now - _PAID_WITHOUT_INVOICE_MIN_AGE_SECONDS:
                 continue
             try:
+                from lambda_utils.ecommerce import website_due_collection as due_plan
+                if attempt.get("checkoutMode") == due_plan.MODE:
+                    # An original invoice exists even before capture. Its presence
+                    # is not proof that the paid receipt was published or the slot released.
+                    if due_plan.ENABLED and not attempt.get("websiteDueSlotReleasedAt"):
+                        from lambda_utils.ecommerce import website_due_runtime
+                        counts["scanned"] += 1
+                        outcome = website_due_runtime.recover_attempt(attempt.get("paymentAttemptId"))
+                        if outcome == "reconciled":
+                            counts["resumed"] += 1
+                        elif outcome in counts:
+                            counts[outcome] += 1
+                    continue
                 if _invoice_exists_for_reference(reference_id):
                     if attempt.get('postCapturePending') == _POST_CAPTURE_PENDING:
                         counts['scanned'] += 1

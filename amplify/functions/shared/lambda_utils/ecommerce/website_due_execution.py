@@ -212,7 +212,7 @@ class _Execution:
             # The durable lock survives all uncertainty. No CTA on an error.
             return _confirming()
 
-    def _bound_status(self, rows, *, presented_payment_id=None):
+    def _bound_status(self, rows, *, presented_payment_id=None, allow_options=True):
         a = rows["attempt"]
         oid = a.get("providerOrderId")
         if not _opaque(oid, "order_"):
@@ -287,7 +287,7 @@ class _Execution:
                     "checkoutMode", "collectionSeq", "amountPaise", "currency",
                     "accountKeyId", "accountMode", "invoiceSnapshotHash", "providerOrderId")):
                 return _review()
-        if ((self.mode == "test" or plan.INITIATION_ENABLED)
+        if (allow_options and (self.mode == "test" or plan.INITIATION_ENABLED)
                 and order.get("status") in ("created", "attempted")
                 and plan._integer(order.get("amount_paid")) == 0
                 and plan._integer(order.get("amount_due")) == amount
@@ -518,6 +518,36 @@ class _Execution:
         except Exception:
             return _confirming()
 
+    def recheck(self, owner, invoice_id):
+        """Recover an existing capture without acquiring any provider POST right.
+
+        Used for manual status checks and the scheduled recovery worker, including
+        when new initiation is disabled. A RESERVED attempt remains read-only.
+        """
+        try:
+            rows = self._rows(owner, invoice_id)
+            a = rows["attempt"]
+            if a.get("duePhase") == plan.FINALIZED:
+                return self._paid_status(rows)
+            if a.get("duePhase") == slot.POST_STARTED:
+                order = self._lookup(a["referenceId"])
+                if order is None:
+                    return self.status(owner, invoice_id)
+                self._order(rows, order)
+                self._write(plan.gateway_binding_plan(**rows, provider_order=order,
+                    verified_account_key_id=self.provider.key_id,
+                    verified_account_mode=self.mode, now=self.now()))
+                rows = self._rows(owner, invoice_id)
+                a = rows["attempt"]
+            if a.get("duePhase") == "BOUND":
+                result = self._bound_status(rows, allow_options=False)
+                if result.get("status") != CONFIRMING:
+                    return result
+            return self.status(owner, invoice_id)
+        except Exception:
+            # An unavailable provider or raced transaction never permits a new POST.
+            return _confirming()
+
     def status(self, owner, invoice_id):
         """Read only; never creates, binds, settles, or returns a payment option."""
         try:
@@ -526,7 +556,8 @@ class _Execution:
                 return self._paid_status(rows)
             a, held = rows["attempt"], rows["customer_slot"]
             amount = plan._integer(a.get("amountPaise"))
-            can_resume = (a.get("duePhase") in (slot.RESERVED, slot.POST_STARTED, "BOUND")
+            can_resume = ((self.mode == "test" or plan.INITIATION_ENABLED)
+                          and a.get("duePhase") in (slot.RESERVED, slot.POST_STARTED, "BOUND")
                           and held.get(slot.DUE_HOLD) == a["paymentAttemptId"]
                           and held.get("paymentAttemptId") == a["paymentAttemptId"]
                           and held.get("customerId") == a["customerId"]

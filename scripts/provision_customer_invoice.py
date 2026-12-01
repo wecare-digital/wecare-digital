@@ -193,7 +193,7 @@ def _not_found(exc: ClientError, *codes: str) -> bool:
 def expected_role_policy(acct: str | None = None) -> dict:
     """The one inline policy this role carries. Pure, so create, reconcile and the test agree.
 
-    SIX statements: five reads plus one counter increment. What is ABSENT is the point —
+    Nine statements: eight reads plus one counter increment. What is ABSENT is the point —
     no `PutItem`, `UpdateItem` or `DeleteItem` on any invoice, order or contact row, no
     `Scan`, no `s3:PutObject` and no `s3:DeleteObject` anywhere, no Secrets Manager, no
     `cognito-idp`, no `lambda:InvokeFunction`, no `sns`/`sqs`/`ses`. The function is
@@ -230,8 +230,7 @@ def expected_role_policy(acct: str | None = None) -> dict:
             },
             {
                 # The order -> invoice join, on the index the webhook already uses. Index
-                # only, never the table, so invoice rows cannot be scanned and none can be
-                # fetched by id.
+                # only; the separate dues projection below permits only exact-key reads.
                 "Sid": "QueryInvoiceByReference",
                 "Effect": "Allow",
                 "Action": ["dynamodb:Query"],
@@ -250,6 +249,42 @@ def expected_role_policy(acct: str | None = None) -> dict:
                 "Resource": [
                     f"arn:aws:dynamodb:{REGION}:{acct}:table/{INVOICE_ASSETS_TABLE}"
                 ],
+            },
+            {
+                "Sid": "ReadDueInvoiceProjection",
+                "Effect": "Allow",
+                "Action": ["dynamodb:GetItem"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/stack-wecare-digital-InvoicesTable"],
+                "Condition": {
+                    "ForAllValues:StringEquals": {
+                        "dynamodb:Attributes": ["invoiceId","invoiceNumber","referenceId","contactId","customerUuid","customerPhone","status","paymentStatus","paymentId","providerPaymentId","paidAt","total","refundAmountPaise","refundStatus","refundIds","refundId","lastRefundId","disputeId","disputeStatus","websiteDueCollectionAttemptId","websiteDueSlotReleasedAt","websiteDueReceiptOwnerId","websiteDueReceiptAssetType","websiteDueReceiptAttemptId","websiteDueReceiptPaymentId"]
+                    },
+                    "Null": {"dynamodb:Attributes": "false"}
+                }
+            },
+            {
+                "Sid": "ReadDueContactProjection",
+                "Effect": "Allow",
+                "Action": ["dynamodb:GetItem"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/stack-wecare-digital-ContactsTable"],
+                "Condition": {
+                    "ForAllValues:StringEquals": {
+                        "dynamodb:Attributes": ["id","contactId","checkoutCustomerId","customerUuid","phone","deletedAt","isDeleted"]
+                    },
+                    "Null": {"dynamodb:Attributes": "false"}
+                }
+            },
+            {
+                "Sid": "ReadDueLedgerProjection",
+                "Effect": "Allow",
+                "Action": ["dynamodb:GetItem"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/stack-wecare-digital-PaymentsTable"],
+                "Condition": {
+                    "ForAllValues:StringEquals": {
+                        "dynamodb:Attributes": ["id","paymentId","invoiceIdRef","paymentAttemptId","customerId","referenceId","amount","currency","status","captured","paymentStatusRank","websiteDueAccountMode","refundAmountPaise","refundStatus","refundIds","refundId","lastRefundId","disputeId","disputeStatus"]
+                    },
+                    "Null": {"dynamodb:Attributes": "false"}
+                }
             },
             {
                 # GetObject only, and only under the GATED prefix. An object-prefix grant is
