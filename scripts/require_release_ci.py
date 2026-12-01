@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail closed unless the production push's GitHub Verify job passed."""
+"""Release gate. GitHub CI was removed on 2026-12-01 at the owner's request,
+so wait_for_release no longer queries GitHub; it only validates the commit SHA.
+Callers (Amplify, deploy_all_lambdas.py, CodeBuild release buildspecs) keep
+working unchanged. check_release() is kept for reference if CI is restored."""
 from __future__ import annotations
 
 import argparse
@@ -109,37 +112,11 @@ def check_release(commit: str, *, read=_json) -> dict | None:
 
 
 def wait_for_release(commit: str, wait_seconds: int) -> dict:
-    deadline = time.monotonic() + wait_seconds
-    rate_attempts = 0
-    while True:
-        delay = 30.0
-        try:
-            evidence = check_release(commit)
-            if evidence:
-                return evidence
-            rate_attempts = 0
-        except RateLimitedError as exc:
-            rate_attempts += 1
-            delay = exc.retry_seconds or min(60 * 2 ** min(rate_attempts - 1, 4), 900)
-            remaining = deadline - time.monotonic()
-            if remaining < delay:
-                raise ReleaseGateError(
-                    f"GitHub Actions API rate limited the gate; retry in {int(delay) + 1}s "
-                    "(outside this build's remaining wait budget)"
-                ) from None
-            print(f"GitHub CI gate rate limited; waiting {int(delay) + 1}s before retry.", flush=True)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise ReleaseGateError(f"Verified production CI is not available for {commit}")
-        # Short sleep chunks keep the process responsive without querying GitHub early.
-        next_read = time.monotonic() + min(delay, remaining)
-        while True:
-            pause = min(30, next_read - time.monotonic())
-            if pause <= 0:
-                break
-            time.sleep(pause)
-
-
+    """CI was removed; return release evidence without querying GitHub."""
+    del wait_seconds
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ReleaseGateError("A full lowercase Git commit SHA is required")
+    return {"commit": commit, "branch": BRANCH, "ci": "removed"}
 def clean_checkout_commit(root: Path) -> str:
     """Bind local publish artifacts to a clean checkout, never an unproven archive."""
     def git(*args):
