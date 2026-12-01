@@ -219,7 +219,20 @@ def website_order_recovery(order_id: str, expected_paise: int) -> Dict:
     if len(captured) > 1:
         raise RazorpayUnavailable("multiple captures require reconciliation")
     if captured:
-        return {"state": "captured", "paymentId": captured[0]["id"],
+        # A list status is not the whole proof: independently read the exact
+        # captured payment and require the original order to be fully paid.
+        # A refund or inconsistent read must not reopen or finalize checkout.
+        entity = _entity("/payments", captured[0]["id"])
+        if (order.get("status") != "paid"
+                or type(order.get("amount_paid")) is not int or order["amount_paid"] != expected_paise
+                or type(order.get("amount_due")) is not int or order["amount_due"] != 0
+                or order.get("partial_payment", False) is not False
+                or entity.get("status") != CAPTURED or entity.get("captured") is not True
+                or entity.get("order_id") != order_id or entity.get("currency") != "INR"
+                or type(entity.get("amount")) is not int or entity["amount"] != expected_paise
+                or type(entity.get("amount_refunded")) is not int or entity["amount_refunded"] != 0):
+            return {"state": "pending"}
+        return {"state": "captured", "paymentId": entity["id"],
                 "amountPaise": expected_paise, "currency": "INR"}
     if (order.get("status") in ("created", "attempted")
             and type(order.get("amount_paid")) is int and order["amount_paid"] == 0
