@@ -214,6 +214,11 @@ def _redrive_quarantined_capture(reference_id: str, payment_id: str,
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """Process ALL Razorpay webhook events."""
     request_id = context.aws_request_id if context else 'local'
+    if event.get("internalAction") == "duesReleasePreflight":
+        if set(event) != {"internalAction"}:
+            return _response(403, {"error": "Internal invocation required"})
+        from lambda_utils.ecommerce import website_due_runtime
+        return website_due_runtime.release_preflight()
     # Direct Lambda invokes require IAM. HTTP payloads cannot enter this recovery arm:
     # API Gateway/Function URLs always supply an envelope, and body JSON is never unwrapped.
     if event.get('internalAction') in ('recoverPaidInvoiceOrder', 'reconcileCustomerOrderLinks',
