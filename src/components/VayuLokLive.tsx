@@ -10,6 +10,7 @@ import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
 import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
+import VayuLokSessionAlerts from './VayuLokSessionAlerts';
 import { climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash, CLIMATE_AQI_KEY } from './VayuLokLocationLinks';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
@@ -2635,6 +2636,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                           <button type="button" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) }>Metric · °C</button>
                           <button type="button" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) }>Imperial · °F</button>
                         </div> }
+                        { !LEGACY_MAP_ENABLED && <VayuLokSessionAlerts active={ detailTab === 'weather' } place={ place.name } locationKey={ place.lat + ',' + place.lng } alerts={ weatherAlerts } now={ clockNow } /> }
                         { sharedLocationNotice && <p className="vl-live-shared-location-notice" role="status">{ sharedLocationNotice }</p> }
                         {/* Show actual warnings only; absence of a panel is not an all-clear. */}
                         { detailTab === 'weather' && weatherAlertStatus === 'active' && weatherAlerts.length > 0 && (
