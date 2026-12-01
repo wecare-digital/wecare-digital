@@ -4,6 +4,7 @@ import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import type { AirPoint } from './VayuLokLive.types';
 import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
+import { airForecastHighlights } from './VayuLokPresentation';
 
 type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
 export function airChartMetrics( rows: AirPoint[] ): Metric[] {
@@ -58,8 +59,8 @@ export function airHistoryAreaPath( path: string ): string {
     return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
   } ).filter( Boolean ).join( ' ' );
 }
-export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: {
-  rows: AirPoint[]; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; formatDisplayTime?: ( timestamp: number ) => string; formatAxisTime?: ( timestamp: number ) => string; formatZone?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
+export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: {
+  rows: AirPoint[]; now?: number | null; preferredIndex?: string; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; formatDisplayTime?: ( timestamp: number ) => string; formatAxisTime?: ( timestamp: number ) => string; formatZone?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
   const metrics = airChartMetrics( rows );
@@ -70,6 +71,8 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
   const summary = summarizeTimelineValues( series.values );
   const indiaScale = series.commonScale && metric.label === 'India AQI';
   const universalScale = series.commonScale && metric.label === 'Universal AQI';
+  const outlookIndex = universalScale ? 'uaqi' : indiaScale ? 'ind_cpcb' : preferredIndex;
+  const outlook = !history && now !== null && outlookIndex ? airForecastHighlights( rows, outlookIndex, now ) : null;
   // Only the known CPCB index uses CPCB bands; never infer bands for a foreign index.
   const bands = indiaScale && series.high > series.low
     ? [ [0, 50, '#3da35a'], [50, 100, '#95b64a'], [100, 200, '#e1b749'], [200, 300, '#bd8439'], [300, 400, '#9849e8'], [400, 500, '#374151'] ].flatMap( ( [ lower, upper, color ] ) => {
@@ -89,6 +92,16 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
   };
   return (
     <div className={ history ? 'vl-air-timeline is-history' : 'vl-air-timeline' }>
+      { outlook && <details className="vl-air-outlook">
+        <summary>Air quality outlook</summary>
+        <p>{ outlook.index === 'uaqi' ? 'Universal AQI · Higher is better' : 'India AQI · Lower is better' } · { outlook.count } reported future hours</p>
+        { outlook.best.value === outlook.worst.value ? <p>All reported future readings have the same index: <strong>{ formatPollutantValue( outlook.best.value ) }</strong>.</p> :
+          <div className="vl-air-outlook-pair">
+            <button type="button" onClick={ () => onSelect( outlook.best.index ) }><span>Relatively better hour</span><strong>{ formatPollutantValue( outlook.best.value ) } AQI</strong><small>{ formatTime( outlook.best.time ) }</small></button>
+            <button type="button" onClick={ () => onSelect( outlook.worst.index ) }><span>Relatively worse hour</span><strong>{ formatPollutantValue( outlook.worst.value ) } AQI</strong><small>{ formatTime( outlook.worst.time ) }</small></button>
+          </div> }
+        <p>Relative forecast conditions, not a safe-outdoor-activity recommendation. Follow the reported health guidance and official warnings. Includes data from Google Maps.</p>
+      </details> }
       { forecastStrip && !history && <VayuLokForecastRail label="Hourly air forecast" selected={ index }>
         <div className="vl-air-hour-strip">
           { rows.map( ( hour, hourIndex ) => {
@@ -116,7 +129,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
             { selected && <rect x={ selected.x - 4 } y="7" width="8" height="103" rx="3" fill="var(--lime)" opacity=".65" /> }
             { bands.length === 0 && <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-green)" opacity=".08" /> }
             <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
-            { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+            { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1"><title>{ formatTime( rows[i].time ) } · { label( point.value ) }</title></circle> ) }
           </svg>
           <div className="vl-air-chart-scale"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
           <div className="vl-air-period-summary">
@@ -199,6 +212,7 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-air-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--public-meta-size);color:var(--public-body);min-width:0;overflow-wrap:anywhere}
         .vl-air-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-air-timeline.is-history .vl-air-period-summary{order:1}
+        .vl-air-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-air-outlook summary{font-weight:600}.vl-air-outlook summary:focus-visible,.vl-air-outlook button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-air-outlook p{margin:4px 0;font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-air-outlook-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.vl-air-outlook button{display:grid;gap:4px;min-width:0;min-height:44px;padding:8px;text-align:start;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-heading);font:inherit;cursor:pointer;overflow-wrap:anywhere}.vl-air-outlook button span,.vl-air-outlook button small{font-size:var(--public-meta-size);color:var(--public-body)}.vl-air-outlook button strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums}.vl-air-outlook button:hover{background:var(--public-hover-surface)}
       `}</style>
     </div>
   );
