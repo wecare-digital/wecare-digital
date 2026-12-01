@@ -87,7 +87,7 @@ try{
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
     let releaseDaily;
     const delayed=new Promise(resolve=>{releaseDaily=resolve;});
-    let dailyRequested=false,dailyFinished=false;
+    let dailyRequested=false,dailyFinished=false,allowDubaiReadings=false;
     const page=await context.newPage();
     page.setDefaultTimeout(20000);
     const check=(condition,label)=>{assert.ok(condition,label);result.checks.push(label);};
@@ -101,10 +101,13 @@ try{
           if(req.method()!=='POST')return route.abort();
           const body=req.postDataJSON(),c=city(body),now=new Date().toISOString();
           let sample=null,status=200;
+          if(body.regionCode==='AE'&&!allowDubaiReadings){
+            return route.fulfill({status:503,headers,body:JSON.stringify({error:'fixture_unavailable'})});
+          }
           if(body.operation==='air_current'){
-            sample={dateTime:now,regionCode:body.regionCode||'IN',indexes:[
-              {code:'ind_cpcb',displayName:'India AQI',aqi:321,aqiDisplay:'321',category:'Very poor',color:{red:1},dominantPollutant:'pm25'},
-              {code:'uaqi',displayName:'Universal AQI',aqi:24,category:'Low air quality',dominantPollutant:'pm25'}],
+            sample={dateTime:body.regionCode==='AE'?new Date(Date.now()-2*3600000).toISOString():now,regionCode:body.regionCode||'IN',indexes:[
+              ...(body.regionCode==='IN'?[{code:'ind_cpcb',displayName:'India AQI',aqi:321,aqiDisplay:'321',category:'Very poor',color:{red:1},dominantPollutant:'pm25'}]:[]),
+              {code:'uaqi',displayName:'Universal AQI',aqi:24,aqiDisplay:'24',category:'Low air quality',dominantPollutant:'pm25'}],
               pollutants:['pm25','pm10','no2','o3','so2','co'].map((code,i)=>({code,displayName:['PM2.5','PM10','NO2','O3','SO2','CO'][i],concentration:{value:[120,218,31,18,9,680][i],units:'MICROGRAMS_PER_CUBIC_METER'}}))};
           }else if(body.operation==='weather_current'){
             sample={currentTime:now,temperature:{degrees:c.temp},relativeHumidity:60,feelsLikeTemperature:{degrees:c.temp+1},
@@ -230,12 +233,19 @@ try{
         await precip.waitFor();check((await precip.textContent()).trim()==='Precipitation','Supported regional control has a visible name');
         await precip.click();await until(async()=>(await overlays()).length===1,'Precipitation overlay did not attach');
         check((await overlays())[0].tile.includes('EU_PRECIPITATION_CURRENT'),'European precipitation tile product only (fixture URL)');
-        await weather.focus();await weather.press('Home');await reading('321');
+        await weather.focus();await weather.press('Home');await reading('24');
+        check((await current.locator('.vl-live-air-dial-ends').textContent()).includes('100')&&(await current.textContent()).includes('Higher is better'),'Alternate returned scale has its own bounds and direction without naming an index');
         check(await air.getAttribute('aria-selected')==='true','Keyboard mode change works');
         await pm.click();await until(async()=>(await overlays()).length===1,'Air overlay did not attach');
         await select('New Delhi');await reading('321');
         await until(async()=>!(await overlays()).length&&await mapButton.getAttribute('aria-pressed')==='true','New location did not reset Air overlay');
         check(true,'A new location always returns to the standard map');
+        await select('Dubai');
+        await current.getByText('Data unavailable.',{exact:true}).waitFor({state:'visible'});
+        check(!(await current.locator('.vl-live-air-dial').count()),'Failed reading never renders a synthetic gauge');
+        allowDubaiReadings=true;
+        await current.getByRole('button',{name:'Try again',exact:true}).click();await reading('24');
+        check(await current.locator('.vl-live-data-age.is-stale').count()>0,'A recovered but older provider reading is visibly marked stale');
       }
       result.status='pass';
     }catch(error){
