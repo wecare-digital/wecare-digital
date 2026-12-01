@@ -159,7 +159,7 @@ def dispatch(owner, body, *, factory=live_execution, complete=complete_receipt):
         elif action == "customer-dues-payment-complete":
             return 200, complete(runner, owner, iid)
         else:
-            return 200, runner.status(owner, iid)
+            result = runner.recheck(owner, iid)
         # Capture may have completed through an earlier response or callback.
         # Rendering is idempotent, separate from the payment reservation.
         if result.get("status") == execution.PAID:
@@ -167,6 +167,35 @@ def dispatch(owner, body, *, factory=live_execution, complete=complete_receipt):
         return 200, result
     except Exception:
         return 503, {"error": "DUES_UNAVAILABLE"}
+
+
+def recover_attempt(attempt_id):
+    """Scheduled recovery of an exact persisted due attempt; never initiates."""
+    if not plan.ENABLED or not execution._opaque(attempt_id):
+        return "skipped"
+    try:
+        runner = live_execution()
+        attempt = execution._read(runner.attempts, "paymentAttemptId", attempt_id)
+        if (attempt.get("paymentAttemptId") != attempt_id
+                or attempt.get("checkoutMode") != plan.MODE
+                or not execution._opaque(attempt.get("invoiceId"))
+                or not attempt.get("contactId")):
+            return "skipped"
+        contact = execution._read(runner.contacts, "id", attempt["contactId"])
+        owner = customer_dues.owner_from_contact(contact, SimpleNamespace(
+            customer_id=attempt["customerId"], phone=contact.get("phone")))
+        if owner.customer_uuid != attempt.get("customerUuid"):
+            return "errors"
+        rows = runner._rows(owner, attempt["invoiceId"])
+        if rows["attempt"].get("paymentAttemptId") != attempt_id:
+            return "errors"
+        result = runner.recheck(owner, attempt["invoiceId"])
+        if result.get("status") == execution.PAID:
+            result = complete_receipt(runner, owner, attempt["invoiceId"])
+            return "reconciled" if result.get("slotReleased") is True else "errors"
+        return "no_capture" if result.get("status") == execution.CONFIRMING else "errors"
+    except Exception:
+        return "errors"
 
 
 def webhook_capture(order_id, payment_id):
