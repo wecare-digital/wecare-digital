@@ -188,14 +188,14 @@ try {
       assert.equal(currentTemperatureRange(23,undefined,25),null);
       const hour = 3600000, t = Date.parse('2026-12-01T00:00:00Z');
       const sunrise=new Date(t).toISOString(), sunset=new Date(t+12*hour).toISOString();
-      for(let i=0;i<=1440;i++){
-        const sun=daylightPosition(t+12*hour*i/1440,sunrise,sunset);
+      for(let i=0;i<=14400;i++){
+        const sun=daylightPosition(t+12*hour*i/14400,sunrise,sunset);
         const r=CLOCK_MARKER_RADIUS;
         assert.ok(sun && sun.daytime && sun.x-r>=0 && sun.x+r<=CLOCK_VIEW.width && sun.y-r>=0 && sun.y+r<=CLOCK_VIEW.height);
         const dx=Math.max(CLOCK_SAFE.x-sun.x,sun.x-(CLOCK_SAFE.x+CLOCK_SAFE.width),0);
         const dy=Math.max(CLOCK_SAFE.y-sun.y,sun.y-(CLOCK_SAFE.y+CLOCK_SAFE.height),0);
         assert.ok(Math.hypot(dx,dy)>=r+1,'Sun enters protected clock text region');
-        assert.ok(Math.abs(sun.phase-i/1440)<1e-8);
+        assert.ok(Math.abs(sun.phase-i/14400)<1e-8);
       }
       assert.equal(daylightPosition(NaN,sunrise,sunset),null);
       assert.equal(daylightPosition(t-hour,sunrise,sunset).daytime,false);
@@ -208,6 +208,11 @@ try {
       assert.ok(clockHtml.indexOf('vl-clock-readout')>svgEnd);
       assert.ok(clockHtml.includes('vl-clock-safe-zone'));
       assert.ok(clockHtml.includes('vl-clock-sun-marker'));
+      assert.ok(clockHtml.includes('vl-clock-sun-halo'));
+      assert.ok(!clockHtml.slice(svgStart,svgEnd).includes('vl-clock-night-symbol'));
+      assert.ok(clockHtml.includes('<time'));
+      assert.ok(clockHtml.includes('M12 9V3M9 6l3-3 3 3'));
+      assert.ok(clockHtml.includes('M12 3v6M9 6l3 3 3-3'));
       assert.ok(clockHtml.includes('vl-clock-progress'));
       assert.ok(clockHtml.includes('vl-clock-meridiem'));
       assert.ok(clockHtml.includes('Last quarter'));
@@ -216,6 +221,7 @@ try {
       const nightHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour}}));
       assert.ok(nightHtml.includes('Nighttime') && nightHtml.includes('is-night'));
       assert.ok(!nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-sun-marker'));
+      assert.ok(nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-night-symbol'));
       const nextSunrise=new Date(t+24*hour).toISOString();
       const nextRiseHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour,nextSunrise}}));
       assert.ok(nextRiseHtml.includes('11h 0m until sunrise'));
@@ -223,6 +229,23 @@ try {
       assert.ok(beforeRiseHtml.includes('1h 0m until sunrise'));
       const emptyClock=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:null}));
       assert.ok(emptyClock.includes('Local time unavailable'));
+      assert.ok(!emptyClock.slice(0,emptyClock.indexOf('</svg>')).includes('vl-clock-night-symbol'));
+      const sunsetBoundary=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+12*hour,nextSunrise}}));
+      assert.ok(sunsetBoundary.includes('12h 0m until sunrise'));
+      assert.ok(!sunsetBoundary.slice(0,sunsetBoundary.indexOf('</svg>')).includes('vl-clock-sun-marker'));
+      const sunriseBoundary=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t,nextSunrise}}));
+      assert.ok(sunriseBoundary.includes('12h 0m until sunset'));
+      const invalidZone=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,timeZoneId:'Invalid/Zone'}}));
+      assert.ok(invalidZone.includes('Local time unavailable'));
+      assert.ok(invalidZone.includes('Sun times unavailable'));
+      const partial=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,sunrise:undefined}}));
+      assert.ok(partial.includes('9h 0m until sunset'));
+      assert.ok(!partial.slice(0,partial.indexOf('</svg>')).includes('vl-clock-sun-marker'));
+      const reversed=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,sunrise:sunset,sunset:sunrise}}));
+      assert.ok(reversed.includes('Sun times unavailable'));
+      const invalidNext=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour,nextSunrise:sunrise}}));
+      assert.ok(invalidNext.includes('Nighttime'));
+      assert.ok(!invalidNext.includes('until sunrise'));
       const a = [
         {time:t-hour,aqi:0,indexCode:'ind_cpcb',universalAqi:100,word:'Good'},
         {time:t,aqi:320,indexCode:'ind_cpcb',universalAqi:20,word:'Very poor'},
