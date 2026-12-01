@@ -23,7 +23,9 @@ export function climateMeasure( value: number, unit: string, units: ClimateUnits
 }
 export function climateNumber( value: number, unit: string ) {
   // Preserve small, nonzero precipitation amounts when converted to inches.
-  const digits = unit === 'in' ? Math.min( 6, Math.max( 2, Math.ceil( -Math.log10( Math.abs( value ) || 1 ) ) + 1 ) ) : 2;
+  const magnitude = Math.abs( value );
+  if ( ( unit === 'in' || unit === 'mm' ) && magnitude > 0 && magnitude < 0.000001 ) return value.toExponential( 1 );
+  const digits = ( unit === 'in' || unit === 'mm' ) && magnitude > 0 ? Math.min( 6, Math.max( 2, Math.ceil( -Math.log10( magnitude ) ) + 1 ) ) : 2;
   return new Intl.NumberFormat( 'en-IN', { maximumFractionDigits: digits } ).format( value );
 }
 export function climateUnit( unit: string, units: ClimateUnits ) {
@@ -45,7 +47,10 @@ export function airIndexValue( point: AirPoint | AirState, index: string ): numb
       ?? ( index === 'uaqi' ? point.universalIndex?.aqi : undefined )
       ?? ( point.indexCode === index ? point.aqi : undefined );
   }
-  return finiteClimate( value ) ? value : null;
+  if ( !finiteClimate( value ) ) return null;
+  if ( index === 'uaqi' && ( value < 0 || value > 100 ) ) return null;
+  if ( index === 'ind_cpcb' && ( value < 0 || value > 500 ) ) return null;
+  return value;
 }
 
 type TimedValue = { time: number; value: number; index: number };
