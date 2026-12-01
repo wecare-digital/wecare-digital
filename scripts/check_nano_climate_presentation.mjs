@@ -11,7 +11,7 @@ for (const cls of ['vl-live-current-grid','vl-live-air-pollutant-list','vl-live-
   assert.ok(source.indexOf('className="' + cls) > root, cls + ' must be inside the styled JSX tree');
 }
 assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
-assert.ok(source.includes("useState<'AQI' | 'PM25' | null>( LEGACY_MAP_ENABLED ? null : 'AQI' )"));
+assert.ok(source.includes("useState<'PM25' | null>( null )"));
 assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
 assert.ok(source.includes('fetchVayuLokReading( mode === \'air\' ? \'air_current\' : \'weather_current\', target, signal )'));
 assert.ok(source.includes('CLIMATE_UNITS_KEY'));
@@ -20,8 +20,21 @@ assert.ok(source.includes('weatherStateFromApiData( d )'));
 assert.ok(source.includes('const displayAir = air;'));
 assert.ok(!source.includes('aria-label="Air quality index scale"'));
 assert.ok(source.includes('reportedAirColor( displayAir )'));
-assert.ok(source.includes('vl-live-local-aqi-ramp'));
-assert.ok(source.includes('vl-live-uaqi-reading-ramp'));
+assert.ok(source.includes('vl-live-air-dial-arc'));
+assert.ok(source.includes('currentAirDial( displayAir.indexCode, displayAir.aqi )'));
+assert.ok(source.includes('vl-live-air-dial-readout'));
+assert.ok(source.includes('vl-live-current-temp-range'));
+assert.ok(source.includes("todayWeather = weatherDaily.find( day => day.time === todayCivil )"));
+assert.ok(source.includes("weatherRange = todayRange || pastDayRange"));
+assert.ok(source.includes("weatherRange.fraction !== null"));
+const block03 = source.slice(source.indexOf('<section className="vl-live-current-slot"'),source.indexOf('<div className="vl-live-shell">'));
+assert.ok(!/Universal AQI|India AQI|Local AQI|NAQI|UAQI|pointUniversal|indexName/.test(block03));
+assert.ok(block03.includes("[ null, 'PM25' ] as const"));
+assert.ok(source.includes('const mapType = PM25_HEATMAP_MAP_TYPE;'));
+assert.ok(!source.includes('AQI_HEATMAP_MAP_TYPE'));
+assert.ok(!source.includes('vl-live-provider-uaqi'));
+assert.ok(source.includes('streetViewVisible )'));
+assert.ok(source.includes("'Past 24h range'"));
 assert.ok(source.includes('streetViewControl: !LEGACY_MAP_ENABLED'));
 assert.ok(!source.includes('vl-live-side-map-controls'));
 assert.ok(!source.includes('Weather map and location readings'));
@@ -90,7 +103,7 @@ try {
       import assert from 'node:assert/strict';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
-      import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange } from './src/components/VayuLokPresentation';
+      import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange } from './src/components/VayuLokPresentation';
       import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
       import { climateLocationResult, climateLocationRef, climateShareHash, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
@@ -139,6 +152,28 @@ try {
       assert.equal(weatherPrecipitationMapType({lat:28.6139,lng:77.209,regionCode:'IN'}),null);
       assert.equal(weatherPrecipitationMapType({lat:40.7,lng:-74,regionCode:'US'}),'US_PRECIPITATION_CURRENT');
       assert.equal(weatherPrecipitationMapType({lat:51.5,lng:-0.12,regionCode:'GB'}),'EU_PRECIPITATION_CURRENT');
+      for(const [code,max,direction] of [['ind_cpcb',500,'Lower is better'],['uaqi',100,'Higher is better']]){
+        for(let value=0;value<=max;value++){
+          const dial=currentAirDial(code,value);
+          assert.equal(dial.maximum,max);
+          assert.equal(dial.direction,direction);
+          assert.equal(dial.segments.length,6);
+          assert.ok(Math.abs(Math.hypot(dial.marker.x-160,dial.marker.y-158)-136)<1e-7);
+          assert.ok(dial.marker.x>=24-1e-7 && dial.marker.x<=296+1e-7 && dial.marker.y>=22-1e-7 && dial.marker.y<=158+1e-7);
+          const dx=Math.max(73.6-dial.marker.x,dial.marker.x-246.4,0),dy=Math.max(74-dial.marker.y,dial.marker.y-170,0);
+          assert.ok(Math.hypot(dx,dy)>=10,'Marker intersects protected readout');
+        }
+        assert.equal(currentAirDial(code,-1),null);
+        assert.equal(currentAirDial(code,max+1),null);
+      }
+      assert.equal(currentAirDial('us_epa',120),null);
+      assert.equal(currentAirDial('ind_cpcb',NaN),null);
+      assert.deepEqual(currentTemperatureRange(23,18,25),{low:18,high:25,fraction:5/7});
+      assert.deepEqual(currentTemperatureRange(27,18,25),{low:18,high:25,fraction:null});
+      assert.deepEqual(currentTemperatureRange(20,20,20),{low:20,high:20,fraction:null});
+      assert.deepEqual(currentTemperatureRange(undefined,0,25),{low:0,high:25,fraction:null});
+      assert.equal(currentTemperatureRange(23,25,18),null);
+      assert.equal(currentTemperatureRange(23,undefined,25),null);
       const hour = 3600000, t = Date.parse('2026-12-01T00:00:00Z');
       const sunrise=new Date(t).toISOString(), sunset=new Date(t+12*hour).toISOString();
       for(let i=0;i<=1440;i++){
