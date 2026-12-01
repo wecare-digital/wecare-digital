@@ -667,7 +667,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "request-amendment-web-resume", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
+                        "request-amendment-web-resume", "website-nonpayment-readiness", "website-nonpayment-submit", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
                         "customer-dues-payment-resume", "customer-dues-payment-status",
                         "customer-dues-payment-verify", "customer-dues-payment-complete", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
@@ -946,6 +946,22 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _hardened(cors_response(410, {"error": "ORDER_DETAILS_RETIRED"}, origin))
         if action == "request-service-start":
             return _request_service_start(identity, body, origin)
+        if action in ("website-nonpayment-readiness", "website-nonpayment-submit"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_FIELDS"}, origin))
+            from lambda_utils.ecommerce import website_nonpayment
+            try:
+                status, result = website_nonpayment.dispatch(
+                    body, owner=_verified_dues_owner(identity),
+                    keys=_keys_table(), orders=_orders_table(),
+                    submissions=_table(shared_tables.flow_submissions_table_name()))
+                return _hardened(cors_response(status, result, origin))
+            except (customer_dues.DuesUnavailable, contact_key.ContactKeyMismatch):
+                return _hardened(cors_response(409, {"error": "SERVICE_UNAVAILABLE"}, origin))
+            except Exception as exc:
+                logger.warning(json.dumps({"event": "website_nonpayment_unavailable",
+                                           "error": type(exc).__name__}))
+                return _hardened(cors_response(503, {"error": "SERVICE_UNAVAILABLE"}, origin))
         if action == "customer-dues-list":
             if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
                     or set(body) != {"action"}):
