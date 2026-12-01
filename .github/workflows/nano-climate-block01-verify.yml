@@ -5,6 +5,8 @@ on:
     branches: [wecare.digital]
     paths:
       - 'src/components/VayuLokClimateClock.tsx'
+      # The suite includes repository-wide lint; verify this release-blocking fix too.
+      - 'src/components/orders/WebsiteNonpaymentJourney.tsx'
       - 'scripts/check_nano_climate_presentation.mjs'
       - '.github/workflows/nano-climate-block01-verify.yml'
 

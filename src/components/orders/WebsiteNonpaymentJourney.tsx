@@ -94,7 +94,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         <p className="osf-copy">Share a feature you wish existed, a simpler way to do something, or an experience worth building on.</p>
         <p className="osf-copy">Your ideas can help shape what comes next. Shared with our team.</p>
         <fieldset className="osf-fields" disabled={ locked }>
-          <legend>What's on your mind? (optional)</legend>
+          <legend>What&apos;s on your mind? (optional)</legend>
           { topics.map( ( [ value, label ] ) => <label key={ value }>
             <input type="radio" name="topic" value={ value } checked={ topic === value } onChange={ () => setTopic( value ) } /> { label }
           </label> ) }
