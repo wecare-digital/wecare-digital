@@ -17,6 +17,7 @@
  * outlive the tab it was written in.
  */
 import { basketFingerprint, clearCart } from './cart';
+import { bindVaultCheckoutReturn } from './vaultCheckoutReturn';
 
 /** The idempotency key the current basket's checkout reuses on every retry. */
 export const CHECKOUT_REQUEST_KEY = 'wc_checkout_request_key';
@@ -42,6 +43,7 @@ export function rememberCheckoutAttempt ( attemptId: string, reviewedBasket: str
     window.sessionStorage.removeItem( HANDED_OFF_ATTEMPT );
     window.sessionStorage.setItem( HANDED_OFF_BASKET, reviewedBasket );
     window.sessionStorage.setItem( HANDED_OFF_ATTEMPT, attemptId );
+    bindVaultCheckoutReturn( attemptId, reviewedBasket );
   }
   catch { /* storage disabled: the cart simply survives, as it did before */ }
 }
