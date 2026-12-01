@@ -5014,6 +5014,41 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-variant-numeric:tabular-nums}
         @media(forced-colors:active){.vl-live-aqi-ramp.vl-live-provider-uaqi,.vl-live-side-uaqi-ramp.vl-live-provider-uaqi{forced-color-adjust:none}}
 
+        /* Block 03: one reading column beside one map, not a three-column dashboard.
+           Reading and tile colors intentionally use different provider palettes. */
+        .vl-live-connected-workspace>.vl-live-current-slot{padding-bottom:24px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:0}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid>.vl-live-section+.vl-live-section{padding:0;border:0}
+        .vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--public-heading)}
+        .vl-live-reported-air-color{display:inline-block;width:14px;height:14px;margin-inline-end:7px;border-radius:50%;background:var(--reported-air-color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:middle}
+        .vl-live-local-aqi-ramp{background:linear-gradient(to right,#00B050 0% 10%,#92D050 10% 20%,#FFFF00 20% 40%,#FF6500 40% 60%,#FF0000 60% 80%,#C00000 80% 100%)}
+        .vl-live-uaqi-reading-ramp{background:linear-gradient(to right,#800000 0% 1%,#FF0000 1% 20%,#FF8C00 20% 40%,#FFFF00 40% 60%,#84CF33 60% 80%,#009E3A 80% 100%)}
+        .vl-live-aqi-band.band-0{border-inline-start-color:#00B050}.vl-live-aqi-band.band-1{border-inline-start-color:#92D050}.vl-live-aqi-band.band-2{border-inline-start-color:#FFFF00}.vl-live-aqi-band.band-3{border-inline-start-color:#FF6500}.vl-live-aqi-band.band-4{border-inline-start-color:#FF0000}.vl-live-aqi-band.band-5{border-inline-start-color:#C00000}
+        .vl-live-connected-workspace .vl-live-current-grid .vl-live-air-pollutant-row.is-dominant{border-inline-start:3px solid var(--public-brand-green);padding-inline-start:8px}
+        .vl-live-connected-workspace .vl-live-current-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+        .vl-live-connected-workspace .vl-live-current-heading>.vl-live-section-title{margin:0;padding:0;border:0}
+        .vl-live-connected-workspace .vl-live-unit-prefs{margin:0;gap:4px}
+        .vl-live-connected-workspace .vl-live-unit-prefs button{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:9999px;background:transparent;padding:0}
+        .vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+        .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-areas:'icon label' 'value value';gap:4px 6px;padding:0;border:0;align-content:start;align-items:center;min-width:0}
+        .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:start;text-align:start;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid-item:not(:has(.vl-live-weather-metric-icon)){grid-template-columns:minmax(0,1fr);grid-template-areas:'label' 'value'}
+        .vl-live-connected-workspace .vl-live-weather-reading .vl-live-more-weather{margin:20px 0 0;padding:0;border:0}
+        .vl-live-connected-workspace .vl-live-side-map{padding:0;border:0;gap:12px}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs{min-height:44px;justify-content:flex-start;gap:4px;border:0;padding:0;margin:0}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button{display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:44px;min-height:44px;width:auto;padding:0 12px;border:0;border-radius:9999px;box-shadow:none;background:transparent}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button:has(svg){width:44px;padding:0}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true]{background:var(--public-brand-lime);box-shadow:none}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+        .vl-live-connected-workspace .vl-live-map-status{display:flex;align-items:center;font-size:var(--public-supporting-size);color:var(--public-muted)}
+        .vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(320px,30vw,440px);border:0}
+        .vl-live-connected-workspace .vl-live-map-pick{border:0;padding:0}
+        @container(max-width:300px){.vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:279px){.vl-live-connected-workspace .vl-live-side-map-stage{height:240px}.vl-live-connected-workspace .vl-live-map-layer-tabs button{padding-inline:6px}}
+        @media(forced-colors:active){.vl-live-local-aqi-ramp,.vl-live-uaqi-reading-ramp,.vl-live-reported-air-color{forced-color-adjust:none}.vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+
       `}</style>
     </section>
   );
