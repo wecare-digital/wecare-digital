@@ -65,6 +65,11 @@ export function currentAirDial( index: string | undefined, value: number ) {
   return { maximum: scale.maximum, direction: scale.direction, segments, marker: point( value / scale.maximum ) };
 }
 
+/** Never use a daily response from a different request location. */
+export function dailyRowsForLocation<T>( result: { key: string; rows: T[] } | null, key: string ): T[] {
+  return result?.key === key ? result.rows : [];
+}
+
 /** A forecast range is for the selected location's civil date, not the past
  * 24 hours. Never imply a current reading is in-range when it is not. */
 export function currentTemperatureRange( current: number | undefined, low: number | undefined, high: number | undefined ) {
