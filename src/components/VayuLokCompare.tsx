@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AirState, PlaceState, SearchResult, WeatherState } from './VayuLokLive.types';
 import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLive.helpers';
 import { climateComparisonCities } from './VayuLokLocalCities';
-import { bookmarkLabel, climateLocationRef, climateLocationResult, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, readClimateBookmarks } from './VayuLokLocationLinks';
+import { climateLocationResult } from './VayuLokLocationLinks';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import VayuLokAttribution from './VayuLokAttribution';
 
@@ -40,15 +40,10 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
   const [ status, setStatus ] = useState( '' );
   const [ result, setResult ] = useState<{ place: PlaceState; reading: ComparisonReading } | null>( null );
   const controller = useRef<AbortController | null>( null );
-  const selectedRef = climateLocationRef( place );
 
   useEffect( () => () => { controller.current?.abort(); }, [] );
   const refreshOptions = () => {
     const rows = climateComparisonCities().filter( city => !samePoint( city, place ) ).map( city => ( { ref: 'city:' + city.name, label: city.name } ) );
-    const saved = [ ...readClimateBookmarks( CLIMATE_FAVOURITES_KEY, 8 ), ...readClimateBookmarks( CLIMATE_RECENTS_KEY, 5 ) ];
-    for ( const item of saved ) {
-      if ( item.ref !== selectedRef && !rows.some( row => row.ref === item.ref ) ) rows.push( { ref: item.ref, label: bookmarkLabel( item, 'Saved location ' + ( rows.length + 1 ) ) } );
-    }
     setOptions( rows );
   };
   const cancel = () => { controller.current?.abort(); controller.current = null; setBusy( false ); };
