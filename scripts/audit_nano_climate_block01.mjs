@@ -44,6 +44,7 @@ try {
   const scenarios=[
     ['desktop-day',1440,900,460,base,1],
     ['desktop-night',1440,900,460,night,1],
+    ['desktop-night-before-sunrise',1440,900,460,{...base,now:Date.parse('2026-12-01T00:15:00Z')},1],
     ['small-desktop-day',1025,768,420,base,1],
     ['tablet-day',768,1024,460,base,1],
     ['phone-day',390,844,350,base,1],
@@ -56,7 +57,9 @@ try {
     ['sunrise-boundary',390,844,350,{...base,now:Date.parse(base.sunrise)},1],
     ['sunset-boundary',390,844,350,{...base,now:Date.parse(base.sunset)},1],
   ];
-  browser=await chromium.launch({headless:true});
+  const executablePath=process.env.NANO_QA_CHROMIUM_PATH;
+  browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{})});
+  report.browser={version:browser.version(),source:executablePath?'runner-installed Chrome/Chromium':'Playwright headless shell'};
   for(const [name,width,height,measure,data,textScale] of scenarios){
     const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
     const row={name,width,height,measure,textScale,failures:[]};
@@ -79,6 +82,16 @@ try {
         const readout=root.querySelector('.vl-clock-readout'), stage=root.querySelector('.vl-clock-stage'), arch=root.querySelector('.vl-clock-arch'), events=root.querySelector('.vl-clock-events'), countdown=root.querySelector('.vl-clock-countdown'), extra=root.querySelector('.vl-clock-extra'),safe=arch?.querySelector('.vl-clock-safe-zone');
         if(!readout||!stage||!arch||!events||!countdown||!extra||!safe)return {failures:['Missing clock layout']};
         const embedded=stage.classList.contains('is-embedded'), text=r(readout), zone=r(safe);
+        const track=arch.querySelector('.vl-clock-track');
+        const night=stage.classList.contains('is-night');
+        if(!track||((getComputedStyle(track).strokeDasharray==='none')!==night))failures.push('Day/night track treatment is incorrect');
+        if(night&&arch.querySelector('.vl-clock-progress'))failures.push('Night track incorrectly shows daylight progress');
+        if(r(root).width>=320){
+          const ar=r(arch),left=ar.left+ar.width*26/360,right=ar.left+ar.width*334/360;
+          for(const row of [events,extra]){
+            if(Math.abs(r(row.firstElementChild).left-left)>1.5||Math.abs(r(row.lastElementChild).right-right)>1.5)failures.push('Solar metrics are not aligned with arch endpoints');
+          }
+        }
         if(embedded){
           if(text.left<zone.left-1||text.right>zone.right+1||text.top<zone.top-1||text.bottom>zone.bottom+1)failures.push('Readout outside protected zone');
           const marker=arch.querySelector('.vl-clock-sun-marker');
@@ -93,7 +106,7 @@ try {
         return {failures,embedded,time:root.querySelector('.vl-clock-time').textContent,countdown:countdown.textContent,marker:!!arch.querySelector('.vl-clock-sun-marker'),moon:!!arch.querySelector('.vl-clock-night-symbol'),timeFont:parseFloat(getComputedStyle(root.querySelector('.vl-clock-time')).fontSize),renderWidth:r(root).width};
       });
       Object.assign(row,state);
-      if(name==='desktop-day'&&(!state.embedded||state.timeFont<45))row.failures.push('Desktop readout is not prominent inside arch');
+      if(name.startsWith('desktop-')&&(!state.embedded||state.timeFont<53))row.failures.push('Desktop readout is not prominent inside arch');
       if((name.startsWith('fold-')||name==='phone-200-percent-text')&&state.embedded)row.failures.push('Narrow or enlarged text must use fallback');
       if(name.includes('night')||name==='sunset-boundary'){
         if(state.marker||!state.moon||!state.countdown.includes('until sunrise'))row.failures.push('Night state is incorrect');

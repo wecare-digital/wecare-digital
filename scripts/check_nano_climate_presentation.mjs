@@ -70,7 +70,11 @@ assert.ok(!clockSource.includes('border:1px solid var(--public-hairline)'));
 assert.ok(!/fetch\(|https?:\/\//.test(clockSource));
 assert.ok(!clockSource.includes('<text '));
 assert.ok(clockSource.includes('width:min(100%,460px)'));
-assert.ok(clockSource.includes('11.5cqw,48px'));
+assert.ok(clockSource.includes('12cqw,54px'));
+assert.ok(clockSource.includes('line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)'));
+assert.ok(clockSource.includes('className="vl-clock-track" d="M26 204 A154 176 0 0 1 334 204"'));
+assert.ok(clockSource.includes('.is-night .vl-clock-track{stroke-dasharray:none;stroke-opacity:.5;stroke-width:2}'));
+assert.ok(clockSource.includes('margin:10px 7.222222% 0;padding:10px 0 0'));
 assert.ok(!clockSource.includes('vl-clock-horizon-heading'));
 assert.ok(!clockSource.includes('vl-clock-countdown-line'));
 
@@ -226,11 +230,14 @@ try {
       assert.ok(nightHtml.includes('Nighttime') && nightHtml.includes('is-night'));
       assert.ok(!nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-sun-marker'));
       assert.ok(nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-night-symbol'));
+      assert.ok(!nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-progress'));
       const nextSunrise=new Date(t+24*hour).toISOString();
       const nextRiseHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour,nextSunrise}}));
       assert.ok(nextRiseHtml.includes('11h 0m until sunrise'));
       const beforeRiseHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t-hour}}));
       assert.ok(beforeRiseHtml.includes('1h 0m until sunrise'));
+      assert.ok(beforeRiseHtml.slice(0,beforeRiseHtml.indexOf('</svg>')).includes('vl-clock-night-symbol'));
+      assert.ok(!beforeRiseHtml.slice(0,beforeRiseHtml.indexOf('</svg>')).includes('vl-clock-progress'));
       const emptyClock=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:null}));
       assert.ok(emptyClock.includes('Local time unavailable'));
       assert.ok(!emptyClock.slice(0,emptyClock.indexOf('</svg>')).includes('vl-clock-night-symbol'));
