@@ -3,11 +3,11 @@ import { isOrderNumber } from '../../lib/paymentVocabulary';
 
 const STATUS_LABELS = new Map( [
   [ 'open', 'Received' ], [ 'in_progress', 'In progress' ], [ 'resolved', 'Resolved' ],
-  [ 'closed', 'Closed' ], [ 'cancelled', 'Cancelled' ], [ 'submitted', 'Received' ], [ 'awaiting_order_verification', 'In review' ],
+  [ 'closed', 'Closed' ], [ 'cancelled', 'Cancelled' ], [ 'submitted', 'Received' ], [ 'awaiting_order_verification', 'In review' ], [ 'pending_confirmation', 'Awaiting pickup confirmation' ],
 ] );
 export type ServicePayment = { referenceId: string; sku: string; amountPaise: number; currency: 'INR'; paidAt: number; requestReference: string; saved: boolean };
 export function servicePaymentLabel ( sku: string ): string {
-  return sku === 'RDD9P3M7' ? 'Drop Docs' : sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
+  return sku === 'SHP7Q4N9' ? 'Pickup Request' : sku === 'RDD9P3M7' ? 'Drop Docs' : sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
 }
 type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]> };
 const EMPTY: History = { rows: {}, payments: {} };
@@ -29,7 +29,7 @@ function timestamp ( value: unknown ): value is number {
 function parseRequests ( value: unknown ): CustomerRequest[] {
   if ( !Array.isArray( value ) ) return [];
   return value.slice( 0, 12 ).flatMap( ( row: Partial<CustomerRequest> | null ) => {
-    if ( !row || typeof row.reference !== 'string' || !/^WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.reference )
+    if ( !row || typeof row.reference !== 'string' || !/^WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.reference )
       || typeof row.active !== 'boolean' ) return [];
     const updates = Array.isArray( row.updates ) ? row.updates.slice( 0, 8 ).filter(
       item => item && typeof item.text === 'string' && item.text.length > 0 && item.text.length <= 500
@@ -48,13 +48,13 @@ function parsePayments ( value: unknown ): ServicePayment[] {
   const seen = new Set<string>();
   return value.flatMap( ( row: Partial<ServicePayment> | null ) => {
     if ( !row || typeof row.referenceId !== 'string' || !/^WD-PAY-[A-Z0-9]{6,28}$/.test( row.referenceId )
-      || seen.has( row.referenceId ) || ( row.sku !== 'RSR7M2P9' && row.sku !== 'RAM5Q8K4' && row.sku !== 'RDD9P3M7' ) || row.currency !== 'INR'
+      || seen.has( row.referenceId ) || ( row.sku !== 'RSR7M2P9' && row.sku !== 'RAM5Q8K4' && row.sku !== 'RDD9P3M7' && row.sku !== 'SHP7Q4N9' ) || row.currency !== 'INR'
       || typeof row.amountPaise !== 'number' || !Number.isSafeInteger( row.amountPaise ) || row.amountPaise <= 0
       || !timestamp( row.paidAt ) || typeof row.saved !== 'boolean' ) return [];
     seen.add( row.referenceId );
     return [ { referenceId: row.referenceId, sku: row.sku, amountPaise: row.amountPaise,
       currency: 'INR' as const, paidAt: row.paidAt, saved: row.saved,
-      requestReference: typeof row.requestReference === 'string' && /^WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.requestReference ) ? row.requestReference : '' } ];
+      requestReference: typeof row.requestReference === 'string' && /^WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.requestReference ) ? row.requestReference : '' } ];
   } );
 }
 

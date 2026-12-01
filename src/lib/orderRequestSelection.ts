@@ -36,26 +36,28 @@ export function orderRequestMenuHref ( label: string, href: string ): string {
   return request ? `/orders/#request=${request.id}` : form ? `/orders/#service=${form}` : href;
 }
 
-export type PaidOrderService = 'submit-request' | 'request-amendment';
+export type PaidOrderService = 'submit-request' | 'request-amendment' | 'request-pickup';
 export const PAID_ORDER_SERVICES = {
   'submit-request': { title: 'Submit Request', sku: 'RSR7M2P9' },
   'request-amendment': { title: 'Request Amendment', sku: 'RAM5Q8K4' },
+  'request-pickup': { title: 'Pickup Request', sku: 'SHP7Q4N9' },
 } as const;
 
 export function paidOrderServiceFromHash ( hash: string ): PaidOrderService {
-  return selectedOrderNumberFromHash( hash ) && new URLSearchParams( hash.replace( /^#/, '' ) ).get( 'service' ) === 'request-amendment'
-    ? 'request-amendment' : 'submit-request';
+  const service = new URLSearchParams( hash.replace( /^#/, '' ) ).get( 'service' );
+  return selectedOrderNumberFromHash( hash ) && ( service === 'request-amendment' || service === 'request-pickup' )
+    ? service : 'submit-request';
 }
 
 export function paidOrderCheckoutHref ( number: string, service: PaidOrderService = 'submit-request' ): string {
-  return '/checkout/#order=' + encodeURIComponent( number ) + ( service === 'request-amendment' ? '&service=request-amendment' : '' );
+  return '/checkout/#order=' + encodeURIComponent( number ) + ( service === 'submit-request' ? '' : '&service=' + service );
 }
 
 /** A fragment is only a selection hint. Checkout verifies order ownership. */
 export function selectedOrderNumberFromHash ( hash: string ): string | null {
   const fields = new URLSearchParams( hash.replace( /^#/, '' ) );
   const numbers = fields.getAll( 'order' );
-  if ( numbers.length !== 1 || ( fields.size !== 1 && !( fields.size === 2 && fields.get( 'service' ) === 'request-amendment' ) ) ) return null;
+  if ( numbers.length !== 1 || ( fields.size !== 1 && !( fields.size === 2 && ( fields.get( 'service' ) === 'request-amendment' || fields.get( 'service' ) === 'request-pickup' ) ) ) ) return null;
   const number = numbers[0].toUpperCase();
   return isOrderNumber( number ) ? number : null;
 }

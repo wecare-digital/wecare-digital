@@ -16,6 +16,7 @@ const cases = [
   ['', '#due=invoice-fixture', { kind: 'due', invoiceId: 'invoice-fixture' }],
   ['', '#order=WD-ORD-QA0001', { kind: 'request', number: 'WD-ORD-QA0001', service: 'submit-request' }],
   ['', '#order=WD-ORD-QA0001&service=request-amendment', { kind: 'request', number: 'WD-ORD-QA0001', service: 'request-amendment' }],
+  ['', '#order=WD-ORD-QA0001&service=request-pickup', { kind: 'request', number: 'WD-ORD-QA0001', service: 'request-pickup' }],
 ];
 for (const [search, hash, expected] of cases) assert.deepEqual(resolveCheckoutRoute(search, hash), expected, search + hash);
 
@@ -28,6 +29,7 @@ const invalid = [
   ['', '#due='], ['', '#due=one&due=two'], ['', '#due=one&order=WD-ORD-QA0001'],
   ['', '#order=bad'], ['', '#order=WD-ORD-QA0001&service=invalid'],
   ['', '#order=WD-ORD-QA0001&service=request-amendment&service=request-amendment'],
+  ['', '#order=WD-ORD-QA0001&service=request-pickup&service=request-amendment'],
   ['', '#active=1&active=1'], ['', '#a=one'], ['', '#service=request-amendment'],
 ];
 for (const [search, hash] of invalid) assert.deepEqual(resolveCheckoutRoute(search, hash), { kind: 'recover' }, search + hash);

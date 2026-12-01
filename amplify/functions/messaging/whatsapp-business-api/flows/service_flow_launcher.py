@@ -27,6 +27,7 @@ from lambda_utils.ecommerce import pickup_activation, website_submit_request
 
 WEBSITE_F004_COMPLETION_VERSION = website_submit_request.VERSION
 WEBSITE_F005_COMPLETION_VERSION = website_submit_request.AMENDMENT.version
+WEBSITE_PICKUP_COMPLETION_VERSION = website_submit_request.PICKUP.version
 
 from lambda_utils import (
     canonical_flows,
@@ -308,7 +309,7 @@ def launch_single_order_service(
     spec = LAUNCH_SPECS.get(code)
     if spec is None or spec.capability != str(capability or "").strip():
         return {"outcome": "SERVICE_FLOW_LAUNCH_CONTRACT_MISMATCH"}
-    if not spec.enabled:
+    if not spec.enabled and code != "REQUEST_PICKUP":
         return {"outcome": spec.blocked_outcome or "SERVICE_FLOW_LAUNCH_DISABLED",
                 "serviceCode": code}
 
@@ -327,6 +328,8 @@ def launch_single_order_service(
     )
     if not attempt:
         return {"outcome": "SERVICE_FLOW_PAYMENT_NOT_FINALIZED", "serviceCode": code}
+    if not spec.enabled and not (code == "REQUEST_PICKUP" and attempt.get("websiteForm") == WEBSITE_PICKUP_COMPLETION_VERSION):
+        return {"outcome": spec.blocked_outcome or "SERVICE_FLOW_LAUNCH_DISABLED", "serviceCode": code}
     if attempt.get("websiteForm"):
         website_spec = website_submit_request.SPECS.get(code)
         if website_spec is None:

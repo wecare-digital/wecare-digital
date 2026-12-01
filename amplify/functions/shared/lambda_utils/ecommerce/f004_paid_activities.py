@@ -11,10 +11,11 @@ from decimal import Decimal
 
 SKU = "RSR7M2P9"
 REFERENCE = re.compile(r"WD-PAY-[A-Z0-9]{6,28}")
-REQUEST = re.compile(r"WD-(?:SR|AMD)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
+REQUEST = re.compile(r"WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?")
 _CONTRACTS = {"SUBMIT_REQUEST": ("submit_request", SKU, "WD-SR-"),
               "REQUEST_AMENDMENT": ("amend_request", "RAM5Q8K4", "WD-AMD-"),
-              "DROP_DOCS": ("drop_docs", "RDD9P3M7", "")}
+              "DROP_DOCS": ("drop_docs", "RDD9P3M7", ""),
+              "REQUEST_PICKUP": ("request_pickup", "SHP7Q4N9", "WD-PU-")}
 
 
 def _integer(value):
@@ -43,6 +44,7 @@ def payments(order):
         if (row.get("activityType") != "REQUEST_SERVICE"
                 or contract is None or row.get("flowCapability") != contract[0]
                 or (service == "DROP_DOCS" and row.get("websiteForm") != "F003-website-v1")
+                or (service == "REQUEST_PICKUP" and row.get("websiteForm") != "PICKUP-website-v1")
                 or row.get("sku") != contract[1] or not isinstance(ref, str)
                 or not REFERENCE.fullmatch(ref) or ref == order.get("referenceId")
                 or not isinstance(aid, str) or aid not in members

@@ -36,6 +36,8 @@ const PAYMENT_CHECK_TEXT: Partial<Record<PaymentCheck, string>> = {
 
 // Both services use this same layout and server-authoritative payment summary.
 
+export type PickupFields = { pickup_address: string; preferred_date: string; pickup_window: string; package_description: string };
+
 export interface SubmitRequestFormProps {
   orderNumber: string;
   service?: PaidOrderService;
@@ -44,7 +46,7 @@ export interface SubmitRequestFormProps {
   paymentState: SubmitRequestPaymentState;
   failureReason?: string;
   onReview: () => void;
-  onPay: ( input: { orderNumber: string; note: string; existingRequest?: string; expectedTotalPaise: number } ) => void;
+  onPay: ( input: { orderNumber: string; note: string; existingRequest?: string; pickup?: PickupFields; expectedTotalPaise: number } ) => void;
   attemptAmount?: number;
   supportReference?: string;
   paymentCheck?: PaymentCheck;
@@ -67,7 +69,11 @@ export default function SubmitRequestForm ( {
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
+  const [ pickupAddress, setPickupAddress ] = useState( '' );
+  const [ pickupDate, setPickupDate ] = useState( '' );
+  const [ pickupWindow, setPickupWindow ] = useState( '' );
   const isAmendment = service === 'request-amendment';
+  const isPickup = service === 'request-pickup';
   const config = PAID_ORDER_SERVICES[ service ];
   const [ invalid, setInvalid ] = useState( false );
   const id = useId();
@@ -80,7 +86,10 @@ export default function SubmitRequestForm ( {
   const received = paymentState === 'received';
   const failed = paymentState === 'failed';
   const cleanNote = note.trim();
-  const noteValid = cleanNote.length > 0 && note.length <= MAX_NOTE_LENGTH;
+  const noteLimit = isPickup ? 120 : MAX_NOTE_LENGTH;
+  const noteValid = cleanNote.length > 0 && note.length <= noteLimit;
+  const pickupValid = !isPickup || ( pickupAddress.trim().length > 0 && pickupAddress.length <= 500
+    && /^\d{4}-\d{2}-\d{2}$/.test( pickupDate ) && [ 'morning', 'afternoon', 'evening', 'flexible' ].includes( pickupWindow ) );
   const existingValid = !isAmendment || ( existingRequest.trim().length > 0 && existingRequest.length <= 100 );
   const receipt = quote && quote.orderNumber === orderNumber ? parseCheckoutQuote( {
     status: 'QUOTE_READY',
@@ -103,10 +112,10 @@ export default function SubmitRequestForm ( {
     },
   } ) : null;
   const price = receipt ? formatPaiseINR( receipt.charges.totalPaise, receipt.currency ) : '';
-  const canPay = Boolean( price && noteValid && existingValid && !starting && !waiting && !received && !quoteUnavailable );
+  const canPay = Boolean( price && noteValid && existingValid && pickupValid && !starting && !waiting && !received && !quoteUnavailable );
   const draft = !received && !starting && !waiting;
-  const title = received ? ( isAmendment ? 'Amendment received' : 'Request received' )
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Payment pending' : isAmendment ? config.title : 'Add a note';
+  const title = received ? ( isPickup ? 'Pickup request received' : isAmendment ? 'Amendment received' : 'Request received' )
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Payment pending' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -116,7 +125,8 @@ export default function SubmitRequestForm ( {
   const pay = () => {
     if ( !noteValid ) { setInvalid( true ); field.current?.focus(); return; }
     if ( !canPay || !quote ) return;
-    onPay( { orderNumber, note: cleanNote, ...( isAmendment ? { existingRequest: existingRequest.trim() } : {} ), expectedTotalPaise: quote.totalPayablePaise } );
+    onPay( { orderNumber, note: cleanNote, ...( isAmendment ? { existingRequest: existingRequest.trim() } : {} ),
+      ...( isPickup ? { pickup: { pickup_address: pickupAddress.trim(), preferred_date: pickupDate, pickup_window: pickupWindow, package_description: cleanNote } } : {} ), expectedTotalPaise: quote.totalPayablePaise } );
   };
 
   return (
@@ -137,8 +147,24 @@ export default function SubmitRequestForm ( {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
       { !( isAmendment && draft ) && <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2> }
-      { draft && <p className="sr-copy">{ isAmendment ? 'Enter the existing request and the change you want to request.' : 'Tell our team what you need help with.' }</p> }
+      { draft && <p className="sr-copy">{ isPickup ? 'Tell us where and when you would like us to arrange the pickup.' : isAmendment ? 'Enter the existing request and the change you want to request.' : 'Tell our team what you need help with.' }</p> }
+      { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
+        { isPickup && <>
+          <label htmlFor={ id + '-address' }>Pickup address</label>
+          <textarea id={ id + '-address' } rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupAddress( event.target.value ) } />
+          <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
+          <label htmlFor={ id + '-date' }>Preferred date</label>
+          <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
+          <label htmlFor={ id + '-window' }>Preferred pickup window</label>
+          <select id={ id + '-window' } required value={ pickupWindow } onChange={ event => setPickupWindow( event.target.value ) }>
+            <option value="">Select a window</option>
+            <option value="morning">Morning</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="evening">Evening</option>
+            <option value="flexible">Flexible</option>
+          </select>
+        </> }
         { isAmendment && <>
           <label htmlFor={ id + '-existing' }>Existing Request</label>
           <input id={ id + '-existing' } type="text" required maxLength={ 100 } value={ existingRequest }
@@ -146,15 +172,15 @@ export default function SubmitRequestForm ( {
             onChange={ event => setExistingRequest( event.target.value ) } />
           <div className="sr-count sr-count-next" id={ id + '-existing-count' }>{ existingRequest.length } / 100</div>
         </> }
-        <label htmlFor={ id + '-note' }>{ isAmendment ? 'Change Requested' : 'Note' }</label>
+        <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change Requested' : 'Note' }</label>
         <textarea
-          id={ id + '-note' } ref={ field } rows={ 3 } maxLength={ MAX_NOTE_LENGTH }
+          id={ id + '-note' } ref={ field } rows={ 3 } maxLength={ noteLimit }
           value={ note } required aria-invalid={ invalid || undefined }
           aria-describedby={ id + '-count' + ( invalid ? ' ' + id + '-error' : '' ) }
           onChange={ event => { setNote( event.target.value ); setInvalid( false ); } }
         />
-        <div className="sr-count" id={ id + '-count' }>{ note.length } / { MAX_NOTE_LENGTH }</div>
-        { invalid && <p className="sr-error" id={ id + '-error' } role="alert">{ isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
+        <div className="sr-count" id={ id + '-count' }>{ note.length } / { noteLimit }</div>
+        { invalid && <p className="sr-error" id={ id + '-error' } role="alert">{ isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
@@ -164,7 +190,7 @@ export default function SubmitRequestForm ( {
         { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
           ? 'Complete your profile under Subscribe.'
           : failureReason === 'SERVICE_PRICE_CHANGED'
-            ? ( isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
+            ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
       { pending && <p className="sr-copy">Check the existing payment before paying again. Closing the payment window does not cancel a payment.</p> }
@@ -206,11 +232,11 @@ export default function SubmitRequestForm ( {
         .sr-linked{display:flex;flex-direction:column;gap:2px;margin:0 0 24px}
         .sr-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         label{display:block;margin:0 0 10px;font-weight:600;font-size:var(--public-supporting-size)}
-        textarea,input{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-lime-tint);color:var(--public-text);font:inherit;box-shadow:none}
+        textarea,input,select{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-lime-tint);color:var(--public-text);font:inherit;box-shadow:none}
         textarea{min-height:116px;resize:vertical}
-        input{min-height:48px}
-        textarea:focus,input:focus{border:0;box-shadow:none;outline:2px solid var(--public-brand-green);outline-offset:2px}
-        @media(forced-colors:active){textarea:focus,input:focus{outline-color:Highlight}}
+        input,select{min-height:48px}
+        textarea:focus,input:focus,select:focus{border:0;box-shadow:none;outline:2px solid var(--public-brand-green);outline-offset:2px}
+        @media(forced-colors:active){textarea:focus,input:focus,select:focus{outline-color:Highlight}}
         .sr-count{text-align:right;color:var(--public-muted);font-size:var(--public-meta-size);margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-count-next{margin-bottom:18px}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0}
@@ -221,7 +247,7 @@ export default function SubmitRequestForm ( {
         .sr-actions{display:grid;gap:10px;margin-top:22px;width:100%}
         .sr-action{width:100%;min-width:0}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-brand-lime);border-radius:12px;color:var(--public-brand-green)}
-        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input{font-size:var(--public-mobile-form-font-size)}}
+        @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input,select{font-size:var(--public-mobile-form-font-size)}}
         @media(max-width:359px){.sr-form{padding-inline:16px}}
         @media(max-width:279px){.sr-form{padding-inline:10px}}
       `}</style>
