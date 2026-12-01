@@ -29,7 +29,8 @@ def setup(monkeypatch):
     owner = SimpleNamespace(customer_id="synthetic-owner", contact_id="synthetic-contact",
                             customer_uuid="synthetic-uuid", phone="+919999999999")
     keys, orders, submissions = Table("orderId"), Table("orderId"), Table("submissionId")
-    number = "WD-ORD-TEST0001"
+    number = "WD-ORD-TEST2345"
+    assert order_keys.is_public_order_number(number)
     keys.rows[order_keys.ORDER_NUMBER_PREFIX + number] = {"orderIdRef": "synthetic-order"}
     orders.rows["synthetic-order"] = {"orderId": "synthetic-order", "customerId": owner.customer_id,
                                      "contactId": owner.contact_id, "orderNumber": number}
@@ -98,8 +99,8 @@ def test_tracking_is_linked_to_owned_order(setup):
 @pytest.mark.parametrize("payload", [
     idea(idea=""), idea(idea="x" * 2001), idea(topic="unapproved"),
     idea(customerId="forged"), idea(clickKey="bad"), idea(idea="\u0000bad"),
-    track("WD-ORD-TEST0001", note="x" * 301),
-    track("WD-ORD-TEST0001", contactId="forged"),
+    track("WD-ORD-TEST2345", note="x" * 301),
+    track("WD-ORD-TEST2345", contactId="forged"),
 ])
 def test_strict_validation_before_writes(setup, payload):
     assert setup.run(payload)[0] == 400
