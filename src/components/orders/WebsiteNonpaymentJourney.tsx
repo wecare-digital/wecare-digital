@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type Service = 'leave-review' | 'shipments-track';
+type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
-const contracts: Record<Service, string> = { 'leave-review': 'F002-website-v1', 'shipments-track': 'F006-website-v1' };
+const contracts: Record<Service, string> = { 'leave-review': 'F002-website-v1', 'shipments-track': 'F006-website-v1', referral: 'F008-website-v1' };
+const REFERRAL_CONSENT_VERSION = 'F008-website-sharing-consent-v1';
 const topics = [
   [ 'feature_request', "A feature I'd love" ], [ 'improvement', 'Something to improve' ],
   [ 'worked_well', 'Something I liked' ], [ 'other', 'Another thought' ],
@@ -18,6 +19,9 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   const [ loading, setLoading ] = useState( true );
   const [ idea, setIdea ] = useState( '' );
   const [ topic, setTopic ] = useState( '' );
+  const [ referredName, setReferredName ] = useState( '' );
+  const [ referredNumber, setReferredNumber ] = useState( '' );
+  const [ permission, setPermission ] = useState( false );
   const [ phase, setPhase ] = useState<'edit' | 'pending' | 'retry' | 'saved'>( 'edit' );
   const [ notice, setNotice ] = useState( '' );
   const [ reference, setReference ] = useState( '' );
@@ -47,8 +51,13 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   }, [ service, token ] );
 
   const track = service === 'shipments-track';
-  const limit = track ? 300 : 2000;
-  const valid = idea.trim().length > 0 && idea.trim().length <= limit && ( !track || !!orderNumber );
+  const referral = service === 'referral';
+  const limit = track || referral ? 300 : 2000;
+  const valid = idea.trim().length > 0 && idea.trim().length <= limit && ( !track || !!orderNumber )
+    && ( !referral || ( permission && referredName.trim().length > 0 && referredName.trim().length <= 120
+      && /^\+?[1-9][0-9]{6,14}$/.test( referredNumber.trim().replace( /[ ()-]/g, '' ) ) ) );
+  const submitLabel = track ? 'Submit request' : referral ? 'Submit referral' : 'Submit idea';
+  const referencePattern = track ? /^WD-TRK-[0-9A-F]{24}$/ : referral ? /^WD-REF-[0-9A-F]{24}$/ : /^WD-IDEA-[0-9A-F]{24}$/;
   const submit = async ( event: React.FormEvent ) => {
     event.preventDefault();
     if ( !available || !valid || busy.current || phase === 'saved' ) return;
@@ -57,14 +66,15 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     try {
       if ( !key.current ) key.current = clickKey();
       const body = { action: 'website-nonpayment-submit', service, clickKey: key.current,
-        ...( track ? { orderNumber, note: idea } : { topic, idea } ) };
+        ...( track ? { orderNumber, note: idea } : referral ? { referred_name: referredName, referred_whatsapp: referredNumber,
+          referral_details: idea, permission_confirmed: permission, consentVersion: REFERRAL_CONSENT_VERSION } : { topic, idea } ) };
       const response = await fetch( API, { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify( body ) } );
       if ( response.status === 401 ) { setPhase( 'retry' ); expired.current(); return; }
       const data = await response.json().catch( () => null );
       if ( response.ok && data?.contract === contracts[service] && data.status === 'SUBMITTED'
-        && typeof data.reference === 'string' && /^(WD-IDEA|WD-TRK)-[0-9A-F]{24}$/.test( data.reference ) ) {
+        && typeof data.reference === 'string' && referencePattern.test( data.reference ) ) {
         setReference( data.reference ); setPhase( 'saved' ); return;
       }
       // A definite validation refusal precedes every write. Other failures can
@@ -83,14 +93,18 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( loading ) return <p role="status">Checking service availability…</p>;
   if ( !available ) return <>{ preview }</>;
   if ( phase === 'saved' ) return <div className="osf-fields">
-    <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : 'Thank you for sharing your idea with our team.' }</p>
+    <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
     <div className="osf-linked"><span>{ track ? 'Linked to' : 'Reference' }</span><strong>{ track ? orderNumber : reference }</strong></div>
     <div className="osf-actions"><button type="button" className="osf-action" onClick={ onClose }>Done</button></div>
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
   return <form className="osf-fields" onSubmit={ submit }>
     { track ? <p className="osf-copy">Add any tracking reference or delivery details you have.</p>
-      : <>
+      : referral ? <fieldset className="osf-fields" disabled={ locked }>
+        <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>
+        <label className="osf-field"><span>Their name</span><input type="text" autoComplete="off" maxLength={ 120 } required value={ referredName } onChange={ event => setReferredName( event.target.value ) } /></label>
+        <label className="osf-field"><span>Their WhatsApp number</span><input type="tel" autoComplete="off" maxLength={ 30 } required value={ referredNumber } onChange={ event => setReferredNumber( event.target.value ) } /></label>
+      </fieldset> : <>
         <p className="osf-copy">Share a feature you wish existed, a simpler way to do something, or an experience worth building on.</p>
         <p className="osf-copy">Your ideas can help shape what comes next. Shared with our team.</p>
         <fieldset className="osf-fields" disabled={ locked }>
@@ -100,15 +114,18 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
           </label> ) }
         </fieldset>
       </> }
-    <label className="osf-field"><span>{ track ? 'Note' : 'Your thought' }</span>
+    <label className="osf-field"><span>{ track ? 'Note' : referral ? 'Anything we should know?' : 'Your thought' }</span>
       <textarea rows={ 4 } maxLength={ limit } required value={ idea } disabled={ locked || ( track && !orderNumber ) }
         onChange={ event => setIdea( event.target.value ) } />
       <small>{ idea.length } / { limit }</small>
     </label>
-    { !track && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
+    { referral && <label className="osf-field">
+      <span><input type="checkbox" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm that this person has given me permission to share their WhatsApp number with WECARE.DIGITAL for this referral.</span>
+    </label> }
+    { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">
-      <button type="submit" className="osf-action" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : track ? 'Submit request' : 'Submit idea' }</button>
+      <button type="submit" className="osf-action" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</button>
       <button type="button" className="osf-action" disabled={ locked } onClick={ onClose }>Cancel</button>
     </div>
   </form>;

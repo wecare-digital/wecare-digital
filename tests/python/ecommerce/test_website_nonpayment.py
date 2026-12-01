@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from lambda_utils import flow_completion
 from lambda_utils.ecommerce import order_keys, website_nonpayment as web
 
 
@@ -26,6 +27,7 @@ class Table:
 def setup(monkeypatch):
     for version, flag in web.SERVICES.values():
         monkeypatch.setenv(flag, version)
+    monkeypatch.setenv(web.REFERRAL_CONSENT_FLAG, web.REFERRAL_CONSENT_VERSION)
     owner = SimpleNamespace(customer_id="synthetic-owner", contact_id="synthetic-contact",
                             customer_uuid="synthetic-uuid", phone="+919999999999")
     keys, orders, submissions = Table("orderId"), Table("orderId"), Table("submissionId")
@@ -39,7 +41,9 @@ def setup(monkeypatch):
     def claim(**data):
         calls.append(data)
         assert data["channel"] == "website"
-        assert data["requires_payment"] is False and data["ttl_seconds"] == 0
+        assert data["requires_payment"] is False
+        expected_ttl = flow_completion.DEFAULT_TTL_SECONDS if data["flow_type"] == "referral" else 0
+        assert data["ttl_seconds"] == expected_ttl
         submissions.rows[data["submission_id"]] = {
             "submissionId": data["submission_id"], "contactId": data["contact_id"],
             "flowCode": data["flow_code"], "channel": data["channel"],
@@ -120,3 +124,43 @@ def test_failed_write_never_returns_success(setup):
     failed = lambda **data: SimpleNamespace(status="error")
     assert setup.run(idea(), claim=failed)[0] == 503
     assert not setup.submissions.rows
+
+
+def referral(**changes):
+    return {"action": "website-nonpayment-submit", "service": "referral",
+            "clickKey": "a" * 32, "referred_name": "Synthetic referral",
+            "referred_whatsapp": "+12025550123", "referral_details": "Synthetic fixture only",
+            "permission_confirmed": True, "consentVersion": web.REFERRAL_CONSENT_VERSION, **changes}
+
+
+def test_referral_requires_independent_consent_gate(setup, monkeypatch):
+    monkeypatch.delenv(web.REFERRAL_CONSENT_FLAG)
+    assert setup.run({"action": "website-nonpayment-readiness", "service": "referral"}) == (
+        200, {"contract": "F008-website-v1", "available": False})
+    assert setup.run(referral())[0] == 503
+    assert not setup.calls and not setup.keys.puts
+
+
+@pytest.mark.parametrize("changes", [
+    {"permission_confirmed": False}, {"permission_confirmed": "true"},
+    {"consentVersion": "stale"}, {"marketingOptIn": True},
+    {"referred_whatsapp": "123"}, {"referred_name": ""},
+    {"referral_details": "x" * 301}, {"customerId": "foreign"},
+])
+def test_referral_refuses_unapproved_or_invalid_data(setup, changes):
+    assert setup.run(referral(**changes))[0] == 400
+    assert not setup.calls and not setup.keys.puts
+
+
+def test_referral_is_private_owner_bound_and_idempotent(setup):
+    first = setup.run(referral())
+    assert first[0] == 200
+    assert setup.run(referral()) == first
+    saved = setup.submissions.rows[first[1]["reference"]]
+    assert saved["flowCode"] == "WD-F008-REFERRAL"
+    assert saved["marketingOptIn"] is False and saved["visibility"] == "private"
+    assert saved["referralConsentScope"] == "number_shared_for_referral"
+    assert saved["referralConsentVersion"] == web.REFERRAL_CONSENT_VERSION
+    assert saved["customerId"] == setup.owner.customer_id
+    assert len(setup.calls) == setup.keys.puts == 1
+    assert setup.run(referral(referral_details="Changed fixture"))[0] == 409

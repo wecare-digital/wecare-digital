@@ -163,15 +163,18 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault">
     <VaultOrderDirectory key={ token } token={ token } onExpired={ onExpired } onClose={ onClose } />
   </OrderServiceFrame>;
-  if ( action === 'referral' ) return <OrderServiceFrame title="Referral" heading="Refer & earn">
-    <PreviewFields fields={ [
-      { type: 'TextInput', name: 'referred_name', label: 'Their name', required: true, maxLength: 120 },
-      { type: 'TextInput', name: 'referred_whatsapp', label: 'Their WhatsApp number', required: true, maxLength: 30 },
-      { type: 'TextArea', name: 'referral_details', label: 'Anything we should know?', required: true, maxLength: 300 },
-      { type: 'Consent', name: 'permission_confirmed', label: 'Permission to share their number', required: true },
-    ] } />
-    <p className="osf-notice" role="status">Referral is not available on the website yet. No details have been collected.</p>
-    <div className="osf-actions"><button type="button" className="osf-action" disabled>Submit referral</button>{ close }</div>
+  if ( action === 'referral' ) return <OrderServiceFrame title="Referral" heading="Share a referral">
+    <WebsiteNonpaymentJourney key={ token + ':referral' } service="referral" token={ token } orderNumber=""
+      onExpired={ onExpired } onClose={ onClose } preview={ <>
+        <PreviewFields fields={ [
+          { type: 'TextInput', name: 'referred_name', label: 'Their name', required: true, maxLength: 120 },
+          { type: 'TextInput', name: 'referred_whatsapp', label: 'Their WhatsApp number', required: true, maxLength: 30 },
+          { type: 'TextArea', name: 'referral_details', label: 'Anything we should know?', required: true, maxLength: 300 },
+          { type: 'Consent', name: 'permission_confirmed', label: 'Permission to share their number', required: true },
+        ] } />
+        <p className="osf-notice" role="status">Referral is not available on the website yet. No details have been collected.</p>
+        <div className="osf-actions"><button type="button" className="osf-action" disabled>Submit referral</button>{ close }</div>
+      </> } />
   </OrderServiceFrame>;
   if ( action === 'view-response' ) {
     const loaded = Boolean( linked && Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) );
