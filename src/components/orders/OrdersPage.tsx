@@ -657,12 +657,12 @@ export default function OrdersPage (): React.ReactElement {
                   onRefresh={ () => setRequestRevision( value => value + 1 ) }
                   onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
                   onClose={ () => setInvoiceChoice( null ) } /> }
-                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' ) && (
+                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' || selectedRequest?.id === 'request-pickup' ) && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <p>Choose an order and select { selectedRequest.label }.</p>
                   </div>
                 ) }
-                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' ) ) && (
+                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' && selectedRequest.id !== 'request-pickup' ) ) && (
                   <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
                     <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
                       action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
@@ -829,7 +829,7 @@ export default function OrdersPage (): React.ReactElement {
                                  onDue={ openDues }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
-                                if ( id === 'submit-request' || id === 'request-amendment' ) {
+                                if ( id === 'submit-request' || id === 'request-amendment' || id === 'request-pickup' ) {
                                   openPaidRequest( order.orderNumber, id );
                                   return;
                                 }
