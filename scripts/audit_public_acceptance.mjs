@@ -144,6 +144,7 @@ try {
           } : op === 'weather_current' ? {
             currentTime:dateTime, temperature:{degrees:23}, relativeHumidity:60,
             feelsLikeTemperature:{degrees:24}, weatherCondition:{description:{text:'Test conditions'}},
+            currentConditionsHistory:{minTemperature:{degrees:18},maxTemperature:{degrees:25}},
             wind:{speed:{value:9,unit:'KILOMETERS_PER_HOUR'},direction:{degrees:90}}
           } : null;
           if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
@@ -496,7 +497,21 @@ try {
             if (!gauge || getComputedStyle(gauge).display !== 'grid') issues.push(mode + ' gauge not styled as a grid');
             if (!list || getComputedStyle(list).display !== 'grid' || getComputedStyle(list).listStyleType !== 'none') issues.push(mode + ' metric list not styled');
             if (mode === 'air' && !node.querySelector('.vl-live-dominant-summary')) issues.push('Dominant pollutant label missing');
-            if (mode === 'air' && node.querySelector('[aria-label="Air quality index scale"]')) issues.push('Removed manual reading selector returned');
+            if (mode === 'air') {
+              if (node.querySelector('[aria-label="Air quality index scale"]') || /Universal AQI|India AQI|Local AQI|NAQI|UAQI/.test(node.textContent)) issues.push('Removed current index name or selector returned');
+              const arc = node.querySelector('.vl-live-air-dial-arc');
+              const marker = node.querySelector('.vl-live-air-dial-marker');
+              const readout = node.querySelector('.vl-live-air-dial-readout');
+              if (!arc || !marker || !readout) issues.push('Current air dial missing');
+              else {
+                const b = readout.getBoundingClientRect(), m = marker.getBoundingClientRect();
+                const x = (m.left+m.right)/2, y = (m.top+m.bottom)/2;
+                if (Math.hypot(Math.max(b.left-x,x-b.right,0),Math.max(b.top-y,y-b.bottom,0)) < Math.max(m.width,m.height)/2) issues.push('Air dial marker overlaps the readout');
+              }
+            } else {
+              const range = node.querySelector('.vl-live-current-temp-range');
+              if (!range || !range.textContent.includes('Past 24 hours') || !range.querySelector('.vl-live-current-temp-bar>span')) issues.push('Reported 24-hour temperature range or marker missing');
+            }
             if (getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length !== 1) issues.push('Current readings are split into another nested column');
             if (mode === 'weather' && node.clientWidth > 300 && list && getComputedStyle(list).gridTemplateColumns.trim().split(/\s+/).length !== 2) issues.push('Weather metrics are not a two-column grid');
             return issues;
@@ -567,7 +582,10 @@ try {
         }
         if (!(await map.getByRole('group', { name: 'Air map layer' }).isVisible())) result.failures.push('Air mode has no matching map controls');
         if (await map.getByRole('button', { name: 'Load map', exact: true }).count()) result.failures.push('Manual map activation gate returned');
-        if (await map.getByRole('button', { name: 'Universal AQI', exact: true }).getAttribute('aria-pressed') !== 'true') result.failures.push('Default Air heatmap is not selected');
+        if (await map.getByRole('button',{name:'Map',exact:true}).getAttribute('aria-pressed') !== 'true') result.failures.push('Standard map is not selected by default');
+        if (await map.getByRole('button',{name:'PM2.5',exact:true}).count() !== 1) result.failures.push('PM2.5 layer missing');
+        if (await map.getByRole('button',{name:'Universal AQI',exact:true}).count() || /Universal AQI|India AQI|UAQI|NAQI/.test(await map.textContent())) result.failures.push('Removed AQI layer or reading returned');
+        if (await map.getByLabel('Heatmap opacity',{exact:true}).count()) result.failures.push('Heatmap opacity shown with no overlay selected');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
       if (route.path === '/atmos/nano-climate/' && profile.width <= 280) {
