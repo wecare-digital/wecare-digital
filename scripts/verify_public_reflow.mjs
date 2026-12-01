@@ -101,6 +101,7 @@ try {
               const workspace = root.querySelector('.vl-live-connected-workspace');
               const map = root.querySelector('.vl-live-side-map');
               const readings = root.querySelector('.vl-live-shell');
+              const current = root.querySelector('.vl-live-current-slot');
               const hero = root.querySelector('.rh-hero');
               const visual = root.querySelector('.vl-hero-visual');
               const mainInput = root.querySelector('#vl-live-search');
@@ -113,6 +114,8 @@ try {
               return {
                 singleLandmarks: document.querySelectorAll('main').length === 1 && root.querySelectorAll('h1').length === 1,
                 mapWorkspace: Boolean(workspace && map && readings && inside(map, workspace) && inside(readings, workspace) && !overlaps(map, readings) && (window.innerWidth >= 1101 ? (getComputedStyle(workspace).direction === 'rtl' ? map.getBoundingClientRect().right <= readings.getBoundingClientRect().left + 2 : map.getBoundingClientRect().left >= readings.getBoundingClientRect().right - 2) : map.getBoundingClientRect().bottom <= readings.getBoundingClientRect().top + 2)),
+                currentBeforeMap: Boolean(current && map && readings && inside(current, workspace) && !overlaps(current, map) && (window.innerWidth >= 1101 || current.getBoundingClientRect().bottom <= map.getBoundingClientRect().top + 2)),
+                compactType: Boolean(current && readings && parseFloat(getComputedStyle(current).getPropertyValue('--public-body-size')) === 15 && parseFloat(getComputedStyle(readings).getPropertyValue('--public-section-size')) === 22),
                 mapViewport: Boolean(map && (window.innerWidth < 1101 || window.innerHeight <= 600 || (getComputedStyle(map).position === 'sticky' && Math.abs(map.getBoundingClientRect().height - (window.innerHeight - 112)) <= 3))),
                 hero: Boolean(hero && visual && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual)),
                 clock: Boolean(clock && clock.querySelector('svg') && inside(clock, visual || root)

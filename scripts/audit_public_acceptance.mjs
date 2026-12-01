@@ -326,8 +326,9 @@ try {
         stage = 'climate-reading-reflow';
         const reflow = await page.evaluate(() => {
           const root = document.querySelector('.vl-live-clock-layout');
+          const dataSurface = root?.querySelector('.vl-live-shell');
           const actualAmount = root?.querySelector('.vl-live-amount-line');
-          if (!root || !actualAmount) return { issues: ['Climate reading layout missing'], widths: [] };
+          if (!root || !dataSurface || !actualAmount) return { issues: ['Climate reading layout missing'], widths: [] };
           const scope = [...root.classList].filter(name => name.startsWith('jsx-'));
           const issues = [], widths = [];
           const create = (tag, cls, label) => {
@@ -379,9 +380,10 @@ try {
           history.setAttribute('aria-labelledby', 'vl-live-air-history-title');
           history.append(create('h3','vl-live-section-title','History'));
           trend.append(forecast, history);
-          root.append(fixture, trend);
+          dataSurface.append(fixture, trend);
           try {
             if (parseFloat(getComputedStyle(heading).borderInlineStartWidth) !== 0) issues.push('Air forecast heading still has a legacy accent border');
+            if (getComputedStyle(heading).fontSize !== '22px') issues.push('Forecast heading still uses display typography');
             const inactiveStyle = getComputedStyle(inactive);
             if (inactiveStyle.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(inactiveStyle.borderTopLeftRadius) !== 0) issues.push('Forecast period control is not a plain text tab');
             const activeStyle = getComputedStyle(active);
@@ -399,13 +401,13 @@ try {
               if (getComputedStyle(code).whiteSpace !== 'nowrap' || c.left < a.left - 1 || c.right > a.right + 1 || i.right > c.left + 1) issues.push('Currency code wraps or overlaps the amount');
             }
             for (const width of [160, 260, 320, 680, 1100, 1280]) {
-              if (width > root.clientWidth) continue;
+              if (width > dataSurface.clientWidth) continue;
               fixture.style.width = width + 'px';
               const bounds = list.getBoundingClientRect();
               const scrolls = scrollViewport.scrollWidth > scrollViewport.clientWidth;
               const horizontal = getComputedStyle(list).display === 'flex' && getComputedStyle(list).flexDirection === 'row';
               widths.push({ width, horizontal, scrolls });
-              if (!horizontal || scrollViewport.clientWidth > fixture.clientWidth + 2 || (width < 1100 && !scrolls)) issues.push('Daily forecast is not a contained horizontal rail at ' + width);
+              if (!horizontal || scrollViewport.clientWidth > fixture.clientWidth + 2 || (width < 1000 && !scrolls)) issues.push('Daily forecast is not a contained horizontal rail at ' + width);
               for (const card of list.querySelectorAll('button')) {
                 const r = card.getBoundingClientRect();
                 if (r.left < bounds.left - 1 || r.right > bounds.right + 1 || card.scrollWidth > card.clientWidth + 2) issues.push('Daily forecast card clipped at ' + width);
@@ -424,6 +426,12 @@ try {
         stage = 'climate-connected-map';
         const map = page.getByRole('complementary', { name: 'Location map', exact: true });
         await map.waitFor({ state: 'visible', timeout: 10000 });
+        const current = page.locator('.vl-live-current-slot');
+        await current.waitFor({ state: 'visible', timeout: 10000 });
+        if (profile.width < 1101) {
+          const a = await current.boundingBox(), b = await map.boundingBox();
+          if (!a || !b || a.y + a.height > b.y + 2) result.failures.push('Current readings are not before the mobile map');
+        }
         if (await map.getByRole('heading', { name: 'Map view', exact: true }).count()) result.failures.push('Redundant map heading returned');
         const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
         const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
