@@ -254,6 +254,8 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         return;
       }
       if ( payment?.paymentAttemptId && p.paymentAttemptId !== payment.paymentAttemptId ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+      const reviewed = prepare ? receipt?.charges.totalPaise : payment?.amountPaise;
+      if ( reviewed !== undefined && p.state !== 'idle' && p.amountPaise !== reviewed ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
       setPayment( p ); setPaymentUncertain( false );
       if ( p.state !== 'pending' || ( !prepare && !resume ) ) return;
       const options = optionsFrom( raw.options, p );
@@ -276,7 +278,9 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           if ( signal.aborted ) return;
           if ( current.paymentAttemptId !== options.paymentAttemptId || current.amountPaise !== options.amountPaise )
             throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
-          setPayment( current ); setPaymentUncertain( false );
+          setPayment( prior => prior?.paymentAttemptId === current.paymentAttemptId
+            && ( prior.state === 'received' || ( prior.state === 'saving' && current.state === 'pending' ) ) ? prior : current );
+          setPaymentUncertain( false );
           setMessage( current.state === 'received' ? '' : 'Check payment status to confirm document publication.' );
         } catch {
           if ( !signal.aborted ) setMessage( 'Check the existing payment. Document publication has not been confirmed.' );
