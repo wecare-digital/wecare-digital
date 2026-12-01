@@ -15,7 +15,7 @@ from typing import Any
 from dataclasses import dataclass
 
 from lambda_utils import canonical_flows, contact_key, contact_store, flow_completion, shared_tables
-from lambda_utils.ecommerce import customer_checkout_slot, finalization, order_keys, payment_attempt
+from lambda_utils.ecommerce import customer_checkout_slot, finalization, order_keys, payment_attempt, website_pickup
 
 VERSION = "F004-website-v1"
 SERVICE = "SUBMIT_REQUEST"
@@ -45,7 +45,32 @@ SUBMIT = WebsiteRequestSpec(VERSION, SERVICE, CAPABILITY, "WEBF004", "website:f0
 AMENDMENT = WebsiteRequestSpec("F005-website-v1", "REQUEST_AMENDMENT", "amend_request",
                                "WEBF005", "website:f005:", "Request Amendment",
                                "WD-AMD", "WD_AMEND", "WD-F004-Request-Amendment", "amendment")
-SPECS = {spec.service: spec for spec in (SUBMIT, AMENDMENT)}
+PICKUP = WebsiteRequestSpec(website_pickup.VERSION, "REQUEST_PICKUP", "request_pickup",
+                            "WEBPICKUP", "website:pickup:", "Pickup Request",
+                            "WD-PU", "WD-F005-Pick-Up-Request", "Pickup Request", "pickup_request")
+SPECS = {spec.service: spec for spec in (SUBMIT, AMENDMENT, PICKUP)}
+
+
+def _non_submit_sku(spec):
+    return "RAM5Q8K4" if spec is AMENDMENT else website_pickup.SKU if spec is PICKUP else ""
+
+
+def _pickup_fields(attempt, note):
+    fields = website_pickup.clean(attempt.get("websitePickup"))
+    if fields["package_description"] != note:
+        raise ValueError("INVALID_PICKUP_FIELDS")
+    return fields
+
+
+def _pickup_saved_matches(saved, attempt):
+    try:
+        fields = _pickup_fields(attempt, clean_note(attempt.get("websiteRequestNote")))
+        stored_form = json.loads(saved.get("formData") or "")
+        return (isinstance(stored_form, dict)
+                and all(stored_form.get(k) == v for k, v in fields.items())
+                and saved.get("serviceCode") == PICKUP.service)
+    except (ValueError, TypeError):
+        return False
 
 
 def clean_existing_request(value: Any) -> str:
@@ -111,16 +136,18 @@ def _owned_attempt(attempts, pointer, spec=SUBMIT):
                 or row.get("selectedOrderNumber") != pointer.get("selectedOrderNumber")
                 or row.get("websiteRequestKey") != pointer.get("requestKey")
                 or row.get("serviceCode") != spec.service
-                or (spec is AMENDMENT and (row.get("serviceSku") != "RAM5Q8K4"
+                or (spec is not SUBMIT and (row.get("serviceSku") != _non_submit_sku(spec)
                                            or row.get("flowCapability") != spec.capability))
                 or row.get("singleOrderService") is not True):
         raise RuntimeError("F004 attempt ownership mismatch")
+    if row and spec is PICKUP:
+        _pickup_fields(row, clean_note(row.get("websiteRequestNote")))
     return row
 
 
 def is_saved_website_request(row, spec=None):
     aid = row.get("paymentAttemptId")
-    candidates = (spec,) if spec is not None else (SUBMIT, AMENDMENT)
+    candidates = (spec,) if spec is not None else tuple(SPECS.values())
     return bool(isinstance(aid, str) and aid and row.get("channel") == flow_completion.CHANNEL_WEBSITE
                 and any(row.get("flowToken") == candidate.token_prefix + aid
                         and (candidate is SUBMIT or row.get("flowCode") == candidate.flow_code)
@@ -133,7 +160,8 @@ def _request_saved(submissions, attempt, *, owner, order_id, number, spec=SUBMIT
     return (is_saved_website_request(saved, spec)
             and saved.get("paymentAttemptId") == attempt.get("paymentAttemptId")
             and saved.get("customerId") == owner and saved.get("orderId") == order_id
-            and saved.get("orderNumber") == number)
+            and saved.get("orderNumber") == number
+            and (spec is not PICKUP or _pickup_saved_matches(saved, attempt)))
 
 
 def _definitive_unpaid(pointer, attempt):
@@ -255,7 +283,7 @@ def resume_options(keys, attempts, *, owner, order_id, number, request_key=None,
             or payref.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
             or payref.get("websiteForm") != spec.version or payref.get("amountPaise") != amount
             or line.get("singleOrder") is not True or line.get("serviceCode") != spec.service
-            or (spec is AMENDMENT and (line.get("sku") != "RAM5Q8K4"
+            or (spec is not SUBMIT and (line.get("sku") != _non_submit_sku(spec)
                                        or line.get("flowCapability") != spec.capability))
             or line.get("selectedOrderId") != order_id or line.get("selectedOrderNumber") != number):
         return None
@@ -327,7 +355,7 @@ def recheck_payment(keys, attempts, *, owner, order_id, number, now,
 def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, number, key, note, snapshot,
                    expected_amount, now, initiation_enabled, create_order,
                    find_order_by_receipt, account_mode_of, payref_fields,
-                   attempt_fields, reserve_attempt, prefill, spec=SUBMIT, existing_request=""):
+                   attempt_fields, reserve_attempt, prefill, spec=SUBMIT, existing_request="", pickup_fields=None):
     """Use the proven Standard Checkout engine with the F004 per-order lock.
 
     Only the winning allocation may contact the provider. A second key, stale
@@ -351,7 +379,8 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
 
     def allocate(aid, amount):
         if amount != expected_amount or not reserve(
-                keys, attempts, key=key, note=note, amount=amount, attempt_id=aid, existing_request=existing_request, **context):
+                keys, attempts, key=key, note=note, amount=amount, attempt_id=aid, existing_request=existing_request,
+                pickup_fields=pickup_fields, **context):
             raise website_checkout.CheckoutRejected("F004_REQUEST_ALREADY_RESERVED")
         try:
             reference = order_keys.allocate_payment_reference(
@@ -424,7 +453,7 @@ def prepare_native(*, keys, attempts, orders, submissions, owner, order_id, numb
 
 
 def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key, note, amount, attempt_id,
-            spec=SUBMIT, existing_request=""):
+            spec=SUBMIT, existing_request="", pickup_fields=None):
     """One create right. A competing click or any uncertain write cannot send.
 
     Per-click anchors are never removed, even after a newer request succeeds.
@@ -436,6 +465,11 @@ def reserve(keys, attempts, *, orders, submissions, owner, order_id, number, key
     fields = [order_id, number, note, amount]
     if spec is AMENDMENT:
         fields.append(clean_existing_request(existing_request))
+    if spec is PICKUP:
+        pickup_fields = website_pickup.clean(pickup_fields)
+        if pickup_fields["package_description"] != note:
+            raise ValueError("INVALID_PICKUP_FIELDS")
+        fields.append([pickup_fields[k] for k in sorted(pickup_fields)])
     fingerprint = hashlib.sha256(json.dumps(
         fields, ensure_ascii=True, separators=(",", ":")
     ).encode()).hexdigest()
@@ -525,7 +559,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
     note = clean_note(attempt.get("websiteRequestNote"))
     if (attempt.get("websiteForm") != spec.version or not valid_key(attempt.get("websiteRequestKey"))
             or attempt.get("serviceCode") != spec.service or attempt.get("flowCapability") != spec.capability
-            or (spec is AMENDMENT and attempt.get("serviceSku") != "RAM5Q8K4")
+            or (spec is not SUBMIT and attempt.get("serviceSku") != _non_submit_sku(spec))
             or attempt.get("singleOrderService") is not True or not all((aid, owner, oid, number, cid, phone))
             or attempt.get("status") != payment_attempt.PAYMENT_PAID
             or attempt.get("finalizationStage") != "ORDER_FINALIZED"
@@ -541,7 +575,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
     activities = [(i, a) for i, a in enumerate(order.get("serviceActivities") or [])
                   if isinstance(a, dict) and a.get("paymentAttemptId") == aid
                   and a.get("serviceCode") == spec.service and a.get("flowCapability") == spec.capability
-                  and (spec is SUBMIT or a.get("sku") == "RAM5Q8K4")
+                  and (spec is SUBMIT or a.get("sku") == _non_submit_sku(spec))
                   and a.get("providerPaymentId") == attempt.get("verifiedProviderPaymentId")
                   and a.get("amountPaise") == attempt.get("amountPaise")]
     if (order.get("customerId") != owner or order.get("orderNumber") != number
@@ -571,6 +605,12 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
             amendment_extra["parentSubmissionId"] = parent["submissionId"]
             if parent.get("submissionNumber"):
                 amendment_extra["parentSubmissionNumber"] = parent["submissionNumber"]
+    if spec is PICKUP:
+        pickup_fields = _pickup_fields(attempt, note)
+        form = {"selected_target": "order:" + number, "order_id": oid,
+                "subject": spec.label, "description": note, **pickup_fields, "notes": ""}
+        status = "pending_confirmation"
+        amendment_extra = {"serviceCode": spec.service, "schemaVersion": "2"}
     result = flow_completion.claim_completion(
         flow_token=token, screen="CONFIRMATION", flow_code=spec.flow_code,
         flow_type=spec.flow_type, phone=contact_store.digits(phone), contact_id=cid,
@@ -594,7 +634,9 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
             or saved.get("orderId") != oid or saved.get("orderNumber") != number
             or saved.get("channel") != flow_completion.CHANNEL_WEBSITE
             or saved.get("description") != note or saved.get("flowToken") != token
-            or (spec is AMENDMENT and saved.get("customerRequestReference") != existing)):
+            or (spec is AMENDMENT and saved.get("customerRequestReference") != existing)
+            or (spec is PICKUP and (saved.get("flowCode") != spec.flow_code
+                                    or not _pickup_saved_matches(saved, attempt)))):
         raise RuntimeError("F004_SUBMISSION_READBACK_MISMATCH")
     index = activities[0][0]
     prefix = f"serviceActivities[{index}]"
@@ -615,8 +657,8 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
         except Exception as exc:
             if not order_keys.is_conditional_failure(exc):
                 raise
-    if spec is AMENDMENT:
-        # The original request remains the media/follow-up parent.
+    if spec in (AMENDMENT, PICKUP):
+        # Keep the original request as parent; only update the contact projection.
         try:
             db.Table(shared_tables.contacts_table_name()).update_item(
                 Key={"id": cid}, UpdateExpression="SET lastFlowSubmissionId=:sid",
