@@ -113,6 +113,7 @@ try {
               return {
                 singleLandmarks: document.querySelectorAll('main').length === 1 && root.querySelectorAll('h1').length === 1,
                 mapWorkspace: Boolean(workspace && map && readings && inside(map, workspace) && inside(readings, workspace) && !overlaps(map, readings) && (window.innerWidth >= 1101 ? (getComputedStyle(workspace).direction === 'rtl' ? map.getBoundingClientRect().right <= readings.getBoundingClientRect().left + 2 : map.getBoundingClientRect().left >= readings.getBoundingClientRect().right - 2) : map.getBoundingClientRect().bottom <= readings.getBoundingClientRect().top + 2)),
+                mapViewport: Boolean(map && (window.innerWidth < 1101 || window.innerHeight <= 600 || (getComputedStyle(map).position === 'sticky' && Math.abs(map.getBoundingClientRect().height - (window.innerHeight - 112)) <= 3))),
                 hero: Boolean(hero && visual && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual)),
                 clock: Boolean(clock && clock.querySelector('svg') && inside(clock, visual || root)
                   && inside(clock.querySelector('svg'), clock) && clockEvents.length === 4

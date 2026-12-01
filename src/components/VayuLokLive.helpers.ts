@@ -830,10 +830,27 @@ export function dailyForecastTemperatureRanges( days: readonly { min?: number; m
     : { offset: ( pair.min - low ) / span * 100, width: ( pair.max - pair.min ) / span * 100 } );
 }
 
+/** Short calendar label in the selected location, not the browser's timezone. */
+export function formatTimelineDayLabel( value: number, timeZoneId: string ): string {
+  if ( !Number.isFinite( value ) ) return '—';
+  const options: Intl.DateTimeFormatOptions = { timeZone: timeZoneId, day: '2-digit', month: 'short' };
+  try { return new Intl.DateTimeFormat( 'en-IN', options ).format( new Date( value ) ); }
+  catch { return new Intl.DateTimeFormat( 'en-IN', { ...options, timeZone: 'UTC' } ).format( new Date( value ) ); }
+}
+
+/** Provider displayDate is a civil date encoded at UTC midnight, not an instant
+ * to shift again into the location's timezone. */
+export function weatherForecastDayLabel( value: number, now: number | null, timeZoneId?: string ): string {
+  if ( !Number.isFinite( value ) ) return '—';
+  const localDate = now !== null && timeZoneId ? worldDateTimeInput( now, timeZoneId ).slice( 0, 10 ) : '';
+  return localDate && new Date( value ).toISOString().slice( 0, 10 ) === localDate
+    ? 'Today' : new Intl.DateTimeFormat( 'en-IN', { weekday: 'short', timeZone: 'UTC' } ).format( new Date( value ) );
+}
+
 export function formatTimelinePointLabel( value: number, timeZoneId: string, zoneLabel: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
   try {
-    return new Intl.DateTimeFormat( 'en-IN', { timeZone: timeZoneId, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true } )
-      .format( new Date( value ) ) + ' ' + ( zoneLabel || timeZoneId );
+    const label = new Intl.DateTimeFormat( 'en-IN', { timeZone: timeZoneId, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true } ).format( new Date( value ) );
+    return label + ' ' + timeZoneShortLabel( timeZoneId, zoneLabel || timeZoneId, value );
   } catch { return new Date( value ).toISOString().replace( 'T', ' ' ).slice( 0, 16 ) + ' UTC'; }
 }

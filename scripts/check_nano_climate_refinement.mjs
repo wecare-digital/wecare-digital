@@ -37,7 +37,19 @@ for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLok
 assert.ok(source.includes('metricKey={ airForecastMetric }'));
 assert.ok(source.includes('metricKey={ weatherHistoryMetric }'));
 assert.ok(source.includes('<VayuLokHealthGuidance recommendations={ air.healthRecommendations }'));
-assert.ok(source.includes('recommendations={ selectedForecastPoint.healthRecommendations }'));
+assert.equal((source.match(/<VayuLokHealthGuidance\b/g) || []).length, 1);
+assert.ok(!source.includes('Health guidance for selected hour'));
+assert.ok(!source.includes('Choose a time range to load history.'));
+assert.ok(!source.includes('>Load history<'));
+assert.equal((source.match(/ref=\{ historyPanelRef \}/g) || []).length, 2);
+assert.ok(source.includes("rootMargin: '320px 0px'"));
+assert.ok(source.includes('vl-live-history-card'));
+assert.ok(source.includes("useState<24 | 168 | 720>( 24 )"));
+const healthSource = readFileSync('src/components/VayuLokHealthGuidance.tsx', 'utf8');
+assert.ok(healthSource.includes('groups.length > 1 &&'));
+assert.ok(healthSource.includes('label="Health guidance group"'));
+assert.ok(!healthSource.includes('vl-health-rail'));
+assert.ok(source.includes('formatDay={ timelineDay }'));
 assert.ok(source.includes('selectedDay?.time === day.time'));
 assert.ok(source.includes('weatherRequestHours'));
 assert.ok(source.includes('forecastStore.hourlyComplete'));
@@ -65,8 +77,10 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
  assert.ok(source.includes("!LEGACY_MAP_ENABLED && weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));
- assert.ok(source.includes('Point reading, not a regional heatmap'));
- assert.ok(source.includes('Current overlay, not the selected forecast or history hour'));
+ assert.ok(source.includes('Local reading, not a regional heatmap.'));
+ assert.ok(!source.includes('>Map view<'));
+ assert.ok(!source.includes('<VayuLokAttribution type={ detailTab }'));
+ assert.ok(source.includes('height:calc(100svh - 112px);grid-template-rows:auto minmax(0,1fr) auto'));
  assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));
  const rail = readFileSync('src/components/VayuLokForecastRail.tsx', 'utf8');
  assert.ok(rail.includes('overflow-x:auto'));
@@ -124,7 +138,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
@@ -236,6 +250,14 @@ try {
       assert.equal(airStateForIndex(both,'missing').aqi,170);
       assert.equal(airChartSeries(a,{key:'universal-aqi',label:'Universal AQI',unit:'AQI'}).values[1],null);
       assert.ok(formatTimelinePointLabel(t,'Asia/Kolkata','IST').includes('29 Nov'));
+      const midnightIndia=Date.parse('2026-11-30T19:00:00Z');
+      assert.equal(formatTimelineDayLabel(midnightIndia,'Asia/Kolkata'),'01 Dec');
+      assert.equal(weatherForecastDayLabel(Date.UTC(2026,11,1),midnightIndia,'Asia/Kolkata'),'Today');
+      assert.equal(weatherForecastDayLabel(Date.UTC(2026,10,30),midnightIndia,'Asia/Kolkata'),'Mon');
+      assert.equal(weatherForecastDayLabel(Date.UTC(2026,11,1),midnightIndia,'America/New_York'),'Tue');
+      assert.equal(weatherForecastDayLabel(Date.UTC(2026,11,1),null),'Tue');
+      assert.ok(formatTimelinePointLabel(Date.parse('2026-07-01T12:00:00Z'),'America/New_York','EST').endsWith('EDT'));
+      assert.ok(formatTimelinePointLabel(Date.parse('2026-12-01T12:00:00Z'),'America/New_York','EDT').endsWith('EST'));
       assert.deepEqual(dailyForecastTemperatureRanges([{min:-10,max:10},{min:0,max:30},{min:0,max:10}]), [
         {offset:0,width:50},{offset:25,width:75},{offset:25,width:25}
       ]);
@@ -273,6 +295,10 @@ try {
       assert.ok(guidance.includes('Provider text'));
       assert.ok(guidance.includes('Children'));
       assert.ok(!guidance.includes('Everyone'));
+      const multipleGuidance=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{recommendations:{generalPopulation:'Current provider advice',children:'Child provider advice'},selectedId:'general',onSelect:()=>{}}));
+      assert.ok(multipleGuidance.includes('Health guidance group'));
+      assert.equal((multipleGuidance.match(/class="[^"]*vl-health-recommendation[^"]*"/g)||[]).length,1);
+      assert.ok(!multipleGuidance.includes('Child provider advice'));
       const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
       assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
       const sliderMarkup=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
