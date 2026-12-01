@@ -113,6 +113,18 @@ try {
               const clockEvents = clock ? [...clock.querySelectorAll('.vl-clock-events > div')] : [];
               const clockReadout = clock?.querySelector('.vl-clock-readout');
               const clockArch = clock?.querySelector('.vl-clock-arch');
+              const clockSafe = clock?.querySelector('.vl-clock-safe-zone');
+              const clockEmbedded = clock?.querySelector('.vl-clock-stage')?.classList.contains('is-embedded');
+              const clockMarker = clock?.querySelector('.vl-clock-sun-marker');
+              const safeClock = Boolean(clockReadout && clockArch && clockSafe && (
+                clockEmbedded ? contained(clockReadout.getBoundingClientRect(),clockSafe.getBoundingClientRect()) : !overlaps(clockReadout,clockArch)
+              ));
+              const markerClear = !clockEmbedded || !clockMarker || (() => {
+                const b = clockReadout.getBoundingClientRect(), m = clockMarker.getBoundingClientRect();
+                const x = (m.left+m.right)/2, y = (m.top+m.bottom)/2;
+                const distance = Math.hypot(Math.max(b.left-x,x-b.right,0),Math.max(b.top-y,y-b.bottom,0));
+                return distance >= Math.max(m.width,m.height)/2;
+              })();
               const heroBlock = hero?.closest('.rh-shell');
               const mapStage = map?.querySelector('.vl-live-side-map-stage');
               const locationBlock = root.querySelector('.vl-live-workspace-location');
@@ -124,7 +136,7 @@ try {
                 mapViewport: Boolean(map && mapStage && inside(mapStage, map) && mapStage.getBoundingClientRect().height >= 238 && getComputedStyle(map).position !== 'sticky'),
                 hero: Boolean(hero && visual && heroBlock && workspace && inside(hero, root) && inside(visual, root) && !overlaps(hero, visual) && !workspace.contains(heroBlock) && heroBlock.classList.contains('is-compact') && heroBlock.getBoundingClientRect().bottom <= workspace.getBoundingClientRect().top + 2),
                 clock: Boolean(clock && clockReadout && clockArch && inside(clock, visual || root)
-                  && inside(clockReadout, clock) && textFits(clockReadout) && inside(clockArch, clock) && !overlaps(clockReadout, clockArch) && !clockArch.querySelector('text') && clockEvents.length === 4
+                  && inside(clockReadout, clock) && textFits(clockReadout) && inside(clockArch, clock) && safeClock && markerClear && !clockArch.querySelector('text') && clockEvents.length === 4
                   && clockEvents.every(event => inside(event) && textFits(event))),
                 selectedLocation: Boolean(location && inside(location) && textFits(location)
                   && !root.querySelector('.vl-live-local-datetime')),
