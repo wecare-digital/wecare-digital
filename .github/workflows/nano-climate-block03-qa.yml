@@ -52,7 +52,7 @@ jobs:
           NANO_QA_PACKAGE_JSON="$RUNNER_TEMP/nano-qa/package.json" node scripts/audit_nano_climate_block03.mjs
       - name: Preserve fixture screenshots and JSON evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nano-climate-block03-browser-qa
           path: nano-block03-qa/
