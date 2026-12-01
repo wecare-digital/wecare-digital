@@ -165,13 +165,6 @@ const VayuLokPage: React.FC = () => {
         /* Auth uses the same compact shared hero and public content measure.
            No climate application grid or reading tokens constrain this hero. */
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
-        /* At extreme zoom the two labels and icons cannot share a narrow row
-           without clipping. Preserve the two rounded touch targets in one column;
-           regular phone, tablet and desktop layouts remain unchanged. */
-        @media(max-width:220px){
-          .vl-page :global(.vl-live-clock-layout .vl-live-air-toggle){grid-template-columns:minmax(0,1fr)}
-          .vl-page :global(.vl-live-clock-layout .vl-live-air-toggle-btn){white-space:normal;overflow-wrap:anywhere;text-align:center}
-        }
       `}</style>
     </>
   );
