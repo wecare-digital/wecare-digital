@@ -2198,7 +2198,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     let next = r.place;
 
     if ( !next ) {
-      if ( !MAPS_KEY ) { setSearchStatus( 'unavailable' ); return false; }
+      if ( !MAPS_KEY ) { setHasSelection( true ); setSearchStatus( 'unavailable' ); return false; }
       setMapViewRequested( true );
       // Shared and saved place IDs can be opened before Maps finishes loading.
       // Reuse the same bounded namespace wait as autocomplete; never dispatch while superseded.
@@ -2212,6 +2212,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       if ( seq !== selectionSeqRef.current ) return false;
       const geocode = gc?.geocode?.bind( gc );
       if ( !geocode ) {
+        setHasSelection( true );
         setSearchStatus( 'unavailable' );
         return false;
       }
@@ -2249,7 +2250,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               addr: row.formatted_address || r.addr || r.name,
               lat: lat as number,
               lng: lng as number,
-              ...( row.place_id ? { placeId: row.place_id } : {} ),
+              ...( row.place_id || placeId ? { placeId: row.place_id || placeId } : {} ),
               ...( viewport && [ viewport.north, viewport.south, viewport.east, viewport.west ].every( Number.isFinite ) ? { viewport } : {} ),
               ...( country ? { regionCode: country.toUpperCase() } : {} ),
             } );
@@ -2262,6 +2263,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
     if ( seq !== selectionSeqRef.current ) return false;
     if ( !next || !Number.isFinite( next.lat ) || !Number.isFinite( next.lng ) || Math.abs( next.lat ) > 90 || Math.abs( next.lng ) > 180 ) {
+      setHasSelection( true );
       setSearchStatus( 'unavailable' );
       return false;
     }
