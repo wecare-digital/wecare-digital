@@ -348,10 +348,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const currencyCatalogLoadedRef = useRef( false );
   const currencyPanelRef = useRef<HTMLElement | null>( null );
   const historyPanelRef = useRef<HTMLElement | null>( null );
-  // The google.maps.ImageMapType instance for the continuous AQI heatmap tile overlay
-  // (FEAT-001). Attached when an Air heatmap layer is selected (UAQI by default),
-  // pushed onto map.overlayMapTypes, and detached idempotently on toggle-off /
-  // switch-to-PM2.5 / unmount. On the keyless path it is NEVER constructed.
+  // The existing provider PM2.5 tile overlay is constructed only when explicitly selected,
+  // and detached on map/mode changes or unmount. The keyless path never constructs it.
   //
   // NOTE: Google's heatmap MapType enum exposes global UAQI and PM2.5 plus regional AQI palettes;
   // it does NOT expose PM10/NO2/O3 pollutant heatmap tiles. Keep AQI + PM2.5 only rather than
@@ -887,15 +885,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   }, [ mapReady ] );
 
   /* ---------------------------------------------------------------------------------
-     GOOGLE AIR HEATMAP TILES. AQI and PM2.5 both use Google's documented ImageMapType tile
-     products. Only one tile overlay is attached at a time; the selected destination still owns
-     current conditions, forecast and history data independently of the visual map layer. */
+     GOOGLE PM2.5 HEATMAP TILES. An explicit selection uses Google's documented
+     PM2.5 ImageMapType product. The selected destination owns readings and forecasts
+     independently of this optional map layer. */
   useEffect( () => {
     if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
 
     const map = mapRef.current;
 
-    // Detach the AQI heatmap ImageMapType from map.overlayMapTypes idempotently. overlayMapTypes
+    // Detach the PM2.5 heatmap ImageMapType from map.overlayMapTypes idempotently. overlayMapTypes
     // is an MVCArray; remove this exact instance by index so unrelated overlays are untouched,
     // and null the ref so a later toggle-on re-pushes exactly one (never a duplicate).
     const detachHeatmap = () => {
@@ -921,20 +919,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       heatmapOverlayRef.current = null;
     };
 
-    // Weather mode owns the visual map surface, so no AQI/PM2.5 tile can remain attached.
+    // Weather mode and native Street View never retain a PM2.5 map overlay.
     if ( detailTab !== 'air' || streetViewVisible ) {
       detachHeatmap();
       return;
     }
 
-    // No layer active -> ensure the heatmap overlay is detached and the single-point air clears.
+    // Standard map -> detach only the tile overlay; point readings are independent.
     if ( !layer ) {
       detachHeatmap();
       return;
     }
     if ( !map ) return;
 
-    // AQI/PM2.5 -> continuous provider heatmap tiles. Attach the selected layer
+    // PM2.5 -> continuous provider heatmap tiles. Attach the selected layer
     // once the map is ready; detach it on a layer or mode change.
     if ( layer === 'PM25' ) {
       detachHeatmap();
@@ -2905,7 +2903,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <span>Air quality</span>
                       </div>
                       <div className="vl-live-mobile-copy">
-                        <strong>{ airQualityCategoryLabel( air.word ) }</strong>
+                        <strong>{ airCategoryText }</strong>
                         { air.dominant && <span><b>Dominant</b> { dominantPollutantLabel( air.dominant, air.pollutants ) }</span> }
                         { air.pollutants.slice( 0, 2 ).map( pollutant => (
                           <span key={ `mobile-${pollutant.code}` }>
