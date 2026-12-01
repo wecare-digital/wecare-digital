@@ -129,10 +129,10 @@ const VayuLokPage: React.FC = () => {
       />
 
       <main className="vl-page">
-        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } hero={ (
         <RotatingHero
           insideMain
           mobileFoundation
+          compact
           ariaLabel="Nano Climate"
           badgeLabel="Nano Climate by WECARE.DIGITAL"
           frame="Intelligence for"
@@ -152,7 +152,7 @@ const VayuLokPage: React.FC = () => {
               PUBLIC_PAGE_META route, and this page's own WebApplication JSON-LD is unchanged. */}
           <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
         </RotatingHero>
-        ) } />
+        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled } />
       </main>
 
       <style jsx global>{`
@@ -162,33 +162,9 @@ const VayuLokPage: React.FC = () => {
         @media(forced-colors:active){html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`
-        /* Reuse RotatingHero's shared equal columns, centered alignment, responsive
-           gaps and tablet stacking. This page owns only the compact handoff to the
-           live application and the clock wrapper. */
-        .vl-page :global(.rh-layout){padding-bottom:32px}
+        /* Auth uses the same compact shared hero and public content measure.
+           No climate application grid or reading tokens constrain this hero. */
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
-        .vl-page :global(.vl-live-connected-workspace .rh-layout){padding-inline:0}
-        @media(min-width:1101px){
-          .vl-page :global(.vl-live-connected-workspace .rh-shell){padding-top:0}
-          .vl-page :global(.vl-live-connected-workspace .rh-layout){padding:0 0 20px;gap:18px}
-          .vl-page :global(.vl-live-connected-workspace .rh-split){grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(16px,2vw,28px)}
-          .vl-page :global(.vl-live-connected-workspace .rh-head){font-size:clamp(30px,3.1vw,var(--public-hero-size))}
-          .vl-page :global(.vl-live-connected-workspace .rh-sub){font-size:var(--public-supporting-size)}
-        }
-
-        @media(max-width:767px){
-          .vl-page :global(.rh-layout){padding-bottom:24px}
-          /* Match Home's shared mobile hero scale; the headline pill stays on its own line. */
-          .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:var(--public-mobile-hero-size)}
-        }
-        /* Match Home's compact-phone headline rung instead of forcing the 40px app size. */
-        @media(min-width:280px) and (max-width:399px){
-          .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:clamp(27px,9.4vw,32px)}
-        }
-        /* The 160px stress viewport cannot fit the canonical mobile headline. */
-        @media(max-width:279px){
-          .vl-page :global(.rh-shell.uses-mobile-foundation .rh-head){font-size:clamp(18px,12vw,28px)}
-        }
         /* At extreme zoom the two labels and icons cannot share a narrow row
            without clipping. Preserve the two rounded touch targets in one column;
            regular phone, tablet and desktop layouts remain unchanged. */
