@@ -667,7 +667,8 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
-                        "request-amendment-web-resume", "website-nonpayment-readiness", "website-nonpayment-submit", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
+                        "request-amendment-web-resume", "request-pickup-web-quote", "request-pickup-web-status",
+                        "request-pickup-web-prepare", "request-pickup-web-resume", "website-nonpayment-readiness", "website-nonpayment-submit", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
                         "customer-dues-payment-resume", "customer-dues-payment-status",
                         "customer-dues-payment-verify", "customer-dues-payment-complete", "drop-docs-web-history",
                         "drop-docs-web-readiness", "drop-docs-web-reserve", "drop-docs-web-upload-status",
@@ -1034,6 +1035,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                       "request-amendment-web-resume"):
             return _website_f004(identity, body, origin, action.replace("request-amendment-web-", "request-service-web-", 1),
                                  spec=website_submit_request.AMENDMENT)
+        if action in ("request-pickup-web-quote", "request-pickup-web-status", "request-pickup-web-prepare", "request-pickup-web-resume"):
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
+            return _website_f004(identity, body, origin, action.replace("request-pickup-web-", "request-service-web-", 1),
+                                 spec=website_submit_request.PICKUP)
         if action == "create":
             # Only the authenticated public API dispatch enters here. Native
             # catalog and staff payment flows have separate, proven entrypoints.
@@ -3429,7 +3435,8 @@ def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
         response = _lambda_client().invoke(
             FunctionName="wecare-whatsapp-business-api:live",
             InvocationType="RequestResponse",
-            Payload=json.dumps({"internalAction": "websiteF005Readiness" if spec is website_submit_request.AMENDMENT
+            Payload=json.dumps({"internalAction": "websitePickupReadiness" if spec is website_submit_request.PICKUP
+                                            else "websiteF005Readiness" if spec is website_submit_request.AMENDMENT
                                             else "websiteF004Readiness"}).encode(),
         )
         result = json.loads(response["Payload"].read())
@@ -3441,12 +3448,16 @@ def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
 
 def _website_f004(identity, body, origin, action, spec=website_submit_request.SUBMIT):
     """Authenticated order-scoped quote, start and status for the F004 website form."""
+    from lambda_utils.ecommerce import website_pickup
+
     def answer(code, data):
-        if spec is website_submit_request.AMENDMENT and code == 200:
+        if spec is not website_submit_request.SUBMIT and code == 200:
             data = dict(data, serviceCode=spec.service)
         return _hardened(cors_response(code, data, origin))
 
     def receiver_ready():
+        if spec is website_submit_request.PICKUP and not website_pickup.ready():
+            return False
         return _website_f004_ready() if spec is website_submit_request.SUBMIT else _website_f004_ready(spec)
 
     allowed = {"action", "selectedOrderNumber"}
@@ -3454,6 +3465,9 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         allowed |= {"requestKey", "note", "expectedTotalPaise"}
         if spec is website_submit_request.AMENDMENT:
             allowed.add("existingRequest")
+        if spec is website_submit_request.PICKUP:
+            allowed.discard("note")
+            allowed.add("pickup")
     elif action == "request-service-web-status":
         allowed.add("reconcile")
     elif action == "request-service-web-resume":
@@ -3608,10 +3622,15 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         except (catalog_pricing.CatalogPricingError, ValueError, ServicePriceChanged):
             return answer(503, {"error": "QUOTE_UNAVAILABLE"})
 
+    pickup_fields = None
     try:
-        note = website_submit_request.clean_note(body.get("note"))
+        if spec is website_submit_request.PICKUP:
+            pickup_fields = website_pickup.clean(body.get("pickup"))
+            note = pickup_fields["package_description"]
+        else:
+            note = website_submit_request.clean_note(body.get("note"))
     except ValueError:
-        return answer(400, {"error": "INVALID_NOTE"})
+        return answer(400, {"error": "INVALID_PICKUP_FIELDS" if spec is website_submit_request.PICKUP else "INVALID_NOTE"})
     existing_request = ""
     if spec is website_submit_request.AMENDMENT:
         try:
@@ -3676,6 +3695,8 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         }
         if spec is website_submit_request.AMENDMENT:
             attempt_fields["websiteExistingRequest"] = existing_request
+        if spec is website_submit_request.PICKUP:
+            attempt_fields["websitePickup"] = pickup_fields
         current = website_submit_request.prepare_native(
             keys=keys, attempts=_attempts_table(), orders=_orders_table(),
             submissions=_table(shared_tables.flow_submissions_table_name()),
@@ -3686,7 +3707,7 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
             account_mode_of=razorpay_orders.account_mode, payref_fields=payref_fields,
             attempt_fields=attempt_fields, reserve_attempt=_reserve_website_attempt,
             prefill={"name": str(profile.get("name") or ""), "contact": identity.phone},
-            spec=spec, existing_request=existing_request)
+            spec=spec, existing_request=existing_request, pickup_fields=pickup_fields)
         return answer(200, current)
     except website_checkout.CheckoutRejected as exc:
         if exc.reason in (website_checkout.CUSTOMER_PAYMENT_IN_FLIGHT,
@@ -4391,7 +4412,7 @@ def _active_checkout(identity, origin):
                 if attempt.get("singleOrderService") is True:
                     number = attempt.get("selectedOrderNumber")
                     service = attempt.get("serviceCode")
-                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT", "DROP_DOCS"):
+                    if order_keys.is_public_order_number(number) and service in ("SUBMIT_REQUEST", "REQUEST_AMENDMENT", "DROP_DOCS", "REQUEST_PICKUP"):
                         data.update(orderNumber=number, serviceCode=service)
                     else:
                         data = {"state": "review"}
