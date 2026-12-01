@@ -16,10 +16,12 @@ codebuild = boto3.client("codebuild")
 
 
 def start_release(reason):
-    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:3]
-    if ids and any(b["buildStatus"] == "IN_PROGRESS" for b in codebuild.batch_get_builds(ids=ids)["builds"]):
-        # The running build re-reads the newest Amplify job before it exits.
-        print("release build already running; it will pick up the newest commit")
+    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
+    running = sum(b["buildStatus"] == "IN_PROGRESS" for b in codebuild.batch_get_builds(ids=ids)["builds"]) if ids else 0
+    if running >= 2:
+        # One build is releasing and one is already waiting behind it; the waiting
+        # build reads the newest successful Amplify job when it starts work.
+        print("a release build is already queued; it will pick up the newest commit")
         return
     build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
         {"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}])["build"]
