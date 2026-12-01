@@ -25,6 +25,11 @@ assert.ok(source.includes('currentAirDial( displayAir.indexCode, displayAir.aqi 
 assert.ok(source.includes('vl-live-air-dial-readout'));
 assert.ok(source.includes('vl-live-current-temp-range'));
 assert.ok(source.includes("todayWeather = weatherDaily.find( day => day.time === todayCivil )"));
+assert.ok(source.includes('dailyRowsForLocation( weatherDailyResult, weatherDailyLocation )'));
+assert.ok(source.includes('setWeatherDailyResult( { key, rows: cached.rows } )'));
+assert.ok(source.includes('if ( !ac.signal.aborted ) setWeatherDailyResult( { key, rows } )'));
+assert.ok(source.includes('setWeatherDailyResult( null );'));
+assert.ok(source.includes('setLayer( null );'));
 assert.ok(source.includes("weatherRange = todayRange || pastDayRange"));
 assert.ok(source.includes("weatherRange.fraction !== null"));
 const block03 = source.slice(source.indexOf('<section className="vl-live-current-slot"'),source.indexOf('<div className="vl-live-shell">'));
@@ -103,7 +108,7 @@ try {
       import assert from 'node:assert/strict';
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
-      import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange } from './src/components/VayuLokPresentation';
+      import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation } from './src/components/VayuLokPresentation';
       import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
       import { climateLocationResult, climateLocationRef, climateShareHash, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
@@ -168,6 +173,13 @@ try {
       }
       assert.equal(currentAirDial('us_epa',120),null);
       assert.equal(currentAirDial('ind_cpcb',NaN),null);
+      const delhiDaily={key:'28.6139,77.2090:IN',rows:[{time:1000,min:18,max:25}]};
+      const mumbaiDaily={key:'19.0760,72.8777:IN',rows:[{time:1000,min:26,max:32}]};
+      assert.deepEqual(dailyRowsForLocation(null,mumbaiDaily.key),[]);
+      assert.deepEqual(dailyRowsForLocation(delhiDaily,mumbaiDaily.key),[]);
+      assert.equal(dailyRowsForLocation(mumbaiDaily,mumbaiDaily.key),mumbaiDaily.rows);
+      assert.deepEqual(dailyRowsForLocation(delhiDaily,mumbaiDaily.key),[],'A late old-city response must remain excluded');
+      assert.deepEqual(dailyRowsForLocation(delhiDaily,'28.6139,77.2090:XX'),[]);
       assert.deepEqual(currentTemperatureRange(23,18,25),{low:18,high:25,fraction:5/7});
       assert.deepEqual(currentTemperatureRange(27,18,25),{low:18,high:25,fraction:null});
       assert.deepEqual(currentTemperatureRange(20,20,20),{low:20,high:20,fraction:null});

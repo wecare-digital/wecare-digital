@@ -1,0 +1,60 @@
+name: Nano Climate Block 03 browser QA
+
+on:
+  pull_request:
+    branches: [wecare.digital]
+    paths:
+      - 'src/components/VayuLokLive.tsx'
+      - 'src/components/VayuLokPresentation.ts'
+      - 'scripts/audit_nano_climate_block03.mjs'
+      - '.github/workflows/nano-climate-block03-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nano-climate-block03-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture-browser:
+    name: Block 03 immutable export and browser acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_GOOGLE_BROWSER_KEY: nano-climate-fixture-not-a-credential
+      NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked application dependencies
+        run: |
+          npm install --global "npm@$(node -p "require('./package.json').packageManager.split('@').pop()")"
+          npm ci --no-audit --no-fund
+      - name: Install isolated browser QA tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/nano-qa" --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2 @axe-core/playwright@4.10.2
+          "$RUNNER_TEMP/nano-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Build exact checked-out source with test-only configuration
+        run: npm run build
+      - name: Run Block 03 browser acceptance
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory out > "$RUNNER_TEMP/nano-qa-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/atmos/nano-climate/ -o /dev/null && break; sleep 1; done
+          NANO_QA_PACKAGE_JSON="$RUNNER_TEMP/nano-qa/package.json" node scripts/audit_nano_climate_block03.mjs
+      - name: Preserve fixture screenshots and JSON evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nano-climate-block03-browser-qa
+          path: nano-block03-qa/
+          if-no-files-found: warn
+          retention-days: 7
