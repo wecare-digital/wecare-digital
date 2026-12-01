@@ -131,7 +131,7 @@ try {
                 tabs: Boolean(tabs && tabButtons.length === 2 && tabButtons.filter(button => button.getAttribute('aria-selected') === 'true').length === 1
                   && tabButtons.every(button => {
                     const rect = button.getBoundingClientRect();
-                    return rect.width >= 44 && rect.height >= 44 && inside(button, tabs) && textFits(button)
+                    return Math.abs(rect.width - 44) <= 1 && Math.abs(rect.height - 44) <= 1 && !button.textContent.trim() && Boolean(button.getAttribute('aria-label')) && Boolean(button.getAttribute('title')) && inside(button, tabs) && textFits(button)
                       && [...button.querySelectorAll('svg')].every(icon => inside(icon, button));
                   }) && !overlaps(tabButtons[0], tabButtons[1]) && location && !overlaps(location, tabs)),
                 search: Boolean(search?.hasAttribute('data-public-search-field') && searchControls.length
