@@ -1,8 +1,8 @@
-"""Strict native F003 upload actions behind a deliberate release gate.
+"""Native F003 upload and Standard Checkout eligibility.
 
-This module does not price, create or capture a payment. Keep the gate false
-until the checkout initiation and completion workers, IAM, scanning, parsers,
-retention, load and sandbox acceptance are deployed and verified together.
+Source supports the reviewed F003 contract. Runtime activation remains
+explicit, version-scoped and contingent on the scanner/parser and publication
+configuration; no separate merchant, secret or payment infrastructure.
 """
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from lambda_utils.ecommerce import website_drop_docs as upload
 from lambda_utils.ecommerce import website_drop_docs_api as api
 from lambda_utils.ecommerce import website_drop_docs_paid as paid
 
-UPLOAD_RELEASED = False
-PAYMENT_RELEASED = False
+UPLOAD_RELEASED = True
+PAYMENT_RELEASED = True
 
 ACTIONS = {
     "drop-docs-web-readiness": {"action"},
@@ -52,6 +52,7 @@ def payment_ready():
     # Independent explicit release attestation. Never use the browser readiness
     # response as authority to initiate a payment.
     return (PAYMENT_RELEASED and os.environ.get("WEBSITE_F003_PAYMENT_ENABLED") == paid.VERSION
+            and os.environ.get("WEBSITE_F003_PUBLICATION_ENABLED") == paid.VERSION
             and ready())
 
 
