@@ -5,6 +5,7 @@ import VayuLokForecastRail from './VayuLokForecastRail';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 import { timelineIndexAtPointer, moonPhaseLabel, summarizeTimelineValues } from './VayuLokLive.helpers';
+import { climateUnit, formatClimateMeasure, weatherForecastHighlights, type ClimateUnits } from './VayuLokPresentation';
 
 const METRICS = [
   { key: 'temp', label: 'Temperature', unit: '°C' },
@@ -73,12 +74,10 @@ export function selectedTimelineIndex( count: number, requested: number | null, 
   return Math.min( count - 1, Math.max( 0, requested ) );
 }
 
-function numberLabel( value: number, unit: string ) {
-  return new Intl.NumberFormat( 'en-IN', { maximumFractionDigits: 2 } ).format( value ) + ( unit ? ' ' + unit : '' );
-}
-
 interface Props {
   rows: WeatherHour[];
+  units?: ClimateUnits;
+  now?: number | null;
   selectedIndex: number | null;
   onSelect: ( index: number ) => void;
   formatTime: ( timestamp: number ) => string;
@@ -94,8 +93,10 @@ interface Props {
 }
 
 /** Presentation only: selecting a metric, an hour, or a chart point never fetches data. */
-export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: Props ) {
+export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = null, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: Props ) {
   const [ chosenMetric, setChosenMetric ] = useState<Metric>( 'temp' );
+  const numberLabel = ( value: number, unit: string, difference = false, withUnit = true ) => formatClimateMeasure( value, unit, units, difference, withUnit );
+  const outlook = !history && now !== null ? weatherForecastHighlights( rows, now ) : null;
   const displayTime = formatDisplayTime || formatTime;
   const axisTime = formatAxisTime || displayTime;
   const index = selectedTimelineIndex( rows.length, selectedIndex, history );
@@ -147,6 +148,18 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
   // Scroll every available hour; the chart and slider share the same selection.
   return (
     <div className="vl-timeline">
+      { outlook && outlook.count > 0 && ( outlook.temp || outlook.rain || outlook.wind || outlook.humidity || outlook.rainWindows.length ) && <details className="vl-weather-outlook">
+        <summary>Forecast outlook</summary>
+        <dl>
+          { outlook.temp && <div><dt>Temperature range</dt><dd>{ numberLabel( outlook.temp.low.value, '°C' ) } – { numberLabel( outlook.temp.high.value, '°C' ) }</dd></div> }
+          { outlook.temp && outlook.temp.count > 1 && <div><dt>First-to-last forecast change</dt><dd>{ outlook.temp.last.value > outlook.temp.first.value ? '+' : '' }{ numberLabel( outlook.temp.last.value - outlook.temp.first.value, '°C', true ) }</dd></div> }
+          { outlook.humidity && <div><dt>Humidity range</dt><dd>{ outlook.humidity.low.value }% – { outlook.humidity.high.value }%</dd></div> }
+          { outlook.rain && <div><dt>Peak rain chance</dt><dd>{ outlook.rain.high.value }% · { formatTime( outlook.rain.high.time ) }</dd></div> }
+          { outlook.wind && <div><dt>Peak reported wind</dt><dd>{ numberLabel( outlook.wind.high.value, 'km/h' ) } · { formatTime( outlook.wind.high.time ) }</dd></div> }
+          { outlook.rainWindows.length > 0 && <div><dt>Forecast precipitation windows</dt><dd>{ outlook.rainWindows.slice( 0, 3 ).map( window => <span key={ window.start }>{ formatTime( window.start ) } – { formatTime( window.end ) }</span> ) }{ outlook.rainWindows.length > 3 && <span>+ { outlook.rainWindows.length - 3 } more</span> }</dd></div> }
+        </dl>
+        <p>Based only on the reported future hours for this selection; unreported hours are not assumed dry. Includes data from Google Maps.</p>
+      </details> }
       { forecastStrip && !history && (
         <VayuLokForecastRail label="Hourly weather forecast" selected={ index }><div className="vl-timeline-forecast-strip">
           { rows.map( ( hour, hourIndex ) => {
@@ -157,8 +170,8 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
                 { formatDay && <span className="vl-hour-date" data-wc-no-translate="true">{ hourIndex === 0 || formatDay( hour.time ) !== formatDay( rows[ hourIndex - 1 ].time ) ? formatDay( hour.time ) : '\u00a0' }</span> }
                 <span data-wc-no-translate="true">{ formatHour && finite( hour.time ) ? formatHour( hour.time ) : label }</span>
                 { hour.icon ? <Image src={ hour.icon + '.svg' } alt="" width={ 30 } height={ 30 } unoptimized loading="lazy" aria-hidden="true" /> : <span className="vl-timeline-hour-icon-spacer" aria-hidden="true" /> }
-                <strong data-wc-no-translate="true">{ hourValue === null ? '—' : numberLabel( hourValue, '' ) }</strong>
-                { metric && <span>{ metric.unit || metric.label }</span> }
+                <strong data-wc-no-translate="true">{ hourValue === null ? '—' : numberLabel( hourValue, metric?.unit || '', false, false ) }</strong>
+                { metric && <span>{ climateUnit( metric.unit, units ) || metric.label }</span> }
               </button>
             );
           } ) }
@@ -167,17 +180,17 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
       { metric && series && (
         <>
           <div className="vl-timeline-metric-label"><span className="vl-timeline-chart-label">Metric</span>{ formatZone && <small>{ formatZone( row.time ) }</small> }</div>
-          <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
+          <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available.map( item => ( { ...item, unit: climateUnit( item.unit, units ) } ) ) } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
           <div className={ history ? 'vl-timeline-chart is-history' : 'vl-timeline-chart' }>
             <div className="vl-timeline-chart-title" aria-live="polite"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>Selected · { displayTime( row.time ) }</span></div>
             { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
             <svg className="vl-timeline-plot" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
-              { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, '' ) }</text></g> ) }
+              { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, metric.unit, false, false ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
-              { metric.key === 'rainMm' ? series.points.map( ( point, i ) => point && <rect key={ i } x={ point.x - Math.min( 5, 100 / rows.length ) } y={ point.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, 100 - point.y ) } rx="1" fill={ index === i ? 'var(--green)' : 'var(--lime)' } /> ) : <>
+              { metric.key === 'rainMm' ? series.points.map( ( point, i ) => point && <rect key={ i } x={ point.x - Math.min( 5, 100 / rows.length ) } y={ point.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, 100 - point.y ) } rx="1" fill={ index === i ? 'var(--green)' : 'var(--lime)' }><title>{ formatTime( rows[i].time ) } · { numberLabel( point.value, metric.unit ) }</title></rect> ) : <>
                 <path d={ area } fill="var(--public-brand-green)" opacity=".08" />
                 <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
-                { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
+                { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 2 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1"><title>{ formatTime( rows[i].time ) } · { numberLabel( point.value, metric.unit ) }</title></circle> ) }
               </> }
             </svg>
             <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
@@ -185,7 +198,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
               <span>Reported readings <strong>{ summary.count } / { rows.length }</strong></span>
               { history && metric.key === 'rainMm' && summary.total !== null && <span>Sum of reported hourly amounts <strong>{ numberLabel( summary.total, metric.unit ) }</strong></span> }
               { history && metric.key !== 'rainMm' && summary.mean !== null && <span>Mean of reported readings <strong>{ numberLabel( summary.mean, metric.unit ) }</strong></span> }
-              { history && metric.key !== 'rainMm' && summary.change !== null && <span>First-to-last change <strong>{ ( summary.change > 0 ? '+' : '' ) + numberLabel( summary.change, metric.unit === '%' ? 'pp' : metric.unit ) }</strong></span> }
+              { history && metric.key !== 'rainMm' && summary.change !== null && <span>First-to-last change <strong>{ ( summary.change > 0 ? '+' : '' ) + numberLabel( summary.change, metric.unit === '%' ? 'pp' : metric.unit, true ) }</strong></span> }
             </div> }
           </div>
         </>
@@ -301,6 +314,7 @@ export default function VayuLokWeatherTimeline( { rows, selectedIndex, onSelect,
         .vl-weather-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--public-meta-size);color:var(--public-body);min-width:0;overflow-wrap:anywhere}
         .vl-weather-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-timeline-chart.is-history .vl-weather-period-summary{order:1}
+        .vl-weather-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-weather-outlook summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green)}.vl-weather-outlook summary:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-weather-outlook dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:8px 0}.vl-weather-outlook dt,.vl-weather-outlook p{font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-weather-outlook dd{margin:4px 0;font-size:var(--public-supporting-size);font-weight:600;overflow-wrap:anywhere}.vl-weather-outlook dd span{display:block;margin-bottom:4px}
       `}</style>
     </div>
   );
