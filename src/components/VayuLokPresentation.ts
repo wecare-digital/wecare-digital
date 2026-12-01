@@ -1,0 +1,104 @@
+import type { AirPoint, AirState, WeatherHour, WeatherState } from './VayuLokLive.types';
+import { apiTimestamp } from './VayuLokLive.helpers';
+
+export type ClimateUnits = 'metric' | 'imperial';
+export const CLIMATE_UNITS_KEY = 'nano_climate_units_v1';
+export const finiteClimate = ( value: unknown ): value is number => typeof value === 'number' && Number.isFinite( value );
+
+export function climateMeasure( value: number, unit: string, units: ClimateUnits, difference = false ) {
+  if ( units === 'imperial' ) {
+    switch ( unit ) {
+      case '°C': return { value: value * 9 / 5 + ( difference ? 0 : 32 ), unit: '°F' };
+      case 'km/h': return { value: value / 1.609344, unit: 'mph' };
+      case 'm/s': return { value: value * 3600 / 1609.344, unit: 'mph' };
+      case 'km': return { value: value / 1.609344, unit: 'mi' };
+      case 'mm': return { value: value / 25.4, unit: 'in' };
+      case 'hPa': return { value: value / 33.8638866667, unit: 'inHg' };
+    }
+  } else {
+    if ( unit === 'mph' ) return { value: value * 1.609344, unit: 'km/h' };
+    if ( unit === 'm/s' ) return { value: value * 3.6, unit: 'km/h' };
+  }
+  return { value, unit };
+}
+export function climateNumber( value: number, unit: string ) {
+  // Preserve small, nonzero precipitation amounts when converted to inches.
+  const digits = unit === 'in' ? Math.min( 6, Math.max( 2, Math.ceil( -Math.log10( Math.abs( value ) || 1 ) ) + 1 ) ) : 2;
+  return new Intl.NumberFormat( 'en-IN', { maximumFractionDigits: digits } ).format( value );
+}
+export function climateUnit( unit: string, units: ClimateUnits ) {
+  return climateMeasure( 0, unit, units ).unit;
+}
+export function formatClimateMeasure( value: number | undefined, unit: string, units: ClimateUnits, difference = false, withUnit = true ): string {
+  if ( !finiteClimate( value ) ) return '—';
+  const result = climateMeasure( value, unit, units, difference );
+  return climateNumber( result.value, result.unit ) + ( withUnit && result.unit ? ( result.unit.startsWith( '°' ) || result.unit === '%' ? '' : ' ' ) + result.unit : '' );
+}
+
+export function airIndexValue( point: AirPoint | AirState, index: string ): number | null {
+  let value: number | undefined;
+  if ( 'time' in point ) {
+    if ( index === 'uaqi' ) value = point.universalAqi ?? ( point.indexCode === index ? point.aqi : undefined );
+    else if ( point.indexCode === index ) value = point.aqi;
+  } else {
+    value = point.indexes?.find( item => item.code === index )?.aqi
+      ?? ( index === 'uaqi' ? point.universalIndex?.aqi : undefined )
+      ?? ( point.indexCode === index ? point.aqi : undefined );
+  }
+  return finiteClimate( value ) ? value : null;
+}
+
+type TimedValue = { time: number; value: number; index: number };
+function reported<T extends { time: number }>( rows: readonly T[], valueOf: ( row: T ) => number | null | undefined ): TimedValue[] {
+  return rows.flatMap( ( row, index ) => {
+    const value = valueOf( row );
+    return finiteClimate( row.time ) && finiteClimate( value ) ? [ { time: row.time, value, index } ] : [];
+  } ).sort( ( a, b ) => a.time - b.time );
+}
+function extrema( rows: TimedValue[] ) {
+  if ( !rows.length ) return null;
+  const low = rows.reduce( ( best, row ) => row.value < best.value ? row : best );
+  const high = rows.reduce( ( best, row ) => row.value > best.value ? row : best );
+  return { low, high, count: rows.length, first: rows[0], last: rows[rows.length - 1] };
+}
+export function airForecastHighlights( rows: readonly AirPoint[], index: string, now: number ) {
+  if ( !finiteClimate( now ) || ( index !== 'ind_cpcb' && index !== 'uaqi' ) ) return null;
+  const summary = extrema( reported( rows, row => row.time >= now ? airIndexValue( row, index ) : null ) );
+  if ( !summary || summary.count < 2 ) return null;
+  return { best: index === 'uaqi' ? summary.high : summary.low, worst: index === 'uaqi' ? summary.low : summary.high, count: summary.count, index };
+}
+export function weatherForecastHighlights( rows: readonly WeatherHour[], now: number ) {
+  if ( !finiteClimate( now ) ) return null;
+  const future = rows.filter( row => finiteClimate( row.time ) && row.time >= now );
+  const temp = extrema( reported( future, row => row.temp ) );
+  const humidity = extrema( reported( future, row => row.humidity ) );
+  const rain = extrema( reported( future, row => row.rainProb ) );
+  const wind = extrema( reported( future, row => {
+    if ( !finiteClimate( row.windSpeed ) || ( row.windUnit && ![ 'km/h', 'mph', 'm/s' ].includes( row.windUnit ) ) ) return null;
+    return climateMeasure( row.windSpeed, row.windUnit || 'km/h', 'metric' ).value;
+  } ) );
+  const wet = reported( future, row => row.rainMm ).filter( row => row.value > 0 );
+  // Show only contiguous reported wet hours; a missing hour breaks the window.
+  const rainWindows: { start: number; end: number; hours: number }[] = [];
+  for ( const row of wet ) {
+    const last = rainWindows[rainWindows.length - 1];
+    if ( last && row.time === last.end ) { last.end = row.time + 3600000; last.hours++; }
+    else rainWindows.push( { start: row.time, end: row.time + 3600000, hours: 1 } );
+  }
+  return { temp, humidity, rain, wind, rainWindows, count: future.length };
+}
+export function historicalAirChange( current: AirState, history: readonly AirPoint[], index: string ) {
+  if ( index !== 'ind_cpcb' && index !== 'uaqi' ) return null;
+  const time = apiTimestamp( current.updatedAt );
+  const value = airIndexValue( current, index );
+  if ( !finiteClimate( time ) || value === null ) return null;
+  const previous = reported( history, row => row.time < time ? airIndexValue( row, index ) : null ).at( 0 );
+  return previous ? { ...previous, current: value, change: value - previous.value, currentTime: time } : null;
+}
+export function historicalWeatherChange( current: WeatherState, history: readonly WeatherHour[], key: 'temp' | 'humidity' ) {
+  const time = apiTimestamp( current.currentTime );
+  const value = current[key];
+  if ( !finiteClimate( time ) || !finiteClimate( value ) ) return null;
+  const previous = reported( history, row => row.time < time ? row[key] : null ).at( 0 );
+  return previous ? { ...previous, current: value, change: value - previous.value, currentTime: time } : null;
+}
