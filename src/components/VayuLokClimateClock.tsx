@@ -1,12 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ClimateClockSnapshot } from './VayuLokLive.types';
-import { formatLocationClock, formatLocationDate, moonPhaseLabel } from './VayuLokLive.helpers';
+import { formatLocationClock, formatLocationDate, moonPhaseLabel, worldDateTimeInput } from './VayuLokLive.helpers';
 
 // The diagram represents elapsed daylight, not astronomical solar elevation.
 // The protected text rectangle is separated from the entire marker trajectory.
 export const CLOCK_VIEW = { width: 360, height: 230 } as const;
-export const CLOCK_SAFE = { x: 85, y: 100, width: 190, height: 94 } as const;
-export const CLOCK_MARKER_RADIUS = 22;
+// Include the visible halo in the full protected marker radius.
+export const CLOCK_SAFE = { x: 88, y: 100, width: 184, height: 104 } as const;
+export const CLOCK_MARKER_RADIUS = 25;
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export function daylightPosition( now: number, sunrise?: string, sunset?: string ) {
@@ -35,16 +36,31 @@ const MOON_PHASES: Record<string, string> = {
 export default function VayuLokClimateClock( { data }: { data: ClimateClockSnapshot | null } ) {
   const now = data?.now;
   const zone = data?.timeZoneId;
-  const ready = now != null && Number.isFinite( now ) && Boolean( zone );
+  // An invalid timezone must not silently present UTC as the selected local time.
+  const ready = now != null && Number.isFinite( now ) && Boolean( zone && worldDateTimeInput( now, zone ) );
   const daylight = ready ? daylightPosition( now as number, data?.sunrise, data?.sunset ) : null;
+  const isDay = Boolean( daylight && daylight.daytime && now != null && now < daylight.end );
+  const isNight = Boolean( daylight && !isDay );
   const local = ready ? formatLocationClock( now as number, zone as string ) : '';
   const format = ( time: number ) => formatLocationClock( time, zone as string );
   const date = ready ? formatLocationDate( now as number, zone as string ) : '';
   const dateText = ready ? date + ( data?.zoneLabel ? ' · ' + data.zoneLabel : '' ) : 'Local time unavailable';
+  // An independently reported event can still be shown when its counterpart
+  // is missing; never imply a solar position or duration without a valid pair.
+  const rise = data?.sunrise ? Date.parse( data.sunrise ) : NaN;
+  const set = data?.sunset ? Date.parse( data.sunset ) : NaN;
+  const invalidPair = Number.isFinite( rise ) && Number.isFinite( set ) && !daylight;
+  const sunrise = ready && !invalidPair && Number.isFinite( rise ) ? rise : null;
+  const sunset = ready && !invalidPair && Number.isFinite( set ) ? set : null;
   const nextRise = data?.nextSunrise ? Date.parse( data.nextSunrise ) : NaN;
-  const nextEvent = daylight && now != null ? ( now < daylight.start ? daylight.start : daylight.daytime ? daylight.end : nextRise ) : NaN;
-  const remaining = now != null && Number.isFinite( nextEvent ) && nextEvent >= now ? Math.ceil( ( nextEvent - now ) / 60000 ) : null;
-  const countdown = remaining == null ? ( daylight ? ( daylight.daytime ? 'Daylight' : 'Nighttime' ) : 'Sun times unavailable' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + ( daylight?.daytime ? 'sunset' : 'sunrise' );
+  const nextSunrise = ready && !invalidPair && Number.isFinite( nextRise ) && nextRise > ( sunset ?? sunrise ?? -Infinity ) ? nextRise : null;
+  const nextEvent = ready && now != null ? [
+    { time: sunrise, label: 'sunrise' },
+    { time: sunset, label: 'sunset' },
+    { time: nextSunrise, label: 'sunrise' },
+  ].filter( ( event ): event is { time: number; label: string } => event.time !== null && event.time > now ).sort( ( a, b ) => a.time - b.time )[ 0 ] : undefined;
+  const remaining = now != null && nextEvent ? Math.ceil( ( nextEvent.time - now ) / 60000 ) : null;
+  const countdown = remaining == null || !nextEvent ? ( daylight ? ( isDay ? 'Daylight' : 'Nighttime' ) : 'Sun times unavailable' ) : Math.floor( remaining / 60 ) + 'h ' + remaining % 60 + 'm until ' + nextEvent.label;
   const timeParts = local.match( /^(.*?)\s*(AM|PM)$/ );
   const phase = data?.moonPhase?.trim().toUpperCase() || '';
   const knownMoon = Object.prototype.hasOwnProperty.call( MOON_PHASES, phase );
@@ -76,7 +92,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   return (
     <section className="vl-clock-group" aria-label="Climate Clock">
       <div className="vl-clock">
-        <div className={ 'vl-clock-stage' + ( embedded ? ' is-embedded' : '' ) + ( daylight && !daylight.daytime ? ' is-night' : '' ) }>
+        <div className={ 'vl-clock-stage' + ( embedded ? ' is-embedded' : '' ) + ( isNight ? ' is-night' : '' ) }>
           <svg ref={ archRef } className="vl-clock-arch" viewBox="0 0 360 230" width="100%" aria-hidden="true" focusable="false">
             { daylight && <path className="vl-clock-solar-fill" d="M26 204 A154 176 0 0 1 334 204Z" /> }
             <path d="M26 204 A154 176 0 0 1 334 204" fill="none" stroke="var(--public-brand-green)" strokeOpacity=".32" strokeWidth="1.5" strokeDasharray="3 5" />
@@ -84,21 +100,26 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
             <path d="M26 204H334" stroke="var(--public-brand-green)" strokeOpacity=".35" />
             <circle cx="26" cy="204" r="3" fill="var(--public-brand-green)" /><circle cx="334" cy="204" r="3" fill="var(--public-brand-green)" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
-            { daylight?.daytime && <g className="vl-clock-sun-marker" transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
+            { isDay && daylight && <g className="vl-clock-sun-marker" transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
+              <circle className="vl-clock-sun-halo" r={ CLOCK_MARKER_RADIUS } fill="var(--public-brand-lime)" />
               <circle r="12" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" strokeWidth="1.5" />
               <path d="M0 -16V-21M0 16V21M-16 0H-21M16 0H21M-11 -11L-15 -15M11 11L15 15M-11 11L-15 15M11 -11L15 -15" stroke="var(--public-brand-green)" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+            </g> }
+            { isNight && <g className="vl-clock-night-symbol" transform="translate(180 28)">
+              {/* Fixed night symbol, never a lunar position. */}
+              <path d="M5 -11A12 12 0 1 0 11 7A10 10 0 0 1 5 -11Z" fill="var(--public-brand-green)" />
             </g> }
           </svg>
           <div ref={ readoutRef } className="vl-clock-readout">
             { data?.placeName && <strong className="vl-clock-place">{ data.placeName }</strong> }
-            <strong className="vl-clock-time">{ timeParts ? <>{ timeParts[1] } <span className="vl-clock-meridiem">{ timeParts[2] }</span></> : ( local || '—' ) }</strong>
+            <time className="vl-clock-time" dateTime={ ready && now != null ? new Date( now ).toISOString() : undefined }>{ timeParts ? <>{ timeParts[1] } <span className="vl-clock-meridiem">{ timeParts[2] }</span></> : ( local || '—' ) }</time>
             <span className="vl-clock-date">{ dateText }</span>
             <span className="vl-clock-countdown">{ countdown }</span>
           </div>
         </div>
         <dl className="vl-clock-events">
-          <div><dt><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 21h14M7 15a5 5 0 0 1 10 0M12 3v6m-3-3 3-3 3 3M3 10l2 2m16-2-2 2"/></svg>Sunrise</dt><dd>{ daylight ? format( daylight.start ) : '—' }</dd></div>
-          <div><dt><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 21h14M7 15a5 5 0 0 1 10 0M12 3v6m-3-3 3 3 3-3M3 10l2 2m16-2-2 2"/></svg>Sunset</dt><dd>{ daylight ? format( daylight.end ) : '—' }</dd></div>
+          <div><dt><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 21h14M7 15a5 5 0 0 1 10 0M12 9V3M9 6l3-3 3 3M3 10l2 2m16-2-2 2"/></svg>Sunrise</dt><dd>{ sunrise !== null ? format( sunrise ) : '—' }</dd></div>
+          <div><dt><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 21h14M7 15a5 5 0 0 1 10 0M12 3v6M9 6l3 3 3-3M3 10l2 2m16-2-2 2"/></svg>Sunset</dt><dd>{ sunset !== null ? format( sunset ) : '—' }</dd></div>
         </dl>
         <dl className="vl-clock-events vl-clock-extra">
           <div><dt><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Daylight</dt><dd>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</dd></div>
@@ -110,15 +131,16 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock{box-sizing:border-box;width:100%;min-width:0;color:var(--public-heading);font-family:var(--font-sans)}
         .vl-clock-stage{position:relative;min-width:0}
         .vl-clock-arch{display:block;width:100%;height:auto;margin:0;overflow:hidden}
-        .vl-clock-solar-fill{fill:var(--public-brand-lime);opacity:.16}
-        .is-night .vl-clock-solar-fill{fill:var(--public-brand-green);opacity:.055}
-        .is-night .vl-clock-progress{opacity:.5}
-        .vl-clock-readout{box-sizing:border-box;display:grid;justify-items:center;gap:2px;width:52.777777%;max-width:100%;min-width:0;margin:0 auto 12px;text-align:center;overflow-wrap:anywhere}
-        .vl-clock-stage.is-embedded .vl-clock-readout{position:absolute;left:50%;top:63.913043%;transform:translate(-50%,-50%);margin:0}
+        .vl-clock-solar-fill{fill:var(--public-brand-lime);opacity:.13;transition:fill .2s ease,opacity .2s ease}
+        .vl-clock-sun-halo{opacity:.22}
+        .is-night .vl-clock-solar-fill{fill:var(--public-brand-green);opacity:.065}
+        .is-night .vl-clock-progress{opacity:.42}
+        .vl-clock-readout{box-sizing:border-box;display:grid;justify-items:center;gap:2px;width:51.111111%;max-width:100%;min-width:0;margin:0 auto 10px;text-align:center;overflow-wrap:anywhere}
+        .vl-clock-stage.is-embedded .vl-clock-readout{position:absolute;left:50%;top:66.086956%;transform:translate(-50%,-50%);margin:0}
         .vl-clock-readout>*{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
         .vl-clock-place{font-size:clamp(12px,3.3cqw,14px);font-weight:600;color:var(--public-brand-green)}
-        .vl-clock-time{font-size:clamp(24px,10.3cqw,42px);font-weight:var(--public-section-weight);line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
-        .vl-clock-meridiem{font-size:.46em;letter-spacing:0}
+        .vl-clock-time{font-size:clamp(24px,11.5cqw,46px);font-weight:var(--public-section-weight);line-height:1.03;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
+        .vl-clock-meridiem{font-size:.36em;letter-spacing:0}
         .vl-clock-date,.vl-clock-countdown{font-size:clamp(11px,3.15cqw,14px);line-height:1.2}
         .vl-clock-date{font-weight:400;color:var(--public-muted)}
         .vl-clock-countdown{font-weight:600;color:var(--public-brand-green)}
@@ -127,10 +149,12 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-events>div:last-child{text-align:end}
         .vl-clock-events dt{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
         .vl-clock-events>div:last-child dt{justify-content:flex-end}
-        .vl-clock-events dd{margin:3px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
+        .vl-clock-events dd{margin:3px 0 0;color:var(--public-brand-green);font-size:clamp(14px,4.7cqw,20px);font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
         .vl-clock-event-icon,.vl-clock-moon{width:18px;height:18px;flex:none;color:var(--public-brand-green)}
         .vl-clock-event-icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-        .vl-clock-extra{border-top:1px solid var(--public-hairline);margin-top:16px;padding-top:12px}
+        .vl-clock-extra{border-top:1px solid var(--public-hairline);margin-top:12px;padding-top:10px}
+        .vl-clock-extra dd{font-size:clamp(13px,3.7cqw,16px)}
+        @media(prefers-reduced-motion:reduce){.vl-clock-solar-fill{transition:none}}
         @container(max-width:319px){.vl-clock-readout{width:100%}.vl-clock-events{padding-inline:0;gap:8px}}
         @container(max-width:180px){.vl-clock-events{grid-template-columns:minmax(0,1fr)}.vl-clock-events>div:last-child{text-align:start}.vl-clock-events>div:last-child dt{justify-content:flex-start}}
         @media(forced-colors:active){.vl-clock-arch,.vl-clock-moon{forced-color-adjust:none}}
