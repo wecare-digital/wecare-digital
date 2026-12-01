@@ -278,7 +278,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           if ( signal.aborted ) return;
           if ( current.paymentAttemptId !== options.paymentAttemptId || current.amountPaise !== options.amountPaise )
             throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
-          setPayment( prior => prior?.paymentAttemptId === current.paymentAttemptId
+          setPayment( prior => prior && prior.paymentAttemptId === current.paymentAttemptId
             && ( prior.state === 'received' || ( prior.state === 'saving' && current.state === 'pending' ) ) ? prior : current );
           setPaymentUncertain( false );
           setMessage( current.state === 'received' ? '' : 'Check payment status to confirm document publication.' );
