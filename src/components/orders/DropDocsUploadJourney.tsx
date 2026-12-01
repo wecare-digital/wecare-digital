@@ -72,6 +72,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   const [ paymentUncertain, setPaymentUncertain ] = useState( false );
   const paymentStarted = useRef( false );
   const modal = useRef( false );
+  const [ gatewayBusy, setGatewayBusy ] = useState( false );
   const verifying = useRef( false );
   const [ message, setMessage ] = useState( '' );
   const [ retryScan, setRetryScan ] = useState( false );
@@ -260,7 +261,29 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       if ( !await loadRazorpaySdk() || signal.aborted || !window.Razorpay ) {
         setMessage( 'Payment is reserved. Continue the existing payment when ready.' ); return;
       }
+      const refreshExisting = async () => {
+        if ( signal.aborted ) return;
+        try {
+          const reply = await fetch( ENDPOINT, {
+            method: 'POST', cache: 'no-store', signal,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify( { action: 'drop-docs-web-payment-status', orderNumber } ),
+          } );
+          if ( signal.aborted ) return;
+          if ( reply.status === 401 ) { expired.current(); return; }
+          if ( !reply.ok ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+          const current = paymentFrom( await reply.json(), orderNumber );
+          if ( signal.aborted ) return;
+          if ( current.paymentAttemptId !== options.paymentAttemptId || current.amountPaise !== options.amountPaise )
+            throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
+          setPayment( current ); setPaymentUncertain( false );
+          setMessage( current.state === 'received' ? '' : 'Check payment status to confirm document publication.' );
+        } catch {
+          if ( !signal.aborted ) setMessage( 'Check the existing payment. Document publication has not been confirmed.' );
+        }
+      };
       modal.current = true;
+      setGatewayBusy( true );
       const gateway = new window.Razorpay( {
         key: options.keyId, order_id: options.orderId, amount: options.amountPaise, currency: options.currency,
         name: 'WECARE.DIGITAL', description: 'Drop Docs', image: LOGO_URL, theme: { color: colors.primary },
@@ -268,6 +291,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           if ( verifying.current || signal.aborted ) return;
           verifying.current = true; modal.current = false;
           try {
+            if ( result.razorpay_order_id !== options.orderId ) return;
             const verified = await fetch( ENDPOINT.replace( '/checkout', '/verify-callback' ), {
               method: 'POST', cache: 'no-store', signal,
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -277,16 +301,25 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
             if ( verified.status === 401 && !signal.aborted ) expired.current();
           } catch { /* The independent verified capture webhook owns recovery. */ }
           finally {
+            await refreshExisting();
             verifying.current = false;
-            if ( !signal.aborted ) setMessage( 'Check payment status to confirm document publication.' );
+            if ( !signal.aborted ) setGatewayBusy( false );
           }
         },
-        modal: { ondismiss: () => { modal.current = false; if ( !signal.aborted ) setMessage( 'Payment may still be pending. Check its status before retrying.' ); } },
+        modal: { ondismiss: () => {
+          if ( verifying.current ) return;
+          // Keep controls blocked until the same attempt has been re-read.
+          void refreshExisting().finally( () => {
+            modal.current = false;
+            if ( !signal.aborted ) setGatewayBusy( false );
+          } );
+        } },
       } );
       gateway.on( 'payment.failed', () => { if ( !signal.aborted ) setMessage( 'Check the existing payment. A failed callback does not authorize another payment.' ); } );
       gateway.open();
     } catch {
       modal.current = false;
+      if ( !signal.aborted ) setGatewayBusy( false );
       if ( !signal.aborted ) setMessage( 'Payment status is unavailable. Check the existing payment before continuing.' );
     } finally {
       running.current = false;
@@ -300,9 +333,9 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : 'Do not start another payment while this one is unresolved.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
-      { payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
-      { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy } onClick={ () => { void checkPayment( true ); } }>Continue existing payment</button> }
-      <button type="button" className="osf-action" disabled={ busy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
+      { payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
+      { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>Continue existing payment</button> }
+      <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
     </div>
   </div>;
   if ( !ready ) return <>{ preview }</>;
