@@ -4,13 +4,13 @@ import Router from 'next/router';
 import React, { useEffect, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
-import { paidOrderCheckoutHref } from '../../lib/orderRequestSelection';
+import { paidOrderCheckoutHref, dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import RotatingHero from '../RotatingHero';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
 type State = 'loading' | 'signed-out' | 'idle' | 'review' | 'error';
-type Active = { state?: unknown; paymentAttemptId?: unknown; orderNumber?: unknown; serviceCode?: unknown };
+type Active = { state?: unknown; paymentAttemptId?: unknown; orderNumber?: unknown; serviceCode?: unknown; dueInvoiceId?: unknown };
 
 /** Account recovery does not read, replace, or clear the local shopping basket. */
 export default function CheckoutActive (): React.ReactElement {
@@ -42,7 +42,11 @@ export default function CheckoutActive (): React.ReactElement {
         if ( !live ) return;
         if ( data.state === 'active' && validCheckoutAttemptId( data.paymentAttemptId ) ) {
           const service = data.serviceCode;
-          if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
+          if ( data.dueInvoiceId !== undefined ) {
+            const href = typeof data.dueInvoiceId === 'string' && service === undefined && data.orderNumber === undefined
+              ? dueCheckoutHref( data.dueInvoiceId ) : null;
+            if ( href ) await Router.replace( href ); else setState( 'review' );
+          } else if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
             && ( service === 'SUBMIT_REQUEST' || service === 'REQUEST_AMENDMENT' ) ) {
             await Router.replace( paidOrderCheckoutHref( data.orderNumber, service === 'REQUEST_AMENDMENT' ? 'request-amendment' : 'submit-request' ) );
           } else if ( service === 'DROP_DOCS' && typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber ) ) {
