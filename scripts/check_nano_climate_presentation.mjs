@@ -62,14 +62,17 @@ assert.ok(source.includes("grid-template-areas:'search' 'location' 'current' 'ma
 assert.ok(!source.includes("grid-template-areas:'hero map'"));
 assert.ok(!source.includes('grid-area:hero'));
 const clockSource = readFileSync('src/components/VayuLokClimateClock.tsx','utf8');
-assert.ok(clockSource.indexOf('className="vl-clock-readout"') < clockSource.indexOf('className="vl-clock-arch"'));
-assert.ok(clockSource.includes('vl-clock-horizon-heading'));
-assert.ok(clockSource.includes('width:min(100%,520px)'));
-assert.ok(!clockSource.includes('position:absolute'));
-assert.ok(!clockSource.includes('ResizeObserver'));
+assert.ok(clockSource.indexOf('className="vl-clock-arch"') < clockSource.indexOf('className="vl-clock-readout"'));
+assert.ok(clockSource.includes('CLOCK_SAFE'));
+assert.ok(clockSource.includes('new ResizeObserver( measure )'));
+assert.ok(clockSource.includes('.vl-clock-stage.is-embedded .vl-clock-readout'));
 assert.ok(!clockSource.includes('border:1px solid var(--public-hairline)'));
 assert.ok(!/fetch\(|https?:\/\//.test(clockSource));
 assert.ok(!clockSource.includes('<text '));
+assert.ok(clockSource.includes('width:min(100%,460px)'));
+assert.ok(clockSource.includes('11.5cqw,48px'));
+assert.ok(!clockSource.includes('vl-clock-horizon-heading'));
+assert.ok(!clockSource.includes('vl-clock-countdown-line'));
 
 const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx','utf8');
 assert.ok(!/Save location|Saved &amp; recent|localStorage\.setItem/.test(locationActions));
@@ -117,7 +120,7 @@ try {
       import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
       import VayuLokCompare from './src/components/VayuLokCompare';
       import VayuLokLocationActions from './src/components/VayuLokLocationActions';
-      import VayuLokClimateClock, { daylightPosition, CLOCK_VIEW, CLOCK_MARKER_RADIUS } from './src/components/VayuLokClimateClock';
+      import VayuLokClimateClock, { daylightPosition, CLOCK_VIEW, CLOCK_SAFE, CLOCK_MARKER_RADIUS } from './src/components/VayuLokClimateClock';
       import { climateComparisonCities } from './src/components/VayuLokLocalCities';
 
       assert.deepEqual(climateMeasure(0,'°C','imperial'),{value:32,unit:'°F'});
@@ -193,7 +196,9 @@ try {
         const sun=daylightPosition(t+12*hour*i/14400,sunrise,sunset);
         const r=CLOCK_MARKER_RADIUS;
         assert.ok(sun && sun.daytime && sun.x-r>=0 && sun.x+r<=CLOCK_VIEW.width && sun.y-r>=0 && sun.y+r<=CLOCK_VIEW.height);
-        assert.ok(sun.x>=24 && sun.x<=336 && sun.y>=25 && sun.y<=110,'Sun leaves normalized horizon');
+        const dx=Math.max(CLOCK_SAFE.x-sun.x,sun.x-(CLOCK_SAFE.x+CLOCK_SAFE.width),0);
+        const dy=Math.max(CLOCK_SAFE.y-sun.y,sun.y-(CLOCK_SAFE.y+CLOCK_SAFE.height),0);
+        assert.ok(Math.hypot(dx,dy)>=r+1,'Sun enters protected clock text region');
         assert.ok(Math.abs(sun.phase-i/14400)<1e-8);
       }
       assert.equal(daylightPosition(NaN,sunrise,sunset),null);
@@ -204,12 +209,11 @@ try {
       const clockHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:clockData}));
       const svgStart=clockHtml.indexOf('<svg'), svgEnd=clockHtml.indexOf('</svg>',svgStart);
       assert.ok(svgStart>0 && svgEnd>svgStart);
-      assert.ok(clockHtml.indexOf('vl-clock-readout')<svgStart);
-      assert.ok(clockHtml.includes('vl-clock-horizon-heading'));
-      assert.ok(clockHtml.includes('25% elapsed'));
+      assert.ok(clockHtml.indexOf('vl-clock-readout')>svgEnd);
+      assert.ok(clockHtml.includes('vl-clock-safe-zone'));
       assert.ok(clockHtml.includes('vl-clock-sun-marker'));
       assert.ok(clockHtml.includes('vl-clock-sun-halo'));
-      assert.ok(!clockHtml.includes('class="vl-clock-night-symbol"'));
+      assert.ok(!clockHtml.slice(svgStart,svgEnd).includes('vl-clock-night-symbol'));
       assert.ok(clockHtml.includes('<time'));
       assert.ok(clockHtml.includes('M12 9V3M9 6l3-3 3 3'));
       assert.ok(clockHtml.includes('M12 3v6M9 6l3 3 3-3'));
@@ -221,8 +225,7 @@ try {
       const nightHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour}}));
       assert.ok(nightHtml.includes('Nighttime') && nightHtml.includes('is-night'));
       assert.ok(!nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-sun-marker'));
-      assert.ok(nightHtml.includes('class="vl-clock-night-symbol"'));
-      assert.ok(nightHtml.includes('100% elapsed'));
+      assert.ok(nightHtml.slice(0,nightHtml.indexOf('</svg>')).includes('vl-clock-night-symbol'));
       const nextSunrise=new Date(t+24*hour).toISOString();
       const nextRiseHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour,nextSunrise}}));
       assert.ok(nextRiseHtml.includes('11h 0m until sunrise'));
@@ -230,8 +233,7 @@ try {
       assert.ok(beforeRiseHtml.includes('1h 0m until sunrise'));
       const emptyClock=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:null}));
       assert.ok(emptyClock.includes('Local time unavailable'));
-      assert.ok(!emptyClock.includes('class="vl-clock-night-symbol"'));
-      assert.ok(!emptyClock.includes('% elapsed'));
+      assert.ok(!emptyClock.slice(0,emptyClock.indexOf('</svg>')).includes('vl-clock-night-symbol'));
       const sunsetBoundary=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+12*hour,nextSunrise}}));
       assert.ok(sunsetBoundary.includes('12h 0m until sunrise'));
       assert.ok(!sunsetBoundary.slice(0,sunsetBoundary.indexOf('</svg>')).includes('vl-clock-sun-marker'));
