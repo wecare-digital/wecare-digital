@@ -26,7 +26,7 @@ jobs:
       NEXT_PUBLIC_GOOGLE_BROWSER_KEY: nano-climate-fixture-not-a-credential
       NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
