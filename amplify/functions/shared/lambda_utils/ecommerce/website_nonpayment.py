@@ -1,6 +1,6 @@
-"""Authenticated native F002 ideas and F006 tracking requests.
+"""Authenticated native F002 ideas, F006 tracking and staged F008 referrals.
 
-No provider call, payment, message, public review, or new order. Both services
+No provider call, payment, message, public review, or new order. The services
 use FlowSubmissionTable, with server-owned identity and exact replay evidence.
 An independent versioned flag keeps each receiver disabled until acceptance.
 """
@@ -13,13 +13,19 @@ import re
 import time
 import unicodedata
 
-from lambda_utils import customer_ideas, flow_completion, track_shipping_response
+from lambda_utils import customer_ideas, flow_completion, referral_response, track_shipping_response
 from lambda_utils.ecommerce import order_keys, website_drop_docs
 
 SERVICES = {
     "leave-review": ("F002-website-v1", "WEBSITE_F002_ENABLED"),
     "shipments-track": ("F006-website-v1", "WEBSITE_F006_ENABLED"),
+    "referral": ("F008-website-v1", "WEBSITE_F008_ENABLED"),
 }
+# Proposed native wording is not an attestation of the published Meta asset.
+# An operator must independently approve the exact website disclosure before
+# setting this second gate. The old WhatsApp referral receiver is unchanged.
+REFERRAL_CONSENT_VERSION = "F008-website-sharing-consent-v1"
+REFERRAL_CONSENT_FLAG = "WEBSITE_F008_CONSENT_APPROVED"
 DAILY_LIMIT = 10
 RATE_KIND = "WEBSITE_NONPAYMENT_RATE_V1"
 
@@ -117,6 +123,8 @@ def _dispatch(body, *, owner, keys, orders, submissions, now, claim):
         raise Refused("INVALID_FIELDS")
     version, gate = SERVICES[service]
     enabled = os.environ.get(gate) == version
+    if service == "referral":
+        enabled = enabled and os.environ.get(REFERRAL_CONSENT_FLAG) == REFERRAL_CONSENT_VERSION
     if not owner.customer_id or not owner.contact_id or not owner.customer_uuid or not owner.phone:
         raise Refused("SERVICE_UNAVAILABLE", 409)
     if action == "website-nonpayment-readiness":
@@ -146,6 +154,32 @@ def _dispatch(body, *, owner, keys, orders, submissions, now, claim):
         extra = {"subject": customer_ideas.TOPICS[topic], "description": idea,
                  "reviewText": idea, "category": topic, "reviewType": "customer_idea",
                  "visibility": "private", "schemaVersion": "4"}
+    elif service == "referral":
+        if set(body) != base | {"referred_name", "referred_whatsapp", "referral_details",
+                               "permission_confirmed", "consentVersion"}:
+            raise Refused("INVALID_FIELDS")
+        if (body.get("permission_confirmed") is not True
+                or body.get("consentVersion") != REFERRAL_CONSENT_VERSION):
+            raise Refused("INVALID_FIELDS")
+        try:
+            form = referral_response.clean_referral({
+                "referred_name": _text(body.get("referred_name"), 120),
+                "referred_whatsapp": _text(body.get("referred_whatsapp"), 30),
+                "referral_details": _text(body.get("referral_details"), 300),
+                "permission_confirmed": True,
+            })
+        except ValueError:
+            raise Refused("INVALID_FIELDS") from None
+        form["consentVersion"] = REFERRAL_CONSENT_VERSION
+        form["subject"] = "Referral: " + form["referred_name"]
+        form["description"] = form["referral_details"]
+        code, flow_id, flow_type = referral_response.FLOW_CODE, referral_response.FLOW_ID, "referral"
+        status, prefix, screen = "open", referral_response.REFERENCE_PREFIX, "CONFIRMATION"
+        extra = {"flowName": referral_response.FLOW_NAME, "flowVersion": referral_response.FLOW_VERSION,
+                 "schemaVersion": "1", "subject": form["subject"], "description": form["description"],
+                 "referralConsentScope": "number_shared_for_referral",
+                 "referralConsentVersion": REFERRAL_CONSENT_VERSION,
+                 "visibility": "private", "marketingOptIn": False}
     else:
         if set(body) != base | {"orderNumber", "note"}:
             raise Refused("INVALID_FIELDS")
@@ -187,7 +221,8 @@ def _dispatch(body, *, owner, keys, orders, submissions, now, claim):
                     submission_id=sid, reference_prefix=prefix, flow_code=code,
                     flow_type=flow_type, phone=phone, contact_id=owner.contact_id,
                     form_data=form, status=status, extra=extra, requires_payment=False,
-                    ttl_seconds=0, channel=flow_completion.CHANNEL_WEBSITE)
+                    ttl_seconds=flow_completion.DEFAULT_TTL_SECONDS if service == "referral" else 0,
+                    channel=flow_completion.CHANNEL_WEBSITE)
     if result.status not in ("created", "duplicate"):
         raise Refused("SERVICE_UNAVAILABLE", 503)
     saved = _read(submissions, "submissionId", sid)
