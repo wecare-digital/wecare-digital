@@ -495,15 +495,20 @@ try {
             }
             if (!gauge || getComputedStyle(gauge).display !== 'grid') issues.push(mode + ' gauge not styled as a grid');
             if (!list || getComputedStyle(list).display !== 'grid' || getComputedStyle(list).listStyleType !== 'none') issues.push(mode + ' metric list not styled');
-            if (mode === 'air' && !node.querySelector('.vl-live-dominant-tag')) issues.push('Dominant pollutant label missing');
+            if (mode === 'air' && !node.querySelector('.vl-live-dominant-summary')) issues.push('Dominant pollutant label missing');
+            if (mode === 'air' && node.querySelector('[aria-label="Air quality index scale"]')) issues.push('Removed manual reading selector returned');
+            if (getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length !== 1) issues.push('Current readings are split into another nested column');
+            if (mode === 'weather' && node.clientWidth > 300 && list && getComputedStyle(list).gridTemplateColumns.trim().split(/\s+/).length !== 2) issues.push('Weather metrics are not a two-column grid');
             return issues;
           }, mode);
           result.failures.push(...issues);
         };
         await verifyReadingScope('air');
-        if (profile.width < 1101) {
+        {
           const a = await current.boundingBox(), b = await map.boundingBox();
-          if (!a || !b || a.y + a.height > b.y + 2) result.failures.push('Current readings are not before the mobile map');
+          if (profile.width < 1101) {
+            if (!a || !b || a.y + a.height > b.y + 2) result.failures.push('Current readings are not before the mobile map');
+          } else if (!a || !b || Math.abs(a.width-b.width)>2) result.failures.push('Current readings and map are not balanced desktop columns');
         }
         if (await map.getByRole('heading', { name: 'Map view', exact: true }).count()) result.failures.push('Redundant map heading returned');
         const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
@@ -532,16 +537,16 @@ try {
         await verifyMode(weather,air,'#vl-live-weather-panel','Weather');
         await verifyReadingScope('weather');
         if (climateFixture) {
-          const imperial = region.getByRole('button', {name:'Imperial · °F',exact:true});
+          const imperial = region.getByRole('button', {name:'Imperial units (Fahrenheit)',exact:true});
           await imperial.click();
           if (await imperial.getAttribute('aria-pressed') !== 'true') result.failures.push('Imperial units not selected');
           if (!(await current.locator('.vl-live-air-aqi-unit').textContent()).includes('°F')) result.failures.push('Current weather unit did not update');
           if (!(await current.locator('.vl-live-air-aqi-number').textContent()).includes('73.4')) result.failures.push('Current temperature did not convert from 23 Celsius');
-          await region.getByRole('button',{name:'Metric · °C',exact:true}).click();
+          await region.getByRole('button',{name:'Metric units (Celsius)',exact:true}).click();
         }
-        if (!(await map.getByRole('group', { name: 'Weather map and location readings' }).isVisible())) result.failures.push('Weather mode has no matching map controls');
-        await map.getByRole('button', { name: 'Precipitation', exact: true }).click();
-        if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
+        if (!(await map.locator('.vl-live-map-status').getByText('Standard map',{exact:true}).isVisible())) result.failures.push('Default India weather map is not the standard map');
+        if (await map.getByRole('group',{name:'Weather map layer',exact:true}).count()) result.failures.push('Unsupported weather layer selector appeared in India');
+        for (const name of ['Precipitation','Temperature','Cloud cover','Wind','Zoom in','Zoom out','Centre selected location','Toggle full screen map']) if (await map.getByRole('button',{name,exact:true}).count()) result.failures.push('Unsupported or retired map control: '+name);
         await air.click();
         await verifyMode(air,weather,'#vl-live-air-panel','Air');
         await air.focus();
