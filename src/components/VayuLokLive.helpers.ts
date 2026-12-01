@@ -785,11 +785,12 @@ export function timelineIndexAtPointer( rows: readonly { time: number }[], svg: 
  * channels. The current-conditions example also documents byte RGB values.
  * Invalid or absent colors must never acquire an invented severity color. */
 export function reportedAirColor( air: AirState | null ): string | null {
-  const color = air?.indexes?.find( index => index.code === air.indexCode )?.color;
+  if ( !air ) return null;
+  const color = air.indexes?.find( index => index.code === air.indexCode )?.color;
   if ( !color || typeof color !== 'object' || Array.isArray( color ) ) return null;
   const channels = [ color.red ?? 0, color.green ?? 0, color.blue ?? 0 ];
   if ( channels.some( value => typeof value !== 'number' || !Number.isFinite( value ) || value < 0 || value > 255 ) ) return null;
-  const multiplier = channels.some( value => value > 1 ) ? 1 : 255;
+  const multiplier = channels.some( value => value > 1 ) || ( typeof color.alpha === 'number' && color.alpha > 1 ) ? 1 : 255;
   return 'rgb(' + channels.map( value => Math.round( value * multiplier ) ).join( ',' ) + ')';
 }
 
