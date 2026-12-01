@@ -655,7 +655,7 @@ export function basketFingerprint ( items: CheckoutLineItem[] = toLineItems() ):
   // Two files can share a Vault SKU. Treat a changed service intent as a
   // changed basket, even if its product, quantity and displayed price match.
   const intent = serviceIntentFor( items );
-  return intent ? `${ base }:${ intent }` : base;
+  return intent ? `${ base }|intent:${ intent }` : base;
 }
 
 /**
