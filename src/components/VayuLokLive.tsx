@@ -8,6 +8,8 @@ import VayuLokForecastRail from './VayuLokForecastRail';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
+import VayuLokLocationActions from './VayuLokLocationActions';
+import { climateLocationResult, parseClimateShareHash, CLIMATE_AQI_KEY } from './VayuLokLocationLinks';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
 import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
@@ -115,7 +117,6 @@ import {
   pruneReadingCache,
   apiTimestamp,
   relativeAgeLabel,
-  rememberPlace,
   routeDistanceLabel,
   routeDurationLabel,
   severityFromCategory,
@@ -194,6 +195,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const [ weatherHours, setWeatherHours ] = useState<WeatherForecastHours>( 24 );
   const [ selectedDayTime, setSelectedDayTime ] = useState<number | null>( null );
   const [ currentIndexCode, setCurrentIndexCode ] = useState( '' );
+  const sharedHashRef = useRef( '' );
+  const [ sharedLocationNotice, setSharedLocationNotice ] = useState( '' );
+  useEffect( () => {
+    try {
+      const stored = window.localStorage.getItem( CLIMATE_AQI_KEY ) || '';
+      if ( /^[a-z0-9_-]{1,80}$/.test( stored ) ) setCurrentIndexCode( stored );
+    } catch { /* Storage unavailable; default to a reported scale. */ }
+  }, [] );
+  const chooseIndex = ( code: string ) => {
+    setCurrentIndexCode( code );
+    try { window.localStorage.setItem( CLIMATE_AQI_KEY, code ); } catch { /* session only */ }
+  };
   const [ weatherForecastLoading, setWeatherForecastLoading ] = useState( false );
   const [ extendedWeatherAvailable, setExtendedWeatherAvailable ] = useState( false );
   const [ weatherForecastIncomplete, setWeatherForecastIncomplete ] = useState( false );
@@ -450,7 +463,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     ++selectionSeqRef.current;
     ++searchRequestSeqRef.current;
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
-    rememberPlace( next );
     setMapViewRequested( true );
     resetLocationReadings();
     setPlace( next );
@@ -723,11 +735,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         zoom: LEGACY_MAP_ENABLED ? 4 : 11,
         mapTypeId: 'roadmap',
         backgroundColor: '#ffffff',
-        // Fixed camera: no drag, scroll/pinch/double-click zoom or keyboard moves, and no
-        // on-map controls. Only search/recent-place selection moves the camera (in code).
-        // Google's logo and attribution stay visible as the Maps Platform terms require.
-        gestureHandling: 'none',
-        draggable: false,
+        // The connected map supports cooperative pan/pinch and explicit point selection.
+        // Ordinary page scrolling remains available. Legacy layout stays display-only.
+        gestureHandling: LEGACY_MAP_ENABLED ? 'none' : 'cooperative',
+        draggable: !LEGACY_MAP_ENABLED,
         scrollwheel: false,
         disableDoubleClickZoom: true,
         disableDefaultUI: true,
@@ -738,7 +749,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         scaleControl: false,
         rotateControl: false,
         cameraControl: false,
-        keyboardShortcuts: false,
+        keyboardShortcuts: !LEGACY_MAP_ENABLED,
+        minZoom: 2,
+        maxZoom: 16,
         clickableIcons: false,
         styles: MAP_STYLES,
       } );
@@ -765,15 +778,26 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       // No optional Google library is prefetched here. Keeping marker/Places/Geocoding
       // off the critical path reduces JS/network work while the base map is painting.
 
-      // City selection commits the reading location and reframes the display-only map.
+      // Map clicks only stage a point. Confirming the point uses the same existing
+      // location-selection path as search, with no reverse geocoding on a click.
 
       // `tilesloaded` is now a HEALTH/READINESS signal, not a visibility gate. A refused
       // browser key can still construct a Map object while never delivering usable tiles;
       // keeping mapReady tied to this event preserves the existing 12s fallback watchdog.
       const mapWithEvents = map as {
-        addListener?: ( eventName: string, handler: () => void ) => { remove?: () => void };
+        addListener?: ( eventName: string, handler: ( event?: unknown ) => void ) => { remove?: () => void };
       };
       if ( typeof mapWithEvents.addListener === 'function' ) {
+        if ( !LEGACY_MAP_ENABLED ) {
+          motionListeners.push( mapWithEvents.addListener( 'click', event => {
+            if ( cancelled ) return;
+            const point = ( event as { latLng?: { lat?: () => number; lng?: () => number } } | undefined )?.latLng;
+            const lat = point?.lat?.(), lng = point?.lng?.();
+            if ( typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite( lat ) || !Number.isFinite( lng ) ) return;
+            const candidate = coordinatePlace( lat.toFixed( 5 ) + ', ' + lng.toFixed( 5 ) );
+            if ( candidate ) setMapCandidate( candidate );
+          } ) || {} );
+        }
         let painted = false;
         motionListeners.push( mapWithEvents.addListener( 'tilesloaded', () => {
           if ( painted || cancelled ) return;
@@ -1584,7 +1608,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
       } | null;
 
       if ( place !== framedPlaceRef.current ) {
-        // A new city selection reframes the map; manual camera gestures are disabled.
+        // Reframe only on a committed new location, not on a pan or an unconfirmed point.
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
           map.setCenter?.( { lat: place.lat, lng: place.lng } );
@@ -2147,6 +2171,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const applyPlaceQuery = ( v: string ) => {
     ++searchRequestSeqRef.current;
     ++selectionSeqRef.current;
+    setSharedLocationNotice( '' );
+    setMapCandidate( null );
+    if ( !hasSelection ) setHasSelection( true );
     setQuery( v );
     setResults( [] );
     setOpen( false );
@@ -2166,16 +2193,28 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     ++searchRequestSeqRef.current;
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
     const seq = ++selectionSeqRef.current;
+    setSharedLocationNotice( '' );
     setSearchStatus( 'searching' );
     let next = r.place;
 
     if ( !next ) {
+      if ( !MAPS_KEY ) { setHasSelection( true ); setSearchStatus( 'unavailable' ); return false; }
+      setMapViewRequested( true );
+      // Shared and saved place IDs can be opened before Maps finishes loading.
+      // Reuse the same bounded namespace wait as autocomplete; never dispatch while superseded.
+      const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; Geocoder?: unknown } } };
+      for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.Geocoder; attempt++ ) {
+        if ( seq !== selectionSeqRef.current ) return false;
+        await new Promise( resolve => setTimeout( resolve, 100 ) );
+      }
+      if ( seq !== selectionSeqRef.current ) return false;
       const gc = await ensureGeocoder();
-      if ( seq !== selectionSeqRef.current ) return;
+      if ( seq !== selectionSeqRef.current ) return false;
       const geocode = gc?.geocode?.bind( gc );
       if ( !geocode ) {
+        setHasSelection( true );
         setSearchStatus( 'unavailable' );
-        return;
+        return false;
       }
       let placeId = r.prediction?.placeId;
       if ( !placeId ) {
@@ -2211,23 +2250,23 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
               addr: row.formatted_address || r.addr || r.name,
               lat: lat as number,
               lng: lng as number,
-              ...( row.place_id ? { placeId: row.place_id } : {} ),
+              ...( row.place_id || placeId ? { placeId: row.place_id || placeId } : {} ),
               ...( viewport && [ viewport.north, viewport.south, viewport.east, viewport.west ].every( Number.isFinite ) ? { viewport } : {} ),
               ...( country ? { regionCode: country.toUpperCase() } : {} ),
             } );
           },
         );
       } ).catch( () => undefined );
-      if ( seq !== selectionSeqRef.current ) return;
+      if ( seq !== selectionSeqRef.current ) return false;
       autocompleteTokenRef.current = null;
     }
 
-    if ( seq !== selectionSeqRef.current ) return;
-    if ( !next ) {
+    if ( seq !== selectionSeqRef.current ) return false;
+    if ( !next || !Number.isFinite( next.lat ) || !Number.isFinite( next.lng ) || Math.abs( next.lat ) > 90 || Math.abs( next.lng ) > 180 ) {
+      setHasSelection( true );
       setSearchStatus( 'unavailable' );
-      return;
+      return false;
     }
-    rememberPlace( next );
     setMapViewRequested( true );
     resetLocationReadings();
     setPlace( next );
@@ -2240,7 +2279,39 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     setResults( [] );
     setActive( -1 );
     setSearchStatus( 'idle' );
+    return true;
   }, [ ensureGeocoder, resetLocationReadings ] );
+
+  // The fragment carries only a validated location reference and mode, never weather/AQI data.
+  // A shared provider ID is resolved with the existing Geocoder on opening; do not
+  // fetch the default city's environmental readings while that selection is pending.
+  useEffect( () => {
+    const openShared = () => {
+      const hash = window.location.hash;
+      if ( !hash.startsWith( '#climate=' ) ) { sharedHashRef.current = ''; return; }
+      if ( externalLocation || hash === sharedHashRef.current ) return;
+      sharedHashRef.current = hash;
+      const shared = parseClimateShareHash( hash );
+      const result = shared ? climateLocationResult( shared.ref ) : null;
+      if ( !shared || !result ) { setSharedLocationNotice( 'This location link is invalid. Choose a place using search.' ); return; }
+      setDetailTab( shared.mode );
+      onModeChange?.( shared.mode );
+      if ( !result.place ) {
+        setHasSelection( false );
+        resetLocationReadings();
+      }
+      const pending = choose( result );
+      const seq = selectionSeqRef.current;
+      void pending.then( ok => {
+        if ( seq !== selectionSeqRef.current || ok ) return;
+        setHasSelection( true );
+        setSharedLocationNotice( 'The shared location could not be resolved. Choose another place.' );
+      } );
+    };
+    openShared();
+    window.addEventListener( 'hashchange', openShared );
+    return () => window.removeEventListener( 'hashchange', openShared );
+  }, [ choose, externalLocation, onModeChange, resetLocationReadings ] );
 
   const onKeyDown = ( e: React.KeyboardEvent<HTMLInputElement> ) => {
     if ( e.nativeEvent.isComposing ) return;
@@ -2561,6 +2632,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
                   </div>
                 </div>
 
+                        { !LEGACY_MAP_ENABLED && <VayuLokLocationActions place={ place } mode={ detailTab } enabled={ hasSelection } onSelect={ result => { void choose( result ); } } /> }
+                        { sharedLocationNotice && <p className="vl-live-shared-location-notice" role="status">{ sharedLocationNotice }</p> }
                         {/* Show actual warnings only; absence of a panel is not an all-clear. */}
                         { detailTab === 'weather' && weatherAlertStatus === 'active' && weatherAlerts.length > 0 && (
                           <section className="vl-live-section vl-live-wx-alerts" aria-label="Weather alerts">
@@ -2617,7 +2690,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     <div className="vl-live-current-grid">
                       <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
                         <h3 id="vl-live-air-today-title" className="vl-live-section-title">Air quality</h3>
-                        { ( air.indexes || [] ).length > 1 && <div className="vl-live-index-choice" role="group" aria-label="Air quality index scale">{ air.indexes?.map( index => <button type="button" key={ index.code } aria-pressed={ displayAir.indexCode === index.code } onClick={ () => setCurrentIndexCode( index.code ) }>{ index.displayName || ( index.code === 'uaqi' ? 'Universal AQI' : index.code === 'ind_cpcb' ? 'India AQI' : index.code ) }</button> ) }</div> }
+                        { ( air.indexes || [] ).length > 1 && <div className="vl-live-index-choice" role="group" aria-label="Air quality index scale">{ air.indexes?.map( index => <button type="button" key={ index.code } aria-pressed={ displayAir.indexCode === index.code } onClick={ () => chooseIndex( index.code ) }>{ index.displayName || ( index.code === 'uaqi' ? 'Universal AQI' : index.code === 'ind_cpcb' ? 'India AQI' : index.code ) }</button> ) }</div> }
                       <div className={ `vl-live-air-gauge-row is-air vl-live-air-sev-${displayAir.sev}` } data-reading-tone={ readingTone( displayAir ) }>
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
@@ -2758,7 +2831,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
         ) }
         <div className="vl-live-side-map-stage">
           { mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
-            role="img" aria-label={ 'Map around ' + place.name + '. Current geographical context only.' } /> }
+            role="region" aria-label={ 'Map around ' + place.name + '. Select a point on the map or use location search.' } /> }
           { !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
             <strong>{ place.name }</strong>
@@ -2773,6 +2846,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
           </div> }
         </div>
         <div className="vl-live-side-map-context">
+          { mapReady && !mapFailed && <div className="vl-live-map-pick">
+            { mapCandidate ? <><p role="status">Selected point: <strong data-wc-no-translate="true">{ mapCandidate.name }</strong></p><div><button type="button" onClick={ () => { void choose( { name: mapCandidate.name, addr: mapCandidate.addr, place: mapCandidate } ); } }>View readings here</button><button type="button" onClick={ () => setMapCandidate( null ) }>Cancel</button></div></> : <p>Select a point on the map to view its readings. You can also enter coordinates in search.</p> }
+          </div> }
           { mapFullscreenNotice && <p role="status">{ mapFullscreenNotice }</p> }
           { detailTab === 'air' ? <>
             { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
@@ -2909,7 +2985,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
     <div className="vl-live-current-grid">
                       <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
                         <h3 id="vl-live-air-today-title" className="vl-live-section-title">Air quality</h3>
-                        { ( air.indexes || [] ).length > 1 && <div className="vl-live-index-choice" role="group" aria-label="Air quality index scale">{ air.indexes?.map( index => <button type="button" key={ index.code } aria-pressed={ displayAir.indexCode === index.code } onClick={ () => setCurrentIndexCode( index.code ) }>{ index.displayName || ( index.code === 'uaqi' ? 'Universal AQI' : index.code === 'ind_cpcb' ? 'India AQI' : index.code ) }</button> ) }</div> }
+                        { ( air.indexes || [] ).length > 1 && <div className="vl-live-index-choice" role="group" aria-label="Air quality index scale">{ air.indexes?.map( index => <button type="button" key={ index.code } aria-pressed={ displayAir.indexCode === index.code } onClick={ () => chooseIndex( index.code ) }>{ index.displayName || ( index.code === 'uaqi' ? 'Universal AQI' : index.code === 'ind_cpcb' ? 'India AQI' : index.code ) }</button> ) }</div> }
                       <div className={ `vl-live-air-gauge-row is-air vl-live-air-sev-${displayAir.sev}` } data-reading-tone={ readingTone( displayAir ) }>
                         <span className="vl-live-air-aqi-spine" aria-hidden="true" />
                         <div
@@ -4927,6 +5003,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
 
 
         /* Clarity refinements: keep the original scoped reading tree and brand tokens. */
+        .vl-live-shared-location-notice{font-size:var(--public-supporting-size);color:var(--public-body);margin:0 0 12px}
+        .vl-live-map-pick{display:grid;gap:4px;min-width:0;border-bottom:1px solid var(--public-hairline);padding-bottom:4px}
+        .vl-live-map-pick>div{display:flex;gap:4px;flex-wrap:wrap}
+        .vl-live-map-pick button{min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
+        .vl-live-map-pick button:first-child{box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
+        .vl-live-map-pick button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .vl-live-location-label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
         .vl-live-location-label small{font-size:var(--public-supporting-size);font-weight:400;color:var(--public-body);line-height:1.4;overflow-wrap:anywhere}
         .vl-live-scale-direction{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:var(--public-meta-size);color:var(--public-body);margin-top:5px}
