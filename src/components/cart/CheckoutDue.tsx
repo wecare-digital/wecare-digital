@@ -32,7 +32,7 @@ function parseReview ( value: unknown, invoiceId: string ): Review | null {
     && detail.discount <= detail.subtotal
     && detail.subtotal - detail.discount + detail.shipping + detail.handling + detail.tax + detail.convenienceFee === row.amountPaise;
   return { invoiceId, invoiceNumber: row.invoiceNumber, amountPaise: row.amountPaise, currency: 'INR',
-    breakdownPaise: valid ? detail : null, paymentAvailable: ready,
+    breakdownPaise: valid && detail ? detail : null, paymentAvailable: ready,
     collectionState: ready ? 'READY' : row.collectionState === 'DISABLED' ? 'DISABLED' : 'REVIEW_REQUIRED' };
 }
 
@@ -48,6 +48,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   const mounted = useRef( false );
   const operation = useRef( false );
   const callback = useRef( false );
+  const settled = useRef( false );
 
   const call = useCallback( async ( action: string, fields: Record<string, unknown> = {} ) => {
     let session = getSession() || await restoreSession();
@@ -72,13 +73,14 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
       || !positivePaise( data.amountPaise ) || ( expected !== undefined && data.amountPaise !== expected ) ) return false;
     if ( data.status === 'ORIGINAL_INVOICE_PAID' && typeof data.invoiceNumber === 'string'
       && !!data.invoiceNumber && data.invoiceNumber.length <= 128 ) {
+      settled.current = true;
       setProgress( { amountPaise: data.amountPaise, resumeAvailable: false, invoiceNumber: data.invoiceNumber,
         receiptAvailable: data.receiptAvailable === true, slotReleased: data.slotReleased === true } );
       setState( 'paid' );
       setNote( '' );
       return true;
     }
-    if ( data.status === 'DUES_PAYMENT_CONFIRMING' ) {
+    if ( data.status === 'DUES_PAYMENT_CONFIRMING' && !settled.current ) {
       setProgress( { amountPaise: data.amountPaise, resumeAvailable: data.resumeAvailable === true } );
       setState( 'pending' );
       return true;
@@ -91,6 +93,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
       const result = await call( 'customer-dues-payment-status' );
       if ( !mounted.current ) return;
       if ( result.ok && apply( result.data, expected ) ) return;
+      if ( settled.current ) return;
       setProgress( prior => prior ? { ...prior, resumeAvailable: false } : null );
       setNote( 'Your existing payment could not be confirmed. Please do not pay again.' );
     } catch ( error ) {
@@ -128,7 +131,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   }, [ invoiceId, revision, call, apply ] );
 
   const pay = async ( resume: boolean ) => {
-    if ( operation.current || callback.current ) return;
+    if ( operation.current || callback.current || settled.current ) return;
     const amount = resume ? progress?.amountPaise : review?.amountPaise;
     if ( !positivePaise( amount ) || ( resume ? state !== 'pending' || !progress?.resumeAvailable
       : state !== 'ready' || !review?.paymentAvailable ) ) return;
