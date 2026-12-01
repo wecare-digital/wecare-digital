@@ -41,3 +41,6 @@ jobs:
       - name: Lint
         # Errors fail the build; warnings are reported but never block a PR.
         run: npx eslint . --quiet
+
+      - name: Nano Climate presentation regression
+        run: node scripts/check_nano_climate_presentation.mjs
