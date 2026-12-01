@@ -208,9 +208,9 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   }
   const orderRequired = Boolean( target ) || action === 'vault';
   const paid = PAID_PREVIEWS.has( action );
-  const title = action === 'leave-review' ? 'Leave Review' : action === 'vault' ? 'Vault' : screens[0].title;
+  const title = action === 'vault' ? 'Vault' : screens[0].title;
   const heading = action === 'vault' ? 'Access your files' : screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
-  const iconLabel = action === 'shipments-track' ? 'Track' : action === 'request-pickup' ? 'Pickup Request' : title;
+  const iconLabel = action === 'request-pickup' ? 'Pickup Request' : title;
   return <OrderServiceFrame title={ title } heading={ heading } iconLabel={ iconLabel } orderNumber={ orderRequired ? linked : undefined }>
     { orderRequired && !linked && <div className="osf-field">
       <Select label={ target?.fields[0]?.label || 'Order number' } value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
@@ -223,7 +223,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       ? 'Website submission and payment for this service are not available yet. No payment has been created.'
       : 'Website submission is not available yet. The fields above are a preview; no details have been collected.' }</p>
     <div className="osf-actions">
-      <button type="button" className="osf-action" disabled>{ paid ? 'Review & Pay' : action === 'leave-review' ? 'Submit idea' : 'Submit request' }</button>
+      <button type="button" className="osf-action" disabled>{ paid ? 'Review & Pay' : 'Submit request' }</button>
       { close }
     </div>
   </OrderServiceFrame>;
