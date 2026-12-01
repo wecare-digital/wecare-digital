@@ -671,6 +671,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return;
         }
         if ( !live ) return;
+        if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Refresh prices before paying.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
         timeout = window.setTimeout( () => controller.abort(), 15000 );
         const response = await fetch( PREPARE_CHECKOUT_URL, {
@@ -879,14 +880,16 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     session: CustomerSession,
     lineItems: ReturnType<typeof toLineItems>,
     expectedTotalPaise: number,
+    reviewedFingerprint: string,
     // AN ARGUMENT, not a ref read inside the body, for the same reason `lineItems` is one: this
     // callback closes over no state, so what it sends has to be handed to it.
     resetCart = false,
   ): Promise<Outcome> => {
-    const reviewedBasket = basketFingerprint( lineItems );
+    const reviewedBasket = reviewedFingerprint;
     try
     {
-      let serviceIntent = serviceIntentFor( lineItems );
+      if ( !reviewedBasket || basketFingerprint() !== reviewedBasket || basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
+      const serviceIntent = serviceIntentFor( lineItems );
       const services = lineItems.filter( line => SERVICE_PRODUCT_IDS.has( line.catalogReference.catalogItemId ) );
       const submit = SERVICE_CHOICES.find( choice => choice.kind === 'SUBMIT_REQUEST' )!;
       if ( !serviceIntent && services.length === 1 && services[ 0 ].quantity === 1
@@ -899,8 +902,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return { kind: 'SERVICE_REFUSED', message: intent.kind === 'refused'
             ? intent.message : 'We could not start your service. Nothing has been charged. Please try again.' };
         }
+        if ( basketFingerprint() !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
         rememberServiceIntent( submit.variantId, intent.intent.intentId );
-        serviceIntent = intent.intent.intentId;
+        // The newly bound service requires its own reviewed quote before pay.
+        return { kind: 'QUOTE_CHANGED' };
       }
       // Website checkout always uses Razorpay prepare; it cannot send a WhatsApp payment.
       const response = await fetch( PREPARE_CHECKOUT_URL, {
@@ -1712,7 +1717,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // the top of `proceed`, and the retry and the rotation below deliberately omit it: both are
       // re-posts of a request whose cart was already abandoned, and abandoning it a second time
       // would mint a third cart.
-      let outcome = await postPrepare( session, lineItems, expectedTotalPaise, resetCart );
+      let outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor, resetCart );
 
       // ONE BOUNDED RETRY AFTER A SAVE. `phone-index` is a GLOBAL secondary index and cannot be
       // read strongly consistent, so a `prepare` issued seconds after a save can legitimately see
@@ -1726,7 +1731,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       {
         justSavedRef.current = false;
         await sleep( POST_SAVE_RETRY_MS );
-        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
       }
 
       // ONE ROTATION ON `INTENT_CHANGED`, and this is the ONE `CHECKOUT_REJECTED` reason a
@@ -1768,7 +1773,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_KEY );
           window.sessionStorage.removeItem( CHECKOUT_REQUEST_BASKET );
         }
-        outcome = await postPrepare( session, lineItems, expectedTotalPaise );
+        outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
       }
 
       applyOutcome( outcome, session );
