@@ -781,6 +781,18 @@ export function timelineIndexAtPointer( rows: readonly { time: number }[], svg: 
 
 
 /** Present an actual returned index, without converting between incompatible scales. */
+/** Google's REST color channels are normally normalized, with omitted zero
+ * channels. The current-conditions example also documents byte RGB values.
+ * Invalid or absent colors must never acquire an invented severity color. */
+export function reportedAirColor( air: AirState | null ): string | null {
+  const color = air?.indexes?.find( index => index.code === air.indexCode )?.color;
+  if ( !color || typeof color !== 'object' || Array.isArray( color ) ) return null;
+  const channels = [ color.red ?? 0, color.green ?? 0, color.blue ?? 0 ];
+  if ( channels.some( value => typeof value !== 'number' || !Number.isFinite( value ) || value < 0 || value > 255 ) ) return null;
+  const multiplier = channels.some( value => value > 1 ) ? 1 : 255;
+  return 'rgb(' + channels.map( value => Math.round( value * multiplier ) ).join( ',' ) + ')';
+}
+
 export function airStateForIndex( air: AirState, code: string ): AirState {
   const idx = air.indexes?.find( item => item.code === code && Number.isFinite( item.aqi ) );
   if ( !idx ) return air;
