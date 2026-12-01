@@ -6,14 +6,14 @@ import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
-import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck } from './SubmitRequestForm';
+import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
 // Only documented pre-provider validation refusals may discard a draft.
 // An arbitrary HTTP 4xx (for example gateway throttling) is not evidence that no payment exists.
 const PRE_PAYMENT_REFUSALS = new Set( [ 'INVALID_REQUEST_FIELDS', 'INVALID_ORDER_NUMBER',
-  'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_EXISTING_REQUEST', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
+  'ORDER_NOT_AVAILABLE', 'INVALID_NOTE', 'INVALID_EXISTING_REQUEST', 'INVALID_PICKUP_FIELDS', 'INVALID_REQUEST', 'PROFILE_REQUIRED',
   'SERVICE_PRICE_CHANGED', 'SERVICE_CONTEXT_INVALID' ] );
 type Phase = Exclude<SubmitRequestPaymentState, 'starting'>;
 type State = { state: Phase; orderNumber: string; requestKey?: string; amountPaise: number; supportReference?: string; paymentCheck?: PaymentCheck; canSubmitAnother: boolean; resumeAvailable: boolean };
@@ -55,6 +55,7 @@ function parseState ( reply: Reply, orderNumber: string ): State | null {
 export default function SubmitRequestJourney ( { orderNumber, service = 'submit-request', accessToken, onDone, onExpired, onSaved }: Props ): React.ReactElement {
   const config = PAID_ORDER_SERVICES[ service ];
   const isAmendment = service === 'request-amendment';
+  const isPickup = service === 'request-pickup';
   const [ ready, setReady ] = useState( false );
   const [ unavailable, setUnavailable ] = useState( false );
   const [ quote, setQuote ] = useState<SubmitRequestQuote | null>( null );
@@ -99,16 +100,16 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     const response = await fetch( ENDPOINT, {
       method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify( { action: isAmendment ? action.replace( 'request-service-web-', 'request-amendment-web-' ) : action, selectedOrderNumber: orderNumber, ...fields } ),
+      body: JSON.stringify( { action: isPickup ? action.replace( 'request-service-web-', 'request-pickup-web-' ) : isAmendment ? action.replace( 'request-service-web-', 'request-amendment-web-' ) : action, selectedOrderNumber: orderNumber, ...fields } ),
     } );
     if ( response.status === 401 ) {
       if ( mounted.current ) expired.current();
       throw new Error( 'SESSION_EXPIRED' );
     }
     const data = await response.json() as Reply;
-    if ( isAmendment && response.ok && data.serviceCode !== 'REQUEST_AMENDMENT' ) throw new Error( 'SERVICE_CONTEXT_INVALID' );
+    if ( response.ok && ( ( isAmendment && data.serviceCode !== 'REQUEST_AMENDMENT' ) || ( isPickup && data.serviceCode !== 'REQUEST_PICKUP' ) ) ) throw new Error( 'SERVICE_CONTEXT_INVALID' );
     return { ok: response.ok, status: response.status, data };
-  }, [ accessToken, orderNumber, isAmendment ] );
+  }, [ accessToken, orderNumber, isAmendment, isPickup ] );
 
   const applyState = useCallback( ( state: State ) => {
     // A prior receipt can never complete a newer, unconfirmed payment.
@@ -328,7 +329,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
   };
 
-  const pay = async ( input: { orderNumber: string; note: string; existingRequest?: string; expectedTotalPaise: number } ) => {
+  const pay = async ( input: { orderNumber: string; note: string; existingRequest?: string; pickup?: PickupFields; expectedTotalPaise: number } ) => {
     // Async callbacks and changePhase mutate this ref. Read the current value
     // at reconciliation time, outside TypeScript's initial idle/failed narrowing.
     const needsPendingRecheck = () => phaseRef.current === 'pending';
@@ -343,8 +344,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
 
     try {
       const result = await call( 'request-service-web-prepare', {
-        requestKey: requestKey.current, note: input.note, expectedTotalPaise: input.expectedTotalPaise,
-        ...( isAmendment ? { existingRequest: input.existingRequest } : {} ),
+        requestKey: requestKey.current, expectedTotalPaise: input.expectedTotalPaise,
+        ...( isPickup ? { pickup: input.pickup } : { note: input.note, ...( isAmendment ? { existingRequest: input.existingRequest } : {} ) } ),
       } );
       if ( !mounted.current ) return;
       if ( result.status === 409 && ( result.data.error === 'CUSTOMER_PAYMENT_IN_FLIGHT'
