@@ -298,6 +298,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           try {
             // The server verifies signature AND captured payment. The modal's
             // callback is never proof of a completed request.
+            if ( result.razorpay_order_id !== options.orderId ) return;
             const response = await fetch( `${API_BASE}/ecommerce/verify-callback`, {
               method: 'POST', cache: 'no-store',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
