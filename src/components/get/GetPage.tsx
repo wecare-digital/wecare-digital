@@ -48,7 +48,9 @@ import { fetchServicePrices, rupeesFromPaise } from '../../lib/servicePricing';
 import { restoreSession, clearSession, getSession } from '../../lib/customerAuth';
 import { serviceByKind } from '../../config/services';
 import { postRequestIntent } from '../../lib/serviceRequests';
-import { setServiceLine, serviceIntentFor, toLineItems, readCart, isServiceItem } from '../../lib/cart';
+import { setServiceLine, serviceIntentFor, toLineItems, readCart, isServiceItem, basketFingerprint } from '../../lib/cart';
+import { discardBasketToken } from '../../lib/whatsappBasket';
+import { rememberVaultCheckoutReturn } from '../../lib/vaultCheckoutReturn';
 
 function formatBytes ( bytes: number ): string {
     if ( !bytes ) return '0 B';
@@ -106,7 +108,6 @@ function fileStatusLabel ( state: SecureFileAccessState ): string {
 }
 
 const VAULT_AUTH_RETURN_FILE_KEY = 'wecare.vault.authReturnFile';
-export const VAULT_WEBSITE_RETURN_FILE_KEY = 'wecare.vault.websiteCheckoutReturnFile';
 const VAULT_FILE_ID_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 
 type Stage = 'loading' | 'files';
@@ -410,6 +411,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         }
         setWorking( file.fileId );
         try {
+            const before = basketFingerprint();
             const session = getSession() || await restoreSession();
             if ( !session ) {
                 redirectToAuth();
@@ -435,6 +437,15 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 if ( response.kind === 'refused' ) void loadFiles();
                 return;
             }
+            // Do not overwrite a cart or file selection that changed while
+            // the authenticated service-intent request was in flight.
+            const files = new URLSearchParams( window.location.search ).getAll( 'file' );
+            if ( files.length !== 1 || files[0] !== file.fileId || basketFingerprint() !== before ) {
+                setFileFeedback( current => ( { ...current, [ file.fileId ]: {
+                    kind: 'error', source: 'website', message: 'Your cart or file selection changed. Review it again before paying.',
+                } } ) );
+                return;
+            }
             const cart = setServiceLine( service.variantId, response.intent.intentId, vaultLinePrice );
             const lineItems = toLineItems( cart );
             const bound = serviceIntentFor( lineItems ) === response.intent.intentId
@@ -448,7 +459,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             }
             // Same-tab, non-authoritative link for the success/status screen to offer.
             // File access still requires authenticated exact-file authorization.
-            window.sessionStorage.setItem( VAULT_WEBSITE_RETURN_FILE_KEY, file.fileId );
+            discardBasketToken();
+            rememberVaultCheckoutReturn( file.fileId, basketFingerprint( lineItems ) );
             window.location.assign( '/checkout/' );
         } catch {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
