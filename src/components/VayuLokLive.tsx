@@ -2544,7 +2544,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
-          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results</p> }
+          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">No matching places. Try another city, PIN code or latitude, longitude.</p> }
           { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
         </div>
       </div>
@@ -2556,8 +2556,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   <div className="vl-live-air-context" aria-label={ LEGACY_MAP_ENABLED || !onClimateClockChange ? 'Selected location and local time' : 'Selected location' } data-wc-no-translate="true">
                     <div className="vl-live-air-context-item is-location" title={ place.addr || place.name }>
                       { LEGACY_MAP_ENABLED && <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg> }
-                      <VayuLokLocationActions place={ place } mode={ detailTab } enabled={ hasSelection } showShare={ !LEGACY_MAP_ENABLED }>
-                        <span className="vl-live-location-label"><strong>{ place.name }</strong>{ locationDetail && <small>{ locationDetail }</small> }</span>
+                      <VayuLokLocationActions
+                        place={ place }
+                        mode={ detailTab }
+                        enabled={ hasSelection }
+                        showShare={ !LEGACY_MAP_ENABLED }
+                        detail={ !LEGACY_MAP_ENABLED && locationDetail ? <small className="vl-live-location-address">{ locationDetail }</small> : undefined }
+                      >
+                        <span className="vl-live-location-label"><strong>{ place.name }</strong>{ LEGACY_MAP_ENABLED && locationDetail && <small>{ locationDetail }</small> }</span>
                       </VayuLokLocationActions>
                     </div>
                     { ( LEGACY_MAP_ENABLED || !onClimateClockChange ) && <span
@@ -4779,15 +4785,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-reading-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 16px;min-width:0;margin:0 0 24px}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context{display:block;min-width:0;margin:0;padding:0;border:0}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item.is-location{display:block;min-width:0}
-        .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{color:var(--public-heading);font-size:26px;line-height:1.2;letter-spacing:-.5px;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{display:grid;grid-template-columns:repeat(2,44px);justify-content:start;justify-self:end;width:max-content;min-width:0;max-width:100%;gap:4px;padding:0;margin:0;border:0;background:transparent;box-shadow:none}
+        .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{color:var(--public-brand-green);font-size:clamp(24px,6cqw,32px);font-weight:var(--public-section-weight);line-height:1.15;letter-spacing:-.025em;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-reading-header .vl-live-location-address{display:block;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);line-height:var(--public-body-leading);white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{display:grid;grid-template-columns:repeat(2,44px);justify-content:start;justify-self:end;width:max-content;min-width:0;max-width:100%;gap:8px;padding:0;margin:0;border:0;background:transparent;box-shadow:none}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--pill-r);background:transparent;box-shadow:none;color:var(--public-brand-green);cursor:pointer;touch-action:manipulation}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn.is-active{background:var(--public-brand-lime);color:var(--public-brand-green);border:0;box-shadow:none}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:hover:not(.is-active){background:var(--public-hover-surface)}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:1px}
-        .vl-live-clock-layout .vl-live-reading-header .vl-live-mode-icon{width:22px;height:22px;display:block;pointer-events:none}
-        @container(max-width:260px){.vl-live-clock-layout .vl-live-reading-header{grid-template-columns:minmax(0,1fr);gap:12px}.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{justify-self:start}}
-        @container(max-width:91px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{grid-template-columns:44px}}
+        .vl-live-clock-layout .vl-live-reading-header .vl-live-mode-icon{width:24px;height:24px;display:block;pointer-events:none}
+        @container(max-width:319px){.vl-live-clock-layout .vl-live-reading-header{grid-template-columns:minmax(0,1fr);gap:8px}.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{justify-self:start}}
+        @container(max-width:95px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle{grid-template-columns:44px}}
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn.is-active{outline:2px solid Highlight;outline-offset:-2px}}
         .vl-live-clock-layout .vl-live-current-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4.3vw,56px);padding-block:0 24px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
@@ -4805,7 +4812,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value small{display:inline;margin:0;font-size:var(--public-meta-size);font-weight:var(--public-body-weight);color:var(--public-muted);letter-spacing:0}
         @media(max-width:860px){.vl-live-clock-layout .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:28px}}
         @media(max-width:767px){
-          .vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{font-size:24px}
           .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:var(--public-mobile-hero-size)}
           .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-word,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-size:var(--public-mobile-card-size)}
         }
@@ -4951,7 +4957,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @container (max-width:540px){.vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:minmax(0,1fr);gap:16px}}
         @media(max-width:319px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{justify-self:stretch;text-align:start;grid-template-columns:minmax(0,1fr) minmax(0,48px)}}
         @container(max-width:300px){.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:20px minmax(0,1fr);grid-template-areas:'icon label' 'value value'}.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:start;text-align:start}}
-        @media(max-width:279px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{font-size:20px}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:clamp(18px,12vw,28px)}.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}}
+        @media(max-width:279px){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-context-item strong{font-size:22px}.vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:clamp(18px,12vw,28px)}.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}}
 
         .vl-live-clock-layout .vl-live-loading-space{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;font-size:var(--public-meta-size)}
         .vl-live-clock-layout .vl-live-loading-space::before{content:'';display:block;width:min(100%,280px);height:40px;border-radius:6px;background:linear-gradient(90deg,#f3f5f0 30%,var(--public-hover-surface) 50%,#f3f5f0 70%);background-size:200% 100%;animation:vl-reading-loading 1.8s ease-in-out infinite}

@@ -5,6 +5,7 @@ on:
     branches: [wecare.digital]
     paths:
       - 'src/components/VayuLokLive.tsx'
+      - 'src/components/VayuLokLocationActions.tsx'
       - 'src/components/VayuLokPresentation.ts'
       - 'scripts/audit_nano_climate_block03.mjs'
       - '.github/workflows/nano-climate-block03-qa.yml'
@@ -20,7 +21,8 @@ concurrency:
 jobs:
   fixture-browser:
     name: Block 03 immutable export and browser acceptance
-    runs-on: ubuntu-latest
+    # Playwright 1.58 does not support the current ubuntu-latest (26.04) image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       NEXT_PUBLIC_GOOGLE_BROWSER_KEY: nano-climate-fixture-not-a-credential

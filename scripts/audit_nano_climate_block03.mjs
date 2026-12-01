@@ -192,6 +192,45 @@ try{
         check(!violations.length,mode+' scoped axe: '+(violations.map(v=>v.id).join(', ')||'no automated violations'));
       }
       await reading('321');
+      // Block 02 uses the public unified input unchanged; verify actual computed
+      // styles and touch-target geometry before testing environmental panels.
+      const search=region.locator('.vl-live-map-search');
+      const location=region.getByRole('region',{name:'Selected climate location',exact:true});
+      const header=location.locator('.vl-live-reading-header');
+      const searchProblems=await search.evaluate(root=>{
+        const issues=[],field=root.querySelector('[data-public-search-field="compact"]'),input=field?.querySelector('input[type="search"]'),mic=field?.querySelector('button.voice-search-mic');
+        if(!field||!input||!mic)return ['Shared search field, input or microphone missing'];
+        const style=getComputedStyle(input),r=input.getBoundingClientRect(),m=mic.getBoundingClientRect(),f=field.getBoundingClientRect();
+        if(getComputedStyle(field).display!=='flex'||style.backgroundColor!=='rgba(0, 0, 0, 0)'||style.borderBottomColor!=='rgb(209, 244, 112)'||parseFloat(style.borderBottomWidth)!==2||parseFloat(style.minHeight)<46||parseFloat(style.borderTopWidth)!==0||parseFloat(style.borderLeftWidth)!==0||parseFloat(style.borderRightWidth)!==0)issues.push('Search does not match the unified compact underline');
+        if(m.width<44||m.height<44||r.left<f.left-1||r.right>f.right+1||m.left<f.left-1||m.right>f.right+1||root.scrollWidth>root.clientWidth+2)issues.push('Search or microphone overflows or has a small touch target');
+        if(Math.min(r.right,m.right)-Math.max(r.left,m.left)>1&&Math.min(r.bottom,m.bottom)-Math.max(r.top,m.top)>1)issues.push('Microphone overlaps editable input');
+        return issues;
+      });
+      check(!searchProblems.length,'Block 02 shared search: '+(searchProblems.join('; ')||'unified input and mic fit'));
+      const verifyLocation=async(mode)=>{
+        const issues=await header.evaluate((root,mode)=>{
+          const issues=[],title=root.querySelector('.nc-location-title'),name=title?.querySelector('strong'),link=title?.querySelector('.nc-location-share'),address=root.querySelector('.nc-location-detail'),tabs=root.querySelector('.vl-live-air-toggle'),buttons=[...root.querySelectorAll('.vl-live-air-toggle-btn')];
+          if(!title||!name||!link||!tabs||buttons.length!==2)return ['Location title, share or mode controls missing'];
+          const rect=el=>el.getBoundingClientRect(),r=rect(root),t=rect(title),l=rect(link),n=rect(name),b=rect(tabs);
+          const overlap=(a,c)=>Math.min(a.right,c.right)-Math.max(a.left,c.left)>1&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>1;
+          const fits=a=>a.left>=r.left-1&&a.right<=r.right+1;
+          if(l.width<44||l.height<44||overlap(n,l)||!fits(l)||!fits(b)||overlap(rect(root.querySelector('.vl-live-air-context')),b))issues.push('Location title, share or mode controls overlap or overflow');
+          if(address&&(rect(address).top<t.bottom-1||!fits(rect(address))))issues.push('Address is not on a separate full-width line');
+          if(root.scrollWidth>root.clientWidth+2||title.scrollWidth>title.clientWidth+2)issues.push('Location row clips long text');
+          for(const button of buttons){
+            const q=rect(button),s=getComputedStyle(button),selected=button.id==='vl-live-'+mode+'-tab';
+            if(Math.abs(q.width-44)>1||Math.abs(q.height-44)>1||!fits(q)||button.textContent.trim()||!button.getAttribute('aria-label')||!button.querySelector('svg')||parseFloat(s.borderTopWidth)!==0||button.getAttribute('aria-selected')!==String(selected)||button.tabIndex!==(selected?0:-1))issues.push('Mode target, icon or selected state is incorrect');
+            if(selected?s.backgroundColor!=='rgb(209, 244, 112)':!['rgba(0, 0, 0, 0)','rgb(242, 249, 222)'].includes(s.backgroundColor))issues.push('Mode styling is not lime-active/transparent-inactive');
+          }
+          return issues;
+        },mode);
+        check(!issues.length,'Block 02 '+mode+' location: '+(issues.join('; ')||'name, address, link and mode fit'));
+      };
+      await verifyLocation('air');
+      const searchPath=join(out,name+'-block02-search.png'),locationPath=join(out,name+'-block02-location.png');
+      await search.screenshot({path:searchPath,animations:'disabled',timeout:15000});
+      await header.screenshot({path:locationPath,animations:'disabled',timeout:15000});
+      result.screenshots.push(searchPath,locationPath);
       await until(async()=>await pm.isEnabled(),'Map fixture failed to become ready');
       check(!/India AQI|Universal AQI|Local AQI|NAQI|UAQI/.test(await current.textContent()+' '+await map.textContent()),'Only the single unnamed Air score appears in Block 03');
       check((await mapButton.textContent()).trim()==='Map'&&await mapButton.getAttribute('aria-pressed')==='true','Visible Map label and standard map default');
@@ -212,6 +251,7 @@ try{
       await until(async()=>!(await overlays()).length,'Base map did not detach overlay');
       await weather.click();await reading('23°');await rangeText("Today's forecast range",'18°C','25°C');
       check(await weather.getAttribute('aria-selected')==='true','Weather mode selected');
+      await verifyLocation('weather');
       check(!(await map.getByRole('button',{name:'Precipitation',exact:true}).count()),'No unsupported precipitation in India');
       await layout('weather');await screenshot('weather');await accessibility('weather');
       await current.getByRole('button',{name:'Imperial units (Fahrenheit)',exact:true}).click();
