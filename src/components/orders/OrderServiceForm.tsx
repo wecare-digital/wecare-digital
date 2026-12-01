@@ -5,6 +5,7 @@ import OrderServiceFrame from './OrderServiceFrame';
 import DropDocsOrderHistory from './DropDocsOrderHistory';
 import DropDocsUploadJourney from './DropDocsUploadJourney';
 import WebsiteNonpaymentJourney from './WebsiteNonpaymentJourney';
+import VaultOrderDirectory from './VaultOrderDirectory';
 import Select from '../ui/Select';
 import { type OrderRequestId } from '../../lib/orderRequestSelection';
 import { type CustomerMenuAction } from '../../lib/customerMenuActions';
@@ -22,7 +23,7 @@ type Field = {
 type Screen = { id: string; title: string; copy: { type: string; text: string }[]; fields: Field[] };
 type Flow = { screens: Screen[] };
 const FLOWS: Partial<Record<AttachedService, Flow>> = flowInventory;
-const PAID_PREVIEWS = new Set<AttachedService>( [ 'request-amendment', 'drop-docs', 'vault', 'request-pickup' ] );
+const PAID_PREVIEWS = new Set<AttachedService>( [ 'request-amendment', 'drop-docs', 'request-pickup' ] );
 
 function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.ReactElement {
   // The published questions are the source of truth. Until native server validation,
@@ -159,6 +160,9 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
     <div className="osf-actions"><a className="osf-action" href={ CONTRIBUTE_CTA_HREF }>Review &amp; Pay</a>{ close }</div>
   </OrderServiceFrame>;
+  if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault">
+    <VaultOrderDirectory key={ token } token={ token } onExpired={ onExpired } onClose={ onClose } />
+  </OrderServiceFrame>;
   if ( action === 'referral' ) return <OrderServiceFrame title="Referral" heading="Refer & earn">
     <PreviewFields fields={ [
       { type: 'TextInput', name: 'referred_name', label: 'Their name', required: true, maxLength: 120 },
@@ -190,7 +194,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   </OrderServiceFrame>;
   const screens = flow?.screens.filter( screen => screen.id !== 'SELECT_TARGET' && screen.fields.length > 0 ) || [];
   const target = flow?.screens.find( screen => screen.id === 'SELECT_TARGET' );
-  if ( !screens.length && action !== 'vault' ) return <OrderServiceFrame title="Request" heading="Service unavailable"><div className="osf-actions">{ close }</div></OrderServiceFrame>;
+  if ( !screens.length ) return <OrderServiceFrame title="Request" heading="Service unavailable"><div className="osf-actions">{ close }</div></OrderServiceFrame>;
   if ( action === 'leave-review' || action === 'shipments-track' ) {
     const track = action === 'shipments-track';
     return <OrderServiceFrame title={ track ? 'Track Shipping' : 'Leave Review' }
@@ -206,19 +210,17 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
         </> } />
     </OrderServiceFrame>;
   }
-  const orderRequired = Boolean( target ) || action === 'vault';
+  const orderRequired = Boolean( target );
   const paid = PAID_PREVIEWS.has( action );
-  const title = action === 'vault' ? 'Vault' : screens[0].title;
-  const heading = action === 'vault' ? 'Access your files' : screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
+  const title = screens[0].title;
+  const heading = screens[0].copy.find( copy => copy.type === 'TextHeading' )?.text || title;
   const iconLabel = action === 'request-pickup' ? 'Pickup Request' : title;
   return <OrderServiceFrame title={ title } heading={ heading } iconLabel={ iconLabel } orderNumber={ orderRequired ? linked : undefined }>
     { orderRequired && !linked && <div className="osf-field">
       <Select label={ target?.fields[0]?.label || 'Order number' } value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
         options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } />
     </div> }
-    { action === 'vault' ? <PreviewFields fields={ [
-      { type: 'Dropdown', name: 'file', label: 'Available private files', required: true },
-    ] } /> : <SourceSections screens={ screens } /> }
+    <SourceSections screens={ screens } />
     <p className="osf-notice" role="status">{ paid
       ? 'Website submission and payment for this service are not available yet. No payment has been created.'
       : 'Website submission is not available yet. The fields above are a preview; no details have been collected.' }</p>
