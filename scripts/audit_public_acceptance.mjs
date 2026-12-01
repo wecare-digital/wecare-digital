@@ -510,7 +510,7 @@ try {
             const buttons = [...el.querySelectorAll('[role="tab"]')];
             return buttons.length === 2 && buttons.every(button => {
               const rect = button.getBoundingClientRect();
-              return rect.width >= 44 && rect.height >= 44 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1;
+              return Math.abs(rect.width - 44) <= 1 && Math.abs(rect.height - 44) <= 1 && !button.textContent.trim() && Boolean(button.querySelector('svg')) && Boolean(button.getAttribute('aria-label')) && Boolean(button.getAttribute('title')) && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 && button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1;
             });
           });
           if (!fits) result.failures.push('Air/Weather toggle overflows or has undersized targets');
