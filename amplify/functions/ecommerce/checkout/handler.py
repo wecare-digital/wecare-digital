@@ -4277,6 +4277,34 @@ def _active_checkout(identity, origin):
     data = {"state": "idle"}
     if row:
         data = {"state": "review"}
+        # A due hold is not a generic cart attempt. Recover only its exact
+        # original invoice and only through the enabled dedicated rail.
+        if not attempt and customer_checkout_slot.DUE_HOLD in row and not customer_checkout_slot._historical_hold(row):
+            from lambda_utils.ecommerce import website_due_collection as due_plan
+            if due_plan.ENABLED is True:
+                try:
+                    from lambda_utils.ecommerce import website_due_execution as due_execution
+                    from lambda_utils.ecommerce import customer_dues
+                    aid = row.get("paymentAttemptId")
+                    if due_execution._opaque(aid) and row.get(customer_checkout_slot.DUE_HOLD) == aid:
+                        candidate = _attempts_table().get_item(Key={"paymentAttemptId": aid}, ConsistentRead=True).get("Item") or {}
+                        owner = _verified_dues_owner(identity)
+                        iid = candidate.get("invoiceId")
+                        if (due_execution._opaque(iid)
+                                and candidate.get("checkoutMode") == due_plan.MODE
+                                and candidate.get("paymentAttemptId") == aid
+                                and candidate.get("customerId") == identity.customer_id
+                                and candidate.get("contactId") == owner.contact_id
+                                and candidate.get("customerUuid") == owner.customer_uuid):
+                            invoice = _table(shared_tables.invoices_table_name()).get_item(
+                                Key={"invoiceId": iid}, ConsistentRead=True).get("Item") or {}
+                            if (invoice.get(due_plan.FENCE) == aid
+                                    and invoice.get("referenceId") == candidate.get("referenceId")
+                                    and invoice.get("contactId") == owner.contact_id
+                                    and invoice.get("customerUuid") == owner.customer_uuid):
+                                data = {"state": "active", "paymentAttemptId": aid, "dueInvoiceId": iid}
+                except Exception:
+                    pass  # Never route an inconsistent or historical hold to a payable screen.
         if attempt:
             aid = attempt.get("paymentAttemptId")
             if isinstance(aid, str) and aid:
