@@ -71,6 +71,15 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes("grid-template-areas:'hero map' 'search map' 'location map' 'current map' 'content map'"));
  assert.ok(source.includes("grid-template-areas:'hero' 'search' 'location' 'current' 'map' 'content'"));
  assert.equal((source.match(/className="vl-live-current-slot"/g) || []).length, 1);
+ // Current reading elements must be emitted inside the root styled-jsx tree.
+ // Hoisted JSX variables lose the generated class, leaving raw lists and controls.
+ const scopedRender = source.indexOf('  return (\n    <section className={ LEGACY_MAP_ENABLED ?');
+ assert.ok(scopedRender >= 0);
+ for (const cls of ['vl-live-current-grid','vl-live-air-pollutant-list','vl-live-air-aqi-number','vl-live-wx-grid']) {
+   const first = source.indexOf('className="' + cls);
+   assert.ok(first > scopedRender, cls + ' must render inside the scoped JSX tree');
+ }
+ assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
  assert.ok(source.includes('vl-live-wx-daily-list{display:flex;align-items:stretch;width:max-content'));
  assert.ok(source.includes('vl-live-wx-daily-list>li{width:112px;'));
  assert.equal((source.match(/id="vl-live-weather-forecast-title"/g) || []).length, 1);
