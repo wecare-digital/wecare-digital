@@ -37,7 +37,18 @@ assert.ok(locationActions.includes('title="Copy location link"'));
 assert.ok(source.includes('const detailTab = controlledMode ? mode : localDetailTab;'));
 assert.ok(source.includes("selectDetailTab( 'air' )") && source.includes("selectDetailTab( 'weather' )"));
 assert.ok(source.includes('data-public-search-field="compact"'));
-assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+assert.ok(source.includes('grid-template-columns:repeat(2,44px)'));
+assert.ok(source.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
+for (const [id, label] of [['air','Air'], ['weather','Weather']]) {
+  const start = source.indexOf('id="vl-live-' + id + '-tab"');
+  const end = source.indexOf('</button>', start);
+  assert.ok(start >= 0 && end > start);
+  const tab = source.slice(start, end);
+  assert.ok(tab.includes('aria-label="' + label + '"'));
+  assert.ok(tab.includes('title='));
+  assert.ok(tab.includes('<svg') && tab.includes('aria-hidden="true"'));
+  assert.ok(!tab.includes('<span>' + label + '</span>'));
+}
 assert.ok(!source.includes('flex-basis:200px'));
 const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
 assert.ok(!/readClimateBookmarks|CLIMATE_FAVOURITES_KEY|CLIMATE_RECENTS_KEY/.test(comparison));
