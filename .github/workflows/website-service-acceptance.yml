@@ -1,0 +1,53 @@
+name: Website service integration acceptance
+
+on:
+  pull_request:
+    branches: [wecare.digital]
+    paths:
+      - 'src/components/orders/VaultOrderDirectory.tsx'
+      - 'src/components/orders/OrderServiceForm.tsx'
+      - 'src/components/orders/WebsiteNonpaymentJourney.tsx'
+      - 'src/lib/vaultOrderDirectory.ts'
+      - 'amplify/functions/shared/lambda_utils/ecommerce/website_nonpayment.py'
+      - 'tests/python/ecommerce/test_website_nonpayment.py'
+      - 'scripts/acceptance/check_vault_order_directory.mjs'
+      - '.github/workflows/website-service-acceptance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  website-service-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - name: Install locked dependencies
+        run: |
+          npm_version="$(node -p "require('./package.json').packageManager.split('@').at(-1)")"
+          npm install --global "npm@$npm_version"
+          npm ci --no-audit --no-fund
+      - name: Verify website
+        run: |
+          npm run typecheck
+          npx eslint src/components/orders/VaultOrderDirectory.tsx src/components/orders/OrderServiceForm.tsx src/components/orders/WebsiteNonpaymentJourney.tsx src/lib/vaultOrderDirectory.ts --quiet
+          node --experimental-strip-types scripts/acceptance/check_vault_order_directory.mjs
+      - name: Synthetic native form acceptance (no provider or AWS calls)
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_ACCESS_KEY_ID: synthetic
+          AWS_SECRET_ACCESS_KEY: synthetic
+          AWS_ENDPOINT_URL: http://127.0.0.1:1
+          AWS_MAX_ATTEMPTS: '1'
+          PYTHONPATH: amplify/functions/shared
+        run: |
+          python3 -m pip install --require-hashes -r requirements-ci.txt
+          python3 -m py_compile amplify/functions/ecommerce/checkout/handler.py amplify/functions/shared/lambda_utils/ecommerce/website_nonpayment.py
+          python3 -m pytest -q tests/python/ecommerce/test_website_nonpayment.py
