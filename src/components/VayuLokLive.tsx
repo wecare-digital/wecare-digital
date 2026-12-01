@@ -2330,9 +2330,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode = 'air', onModeChange, 
   const selectedDayHours = useMemo( () => selectedDayKey !== null ? ( locationZoneReady ? weatherHoursOnDay( weatherHourly, selectedDayKey, displayTimeZoneId ) : [] ) : weatherHourly.slice( 0, 24 ), [ weatherHourly, selectedDayKey, displayTimeZoneId, locationZoneReady ] );
   const neededWeatherHours = useMemo( () => selectedDayTime !== null && selectedDayKey !== null && clockNow !== null && locationZoneReady
     ? weatherHoursForDay( selectedDayKey, clockNow, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ) : null, [ selectedDayTime, selectedDayKey, clockNow, locationZoneReady, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ] );
-  useEffect( () => {
-    if ( detailTab === 'weather' && neededWeatherHours !== null && neededWeatherHours > weatherHours ) setWeatherHours( neededWeatherHours );
-  }, [ detailTab, neededWeatherHours, weatherHours ] );
+  // Adjust state during render (React's supported alternative to a set-state effect); the guard makes it settle in one extra render.
+  if ( detailTab === 'weather' && neededWeatherHours !== null && neededWeatherHours > weatherHours ) setWeatherHours( neededWeatherHours );
   const chooseForecastDay = ( time: number ) => { setSelectedDayTime( time ); setWeatherHourInspectIdx( 0 ); };
   const retryForecast = () => {
     const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}:${detailTab === 'air' ? 'air' : weatherRequestHours}`;
