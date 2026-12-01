@@ -427,10 +427,7 @@ function getCheckoutRequestKey ( lineItems: CheckoutLineItem[] ): string {
   // (same lines, new intent) mints a fresh key instead of resuming the superseded attempt. The
   // server refuses that resume with INTENT_CHANGED regardless; this saves the round trip. Every
   // other basket's fingerprint is byte-identical to before.
-  const serviceIntent = serviceIntentFor( lineItems );
-  const fingerprint = serviceIntent
-    ? `${ basketFingerprint( lineItems ) }|intent:${ serviceIntent }`
-    : basketFingerprint( lineItems );
+  const fingerprint = basketFingerprint( lineItems );
   const minted = window.sessionStorage.getItem( CHECKOUT_REQUEST_BASKET );
   const existing = window.sessionStorage.getItem( CHECKOUT_REQUEST_KEY );
   if ( existing && minted === fingerprint ) return existing;
