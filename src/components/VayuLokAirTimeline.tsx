@@ -3,7 +3,7 @@ import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import type { AirPoint } from './VayuLokLive.types';
-import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer } from './VayuLokLive.helpers';
+import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
 
 type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
 export function airChartMetrics( rows: AirPoint[] ): Metric[] {
@@ -67,6 +67,19 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
   const index = Math.max( 0, Math.min( rows.length - 1, selectedIndex ?? ( history ? rows.length - 1 : 0 ) ) );
   const row = rows[ index ], series = airChartSeries( rows, metric ), value = series.values[ index ], selected = series.points[ index ];
   const label = ( number: number ) => formatPollutantValue( number ) + ' ' + metric.unit;
+  const summary = summarizeTimelineValues( series.values );
+  const indiaScale = series.commonScale && metric.label === 'India AQI';
+  const universalScale = series.commonScale && metric.label === 'Universal AQI';
+  // Only the known CPCB index uses CPCB bands; never infer bands for a foreign index.
+  const bands = indiaScale && series.high > series.low
+    ? [ [0, 50, '#3da35a'], [50, 100, '#95b64a'], [100, 200, '#e1b749'], [200, 300, '#bd8439'], [300, 400, '#9849e8'], [400, 500, '#374151'] ].flatMap( ( [ lower, upper, color ] ) => {
+        const lo = Math.max( series.low, Number( lower ) ), hi = Math.min( series.high, Number( upper ) );
+        if ( hi <= lo ) return [];
+        const y = 100 - ( hi - series.low ) * 84 / ( series.high - series.low );
+        return [ { y, height: ( hi - lo ) * 84 / ( series.high - series.low ), color: String( color ) } ];
+      } ) : [];
+  const changeLabel = summary.change === null ? '' : ( summary.change > 0 ? '+' : '' ) + label( summary.change );
+  const direction = summary.change === null || summary.change === 0 || !( indiaScale || universalScale ) ? '' : ( ( indiaScale ? summary.change < 0 : summary.change > 0 ) ? ' · Better index' : ' · Worse index' );
   const displayTime = formatDisplayTime || formatTime;
   const axisTime = formatAxisTime || displayTime;
   if ( !row ) return null;
@@ -92,18 +105,25 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
       </VayuLokForecastRail> }
       <div className="vl-timeline-metric-label"><span className="vl-air-chart-label">Metric</span>{ formatZone && <small>{ formatZone( row.time ) }</small> }</div>
       <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
-      <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>{ displayTime( row.time ) }{ metric.key === 'aqi' ? ' · ' + row.word : '' }</span></div>
+      { ( indiaScale || universalScale ) && <p className="vl-air-scale-note">{ indiaScale ? 'India AQI · Lower is better' : 'Universal AQI · Higher is better' }</p> }
+      <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>Selected · { displayTime( row.time ) }{ metric.key === 'aqi' && value !== null ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
         <>
           <div className="vl-air-chart-scale vl-air-extrema"><span>Lowest <strong>{ label( series.low ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.low ) ].time ) }</small></span><span>Highest <strong>{ label( series.high ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.high ) ].time ) }</small></span></div>
           <svg className="vl-air-chart" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
+            { bands.map( band => <rect key={ band.color } x="42" y={ band.y } width="264" height={ band.height } fill={ band.color } opacity=".12" /> ) }
             { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ formatPollutantValue( series.high - ( series.high - series.low ) * i / 2 ) }</text></g> ) }
             { selected && <rect x={ selected.x - 4 } y="7" width="8" height="103" rx="3" fill="var(--lime)" opacity=".65" /> }
-            <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-lime)" opacity=".35" />
+            { bands.length === 0 && <path d={ airHistoryAreaPath( series.path ) } fill="var(--public-brand-green)" opacity=".08" /> }
             <path d={ series.path } fill="none" stroke="var(--green)" strokeWidth="2" strokeLinejoin="round" />
             { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1" /> ) }
           </svg>
           <div className="vl-air-chart-scale"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
+          <div className="vl-air-period-summary">
+            <span>Reported readings <strong>{ summary.count } / { rows.length }</strong></span>
+            { history && summary.mean !== null && <span>Mean of reported readings <strong>{ label( summary.mean ) }</strong></span> }
+            { history && summary.change !== null && <span>First-to-last change <strong>{ changeLabel }{ direction }</strong></span> }
+          </div>
         </>
       ) : <p role="status">Chart unavailable</p> }
       { ( history || !forecastStrip ) && <div className="vl-air-scrubber"><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div> }
@@ -175,6 +195,10 @@ export default function VayuLokAirTimeline( { rows, selectedIndex, onSelect, for
         .vl-timeline-metric-label small{font-size:var(--public-meta-size);overflow-wrap:anywhere}
         .vl-hour-date{min-height:1.3em;font-weight:600}
         .vl-air-timeline{gap:8px;margin-top:8px}.vl-air-hour-strip button{width:72px;flex-basis:72px;min-height:72px;padding:6px 3px;gap:4px}.vl-air-hour-strip button>strong{font-size:var(--vl-forecast-value,18px)}.vl-air-selection strong,.vl-air-timeline.is-history .vl-air-selection strong{font-size:var(--vl-reading-value,22px);letter-spacing:-.02em}.vl-air-reading,.vl-air-timeline.is-history .vl-air-reading{padding:8px 0 0;margin:0;border:0;border-top:1px solid var(--public-hairline);background:transparent;border-radius:0}.vl-air-reading>summary{min-height:44px;display:list-item;padding:12px 0;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}.vl-air-details{margin:6px 0 0}
+        .vl-air-scale-note{margin:0;font-size:var(--public-meta-size);color:var(--public-body)}
+        .vl-air-period-summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--public-meta-size);color:var(--public-body);min-width:0;overflow-wrap:anywhere}
+        .vl-air-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
+        .vl-air-timeline.is-history .vl-air-period-summary{order:1}
       `}</style>
     </div>
   );

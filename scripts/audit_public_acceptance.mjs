@@ -127,8 +127,28 @@ try {
     report.results.push(result);
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
+      const climateFixture = !snapshot && route.path === '/atmos/nano-climate/';
+      if (climateFixture) result.notes.push('Climate current-reading layout uses isolated test-only responses; not live measurement validation.');
       await context.route('**/*', route => {
         const req = route.request(), url = new URL(req.url());
+        // Fulfill ONLY the two climate reading POSTs locally in the test browser.
+        // No POST is forwarded, and these test-only numbers never reach production.
+        if (climateFixture && req.method() === 'POST' && url.pathname.endsWith('/vayulok/environment')) {
+          let op;
+          try { op = req.postDataJSON()?.operation; } catch { return route.abort(); }
+          const dateTime = new Date(Date.now() - 3600000).toISOString();
+          const sample = op === 'air_current' ? {
+            dateTime, regionCode: 'IN',
+            indexes: [{code:'ind_cpcb',displayName:'India AQI',aqi:321,category:'Very poor',dominantPollutant:'pm25'}, {code:'uaqi',displayName:'Universal AQI',aqi:24,category:'Low air quality',dominantPollutant:'pm25'}],
+            pollutants: [{code:'pm25',displayName:'PM2.5',concentration:{value:120,units:'MICROGRAMS_PER_CUBIC_METER'}}]
+          } : op === 'weather_current' ? {
+            currentTime:dateTime, temperature:{degrees:23}, relativeHumidity:60,
+            feelsLikeTemperature:{degrees:24}, weatherCondition:{description:{text:'Test conditions'}},
+            wind:{speed:{value:9,unit:'KILOMETERS_PER_HOUR'},direction:{degrees:90}}
+          } : null;
+          if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
+          return route.abort();
+        }
         if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
         if (snapshot && url.origin !== origin.origin) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
@@ -428,6 +448,28 @@ try {
         await map.waitFor({ state: 'visible', timeout: 10000 });
         const current = page.locator('.vl-live-current-slot');
         await current.waitFor({ state: 'visible', timeout: 10000 });
+        const verifyReadingScope = async mode => {
+          if (!climateFixture) return;
+          const grid = current.locator('.vl-live-current-grid');
+          await grid.waitFor({state:'visible',timeout:20000});
+          const issues = await grid.evaluate((node, mode) => {
+            const root = node.closest('.vl-live-clock-layout');
+            const scope = [...(root?.classList || [])].filter(cls => cls.startsWith('jsx-'));
+            const gauge = node.querySelector('.vl-live-air-gauge-row');
+            const number = node.querySelector('.vl-live-air-aqi-number');
+            const list = node.querySelector(mode === 'air' ? '.vl-live-air-pollutant-list' : '.vl-live-wx-grid');
+            const issues = [];
+            for (const [name, el] of [['grid',node],['gauge',gauge],['number',number],['list',list],['row',list?.firstElementChild]]) {
+              if (!el || !scope.some(cls => el.classList.contains(cls))) issues.push(mode + ' ' + name + ' lost its actual styled-jsx scope');
+            }
+            if (!gauge || getComputedStyle(gauge).display !== 'grid') issues.push(mode + ' gauge not styled as a grid');
+            if (!list || getComputedStyle(list).display !== 'grid' || getComputedStyle(list).listStyleType !== 'none') issues.push(mode + ' metric list not styled');
+            if (mode === 'air' && !node.querySelector('.vl-live-dominant-tag')) issues.push('Dominant pollutant label missing');
+            return issues;
+          }, mode);
+          result.failures.push(...issues);
+        };
+        await verifyReadingScope('air');
         if (profile.width < 1101) {
           const a = await current.boundingBox(), b = await map.boundingBox();
           if (!a || !b || a.y + a.height > b.y + 2) result.failures.push('Current readings are not before the mobile map');
@@ -438,10 +480,12 @@ try {
         const air = tabs.getByRole('tab', { name: 'Air', exact: true });
         const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
         await weather.click();
+        await verifyReadingScope('weather');
         if (!(await map.getByRole('group', { name: 'Weather map and location readings' }).isVisible())) result.failures.push('Weather mode has no matching map controls');
         await map.getByRole('button', { name: 'Precipitation', exact: true }).click();
         if (!(await map.getByText('Precipitation map tiles are unavailable in this region.', { exact: true }).isVisible())) result.failures.push('Default India location claims unsupported precipitation tiles');
         await air.click();
+        await verifyReadingScope('air');
         if (!(await map.getByRole('group', { name: 'Air map layer' }).isVisible())) result.failures.push('Air mode has no matching map controls');
         if (await map.getByRole('button', { name: 'Load map', exact: true }).count()) result.failures.push('Manual map activation gate returned');
         if (await map.getByRole('button', { name: 'Universal AQI', exact: true }).getAttribute('aria-pressed') !== 'true') result.failures.push('Default Air heatmap is not selected');
