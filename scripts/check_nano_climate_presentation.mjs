@@ -17,6 +17,19 @@ assert.ok(source.includes('fetchVayuLokReading( mode === \'air\' ? \'air_current
 assert.ok(source.includes('CLIMATE_UNITS_KEY'));
 assert.ok(source.includes('historicalAirChange( air, airHistory'));
 assert.ok(source.includes('weatherStateFromApiData( d )'));
+const page = readFileSync('src/pages/atmos/nano-climate.tsx','utf8');
+assert.ok(page.includes('<RotatingHero\n          insideMain\n          mobileFoundation\n          compact'));
+assert.ok(page.indexOf('</RotatingHero>') < page.indexOf('<VayuLokLive mode='));
+assert.ok(!page.includes('hero={ ('));
+assert.ok(!page.includes('.vl-live-connected-workspace .rh-'));
+assert.ok(source.includes("grid-template-areas:'search search' 'location location' 'current map' 'content content'"));
+assert.ok(source.includes("grid-template-areas:'search' 'location' 'current' 'map' 'content'"));
+assert.ok(!source.includes("grid-template-areas:'hero map'"));
+assert.ok(!source.includes('grid-area:hero'));
+const clockSource = readFileSync('src/components/VayuLokClimateClock.tsx','utf8');
+assert.ok(clockSource.indexOf('className="vl-clock-readout"') < clockSource.indexOf('className="vl-clock-arch"'));
+assert.ok(!clockSource.includes('<text '));
+
 const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
 assert.ok(comparison.includes('await load( other, mode, ac.signal )'));
 assert.ok(comparison.includes('controller.current?.abort()'));
@@ -41,6 +54,7 @@ try {
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
       import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
       import VayuLokCompare from './src/components/VayuLokCompare';
+      import VayuLokClimateClock, { daylightPosition } from './src/components/VayuLokClimateClock';
       import { climateComparisonCities } from './src/components/VayuLokLocalCities';
 
       assert.deepEqual(climateMeasure(0,'°C','imperial'),{value:32,unit:'°F'});
@@ -62,6 +76,22 @@ try {
       assert.equal(current.temp,0);assert.equal(current.humidity,0);assert.equal(current.rainMm,0);assert.equal(current.windUnit,'mph');
       assert.equal(weatherStateFromApiData({temperature:{degrees:null}}),null);
       const hour = 3600000, t = Date.parse('2026-12-01T00:00:00Z');
+      const sunrise=new Date(t).toISOString(), sunset=new Date(t+12*hour).toISOString();
+      for(let i=0;i<=48;i++){
+        const sun=daylightPosition(t+12*hour*i/48,sunrise,sunset);
+        assert.ok(sun && sun.daytime && sun.x-22>=0 && sun.x+22<=300 && sun.y-22>=0 && sun.y+22<=172);
+      }
+      const clockData={now:t+3*hour,timeZoneId:'Asia/Kolkata',placeName:'New Delhi',zoneLabel:'IST',sunrise,sunset,moonPhase:'LAST_QUARTER'};
+      const clockHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:clockData}));
+      const svgStart=clockHtml.indexOf('<svg'), svgEnd=clockHtml.indexOf('</svg>',svgStart);
+      assert.ok(svgStart>0 && svgEnd>svgStart);
+      assert.ok(clockHtml.indexOf('vl-clock-readout')<svgStart);
+      assert.ok(!clockHtml.slice(svgStart,svgEnd).includes('<text'));
+      assert.ok(clockHtml.includes('until sunset'));
+      const nightHtml=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:{...clockData,now:t+13*hour}}));
+      assert.ok(nightHtml.includes('Nighttime'));
+      const emptyClock=renderToStaticMarkup(React.createElement(VayuLokClimateClock,{data:null}));
+      assert.ok(emptyClock.includes('Local time unavailable'));
       const a = [
         {time:t-hour,aqi:0,indexCode:'ind_cpcb',universalAqi:100,word:'Good'},
         {time:t,aqi:320,indexCode:'ind_cpcb',universalAqi:20,word:'Very poor'},
