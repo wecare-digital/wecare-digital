@@ -933,10 +933,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                             'error': str(e),
                             'requestId': request_id
                         }))
-                    # Marketing stop/resume is consent evidence for the ledger outbound
-                    # MARKETING sends read. A failed write is parked, never dropped.
+                    # Opt-in/opt-out removed (owner, 1 Dec 2026): Meta's marketing
+                    # stop/resume is logged only, never written to the consent ledger.
                     try:
-                        _record_marketing_preferences(value, metadata, meta_waba_ids, request_id)
+                        logger.info(json.dumps({'event': 'marketing_preference_ignored',
+                                                'reason': 'opt_out_removed',
+                                                'requestId': request_id}))
                     except Exception as e:
                         parked = _send_to_dlq(
                             wa_internal_event.build(

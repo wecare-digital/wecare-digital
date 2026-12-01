@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from lambda_utils.comms import numbers
-from lambda_utils.identity import consent
 from . import events, keys, policy, store
 from lambda_utils.logging import get_logger, log_event
 
@@ -105,11 +104,10 @@ def resolve_contact(phone: str) -> Mapping:
     return contact_store.lookup(table, phone) or {}
 
 def permitted(contact: Mapping, channel: str, now: int) -> bool:
-    # Respect an explicit withdrawal across purposes as well as requiring service
-    # evidence. An imported phone number or legacy boolean alone is not consent.
-    if consent.current_state(contact, channel.upper(), now=now) == consent.OPTED_OUT:
-        return False
-    return consent.is_sendable(contact, channel.upper(), now=now, purpose=consent.SERVICE)
+    """Always True. Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in."""
+    return True
+
+
 
 @dataclass(frozen=True)
 class ServiceEvent:

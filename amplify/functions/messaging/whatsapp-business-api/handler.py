@@ -2481,39 +2481,10 @@ def _template_send_purpose(phone_id: str, template_name: str, body: Dict, *,
 
 
 def _marketing_consent_refusal(to: str, recipient: str, purpose: str) -> Optional[Dict]:
-    """403 unless the consent ledger currently proves a WhatsApp marketing opt-in.
+    """Never blocks. Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in."""
+    return None
 
-    Same rule as outbound-whatsapp's `_marketing_consent_refusal`: an unknown number, no
-    record, PENDING and OPTED_OUT all refuse; only a current OPTED_IN record permits it.
-    """
-    if purpose != consent_evidence.MARKETING:
-        return None
-    from lambda_utils import contact_store
-    table = dynamodb.Table(CONTACTS_TABLE)
-    try:
-        if to:
-            contact = contact_store.lookup(table, to) or {}
-        else:
-            contact = contact_store.find_by_bsuid(table, recipient) or {}
-    except contact_store.IdentityConflict:
-        contact = {}
-    except Exception as exc:  # noqa: BLE001 - an unreadable ledger is not consent
-        logger.error(json.dumps({'event': 'whatsapp_marketing_consent_unavailable',
-                                 'errorType': type(exc).__name__}))
-        return _resp(503, {'error': 'WHATSAPP_MARKETING_CONSENT_UNAVAILABLE',
-                           'message': 'Marketing consent could not be verified. Nothing was sent.'})
-    state = consent_evidence.current_state(contact, 'WHATSAPP', now=int(time.time()),
-                                           purpose=consent_evidence.MARKETING)
-    if state == consent_evidence.OPTED_IN:
-        return None
-    logger.warning(json.dumps({
-        'event': 'whatsapp_marketing_consent_refused',
-        'contactId': mask_contact_id(str(contact.get('id') or '')),
-        'consentState': state, 'purpose': consent_evidence.MARKETING,
-    }))
-    return _resp(403, {'error': 'WHATSAPP_MARKETING_CONSENT_REQUIRED',
-                       'message': 'This customer has no current WhatsApp marketing opt-in. '
-                                  'Nothing was sent.'})
+
 
 
 def _send_message(phone_id: str, message: Dict, body: Dict = None, *,

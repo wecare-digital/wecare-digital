@@ -310,13 +310,12 @@ def _approved_template(template_name: str, waba_id: str) -> Dict[str, str]:
 
 
 def _eligible_recipients(recipients: List[Any], channel: str, purpose: str):
-    """Recipients that resolve to a live contact and are not opted out on `channel`.
+    """Recipients that resolve to a live contact. Returns (kept, dropped counts).
 
-    A recipient is opted out when the consent ledger's latest record for the channel, or
-    for the template's purpose, is OPTED_OUT. Returns (kept, dropped counts).
+    Opt-in/opt-out removed (owner, 1 Dec 2026): opted-out contacts are kept;
+    droppedOptedOut stays in the response and is always 0.
     """
     table = dynamodb.Table(contact_store.table_name())
-    now = int(time.time())
     kept: List[Dict] = []
     opted_out = unknown = 0
     for recipient in recipients:
@@ -325,10 +324,7 @@ def _eligible_recipients(recipients: List[Any], channel: str, purpose: str):
         if not contact:
             unknown += 1
             continue
-        if consent.OPTED_OUT in (consent.current_state(contact, channel, now=now),
-                                 consent.current_state(contact, channel, now=now, purpose=purpose)):
-            opted_out += 1
-            continue
+        # Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in. Opted-out contacts are no longer dropped.
         kept.append({**recipient, 'contactId': contact_key.resolve(contact)})
     return kept, {'droppedOptedOut': opted_out, 'droppedUnknownContacts': unknown}
 
