@@ -182,7 +182,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   // Nano Climate's weather/AQI map is below the hero. Defer paid Google calls until
   // the visitor is approaching this real map, not on every landing-page view.
   const [ mapViewRequested, setMapViewRequested ] = useState( false );
-  const [ weatherMapLayer, setWeatherMapLayer ] = useState<'base' | 'precipitation'>( 'base' );
+  // A precipitation selection is explicit for this location only. A new search
+  // starts at the standard map, even when the new location supports tiles.
+  const weatherLayerLocation = place.lat + ':' + place.lng + ':' + ( place.regionCode || '' );
+  const [ precipitationLocation, setPrecipitationLocation ] = useState( '' );
+  const weatherMapLayer = precipitationLocation === weatherLayerLocation ? 'precipitation' : 'base';
   const [ streetViewVisible, setStreetViewVisible ] = useState( false );
   const [ mapVisible, setMapVisible ] = useState( false );
   const [ mapReady, setMapReady ] = useState( false );
@@ -1529,6 +1533,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         setCenter?: ( p: { lat: number; lng: number } ) => void;
         setZoom?: ( zoom: number ) => void;
         fitBounds?: ( bounds: { north: number; south: number; east: number; west: number }, padding?: number ) => void;
+        getStreetView?: () => { getVisible?: () => boolean; setVisible?: ( visible: boolean ) => void };
       } | null;
       if ( !map || !w.google?.maps ) return;
 
@@ -1568,6 +1573,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       } | null;
 
       if ( place !== framedPlaceRef.current ) {
+        // Leave the native panorama when selecting a different readings location.
+        const panorama = map.getStreetView?.();
+        if ( panorama?.getVisible?.() ) panorama.setVisible?.( false );
         // Reframe only on a committed new location, not on a pan or an unconfirmed point.
         if ( place.viewport && map.fitBounds ) map.fitBounds( place.viewport, 56 );
         else {
@@ -2395,6 +2403,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   // The parser selects the returned local index, then Universal AQI. Map layers are independent.
   const displayAir = air;
   const currentAirColor = reportedAirColor( displayAir );
+  const currentAirCategory = displayAir?.indexes?.find( index => index.code === displayAir?.indexCode )?.category || 'Category unavailable';
   const airPrevious = air && displayAir?.indexCode ? historicalAirChange( air, airHistory, displayAir.indexCode ) : null;
   const tempPrevious = weather ? historicalWeatherChange( weather, weatherHistory, 'temp' ) : null;
   const humidityPrevious = weather ? historicalWeatherChange( weather, weatherHistory, 'humidity' ) : null;
@@ -2460,7 +2469,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     Number.isFinite( weather.windChill ) ? { k: 'Wind chill', v: measure( weather.windChill, '°C' ) } : null,
     weather.precipitationType ? { k: 'Precipitation', v: moonPhaseLabel( weather.precipitationType ) } : null,
     Number.isFinite( weather.recentQpf ) ? { k: '24h precip', v: measure( weather.recentQpf, 'mm' ) } : null,
-    Number.isFinite( weather.stormProb ) && ( weather.stormProb as number ) > 0 ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
+    Number.isFinite( weather.stormProb ) ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
   ].filter( ( item ): item is { k: string; v: string } => item !== null ) : [];
   const fxNumber = fxAmount.trim() === '' ? NaN : Number( fxAmount );
   const fxConverted = fxRate && Number.isFinite( fxNumber ) && fxNumber >= 0 ? fxNumber * fxRate.rate : NaN;
@@ -2468,6 +2477,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const locationDetail = place.addr && place.addr !== place.name
     ? ( place.addr.startsWith( place.name + ',' ) ? place.addr.slice( place.name.length + 1 ).trim() : place.addr )
     : '';
+  const pointUniversal = air?.universalIndex ?? air?.indexes?.find( index => index.code === 'uaqi' );
   const changeHeatmapOpacity = ( value: number ) => {
     const next = clamp( value, 20, 100 );
     heatmapOpacityRef.current = next;
@@ -2681,13 +2691,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <div
                           className="vl-live-air-aqi-score"
                           role="img"
-                          aria-label={ `${displayAir.indexName || 'Air quality index'} ${displayAir.aqiDisplay || Math.round( displayAir.aqi )}, ${displayAir.word}` }
+                          aria-label={ `${displayAir.indexName || 'Air quality index'} ${displayAir.aqiDisplay || String( displayAir.aqi )}, ${currentAirCategory}` }
                         >
-                          <strong className="vl-live-air-aqi-number" aria-hidden="true">{ displayAir.aqiDisplay || Math.round( displayAir.aqi ) }</strong>
+                          <strong className="vl-live-air-aqi-number" aria-hidden="true">{ displayAir.aqiDisplay || String( displayAir.aqi ) }</strong>
                           <span className="vl-live-air-aqi-unit" aria-hidden="true">{ displayAir.indexName || ( displayAir.indexCode === 'uaqi' ? 'Universal AQI' : displayAir.indexCode === 'ind_cpcb' ? 'India AQI' : 'Local AQI' ) }</span>
                         </div>
                         <div className="vl-live-air-gauge-meta">
-                          <strong className="vl-live-air-gauge-word">{ currentAirColor && <span className="vl-live-reported-air-color" aria-hidden="true" /> }{ airQualityCategoryLabel( displayAir.word ) }</strong>
+                          <strong className="vl-live-air-gauge-word">{ currentAirColor && <span className="vl-live-reported-air-color" aria-hidden="true" /> }{ airQualityCategoryLabel( currentAirCategory ) }</strong>
                           <div className="vl-live-air-summary-meta">
 
                             { !airAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
@@ -2820,8 +2830,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           </div>
         ) : precipitationAvailable ? (
           <div className="vl-live-map-layer-tabs" role="group" aria-label="Weather map layer">
-            <button type="button" aria-label="Map" title="Standard map" aria-pressed={ weatherMapLayer === 'base' } onClick={ () => setWeatherMapLayer( 'base' ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg></button>
-            <button type="button" aria-label="Precipitation" title="Current precipitation (experimental)" aria-pressed={ weatherMapLayer === 'precipitation' } disabled={ !mapReady || mapFailed || !hasSelection } onClick={ () => setWeatherMapLayer( 'precipitation' ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6ZM8 17l-1 3m6-3-1 3m6-3-1 3"/></svg></button>
+            <button type="button" aria-label="Map" title="Standard map" aria-pressed={ weatherMapLayer === 'base' } onClick={ () => setPrecipitationLocation( '' ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg></button>
+            <button type="button" aria-label="Precipitation" title="Current precipitation (experimental)" aria-pressed={ weatherMapLayer === 'precipitation' } disabled={ !mapReady || mapFailed || !hasSelection } onClick={ () => setPrecipitationLocation( weatherLayerLocation ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6ZM8 17l-1 3m6-3-1 3m6-3-1 3"/></svg></button>
           </div>
         ) : <div className="vl-live-map-layer-tabs vl-live-map-status"><span>Standard map</span></div> }
         <div className="vl-live-side-map-stage">
@@ -2840,11 +2850,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           </div> }
           { detailTab === 'air' ? <>
             { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
-              <strong>{ layer === 'AQI' ? 'Universal AQI (0–100)' : 'PM2.5' }</strong>
+              <strong>{ layer === 'AQI' ? 'Universal AQI · heatmap (0–100)' : 'PM2.5 · heatmap' }</strong>
               { layer === 'AQI' ? <>
                 <div className="vl-live-side-uaqi-ramp vl-live-provider-uaqi" aria-hidden="true" />
                 <div className="vl-live-air-heatmap-ends"><span>0 · Poor</span><span>100 · Excellent</span></div>
-                <p>Higher is better. Current area conditions, not forecast or history.</p>
+                <p>Current area conditions · higher is better.</p>
+                { displayAir?.indexCode !== 'uaqi' && pointUniversal && Number.isFinite( pointUniversal.aqi ) && <p>Selected location · <strong data-wc-no-translate="true">{ pointUniversal.aqiDisplay || String( pointUniversal.aqi ) } UAQI</strong></p> }
               </> : <>
                 <p>Indigo/Persian concentration palette · current area conditions.</p>
               </> }
@@ -2977,13 +2988,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <div
                           className="vl-live-air-aqi-score"
                           role="img"
-                          aria-label={ `${displayAir.indexName || 'Air quality index'} ${displayAir.aqiDisplay || Math.round( displayAir.aqi )}, ${displayAir.word}` }
+                          aria-label={ `${displayAir.indexName || 'Air quality index'} ${displayAir.aqiDisplay || String( displayAir.aqi )}, ${currentAirCategory}` }
                         >
-                          <strong className="vl-live-air-aqi-number" aria-hidden="true">{ displayAir.aqiDisplay || Math.round( displayAir.aqi ) }</strong>
+                          <strong className="vl-live-air-aqi-number" aria-hidden="true">{ displayAir.aqiDisplay || String( displayAir.aqi ) }</strong>
                           <span className="vl-live-air-aqi-unit" aria-hidden="true">{ displayAir.indexName || ( displayAir.indexCode === 'uaqi' ? 'Universal AQI' : displayAir.indexCode === 'ind_cpcb' ? 'India AQI' : 'Local AQI' ) }</span>
                         </div>
                         <div className="vl-live-air-gauge-meta">
-                          <strong className="vl-live-air-gauge-word">{ currentAirColor && <span className="vl-live-reported-air-color" aria-hidden="true" /> }{ airQualityCategoryLabel( displayAir.word ) }</strong>
+                          <strong className="vl-live-air-gauge-word">{ currentAirColor && <span className="vl-live-reported-air-color" aria-hidden="true" /> }{ airQualityCategoryLabel( currentAirCategory ) }</strong>
                           <div className="vl-live-air-summary-meta">
 
                             { !airAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
