@@ -150,7 +150,7 @@ def review_due(table, owner, invoice_id, *, keys_table=None):
         # initiation option unless the release gate and exact eligibility
         # both allow it. Existing/ambiguous collections use dedicated recovery.
         from lambda_utils.ecommerce import website_due_collection as due_plan
-        if due_plan.ENABLED is True and not review_required:
+        if due_plan.INITIATION_ENABLED is True and not review_required:
             try:
                 due_plan.eligible(invoice, owner, reviewed_paise=summary["amountPaise"],
                                   reviewed_sequence=0)

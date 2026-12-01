@@ -784,6 +784,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if invoice_route:
         import invoice_engine as commerce_invoice_engine
         return commerce_invoice_engine.handler(event, context)
+    if event.get("internalAction") == "duesReleasePreflight":
+        if set(event) != {"internalAction"}:
+            return cors_response(403, {"error": "Internal invocation required"}, origin)
+        from lambda_utils.ecommerce import website_due_runtime
+        return website_due_runtime.release_preflight()
     if event.get("internalAction") == "f003ReleasePreflight":
         if set(event) != {"internalAction"}:
             return cors_response(403, {"error": "Internal invocation required"}, origin)

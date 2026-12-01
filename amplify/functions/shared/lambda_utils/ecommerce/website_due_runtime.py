@@ -61,6 +61,24 @@ def live_execution():
         receipt_exists=receipt_exists)
 
 
+def release_preflight():
+    """Direct IAM invocation only: no customer record, order or charge created."""
+    result = {"contract": plan.VERSION, "recoveryEnabled": plan.ENABLED,
+              "initiationEnabled": plan.INITIATION_ENABLED,
+              "existingLiveProvider": False, "readOnlyProviderProbe": False}
+    if not plan.ENABLED:
+        return result
+    try:
+        import uuid
+        runner = live_execution()
+        result["existingLiveProvider"] = runner.mode == "live"
+        # Random, non-business receipt lookup; never POST or return provider data.
+        result["readOnlyProviderProbe"] = runner.provider.find_orders("QA-" + uuid.uuid4().hex) == []
+    except Exception:
+        pass
+    return result
+
+
 def complete_receipt(runner, owner, invoice_id):
     """Render the existing invoice only after the atomic paid ledger readback.
 

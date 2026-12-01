@@ -89,6 +89,7 @@ ORDERS_BY_CUSTOMER_INDEX = os.environ.get(
 
 INVOICES_TABLE = os.environ.get("INVOICES_TABLE", "stack-wecare-digital-InvoicesTable")
 CONTACTS_TABLE = os.environ.get("CONTACTS_TABLE", "stack-wecare-digital-ContactsTable")
+PAYMENTS_TABLE = os.environ.get("PAYMENTS_TABLE", "stack-wecare-digital-PaymentsTable")
 INVOICES_BY_REFERENCE_INDEX = os.environ.get(
     "INVOICES_BY_REFERENCE_INDEX", "referenceId-index")
 INVOICE_ASSETS_TABLE = os.environ.get(
@@ -325,6 +326,36 @@ def _available_false(origin: str) -> Dict[str, Any]:
     return _no_store(cors_response(200, {"available": False}, origin))
 
 
+DUE_INVOICE_FIELDS = ("invoiceId", "invoiceNumber", "referenceId", "contactId", "customerUuid", "customerPhone", "status", "paymentStatus", "paymentId", "providerPaymentId", "paidAt", "total", "refundAmountPaise", "refundStatus", "refundIds", "refundId", "lastRefundId", "disputeId", "disputeStatus", "websiteDueCollectionAttemptId", "websiteDueSlotReleasedAt", "websiteDueReceiptOwnerId", "websiteDueReceiptAssetType", "websiteDueReceiptAttemptId", "websiteDueReceiptPaymentId")
+DUE_CONTACT_FIELDS = ("id", "contactId", "checkoutCustomerId", "customerUuid", "phone", "deletedAt", "isDeleted")
+DUE_LEDGER_FIELDS = ("id", "paymentId", "invoiceIdRef", "paymentAttemptId", "customerId", "referenceId", "amount", "currency", "status", "captured", "paymentStatusRank", "websiteDueAccountMode", "refundAmountPaise", "refundStatus", "refundIds", "refundId", "lastRefundId", "disputeId", "disputeStatus")
+
+
+def _due_projected_read(table, key, fields):
+    names = {f"#f{i}": field for i, field in enumerate(fields)}
+    return _table(table).get_item(Key=key, ConsistentRead=True,
+        ProjectionExpression=", ".join(names), ExpressionAttributeNames=names).get("Item") or {}
+
+
+def _dues_release_preflight():
+    """IAM-only exact read projections; no customer data or receipt URL."""
+    from lambda_utils.ecommerce import website_due_collection as plan
+    import uuid
+    result = {"contract": plan.VERSION, "recoveryEnabled": plan.ENABLED,
+              "projectedReadsAvailable": False}
+    if not plan.ENABLED:
+        return result
+    key = "release-probe-" + uuid.uuid4().hex
+    try:
+        _due_projected_read(INVOICES_TABLE, {"invoiceId": key}, DUE_INVOICE_FIELDS)
+        _due_projected_read(CONTACTS_TABLE, {"id": key}, DUE_CONTACT_FIELDS)
+        _due_projected_read(PAYMENTS_TABLE, {"id": "pay_" + uuid.uuid4().hex}, DUE_LEDGER_FIELDS)
+        result["projectedReadsAvailable"] = True
+    except Exception:
+        pass
+    return result
+
+
 def _respond_due(identity, body, origin):
     """Separate exact-invoice grant; no order fabricated for an invoice-only payment."""
     from lambda_utils import payment_status, media_paths
@@ -340,16 +371,7 @@ def _respond_due(identity, body, origin):
         # The release transaction stamped these exact fields after the ledger,
         # capture, current provider and object metadata checks. Limit both
         # exact-key reads to attributes required for this read-only grant.
-        fields = ("invoiceId", "invoiceNumber", "referenceId", "contactId",
-                  "customerUuid", "customerPhone", "status", "paymentStatus",
-                  "paymentId", "providerPaymentId", "paidAt", "refundAmountPaise",
-                  "refundStatus", "refundIds", "refundId", "lastRefundId",
-                  "disputeId", "disputeStatus", due_plan.FENCE,
-                  financial.RELEASED_AT, financial.RECEIPT_OWNER, financial.RECEIPT_TYPE,
-                  financial.RECEIPT_ATTEMPT, financial.RECEIPT_PAYMENT)
-        names = {f"#f{i}": field for i, field in enumerate(fields)}
-        invoice = _table(INVOICES_TABLE).get_item(Key={"invoiceId": iid}, ConsistentRead=True,
-            ProjectionExpression=", ".join(names), ExpressionAttributeNames=names).get("Item") or {}
+        invoice = _due_projected_read(INVOICES_TABLE, {"invoiceId": iid}, DUE_INVOICE_FIELDS)
         aid, pid = invoice.get(due_plan.FENCE), invoice.get("providerPaymentId")
         if (invoice.get("invoiceId") != iid
                 or invoice.get(financial.RECEIPT_OWNER) != identity.customer_id
@@ -364,14 +386,27 @@ def _respond_due(identity, body, origin):
                 or not financial._unrefunded(invoice)
                 or not invoice.get("contactId")):
             return _available_false(origin)
-        contact = _table(CONTACTS_TABLE).get_item(
-            Key={"id": invoice["contactId"]}, ConsistentRead=True,
-            ProjectionExpression="id, contactId, checkoutCustomerId, customerUuid, phone, deletedAt, isDeleted",
-        ).get("Item") or {}
+        contact = _due_projected_read(CONTACTS_TABLE, {"id": invoice["contactId"]}, DUE_CONTACT_FIELDS)
         owner = customer_dues.owner_from_contact(contact, identity)
         if (owner.contact_id != invoice["contactId"]
                 or owner.customer_uuid != invoice.get("customerUuid")
                 or not customer_dues._same_full_phone(invoice.get("customerPhone"), owner.phone)):
+            return _available_false(origin)
+        # A verified refund/dispute may reach the payment ledger before the
+        # invoice projection. Check both, fail closed, and never sign a stale
+        # receipt if the original captured payment is no longer unrefunded.
+        ledger = _due_projected_read(PAYMENTS_TABLE, {"id": pid}, DUE_LEDGER_FIELDS)
+        from lambda_utils.ecommerce import order_record
+        amount = order_record.paise_from_rupees(invoice.get("total"))
+        if (not amount or ledger.get("id") != pid or ledger.get("paymentId") != pid
+                or ledger.get("invoiceIdRef") != iid or ledger.get("paymentAttemptId") != aid
+                or ledger.get("referenceId") != invoice.get("referenceId")
+                or ledger.get("customerId") != identity.customer_id
+                or ledger.get("currency") != "INR" or ledger.get("websiteDueAccountMode") != "live"
+                or ledger.get("status") != payment_status.CAPTURED
+                or ledger.get("captured") is not True or ledger.get("amount") != amount
+                or ledger.get(payment_status.RANK_ATTRIBUTE) != payment_status.rank(payment_status.CAPTURED)
+                or not financial._unrefunded(ledger)):
             return _available_false(origin)
         asset_type = invoice.get(financial.RECEIPT_TYPE)
         if not isinstance(asset_type, str):
@@ -513,6 +548,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     message carries the exception TYPE only - never its text, which can echo an input back.
     """
     origin = extract_origin(event)
+    if event.get("internalAction") == "duesReleasePreflight":
+        if set(event) != {"internalAction"}:
+            return _no_store(cors_response(403, {"error": "Internal invocation required"}, origin))
+        return _dues_release_preflight()
     try:
         return _respond(event, origin)
     except Exception as exc:  # noqa: BLE001

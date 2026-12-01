@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from types import SimpleNamespace
 import re
+import os
 import hashlib
 import json
 
@@ -18,7 +19,11 @@ from lambda_utils import payment_status
 from lambda_utils.ecommerce import customer_checkout_slot as slot
 from lambda_utils.ecommerce import customer_dues, order_keys, order_record, payment_attempt
 
-ENABLED = False
+# Recovery remains enabled across an initiation rollback; never strand captured
+# payments by switching off the recovery/receipt contract.
+VERSION = "DUE-website-v1"
+ENABLED = os.environ.get("WEBSITE_DUES_ENABLED") == VERSION
+INITIATION_ENABLED = ENABLED and os.environ.get("WEBSITE_DUES_INITIATION_ENABLED") == VERSION
 MODE = payment_attempt.WEBSITE_DUE_MODE
 FENCE = slot.DUE_HOLD
 FINALIZED = "ORIGINAL_INVOICE_FINALIZED"
