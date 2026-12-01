@@ -814,6 +814,37 @@ def _f003_order_page(params, event):
         return _resp(503, {'error': 'DROP_DOCS_UNAVAILABLE'})
 
 
+def _f003_signer_role():
+    role = os.environ.get("WEBSITE_F003_STAFF_SIGNER_ROLE_ARN", "")
+    account = os.environ.get("AWS_ACCOUNT_ID", "775261844268")
+    expected = f"arn:aws:iam::{account}:role/wecare-f003-staff-download-signer"
+    if role != expected:
+        raise ValueError("F003 signer not configured")
+    return role
+
+
+def _f003_signer_preflight():
+    """Direct Lambda invocation only. Deny-all session, no document/data access.
+
+    IAM simulation does not establish the function's real SourceFunctionArn
+    context. Check the actual runtime assumption without issuing a download or
+    returning any credential, identity or customer information.
+    """
+    try:
+        role = _f003_signer_role()
+        result = boto3.client("sts").assume_role(
+            RoleArn=role, RoleSessionName="f003-signer-preflight", DurationSeconds=900,
+            Policy=json.dumps({"Version": "2012-10-17", "Statement": [{
+                "Effect": "Deny", "Action": "*", "Resource": "*"}]}, separators=(",", ":")))
+        expected = role.replace(":iam:", ":sts:").replace(":role/", ":assumed-role/") + "/f003-signer-preflight"
+        return {"contract": f003_paid.VERSION,
+                "signerAvailable": result.get("AssumedRoleUser", {}).get("Arn") == expected}
+    except Exception as exc:
+        logger.warning(json.dumps({"event": "f003_signer_preflight_unavailable",
+                                   "error": type(exc).__name__}))
+        return {"contract": f003_paid.VERSION, "signerAvailable": False}
+
+
 def _f003_document_route(doc, method, body, event, *, download=False):
     actor = _f003_staff(event, write=method in ('PUT', 'PATCH'))
     if not actor:
@@ -825,10 +856,7 @@ def _f003_document_route(doc, method, body, event, *, download=False):
             # Do not mint a browser URL with the shared Lambda role. Assume a
             # dedicated signer using a function-scoped identity grant, then
             # narrow that session to the exact already-authorized key/version.
-            role = os.environ.get("WEBSITE_F003_STAFF_SIGNER_ROLE_ARN", "")
-            account = os.environ.get("AWS_ACCOUNT_ID", "775261844268")
-            if role != f"arn:aws:iam::{account}:role/wecare-f003-staff-download-signer":
-                return _resp(503, {'error': 'DROP_DOCS_DOWNLOAD_UNAVAILABLE'})
+            role = _f003_signer_role()
             from botocore.config import Config
             session_policy = {"Version": "2012-10-17", "Statement": [{
                 "Effect": "Allow", "Action": "s3:GetObjectVersion",
@@ -1794,6 +1822,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     global origin
     origin = _extract_origin(event)
     request_id = context.aws_request_id if context else 'local'
+
+    if event.get("internalAction") == "f003SignerPreflight":
+        if set(event) != {"internalAction"}:
+            return _resp(403, {"error": "Internal invocation required"})
+        return _f003_signer_preflight()
 
     if event.get('internalAction') == 'workspaceOrders':
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
