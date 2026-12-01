@@ -80,7 +80,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
           <svg ref={ archRef } className="vl-clock-arch" viewBox="0 0 360 230" width="100%" aria-hidden="true" focusable="false">
             { daylight && <path className="vl-clock-solar-fill" d="M26 204 A154 176 0 0 1 334 204Z" /> }
             <path d="M26 204 A154 176 0 0 1 334 204" fill="none" stroke="var(--public-brand-green)" strokeOpacity=".32" strokeWidth="1.5" strokeDasharray="3 5" />
-            { daylight && daylight.phase > 0 && <path className="vl-clock-progress" d="M26 204 A154 176 0 0 1 334 204" pathLength="100" fill="none" stroke="var(--public-brand-green)" strokeWidth="2" strokeLinecap="round" strokeDasharray={ ( daylight.phase * 100 ) + ' 100' } /> }
+            { daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M26 204 A154 176 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-green)" strokeWidth="2" strokeLinecap="round" /> }
             <path d="M26 204H334" stroke="var(--public-brand-green)" strokeOpacity=".35" />
             <circle cx="26" cy="204" r="3" fill="var(--public-brand-green)" /><circle cx="334" cy="204" r="3" fill="var(--public-brand-green)" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
