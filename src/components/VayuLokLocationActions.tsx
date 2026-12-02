@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { PlaceState } from './VayuLokLive.types';
-import { climateLocationRef, climateShareHash, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './VayuLokLocationLinks';
+import { climateLocationRef, climateShareUrl, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './VayuLokLocationLinks';
 
 /** One icon-only copy action. Sharing is explicit and does not save a location. */
 export default function VayuLokLocationActions( { place, mode, enabled, showShare = true, children, detail }: {
@@ -19,9 +19,8 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
 
   const copyLocation = async () => {
     if ( !ref ) return;
-    const hash = climateShareHash( ref, mode );
-    if ( !hash ) return;
-    const link = window.location.origin + '/atmos/nano-climate/' + hash;
+    const link = climateShareUrl( ref, mode );
+    if ( !link ) return;
     try {
       if ( !navigator.clipboard?.writeText ) throw new Error( 'Clipboard unavailable' );
       await navigator.clipboard.writeText( link );
@@ -49,7 +48,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
         .nc-location-copy,.nc-location-detail{min-width:0;max-width:100%;overflow-wrap:anywhere}
         .nc-location-detail{margin-top:0}
         .nc-location-share{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);cursor:pointer}
-        .nc-location-share:hover:not(:disabled){background:var(--public-hover-surface)}
+        @media(hover:hover) and (pointer:fine){.nc-location-share:hover:not(:disabled){background:var(--public-hover-surface)}}
         .nc-location-share:disabled{cursor:default;color:var(--public-muted);opacity:.55}
         .nc-location-share:focus-visible,input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
