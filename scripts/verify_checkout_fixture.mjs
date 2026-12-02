@@ -101,7 +101,13 @@ async function runScenario(browser,width,mode) {
         if(body.action==='prepare'){
           assert.equal(body.expectedTotalPaise,amount,'Prepare must carry reviewed total');
           prepare++;
-          return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt,options:{keyId:'rzp_test_fixture',orderId:'order_fixtureCheckout',amountPaise:amount,currency:'INR'}});
+          if (mode==='prepared-race') {
+            // Simulate a different tab clearing the cart while the provider
+            // order is reserved, but before the browser receives the options.
+            await page.evaluate(()=>localStorage.removeItem('wecare.cart.v1'));
+          }
+          if (mode==='malformed-options') return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt});
+          return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:attempt,options:{keyId:'rzp_test_fixture',orderId:'order_fixtureCheckout',amountPaise:mode==='prepared-amount-change'?amount+1:amount,currency:'INR'}});
         }
         return json(route,{error:'UNEXPECTED_FIXTURE_ACTION'},400);
       }
@@ -225,6 +231,13 @@ async function runScenario(browser,width,mode) {
     assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
     await pay.click();
+    if (['prepared-race','malformed-options','prepared-amount-change'].includes(mode)) {
+      await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
+      assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0,'Unreviewed options must never open a payment window');
+      assert.equal(prepare,1);assert.equal(verify,0);
+      console.log(JSON.stringify({engine,width,mode,preparedRecovery:true,prepare,verify,syntheticOnly:true}));
+      return;
+    }
     await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
     assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.ok(await pay.isDisabled());
@@ -970,6 +983,11 @@ try {
   }
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyAppointmentGate();}catch(e){failures.push(engine+' appointment fixture: '+String(e.message).slice(0,500));}
+  }
+  if ((snapshot || process.env.PUBLIC_QA_PREPARED_RECOVERY === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1') {
+    for (const mode of ['prepared-race','malformed-options','prepared-amount-change']) {
+      try {await scenario(390,mode);} catch(e){failures.push(engine+' '+mode+': '+String(e.message).slice(0,500));}
+    }
   }
   for(const width of process.env.PUBLIC_QA_F004_ONLY === '1' ? [] : [390,768,1440,280,160]) {
     for(const mode of width===390?['profile','mismatch','ready']:['ready']) {
