@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
+import { ReferenceForecast, ReferenceHistory } from './VayuLokReferenceTimeline';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 import { timelineIndexAtPointer, moonPhaseLabel, summarizeTimelineValues } from './VayuLokLive.helpers';
@@ -96,10 +97,11 @@ interface Props {
   formatZone?: ( timestamp: number ) => string;
   metricKey?: string;
   onMetricChange?: ( key: string ) => void;
+  periodControl?: React.ReactNode;
 }
 
 /** Presentation only: selecting a metric, an hour, or a chart point never fetches data. */
-export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = null, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: Props ) {
+export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = null, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: Props ) {
   const [ chosenMetric, setChosenMetric ] = useState<Metric>( 'temp' );
   const numberLabel = ( value: number, unit: string, difference = false, withUnit = true ) => formatClimateMeasure( value, unit, units, difference, withUnit );
   const outlook = !history && now !== null ? weatherForecastHighlights( rows, now ) : null;
@@ -149,6 +151,20 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
     if ( row.precipitationType ) details.push( { label: 'Precipitation type', value: moonPhaseLabel( row.precipitationType ) } );
   }
   if ( !row || index === null ) return <p className="vl-timeline-empty" role="status">Hourly data unavailable</p>;
+  if ( periodControl !== undefined ) {
+    const formatValue = ( value: number | null, withUnit = true ) => value === null || !metric ? '—' : numberLabel( value, metric.unit, false, withUnit );
+    const options = available.map( item => ( { ...item, unit: climateUnit( item.unit, units ) } ) );
+    const change = ( key: string ) => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric );
+    if ( history ) return <ReferenceHistory period={ periodControl } metrics={ options } metricKey={ metric?.key } onMetricChange={ change } rows={ rows.map( point => ( { time: point.time, value: metric ? timelineValue( point, metric.key ) : null } ) ) } index={ index } onSelect={ onSelect } formatTime={ displayTime } formatValue={ formatValue } circular={ metric?.key === 'windDeg' } amount={ metric?.key === 'rainMm' || metric?.key === 'snowMm' } />;
+    const cards = rows.map( point => {
+      const v = metric ? timelineValue( point, metric.key ) : null;
+      return { id: point.time, heading: formatDay && formatHour ? formatDay( point.time ) + ' · ' + formatHour( point.time ) : formatTime( point.time ),
+        value: formatValue( v ), note: point.condition,
+        icon: point.icon ? <Image className="nc-v10-weather-icon" src={ point.icon + '.svg' } alt="" aria-hidden="true" width={ 30 } height={ 30 } unoptimized /> : undefined,
+        progress: metric?.unit === '%' && v !== null ? { offset: 0, width: v } : undefined };
+    } );
+    return <ReferenceForecast period={ periodControl } metrics={ options } metricKey={ metric?.key } onMetricChange={ change } cards={ cards } index={ index } onSelect={ onSelect } detailTitle={ formatTime( row.time ) } detailSubtitle={ [ typeof row.isDaytime === 'boolean' ? ( row.isDaytime ? 'Daytime' : 'Nighttime' ) : '', row.condition ].filter( Boolean ).join( ' · ' ) } details={ details.filter( item => item.label !== 'Daypart' ) } label="Hourly weather forecast" />;
+  }
   const chooseChartTime = ( event: React.PointerEvent<SVGSVGElement> ) => {
     const next = timelineIndexAtPointer( rows, event.currentTarget, event.clientX, event.clientY );
     if ( next !== null && next !== index ) onSelect( next );
