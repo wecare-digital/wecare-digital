@@ -94,7 +94,8 @@ assert.ok(primarySearch.includes('<SearchClearButton') && primarySearch.includes
 assert.ok(!primarySearch.includes('<svg') && !primarySearch.includes('style={'));
 assert.ok(source.includes('border-bottom:2px solid var(--public-search-underline)'));
 assert.ok(source.includes('min-height:var(--public-search-compact-height)'));
-assert.ok(source.includes('No matching places. Try another city, PIN code or latitude, longitude.'));
+assert.match(source, /searchStatus === 'no-results'[^\n]*0 results\. Try another city, PIN code or latitude, longitude\./);
+assert.match(source, /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/);
 assert.ok(source.includes('className="vl-live-location-address"'));
 assert.ok(source.includes('font-size:clamp(24px,6cqw,32px)'));
 assert.ok(source.includes('@container(max-width:319px){.vl-live-clock-layout .vl-live-reading-header'));

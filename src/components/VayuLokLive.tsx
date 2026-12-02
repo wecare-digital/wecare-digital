@@ -2544,7 +2544,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
           { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
-          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">No matching places. Try another city, PIN code or latitude, longitude.</p> }
+          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results. Try another city, PIN code or latitude, longitude.</p> }
           { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
         </div>
       </div>
