@@ -4,6 +4,8 @@ verbatim as ZipFile code in release-automation.json; change both together.
 - Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.
 - Amplify job FAILED with a transient reason -> retry it once.
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
+- CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
+  so a build that dies before auto_release.py can report is still noticed.
 """
 import os
 
@@ -11,8 +13,21 @@ import boto3
 
 APP, BRANCH, PROJECT = os.environ["APP_ID"], os.environ["BRANCH"], os.environ["PROJECT"]
 TRANSIENT = ("timed out", "timeout", "rate limit", "throttl", "internal error", "internalfailure")
+TOPIC = os.environ["TOPIC_ARN"]
 amplify = boto3.client("amplify")
 codebuild = boto3.client("codebuild")
+sns = boto3.client("sns")
+
+
+def alert_build(detail):
+    build_id = detail.get("build-id", "").split("/")[-1]
+    project, status = detail.get("project-name"), detail.get("build-status")
+    phase = next((p.get("phase-type") for p in reversed(detail.get("additional-information", {}).get("phases", []))
+                  if p.get("phase-status") not in (None, "SUCCEEDED")), "unknown")
+    link = f"https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/{project}/build/{build_id}"
+    sns.publish(TopicArn=TOPIC, Subject=f"CodeBuild {status}: {project}"[:100],
+                Message=f"Build {build_id}\nProject: {project}\nStatus: {status}\nFailed phase: {phase}\n{link}")
+    print("alerted", project, status, build_id)
 
 
 def start_release(reason):
@@ -55,5 +70,7 @@ def handler(event, _context):
             start_release(f"amplify job {detail.get('jobId')}")
         elif detail.get("jobStatus") == "FAILED":
             maybe_retry(detail.get("jobId"))
+    elif event.get("source") == "aws.codebuild":
+        alert_build(event.get("detail", {}))
     elif event.get("source") == "schedule":
         start_release("daily")
