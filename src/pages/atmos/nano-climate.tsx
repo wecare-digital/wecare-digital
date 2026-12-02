@@ -159,6 +159,10 @@ const VayuLokPage: React.FC = () => {
         /* Only Nano Climate; preserve the shared hero and other routes. */
         html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:var(--public-brand-lime,#d1f470) #edf0e9!important}
         html:has(main.vl-page)::-webkit-scrollbar-thumb,main.vl-page *::-webkit-scrollbar-thumb{background:var(--public-brand-lime,#d1f470)!important;border-radius:999px}
+        /* Hero spacing is tightened for this route only; the shared hero and Home are untouched. */
+        main.vl-page .rh-shell{padding-top:72px}
+        main.vl-page .rh-layout{padding-top:32px}
+        @media(max-width:767px){main.vl-page .rh-shell{padding-top:96px}main.vl-page .rh-layout{padding-top:16px;gap:32px}}
         @media(forced-colors:active){html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`

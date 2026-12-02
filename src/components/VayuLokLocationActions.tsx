@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { PlaceState } from './VayuLokLive.types';
 import { climateLocationRef, climateShareHash, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './VayuLokLocationLinks';
 
+const PUBLIC_SHARE_ORIGIN = 'https://wecare.digital';
 /** One icon-only copy action. Sharing is explicit and does not save a location. */
 export default function VayuLokLocationActions( { place, mode, enabled, showShare = true, children, detail }: {
   place: PlaceState; mode: ClimateMode; enabled: boolean; showShare?: boolean; children: React.ReactNode; detail?: React.ReactNode;
@@ -21,7 +22,8 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
     if ( !ref ) return;
     const hash = climateShareHash( ref, mode );
     if ( !hash ) return;
-    const link = window.location.origin + '/atmos/nano-climate/' + hash;
+    // Capacitor serves the app from a local origin; links must open on the public site.
+    const link = PUBLIC_SHARE_ORIGIN + '/atmos/nano-climate/' + hash;
     try {
       if ( !navigator.clipboard?.writeText ) throw new Error( 'Clipboard unavailable' );
       await navigator.clipboard.writeText( link );

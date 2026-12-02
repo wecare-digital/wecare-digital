@@ -102,8 +102,11 @@ assert.ok(source.includes('@container(max-width:319px){.vl-live-clock-layout .vl
 assert.ok(locationActions.includes('className="nc-location-title"'));
 assert.ok(locationActions.indexOf('className="nc-location-share"') < locationActions.indexOf('className="nc-location-detail"'));
 assert.ok(locationActions.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
-assert.ok(source.includes('grid-template-columns:repeat(2,44px)'));
-assert.ok(source.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
+// Connected Air / Weather capsule: 48px targets, #F2F9DE track, #D1F470 selected/hover.
+assert.ok(source.includes('grid-template-columns:repeat(2,minmax(48px,auto))'));
+assert.ok(source.includes('min-width:48px;min-height:48px;height:48px'));
+assert.ok(source.includes('background:#f2f9de') && source.includes('background:#d1f470;color:#1a3a2a'));
+assert.ok(locationActions.includes("PUBLIC_SHARE_ORIGIN = 'https://wecare.digital'") && !locationActions.includes('window.location.origin'));
 for (const [id, label] of [['air','Air'], ['weather','Weather']]) {
   const start = source.indexOf('id="vl-live-' + id + '-tab"');
   const end = source.indexOf('</button>', start);
@@ -112,7 +115,7 @@ for (const [id, label] of [['air','Air'], ['weather','Weather']]) {
   assert.ok(tab.includes('aria-label="' + label + '"'));
   assert.ok(tab.includes('title='));
   assert.ok(tab.includes('<svg') && tab.includes('aria-hidden="true"'));
-  assert.ok(!tab.includes('<span>' + label + '</span>'));
+  assert.ok(tab.includes('<span className="vl-live-mode-label" aria-hidden="true">' + label + '</span>'));
 }
 assert.ok(!source.includes('flex-basis:200px'));
 const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
