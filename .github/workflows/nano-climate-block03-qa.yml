@@ -1,9 +1,12 @@
-name: Nano Climate Block 03 browser QA
+name: Nano Climate Blocks 01–03 browser QA
 
 on:
   pull_request:
     branches: [wecare.digital]
     paths:
+      - 'src/pages/atmos/nano-climate.tsx'
+      - 'src/components/VayuLokClimateClock.tsx'
+      - 'src/components/VayuLokLocationLinks.ts'
       - 'src/components/VayuLokLive.tsx'
       - 'src/components/VayuLokLocationActions.tsx'
       - 'src/components/VayuLokPresentation.ts'
@@ -20,10 +23,14 @@ concurrency:
 
 jobs:
   fixture-browser:
-    name: Block 03 immutable export and browser acceptance
+    name: Blocks 01/02 and map acceptance (${{ matrix.engine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
     # Playwright 1.58 does not support the current ubuntu-latest (26.04) image.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       NEXT_PUBLIC_GOOGLE_BROWSER_KEY: nano-climate-fixture-not-a-credential
       NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP: 'false'
@@ -40,12 +47,38 @@ jobs:
           npm install --global "npm@$(node -p "require('./package.json').packageManager.split('@').pop()")"
           npm ci --no-audit --no-fund
       - name: Install isolated browser QA tooling
+        timeout-minutes: 10
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP/nano-qa" --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2 @axe-core/playwright@4.10.2
-          "$RUNNER_TEMP/nano-qa/node_modules/.bin/playwright" install --with-deps chromium
+          browser=""
+          if [ "$QA_ENGINE" = chromium ]; then
+            browser="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)"
+          fi
+          if [ -n "$browser" ]; then
+            "$browser" --version
+            echo "NANO_QA_CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          elif [ "$QA_ENGINE" = chromium ]; then
+            "$RUNNER_TEMP/nano-qa/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          else
+            "$RUNNER_TEMP/nano-qa/node_modules/.bin/playwright" install --with-deps "$QA_ENGINE"
+          fi
       - name: Build exact checked-out source with test-only configuration
         run: npm run build
+      - name: Run Block 01/02 browser acceptance
+        env:
+          NANO_QA_ENGINE: ${{ matrix.engine }}
+          NANO_QA_SCOPE: blocks12
+          NANO_QA_OUTPUT: nano-block12-qa
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory out > "$RUNNER_TEMP/nano-qa-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/atmos/nano-climate/ -o /dev/null && break; sleep 1; done
+          NANO_QA_PACKAGE_JSON="$RUNNER_TEMP/nano-qa/package.json" node scripts/audit_nano_climate_block03.mjs
       - name: Run Block 03 browser acceptance
+        if: matrix.engine == 'chromium' && !cancelled()
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory out > "$RUNNER_TEMP/nano-qa-server.log" 2>&1 &
           server=$!
@@ -56,7 +89,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: nano-climate-block03-browser-qa
-          path: nano-block03-qa/
+          name: nano-climate-browser-qa-${{ matrix.engine }}
+          path: |
+            nano-block12-qa/
+            nano-block03-qa/
           if-no-files-found: warn
           retention-days: 7

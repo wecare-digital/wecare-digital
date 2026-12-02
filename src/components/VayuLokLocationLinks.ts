@@ -47,6 +47,12 @@ export function climateShareHash( ref: string, mode: ClimateMode ): string {
   return '#climate=' + encodeURIComponent( ref ) + '&mode=' + mode;
 }
 
+/** Public URLs remain shareable from capacitor:// and localhost app origins. */
+export function climateShareUrl( ref: string, mode: ClimateMode ): string {
+  const hash = climateShareHash( ref, mode );
+  return hash ? 'https://wecare.digital/atmos/nano-climate/' + hash : '';
+}
+
 export function parseClimateShareHash( hash: string ): { ref: string; mode: ClimateMode } | null {
   if ( !hash.startsWith( '#climate=' ) || hash.length > 2000 ) return null;
   const params = new URLSearchParams( hash.slice( 1 ) );

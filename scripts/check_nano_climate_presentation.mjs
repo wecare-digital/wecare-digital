@@ -98,15 +98,24 @@ assert.match(source, /searchStatus === 'no-results'[^\n]*0 results\. Try another
 assert.match(source, /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/);
 assert.ok(source.includes('className="vl-live-location-address"'));
 assert.ok(source.includes('font-size:clamp(24px,6cqw,32px)'));
-assert.ok(source.includes('@container(max-width:319px){.vl-live-clock-layout .vl-live-reading-header'));
+assert.ok(source.includes('@container(max-width:540px){.vl-live-clock-layout .vl-live-reading-header'));
+assert.ok(source.includes('@media(max-width:600px){.vl-live-clock-layout .vl-live-reading-header'));
+assert.ok(source.includes('className="vl-live-mode-indicator" aria-hidden="true"'));
+assert.ok(source.includes('data-selected-mode={ detailTab }'));
+assert.ok(source.includes('min-height:48px;padding:8px 6px'));
+assert.ok(source.includes('background:var(--public-hover-surface);box-shadow:none}'));
+assert.ok(source.includes('transition:inset-inline-start .2s ease'));
+assert.ok(source.includes('@media(hover:hover) and (pointer:fine){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:hover:not(.is-active){background:var(--public-brand-lime)'));
+assert.ok(source.includes("document.addEventListener( 'visibilitychange', resumeClock )"));
+assert.ok(source.includes("window.addEventListener( 'pageshow', resumeClock )"));
+assert.ok(locationActions.includes('climateShareUrl( ref, mode )') && !locationActions.includes('window.location.origin'));
+assert.ok(page.includes('main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:40px'));
+assert.ok(clockSource.includes('@supports not (container-type:inline-size)'));
+assert.ok(clockSource.includes('font-size:36px;font-size:clamp(24px,12cqw,54px)'));
 assert.ok(locationActions.includes('className="nc-location-title"'));
 assert.ok(locationActions.indexOf('className="nc-location-share"') < locationActions.indexOf('className="nc-location-detail"'));
 assert.ok(locationActions.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
-// Connected Air / Weather capsule: 48px targets, #F2F9DE track, #D1F470 selected/hover.
-assert.ok(source.includes('grid-template-columns:repeat(2,minmax(48px,auto))'));
-assert.ok(source.includes('min-width:48px;min-height:48px;height:48px'));
-assert.ok(source.includes('background:#f2f9de') && source.includes('background:#d1f470;color:#1a3a2a'));
-assert.ok(locationActions.includes("PUBLIC_SHARE_ORIGIN = 'https://wecare.digital'") && !locationActions.includes('window.location.origin'));
+assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr));justify-self:end;width:264px'));
 for (const [id, label] of [['air','Air'], ['weather','Weather']]) {
   const start = source.indexOf('id="vl-live-' + id + '-tab"');
   const end = source.indexOf('</button>', start);
@@ -115,7 +124,7 @@ for (const [id, label] of [['air','Air'], ['weather','Weather']]) {
   assert.ok(tab.includes('aria-label="' + label + '"'));
   assert.ok(tab.includes('title='));
   assert.ok(tab.includes('<svg') && tab.includes('aria-hidden="true"'));
-  assert.ok(tab.includes('<span className="vl-live-mode-label" aria-hidden="true">' + label + '</span>'));
+  assert.ok(tab.includes('<span className="vl-live-mode-label">' + label + '</span>'));
 }
 assert.ok(!source.includes('flex-basis:200px'));
 const comparison = readFileSync('src/components/VayuLokCompare.tsx','utf8');
@@ -139,7 +148,7 @@ try {
       import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation } from './src/components/VayuLokPresentation';
       import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
-      import { climateLocationResult, climateLocationRef, climateShareHash, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
+      import { climateLocationResult, climateLocationRef, climateShareHash, climateShareUrl, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
       import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
       import VayuLokCompare from './src/components/VayuLokCompare';
@@ -326,6 +335,8 @@ try {
       assert.equal(climateLocationRef(delhi),'city:New Delhi');
       assert.equal(climateLocationResult('point:91,0'),null);
       assert.deepEqual(parseClimateShareHash(climateShareHash('city:New Delhi','weather')),{ref:'city:New Delhi',mode:'weather'});
+      assert.equal(climateShareUrl('city:New Delhi','weather'),'https://wecare.digital/atmos/nano-climate/'+climateShareHash('city:New Delhi','weather'));
+      assert.equal(climateShareUrl('point:91,0','air'),'');
       const timelineProps={selectedIndex:0,onSelect:()=>{},formatTime:timestamp=>new Date(timestamp).toISOString(),forecastStrip:true};
       const airHtml=renderToStaticMarkup(React.createElement(VayuLokAirTimeline,{...timelineProps,rows:a.slice(1,4),now:t,metricKey:'aqi'}));
       assert.ok(airHtml.includes('Relatively better hour'));

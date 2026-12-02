@@ -75,7 +75,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   useBrowserLayoutEffect( () => {
     const arch = archRef.current;
     const readout = readoutRef.current;
-    if ( !arch || !readout || typeof ResizeObserver === 'undefined' ) return;
+    if ( !arch || !readout || typeof ResizeObserver === 'undefined' || !window.CSS?.supports( 'container-type', 'inline-size' ) ) return;
     const measure = () => {
       const width = arch.getBoundingClientRect().width;
       const scale = width / CLOCK_VIEW.width;
@@ -127,7 +127,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         </dl>
       </div>
       <style jsx>{`
-        .vl-clock-group{box-sizing:border-box;width:min(100%,460px);min-width:0;margin:auto;container-type:inline-size}
+        .vl-clock-group{box-sizing:border-box;width:100%;max-width:460px;width:min(100%,460px);min-width:0;margin:auto;container-type:inline-size}
         .vl-clock{box-sizing:border-box;width:100%;min-width:0;color:var(--public-heading);font-family:var(--font-sans)}
         .vl-clock-stage{position:relative;min-width:0}
         .vl-clock-arch{display:block;width:100%;height:auto;margin:0;overflow:hidden}
@@ -138,25 +138,33 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-readout{box-sizing:border-box;display:grid;justify-items:center;gap:2px;width:51.111111%;max-width:100%;min-width:0;margin:0 auto 10px;text-align:center;overflow-wrap:anywhere}
         .vl-clock-stage.is-embedded .vl-clock-readout{position:absolute;left:50%;top:66.086956%;transform:translate(-50%,-50%);margin:0}
         .vl-clock-readout>*{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-        .vl-clock-place{font-size:13px;font-size:clamp(12px,3.5cqw,var(--public-supporting-size));font-weight:600;color:var(--public-brand-green)}
-        .vl-clock-time{font-size:clamp(32px,11vw,54px);font-size:clamp(24px,12cqw,54px);font-weight:var(--public-section-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
+        .vl-clock-place{font-size:var(--public-supporting-size);font-size:clamp(12px,3.5cqw,var(--public-supporting-size));font-weight:600;color:var(--public-brand-green)}
+        .vl-clock-time{font-size:36px;font-size:clamp(24px,12cqw,54px);font-weight:var(--public-section-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
         .vl-clock-meridiem{font-size:.31em;letter-spacing:0;white-space:nowrap}
-        .vl-clock-date,.vl-clock-countdown{font-size:12px;font-size:clamp(11px,3.15cqw,var(--public-meta-size));line-height:1.2}
+        .vl-clock-date,.vl-clock-countdown{font-size:var(--public-meta-size);font-size:clamp(12px,3.15cqw,var(--public-meta-size));line-height:1.2}
         .vl-clock-date{font-weight:400;color:var(--public-muted)}
         .vl-clock-countdown{font-weight:600;color:var(--public-brand-green)}
         .vl-clock-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;margin:0;padding-inline:7.222222%}
         .vl-clock-events>div{min-width:0;overflow-wrap:anywhere}
         .vl-clock-events>div:last-child{text-align:end}
-        .vl-clock-events dt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--public-body);font-size:max(14px,var(--public-meta-size));font-weight:500;line-height:1.4}
+        .vl-clock-events dt{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4}
         .vl-clock-events>div:last-child dt{justify-content:flex-end}
-        .vl-clock-events dd{margin:3px 0 0;color:var(--public-brand-green);font-size:18px;font-size:clamp(14px,4.7cqw,20px);font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
+        .vl-clock-events dd{margin:3px 0 0;color:var(--public-brand-green);font-size:var(--public-data-size);font-size:clamp(14px,4.7cqw,20px);font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
         .vl-clock-event-icon,.vl-clock-moon{width:18px;height:18px;flex:none;color:var(--public-brand-green)}
         .vl-clock-event-icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
         .vl-clock-extra{border-top:1px solid var(--public-hairline);margin:10px 7.222222% 0;padding:10px 0 0}
-        .vl-clock-extra dd{font-size:15px;font-size:clamp(13px,3.7cqw,16px)}
+        .vl-clock-extra dd{font-size:var(--public-supporting-size);font-size:clamp(14px,4cqw,18px)}
+        @supports not (container-type:inline-size){
+          .vl-clock-readout{width:100%}
+          .vl-clock-events{padding-inline:0}
+          .vl-clock-extra{margin-inline:0}
+          @media(max-width:252px){
+            .vl-clock-events{grid-template-columns:minmax(0,1fr)}
+            .vl-clock-events>div:last-child{text-align:start}
+            .vl-clock-events>div:last-child dt{justify-content:flex-start}
+          }
+        }
         @media(prefers-reduced-motion:reduce){.vl-clock-solar-fill{transition:none}}
-        @media(max-width:359px){.vl-clock-readout{width:100%}.vl-clock-events{padding-inline:0;gap:8px}.vl-clock-extra{margin-inline:0}}
-        @media(max-width:219px){.vl-clock-events{grid-template-columns:minmax(0,1fr)}.vl-clock-events>div:last-child{text-align:start}.vl-clock-events>div:last-child dt{justify-content:flex-start}}
         @container(max-width:319px){.vl-clock-readout{width:100%}.vl-clock-events{padding-inline:0;gap:8px}.vl-clock-extra{margin-inline:0}}
         @container(max-width:180px){.vl-clock-events{grid-template-columns:minmax(0,1fr)}.vl-clock-events>div:last-child{text-align:start}.vl-clock-events>div:last-child dt{justify-content:flex-start}}
         @media(forced-colors:active){.vl-clock-arch,.vl-clock-moon{forced-color-adjust:none}}
