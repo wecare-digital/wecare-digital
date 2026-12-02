@@ -32,8 +32,9 @@ function universal( air: AirState | null ) {
 }
 
 export default function VayuLokCompare( { place, air, weather, mode, units, resolve, load }: Props ) {
-  const [ open, setOpen ] = useState( false );
-  const [ options, setOptions ] = useState<{ ref: string; label: string }[]>( [] );
+  const [ search, setSearch ] = useState( '' );
+  const [ optionsOpen, setOptionsOpen ] = useState( false );
+  const options = climateComparisonCities().filter( city => !samePoint( city, place ) && city.name.toLowerCase().includes( search.trim().toLowerCase() ) ).map( city => ( { ref: 'city:' + city.name, label: city.name } ) );
   const [ targetRef, setTargetRef ] = useState( '' );
   const [ coordinates, setCoordinates ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
@@ -42,12 +43,8 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
   const controller = useRef<AbortController | null>( null );
 
   useEffect( () => () => { controller.current?.abort(); }, [] );
-  const refreshOptions = () => {
-    const rows = climateComparisonCities().filter( city => !samePoint( city, place ) ).map( city => ( { ref: 'city:' + city.name, label: city.name } ) );
-    setOptions( rows );
-  };
   const cancel = () => { controller.current?.abort(); controller.current = null; setBusy( false ); };
-  const changeTarget = ( ref: string ) => { cancel(); setTargetRef( ref ); setResult( null ); setStatus( '' ); };
+  const changeTarget = ( ref: string ) => { cancel(); setTargetRef( ref ); setResult( null ); setStatus( '' ); setOptionsOpen( false ); };
   const compare = async () => {
     if ( busy ) return;
     const point = targetRef === 'coordinates' ? coordinatePlace( coordinates ) : null;
@@ -86,55 +83,55 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
   ];
 
   return (
-    <details className="nc-compare" open={ open } onToggle={ event => {
-      const next = event.currentTarget.open;
-      setOpen( next );
-      if ( next ) refreshOptions();
-      else { cancel(); setResult( null ); setStatus( '' ); }
-    } }>
-      <summary>Compare locations</summary>
-      { open && <>
-        <p>Compare current { mode === 'air' ? 'air quality' : 'weather' } at two locations.</p>
-        <label htmlFor="nc-compare-target">Second location</label>
-        <select id="nc-compare-target" value={ targetRef } onChange={ event => changeTarget( event.target.value ) }>
-          <option value="">Choose a location</option>
-          { options.map( row => <option key={ row.ref } value={ row.ref }>{ row.label }</option> ) }
-          <option value="coordinates">Enter coordinates</option>
-        </select>
-        { targetRef === 'coordinates' && <label className="nc-coordinates">Latitude, longitude<input value={ coordinates } onChange={ event => { cancel(); setCoordinates( event.target.value ); setResult( null ); setStatus( '' ); } } placeholder="19.076, 72.8777" /></label> }
-        <button type="button" disabled={ busy || !targetRef } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare now' }</button>
-        { status && <p role="status">{ status }</p> }
-        { result && <>
-          <div className="nc-compare-pair">
-            { [ { place, reading: { air, weather } }, result ].map( ( entry, index ) => <section key={ index } aria-label={ entry.place.name + ' comparison readings' }>
-              <h3>{ entry.place.name }</h3>
-              <dl>{ values( entry.reading.air, entry.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl>
-              <VayuLokAttribution type={ mode } regionCode={ entry.place.regionCode } />
-            </section> ) }
+    <section className="nc-compare" aria-labelledby="nc-v10-compare-title">
+      <h2 id="nc-v10-compare-title">Compare locations</h2>
+      <div className="nc-compare-pair">
+        <section aria-label={ place.name + ' comparison readings' }>
+          <span className="nc-compare-label">Current location</span>
+          <h3>{ place.name }</h3>
+          <dl>{ values( air, weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl>
+          <VayuLokAttribution type={ mode } regionCode={ place.regionCode } />
+        </section>
+        <section aria-label="Second location">
+          <label htmlFor="nc-compare-target" className="nc-compare-label">Second location</label>
+          <div className="nc-compare-search">
+            <input id="nc-compare-target" type="search" value={ search } onFocus={ () => setOptionsOpen( true ) }
+              onChange={ event => { changeTarget( '' ); setSearch( event.target.value ); setOptionsOpen( true ); } }
+              onKeyDown={ event => { if ( event.key === 'Escape' ) setOptionsOpen( false ); if ( event.key === 'Enter' && options.length ) { event.preventDefault(); changeTarget( options[0].ref ); setSearch( options[0].label ); } } }
+              placeholder="Search city" autoComplete="off" />
+            { optionsOpen && <ul className="nc-compare-options">{ options.slice( 0, 16 ).map( row => <li key={ row.ref }><button type="button" onClick={ () => { changeTarget( row.ref ); setSearch( row.label ); } }>{ row.label }</button></li> ) }
+              <li><button type="button" onClick={ () => { changeTarget( 'coordinates' ); setSearch( '' ); } }>Enter coordinates</button></li>
+            </ul> }
           </div>
-          <p>{ mode === 'air' ? 'Universal AQI uses the same scale (higher is better). Missing values are not estimated. ' : '' }Readings may have different update times. This is not a safety ranking.</p>
-        </> }
-      </> }
+          { targetRef === 'coordinates' && <label className="nc-coordinates">Latitude, longitude<input value={ coordinates } onChange={ event => { cancel(); setCoordinates( event.target.value ); setResult( null ); setStatus( '' ); } } placeholder="19.076, 72.8777" /></label> }
+          <button className="nc-compare-action" type="button" disabled={ busy || !targetRef } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare' }</button>
+          { status && <p role="status">{ status }</p> }
+          { result && <><h3>{ result.place.name }</h3><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl><VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /></> }
+        </section>
+      </div>
+      { result && <p>{ mode === 'air' ? 'Universal AQI uses the same scale (higher is better). ' : '' }Readings may have different update times.</p> }
       <style jsx>{`
-        .nc-compare{margin:12px 0 0;border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body);font-size:var(--public-body-size)}
-        summary{min-height:44px;padding:16px 0;box-sizing:border-box;cursor:pointer;font-weight:var(--public-section-weight);font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
-        label{display:block;font-size:var(--public-supporting-size);margin:8px 0 4px}
-        input,select,button{font:inherit;box-sizing:border-box;min-height:44px;max-width:100%;border-radius:6px}
-        input,select{width:100%;min-width:0;padding:8px;border:0;border-radius:0;border-bottom:2px solid var(--public-search-underline);background:var(--public-bg);color:var(--public-body);font-size:var(--public-mobile-form-font-size)}
-        button{margin:12px 0;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 16px;font-weight:600;cursor:pointer}
-        button:disabled{color:var(--public-muted);border-color:var(--public-hairline);cursor:default}
-        :is(button,input,select,summary):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
-        .nc-compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-        section{min-width:0;padding:clamp(12px,2vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}
-        .nc-compare-pair>section:first-child{background:var(--public-hover-surface)}
-        .nc-compare-pair dl>div:first-child dd{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);color:var(--public-brand-green)}
-        h3{font-size:var(--public-supporting-size);margin:0 0 10px;overflow-wrap:anywhere;color:var(--public-heading)}
-        dl,dd{margin:0}dl>div{padding:6px 0;border-bottom:1px solid var(--public-hairline)}
-        dt,p{font-size:var(--public-meta-size);line-height:1.5;overflow-wrap:anywhere}
-        dd{font-size:var(--public-data-size);font-weight:600;color:var(--public-heading);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-        @media(max-width:767px){summary{font-size:var(--public-mobile-section-size)}}
-        @media(max-width:389px){.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
+        .nc-compare{margin:80px 0 0;min-width:0;color:var(--public-body)}
+        h2{margin:0 0 18px;font-weight:var(--public-section-weight);font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
+        .nc-compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+        .nc-compare-pair>section{min-width:0;padding:16px 0;border-bottom:2px solid var(--public-brand-lime)}
+        .nc-compare-label{display:block;font-size:16px;font-weight:600;margin:0 0 8px}
+        h3{font-size:20px;margin:10px 0 12px;overflow-wrap:anywhere;color:var(--public-heading)}
+        .nc-compare-search{position:relative;min-width:0}
+        input{width:100%;min-width:0;min-height:48px;padding:8px 0;border:0;border-bottom:2px solid var(--public-search-underline);background:transparent;color:var(--public-body);font:inherit;box-sizing:border-box}
+        .nc-compare-options{position:absolute;z-index:5;top:100%;left:0;right:0;max-height:260px;overflow:auto;background:var(--public-bg);box-shadow:0 8px 24px #173c1920;list-style:none;margin:0;padding:6px}
+        .nc-compare-options button{width:100%;text-align:left;min-height:44px;background:transparent;border:0;color:var(--public-body);font:inherit;cursor:pointer;padding:8px 12px}
+        .nc-compare-options button:hover,.nc-compare-options button:focus-visible{background:var(--public-brand-lime)}
+        .nc-compare-action{min-height:44px;margin:14px 0;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer}
+        .nc-compare-action:disabled{opacity:.5;cursor:default}
+        :is(button,input):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
+        dl,dd{margin:0}dl>div{padding:10px 0;border-bottom:1px solid var(--public-hairline)}
+        dl>div:first-child dd{font-size:32px;line-height:1.2;font-weight:700;color:var(--public-brand-green)}
+        dt,p{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+        dd{font-size:20px;font-weight:600;color:var(--public-heading);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+        .nc-coordinates{display:block;margin-top:12px;font-size:16px}
+        @media(max-width:767px){.nc-compare{margin-top:64px}h2{font-size:var(--public-mobile-section-size)}.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
       `}</style>
-    </details>
+    </section>
   );
 }
