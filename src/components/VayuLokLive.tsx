@@ -3347,11 +3347,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) + ':' + detailTab } place={ place } mode={ detailTab } units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } /> }
         <section className="vl-live-tools" aria-label="World time and currency">
           <div className="vl-live-tools-layout">
-            <div className="vl-live-tools-left vl-live-integrated-utilities">
-                <section className="vl-live-tool-panel vl-live-world-panel" aria-labelledby="vl-live-world-title">
-                  <h2 id="vl-live-world-title" className="vl-live-utility-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>World time</h2>
-                  <div className="vl-live-world-pair">
-                    <div className="vl-live-world-place">
+            <div className="nc-v10-utility-grid">
+                <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
+                  <div className="nc-v10-utility-head"><h2 id="vl-live-world-title">World time</h2><button type="button" className="nc-v10-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇄</button></div>
+                  <div className="nc-v10-utility-pair">
+                    <div className="nc-v10-utility-pane">
+                      <span className="nc-v10-field-label">From</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
@@ -3395,17 +3396,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       </div>
                       
                       { worldFrom.clock ? (
-                        <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
-                          <strong>{ worldFrom.clock }</strong><small>{ worldFrom.date }</small>
+                        <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
+                          <strong>{ worldFrom.clock.replace( /\s*(AM|PM)$/, '' ) }<span>{ worldFrom.clock.match( /(AM|PM)$/ )?.[1] }</span></strong><small>{ worldFrom.date }</small>
                           <small>{ [ worldFrom.zone, worldFrom.offset ].filter( Boolean ).join( ' · ' ) }</small>
                         </time>
                       ) : <small role="status">Local time unavailable</small> }
-                      <small className="vl-live-place-selection">{ worldFrom.addr }</small>
+                      <small className="nc-v10-world-address">{ worldFrom.addr }</small>
                     </div>
 
-                    <button type="button" className="vl-live-tool-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4l-4 4m4-4 4 4M16 4v16l-4-4m4 4 4-4"/></svg></button>
+                    
 
-                    <div className="vl-live-world-place">
+                    <div className="nc-v10-utility-pane">
+                      <span className="nc-v10-field-label">To</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
@@ -3447,46 +3449,46 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       </div>
                       
                       { worldTo.clock ? (
-                        <time className="vl-live-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
-                          <strong>{ worldTo.clock }</strong><small>{ worldTo.date }</small>
+                        <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
+                          <strong>{ worldTo.clock.replace( /\s*(AM|PM)$/, '' ) }<span>{ worldTo.clock.match( /(AM|PM)$/ )?.[1] }</span></strong><small>{ worldTo.date }</small>
                           <small>{ [ worldTo.zone, worldTo.offset ].filter( Boolean ).join( ' · ' ) }</small>
                         </time>
                       ) : <small role="status">Local time unavailable</small> }
-                      <small className="vl-live-place-selection">{ worldTo.addr }</small>
+                      <small className="nc-v10-world-address">{ worldTo.addr }</small>
                     </div>
                   </div>
                   { worldOffset != null && Number.isFinite( worldOffset ) && (
-                    <div className="vl-live-time-difference">
+                    <div className="nc-v10-utility-result">
                       <h4>Time difference</h4>
                       <strong>{ worldTimeOffsetLabel( worldOffset ) }</strong>
-                      <span className="vl-live-time-city">{ [ worldTo.name, Number.isFinite( worldDayDifference ) ? worldDayDifferenceLabel( worldDayDifference ) : '' ].filter( Boolean ).join( ' · ' ) }</span>
+                      <span className="nc-v10-world-address">{ [ worldTo.name, Number.isFinite( worldDayDifference ) ? worldDayDifferenceLabel( worldDayDifference ) : '' ].filter( Boolean ).join( ' · ' ) }</span>
                     </div>
                   ) }
                 </section>
-                <section className="vl-live-tool-panel vl-live-currency-panel" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <h2 id="vl-live-currency-title" className="vl-live-utility-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg>Currency</h2>
-                  <div className="vl-live-fx-pair" aria-label="Currency pair">
-                    <div className="vl-live-fx-side">
-                      <div className="vl-live-fx-picker">
-                        <PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
+                <section className="nc-v10-utility" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
+                  <div className="nc-v10-utility-head"><h2 id="vl-live-currency-title">Currency</h2><button type="button" className="nc-v10-swap" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button></div>
+                  <div className="nc-v10-utility-pair" aria-label="Currency pair">
+                    <div className="nc-v10-utility-pane">
+                      <div className="nc-v10-fx-picker">
+                        <span className="nc-v10-field-label">From</span><PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
                       </div>
-                      <label className="vl-live-time-input"><span>Amount</span>
-                        <span className="vl-live-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
+                      <label className="nc-v10-amount-field"><span>Amount</span>
+                        <span className="nc-v10-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
                       </label>
                     </div>
-                    <button type="button" className="vl-live-tool-swap is-horizontal" onClick={ swapFxPair } aria-label="Swap currencies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4l-4 4m4-4 4 4M16 4v16l-4-4m4 4 4-4"/></svg></button>
-                    <div className="vl-live-fx-side">
-                      <div className="vl-live-fx-picker">
-                        <PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
+                    
+                    <div className="nc-v10-utility-pane">
+                      <div className="nc-v10-fx-picker">
+                        <span className="nc-v10-field-label">To</span><PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
                       </div>
-                      <div className="vl-live-fx-result" aria-live="polite">
+                      <div className="nc-v10-fx-result" aria-live="polite">
                         { fxLoading ? (
                           <span>Loading reference rate…</span>
                         ) : fxError ? (
                           <><span>Rate unavailable.</span><VayuLokCompactPill onClick={ () => { void loadFxRate( fxBase, fxQuote ); } }>Try again</VayuLokCompactPill></>
                         ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
                           <>
-                            <span className="vl-live-converted-label">Converted amount</span>
+                            <span className="nc-v10-amount-label">Converted amount</span>
                             <strong data-wc-no-translate="true">
                               { Number.isFinite( fxConverted ) ? fxConverted.toLocaleString( 'en-IN', { style: 'currency', currency: fxQuote, maximumFractionDigits: 6 } ) : '—' }
                             </strong>
@@ -5291,6 +5293,39 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(max-width:1050px){.nc-v10-measure-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
         @media(max-width:767px){.nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}}
         @media(max-width:360px){.nc-v10-measure-grid{grid-template-columns:minmax(0,1fr)}}
+
+        .nc-v10-utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;align-items:start;margin:80px 0 0;min-width:0;width:100%}
+        .nc-v10-utility{min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--public-brand-green)}
+        .nc-v10-utility-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+        .nc-v10-utility-head h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:700;letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
+        .nc-v10-swap{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:var(--public-brand-lime);color:var(--public-brand-green);border:0;border-radius:50%;font-size:24px;font-weight:600;padding:0;cursor:pointer}
+        .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
+        .nc-v10-utility-pane{min-width:0;position:relative}
+        .nc-v10-utility-pane .vl-live-world-search{min-height:72px;border:0;border-bottom:2px solid var(--public-brand-lime);background:transparent}
+        .nc-v10-utility-pane .vl-live-world-search input{font-size:18px;font-weight:650;min-width:0;color:var(--public-brand-green)}
+        .nc-v10-world-datetime{display:block;margin-top:20px;min-width:0}
+        .nc-v10-world-datetime strong{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(25px,2.45vw,36px);font-weight:650;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
+        .nc-v10-world-datetime strong span{font-size:15px;font-weight:600;letter-spacing:0;white-space:nowrap}
+        .nc-v10-world-datetime small{display:block;font-size:16px;line-height:1.45;margin-top:4px;color:var(--public-brand-green);overflow-wrap:break-word;word-break:normal}
+        .nc-v10-world-datetime small:last-child,.nc-v10-world-address{font-size:14px;line-height:1.45;color:var(--public-brand-green);display:block;margin-top:2px;overflow-wrap:break-word;word-break:normal}
+        .nc-v10-fx-picker :global(.public-picker-trigger){min-height:72px}
+        .nc-v10-amount-field{display:block;margin-top:18px;min-width:0;font-size:16px;line-height:1.4}
+        .nc-v10-amount-line{display:flex;align-items:baseline;gap:8px;min-height:52px;border-bottom:2px solid var(--public-brand-lime)}
+        .nc-v10-amount-line input{width:100%;min-width:0;border:0;background:transparent;font-size:30px;line-height:1.3;font-weight:600;color:var(--public-brand-green);padding:8px 0;font-variant-numeric:tabular-nums}
+        .nc-v10-amount-line small{font-size:14px;flex:none;white-space:nowrap}
+        .nc-v10-fx-result{display:flex;flex-direction:column;gap:0;margin-top:18px;min-width:0}
+        .nc-v10-fx-result>strong{font-size:30px;line-height:1.3;font-weight:600;min-height:52px;padding:8px 0;border-bottom:2px solid var(--public-brand-lime);color:var(--public-brand-green);overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+        .nc-v10-fx-result small{font-size:14px;line-height:1.45;margin-top:12px;overflow-wrap:break-word}
+        .nc-v10-fx-result>span{font-size:16px;line-height:1.4}
+        .nc-v10-utility-result{border-top:1px solid #e0edc6;padding-top:12px;margin-top:18px;font-size:17px;line-height:1.45;min-width:0}
+        .nc-v10-utility-result h4{font-size:16px;font-weight:600;line-height:1.45;margin:0;color:var(--public-brand-green)}
+        .nc-v10-utility-result strong{font-size:24px;line-height:1.25;font-weight:650;display:block;color:var(--public-heading)}
+        .vl-live-tools:has(.nc-v10-utility-grid){margin:0;padding:0;border:0;background:transparent}
+        .vl-live-tools-layout:has(>.nc-v10-utility-grid){display:block;width:100%;min-width:0;margin:0;padding:0}
+        @media(max-width:1120px){.nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:64px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-utility-pair{gap:28px}}
+        @media(max-width:767px){.nc-v10-utility-head h2{font-size:var(--public-mobile-section-size)}.nc-v10-utility-grid{gap:56px;margin-top:64px}.nc-v10-utility-pair{gap:16px}.nc-v10-world-datetime strong{font-size:32px}}
+        @media(max-width:540px){.nc-v10-utility-pair{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:16px}.nc-v10-utility-pane .vl-live-world-search,.nc-v10-fx-picker :global(.public-picker-trigger){min-height:60px}.nc-v10-world-datetime{margin-top:12px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-amount-field,.nc-v10-fx-result{margin-top:12px}}
+        @media(max-width:360px){.nc-v10-world-datetime strong{font-size:32px}}
 `}</style>
     </section>
   );
