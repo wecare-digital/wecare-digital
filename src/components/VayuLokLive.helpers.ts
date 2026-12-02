@@ -356,12 +356,12 @@ export function unitTermLabel( unitSymbol: string ): string {
 //   - values >= 1 render as a rounded integer (e.g. 32)
 //   - values below 1 keep up to two significant decimals (0.4 -> "0.4", 0.04 -> "0.04")
 // No "<1" placeholder and no fabricated digits - the string reflects the actual API value.
-export function formatPollutantValue( value: number ): string {
+export function formatPollutantValue( value: number, preserveDecimals = false ): string {
   if ( !Number.isFinite( value ) ) return '';
   if ( value === 0 ) return '0';
   const abs = Math.abs( value );
   if ( abs < 0.0001 ) return value.toExponential( 1 );
-  if ( abs >= 1 ) return String( Math.round( value ) );
+  if ( abs >= 1 ) return preserveDecimals ? String( Number( value.toFixed( 2 ) ) ) : String( Math.round( value ) );
   // Sub-1: show enough decimals to carry the first two significant figures, then trim trailing
   // zeros so 0.40 -> "0.4" and 0.04 -> "0.04" without inventing precision the value lacks.
   const decimals = Math.min( 4, 1 - Math.floor( Math.log10( abs ) ) );
@@ -501,7 +501,8 @@ export function moonPhaseLabel( value?: string ): string {
 /* Friendly labels for the Google pollutant codes, shared by the pollutant rows and the
    dominant-pollutant chip so both read consistently (e.g. "pm25" -> "PM2.5"). */
 export const POLLUTANT_LABELS: Record<string, string> = {
-  pm25: 'PM2.5', pm10: 'PM10', no2: 'NO\u2082', o3: 'O\u2083', co: 'CO', so2: 'SO\u2082',
+  pm25: 'PM2.5', p25: 'PM2.5', pm10: 'PM10', no2: 'NO\u2082', o3: 'O\u2083', co: 'CO', so2: 'SO\u2082',
+  nh3: 'NH\u2083', c6h6: 'C\u2086H\u2086', no: 'NO', nox: 'NOx', ox: 'OX', nmhc: 'NMHC', trs: 'TRS',
 };
 
 /* Resolve a dominant pollutant code to the same friendly label the rows use. Prefer a
@@ -604,15 +605,17 @@ export function airStateFromApiData( data: Record<string, any> | null | undefine
   const aqi = idx.aqi;
   const cat = idx.code === 'ind_cpcb' ? aqiCategory( aqi ) : { word: 'Category unavailable', sev: 'unknown' as const };
   const pollutants: AirState['pollutants'] = [];
-  ( data?.pollutants || [] ).forEach( ( p: {
+  ( Array.isArray( data?.pollutants ) ? data.pollutants : [] ).forEach( ( p: {
     code?: string;
     displayName?: string;
     fullName?: string;
     concentration?: { value?: number; units?: string };
     additionalInfo?: { sources?: string; effects?: string };
   } ) => {
-    const label = p.code ? ( p.displayName || POLLUTANT_LABELS[ p.code ] ) : undefined;
-    const v = p.concentration?.value;
+    const label = typeof p?.code === 'string' && p.code.trim()
+      ? ( typeof p.displayName === 'string' && p.displayName.trim() ? p.displayName.trim() : POLLUTANT_LABELS[ p.code ] || p.code )
+      : undefined;
+    const v = p?.concentration?.value;
     if ( label && Number.isFinite( v ) ) {
       pollutants.push( {
         code: p.code as string,
@@ -908,19 +911,31 @@ export function weatherStateFromApiData( d: Record<string, any> | null | undefin
   const windDeg = d?.wind?.direction?.degrees;
   const condition = d?.weatherCondition?.description?.text;
   const out: WeatherState = {};
-  if ( Number.isFinite( temp ) ) out.temp = Math.round( temp );
-  if ( Number.isFinite( feels ) ) out.feelsLike = Math.round( feels );
+  // The gateway requests METRIC. Preserve explicit units if supplied; unknown
+  // units must not be silently reinterpreted as millimeters.
+  const amountMm = ( value: { quantity?: unknown; unit?: unknown } | undefined ): number => {
+    const quantity = n( value?.quantity );
+    if ( !Number.isFinite( quantity ) || quantity < 0 ) return NaN;
+    if ( value?.unit === 'INCHES' ) return quantity * 25.4;
+    return value?.unit === 'MILLIMETERS' || value?.unit === undefined ? quantity : NaN;
+  };
+  if ( Number.isFinite( temp ) ) out.temp = temp;
+  if ( Number.isFinite( feels ) ) out.feelsLike = feels;
   if ( Number.isFinite( humidity ) ) out.humidity = Math.round( humidity );
   if ( Number.isFinite( windSpeed ) ) {
-    out.windSpeed = Math.round( windSpeed );
+    out.windSpeed = windSpeed;
     out.windUnit = windUnitLabel( typeof windUnit === 'string' ? windUnit : undefined );
   }
   if ( Number.isFinite( windDeg ) ) {
     out.windDir = windDirection( windDeg );
     out.windDeg = ( ( windDeg % 360 ) + 360 ) % 360;
   }
+  const cardinal = d?.wind?.direction?.cardinal;
+  const cardinalLabels: Record<string, string> = { NORTH: 'N', NORTH_NORTHEAST: 'NNE', NORTHEAST: 'NE', EAST_NORTHEAST: 'ENE', EAST: 'E', EAST_SOUTHEAST: 'ESE', SOUTHEAST: 'SE', SOUTH_SOUTHEAST: 'SSE', SOUTH: 'S', SOUTH_SOUTHWEST: 'SSW', SOUTHWEST: 'SW', WEST_SOUTHWEST: 'WSW', WEST: 'W', WEST_NORTHWEST: 'WNW', NORTHWEST: 'NW', NORTH_NORTHWEST: 'NNW' };
+  if ( typeof cardinal === 'string' && Object.prototype.hasOwnProperty.call( cardinalLabels, cardinal ) ) out.windDir = cardinalLabels[ cardinal ];
   const gust = n( d?.wind?.gust?.value );
-  const rainMm = n( d?.precipitation?.qpf?.quantity );
+  const rainMm = amountMm( d?.precipitation?.qpf );
+  const snowMm = amountMm( d?.precipitation?.snowQpf );
   const rainProb = n( d?.precipitation?.probability?.percent );
   const stormProb = n( d?.thunderstormProbability );
   const uv = n( d?.uvIndex );
@@ -930,35 +945,48 @@ export function weatherStateFromApiData( d: Record<string, any> | null | undefin
   const heat = n( d?.heatIndex?.degrees );
   const wet = n( d?.wetBulbTemperature?.degrees );
   const cloud = n( d?.cloudCover );
-  if ( Number.isFinite( gust ) ) out.windGust = Math.round( gust );
+  if ( Number.isFinite( gust ) ) {
+    out.windGust = gust;
+    out.windGustUnit = windUnitLabel( typeof d?.wind?.gust?.unit === 'string' ? d.wind.gust.unit : windUnit );
+  }
   if ( Number.isFinite( rainMm ) ) out.rainMm = rainMm;
+  if ( Number.isFinite( snowMm ) ) out.snowMm = snowMm;
   if ( Number.isFinite( rainProb ) ) out.rainProb = Math.round( rainProb );
   if ( Number.isFinite( stormProb ) ) out.stormProb = Math.round( stormProb );
   if ( Number.isFinite( uv ) ) out.uv = Math.round( uv );
   if ( Number.isFinite( visibility ) ) out.visibilityKm = visibility;
-  if ( Number.isFinite( pressure ) ) out.pressureHpa = Math.round( pressure );
-  if ( Number.isFinite( dew ) ) out.dewPoint = Math.round( dew );
-  if ( Number.isFinite( heat ) ) out.heatIndex = Math.round( heat );
-  if ( Number.isFinite( wet ) ) out.wetBulb = Math.round( wet );
+  if ( Number.isFinite( pressure ) ) out.pressureHpa = pressure;
+  if ( Number.isFinite( dew ) ) out.dewPoint = dew;
+  if ( Number.isFinite( heat ) ) out.heatIndex = heat;
+  if ( Number.isFinite( wet ) ) out.wetBulb = wet;
   if ( Number.isFinite( cloud ) ) out.cloudCover = Math.round( cloud );
   if ( typeof d?.currentTime === 'string' && Number.isFinite( apiTimestamp( d.currentTime ) ) ) out.currentTime = d.currentTime;
-  if ( typeof condition === 'string' ) out.condition = condition;
+  if ( typeof condition === 'string' && condition.trim() ) out.condition = condition.trim();
+  if ( typeof d?.weatherCondition?.type === 'string' && d.weatherCondition.type !== 'TYPE_UNSPECIFIED' ) out.conditionCode = d.weatherCondition.type;
+  if ( typeof d?.timeZone?.id === 'string' && d.timeZone.id.trim() ) {
+    try {
+      new Intl.DateTimeFormat( 'en', { timeZone: d.timeZone.id } );
+      out.timeZoneId = d.timeZone.id;
+    } catch { /* Invalid or unsupported zone; retain the existing location timezone path. */ }
+  }
   // Extra current fields Google already returns (no extra call).
   if ( typeof d?.weatherCondition?.iconBaseUri === 'string' ) out.icon = d.weatherCondition.iconBaseUri;
   if ( typeof d?.isDaytime === 'boolean' ) out.isDaytime = d.isDaytime;
   const chill = n( d?.windChill?.degrees );
-  if ( Number.isFinite( chill ) ) out.windChill = Math.round( chill );
-  if ( typeof d?.precipitation?.probability?.type === 'string' ) out.precipitationType = d.precipitation.probability.type;
+  if ( Number.isFinite( chill ) ) out.windChill = chill;
+  if ( typeof d?.precipitation?.probability?.type === 'string' && d.precipitation.probability.type !== 'TYPE_UNSPECIFIED' ) out.precipitationType = d.precipitation.probability.type;
   // currentConditionsHistory: recent 24h change, day min/max and accumulated precip -
   // returned on the same response, so no second request.
   const hist = d?.currentConditionsHistory;
   const tChange = n( hist?.temperatureChange?.degrees );
   const dMax = n( hist?.maxTemperature?.degrees );
   const dMin = n( hist?.minTemperature?.degrees );
-  const qpf = n( hist?.qpf?.quantity );
+  const qpf = amountMm( hist?.qpf );
+  const recentSnowMm = amountMm( hist?.snowQpf );
   if ( Number.isFinite( tChange ) ) out.temperatureChange = Math.round( tChange * 10 ) / 10;
-  if ( Number.isFinite( dMax ) ) out.dayMax = Math.round( dMax );
-  if ( Number.isFinite( dMin ) ) out.dayMin = Math.round( dMin );
+  if ( Number.isFinite( dMax ) ) out.dayMax = dMax;
+  if ( Number.isFinite( dMin ) ) out.dayMin = dMin;
   if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
+  if ( Number.isFinite( recentSnowMm ) ) out.recentSnowMm = recentSnowMm;
   return Object.keys( out ).length ? out : null;
 }

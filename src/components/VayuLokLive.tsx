@@ -158,6 +158,9 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
   Visibility: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   'Day range': 'M6 4v16m-4-4 4 4 4-4M18 20V4m-4 4 4-4 4 4',
   'Rain chance': 'M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6ZM8 17l-1 3m6-3-1 3m6-3-1 3',
+  'Precipitation chance': 'M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6ZM8 17l-1 3m6-3-1 3m6-3-1 3',
+  'Thunderstorm chance': 'M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H6M13 13l-4 5h4l-2 4',
+  'Sea-level pressure': 'M4 19a9 9 0 1 1 16 0H4ZM12 15l4-5M5 12h2m5-6v2m5 4h2',
   'UV index': 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
   Pressure: 'M4 19a9 9 0 1 1 16 0H4ZM12 15l4-5M5 12h2m5-6v2m5 4h2',
   'Cloud cover': 'M6 18a4 4 0 1 1 0-8 6 6 0 0 1 11-2 5 5 0 1 1 1 10Z',
@@ -2465,25 +2468,29 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const primaryWeatherRows: { k: string; v: string; detail?: string }[] = weather ? [
     Number.isFinite( weather.feelsLike ) ? { k: 'Feels like', v: measure( weather.feelsLike, '°C' ) } : null,
     Number.isFinite( weather.humidity ) ? { k: 'Humidity', v: `${weather.humidity}%` } : null,
-    Number.isFinite( weather.windSpeed ) ? { k: 'Wind', v: measure( weather.windSpeed, weather.windUnit || 'km/h' ), detail: [ weather.windDir, Number.isFinite( weather.windDeg ) ? `${Math.round( weather.windDeg as number )}°` : '' ].filter( Boolean ).join( ' ' ) } : null,
+    Number.isFinite( weather.windSpeed ) || weather.windDir ? { k: 'Wind', v: Number.isFinite( weather.windSpeed ) ? measure( weather.windSpeed, weather.windUnit || 'km/h' ) : weather.windDir || '—', detail: [ Number.isFinite( weather.windSpeed ) ? weather.windDir : '', Number.isFinite( weather.windDeg ) ? `${Math.round( weather.windDeg as number )}°` : '' ].filter( Boolean ).join( ' ' ) } : null,
     Number.isFinite( weather.visibilityKm ) ? { k: 'Visibility', v: measure( weather.visibilityKm, 'km' ) } : null,
     pastDayRange ? { k: 'Past 24h range', v: measure( pastDayRange.low, '°C' ) + ' — ' + measure( pastDayRange.high, '°C' ) } : null,
-    Number.isFinite( weather.rainProb ) ? { k: 'Rain chance', v: String( weather.rainProb ) + '%' } : null,
+    Number.isFinite( weather.rainProb ) ? { k: LEGACY_MAP_ENABLED ? 'Rain chance' : 'Precipitation chance', v: String( weather.rainProb ) + '%' } : null,
     Number.isFinite( weather.uv ) ? { k: 'UV index', v: String( weather.uv ) } : null,
-    Number.isFinite( weather.pressureHpa ) ? { k: 'Pressure', v: measure( weather.pressureHpa, 'hPa' ) } : null,
+    Number.isFinite( weather.pressureHpa ) ? { k: LEGACY_MAP_ENABLED ? 'Pressure' : 'Sea-level pressure', v: measure( weather.pressureHpa, 'hPa' ) } : null,
     Number.isFinite( weather.cloudCover ) ? { k: 'Cloud cover', v: `${weather.cloudCover}%` } : null,
+    !LEGACY_MAP_ENABLED && Number.isFinite( weather.stormProb ) ? { k: 'Thunderstorm chance', v: `${weather.stormProb}%` } : null,
   ].filter( item => item !== null ) : [];
   const extraWeatherRows = weather ? [
     !LEGACY_MAP_ENABLED && todayRange && pastDayRange ? { k: 'Past 24h range', v: measure( pastDayRange.low, '°C' ) + ' — ' + measure( pastDayRange.high, '°C' ) } : null,
-    Number.isFinite( weather.windGust ) ? { k: 'Wind gust', v: measure( weather.windGust, weather.windUnit || 'km/h' ) } : null,
-    Number.isFinite( weather.rainMm ) ? { k: 'Rain amount', v: measure( weather.rainMm, 'mm' ) } : null,
+    Number.isFinite( weather.windGust ) ? { k: 'Wind gust', v: measure( weather.windGust, weather.windGustUnit || weather.windUnit || 'km/h' ) } : null,
+    Number.isFinite( weather.rainMm ) ? { k: LEGACY_MAP_ENABLED ? 'Rain amount' : 'Precipitation · past hour', v: measure( weather.rainMm, 'mm' ) } : null,
     Number.isFinite( weather.dewPoint ) ? { k: 'Dew point', v: measure( weather.dewPoint, '°C' ) } : null,
     Number.isFinite( weather.heatIndex ) ? { k: 'Heat index', v: measure( weather.heatIndex, '°C' ) } : null,
     Number.isFinite( weather.wetBulb ) ? { k: 'Wet bulb', v: measure( weather.wetBulb, '°C' ) } : null,
     Number.isFinite( weather.windChill ) ? { k: 'Wind chill', v: measure( weather.windChill, '°C' ) } : null,
     weather.precipitationType ? { k: 'Precipitation', v: moonPhaseLabel( weather.precipitationType ) } : null,
-    Number.isFinite( weather.recentQpf ) ? { k: '24h precip', v: measure( weather.recentQpf, 'mm' ) } : null,
-    Number.isFinite( weather.stormProb ) ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
+    Number.isFinite( weather.recentQpf ) ? { k: LEGACY_MAP_ENABLED ? '24h precip' : 'Precipitation · past 24h', v: measure( weather.recentQpf, 'mm' ) } : null,
+    !LEGACY_MAP_ENABLED && Number.isFinite( weather.snowMm ) ? { k: 'Snowfall · past hour', v: measure( weather.snowMm, 'mm' ) } : null,
+    !LEGACY_MAP_ENABLED && Number.isFinite( weather.recentSnowMm ) ? { k: 'Snowfall · past 24h', v: measure( weather.recentSnowMm, 'mm' ) } : null,
+    !LEGACY_MAP_ENABLED && Number.isFinite( weather.temperatureChange ) && weather.temperatureChange === 0 ? { k: 'Temperature change · 24h', v: measure( weather.temperatureChange, '°C', true ) } : null,
+    LEGACY_MAP_ENABLED && Number.isFinite( weather.stormProb ) ? { k: 'Storm', v: `${weather.stormProb}%` } : null,
   ].filter( ( item ): item is { k: string; v: string } => item !== null ) : [];
   const fxNumber = fxAmount.trim() === '' ? NaN : Number( fxAmount );
   const fxConverted = fxRate && Number.isFinite( fxNumber ) && fxNumber >= 0 ? fxNumber * fxRate.rate : NaN;
@@ -2706,7 +2713,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         { detailTab === 'air' ? ( air && displayAir ? (
     <div className="vl-live-current-grid">
                       <section className="vl-live-section" aria-labelledby="vl-live-air-today-title">
-                        <h2 id="vl-live-air-today-title" className="vl-live-section-title">Air quality</h2>
+                        <div className="vl-live-current-heading"><h2 id="vl-live-air-today-title" className="vl-live-section-title">Air quality</h2><div className="vl-live-air-summary-meta vl-live-current-freshness">
+                          { !airAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
+                          { airAge && <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } /> }
+                        </div></div>
                         
                       <div className="vl-live-air-gauge-row is-air vl-live-premium-gauge" style={ currentAirColor ? { '--reported-air-color': currentAirColor } as React.CSSProperties : undefined }>
                         <div className={ 'vl-live-air-dial' + ( airDial ? ' has-scale' : '' ) }>
@@ -2721,10 +2731,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           { airDial && <div className="vl-live-air-dial-ends"><span>0</span><span>{ airDial.maximum }</span></div> }
                         </div>
                         { airDial && <p className="vl-live-dial-direction">{ airDial.direction }</p> }
-                        <div className="vl-live-air-summary-meta vl-live-current-freshness">
-                          { !airAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
-                          { airAge && <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } /> }
-                        </div>
+                        
                       </div>
                       { displayAir.dominant && <p className="vl-live-dominant-summary"><span>Dominant pollutant</span><strong>{ dominantPollutantLabel( displayAir.dominant, displayAir.pollutants ) }</strong></p> }
                       </section>
@@ -2733,10 +2740,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <div className="vl-live-air-pollutants">
                           <div className="vl-live-pollutant-heading"><h3 className="vl-live-air-pollutants-title">Pollutants</h3><span>Concentration</span></div>
                           <ul className="vl-live-air-pollutant-list">
-                            { air.pollutants.map( p => (
+                            { [ ...air.pollutants ].sort( ( a, b ) => Number( b.code === displayAir.dominant ) - Number( a.code === displayAir.dominant ) ).map( p => (
                               <li className={ `vl-live-air-pollutant-row ${displayAir.dominant === p.code ? 'is-dominant' : ''}`.trim() } key={ p.code }>
                                 <span className="vl-live-air-pollutant-label">{ p.label }{ LEGACY_MAP_ENABLED && displayAir.dominant === p.code && <small className="vl-live-dominant-tag">Dominant</small> }</span>
-                                <span className="vl-live-air-pollutant-value" data-wc-no-translate="true"><span>{ formatPollutantValue( p.value ) }</span><small title={ unitTermLabel( p.unit ) }>{ p.unit }</small></span>
+                                <span className="vl-live-air-pollutant-value" data-wc-no-translate="true"><span>{ formatPollutantValue( p.value, true ) }</span>{ p.unit && <small title={ unitTermLabel( p.unit ) }>{ p.unit }</small> }</span>
                                 <VayuLokPollutantInfo pollutant={ p } />
                               </li>
                             ) ) }
@@ -2752,6 +2759,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           <button type="button" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="Metric units (Celsius)" title="Metric units">°C</button>
                           <button type="button" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="Imperial units (Fahrenheit)" title="Imperial units">°F</button>
                         </div> }</div>
+                        <div className="vl-live-air-summary-meta vl-live-current-freshness vl-live-weather-freshness">{ !weatherAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
+                              { weatherAge && (
+                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
+                              ) }</div>
                         {/* CURRENT CONDITIONS - the same gauge row as the Air card (spine, score, word,
                             summary chips, age stamp), so both cards render identically. */}
                         <div className="vl-live-air-gauge-row is-weather">
@@ -2766,16 +2777,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           <div className="vl-live-air-gauge-meta">
                             { LEGACY_MAP_ENABLED && weather.icon && <Image unoptimized className="vl-live-current-weather-icon" src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 42 } height={ 42 } /> }
                             <strong className="vl-live-air-gauge-word">{ weather.condition || 'Weather' }</strong>
+                            { typeof weather.isDaytime === 'boolean' && <span className="vl-live-current-daypart">{ weather.isDaytime ? 'Daytime' : 'Nighttime' }</span> }
                             <div className="vl-live-air-summary-meta">
                               { Number.isFinite( weather.feelsLike ) && (
                                 <span className="vl-live-air-summary-chip"><strong>Feels like</strong> <span data-wc-no-translate="true">{ measure( weather.feelsLike, '°C' ) }</span></span>
                               ) }
                               { Number.isFinite( weather.temperatureChange ) && weather.temperatureChange !== 0 && (
                                 <span className="vl-live-air-summary-chip" data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '↑' : '↓' } { measure( Math.abs( weather.temperatureChange as number ), '°C', true ) } / 24h</span>
-                              ) }
-                              { !weatherAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
-                              { weatherAge && (
-                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
                               ) }
                             </div>
                           </div>
@@ -2797,7 +2805,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           <h3 className="vl-live-air-pollutants-title">Atmosphere</h3>
                           <ul className="vl-live-wx-grid">
                             { primaryWeatherRows.filter( item => item.k !== 'Feels like' && item.k !== 'Past 24h range' ).map( item => (
-                              <li key={ item.k } className="vl-live-wx-grid-item">
+                              <li key={ item.k } className={ 'vl-live-wx-grid-item' + ( WEATHER_METRIC_ICON_PATHS[item.k] ? ' has-metric-icon' : '' ) }>
                                 { !LEGACY_MAP_ENABLED && WEATHER_METRIC_ICON_PATHS[item.k] && <svg className="vl-live-weather-metric-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] } /></svg> }
                                 <span className="vl-live-wx-grid-k">{ item.k }</span>
                                 <span className="vl-live-wx-grid-v" data-wc-no-translate="true">{ item.v }{ item.detail && <small className="vl-live-wx-grid-detail">{ item.detail }</small> }</span>
@@ -5088,6 +5096,40 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(max-height:600px) and (min-width:280px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(240px,55dvh,320px)}}
         @container(max-width:190px){.vl-live-air-dial.has-scale .vl-live-air-dial-readout{width:100%;margin-top:0}.vl-live-current-temp-track{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.vl-live-current-temp-bar{grid-row:2;grid-column:1/-1}.vl-live-current-temp-track strong:last-child{text-align:end}}
         @media(forced-colors:active){.vl-live-air-dial-arc,.vl-live-current-temp-bar{forced-color-adjust:none}}
+        /* Block 03 compact reading tiles: preserve genuine units, every returned
+           pollutant and the original gauge geometry; avoid fixed height cards. */
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid{gap:16px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-heading{gap:8px 12px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-freshness{margin:0;justify-content:flex-start;text-align:start}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-freshness{margin:0 0 8px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-daypart{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-dominant-summary{margin:8px 0 0}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value';gap:0 4px;padding:2px 0 8px;min-width:0;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-label{overflow-wrap:anywhere;color:var(--public-muted)}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-self:start;gap:2px 6px;max-width:100%;min-width:0;text-align:start;color:var(--public-brand-green);font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);text-align:start;overflow-wrap:anywhere}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{gap:8px 16px}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'value' 'label';gap:2px 8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--public-hairline)}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item.has-metric-icon:nth-child(n){grid-template-columns:24px minmax(0,1fr);grid-template-areas:'icon value' 'icon label'}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:20px;font-size:clamp(17px,5cqw,22px);color:var(--public-brand-green);text-align:start;min-width:0;overflow-wrap:anywhere}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{align-self:center}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:48px;font-size:clamp(24px,18cqw,64px)}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
+        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-temp-bar{background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:end;width:264px;max-width:100%;gap:0;padding:4px;box-sizing:border-box;border:0;border-radius:999px;background:var(--public-hover-surface);box-shadow:none}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button[aria-pressed=true]{background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):not([aria-pressed=true]):hover{background:transparent}
+        @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):hover{background:var(--public-brand-lime)}}
+        @media(prefers-reduced-motion:reduce){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{transition:none}}
+        @media(min-width:1101px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(380px,34vw,440px)}}
+        @media(max-width:340px){.vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+        @container(max-width:300px){.vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:600px){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group]{width:100%;align-self:stretch}}
+        @supports not (container-type:inline-size){.vl-live-air-dial.has-scale .vl-live-air-dial-readout{width:100%;margin-top:0}}
+
 
       `}</style>
     </section>

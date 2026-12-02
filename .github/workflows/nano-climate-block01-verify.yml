@@ -8,6 +8,10 @@ on:
       - 'src/components/VayuLokLocationLinks.ts'
       - 'src/components/VayuLokClimateClock.tsx'
       - 'src/components/VayuLokLive.tsx'
+      - 'src/components/VayuLokLive.helpers.ts'
+      - 'src/components/VayuLokLive.types.ts'
+      - 'src/components/VayuLokHealthGuidance.tsx'
+      - 'src/components/VayuLokPollutantInfo.tsx'
       - 'src/components/VayuLokLocationActions.tsx'
       # The suite includes repository-wide lint; verify this release-blocking fix too.
       - 'src/components/orders/WebsiteNonpaymentJourney.tsx'

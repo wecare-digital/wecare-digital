@@ -30,11 +30,11 @@ export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirSta
         .vl-pinfo button>span{display:grid;place-items:center;border:0;background:var(--lime);border-radius:50%;width:20px;height:20px;font-size:var(--public-meta-size);font-weight:600}
         .vl-pinfo button:hover>span,.vl-pinfo button:focus-visible>span,.vl-pinfo button[aria-expanded=true]>span{background:var(--lime);border-color:var(--lime)}
         .vl-pinfo button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
-        .vl-ptip{display:none;position:absolute;inset-inline-end:0;top:100%;z-index:40;width:min(260px,calc(100vw - 36px));border-radius:var(--radius-lg);padding:14px;background:var(--public-bg,#fff);color:var(--public-body);box-shadow:0 6px 18px rgba(26,58,42,.16);font-size:var(--public-meta-size);line-height:1.45;overflow-wrap:anywhere;text-align:start}
+        .vl-ptip{box-sizing:border-box;display:none;position:absolute;inset-inline-end:0;top:100%;z-index:40;width:min(220px,calc(100vw - 36px));max-height:50vh;overflow:auto;border-radius:var(--radius-lg);padding:14px;background:var(--public-bg,#fff);color:var(--public-body);box-shadow:0 6px 18px rgba(26,58,42,.16);font-size:var(--public-meta-size);line-height:1.45;overflow-wrap:anywhere;text-align:start}
         .vl-ptip>strong{display:block;color:var(--public-brand-green);font-weight:600;margin-bottom:6px}
         .vl-ptip>span{display:block;margin-top:6px}
         .vl-ptip.is-open{display:block}
-        @media(max-width:860px){.vl-pinfo .vl-ptip{position:fixed;inset:auto 16px 16px;width:auto;max-width:360px;z-index:2000}}
+        @media(max-width:1100px){.vl-pinfo .vl-ptip{position:fixed;inset:auto 16px max(16px,var(--safe-bottom,0px));width:auto;max-width:360px;z-index:2000}}
       `}</style>
     </span>
   );

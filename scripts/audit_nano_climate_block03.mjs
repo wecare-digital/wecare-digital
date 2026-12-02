@@ -119,13 +119,19 @@ try{
             sample={dateTime:body.regionCode==='AE'?new Date(Date.now()-2*3600000).toISOString():now,regionCode:body.regionCode||'IN',indexes:[
               ...(body.regionCode==='IN'?[{code:'ind_cpcb',displayName:'India AQI',aqi:321,aqiDisplay:'321',category:'Very poor',color:{red:1},dominantPollutant:'pm25'}]:[]),
               {code:'uaqi',displayName:'Universal AQI',aqi:24,aqiDisplay:'24',category:'Low air quality',dominantPollutant:'pm25'}],
-              pollutants:['pm25','pm10','no2','o3','so2','co'].map((code,i)=>({code,displayName:['PM2.5','PM10','NO2','O3','SO2','CO'][i],concentration:{value:[120,218,31,18,9,680][i],units:'MICROGRAMS_PER_CUBIC_METER'}}))};
+              pollutants:[
+                ...['pm10','pm25','no2','o3','so2','co'].map((code,i)=>({code,displayName:['PM10','PM2.5','NO2','O3','SO2','CO'][i],concentration:{value:[218,120,31,18,9,680][i],units:i<2?'MICROGRAMS_PER_CUBIC_METER':'PARTS_PER_BILLION'}})),
+                {code:'nh3',concentration:{value:0,units:'PARTS_PER_BILLION'}},
+                {code:'c6h6',concentration:{value:2.13,units:'MICROGRAMS_PER_CUBIC_METER'}},
+                {code:'future_pollutant',displayName:'Additional pollutant',concentration:{value:0.25,units:'PARTS_PER_BILLION'}}
+              ],
+              healthRecommendations:{generalPopulation:'Fixture general guidance',elderly:'Fixture older adult guidance',children:'Fixture child guidance'}};
           }else if(body.operation==='weather_current'){
             sample={currentTime:now,temperature:{degrees:c.temp},relativeHumidity:60,feelsLikeTemperature:{degrees:c.temp+1},
               weatherCondition:{description:{text:'Partly cloudy (fixture)'},iconBaseUri:origin+'/__nano-qa/weather'},
-              currentConditionsHistory:{minTemperature:{degrees:c.low-1},maxTemperature:{degrees:c.high+1}},
+              currentConditionsHistory:{minTemperature:{degrees:c.low-1},maxTemperature:{degrees:c.high+1},temperatureChange:{degrees:0},snowQpf:{quantity:0,unit:'MILLIMETERS'},qpf:{quantity:1.5,unit:'MILLIMETERS'}},
               wind:{speed:{value:9,unit:'KILOMETERS_PER_HOUR'},direction:{degrees:90},gust:{value:13}},
-              visibility:{distance:5},precipitation:{probability:{percent:10},qpf:{quantity:0}},uvIndex:4,airPressure:{meanSeaLevelMillibars:1015},cloudCover:35};
+              visibility:{distance:5},precipitation:{probability:{percent:10,type:'RAIN'},qpf:{quantity:0,unit:'MILLIMETERS'},snowQpf:{quantity:0,unit:'MILLIMETERS'}},uvIndex:4,airPressure:{meanSeaLevelMillibars:1015},cloudCover:35,thunderstormProbability:0,timeZone:{id:c.zone},isDaytime:true};
           }else if(body.operation==='weather_daily'){
             if(c.delayDaily){dailyRequested=true;await delayed;status=503;sample={error:'fixture_unavailable'};dailyFinished=true;}
             else sample={forecastDays:[{displayDate:civilDate(c.zone),minTemperature:{degrees:c.low},maxTemperature:{degrees:c.high}}]};
@@ -298,7 +304,20 @@ try{
       check(!/India AQI|Universal AQI|Local AQI|NAQI|UAQI/.test(await current.textContent()+' '+await map.textContent()),'Only the single unnamed Air score appears in Block 03');
       check((await mapButton.textContent()).trim()==='Map'&&await mapButton.getAttribute('aria-pressed')==='true','Visible Map label and standard map default');
       check(!(await overlays()).length&&!(await opacity.count()),'No default overlay or opacity slider');
-      await layout('air');await screenshot('air');await accessibility('air');
+      await layout('air');
+      const pollutantRows=current.locator('.vl-live-air-pollutant-row');
+      check(await pollutantRows.count()===9,'All returned pollutant rows, including zero and unknown codes, remain visible');
+      check((await pollutantRows.first().textContent()).includes('PM2.5'),'Dominant pollutant appears first');
+      const pollutantText=await current.locator('.vl-live-air-pollutant-list').textContent();
+      check(pollutantText.includes('2.13')&&pollutantText.includes('ppb')&&pollutantText.includes('Additional pollutant'),'Pollutant decimals and reported units preserved');
+      const pollutantGrid=await current.locator('.vl-live-air-pollutant-list').evaluate(node=>({columns:getComputedStyle(node).gridTemplateColumns.split(/\s+/).length,width:node.clientWidth}));
+      check(pollutantGrid.columns===(pollutantGrid.width>300&&width>340?2:1),'Pollutant grid reflows to one or two columns');
+      const info=pollutantRows.first().getByRole('button',{name:'About PM2.5',exact:true});
+      await info.click();
+      check(await info.getAttribute('aria-expanded')==='true','Pollutant information opens on explicit action');
+      await info.press('Escape');
+      check(await info.getAttribute('aria-expanded')==='false','Pollutant information closes with Escape');
+      await screenshot('air');await accessibility('air');
       await pm.click();
       await until(async()=>(await overlays()).length===1,'PM2.5 layer did not attach');
       check((await overlays())[0].tile.includes('/PM25_INDIGO_PERSIAN/'),'PM2.5 provider tile product only (fixture URL, no request)');
@@ -316,7 +335,14 @@ try{
       check(await weather.getAttribute('aria-selected')==='true','Weather mode selected');
       await verifyLocation('weather');
       check(!(await map.getByRole('button',{name:'Precipitation',exact:true}).count()),'No unsupported precipitation in India');
-      await layout('weather');await screenshot('weather');await accessibility('weather');
+      await layout('weather');
+      check((await current.textContent()).includes('Thunderstorm chance')&&(await current.textContent()).includes('Daytime'),'Returned zero storm probability and daylight state rendered');
+      const extra=current.locator('.vl-live-more-weather');
+      await extra.locator('summary').click();
+      const extraText=await extra.textContent();
+      check(['Snowfall · past hour','Snowfall · past 24h','Precipitation · past hour','Precipitation · past 24h','Temperature change · 24h'].every(label=>extraText.includes(label))&&extraText.includes('0 mm'),'Optional snowfall, precipitation periods and zero change available');
+      await extra.locator('summary').click();
+      await screenshot('weather');await accessibility('weather');
       await current.getByRole('button',{name:'Imperial units (Fahrenheit)',exact:true}).click();
       await reading('73.4°');await rangeText("Today's forecast range",'64.4°F','77°F');
       await current.getByRole('button',{name:'Metric units (Celsius)',exact:true}).click();

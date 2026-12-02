@@ -32,6 +32,12 @@ assert.ok(source.includes('setWeatherDailyResult( null );'));
 assert.ok(source.includes('setLayer( null );'));
 assert.ok(source.includes("weatherRange = todayRange || pastDayRange"));
 assert.ok(source.includes("weatherRange.fraction !== null"));
+assert.ok(source.includes('formatPollutantValue( p.value, true )'));
+assert.ok(source.includes('Snowfall · past hour') && source.includes('Snowfall · past 24h'));
+assert.ok(source.includes('Precipitation · past hour') && source.includes('Precipitation · past 24h'));
+assert.ok(source.includes('grid-template-areas:\'icon value\' \'icon label\''));
+assert.ok(source.includes('vl-live-map-layer-tabs[role=group]{display:grid'));
+assert.ok(source.includes('Number( b.code === displayAir.dominant ) - Number( a.code === displayAir.dominant )'));
 const block03 = source.slice(source.indexOf('<section className="vl-live-current-slot"'),source.indexOf('<div className="vl-live-shell">'));
 assert.ok(!/Universal AQI|India AQI|Local AQI|NAQI|UAQI|pointUniversal|indexName/.test(block03));
 assert.ok(block03.includes("[ null, 'PM25' ] as const"));
@@ -146,7 +152,7 @@ try {
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation } from './src/components/VayuLokPresentation';
-      import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType } from './src/components/VayuLokLive.helpers';
+      import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType, formatPollutantValue, POLLUTANT_LABELS } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
       import { climateLocationResult, climateLocationRef, climateShareHash, climateShareUrl, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
@@ -174,6 +180,49 @@ try {
       const current = weatherStateFromApiData({temperature:{degrees:0},relativeHumidity:0,precipitation:{qpf:{quantity:0}},currentTime:'2026-12-01T03:00:00Z',wind:{speed:{value:10,unit:'MILES_PER_HOUR'}}});
       assert.equal(current.temp,0);assert.equal(current.humidity,0);assert.equal(current.rainMm,0);assert.equal(current.windUnit,'mph');
       assert.equal(weatherStateFromApiData({temperature:{degrees:null}}),null);
+      const completeWeather=weatherStateFromApiData({
+        temperature:{degrees:23.4},feelsLikeTemperature:{degrees:24.6},dewPoint:{degrees:12.3},
+        timeZone:{id:'Asia/Kolkata'},weatherCondition:{type:'PARTLY_CLOUDY'},isDaytime:false,
+        wind:{speed:{value:9.3,unit:'KILOMETERS_PER_HOUR'},direction:{cardinal:'EAST'},gust:{value:10.5,unit:'MILES_PER_HOUR'}},
+        precipitation:{probability:{percent:0,type:'NONE'},qpf:{quantity:0,unit:'MILLIMETERS'},snowQpf:{quantity:0.2,unit:'INCHES'}},
+        currentConditionsHistory:{minTemperature:{degrees:17.5},maxTemperature:{degrees:26.3},temperatureChange:{degrees:0},qpf:{quantity:1,unit:'INCHES'},snowQpf:{quantity:0,unit:'MILLIMETERS'}}
+      });
+      assert.equal(completeWeather.temp,23.4);
+      assert.equal(completeWeather.feelsLike,24.6);
+      assert.equal(completeWeather.dewPoint,12.3);
+      assert.equal(completeWeather.windSpeed,9.3);
+      assert.equal(completeWeather.windDir,'E');
+      assert.equal(completeWeather.windGust,10.5);
+      assert.equal(completeWeather.windGustUnit,'mph');
+      assert.equal(completeWeather.rainMm,0);
+      assert.equal(completeWeather.rainProb,0);
+      assert.ok(Math.abs(completeWeather.snowMm-5.08)<1e-8);
+      assert.equal(completeWeather.recentQpf,25.4);
+      assert.equal(completeWeather.recentSnowMm,0);
+      assert.equal(completeWeather.dayMin,17.5);
+      assert.equal(completeWeather.dayMax,26.3);
+      assert.equal(completeWeather.temperatureChange,0);
+      assert.equal(completeWeather.timeZoneId,'Asia/Kolkata');
+      assert.equal(completeWeather.conditionCode,'PARTLY_CLOUDY');
+      assert.equal(completeWeather.isDaytime,false);
+      const partialWeather=weatherStateFromApiData({temperature:{degrees:10},timeZone:{id:'Not/A_Time_Zone'},precipitation:{snowQpf:{quantity:0,unit:'UNIT_UNSPECIFIED'}}});
+      assert.equal(partialWeather.timeZoneId,undefined);
+      assert.equal(partialWeather.snowMm,undefined);
+      assert.equal(partialWeather.recentSnowMm,undefined);
+      assert.equal(partialWeather.rainMm,undefined);
+      for(const code of ['co','c6h6','ox','o3','nh3','nmhc','no','nox','no2','p25','pm25','pm10','so2','trs']) assert.ok(POLLUTANT_LABELS[code],code);
+      const extraPollutants=airStateFromApiData({indexes:[{code:'uaqi',aqi:40}],pollutants:[
+        {code:'nh3',concentration:{value:0,units:'PARTS_PER_BILLION'}},
+        {code:'c6h6',concentration:{value:2.13,units:'MICROGRAMS_PER_CUBIC_METER'}},
+        {code:'future_pollutant',concentration:{value:1.25,units:'PARTS_PER_BILLION'}},
+        {code:'missing',concentration:{value:null}},null]});
+      assert.deepEqual(extraPollutants.pollutants.map(p=>p.code),['nh3','c6h6','future_pollutant']);
+      assert.equal(extraPollutants.pollutants[0].value,0);
+      assert.equal(extraPollutants.pollutants[1].value,2.13);
+      assert.equal(extraPollutants.pollutants[2].label,'future_pollutant');
+      assert.equal(formatPollutantValue(2.13,true),'2.13');
+      assert.equal(formatPollutantValue(2.13),'2');
+      assert.equal(formatPollutantValue(0,true),'0');
       const localReading=airStateFromApiData({indexes:[
         {code:'uaqi',aqi:18,category:'Poor air quality',color:{red:1}},
         {code:'ind_cpcb',aqi:312,aqiDisplay:'312',category:'Very poor air quality',color:{red:1},dominantPollutant:'pm25'}
