@@ -25,6 +25,7 @@ import zipfile
 import deploy_all_lambdas as deploy
 
 RECEIVERS = ("wecare-checkout", "wecare-commerce", "wecare-inbound-whatsapp")
+POLICY_HANDLERS = ("wecare-checkout", "wecare-commerce")
 SHARED_SOURCE_FILES = (
     "ecommerce/short_purchase.py",
     "ecommerce/cart_contract.py",
@@ -56,7 +57,10 @@ def verify_contents(spec: deploy.Spec, members: dict[str, bytes]) -> None:
         if members[member] != source.read_bytes():
             raise ValueError(f"{spec.name}: ZIP member differs from source: {member}")
 
-    if b"short_purchase" not in members.get("handler.py", b""):
+    # Only checkout/commerce enforce the one-unit policy in their handler. The inbound
+    # WhatsApp handler stopped calling it when automatic replies were removed (#2565,
+    # 2026-11-28); it still packages the shared short_purchase module checked above.
+    if spec.name in POLICY_HANDLERS and b"short_purchase" not in members.get("handler.py", b""):
         raise ValueError(f"{spec.name}: handler does not reference one-unit policy")
 
     for name, source in members.items():
