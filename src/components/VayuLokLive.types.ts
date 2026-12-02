@@ -144,7 +144,11 @@ export interface WeatherState {
   windDir?: string;
   windDeg?: number;
   windGust?: number;
+  windGustUnit?: string;
+  /** Total liquid-water equivalent precipitation over the past hour (mm). */
   rainMm?: number;
+  /** Actual snow amount over the past hour (mm). */
+  snowMm?: number;
   rainProb?: number;
   stormProb?: number;
   uv?: number;
@@ -155,6 +159,8 @@ export interface WeatherState {
   wetBulb?: number;
   cloudCover?: number;
   condition?: string;
+  conditionCode?: string;
+  timeZoneId?: string;
   currentTime?: string;
   // Added for the Weather tab: Google returns these on currentConditions and in its
   // currentConditionsHistory block (no extra API call needed).
@@ -166,6 +172,7 @@ export interface WeatherState {
   dayMin?: number;
   dayMax?: number;
   recentQpf?: number;
+  recentSnowMm?: number;
 }
 export interface WeatherHour {
   time: number;
