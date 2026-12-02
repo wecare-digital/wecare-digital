@@ -4,7 +4,7 @@ type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const contracts: Record<Service, string> = { 'leave-review': 'F002-website-v1', 'shipments-track': 'F006-website-v1', referral: 'F008-website-v1' };
-const REFERRAL_CONSENT_VERSION = 'F008-website-sharing-consent-v1';
+const REFERRAL_CONSENT_VERSION = 'F008-website-sharing-consent-v2';
 const topics = [
   [ 'feature_request', "A feature I'd love" ], [ 'improvement', 'Something to improve' ],
   [ 'worked_well', 'Something I liked' ], [ 'other', 'Another thought' ],
@@ -103,7 +103,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       : referral ? <fieldset className="osf-fields" disabled={ locked }>
         <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>
         <label className="osf-field"><span>Their name</span><input type="text" autoComplete="off" maxLength={ 120 } required value={ referredName } onChange={ event => setReferredName( event.target.value ) } /></label>
-        <label className="osf-field"><span>Their WhatsApp number</span><input type="tel" autoComplete="off" maxLength={ 30 } required value={ referredNumber } onChange={ event => setReferredNumber( event.target.value ) } /></label>
+        <label className="osf-field"><span>WhatsApp number</span><input type="tel" autoComplete="off" maxLength={ 30 } required value={ referredNumber } onChange={ event => setReferredNumber( event.target.value ) } /></label>
       </fieldset> : <>
         <p className="osf-copy">Share a feature you wish existed, a simpler way to do something, or an experience worth building on.</p>
         <p className="osf-copy">Your ideas can help shape what comes next. Shared with our team.</p>
@@ -114,13 +114,14 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
           </label> ) }
         </fieldset>
       </> }
-    <label className="osf-field"><span>{ track ? 'Note' : referral ? 'Anything we should know?' : 'Your thought' }</span>
+    { referral && <p className="osf-copy">Anything we should know?</p> }
+    <label className="osf-field"><span>{ track ? 'Note' : referral ? 'Tell us more' : 'Your thought' }</span>
       <textarea rows={ 4 } maxLength={ limit } required value={ idea } disabled={ locked || ( track && !orderNumber ) }
         onChange={ event => setIdea( event.target.value ) } />
       <small>{ idea.length } / { limit }</small>
     </label>
     { referral && <label className="osf-field">
-      <span><input type="checkbox" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm that this person has given me permission to share their WhatsApp number with WECARE.DIGITAL for this referral.</span>
+      <span><input type="checkbox" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.</span>
     </label> }
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
