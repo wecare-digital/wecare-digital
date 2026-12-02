@@ -1,7 +1,11 @@
 name: Auto-merge
 # Turns on GitHub auto-merge (squash) for every PR opened from a branch in this
 # repo, drafts included (a draft is marked ready first). With no required checks
-# (CI removed 2026-12-01) the PR merges at once. Verified with a draft PR on 2026-12-01.
+# (CI removed 2026-12-01) the PR merges at once.
+#
+# Skipped: PRs labelled `do-not-merge`, and PRs whose title or description says
+# "do not merge" / "don't merge" / "DNM" / "WIP". Remove the label or the words
+# and push (or edit the PR) to let it merge. Verified with a draft PR on 2026-12-01.
 #
 # pull_request_target runs THIS file from the base branch, never from the PR,
 # and nothing here checks out or runs PR code, so a branch cannot edit this
@@ -12,7 +16,7 @@ name: Auto-merge
 # for the merge: merges made with it do not trigger other workflows.
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize]
+    types: [opened, reopened, edited, ready_for_review, converted_to_draft, synchronize, labeled, unlabeled]
   # Manual run: only checks that AUTOMERGE_TOKEN works; merges nothing.
   workflow_dispatch:
 permissions: {}
@@ -31,14 +35,37 @@ jobs:
           push="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push')"
           test "$push" = "true" || { echo "::error::AUTOMERGE_TOKEN cannot write to $GITHUB_REPOSITORY"; exit 1; }
           echo "AUTOMERGE_TOKEN works and can write to $GITHUB_REPOSITORY"
+      - name: Check for do-not-merge
+        id: hold
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        # Read title/body/labels from the API (never interpolated into the script).
+        run: |
+          gh pr view "$PR_URL" --json title,body,labels > /tmp/pr.json
+          if python3 - /tmp/pr.json <<'PY'
+          import json, re, sys
+          pr = json.load(open(sys.argv[1]))
+          text = (pr.get("title") or "") + "\n" + (pr.get("body") or "")
+          labels = {l["name"].lower() for l in pr.get("labels", [])}
+          rx = re.compile(r"do\s*n[o'’]?t\s+(\w+\s+(or|and)\s+)?merge|not\s+ready\s+(to|for)\s+merge"
+                          r"|(?<![-\w])(DNM|WIP)(?![-\w])", re.I)
+          sys.exit(0 if "do-not-merge" in labels or rx.search(text) else 1)
+          PY
+          then
+            echo "hold=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR is marked do-not-merge; auto-merge skipped."
+            gh pr merge --disable-auto "$PR_URL" 2>/dev/null || true
+          fi
       - name: Mark draft ready
-        if: github.event_name == 'pull_request_target' && github.event.pull_request.draft
+        if: github.event_name == 'pull_request_target' && github.event.pull_request.draft && steps.hold.outputs.hold != 'true'
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: gh pr ready "$PR_URL"
       - name: Enable auto-merge (squash)
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request_target' && steps.hold.outputs.hold != 'true'
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
