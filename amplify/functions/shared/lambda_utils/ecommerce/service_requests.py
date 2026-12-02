@@ -80,7 +80,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Dict, FrozenSet, Mapping, Optional, Tuple
 
-from lambda_utils.ecommerce import cart_contract, pickup_activation, express_policy
+from lambda_utils.ecommerce import cart_contract, pickup_activation, express_policy, website_pickup
 
 logger = logging.getLogger(__name__)
 
@@ -422,7 +422,8 @@ def _single_order_context(context: Any, line: Optional[ServiceLine] = None) -> O
 
 
 def checkout_preflight(line_items: Any, body: Any, *,
-                       verified_service_context: Any = None
+                       verified_service_context: Any = None,
+                       native_website_pickup: bool = False
                        ) -> Optional[Tuple[int, Dict[str, str]]]:
     """``None`` to proceed, or ``(status, payload)`` to refuse. PURE.
 
@@ -444,14 +445,23 @@ def checkout_preflight(line_items: Any, body: Any, *,
         logger.info(json.dumps({"event": "service_refused",
                                 "reason": SERVICE_SEPARATE_CHECKOUT}))
         return 409, refusal(SERVICE_SEPARATE_CHECKOUT)
-    # All checkout rails refuse Pickup until an operator explicitly verifies
-    # the corrected published Meta completion asset and supplies its exact
-    # checksum attestation. This check remains pure and happens before any
-    # payment attempt or gateway call. The website is not a security boundary.
-    if line.kind == REQUEST_PICKUP and not pickup_activation.enabled():
-        logger.info(json.dumps({"event": "service_refused", "reason": SERVICE_NOT_PAYABLE,
-                                "serviceCode": REQUEST_PICKUP}))
-        return 409, refusal(SERVICE_NOT_PAYABLE)
+    # Only the dedicated, authenticated native endpoint may use the website
+    # gate. Both the separate Python argument and the validated server-owned
+    # order/form binding are required; HTTP body fields cannot select this rail.
+    # Legacy checkout and WhatsApp retain the original Meta asset attestation.
+    if line.kind == REQUEST_PICKUP:
+        if native_website_pickup is True:
+            allowed = (website_pickup.ready()
+                       and len(line_items) == 1
+                       and _single_order_context(verified_service_context, line) is not None
+                       and verified_service_context.get("websiteForm") == website_pickup.VERSION
+                       and verified_service_context.get("flowCapability") == "request_pickup")
+        else:
+            allowed = pickup_activation.enabled()
+        if not allowed:
+            logger.info(json.dumps({"event": "service_refused", "reason": SERVICE_NOT_PAYABLE,
+                                    "serviceCode": REQUEST_PICKUP}))
+            return 409, refusal(SERVICE_NOT_PAYABLE)
     if not SERVICE_PURCHASES_ENABLED:
         logger.info(json.dumps({"event": "service_refused", "reason": SERVICE_UNAVAILABLE,
                                 "catalog": "retired"}))
