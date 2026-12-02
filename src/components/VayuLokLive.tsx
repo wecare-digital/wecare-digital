@@ -5,6 +5,8 @@ import SearchClearButton from './SearchClearButton';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
+import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from './VayuLokReferenceTimeline';
+import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
@@ -215,6 +217,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const [ weatherHistoryMetric, setWeatherHistoryMetric ] = useState( 'temp' );
   // Weather tab UI state: hourly range + inspected hour, inspected day, and the history metric.
   const [ weatherHours, setWeatherHours ] = useState<WeatherForecastHours>( 24 );
+  const [ weatherForecastPeriod, setWeatherForecastPeriod ] = useState<0 | WeatherForecastHours>( 0 );
   const [ selectedDayTime, setSelectedDayTime ] = useState<number | null>( null );
   const [ climateUnits, setClimateUnits ] = useState<ClimateUnits>( 'metric' );
   useEffect( () => {
@@ -454,6 +457,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     setAirForecast( [] );
     setWeatherHourly( [] );
     setWeatherHours( 24 );
+    setWeatherForecastPeriod( 0 );
     setExtendedWeatherAvailable( false );
     setSelectedDayTime( null );
     setWeatherForecastLoading( false );
@@ -1150,7 +1154,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       } ).map( ( row: any ) => {
         const d = row?.displayDate || {};
         const date = new Date( Date.UTC( d.year, d.month - 1, d.day ) );
-        const day = row?.daytimeForecast || row?.nighttimeForecast || {};
+        const day = row?.daytimeForecast || {};
         const night = row?.nighttimeForecast || {};
 
         const periodDetail = ( raw: any ): WeatherPeriodDetail => {
@@ -1160,7 +1164,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           const humidity = n( raw?.relativeHumidity );
           const uv = n( raw?.uvIndex );
           const rainProb = n( raw?.precipitation?.probability?.percent );
-          const rainMm = n( raw?.precipitation?.qpf?.quantity );
+          const rawAmount = raw?.precipitation?.qpf;
+          const quantity = n( rawAmount?.quantity );
+          const rainMm = rawAmount?.unit === 'INCHES' ? quantity * 25.4 : rawAmount?.unit === 'MILLIMETERS' || rawAmount?.unit === undefined ? quantity : NaN;
           const storm = n( raw?.thunderstormProbability );
           const windSpeed = n( raw?.wind?.speed?.value );
           const windDeg = n( raw?.wind?.direction?.degrees );
@@ -1170,22 +1176,22 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           const visibility = n( raw?.visibility?.distance );
           const heatIndex = n( raw?.heatIndex?.degrees );
           const windChill = n( raw?.windChill?.degrees );
-          if ( Number.isFinite( humidity ) ) detail.humidity = Math.round( humidity );
-          if ( Number.isFinite( uv ) ) detail.uv = Math.round( uv );
-          if ( Number.isFinite( rainProb ) ) detail.rainProb = Math.round( rainProb );
+          if ( Number.isFinite( humidity ) ) detail.humidity = humidity;
+          if ( Number.isFinite( uv ) ) detail.uv = uv;
+          if ( Number.isFinite( rainProb ) ) detail.rainProb = rainProb;
           if ( Number.isFinite( rainMm ) ) detail.rainMm = rainMm;
-          if ( Number.isFinite( storm ) ) detail.stormProb = Math.round( storm );
+          if ( Number.isFinite( storm ) ) detail.stormProb = storm;
           if ( Number.isFinite( windSpeed ) ) {
-            detail.windSpeed = Math.round( windSpeed );
+            detail.windSpeed = windSpeed;
             detail.windUnit = windUnitLabel( raw?.wind?.speed?.unit );
           }
           if ( Number.isFinite( windDeg ) ) detail.windDir = windDirection( windDeg );
-          if ( Number.isFinite( windGust ) ) detail.windGust = Math.round( windGust );
-          if ( Number.isFinite( pressure ) ) detail.pressureHpa = Math.round( pressure );
-          if ( Number.isFinite( cloud ) ) detail.cloudCover = Math.round( cloud );
+          if ( Number.isFinite( windGust ) ) detail.windGust = windGust;
+          if ( Number.isFinite( pressure ) ) detail.pressureHpa = pressure;
+          if ( Number.isFinite( cloud ) ) detail.cloudCover = cloud;
           if ( Number.isFinite( visibility ) ) detail.visibilityKm = visibility;
-          if ( Number.isFinite( heatIndex ) ) detail.heatIndex = Math.round( heatIndex );
-          if ( Number.isFinite( windChill ) ) detail.windChill = Math.round( windChill );
+          if ( Number.isFinite( heatIndex ) ) detail.heatIndex = heatIndex;
+          if ( Number.isFinite( windChill ) ) detail.windChill = windChill;
           if ( typeof raw?.precipitation?.probability?.type === 'string' ) detail.precipitationType = raw.precipitation.probability.type;
           return detail;
         };
@@ -1202,8 +1208,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           time: date.getTime(),
           label: new Intl.DateTimeFormat( 'en-IN', { weekday: 'short', timeZone: 'UTC' } ).format( date ),
           dateLabel: new Intl.DateTimeFormat( 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' } ).format( date ),
-          ...( Number.isFinite( min ) ? { min: Math.round( min ) } : {} ),
-          ...( Number.isFinite( max ) ? { max: Math.round( max ) } : {} ),
+          ...( Number.isFinite( min ) ? { min: min } : {} ),
+          ...( Number.isFinite( max ) ? { max: max } : {} ),
           ...( Number.isFinite( dayDetails.rainProb ) ? { rainProb: dayDetails.rainProb } : {} ),
           ...( dayDetails.condition ? { condition: dayDetails.condition } : {} ),
           ...( dayDetails.icon ? { icon: dayDetails.icon } : {} ),
@@ -1213,8 +1219,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           ...( nightDetails.icon ? { nightIcon: nightDetails.icon } : {} ),
           ...( Object.keys( dayDetails ).length ? { dayDetails } : {} ),
           ...( Object.keys( nightDetails ).length ? { nightDetails } : {} ),
-          ...( Number.isFinite( flMin ) ? { feelsLikeMin: Math.round( flMin ) } : {} ),
-          ...( Number.isFinite( flMax ) ? { feelsLikeMax: Math.round( flMax ) } : {} ),
+          ...( Number.isFinite( flMin ) ? { feelsLikeMin: flMin } : {} ),
+          ...( Number.isFinite( flMax ) ? { feelsLikeMax: flMax } : {} ),
           ...( Number.isFinite( ice ) ? { iceThicknessMm: ice } : {} ),
           ...( typeof row?.moonEvents?.moonriseTimes?.[ 0 ] === 'string' ? { moonrise: row.moonEvents.moonriseTimes[ 0 ] } : {} ),
           ...( typeof row?.moonEvents?.moonsetTimes?.[ 0 ] === 'string' ? { moonset: row.moonEvents.moonsetTimes[ 0 ] } : {} ),
@@ -1614,7 +1620,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             if ( cancelled || mapRef.current !== map ) return;
             const Service = ( streetLib?.StreetViewService || ( w.google.maps as unknown as { StreetViewService?: StreetViewCtor } ).StreetViewService ) as StreetViewCtor | undefined;
             if ( !Service ) throw new Error( 'Street View service unavailable' );
-            const result = await new Service().getPanorama( { location: { lat: place.lat, lng: place.lng }, radius: 1000, preference: 'nearest', sources: [ 'outdoor' ] } );
+            const result = await new Service().getPanorama( { location: { lat: place.lat, lng: place.lng }, radius: 1000, preference: 'best', sources: [ 'google', 'outdoor' ] } );
             if ( cancelled || mapRef.current !== map ) return;
             const pano = result.data?.location?.pano;
             if ( !pano ) throw new Error( 'No nearby panorama' );
@@ -2456,8 +2462,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const neededWeatherHours = useMemo( () => selectedDayTime !== null && selectedDayKey !== null && clockNow !== null && locationZoneReady
     ? weatherHoursForDay( selectedDayKey, clockNow, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ) : null, [ selectedDayTime, selectedDayKey, clockNow, locationZoneReady, displayTimeZoneId, extendedWeatherAvailable, shortWeatherCoverage ] );
   // Adjust state during render (React's supported alternative to a set-state effect); the guard makes it settle in one extra render.
-  if ( detailTab === 'weather' && neededWeatherHours !== null && neededWeatherHours > weatherHours ) setWeatherHours( neededWeatherHours );
+  if ( LEGACY_MAP_ENABLED && detailTab === 'weather' && neededWeatherHours !== null && neededWeatherHours > weatherHours ) setWeatherHours( neededWeatherHours );
   const chooseForecastDay = ( time: number ) => { setSelectedDayTime( time ); setWeatherHourInspectIdx( 0 ); };
+  const airForecastPeriodControl = <ReferencePeriods<24 | 48 | 96> options={ [ { key: 24, label: '24h' }, { key: 48, label: '48h' }, { key: 96, label: '4 days' } ] } value={ airForecastHours } onChange={ hours => { setAirForecastHours( hours ); setAirForecastInspectIdx( 0 ); } } label="Air forecast period" />;
+  const airHistoryPeriodControl = <ReferencePeriods<24 | 168 | 720> options={ [ { key: 24, label: '24 hours' }, { key: 168, label: '7 days' }, { key: 720, label: '30 days' } ] } value={ historyRange } onChange={ hours => { setHistoryRange( hours ); setHistoryInspectIdx( null ); setAirHistoryRequested( true ); } } label="Air history period" />;
+  const supportedWeatherPeriods: ( 0 | WeatherForecastHours )[] = shortWeatherCoverage ? [ 0, 24, 48, 72 ] : [ 0, 24, 48, 96, 240 ];
+  const effectiveWeatherPeriod = supportedWeatherPeriods.includes( weatherForecastPeriod ) ? weatherForecastPeriod : 0;
+  const weatherPeriodControl = <ReferencePeriods<0 | WeatherForecastHours> options={ supportedWeatherPeriods.map( hours => ( { key: hours, label: hours === 0 ? '10 days' : hours + 'h' } ) ) } value={ effectiveWeatherPeriod } onChange={ hours => { setWeatherForecastPeriod( hours ); setWeatherHourInspectIdx( 0 ); if ( hours ) setWeatherHours( hours ); } } label="Weather forecast period" />;
+  const weatherHistoryPeriodControl = <ReferencePeriods<24> options={ [ { key: 24, label: 'Last 24 hours' } ] } value={ 24 } onChange={ () => {} } label="Weather history period" />;
+  const referenceWeatherHours = weatherHourly.slice( 0, effectiveWeatherPeriod || 24 );
   const retryForecast = () => {
     const key = `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}:${place.regionCode || ''}:${detailTab === 'air' ? 'air' : weatherRequestHours}`;
     delete forecastCache.current[ key ];
@@ -2530,6 +2543,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
       <VayuLokUiStyles />
+      { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
       { hero && <div className="vl-live-workspace-hero">{ hero }</div> }
       <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' }>
       {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
@@ -3055,26 +3069,28 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           receiving static/fabricated advice. */}
                       { LEGACY_MAP_ENABLED && <VayuLokHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> }
 
-                      <div className="vl-live-trend-grid">
+                      <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" }>
                         <section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
                           <h3 id="vl-live-air-forecast-title" className="vl-live-section-title">Forecast</h3>
-                          <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
+                          { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
                             { ( [ 24, 48, 96 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</VayuLokCompactPill> ) }
-                          </div>
+                          </div> }
+                           { !LEGACY_MAP_ENABLED && ( airForecastStatus === 'loading' || !forecastPoints.length ) && <ReferenceControlRow period={ airForecastPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
                           
                           { airForecastStatus === 'loading' ? <p className="vl-live-loading-space" role="status">Loading air forecast…</p> : forecastPoints.length ? (
-                            <VayuLokAirTimeline now={ clockNow } preferredIndex={ displayAir?.indexCode } metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ timelineDay } />
+                            <VayuLokAirTimeline periodControl={ LEGACY_MAP_ENABLED ? undefined : airForecastPeriodControl } now={ clockNow } preferredIndex={ displayAir?.indexCode } metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ timelineDay } />
                           ) : <><p role="status">Air forecast unavailable.</p><VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill></> }
                         </section>
                         <section className="vl-live-section vl-live-history-card" ref={ historyPanelRef } aria-labelledby="vl-live-air-history-title" aria-busy={ !airHistoryRequested || historyLoading }>
                           <h3 id="vl-live-air-history-title" className="vl-live-section-title">History</h3>
-                          <div className="vl-live-air-range" role="group" aria-label="Air history range">
+                          { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air history range">
                             { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => { setHistoryRange( hours ); setAirHistoryRequested( true ); } }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
-                          </div>
-                          { airPrevious && !historyLoading && <p className="vl-live-history-change">Current vs earliest comparable reading ({ timelineCompact( airPrevious.time ) }): <strong>{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change ) } AQI</strong>. { displayAir?.indexCode === 'uaqi' ? 'Higher is better.' : 'Lower is better.' } </p> }
+                          </div> }
+                           { !LEGACY_MAP_ENABLED && ( !airHistoryRequested || historyLoading || !airHistory.length ) && <ReferenceControlRow period={ airHistoryPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
+                          { LEGACY_MAP_ENABLED && airPrevious && !historyLoading && <p className="vl-live-history-change">Current vs earliest comparable reading ({ timelineCompact( airPrevious.time ) }): <strong>{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change ) } AQI</strong>. { displayAir?.indexCode === 'uaqi' ? 'Higher is better.' : 'Lower is better.' } </p> }
                           { !historyLoading && historyIncomplete && airHistory.length > 0 && <p className="vl-live-reading-note">{ airHistory.length } of { historyRange } hourly readings available</p> }
                           { ( !airHistoryRequested || historyLoading ) ? <p className="vl-live-loading-space" role="status">Loading air history…</p> : airHistory.length ? (
-                            <VayuLokAirTimeline history metricKey={ airHistoryMetric } onMetricChange={ setAirHistoryMetric } rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } />
+                            <VayuLokAirTimeline history periodControl={ LEGACY_MAP_ENABLED ? undefined : airHistoryPeriodControl } metricKey={ airHistoryMetric } onMetricChange={ setAirHistoryMetric } rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } />
                           ) : <p role="status">No historical data available.</p> }
                           { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
                         </section>
@@ -3151,10 +3167,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                             </ul>
                           </details>
                         ) }
-                        <div className="vl-live-trend-grid">
+                        <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" }>
                         <section className="vl-live-section vl-live-unified-forecast" aria-labelledby="vl-live-weather-forecast-title">
                           <h3 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h3>
-                        { forecastDays.length > 0 && (
+                        { !LEGACY_MAP_ENABLED ? <>
+                           { effectiveWeatherPeriod === 0 ? <VayuLokReferenceDaily days={ forecastDays } selectedTime={ selectedDayTime } onSelect={ chooseForecastDay } period={ weatherPeriodControl } units={ climateUnits } formatEvent={ timelineTime } />
+                             : weatherForecastLoading || !referenceWeatherHours.length ? <><ReferenceControlRow period={ weatherPeriodControl } metrics={ [] } onMetricChange={ () => {} } /><p className="vl-live-reading-note" role="status">{ weatherForecastLoading ? 'Loading hourly forecast…' : 'Hourly forecast unavailable.' }</p></>
+                             : <VayuLokWeatherTimeline periodControl={ weatherPeriodControl } units={ climateUnits } now={ clockNow } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ referenceWeatherHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip formatHour={ timelineHour } formatDay={ timelineDay } /> }
+                           { effectiveWeatherPeriod !== 0 && !weatherForecastLoading && ( weatherForecastIncomplete || referenceWeatherHours.length < effectiveWeatherPeriod ) && <><p className="vl-live-reading-note">{ referenceWeatherHours.length } of { effectiveWeatherPeriod } forecast hours available</p><VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill></> }
+                           { effectiveWeatherPeriod === 0 && !forecastDays.length && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
+                         </> : <>
+                         { forecastDays.length > 0 && (
                           <div className="vl-live-wx-daily">
                             <VayuLokForecastRail label="Daily weather forecast" selected={ selectedDay?.time ?? null }><ul className="vl-live-wx-daily-list" aria-label="Daily forecast days">
                               { forecastDays.map( ( day, dayIndex ) => (
@@ -3234,18 +3257,21 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                     } )() ) }
                               </div></details>;
                             } )() }
-                        </section>
+                        </> }
+                         </section>
                         <section className="vl-live-section vl-live-history-card" ref={ historyPanelRef } aria-labelledby="vl-live-weather-history-title" aria-busy={ !weatherHistoryRequested || weatherHistoryLoading }>
                           <h3 id="vl-live-weather-history-title" className="vl-live-section-title">History</h3>
-                          <p className="vl-live-reading-note">Last 24 hours</p>
-                          { !weatherHistoryLoading && ( tempPrevious || humidityPrevious ) && <div className="vl-live-history-change">{ tempPrevious && <p>Temperature vs { timelineCompact( tempPrevious.time ) }: <strong>{ tempPrevious.change > 0 ? '+' : '' }{ measure( tempPrevious.change, '°C', true ) }</strong></p> }{ humidityPrevious && <p>Humidity vs { timelineCompact( humidityPrevious.time ) }: <strong>{ humidityPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( humidityPrevious.change ) } pp</strong></p> }</div> }
+                          { LEGACY_MAP_ENABLED && <p className="vl-live-reading-note">Last 24 hours</p> }
+                           { !LEGACY_MAP_ENABLED && ( !weatherHistoryRequested || weatherHistoryLoading || !weatherHistory.length ) && <ReferenceControlRow period={ weatherHistoryPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
+                          { LEGACY_MAP_ENABLED && !weatherHistoryLoading && ( tempPrevious || humidityPrevious ) && <div className="vl-live-history-change">{ tempPrevious && <p>Temperature vs { timelineCompact( tempPrevious.time ) }: <strong>{ tempPrevious.change > 0 ? '+' : '' }{ measure( tempPrevious.change, '°C', true ) }</strong></p> }{ humidityPrevious && <p>Humidity vs { timelineCompact( humidityPrevious.time ) }: <strong>{ humidityPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( humidityPrevious.change ) } pp</strong></p> }</div> }
                         {/* LAST 24 HOURS - interactive chart and selected-hour details. */}
                         <div className="vl-live-wx-history">
                           
                           { ( !weatherHistoryRequested || weatherHistoryLoading ) ? <p className="vl-live-loading-space" role="status">Loading weather history…</p> : weatherHistory.length ? (
                             <VayuLokWeatherTimeline
                               units={ climateUnits }
-                              metricKey={ weatherHistoryMetric }
+                              periodControl={ LEGACY_MAP_ENABLED ? undefined : weatherHistoryPeriodControl }
+                               metricKey={ weatherHistoryMetric }
                               onMetricChange={ setWeatherHistoryMetric }
                               rows={ weatherHistory }
                               selectedIndex={ weatherHistoryInspectIdx }
@@ -5275,6 +5301,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(230px,62vw,380px);min-height:0}.vl-live-connected-workspace>.vl-live-current-slot.vl-v10-current-panel{min-height:0;padding:8px 0 0;gap:16px}.vl-v10-section-title{font-size:var(--public-mobile-section-size)}.vl-v10-gauge-number{font-size:clamp(42px,20cqw,64px)}}
         @media(max-width:360px){.vl-v10-big-number{font-size:clamp(36px,17cqw,56px)}.vl-v10-temperature{gap:8px}.vl-v10-gauge-number{font-size:clamp(40px,20cqw,53px)}}
         @media(forced-colors:active){.vl-v10-gauge-svg,.vl-v10-range-track{forced-color-adjust:none}}
+
+        .vl-live-connected-workspace .nc-v10-trend-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:80px;margin:80px 0 0;min-width:0}
+        .vl-live-connected-workspace .nc-v10-trend-grid>.vl-live-section{min-width:0;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+        .vl-live-connected-workspace .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);margin:0 0 22px;color:var(--public-heading)}
+        .vl-live-connected-workspace .nc-v10-trend-grid .vl-live-wx-history{margin:0;padding:0;border:0;background:transparent}
+        @media(max-width:767px){.vl-live-connected-workspace .nc-v10-trend-grid{gap:64px;margin-top:64px}.vl-live-connected-workspace .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-mobile-section-size)}}
 `}</style>
     </section>
   );
