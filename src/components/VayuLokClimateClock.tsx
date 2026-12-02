@@ -96,7 +96,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
           <svg ref={ archRef } className="vl-clock-arch" viewBox="0 0 360 230" width="100%" aria-hidden="true" focusable="false">
             { daylight && <path className="vl-clock-solar-fill" d="M26 204 A154 176 0 0 1 334 204Z" /> }
             <path className="vl-clock-track" d="M26 204 A154 176 0 0 1 334 204" fill="none" stroke="var(--public-brand-green)" strokeOpacity=".32" strokeWidth="1.5" strokeDasharray="3 5" />
-            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M26 204 A154 176 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-green)" strokeWidth="2.5" strokeLinecap="round" /> }
+            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M26 204 A154 176 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-lime)" strokeWidth="5" strokeLinecap="round" /> }
             <path d="M26 204H334" stroke="var(--public-brand-green)" strokeOpacity=".35" />
             <circle cx="26" cy="204" r="3" fill="var(--public-brand-green)" /><circle cx="334" cy="204" r="3" fill="var(--public-brand-green)" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
@@ -140,7 +140,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-readout>*{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
         .vl-clock-place{font-size:var(--public-supporting-size);font-size:clamp(12px,3.5cqw,var(--public-supporting-size));font-weight:600;color:var(--public-brand-green)}
         .vl-clock-time{font-size:36px;font-size:clamp(24px,12cqw,54px);font-weight:var(--public-section-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
-        .vl-clock-meridiem{font-size:.31em;letter-spacing:0;white-space:nowrap}
+        .vl-clock-meridiem{font-size:.31em;letter-spacing:0;white-space:nowrap}.vl-clock-readout>.vl-clock-time{white-space:nowrap;overflow-wrap:normal;word-break:normal}.vl-clock-place,.vl-clock-date,.vl-clock-countdown{overflow-wrap:break-word;word-break:normal}
         .vl-clock-date,.vl-clock-countdown{font-size:var(--public-meta-size);font-size:clamp(12px,3.15cqw,var(--public-meta-size));line-height:1.2}
         .vl-clock-date{font-weight:400;color:var(--public-muted)}
         .vl-clock-countdown{font-weight:600;color:var(--public-brand-green)}
