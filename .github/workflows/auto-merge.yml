@@ -1,7 +1,7 @@
 name: Auto-merge
 # Turns on GitHub auto-merge (squash) for every PR opened from a branch in this
 # repo, drafts included (a draft is marked ready first). With no required checks
-# (CI removed 2026-12-01) the PR merges at once.
+# (CI removed 2026-12-01) the PR merges at once. Verified with a draft PR on 2026-12-01.
 #
 # pull_request_target runs THIS file from the base branch, never from the PR,
 # and nothing here checks out or runs PR code, so a branch cannot edit this
