@@ -13,6 +13,7 @@ const METRICS = [
   { key: 'dewPoint', label: 'Dew point', unit: '°C' },
   { key: 'heatIndex', label: 'Heat index', unit: '°C' },
   { key: 'wetBulb', label: 'Wet bulb', unit: '°C' },
+  { key: 'windChill', label: 'Wind chill', unit: '°C' },
   { key: 'stormProb', label: 'Thunderstorm chance', unit: '%' },
   { key: 'visibilityKm', label: 'Visibility', unit: 'km' },
   { key: 'rainMm', label: 'Precipitation', unit: 'mm', searchText: 'rain rainfall amount' },
@@ -20,7 +21,11 @@ const METRICS = [
   { key: 'uv', label: 'UV index', unit: '' },
   { key: 'humidity', label: 'Humidity', unit: '%' },
   { key: 'pressureHpa', label: 'Pressure', unit: 'hPa' },
-  { key: 'windSpeed', label: 'Wind', unit: 'km/h' },
+  { key: 'windSpeed', label: 'Wind speed', unit: 'km/h' },
+  { key: 'windGust', label: 'Wind gust', unit: 'km/h' },
+  { key: 'windDeg', label: 'Wind direction', unit: '°' },
+  { key: 'snowMm', label: 'Snow amount', unit: 'mm' },
+  { key: 'iceThicknessMm', label: 'Ice thickness', unit: 'mm' },
   { key: 'cloudCover', label: 'Cloud cover', unit: '%' },
 ] as const;
 type Metric = typeof METRICS[number]['key'];
@@ -32,10 +37,11 @@ function finite( value: unknown ): value is number {
 export function timelineValue( row: WeatherHour, metric: Metric ): number | null {
   const value = row[ metric ];
   if ( !finite( value ) ) return null;
-  if ( metric === 'windSpeed' ) {
-    if ( row.windUnit === 'mph' ) return value * 1.609344;
-    if ( row.windUnit === 'm/s' ) return value * 3.6;
-    if ( row.windUnit && row.windUnit !== 'km/h' ) return null;
+  if ( metric === 'windSpeed' || metric === 'windGust' ) {
+    const unit = metric === 'windGust' ? row.windGustUnit ?? row.windUnit : row.windUnit;
+    if ( unit === 'mph' ) return value * 1.609344;
+    if ( unit === 'm/s' ) return value * 3.6;
+    if ( unit && unit !== 'km/h' ) return null;
   }
   return value;
 }
@@ -130,14 +136,16 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
     add( 'UV index', row.uv, '' );
     add( 'Air pressure', row.pressureHpa, 'hPa' );
     add( 'Precipitation', row.rainMm, 'mm' );
+    add( 'Snow amount', row.snowMm, 'mm' );
     add( 'Rain chance', row.rainProb, '%' );
     add( 'Wind', timelineValue( row, 'windSpeed' ), 'km/h' );
-    add( 'Gust', row.windGust, row.windUnit || 'km/h' );
+    add( 'Gust', timelineValue( row, 'windGust' ), 'km/h' );
     add( 'Dew point', row.dewPoint, '°C' );
     add( 'Wet bulb', row.wetBulb, '°C' );
     add( 'Storm chance', row.stormProb, '%' );
     add( 'Ice thickness', row.iceThicknessMm, 'mm' );
     if ( row.windDir ) details.push( { label: 'Wind direction', value: row.windDir + ( finite( row.windDeg ) ? ' · ' + row.windDeg + '°' : '' ) } );
+    if ( typeof row.isDaytime === 'boolean' ) details.push( { label: 'Daypart', value: row.isDaytime ? 'Daytime' : 'Nighttime' } );
     if ( row.precipitationType ) details.push( { label: 'Precipitation type', value: moonPhaseLabel( row.precipitationType ) } );
   }
   if ( !row || index === null ) return <p className="vl-timeline-empty" role="status">Hourly data unavailable</p>;
@@ -158,7 +166,7 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
           { outlook.wind && <div><dt>Peak reported wind</dt><dd>{ numberLabel( outlook.wind.high.value, 'km/h' ) } · { formatTime( outlook.wind.high.time ) }</dd></div> }
           { outlook.rainWindows.length > 0 && <div><dt>Forecast precipitation windows</dt><dd>{ outlook.rainWindows.slice( 0, 3 ).map( window => <span key={ window.start }>{ formatTime( window.start ) } – { formatTime( window.end ) }</span> ) }{ outlook.rainWindows.length > 3 && <span>+ { outlook.rainWindows.length - 3 } more</span> }</dd></div> }
         </dl>
-        <p>Based only on the reported future hours for this selection; unreported hours are not assumed dry. Includes data from Google Maps.</p>
+        <p>Based only on the reported future hours for this selection; unreported hours are not assumed dry.</p>
       </details> }
       { forecastStrip && !history && (
         <VayuLokForecastRail label="Hourly weather forecast" selected={ index }><div className="vl-timeline-forecast-strip">
