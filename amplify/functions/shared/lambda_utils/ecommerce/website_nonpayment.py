@@ -24,7 +24,7 @@ SERVICES = {
 # Proposed native wording is not an attestation of the published Meta asset.
 # An operator must independently approve the exact website disclosure before
 # setting this second gate. The old WhatsApp referral receiver is unchanged.
-REFERRAL_CONSENT_VERSION = "F008-website-sharing-consent-v1"
+REFERRAL_CONSENT_VERSION = "F008-website-sharing-consent-v2"
 REFERRAL_CONSENT_FLAG = "WEBSITE_F008_CONSENT_APPROVED"
 DAILY_LIMIT = 10
 RATE_KIND = "WEBSITE_NONPAYMENT_RATE_V1"

@@ -168,9 +168,9 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       onExpired={ onExpired } onClose={ onClose } preview={ <>
         <PreviewFields fields={ [
           { type: 'TextInput', name: 'referred_name', label: 'Their name', required: true, maxLength: 120 },
-          { type: 'TextInput', name: 'referred_whatsapp', label: 'Their WhatsApp number', required: true, maxLength: 30 },
-          { type: 'TextArea', name: 'referral_details', label: 'Anything we should know?', required: true, maxLength: 300 },
-          { type: 'Consent', name: 'permission_confirmed', label: 'Permission to share their number', required: true },
+          { type: 'TextInput', name: 'referred_whatsapp', label: 'WhatsApp number', required: true, maxLength: 30 },
+          { type: 'TextArea', name: 'referral_details', label: 'Tell us more', required: true, maxLength: 300 },
+          { type: 'Consent', name: 'permission_confirmed', label: 'I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.', required: true },
         ] } />
         <p className="osf-notice" role="status">Referral is not available on the website yet. No details have been collected.</p>
         <div className="osf-actions"><button type="button" className="osf-action" disabled>Submit referral</button>{ close }</div>
