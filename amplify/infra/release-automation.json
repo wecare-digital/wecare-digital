@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Release automation - deploys non-payment Lambdas, docs-scraper and Arogya after each successful Amplify build of wecare.digital, retries transient Amplify failures once, and runs a daily drift check.",
+  "Description": "Release automation - deploys all Lambdas (payment with error-watch rollback), docs-scraper and Arogya after each successful Amplify build of wecare.digital, retries transient Amplify failures once, and runs a daily drift check.",
   "Resources": {
     "ReleaseLogs": {
       "Type": "AWS::Logs::LogGroup",
@@ -105,42 +105,6 @@
                   ]
                 },
                 {
-                  "Sid": "NeverTouchPaymentFunctions",
-                  "Effect": "Deny",
-                  "Action": [
-                    "lambda:UpdateFunctionCode",
-                    "lambda:UpdateFunctionConfiguration",
-                    "lambda:PublishVersion",
-                    "lambda:UpdateAlias",
-                    "lambda:CreateAlias",
-                    "lambda:DeleteAlias",
-                    "lambda:PutFunctionConcurrency",
-                    "lambda:DeleteFunction",
-                    "lambda:AddPermission",
-                    "lambda:RemovePermission"
-                  ],
-                  "Resource": [
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-checkout",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-checkout:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-commerce",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-commerce:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-razorpay-webhook",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-razorpay-webhook:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-invoice-engine",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-invoice-engine:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-payments-read",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-payments-read:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-secure-files",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-secure-files:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-whatsapp-business-api",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-whatsapp-business-api:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-customer-invoice",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-customer-invoice:*",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-billing",
-                    "arn:aws:lambda:us-east-1:775261844268:function:wecare-billing:*"
-                  ]
-                },
-                {
                   "Sid": "DocsImageBuild",
                   "Effect": "Allow",
                   "Action": [
@@ -201,6 +165,12 @@
                   "Resource": "arn:aws:iam::775261844268:role/wecare-arogya-booking-Role-hsOv7mzm6Ayq"
                 },
                 {
+                  "Sid": "WatchErrors",
+                  "Effect": "Allow",
+                  "Action": "cloudwatch:GetMetricStatistics",
+                  "Resource": "*"
+                },
+                {
                   "Sid": "Notify",
                   "Effect": "Allow",
                   "Action": "sns:Publish",
@@ -217,7 +187,7 @@
       "DependsOn": "ReleaseLogs",
       "Properties": {
         "Name": "wecare-release-automation",
-        "Description": "Deploys non-payment Lambdas, docs-scraper and Arogya for the newest successful Amplify commit (scripts/auto_release.py)",
+        "Description": "Deploys all zip Lambdas (payment ones with preflight + rollback), docs-scraper and Arogya (scripts/auto_release.py)",
         "ServiceRole": {
           "Fn::GetAtt": [
             "ReleaseRole",

@@ -7,8 +7,10 @@ What it does, in order:
 1. Zip fleet: `deploy_all_lambdas.py <every non-payment function>`. Unchanged
    functions are skipped by the script itself (sha match), so this is a no-op
    when nothing changed.
-2. Payment functions are NEVER deployed here (the CodeBuild role also has an
-   explicit IAM Deny for them). A dry run reports which ones are behind.
+2. Payment functions (owner decision 2026-12-02): when any is behind, the
+   short-commerce preflight runs, then all nine deploy together. If the deploy
+   fails, checkout/commerce differ, or any new :live version logs a Lambda error
+   in the next 5 minutes, every moved alias is rolled back automatically.
 3. wecare-docs-scraper (container image): rebuilt with the existing
    `wecare-docs-scraper-image-build` project when its source or lambda_utils
    changed since the live image's commit, then the function is pointed at the
@@ -41,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
 TOPIC = f"arn:aws:sns:{REGION}:{ACCOUNT}:wecare-alarm-notifications"
-# Keep in sync with the explicit Deny in amplify/infra/release-automation.json.
+# Deployed together, with preflight, error watch and automatic rollback.
 PAYMENT_FUNCTIONS = (
     "wecare-checkout", "wecare-commerce", "wecare-razorpay-webhook",
     "wecare-invoice-engine", "wecare-payments-read", "wecare-secure-files",
@@ -53,6 +55,7 @@ DOCS_REPO = "wecare-docs-scraper"
 DOCS_PATHS = ("amplify/functions/operations/docs-scraper", "amplify/functions/shared/lambda_utils")
 AROGYA_STACK = "wecare-arogya-booking"
 AROGYA_FUNCTION = "wecare-arogya-booking"
+WATCH_SECONDS = 300  # error watch after a payment release
 
 session = boto3.session.Session(region_name=REGION)
 lam = session.client("lambda")
@@ -120,14 +123,64 @@ def release_zip_fleet(dry_run: bool) -> None:
         failures.append(f"deploy_all_lambdas.py exited {proc.returncode}")
 
 
-def report_payment_drift() -> None:
+def lambda_errors(names: list[str], since: float) -> dict[str, float]:
+    cw = session.client("cloudwatch")
+    import datetime as dt
+    start = dt.datetime.fromtimestamp(since - 60, dt.timezone.utc)
+    end = dt.datetime.now(dt.timezone.utc)
+    out = {}
+    for name in names:
+        points = cw.get_metric_statistics(Namespace="AWS/Lambda", MetricName="Errors",
+                                          Dimensions=[{"Name": "FunctionName", "Value": name},
+                                                      {"Name": "Resource", "Value": f"{name}:live"}],
+                                          StartTime=start, EndTime=end, Period=60, Statistics=["Sum"])["Datapoints"]
+        out[name] = sum(p["Sum"] for p in points)
+    return out
+
+
+def release_payment(dry_run: bool) -> None:
+    """Deploy all payment functions together, watch :live errors, roll back on any."""
     proc = deploy_script(["--dry-run", *PAYMENT_FUNCTIONS])
     behind = per_function(proc.stdout, "WOULD UPDATE")
-    if behind:
-        report.append("Payment functions BEHIND main (deploy manually after review): "
-                      + ", ".join(behind))
     if proc.returncode != 0:
         failures.append(f"payment dry run exited {proc.returncode}")
+        return
+    if not behind:
+        return
+    if dry_run:
+        report.append("Payment functions would update: " + ", ".join(behind))
+        return
+    pre = run([sys.executable, "scripts/check_short_commerce_packages.py"])
+    if pre.returncode != 0:
+        failures.append("payment preflight failed; nothing deployed: " + (pre.stdout + pre.stderr)[-400:])
+        return
+    previous = {n: lam.get_alias(FunctionName=n, Name="live")["FunctionVersion"] for n in PAYMENT_FUNCTIONS}
+    started = time.time()
+    # All nine together so checkout/commerce/invoice-engine never run different code.
+    proc = deploy_script(list(PAYMENT_FUNCTIONS))
+    moved = {n: lam.get_alias(FunctionName=n, Name="live")["FunctionVersion"] for n in PAYMENT_FUNCTIONS}
+    changed = [n for n in PAYMENT_FUNCTIONS if moved[n] != previous[n]]
+    shas = {n: lam.get_function_configuration(FunctionName=f"{n}:live")["CodeSha256"]
+            for n in ("wecare-checkout", "wecare-commerce")}
+    problem = None
+    if proc.returncode != 0:
+        problem = f"deploy_all_lambdas.py exited {proc.returncode}"
+    elif shas["wecare-checkout"] != shas["wecare-commerce"]:
+        problem = "checkout and commerce live code differ"
+    else:
+        time.sleep(WATCH_SECONDS)
+        errors = {n: v for n, v in lambda_errors(changed, started).items() if v > 0}
+        if errors:
+            problem = f"Lambda errors on new versions within {WATCH_SECONDS // 60} min: {errors}"
+    if problem:
+        for n in changed:
+            lam.update_alias(FunctionName=n, Name="live", FunctionVersion=previous[n])
+        failures.append(f"PAYMENT RELEASE ROLLED BACK ({problem}). Restored: "
+                        + ", ".join(f"{n} v{moved[n]}->v{previous[n]}" for n in changed))
+        return
+    report.append("Payment functions deployed (no errors in watch window): "
+                  + ", ".join(f"{n} v{previous[n]}->v{moved[n]}" for n in changed)
+                  + "\n  rollback: aws lambda update-alias --function-name <fn> --name live --function-version <old>")
 
 
 def git(*args: str) -> subprocess.CompletedProcess:
@@ -264,7 +317,7 @@ def main() -> int:
     if head != args.commit:
         sys.exit(f"Checkout is at {head}, not {args.commit}")
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
-    for step in (lambda: release_zip_fleet(args.dry_run), report_payment_drift,
+    for step in (lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
                  lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run)):
         try:
             step()
