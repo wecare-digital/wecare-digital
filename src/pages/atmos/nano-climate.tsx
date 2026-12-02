@@ -167,8 +167,18 @@ const VayuLokPage: React.FC = () => {
           main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:24px;padding-block-end:20px}
           main.vl-page > .rh-shell.is-compact .rh-split{gap:24px}
         }
-        html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:var(--public-brand-lime,#d1f470) #edf0e9!important}
+        html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:var(--public-brand-lime,#d1f470) #fff!important}
         html:has(main.vl-page)::-webkit-scrollbar-thumb,main.vl-page *::-webkit-scrollbar-thumb{background:var(--public-brand-lime,#d1f470)!important;border-radius:999px}
+        @media(min-width:1025px){main.vl-page > .rh-shell.is-compact .rh-split{grid-template-columns:minmax(0,1.2fr) minmax(0,460px);gap:clamp(24px,4vw,68px)}}
+        main.vl-page .vl-live-connected-workspace .public-picker-trigger{background:transparent;border-radius:0;border-bottom:2px solid var(--public-search-underline);padding:8px 0;font-size:17px;font-weight:600;min-height:52px}
+        main.vl-page .vl-live-connected-workspace .public-picker-count,main.vl-page .vl-live-connected-workspace .public-picker-footer{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        main.vl-page .vl-live-connected-workspace .public-lime-arrow{width:36px;height:36px;flex-basis:36px}
+        main.vl-page .vl-live-connected-workspace .public-picker-search{background:#fff;border-radius:0;border-bottom:1px solid var(--public-hairline)}
+        main.vl-page .vl-live-connected-workspace .public-picker-panel{background:#fff;border-radius:8px;box-shadow:0 8px 24px #173c1920;padding:8px}
+        main.vl-page .vl-live-connected-workspace .public-picker-list button{background:#fff;min-height:48px;font-size:16px}
+        main.vl-page .vl-live-connected-workspace .public-picker-list button:is(:hover,.is-active,[aria-selected=true]){background:var(--public-brand-lime)}
+        main.vl-page .vl-live-connected-workspace .public-picker.is-compact-currency .public-picker-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible}
+        main.vl-page .vl-live-connected-workspace .public-picker-currency-name{white-space:normal;overflow:visible;text-overflow:clip}
         /* Hero spacing is tightened for this route only; the shared hero and Home are untouched. */
         main.vl-page .rh-shell{padding-top:72px}
         main.vl-page .rh-layout{padding-top:32px}
