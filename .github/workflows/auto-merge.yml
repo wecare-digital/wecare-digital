@@ -1,6 +1,7 @@
 name: Auto-merge
 # Turns on GitHub auto-merge (squash) for every PR opened from a branch in this
-# repo. With no required checks (CI removed 2026-12-01) the PR merges at once.
+# repo, drafts included (a draft is marked ready first). With no required checks
+# (CI removed 2026-12-01) the PR merges at once.
 #
 # pull_request_target runs THIS file from the base branch, never from the PR,
 # and nothing here checks out or runs PR code, so a branch cannot edit this
@@ -11,14 +12,14 @@ name: Auto-merge
 # for the merge: merges made with it do not trigger other workflows.
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, synchronize]
+    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize]
   # Manual run: only checks that AUTOMERGE_TOKEN works; merges nothing.
   workflow_dispatch:
 permissions: {}
 jobs:
   enable:
     name: Enable auto-merge
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -30,6 +31,12 @@ jobs:
           push="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push')"
           test "$push" = "true" || { echo "::error::AUTOMERGE_TOKEN cannot write to $GITHUB_REPOSITORY"; exit 1; }
           echo "AUTOMERGE_TOKEN works and can write to $GITHUB_REPOSITORY"
+      - name: Mark draft ready
+        if: github.event_name == 'pull_request_target' && github.event.pull_request.draft
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr ready "$PR_URL"
       - name: Enable auto-merge (squash)
         if: github.event_name == 'pull_request_target'
         env:
