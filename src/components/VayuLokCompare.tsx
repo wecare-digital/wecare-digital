@@ -94,7 +94,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
     } }>
       <summary>Compare locations</summary>
       { open && <>
-        <p>Compare current { mode === 'air' ? 'air quality' : 'weather' } at two locations. Only the selected comparison is requested.</p>
+        <p>Compare current { mode === 'air' ? 'air quality' : 'weather' } at two locations.</p>
         <label htmlFor="nc-compare-target">Second location</label>
         <select id="nc-compare-target" value={ targetRef } onChange={ event => changeTarget( event.target.value ) }>
           <option value="">Choose a location</option>
@@ -117,19 +117,22 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
       </> }
       <style jsx>{`
         .nc-compare{margin:12px 0 0;border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body);font-size:var(--public-body-size)}
-        summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer;font-weight:600;color:var(--public-brand-green)}
+        summary{min-height:44px;padding:16px 0;box-sizing:border-box;cursor:pointer;font-weight:var(--public-section-weight);font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
         label{display:block;font-size:var(--public-supporting-size);margin:8px 0 4px}
         input,select,button{font:inherit;box-sizing:border-box;min-height:44px;max-width:100%;border-radius:6px}
-        input,select{width:100%;min-width:0;padding:8px;border:1px solid var(--public-hairline);background:var(--public-bg);color:var(--public-body)}
-        button{margin:8px 0;border:1px solid var(--public-brand-green);background:var(--public-bg);color:var(--public-brand-green);padding:8px 14px;font-weight:600;cursor:pointer}
+        input,select{width:100%;min-width:0;padding:8px;border:0;border-radius:0;border-bottom:2px solid var(--public-search-underline);background:var(--public-bg);color:var(--public-body);font-size:var(--public-mobile-form-font-size)}
+        button{margin:12px 0;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 16px;font-weight:600;cursor:pointer}
         button:disabled{color:var(--public-muted);border-color:var(--public-hairline);cursor:default}
         :is(button,input,select,summary):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         .nc-compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-        section{min-width:0;padding:12px;border:1px solid var(--public-hairline);border-radius:8px}
+        section{min-width:0;padding:clamp(12px,2vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}
+        .nc-compare-pair>section:first-child{background:var(--public-hover-surface)}
+        .nc-compare-pair dl>div:first-child dd{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);color:var(--public-brand-green)}
         h3{font-size:var(--public-supporting-size);margin:0 0 10px;overflow-wrap:anywhere;color:var(--public-heading)}
         dl,dd{margin:0}dl>div{padding:6px 0;border-bottom:1px solid var(--public-hairline)}
         dt,p{font-size:var(--public-meta-size);line-height:1.5;overflow-wrap:anywhere}
         dd{font-size:var(--public-data-size);font-weight:600;color:var(--public-heading);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+        @media(max-width:767px){summary{font-size:var(--public-mobile-section-size)}}
         @media(max-width:389px){.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
       `}</style>
     </details>
