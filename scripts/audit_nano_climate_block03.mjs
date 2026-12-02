@@ -10,18 +10,24 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const requireQA = createRequire(process.env.NANO_QA_PACKAGE_JSON || import.meta.url);
-const { chromium } = requireQA('playwright');
+const { chromium, webkit, firefox } = requireQA('playwright');
+const engine=process.env.NANO_QA_ENGINE || 'chromium';
+const scope=process.env.NANO_QA_SCOPE || 'block03';
+const engineType={chromium,webkit,firefox}[engine];
+assert.ok(engineType,'Unsupported QA browser engine');
 const { AxeBuilder } = requireQA('@axe-core/playwright');
 const origin = 'http://127.0.0.1:4173';
 const out = process.env.NANO_QA_OUTPUT || 'nano-block03-qa';
 const profiles = [
   ['desktop',1440,900], ['wide',2560,1440], ['tablet',768,1024],
-  ['phone',390,844], ['fold',280,653], ['landscape',844,390],
+  ['phone',390,844], ['compact-phone',320,568], ['large-phone',430,932], ['fold',280,653], ['landscape',844,390],
 ];
 await mkdir(out,{recursive:true});
-const report={mode:'immutable-export / synthetic readings and map SDK',revision:process.env.GITHUB_SHA || null,
-  limitations:['No native Google tile or panorama verification.','No live measurement or provider coverage verification.','Automated accessibility checks do not certify manual accessibility.'],profiles:[]};
-const browser=await chromium.launch({headless:true});
+const report={mode:'immutable-export / synthetic readings and map SDK',engine,scope,revision:process.env.GITHUB_SHA || null,
+  limitations:['No native Google tile or panorama verification.','No live measurement or provider coverage verification.','Automated accessibility checks do not certify manual accessibility.','Browser-engine/device-size emulation is not physical iOS WKWebView or Android WebView QA.'],profiles:[]};
+const executablePath=engine==='chromium'?process.env.NANO_QA_CHROMIUM_PATH:undefined;
+const browser=await engineType.launch({headless:true,...(executablePath?{executablePath}:{})});
+report.browserVersion=browser.version();
 const save=async()=>writeFile(join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(fn,message,timeout=20000){
@@ -84,7 +90,8 @@ try{
   for(const [name,width,height] of profiles){
     const result={name,width,height,status:'fail',checks:[],screenshots:[]};
     report.profiles.push(result);
-    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
+    const touch=width<=1024;
+    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce',hasTouch:touch,...(engine!=='firefox'?{isMobile:touch}:{})});
     let releaseDaily;
     const delayed=new Promise(resolve=>{releaseDaily=resolve;});
     let dailyRequested=false,dailyFinished=false,allowDubaiReadings=false;
@@ -93,6 +100,10 @@ try{
     const check=(condition,label)=>{assert.ok(condition,label);result.checks.push(label);};
     try{
       await context.addInitScript(installMapFixture);
+      if(scope==='blocks12')await context.addInitScript(()=>{
+        // Deterministically exercise the denied/unavailable clipboard fallback.
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('Fixture clipboard denied')}}});
+      });
       await context.route('**/*',async route=>{
         const req=route.request(),u=new URL(req.url());
         if(u.pathname.endsWith('/vayulok/environment')){
@@ -199,11 +210,13 @@ try{
       const header=location.locator('.vl-live-reading-header');
       const searchProblems=await search.evaluate(root=>{
         const issues=[],field=root.querySelector('[data-public-search-field="compact"]'),input=field?.querySelector('input[type="search"]'),mic=field?.querySelector('button.voice-search-mic');
-        if(!field||!input||!mic)return ['Shared search field, input or microphone missing'];
-        const style=getComputedStyle(input),r=input.getBoundingClientRect(),m=mic.getBoundingClientRect(),f=field.getBoundingClientRect();
+        if(!field||!input)return ['Shared search field or input missing'];
+        // Unsupported WebViews may legitimately omit the speech-recognition mic.
+        const style=getComputedStyle(input),r=input.getBoundingClientRect(),m=mic?.getBoundingClientRect(),f=field.getBoundingClientRect();
         if(getComputedStyle(field).display!=='flex'||style.backgroundColor!=='rgba(0, 0, 0, 0)'||style.borderBottomColor!=='rgb(209, 244, 112)'||parseFloat(style.borderBottomWidth)!==2||parseFloat(style.minHeight)<46||parseFloat(style.borderTopWidth)!==0||parseFloat(style.borderLeftWidth)!==0||parseFloat(style.borderRightWidth)!==0)issues.push('Search does not match the unified compact underline');
-        if(m.width<44||m.height<44||r.left<f.left-1||r.right>f.right+1||m.left<f.left-1||m.right>f.right+1||root.scrollWidth>root.clientWidth+2)issues.push('Search or microphone overflows or has a small touch target');
-        if(Math.min(r.right,m.right)-Math.max(r.left,m.left)>1&&Math.min(r.bottom,m.bottom)-Math.max(r.top,m.top)>1)issues.push('Microphone overlaps editable input');
+        if(r.left<f.left-1||r.right>f.right+1||root.scrollWidth>root.clientWidth+2||(m&&(m.width<44||m.height<44||m.left<f.left-1||m.right>f.right+1)))issues.push('Search or microphone overflows or has a small touch target');
+        if(m&&Math.min(r.right,m.right)-Math.max(r.left,m.left)>1&&Math.min(r.bottom,m.bottom)-Math.max(r.top,m.top)>1)issues.push('Microphone overlaps editable input');
+        if(parseFloat(style.fontSize)<16)issues.push('Search font is too small for iOS focus');
         return issues;
       });
       check(!searchProblems.length,'Block 02 shared search: '+(searchProblems.join('; ')||'unified input and mic fit'));
@@ -217,10 +230,18 @@ try{
           if(l.width<44||l.height<44||overlap(n,l)||!fits(l)||!fits(b)||overlap(rect(root.querySelector('.vl-live-air-context')),b))issues.push('Location title, share or mode controls overlap or overflow');
           if(address&&(rect(address).top<t.bottom-1||!fits(rect(address))))issues.push('Address is not on a separate full-width line');
           if(root.scrollWidth>root.clientWidth+2||title.scrollWidth>title.clientWidth+2)issues.push('Location row clips long text');
+          const indicator=tabs.querySelector('.vl-live-mode-indicator'), selectedButton=buttons.find(button=>button.id==='vl-live-'+mode+'-tab');
+          if(getComputedStyle(tabs).backgroundColor!=='rgb(242, 249, 222)'||tabs.dataset.selectedMode!==mode||!indicator||!selectedButton)issues.push('Connected homepage capsule or selection is missing');
+          if(indicator&&selectedButton){
+            const p=rect(indicator),q=rect(selectedButton);
+            if(getComputedStyle(indicator).display!=='none'){
+              if(getComputedStyle(indicator).backgroundColor!=='rgb(209, 244, 112)'||Math.abs(p.left-q.left)>2||Math.abs(p.right-q.right)>2||Math.abs(p.top-q.top)>2||Math.abs(p.bottom-q.bottom)>2)issues.push('Sliding lime indicator does not align with selected option');
+            }else if(getComputedStyle(selectedButton).backgroundColor!=='rgb(209, 244, 112)')issues.push('Narrow stacked selection is not lime');
+          }
+          if(overlap(rect(buttons[0]),rect(buttons[1])))issues.push('Mode buttons overlap');
           for(const button of buttons){
             const q=rect(button),s=getComputedStyle(button),selected=button.id==='vl-live-'+mode+'-tab';
-            if(Math.abs(q.width-44)>1||Math.abs(q.height-44)>1||!fits(q)||button.textContent.trim()||!button.getAttribute('aria-label')||!button.querySelector('svg')||parseFloat(s.borderTopWidth)!==0||button.getAttribute('aria-selected')!==String(selected)||button.tabIndex!==(selected?0:-1))issues.push('Mode target, icon or selected state is incorrect');
-            if(selected?s.backgroundColor!=='rgb(209, 244, 112)':!['rgba(0, 0, 0, 0)','rgb(242, 249, 222)'].includes(s.backgroundColor))issues.push('Mode styling is not lime-active/transparent-inactive');
+            if(q.width<44||q.height<48||!fits(q)||button.textContent.trim()!==button.getAttribute('aria-label')||!button.querySelector('svg')||parseFloat(s.borderTopWidth)!==0||button.getAttribute('aria-selected')!==String(selected)||button.tabIndex!==(selected?0:-1)||button.scrollWidth>button.clientWidth+2)issues.push('Mode target, label, icon or selected state is incorrect');
           }
           return issues;
         },mode);
@@ -231,6 +252,48 @@ try{
       await search.screenshot({path:searchPath,animations:'disabled',timeout:15000});
       await header.screenshot({path:locationPath,animations:'disabled',timeout:15000});
       result.screenshots.push(searchPath,locationPath);
+      if(scope==='blocks12'){
+        const hero=page.locator('main.vl-page > .rh-shell');
+        const clock=hero.locator('.vl-clock-group');
+        await clock.locator('time[datetime]').waitFor();
+        const heroIssues=await hero.evaluate(root=>{
+          const issues=[],layout=root.querySelector('.rh-layout'),clock=root.querySelector('.vl-clock-group'),arch=clock?.querySelector('.vl-clock-arch'),readout=clock?.querySelector('.vl-clock-readout'),zone=arch?.querySelector('.vl-clock-safe-zone'),search=document.querySelector('.vl-live-map-search');
+          if(!layout||!clock||!arch||!readout||!zone||!search)return ['Missing hero or clock layout'];
+          const r=e=>e.getBoundingClientRect(),t=r(readout),z=r(zone);
+          const embedded=clock.querySelector('.vl-clock-stage').classList.contains('is-embedded');
+          if(parseFloat(getComputedStyle(layout).paddingTop)>41||r(root).bottom>r(search).top+2)issues.push('Hero spacing or search overlap');
+          if(embedded?(t.left<z.left-1||t.right>z.right+1||t.top<z.top-1||t.bottom>z.bottom+1):t.top<r(arch).bottom-1)issues.push('Clock readout outside safe area');
+          if(document.documentElement.scrollWidth>window.innerWidth+2||clock.scrollWidth>clock.clientWidth+2||readout.scrollWidth>readout.clientWidth+2)issues.push('Horizontal overflow');
+          return issues;
+        });
+        check(!heroIssues.length,'Block 01 full-page layout: '+(heroIssues.join('; ')||'clock, hero and search fit'));
+        const heroPath=join(out,name+'-block01-hero.png');
+        await hero.screenshot({path:heroPath,animations:'disabled',timeout:15000});result.screenshots.push(heroPath);
+        const originalPlace=(await header.locator('.nc-location-title strong').textContent()).trim();
+        await weather.click();await reading('23°');await verifyLocation('weather');
+        await until(async()=>(await hero.locator('h1').textContent()).includes('Weather'),'Hero follows Weather selection');
+        check((await header.locator('.nc-location-title strong').textContent()).trim()===originalPlace,'Mode change preserves selected location');
+        const switchPath=join(out,name+'-block02-weather.png');
+        await header.screenshot({path:switchPath,animations:'disabled',timeout:15000});result.screenshots.push(switchPath);
+        await header.getByRole('button',{name:'Copy location link',exact:true}).click();
+        const manual=header.locator('.nc-manual-link input');
+        await manual.waitFor();
+        const link=await manual.inputValue();
+        check(link.startsWith('https://wecare.digital/atmos/nano-climate/#climate=')&&new URLSearchParams(link.split('#')[1]).get('mode')==='weather','Clipboard-denied fallback uses canonical public URL and active mode');
+        await weather.focus();await weather.press('Home');await reading('321');await verifyLocation('air');
+        await until(async()=>(await hero.locator('h1').textContent()).includes('Air'),'Keyboard change updates hero and readings');
+        const picker=search.getByRole('combobox',{name:'Search a city or place',exact:true});
+        await picker.fill('28.6139,77.2090');
+        await search.getByRole('option').first().waitFor();
+        check(await search.getByRole('button',{name:'Clear search',exact:true}).isVisible(),'Typed search works without voice input');
+        await search.getByRole('button',{name:'Clear search',exact:true}).click();
+        check((await picker.inputValue())==='','Clear search works');
+        const axe=await new AxeBuilder({page}).include('.vl-clock-group').include('.vl-live-map-search').include('.vl-live-reading-header').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+        result.blocks12Accessibility=axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));
+        check(!result.blocks12Accessibility.length,'Scoped Block 01/02 axe: '+(result.blocks12Accessibility.map(v=>v.id).join(', ')||'no automated violations'));
+        result.status='pass';
+        continue;
+      }
       await until(async()=>await pm.isEnabled(),'Map fixture failed to become ready');
       check(!/India AQI|Universal AQI|Local AQI|NAQI|UAQI/.test(await current.textContent()+' '+await map.textContent()),'Only the single unnamed Air score appears in Block 03');
       check((await mapButton.textContent()).trim()==='Map'&&await mapButton.getAttribute('aria-pressed')==='true','Visible Map label and standard map default');

@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [wecare.digital]
     paths:
+      - 'src/pages/atmos/nano-climate.tsx'
+      - 'src/components/VayuLokLocationLinks.ts'
       - 'src/components/VayuLokClimateClock.tsx'
       - 'src/components/VayuLokLive.tsx'
       - 'src/components/VayuLokLocationActions.tsx'

@@ -156,7 +156,17 @@ const VayuLokPage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        /* Only Nano Climate; preserve the shared hero and other routes. */
+        /* Only Nano Climate; preserve the shared hero and other routes.
+           Keep the shell's header clearance; reduce the surplus inner whitespace. */
+        main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:40px;padding-block-end:24px}
+        @media(max-width:1024px){
+          main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:32px}
+          main.vl-page > .rh-shell.is-compact .rh-split{gap:32px}
+        }
+        @media(max-width:767px){
+          main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:24px;padding-block-end:20px}
+          main.vl-page > .rh-shell.is-compact .rh-split{gap:24px}
+        }
         html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:var(--public-brand-lime,#d1f470) #edf0e9!important}
         html:has(main.vl-page)::-webkit-scrollbar-thumb,main.vl-page *::-webkit-scrollbar-thumb{background:var(--public-brand-lime,#d1f470)!important;border-radius:999px}
         @media(forced-colors:active){html:has(main.vl-page),main.vl-page,main.vl-page *{scrollbar-color:auto!important}}
