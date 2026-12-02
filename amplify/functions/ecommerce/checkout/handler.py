@@ -3611,8 +3611,13 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         "selectedOrderNumber": number, "sku": contract.sku,
         "flowCapability": contract.flow_capability, "fulfillmentKind": contract.fulfillment_kind,
     }
+    native_pickup = spec is website_submit_request.PICKUP
+    if native_pickup:
+        verified["websiteForm"] = website_pickup.VERSION
     if action == "request-service-web-quote":
-        refusal = service_requests.checkout_preflight(line_items, {}, verified_service_context=verified)
+        refusal = service_requests.checkout_preflight(
+            line_items, {}, verified_service_context=verified,
+            native_website_pickup=native_pickup)
         if refusal is not None:
             return answer(refusal[0], refusal[1])
         try:
@@ -3643,7 +3648,9 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         return answer(400, {"error": "INVALID_REQUEST"})
     verified.update(websiteForm=spec.version,
                     websiteRequestKey=key, websiteRequestNote=note)
-    refusal = service_requests.checkout_preflight(line_items, {}, verified_service_context=verified)
+    refusal = service_requests.checkout_preflight(
+        line_items, {}, verified_service_context=verified,
+        native_website_pickup=native_pickup)
     if refusal is not None:
         return answer(refusal[0], refusal[1])
     profile = _checkout_profile(identity)
