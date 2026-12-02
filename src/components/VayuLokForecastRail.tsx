@@ -8,6 +8,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
 } ) {
   const viewport = useRef<HTMLDivElement>( null );
   const [ edges, setEdges ] = useState( { previous: false, next: false } );
+  const [ progress, setProgress ] = useState( 0 );
   const measure = useCallback( () => {
     const el = viewport.current;
     const first = el?.firstElementChild?.firstElementChild;
@@ -19,6 +20,8 @@ export default function VayuLokForecastRail( { label, selected, children }: {
     const previous = rtl ? a.right > bounds.right + 2 : a.left < bounds.left - 2;
     const next = rtl ? b.left < bounds.left - 2 : b.right > bounds.right + 2;
     setEdges( old => old.previous === previous && old.next === next ? old : { previous, next } );
+    const travel = el.scrollWidth - el.clientWidth;
+    setProgress( travel > 0 ? Math.max( 0, Math.min( 100, Math.abs( el.scrollLeft ) / travel * 100 ) ) : 100 );
   }, [] );
   useEffect( () => {
     const el = viewport.current;
@@ -47,18 +50,24 @@ export default function VayuLokForecastRail( { label, selected, children }: {
   };
   return (
     <div className="vl-forecast-rail" role="group" aria-label={ label }>
-      <button type="button" className="vl-forecast-arrow" aria-label={ 'Previous ' + label.toLowerCase() } disabled={ !edges.previous } onClick={ () => scroll( -1 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <div ref={ viewport } className="vl-forecast-viewport" onScroll={ measure }>{ children }</div>
-      <button type="button" className="vl-forecast-arrow" aria-label={ 'Next ' + label.toLowerCase() } disabled={ !edges.next } onClick={ () => scroll( 1 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <div className="vl-forecast-nav">
+        <button type="button" className="vl-forecast-arrow" aria-label={ 'Previous ' + label.toLowerCase() } disabled={ !edges.previous } onClick={ () => scroll( -1 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" className="vl-forecast-arrow" aria-label={ 'Next ' + label.toLowerCase() } disabled={ !edges.next } onClick={ () => scroll( 1 ) }><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+      <div ref={ viewport } className="vl-forecast-viewport" tabIndex={ 0 } aria-label={ label } onScroll={ measure }>{ children }</div>
+      <div className="vl-forecast-progress" aria-hidden="true"><span style={ { width: progress + '%' } } /></div>
       <style jsx>{`
-        .vl-forecast-rail{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center;min-width:0;max-width:100%}
-        .vl-forecast-viewport{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-inline:contain;padding:2px 0 8px}
-        .vl-forecast-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-brand-green)}
-        .vl-forecast-arrow:disabled{opacity:.35;cursor:default}
-        .vl-forecast-arrow:not(:disabled):hover{background:var(--public-hover-surface)}
+        .vl-forecast-rail{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;margin:8px 0 0}
+        .vl-forecast-nav{display:flex;justify-content:flex-end;gap:8px}
+        .vl-forecast-viewport{min-width:0;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-color:var(--public-brand-lime) white;scrollbar-width:thin;overscroll-behavior-inline:contain;padding:4px 2px 12px}
+        .vl-forecast-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-brand-green);flex:none}
+        .vl-forecast-arrow:disabled{opacity:.6;cursor:default}
+        .vl-forecast-arrow:not(:disabled):hover{background:var(--public-lime-tint)}
         .vl-forecast-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
         :global([dir=rtl]) .vl-forecast-arrow svg{transform:scaleX(-1)}
-        @media(max-width:767px){.vl-forecast-rail{grid-template-columns:44px minmax(0,1fr) 44px}.vl-forecast-viewport{grid-column:1/-1;grid-row:1}.vl-forecast-arrow:first-child{grid-column:1;grid-row:2}.vl-forecast-arrow:last-child{grid-column:3;grid-row:2}}
+        .vl-forecast-progress{height:6px;border-radius:99px;background:var(--public-lime-tint);overflow:hidden}
+        .vl-forecast-progress>span{display:block;height:100%;background:var(--public-brand-lime);border-radius:99px}
+        .vl-forecast-viewport:focus-visible,.vl-forecast-arrow:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
       `}</style>
     </div>
   );
