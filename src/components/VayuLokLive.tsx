@@ -2736,7 +2736,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             <button type="button" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="Metric units (Celsius)" title="Metric units">°C</button>
             <button type="button" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="Imperial units (Fahrenheit)" title="Imperial units">°F</button>
           </div> }
-          { ( detailTab === 'air' ? airAge : weatherAge ) ? <small>{ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'Older reading · ' : '' }{ ( detailTab === 'air' ? airAge : weatherAge )?.label }</small>
+          { ( detailTab === 'air' ? airAge : weatherAge ) ? <small className={ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'is-stale' : undefined }>{ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'Older reading · ' : '' }{ ( detailTab === 'air' ? airAge : weatherAge )?.label }</small>
             : ( detailTab === 'air' ? air : weather ) && <small>Update time unavailable</small> }
         </div>
       </div> }
@@ -5236,13 +5236,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace .vl-live-daily-range>span{background:var(--public-brand-lime)}
 
         /* Approved V10 reference: open, independently sized panorama and readings. */
-        .vl-live-connected-workspace{grid-template-areas:'search' 'location' 'scenehead' 'map' 'current' 'guidance' 'details' 'content'}
+        .vl-live-connected-workspace{max-width:calc(var(--public-content-max) + var(--public-safe-gutter-left) + var(--public-safe-gutter-right));grid-template-areas:'search' 'location' 'scenehead' 'map' 'current' 'guidance' 'details' 'content'}
         @media(min-width:768px){.vl-live-connected-workspace{grid-template-areas:'search search' 'location location' 'scenehead scenehead' 'map current' 'guidance guidance' 'details details' 'content content'}}
-        @media(horizontal-viewport-segments:2){.vl-live-connected-workspace{grid-template-areas:'search' 'location' 'scenehead' 'map' 'current' 'guidance' 'details' 'content'}}
+        @media(horizontal-viewport-segments:2){.vl-live-connected-workspace{max-width:env(viewport-segment-width 0 0);grid-template-areas:'search' 'location' 'scenehead' 'map' 'current' 'guidance' 'details' 'content'}:global([dir='rtl']) .vl-live-connected-workspace{max-width:env(viewport-segment-width 1 0)}}
         .vl-v10-scene-heading{grid-area:scenehead;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;min-width:0;margin:16px 0 18px}
         .vl-v10-section-title{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
         .vl-v10-scene-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--public-brand-green);min-width:0}
-        .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}
+        .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-brand-green)}
         .vl-v10-scene-meta .vl-v10-units{display:flex;flex:none;background:var(--public-lime-tint,#f2f9de);border-radius:8px;gap:0;padding:4px;margin:0}
         .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
         .vl-live-connected-workspace>.vl-live-side-map{align-self:start;margin:0;gap:8px}
