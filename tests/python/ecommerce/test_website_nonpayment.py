@@ -164,3 +164,16 @@ def test_referral_is_private_owner_bound_and_idempotent(setup):
     assert saved["customerId"] == setup.owner.customer_id
     assert len(setup.calls) == setup.keys.puts == 1
     assert setup.run(referral(referral_details="Changed fixture"))[0] == 409
+
+
+def test_referral_stale_disclosure_approval_cannot_enable_revision(setup, monkeypatch):
+    monkeypatch.setenv(web.REFERRAL_CONSENT_FLAG, "F008-website-sharing-consent-v1")
+    assert setup.run({"action": "website-nonpayment-readiness", "service": "referral"}) == (
+        200, {"contract": "F008-website-v1", "available": False})
+    assert setup.run(referral())[0] == 503
+    assert not setup.calls and not setup.keys.puts
+
+
+def test_referral_stale_client_disclosure_cannot_submit(setup):
+    assert setup.run(referral(consentVersion="F008-website-sharing-consent-v1"))[0] == 400
+    assert not setup.calls and not setup.keys.puts
