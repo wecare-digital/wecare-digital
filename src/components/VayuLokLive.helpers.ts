@@ -408,18 +408,27 @@ export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | nu
   const temp = n( row?.temperature?.degrees );
   const feels = n( row?.feelsLikeTemperature?.degrees );
   const rain = n( row?.precipitation?.probability?.percent );
-  const rainMm = n( row?.precipitation?.qpf?.quantity );
+  const amountMm = ( value: { quantity?: unknown; unit?: unknown } | undefined ): number => {
+    const quantity = n( value?.quantity );
+    if ( !Number.isFinite( quantity ) || quantity < 0 ) return NaN;
+    if ( value?.unit === 'INCHES' ) return quantity * 25.4;
+    return value?.unit === 'MILLIMETERS' || value?.unit === undefined ? quantity : NaN;
+  };
+  const rainMm = amountMm( row?.precipitation?.qpf );
+  const snowMm = amountMm( row?.precipitation?.snowQpf );
+  if ( Number.isFinite( snowMm ) ) out.snowMm = snowMm;
+  if ( typeof row?.isDaytime === 'boolean' ) out.isDaytime = row.isDaytime;
   const storm = n( row?.thunderstormProbability );
   const uv = n( row?.uvIndex );
   const windSpeed = n( row?.wind?.speed?.value );
   const windDeg = n( row?.wind?.direction?.degrees );
-  if ( Number.isFinite( temp ) ) out.temp = Math.round( temp );
-  if ( Number.isFinite( feels ) ) out.feelsLike = Math.round( feels );
-  if ( Number.isFinite( rain ) ) out.rainProb = Math.round( rain );
+  if ( Number.isFinite( temp ) ) out.temp = temp;
+  if ( Number.isFinite( feels ) ) out.feelsLike = feels;
+  if ( Number.isFinite( rain ) ) out.rainProb = rain;
   if ( Number.isFinite( rainMm ) ) out.rainMm = rainMm;
-  if ( Number.isFinite( storm ) ) out.stormProb = Math.round( storm );
-  if ( Number.isFinite( uv ) ) out.uv = Math.round( uv );
-  if ( Number.isFinite( windSpeed ) ) out.windSpeed = Math.round( windSpeed );
+  if ( Number.isFinite( storm ) ) out.stormProb = storm;
+  if ( Number.isFinite( uv ) ) out.uv = uv;
+  if ( Number.isFinite( windSpeed ) ) out.windSpeed = windSpeed;
   if ( Number.isFinite( windSpeed ) ) out.windUnit = windUnitLabel( row?.wind?.speed?.unit );
   if ( Number.isFinite( windDeg ) ) {
     out.windDir = windDirection( windDeg );
@@ -438,15 +447,15 @@ export function weatherHourFromApi( row: Record<string, any> ): WeatherHour | nu
   const pressure = n( row?.airPressure?.meanSeaLevelMillibars );
   const cloud = n( row?.cloudCover );
   const ice = n( row?.iceThickness?.thickness );
-  if ( Number.isFinite( humidity ) ) out.humidity = Math.round( humidity );
-  if ( Number.isFinite( dew ) ) out.dewPoint = Math.round( dew );
-  if ( Number.isFinite( heat ) ) out.heatIndex = Math.round( heat );
-  if ( Number.isFinite( chill ) ) out.windChill = Math.round( chill );
-  if ( Number.isFinite( wet ) ) out.wetBulb = Math.round( wet );
-  if ( Number.isFinite( gust ) ) out.windGust = Math.round( gust );
+  if ( Number.isFinite( humidity ) ) out.humidity = humidity;
+  if ( Number.isFinite( dew ) ) out.dewPoint = dew;
+  if ( Number.isFinite( heat ) ) out.heatIndex = heat;
+  if ( Number.isFinite( chill ) ) out.windChill = chill;
+  if ( Number.isFinite( wet ) ) out.wetBulb = wet;
+  if ( Number.isFinite( gust ) ) { out.windGust = gust; out.windGustUnit = windUnitLabel( row?.wind?.gust?.unit ?? row?.wind?.speed?.unit ); }
   if ( Number.isFinite( vis ) ) out.visibilityKm = vis;
-  if ( Number.isFinite( pressure ) ) out.pressureHpa = Math.round( pressure );
-  if ( Number.isFinite( cloud ) ) out.cloudCover = Math.round( cloud );
+  if ( Number.isFinite( pressure ) ) out.pressureHpa = pressure;
+  if ( Number.isFinite( cloud ) ) out.cloudCover = cloud;
   if ( Number.isFinite( ice ) ) out.iceThicknessMm = ice;
   if ( typeof row?.precipitation?.probability?.type === 'string' ) out.precipitationType = row.precipitation.probability.type;
   return out;
