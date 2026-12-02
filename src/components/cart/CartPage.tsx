@@ -964,10 +964,20 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       if ( status === 'DELIVERY_DETAILS_REQUIRED' ) return { kind: 'DELIVERY_DETAILS_REQUIRED' };
       if ( status === 'DELIVERY_METHOD_UNAVAILABLE' ) return { kind: 'DELIVERY_METHOD_UNAVAILABLE' };
 
-      if ( status === 'CHECKOUT_OPTIONS_READY' && data.options )
+      if ( status === 'CHECKOUT_OPTIONS_READY' )
       {
         const options = data.options;
-        if (
+        // Prepare may already have reserved an attempt even if its response is
+        // unusable. Recover that attempt instead of offering a new prepare.
+        const recoverPrepared = (): Outcome => {
+          if ( validCheckoutAttemptId( data.paymentAttemptId ) ) {
+            goToCheckoutStatus( String( data.paymentAttemptId ), reviewedBasket );
+          } else {
+            void Router.replace( CHECKOUT_RECOVERY, undefined, { shallow: true } );
+          }
+          return { kind: 'NAVIGATED' };
+        };
+        if ( !options ||
           typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId )
           || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
           || !Number.isSafeInteger( options.amountPaise ) || typeof options.amountPaise !== 'number'
@@ -975,20 +985,24 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           || ( options.paymentAttemptId !== undefined && options.paymentAttemptId !== data.paymentAttemptId )
         )
         {
-          return { kind: 'MALFORMED' };
+          return recoverPrepared();
         }
 
         // A quote change between review and prepare must never open a payment modal.
         // Exact integer paise equality is checked BEFORE invoking the provider SDK.
         if ( options.currency !== 'INR' || options.amountPaise !== expectedTotalPaise ) {
-          return { kind: 'QUOTE_CHANGED' };
+          return recoverPrepared();
         }
 
         const sdkReady = await loadRazorpaySdk();
-        if ( !sdkReady || !window.Razorpay )
+        // Another tab can change the basket or Vault service intent while
+        // prepare or SDK loading is in flight. Never present the old order as
+        // payment for the newly selected basket.
+        let sameBasket = false;
+        try { sameBasket = basketFingerprint() === reviewedBasket; } catch { /* Storage unavailable. */ }
+        if ( !sdkReady || !window.Razorpay || !sameBasket )
         {
-          goToCheckoutStatus( String( data.paymentAttemptId ), reviewedBasket );
-          return { kind: 'NAVIGATED' };
+          return recoverPrepared();
         }
 
         const attemptId = String( data.paymentAttemptId );
@@ -1016,6 +1030,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           theme: { color: colors.primary },
           prefill: options.prefill,
           handler: async ( result: RazorpaySuccess ) => {
+            if ( railTerminalRef.current ) return;
             // Latched BEFORE verify runs. This is what makes it hold on a LOST response: the
             // request throwing is exactly the case where money may have moved and there is no
             // body to read. Setting it after the fetch would leave the catch arm with a live CTA.
