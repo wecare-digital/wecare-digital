@@ -1,15 +1,15 @@
 """Native pickup form contract for the existing owned-order payment rail.
 
-No provider or storage calls. The legacy published Meta asset attestation remains
-a separate required release gate; the website cannot enable pickup by itself.
+No provider or storage calls. Native website initiation is independently gated.
+The legacy Meta asset attestation applies only to the WhatsApp journey. A real
+paid acceptance in an authorized isolated environment is required before
+operators enable the native website release flag.
 """
 from __future__ import annotations
 
 from datetime import date
 import os
 import unicodedata
-
-from lambda_utils.ecommerce import pickup_activation
 
 VERSION = "PICKUP-website-v1"
 SKU = "SHP7Q4N9"
@@ -19,7 +19,7 @@ FIELDS = frozenset({"pickup_address", "preferred_date", "pickup_window", "packag
 
 
 def ready():
-    return os.environ.get(FLAG) == VERSION and pickup_activation.enabled()
+    return os.environ.get(FLAG) == VERSION
 
 
 def _text(value, limit):

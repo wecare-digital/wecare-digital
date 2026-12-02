@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from lambda_utils.ecommerce import pickup_activation, website_pickup as pickup
+from lambda_utils.ecommerce import pickup_activation, service_requests, website_pickup as pickup
 from lambda_utils.ecommerce import website_submit_request as requests
 
 
@@ -18,21 +18,65 @@ def fields(**changes):
     }
 
 
-def test_gates_fail_closed(monkeypatch):
+def test_gates_are_independent(monkeypatch):
     monkeypatch.delenv(pickup.FLAG, raising=False)
     monkeypatch.delenv(pickup_activation.FEATURE_FLAG, raising=False)
     monkeypatch.delenv(pickup_activation.ASSET_ATTESTATION, raising=False)
     assert not pickup.ready()
+    assert not pickup_activation.enabled()
     monkeypatch.setenv(pickup.FLAG, pickup.VERSION)
-    assert not pickup.ready()
-    monkeypatch.setenv(pickup_activation.FEATURE_FLAG, "true")
-    assert not pickup.ready()
-    monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, "invalid")
-    assert not pickup.ready()
-    monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, pickup_activation.EXPECTED_META_ASSET_SHA_PREFIX)
     assert pickup.ready()
+    assert not pickup_activation.enabled()
+    monkeypatch.setenv(pickup_activation.FEATURE_FLAG, "true")
+    monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, "invalid")
+    assert pickup.ready()
+    assert not pickup_activation.enabled()
+    monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, pickup_activation.EXPECTED_META_ASSET_SHA_PREFIX)
+    assert pickup.ready() and pickup_activation.enabled()
     monkeypatch.setenv(pickup.FLAG, "true")
     assert not pickup.ready()
+    assert pickup_activation.enabled()
+
+
+def pickup_line():
+    return {"catalogReference": {"catalogItemId": service_requests.SERVICE_PRODUCT_BY_VARIANT[pickup.SKU],
+                                 "options": {"variantId": pickup.SKU}}, "quantity": 1}
+
+
+def pickup_context(**changes):
+    return dict(singleOrder=True, serviceCode="REQUEST_PICKUP", selectedOrderId="synthetic-order",
+                selectedOrderNumber="WD-ORD-TEST2345", sku=pickup.SKU,
+                flowCapability="request_pickup", websiteForm=pickup.VERSION, **changes)
+
+
+def test_only_dedicated_owned_native_route_uses_native_gate(monkeypatch):
+    monkeypatch.delenv(pickup_activation.FEATURE_FLAG, raising=False)
+    monkeypatch.delenv(pickup_activation.ASSET_ATTESTATION, raising=False)
+    monkeypatch.setenv(pickup.FLAG, pickup.VERSION)
+    lines = [pickup_line()]
+    ctx = pickup_context()
+    check = service_requests.checkout_preflight
+    assert check(lines, {}, verified_service_context=ctx, native_website_pickup=True) is None
+    assert check(lines, {}, verified_service_context=ctx)[0] == 409
+    assert check(lines, {"websiteForm": pickup.VERSION, "native_website_pickup": True,
+                         "verified_service_context": ctx})[0] == 409
+    assert check(lines, {}, native_website_pickup=True)[0] == 409
+    for key, value in [("websiteForm", "wrong"), ("selectedOrderId", ""), ("singleOrder", False),
+                       ("sku", "RAM5Q8K4"), ("flowCapability", "submit_request")]:
+        assert check(lines, {}, verified_service_context=dict(ctx, **{key: value}),
+                     native_website_pickup=True)[0] == 409
+    assert check([pickup_line(), pickup_line()], {}, verified_service_context=ctx,
+                 native_website_pickup=True)[0] == 409
+
+
+def test_legacy_asset_gate_does_not_enable_native_checkout(monkeypatch):
+    monkeypatch.delenv(pickup.FLAG, raising=False)
+    monkeypatch.setenv(pickup_activation.FEATURE_FLAG, "true")
+    monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, pickup_activation.EXPECTED_META_ASSET_SHA_PREFIX)
+    lines, ctx = [pickup_line()], pickup_context()
+    assert service_requests.checkout_preflight(lines, {}, verified_service_context=ctx) is None
+    assert service_requests.checkout_preflight(lines, {}, verified_service_context=ctx,
+                                               native_website_pickup=True)[0] == 409
 
 
 @pytest.mark.parametrize("window", ["morning", "afternoon", "evening", "flexible"])
