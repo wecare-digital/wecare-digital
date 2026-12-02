@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
+import { ReferenceForecast, ReferenceHistory, AirForecastIcon } from './VayuLokReferenceTimeline';
 import type { AirPoint } from './VayuLokLive.types';
 import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
 import { airForecastHighlights } from './VayuLokPresentation';
@@ -59,8 +60,8 @@ export function airHistoryAreaPath( path: string ): string {
     return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
   } ).filter( Boolean ).join( ' ' );
 }
-export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange }: {
-  rows: AirPoint[]; now?: number | null; preferredIndex?: string; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; formatDisplayTime?: ( timestamp: number ) => string; formatAxisTime?: ( timestamp: number ) => string; formatZone?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void;
+export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: {
+  rows: AirPoint[]; now?: number | null; preferredIndex?: string; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; formatDisplayTime?: ( timestamp: number ) => string; formatAxisTime?: ( timestamp: number ) => string; formatZone?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void; periodControl?: React.ReactNode;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
   const metrics = airChartMetrics( rows );
@@ -86,6 +87,23 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
   const displayTime = formatDisplayTime || formatTime;
   const axisTime = formatAxisTime || displayTime;
   if ( !row ) return null;
+  if ( periodControl !== undefined ) {
+    const formatValue = ( value: number | null, withUnit = true ) => value === null ? '—' : formatPollutantValue( value, Boolean( metric.code ) ) + ( withUnit && metric.unit ? ' ' + metric.unit : '' );
+    const options = metrics.map( item => ( { ...item, unit: item.unit === 'AQI' ? '' : item.unit } ) );
+    const change = onMetricChange ?? setChosen;
+    if ( history ) return <ReferenceHistory period={ periodControl } metrics={ options } metricKey={ metric.key } onMetricChange={ change } rows={ rows.map( ( point, i ) => ( { time: point.time, value: series.values[i] } ) ) } index={ index } onSelect={ onSelect } formatTime={ displayTime } formatValue={ formatValue } />;
+    const maximum = indiaScale ? 500 : universalScale ? 100 : null;
+    const cards = rows.map( ( point, i ) => ( {
+      id: point.time, heading: formatDay && formatHour ? formatDay( point.time ) + ' · ' + formatHour( point.time ) : formatTime( point.time ),
+      value: formatValue( series.values[i] ), icon: <AirForecastIcon />,
+      progress: maximum !== null && series.values[i] !== null ? { offset: 0, width: ( series.values[i] as number ) / maximum * 100 } : undefined
+    } ) );
+    const details = metrics.flatMap( item => {
+      const v = airChartSeries( rows, item ).values[index];
+      return v === null ? [] : [ { label: item.label, value: formatPollutantValue( v, Boolean( item.code ) ) + ( item.unit ? ' ' + item.unit : '' ) } ];
+    } );
+    return <ReferenceForecast period={ periodControl } metrics={ options } metricKey={ metric.key } onMetricChange={ change } cards={ cards } index={ index } onSelect={ onSelect } detailTitle={ formatTime( row.time ) } details={ details } label="Hourly air forecast" />;
+  }
   const chooseChartTime = ( event: React.PointerEvent<SVGSVGElement> ) => {
     const next = timelineIndexAtPointer( rows, event.currentTarget, event.clientX, event.clientY );
     if ( next !== null && next !== index ) onSelect( next );

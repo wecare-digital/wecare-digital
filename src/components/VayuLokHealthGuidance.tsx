@@ -21,8 +21,9 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
   const selected = groups.find( group => group.id === selectedId ) || groups.find( group => group.id === 'general' ) || groups[ 0 ];
   if ( !selected ) return null;
   return <section className="vl-health-guidance" aria-labelledby={ id }>
-    <div className="vl-health-header"><h3 id={ id } className="vl-health-title">{ title }</h3>
+    <div className="vl-health-header"><h3 id={ id } className="vl-health-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z M8.5 12l2.5 2.5 4.5-5"/></svg>{ title }</h3>
     { groups.length > 1 && <div className="vl-health-picker">
+      <span className="vl-health-field-label">Population group</span>
       <PublicSearchDropdown label="Health guidance group" value={ selected.id } options={ groups.map( group => ( { key: group.id, label: LABELS[ group.id ]?.[ 0 ] || group.label, searchText: LABELS[ group.id ]?.[ 1 ] } ) ) } onChange={ onSelect } searchPlaceholder="Find a group" />
     </div> }</div>
     <div className="vl-health-recommendation" aria-live="polite">
@@ -30,26 +31,17 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
       <p>{ selected.recommendation }</p>
     </div>
     <style jsx>{`
-      .vl-health-guidance{margin:0 0 16px;padding:14px;border:1px solid var(--public-hairline);border-radius:var(--radius-xl,14px);background:var(--public-bg);min-width:0}
-      .vl-health-title{display:flex;align-items:center;gap:10px;margin:0;color:var(--public-heading);font-family:var(--font-sans);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-      .vl-health-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}.vl-health-header>.vl-health-title{flex:1 1 140px}
-      .vl-health-picker{min-width:min(100%,240px);max-width:100%;flex:0 1 264px}
-      @media(max-width:600px){.vl-health-picker{flex:1 1 100%;min-width:0}}
-      .vl-health-picker :global(.public-picker-label){word-break:normal;overflow-wrap:normal;white-space:normal}
-      .vl-health-picker :global(.public-picker-trigger){flex-wrap:wrap}
-      .vl-health-picker :global(.public-picker-label){flex:1 1 90px;overflow-wrap:anywhere}
-      .vl-health-picker :global(.public-picker-trigger){border:0;border-radius:0;border-bottom:2px solid var(--public-search-underline);background:transparent;min-height:44px}
-      .vl-health-picker :global(.public-picker-panel){max-width:100%;min-width:0}
-      .vl-health-recommendation{margin-top:8px;padding:10px 0 0;border-top:1px solid var(--public-hairline);color:var(--public-body);overflow-wrap:anywhere}
-      .vl-health-recommendation h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--public-heading);font-size:var(--public-supporting-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:0}
-      .vl-health-recommendation p{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking)}
-      @media(max-width:767px){.vl-health-title{font-size:var(--public-mobile-card-size)}.vl-health-guidance{padding:14px}}
-      @media(max-width:279px){.vl-health-guidance{padding:8px}.vl-health-title{gap:6px}}
-      .vl-health-guidance,.vl-health-title,.vl-health-recommendation,.vl-health-recommendation h4{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;word-break:normal}
-      .vl-health-title,.vl-health-recommendation h4{align-items:flex-start}
-      .vl-health-recommendation p{max-width:var(--public-reading-max);overflow-wrap:anywhere}
-
-
+      .vl-health-guidance{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;padding:22px 0 24px;border:0;border-bottom:2px solid var(--public-brand-lime);border-radius:0;background:var(--public-bg);min-width:0}
+      .vl-health-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,330px);gap:12px 28px;align-items:start;min-width:0}
+      .vl-health-title{display:flex;align-items:center;gap:12px;margin:0;font-size:var(--public-card-size);line-height:1.27;font-weight:var(--public-card-weight);color:var(--public-heading);letter-spacing:var(--public-card-tracking)}
+      .vl-health-title svg{width:27px;height:27px;flex:none;stroke:var(--public-brand-green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .vl-health-picker{min-width:0;max-width:100%}
+      .vl-health-field-label{display:block;color:var(--public-brand-green);font-size:16px;font-weight:600;line-height:1.45}
+      .vl-health-picker :global(.public-picker-trigger){background:transparent;border:0;border-bottom:2px solid var(--public-brand-lime);border-radius:0;min-height:54px;padding:7px 0}
+      .vl-health-recommendation{border:0;margin:0;padding:0;min-width:0;max-width:940px}
+      .vl-health-recommendation p{margin:2px 0 0;font-size:20px;line-height:1.5;color:var(--public-body);overflow-wrap:break-word;word-break:normal}
+      .vl-health-recommendation h4{font-size:16px;margin:0 0 6px;color:var(--public-brand-green)}
+      @media(max-width:767px){.vl-health-guidance{padding:16px 0 20px;gap:9px}.vl-health-header{grid-template-columns:minmax(0,1fr);gap:9px}.vl-health-recommendation p{line-height:1.45}}
     `}</style>
   </section>;
 }
