@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nano Climate V11 mockup</title>
+<style>
+/*
+  V11 changes from V10 (one layout language: open layouts, hairline dividers, no filled tiles, single lime accent)
+  1. Hero + clock: two columns; clock has city + "Local time" row above a half-circle solar arc (sun by day, moon at night),
+     time inside the arc, a phase line, sunrise/sunset row, hairline, then daylight and moon phase.
+  2. Search + place bar: magnifier left, clear and optional mic right, pin + place, Air/Weather capsule; bar is sticky.
+  3. Current conditions: 1fr / 365px split, wider 6-band AQI gauge, freshness line above the image (not inside it).
+  4. Health guidance: title left, population picker right, copy full width below, left rule coloured by AQI band; chat widget space reserved.
+  5. Pollutants: open 4-column grid with hairlines, full names, large values, share-of-limit bars, info dialogs, lime dot on dominant.
+  6. Forecast and History share one pattern: period control + measure picker, rail with prev/next above, detail grid, brand-green chart
+     with lime marker and faint band background; History adds slider, prev/next and a reserved-height skeleton.
+  7. Compare locations: open by default, two panes with an explanatory empty state and search.
+  8. World time and Currency: two-pane From/To with swap in the heading row, same H2 size, large result, "Rate unavailable. Retry" state.
+  9. System-wide: one type scale (40, 22, 17, 14), 96px section spacing, focus rings, 44px targets, no horizontal overflow at 320-1280.
+*/
+:root{
+  --green:#1a3a2a;--lime:#d1f470;--pale:#f2f9de;--line:#e0edc6;
+  --ink:rgba(0,0,0,.95);--body:rgba(0,0,0,.9);--muted:rgba(0,0,0,.66);
+  --gutter:24px;--gap:96px;--band:#ff0000;
+  --t-xl:clamp(28px,3.2vw,40px);--t-l:22px;--t-m:17px;--t-s:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--body);font:400 20px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.125px;overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.wrap{max-width:1348px;margin:0 auto;padding:0 var(--gutter)}
+@media (max-width:767px){:root{--gutter:16px;--gap:64px}}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,4.3vw,60px);font-weight:600;letter-spacing:-.04em;line-height:1.05;color:var(--ink)}
+h2{font-size:var(--t-xl);font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+h3{font-size:var(--t-l);font-weight:700;color:var(--ink);line-height:1.25}
+.m{font-size:var(--t-m)}.s{font-size:var(--t-s)}.muted{color:var(--muted)}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+section{margin-top:var(--gap)}
+.sec-head{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;margin-bottom:32px}
+.sec-head>*{min-width:0}
+.tag{display:inline-block;background:var(--lime);color:var(--green);font-size:17px;border-radius:999px;padding:4px 14px;font-weight:600;margin-bottom:16px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--green);color:#fff;padding:10px 16px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+
+/* top */
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:16px}
+.brand{font-weight:700;color:var(--green);font-size:var(--t-l);letter-spacing:-.03em}
+.top a{color:var(--green);font-size:var(--t-m);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;margin-top:32px}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 16px;font-size:var(--t-m);font-weight:600;margin-bottom:20px;background:#e0f7c8}
+.pill i{width:10px;height:10px;border-radius:50%;background:#3da35a}
+body[data-mode=weather] .pill{background:#dbeafe}
+body[data-mode=weather] .pill i{background:#2563eb}
+.hero p.lead{margin-top:20px;max-width:560px}
+.clock{border-top:1px solid var(--line);padding-top:20px}
+.clock-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.arcbox{position:relative;max-width:340px;margin:12px auto 0}
+.arcbox svg{display:block;width:100%;height:auto;overflow:visible}
+.arc-time{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.arc-time b{font-size:34px;font-weight:600;letter-spacing:-.03em;display:block;line-height:1.1;color:var(--ink)}
+.phase{text-align:center;margin-top:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.pair dt{font-size:var(--t-s);color:var(--muted)}.pair dd{margin:0;font-size:var(--t-m);font-weight:600}
+hr.hair{border:0;border-top:1px solid var(--line);margin:20px 0 0}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;font-size:var(--t-s)}
+@media (max-width:900px){.hero{grid-template-columns:1fr;gap:32px}}
+
+/* sticky place bar */
+.bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);margin-top:32px}
+.bar-in{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:10px 0}
+.search{position:relative;flex:1 1 280px;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#fff;min-height:44px}
+.search:focus-within{border-color:var(--green)}
+.search svg{flex:none;margin-left:14px}
+.search input{flex:1;min-width:0;border:0;background:none;min-height:42px;padding:0 8px;outline:none;font-size:var(--t-m)}
+.search input:focus-visible{outline:none}
+.search:has(input:focus-visible){outline:3px solid var(--green);outline-offset:3px}
+.ib{width:44px;height:44px;flex:none;border:0;background:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.ib:hover{background:var(--pale)}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;list-style:none;margin:0;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.sugg button{width:100%;text-align:left;border:0;background:none;min-height:44px;padding:0 12px;border-radius:8px;font-size:var(--t-m)}
+.sugg button:hover{background:var(--pale)}
+.place{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-m);font-weight:600;min-width:0}
+.place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-in .cap{margin-left:auto}
+@media (max-width:600px){.bar-in .cap{margin-left:0}}
+
+/* segmented */
+.seg{display:inline-flex;background:var(--pale);border-radius:10px;padding:3px;gap:2px;max-width:100%}
+.seg button{border:0;background:none;min-height:44px;min-width:44px;padding:0 16px;border-radius:8px;font-size:var(--t-m);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--lime);color:var(--green);font-weight:700}
+.seg.cap{border-radius:999px}.seg.cap button{border-radius:999px}
+.seg.sm button{padding:0 12px;font-size:var(--t-s)}
+
+/* picker */
+.pk{position:relative;display:inline-block;max-width:100%}
+.pk-lab{display:block;font-size:var(--t-s);color:var(--muted)}
+.pk-btn{display:flex;align-items:center;gap:12px;justify-content:space-between;background:none;border:0;border-bottom:2px solid var(--lime);min-height:44px;padding:0 0 0 2px;font-size:var(--t-m);font-weight:600;min-width:190px;max-width:100%;text-align:left}
+.pk-btn>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-arrow{flex:none;width:32px;height:32px;border-radius:50%;background:var(--lime);display:inline-flex;align-items:center;justify-content:center;transition:transform .15s}
+.pk-btn[aria-expanded=true] .pk-arrow{transform:rotate(180deg)}
+.pk-panel{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:min(320px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:10px}
+.pk-panel[hidden]{display:none}
+.pk-panel input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:var(--t-m)}
+.pk-panel ul{list-style:none;margin:8px 0 0;padding:0;max-height:240px;overflow:auto}
+.pk-panel li{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:8px;font-size:var(--t-m);cursor:pointer}
+.pk-panel li[aria-selected=true]{font-weight:700}
+.pk-panel li.act,.pk-panel li:hover{background:var(--pale)}
+.pk.right .pk-panel{left:auto;right:0}
+
+/* current */
+.cur{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:32px;align-items:start}
+.fresh{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--muted);margin-bottom:12px}
+.fresh i{width:8px;height:8px;border-radius:50%;background:var(--lime);border:1px solid var(--green)}
+.pano{min-height:450px;border-radius:14px;overflow:hidden;position:relative;background:#cfe3d6}
+.pano svg{position:absolute;inset:0;width:100%;height:100%}
+.pano figcaption{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.9);border-radius:999px;padding:2px 12px;font-size:var(--t-s)}
+.pano{margin:0}
+.card{border-top:1px solid var(--line);padding-top:20px}
+.aqi-num{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink);text-align:center}
+.aqi-lab{text-align:center;font-size:var(--t-l);font-weight:700;margin-top:8px}
+.gauge{margin-top:24px}
+.gbar{display:flex;height:14px;border-radius:999px;overflow:hidden;position:relative}
+.gbar span{display:block;height:100%}
+.gmark{position:relative;height:22px}
+.gmark i{position:absolute;top:2px;width:0;height:0;border:8px solid transparent;border-bottom:10px solid var(--green);border-top:0;transform:translateX(-50%)}
+.gscale{display:flex;justify-content:space-between;font-size:var(--t-s);color:var(--muted)}
+.facts{margin:20px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.facts dt{font-size:var(--t-s);color:var(--muted)}.facts dd{margin:0;font-size:var(--t-m);font-weight:600}
+.credit{font-size:12px;color:var(--muted);margin-top:16px}
+.bigT{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.bigT b{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink)}
+.range{margin-top:20px}
+.rtrack{height:8px;border-radius:999px;background:var(--line);position:relative;margin:10px 0}
+.rtrack i{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--lime);border:3px solid var(--green);transform:translateX(-50%)}
+.rl{display:flex;justify-content:space-between;font-size:var(--t-s)}
+@media (max-width:960px){.cur{grid-template-columns:minmax(0,1fr)}.pano{min-height:320px}}
+
+/* health */
+.health{border-left:6px solid var(--band);padding-left:24px}
+.health p{margin-top:16px;max-width:900px}
+.health .sec-head{margin-bottom:0}
+
+/* grid items */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.it{padding:24px 24px 28px 0;border-bottom:1px solid var(--line);position:relative;min-width:0}
+.grid4 .it:not(:nth-child(4n+1)){border-left:1px solid var(--line);padding-left:24px}
+.it h3{display:flex;align-items:center;gap:8px;padding-right:44px}
+.it .dot{width:10px;height:10px;border-radius:50%;background:var(--lime);border:1px solid var(--green);flex:none}
+.it .val{font-size:var(--t-xl);font-weight:700;letter-spacing:-.03em;color:var(--ink);margin-top:8px;line-height:1.1}
+.it .val small{font-size:var(--t-s);font-weight:500;color:var(--muted);letter-spacing:0;margin-left:6px}
+.it p{font-size:var(--t-s);color:var(--muted);margin-top:8px}
+.share{height:6px;border-radius:999px;background:var(--line);margin-top:14px;overflow:hidden}
+.share i{display:block;height:100%;background:var(--green);border-radius:999px}
+.share-l{font-size:12px;color:var(--muted);margin-top:4px}
+.info{position:absolute;right:4px;top:12px}
+.info{border:1px solid var(--line);border-radius:50%;width:44px;height:44px;background:none;font-weight:700;font-size:var(--t-m);font-family:Georgia,serif}
+.info:hover{background:var(--pale)}
+@media (max-width:1100px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid4 .it{border-left:0!important;padding-left:0!important}.grid4 .it:nth-child(2n){border-left:1px solid var(--line)!important;padding-left:24px!important}}
+@media (max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}.grid4 .it,.grid4 .it:nth-child(2n){border-left:0!important;padding-left:0!important}}
+
+/* series */
+.ctl{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.railhead{display:flex;justify-content:flex-end;gap:8px;margin:20px 0 10px}
+.cb{width:44px;height:44px;border-radius:50%;border:1px solid var(--green);background:#fff;display:inline-flex;align-items:center;justify-content:center}
+.cb:hover:not(:disabled){background:var(--lime)}.cb:disabled{opacity:.35;cursor:default}
+.rail{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x proximity;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:thin;padding:4px 0}
+.rail button{flex:none;width:112px;min-height:76px;border:0;border-right:1px solid var(--line);background:none;padding:8px 6px;text-align:center;scroll-snap-align:center;position:relative}
+.rail button[aria-pressed=true]{background:var(--lime);color:var(--green)}
+.rail b{display:block;font-size:var(--t-l)}.rail span{font-size:var(--t-s);display:block}
+.rail em{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--band);font-style:normal}
+.detail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin:24px 0}
+.detail dt{font-size:var(--t-s);color:var(--muted)}.detail dd{margin:0;font-size:var(--t-l);font-weight:700}
+@media (max-width:700px){.detail{grid-template-columns:1fr 1fr}}
+.chartbox{position:relative;height:240px;border-bottom:1px solid var(--line);cursor:crosshair}
+.chartbox svg{position:absolute;inset:0;width:100%;height:100%}
+.mk{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--lime);border:3px solid var(--green);transform:translate(-50%,-50%);pointer-events:none}
+.axis{display:flex;justify-content:space-between;font-size:var(--t-s);color:var(--muted);margin-top:6px}
+.slide{display:flex;align-items:center;gap:12px;margin-top:20px}
+.slide input[type=range]{flex:1;min-width:0;accent-color:var(--green);height:44px}
+.histbox{min-height:520px}
+.skel{min-height:520px;display:grid;gap:16px;align-content:start}
+.skel div{background:linear-gradient(90deg,var(--pale),#fff,var(--pale));background-size:200% 100%;border-radius:10px;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* two pane */
+.two{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.pane{padding:24px 24px 24px 0;min-width:0}
+.pane+.pane{border-left:1px solid var(--line);padding:24px 0 24px 24px}
+.pane h3{margin-bottom:12px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:20px;margin-top:16px;font-size:var(--t-m)}
+.big{font-size:var(--t-xl);font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1.1;margin-top:12px;overflow-wrap:anywhere}
+.fld{display:block;font-size:var(--t-s);color:var(--muted);margin-top:12px}
+.fld input,.fld select{display:block;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:var(--t-m);background:#fff;margin-top:4px}
+.swap{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--green);background:#fff;border-radius:999px;min-height:44px;padding:0 16px;font-size:var(--t-m);font-weight:600}
+.swap:hover{background:var(--lime)}
+.err{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:var(--t-m);margin-top:12px}
+.lbtn{min-height:44px;border-radius:999px;border:0;background:var(--lime);color:var(--green);font-weight:700;padding:0 20px;font-size:var(--t-m)}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-s);min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--green)}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.pane,.pane+.pane{padding:20px 0;border-left:0}.pane+.pane{border-top:1px solid var(--line)}}
+
+/* dialog */
+dialog{border:0;border-radius:14px;max-width:min(520px,calc(100vw - 32px));padding:28px;color:var(--body)}
+dialog::backdrop{background:rgba(26,58,42,.45)}
+dialog h3{margin-bottom:12px}dialog h4{margin:16px 0 4px;font-size:var(--t-m)}dialog p{font-size:var(--t-m)}
+
+/* footer + chat */
+footer{margin-top:var(--gap);border-top:1px solid var(--line);padding:24px 0 120px;font-size:var(--t-s);color:var(--muted)}
+.chat{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:10px;background:var(--green);color:#fff;border-radius:999px;min-height:52px;padding:0 8px 0 18px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:var(--t-m);font-weight:600;border:0}
+.chat span{background:var(--lime);color:var(--green);border-radius:999px;min-height:36px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;font-size:var(--t-s)}
+.chat:focus-visible{outline-color:var(--green);outline-offset:3px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--green)}
+</style>
+</head>
+<body data-mode="air">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <div class="top"><span class="brand">Nano Climate</span><a href="#compare">Compare locations</a></div>
+  <div class="hero" id="hero"></div>
+</div>
+
+<div class="bar" role="search" aria-label="Location">
+  <div class="wrap bar-in">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a3a2a" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="text" placeholder="Search a city or place" aria-label="Search a city or place" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg">
+      <button class="ib" id="qx" type="button" aria-label="Clear search" hidden><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1a3a2a" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="ib" id="qm" type="button" aria-label="Voice search (not available in this mockup)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a3a2a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <ul class="sugg" id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
+    </div>
+    <div class="place"><svg width="20" height="20" viewBox="0 0 24 24" fill="#1a3a2a" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zm0-9.5A2.5 2.5 0 1 1 12 7.5a2.5 2.5 0 0 1 0 5z"/></svg><span>New Delhi, Delhi, India</span></div>
+    <div class="cap" id="modeSw"></div>
+  </div>
+  <div class="wrap s muted" id="qstat" role="status" style="padding-top:0"></div>
+</div>
+
+<main id="main" class="wrap">
+  <section id="current" aria-labelledby="h-cur" style="margin-top:48px"></section>
+  <section id="health" aria-labelledby="h-health"></section>
+  <section id="poll" aria-labelledby="h-poll"></section>
+  <section id="forecast" aria-labelledby="h-forecast"></section>
+  <section id="history" aria-labelledby="h-history"></section>
+  <section id="compare" aria-labelledby="h-compare"></section>
+  <section id="wtime" aria-labelledby="h-wtime"></section>
+  <section id="currency" aria-labelledby="h-currency"></section>
+</main>
+
+<footer><div class="wrap">V11 mockup. All data is a frozen sample for New Delhi (2 Dec 2026, IST). No live API. Illustrative only.
+  <div style="margin-top:12px"><button class="ghost" id="dayToggle" type="button">Clock demo: switch day/night</button></div></div></footer>
+
+<button class="chat" type="button" aria-label="Open WhatsApp chat, language English">WhatsApp <span>EN</span></button>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <h3 id="dlg-t"></h3><div id="dlg-b"></div>
+  <div style="margin-top:20px"><button class="lbtn" id="dlg-x" type="button">Close</button></div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var BANDS=[{max:50,c:'#00b050',n:'Good'},{max:100,c:'#92d050',n:'Satisfactory'},{max:200,c:'#ffff00',n:'Moderate'},{max:300,c:'#ff6500',n:'Poor'},{max:400,c:'#ff0000',n:'Very poor'},{max:500,c:'#c00000',n:'Severe'}];
+function band(v){for(var i=0;i<BANDS.length;i++)if(v<=BANDS[i].max)return BANDS[i];return BANDS[5]}
+var AQI=315;
+var S={mode:'air',unit:'C',night:true};
+function T(c){return S.unit==='F'?(c*9/5+32):c}
+function fT(c){return T(c).toFixed(1)+'\u00B0'+S.unit}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ---------- components ---------- */
+function seg(o){
+  var d=document.createElement('div');d.className='seg '+(o.cls||'');d.setAttribute('role','group');d.setAttribute('aria-label',o.label);
+  o.options.forEach(function(op){
+    var b=document.createElement('button');b.type='button';b.textContent=op.l;b.setAttribute('aria-pressed',String(op.v===o.value));
+    b.addEventListener('click',function(){
+      if(op.v===o.value)return;o.value=op.v;
+      [].forEach.call(d.children,function(x,i){x.setAttribute('aria-pressed',String(o.options[i].v===op.v))});o.onChange(op.v)});
+    d.appendChild(b)});
+  return d;
+}
+var pkN=0;
+function picker(o){
+  var id='pk'+(++pkN);
+  var w=document.createElement('div');w.className='pk '+(o.cls||'');
+  w.innerHTML='<span class="pk-lab" id="'+id+'l">'+esc(o.label)+'</span>'+
+   '<button type="button" class="pk-btn" id="'+id+'b" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="'+id+'l '+id+'b"><span></span><span class="pk-arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a3a2a" stroke-width="3" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></span></button>'+
+   '<div class="pk-panel" hidden><input type="search" aria-label="Search '+esc(o.label)+'" aria-controls="'+id+'u" autocomplete="off"><ul role="listbox" id="'+id+'u" aria-labelledby="'+id+'l" tabindex="-1"></ul></div>';
+  var btn=w.querySelector('.pk-btn'),pan=w.querySelector('.pk-panel'),inp=pan.querySelector('input'),ul=pan.querySelector('ul'),act=-1,vis=[];
+  function label(){var f=o.options.filter(function(x){return x.v===o.value})[0];btn.firstChild.textContent=f?f.l:''}
+  function draw(){
+    var q=inp.value.toLowerCase();vis=o.options.filter(function(x){return x.l.toLowerCase().indexOf(q)>-1});
+    ul.innerHTML='';vis.forEach(function(x,i){var li=document.createElement('li');li.id=id+'o'+i;li.setAttribute('role','option');li.setAttribute('aria-selected',String(x.v===o.value));li.textContent=x.l;
+      li.addEventListener('mousedown',function(e){e.preventDefault()});li.addEventListener('click',function(){pick(x)});ul.appendChild(li)});
+    if(!vis.length){var e=document.createElement('li');e.textContent='No matches';e.style.color='var(--muted)';ul.appendChild(e)}
+    setAct(Math.min(Math.max(act,0),vis.length-1));
+  }
+  function setAct(i){act=i;[].forEach.call(ul.children,function(li,k){li.classList.toggle('act',k===i)});
+    if(vis[i]){inp.setAttribute('aria-activedescendant',id+'o'+i);ul.children[i].scrollIntoView({block:'nearest'})}else inp.removeAttribute('aria-activedescendant')}
+  function open(){pan.hidden=false;btn.setAttribute('aria-expanded','true');inp.value='';act=Math.max(0,o.options.map(function(x){return x.v}).indexOf(o.value));draw();inp.focus()}
+  function close(f){pan.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus()}
+  function pick(x){o.value=x.v;label();close(true);o.onChange(x.v)}
+  btn.addEventListener('click',function(){pan.hidden?open():close(true)});
+  btn.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();open()}});
+  inp.addEventListener('input',function(){act=0;draw()});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();setAct(Math.min(act+1,vis.length-1))}
+    else if(e.key==='ArrowUp'){e.preventDefault();setAct(Math.max(act-1,0))}
+    else if(e.key==='Enter'){e.preventDefault();if(vis[act])pick(vis[act])}
+    else if(e.key==='Escape'||e.key==='Tab'){close(e.key==='Escape');if(e.key==='Escape')e.stopPropagation()}});
+  document.addEventListener('click',function(e){if(!pan.hidden&&!w.contains(e.target))close(false)});
+  label();return w;
+}
+function icon(n){
+  var p={prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'}[n];
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a3a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+function el(html){var d=document.createElement('div');d.innerHTML=html;return d.firstElementChild}
+function mount(root,nodes){root.innerHTML='';nodes.forEach(function(n){root.appendChild(n)})}
+
+/* ---------- data ---------- */
+var POLL=[
+ {k:'pm25',name:'Fine particulate matter (PM2.5)',v:113.48,u:'\u00B5g/m\u00B3',lim:60,dom:true,d:'Tiny particles that reach deep into the lungs.',src:'Vehicle exhaust, crop and waste burning, industry, dust.',hl:'Aggravates asthma, raises heart and lung disease risk, and can reduce lung function with long exposure.'},
+ {k:'pm10',name:'Coarse particulate matter (PM10)',v:183.72,u:'\u00B5g/m\u00B3',lim:100,d:'Dust and larger particles from roads and building sites.',src:'Road dust, construction, mining, wind-blown soil.',hl:'Irritates eyes, nose and throat and worsens respiratory conditions.'},
+ {k:'no2',name:'Nitrogen dioxide',v:33.6,u:'ppb',lim:53,d:'A traffic gas that also helps form smog.',src:'Motor vehicles, power plants, gas cooking.',hl:'Inflames airways and can increase asthma attacks and respiratory infections.'},
+ {k:'o3',name:'Ozone',v:4.41,u:'ppb',lim:70,d:'Ground-level ozone forms on sunny days from other pollutants.',src:'Sunlight reacting with vehicle and industrial emissions.',hl:'Causes coughing and chest tightness, and can reduce lung function.'},
+ {k:'co',name:'Carbon monoxide',v:1258.46,u:'ppb',lim:9000,d:'A colourless gas from incomplete burning.',src:'Vehicles, generators, burning of wood and waste.',hl:'Reduces oxygen delivery in the blood; a risk for people with heart disease.'},
+ {k:'so2',name:'Sulphur dioxide',v:2.88,u:'ppb',lim:75,d:'A sharp-smelling gas from burning fossil fuels.',src:'Coal power plants, refineries, metal smelting.',hl:'Irritates the airways and can trigger wheezing in people with asthma.'},
+ {k:'nh3',name:'Ammonia',v:23.58,u:'ppb',lim:200,d:'A gas mainly from farming and waste.',src:'Fertiliser, livestock, waste, some industry.',hl:'Irritates eyes and lungs and contributes to fine particle formation.'}
+];
+var ATMOS=[
+ {k:'hum',name:'Humidity',v:'54',u:'%',share:54,d:'Moisture in the air.',src:'Evaporation from water and land.',hl:'Very dry or very humid air affects comfort and breathing.'},
+ {k:'wind',name:'Wind speed',v:'3',u:'km/h',share:8,d:'Light breeze, little clearing of haze.',src:'Pressure differences in the atmosphere.',hl:'Weak wind lets pollutants build up near the ground.'},
+ {k:'pres',name:'Air pressure',v:'1012',u:'hPa',share:62,d:'Close to the sea-level average.',src:'Weight of the air above.',hl:'Falling pressure often signals a change in weather.'},
+ {k:'vis',name:'Visibility',v:'3',u:'km',share:30,d:'Reduced by haze.',src:'Particles and moisture scatter light.',hl:'Low visibility affects driving and flights.'},
+ {k:'uv',name:'UV index',v:'4',u:'of 11',share:36,d:'Moderate, falling to 0 at night.',src:'Sunlight.',hl:'Skin and eye damage with long unprotected exposure.'},
+ {k:'dew',name:'Dew point',v:fT(12.6),u:'',share:50,d:'Comfortable.',src:'Temperature at which air becomes saturated.',hl:'High dew points feel muggy.'},
+ {k:'cloud',name:'Cloud cover',v:'78',u:'%',share:78,d:'Mostly cloudy.',src:'Water droplets and ice crystals.',hl:'Clouds trap heat at night and block sunlight by day.'},
+ {k:'rain',name:'Chance of rain',v:'10',u:'%',share:10,d:'Unlikely.',src:'Forecast model estimate.',hl:'Plan outdoor activities accordingly.'}
+];
+var GROUPS=['Everyone','Older adults','People with lung disease','People with heart disease','Athletes','Pregnant women','Children'];
+var BASE='Avoid intense activities outdoors. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health.';
+var GCOPY={
+ 'Everyone':BASE,
+ 'Older adults':'Avoid intense activities outdoors and keep walks short. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health.',
+ 'People with lung disease':'Avoid all strenuous activities outdoors and keep your reliever medicine close. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health.',
+ 'People with heart disease':'Avoid intense activities outdoors and rest if you feel chest discomfort or unusual fatigue. Stay away from busy roads, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health.',
+ 'Athletes':'Move hard workouts indoors or postpone them. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health.',
+ 'Pregnant women':'Avoid intense activities outdoors. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for your long term health and your baby\u2019s.',
+ 'Children':'Keep play and sports indoors. Stay away from busy roads, construction sites, open fires and other sources of smoke. Staying indoors with an activated air filtration system would be best for their long term health.'
+};
+var WCOPY={
+ 'Everyone':'Cool and cloudy this evening, with a mild afternoon peak of 23.5\u00B0C earlier. A light layer is enough, and no rain is expected.',
+ 'Older adults':'Evenings are cool. Keep a warm layer handy and take care on damp or hazy mornings.',
+ 'People with lung disease':'Cool, dry evening air can irritate the airways. Breathe through your nose and carry your reliever medicine.',
+ 'People with heart disease':'The temperature drops overnight. Dress warmly and avoid sudden cold exposure.',
+ 'Athletes':'Good conditions for training. Warm up well because the air is cool.',
+ 'Pregnant women':'Comfortable temperatures. Stay hydrated and dress in layers.',
+ 'Children':'Fine for outdoor play with a light jacket.'
+};
+var CITIES=[
+ {n:'London, United Kingdom',tz:'Europe/London',aqi:42,t:9.1,c:'Overcast',h:86,w:14},
+ {n:'Mumbai, India',tz:'Asia/Kolkata',aqi:158,t:29.4,c:'Hazy sun',h:61,w:11},
+ {n:'Tokyo, Japan',tz:'Asia/Tokyo',aqi:61,t:11.8,c:'Clear',h:48,w:9},
+ {n:'New York, United States',tz:'America/New_York',aqi:74,t:3.2,c:'Light rain',h:78,w:19},
+ {n:'Dubai, United Arab Emirates',tz:'Asia/Dubai',aqi:119,t:27.5,c:'Clear',h:52,w:12},
+ {n:'Sydney, Australia',tz:'Australia/Sydney',aqi:28,t:22.3,c:'Partly cloudy',h:60,w:17}
+];
+
+/* ---------- hero + clock ---------- */
+var SR=416,SS=1043; /* minutes: 6:56 AM, 5:23 PM */
+function hm(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mi=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+(mi<10?'0':'')+mi+' '+ap}
+function dur(m){return Math.floor(m/60)+'h '+(m%60)+'m'}
+function renderHero(){
+  var air=S.mode==='air';
+  var now=S.night?1238:795, isDay=now>=SR&&now<SS, p,phase;
+  if(isDay){p=(now-SR)/(SS-SR);phase=dur(SS-now)+' until sunset'}
+  else{var nl=1440-(SS-SR),el_=now>=SS?now-SS:now+1440-SS;p=el_/nl;phase=dur(nl-el_)+' until sunrise'}
+  var th=Math.PI*(1-p),cx=150,cy=150,r=130,x=cx+r*Math.cos(th),y=cy-r*Math.sin(th);
+  var glyph=isDay?'<circle cx="'+x+'" cy="'+y+'" r="13" fill="#d1f470" stroke="#1a3a2a" stroke-width="3"/><g stroke="#1a3a2a" stroke-width="2" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(function(a){var q=a*Math.PI/180;return '<path d="M'+(x+17*Math.cos(q))+' '+(y+17*Math.sin(q))+'L'+(x+21*Math.cos(q))+' '+(y+21*Math.sin(q))+'"/>'}).join('')+'</g>'
+   :'<circle cx="'+x+'" cy="'+y+'" r="13" fill="#d1f470" stroke="#1a3a2a" stroke-width="3"/><circle cx="'+(x+6)+'" cy="'+(y-4)+'" r="11" fill="#fff"/>';
+  document.getElementById('hero').innerHTML=
+   '<div><span class="pill"><i></i>'+(air?'Air':'Weather')+'</span><h1>'+(air?'Air quality in New Delhi':'Weather in New Delhi')+'</h1>'+
+   '<p class="lead">'+(air?'Live-style air quality index, pollutant levels, forecast and history for New Delhi, in one open page.':'Current conditions, hourly and 10-day outlook and history for New Delhi, in one open page.')+'</p></div>'+
+   '<div class="clock" role="group" aria-label="Local time and sun"><div class="clock-row"><h3>New Delhi</h3><span class="s muted">Local time \u00B7 IST \u00B7 Wed 2 Dec</span></div>'+
+   '<div class="arcbox"><svg viewBox="0 0 300 168" role="img" aria-label="'+(isDay?'Sun':'Moon')+' position along the '+(isDay?'day':'night')+' arc, '+phase+'">'+
+   '<path d="M20 150A130 130 0 0 1 280 150" fill="none" stroke="#e0edc6" stroke-width="4" stroke-linecap="round"/>'+
+   '<path d="M20 150A130 130 0 0 1 280 150" fill="none" stroke="#1a3a2a" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="'+(p*100).toFixed(1)+' 100"/>'+
+   '<path d="M8 150H292" stroke="#e0edc6" stroke-width="1"/>'+glyph+'</svg>'+
+   '<div class="arc-time"><b>'+hm(now)+'</b></div></div>'+
+   '<p class="phase m">'+phase+'</p>'+
+   '<dl class="pair"><div><dt>Sunrise</dt><dd>6:56 AM</dd></div><div><dt>Sunset</dt><dd>5:23 PM</dd></div></dl><hr class="hair">'+
+   '<dl class="pair" style="margin-top:16px"><div><dt>Daylight</dt><dd>10h 27m</dd></div><div><dt>Moon phase</dt><dd>Waning crescent</dd></div></dl></div>';
+}
+
+/* ---------- search / bar ---------- */
+function initBar(){
+  var q=$('#q'),x=$('#qx'),sg=$('#sugg'),st=$('#qstat');
+  var names=['New Delhi, India','Noida, India','Mumbai, India','London, United Kingdom','Tokyo, Japan'];
+  function upd(){x.hidden=!q.value;var v=q.value.toLowerCase();
+    var m=v?names.filter(function(n){return n.toLowerCase().indexOf(v)>-1}):[];
+    sg.innerHTML='';m.forEach(function(n){var li=document.createElement('li');li.setAttribute('role','presentation');var b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=n;
+      b.addEventListener('click',function(){q.value='';upd();st.textContent='Mockup: location is fixed to New Delhi. You chose '+n+'.'});li.appendChild(b);sg.appendChild(li)});
+    sg.hidden=!m.length;q.setAttribute('aria-expanded',String(!!m.length))}
+  q.addEventListener('input',upd);
+  q.addEventListener('keydown',function(e){if(e.key==='Escape'){q.value='';upd()}if(e.key==='ArrowDown'&&!sg.hidden){e.preventDefault();sg.querySelector('button').focus()}});
+  x.addEventListener('click',function(){q.value='';upd();q.focus()});
+  $('#qm').addEventListener('click',function(){st.textContent='Voice search is not available in this mockup.'});
+  document.addEventListener('click',function(e){if(!e.target.closest('.search')){sg.hidden=true}});
+  mount($('#modeSw'),[seg({label:'Data type',cls:'cap',options:[{v:'air',l:'Air'},{v:'weather',l:'Weather'}],value:S.mode,onChange:function(v){S.mode=v;document.body.dataset.mode=v;renderAll()}})]);
+}
+
+/* ---------- current ---------- */
+function street(){
+  return '<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrative street scene with buildings and haze"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8d8"/><stop offset="1" stop-color="#c9d6c0"/></linearGradient></defs>'+
+  '<rect width="800" height="450" fill="url(#sk)"/><circle cx="620" cy="90" r="40" fill="#f2f9de" opacity=".8"/>'+
+  '<g fill="#9db3a2"><rect x="30" y="170" width="90" height="170"/><rect x="130" y="130" width="70" height="210"/><rect x="560" y="150" width="100" height="190"/><rect x="670" y="190" width="110" height="150"/></g>'+
+  '<g fill="#6f8a77"><rect x="210" y="190" width="110" height="150"/><rect x="330" y="110" width="80" height="230"/><rect x="420" y="160" width="130" height="180"/></g>'+
+  '<g fill="#f2f9de" opacity=".7">'+[0,1,2,3].map(function(i){return '<rect x="'+(345+(i%2)*28)+'" y="'+(130+Math.floor(i/2)*40)+'" width="16" height="22"/>'}).join('')+'</g>'+
+  '<polygon points="0,450 800,450 800,340 0,340" fill="#4b5a50"/><polygon points="330,340 470,340 640,450 160,450" fill="#3a463e"/>'+
+  '<g fill="#f2f9de"><rect x="394" y="355" width="12" height="20"/><rect x="390" y="395" width="20" height="26"/></g>'+
+  '<rect width="800" height="450" fill="#e8e6d8" opacity=".25"/></svg>';
+}
+function renderCurrent(){
+  var r=$('#current'),air=S.mode==='air',b=band(AQI),pos=Math.min(AQI/500*100,100);
+  var right;
+  if(air){
+    var segs=BANDS.map(function(x,i){var w=(x.max-(i?BANDS[i-1].max:0))/5;return '<span style="width:'+w+'%;background:'+x.c+'"></span>'}).join('');
+    right='<div class="card"><div class="aqi-num" aria-label="AQI 315">'+AQI+'</div><div class="aqi-lab" style="border-bottom:0">'+b.n+' air quality</div>'+
+     '<div class="gauge" role="img" aria-label="AQI '+AQI+' on a scale of 0 to 500, '+b.n+'"><div class="gbar">'+segs+'</div><div class="gmark"><i style="left:'+pos+'%"></i></div><div class="gscale"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div></div>'+
+     '<dl class="facts"><div><dt>Index</dt><dd>India CPCB AQI</dd></div><div><dt>Dominant pollutant</dt><dd>PM2.5</dd></div></dl>'+
+     '<p class="credit">Source: Includes air quality data from Google</p></div>';
+  }else{
+    var pr=(21.8-11.4)/(23.5-11.4)*100;
+    right='<div class="card"><div class="bigT"><svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Cloudy"><path d="M18 46a10 10 0 0 1 1-20 14 14 0 0 1 27 4 8 8 0 0 1-1 16z" fill="#f2f9de" stroke="#1a3a2a" stroke-width="3" stroke-linejoin="round"/></svg><b>'+T(21.8).toFixed(1)+'\u00B0</b><span id="unitSw"></span></div>'+
+     '<div class="aqi-lab" style="text-align:left;margin-top:12px">Cloudy</div><p class="m muted">Feels like '+fT(24.5)+'</p>'+
+     '<div class="range"><div class="rl"><span>Low '+fT(11.4)+'</span><span>High '+fT(23.5)+'</span></div><div class="rtrack" role="img" aria-label="Now '+fT(21.8)+' within today\u2019s range"><i style="left:'+pr+'%"></i></div></div>'+
+     '<dl class="facts"><div><dt>Humidity</dt><dd>54%</dd></div><div><dt>Wind</dt><dd>3 km/h</dd></div></dl>'+
+     '<p class="credit">Source: Includes weather data from Google.</p></div>';
+  }
+  r.innerHTML='<h2 id="h-cur" class="sr">Current conditions</h2><div class="cur"><div><div class="fresh"><i></i>Updated 1 hr ago</div><figure class="pano">'+street()+'<figcaption>Illustrative street scene</figcaption></figure></div>'+right+'</div>';
+  if(!air)$('#unitSw').appendChild(seg({label:'Temperature unit',cls:'sm',options:[{v:'C',l:'\u00B0C'},{v:'F',l:'\u00B0F'}],value:S.unit,onChange:function(v){S.unit=v;renderAll()}}));
+}
+
+/* ---------- health ---------- */
+var grp='Everyone';
+function renderHealth(){
+  var r=$('#health'),air=S.mode==='air',col=air?band(AQI).c:'#1a3a2a';
+  r.innerHTML='<div class="health" style="border-left-color:'+col+'"><div class="sec-head"><h2 id="h-health">'+(air?'Health guidance':'Weather guidance')+'</h2><div id="gp"></div></div><p id="gcopy" aria-live="polite"></p></div>';
+  function copy(){$('#gcopy').textContent=(air?GCOPY:WCOPY)[grp]}
+  $('#gp').appendChild(picker({label:'Population group',cls:'right',options:GROUPS.map(function(g){return {v:g,l:g}}),value:grp,onChange:function(v){grp=v;copy()}}));
+  copy();
+}
+
+/* ---------- pollutants ---------- */
+var dlg=$('#dlg');
+function openInfo(it,btn){
+  $('#dlg-t').textContent=it.name;
+  $('#dlg-b').innerHTML='<p>'+esc(it.d)+'</p><h4>Main sources</h4><p>'+esc(it.src)+'</p><h4>Health effects</h4><p>'+esc(it.hl)+'</p>';
+  dlg.showModal();dlg._from=btn;
+}
+$('#dlg-x').addEventListener('click',function(){dlg.close()});
+dlg.addEventListener('close',function(){if(dlg._from)dlg._from.focus()});
+dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+function renderPoll(){
+  var r=$('#poll'),air=S.mode==='air',list=air?POLL:ATMOS;
+  r.innerHTML='<div class="sec-head"><h2 id="h-poll">'+(air?'Pollutants':'Atmospheric conditions')+'</h2><span class="s muted">'+(air?'Lime dot marks the dominant pollutant':'Current values')+'</span></div><div class="grid4" id="pg"></div>';
+  var g=$('#pg');
+  list.forEach(function(it){
+    var share=air?Math.min(it.v/it.lim*100,100):it.share;
+    var val=air?(it.v>=1000?it.v.toLocaleString('en-US',{maximumFractionDigits:2}):it.v):it.v;
+    var d=el('<article class="it"><h3>'+(it.dom?'<span class="dot" title="Dominant pollutant" role="img" aria-label="Dominant pollutant"></span>':'')+esc(it.name)+'</h3>'+
+     '<div class="val">'+val+'<small>'+esc(it.u)+'</small></div><p>'+esc(it.d)+'</p><div class="share" role="img" aria-label="'+Math.round(share)+' percent"><i style="width:'+share+'%"></i></div><div class="share-l">'+(air?Math.round(share)+'% of reference limit (illustrative)':Math.round(share)+'% of scale')+'</div>'+
+     '<button class="info" type="button" aria-label="About '+esc(it.name)+': sources and health effects" aria-haspopup="dialog">i</button></article>');
+    d.querySelector('.info').addEventListener('click',function(e){openInfo(it,e.currentTarget)});
+    g.appendChild(d)});
+}
+
+/* ---------- series (forecast + history) ---------- */
+function hour(m){return ((m%1440)+1440)%1440/60}
+function noise(i){return Math.sin(i*1.7)*3}
+function tempAt(h){return 17.45+6.05*Math.cos(2*Math.PI*(h-17)/24)}
+var MEAS={
+ air:[{v:'aqi',l:'AQI',u:'',dec:0},{v:'pm25',l:'PM2.5',u:'\u00B5g/m\u00B3',dec:1},{v:'pm10',l:'PM10',u:'\u00B5g/m\u00B3',dec:1}],
+ weather:[{v:'temp',l:'Temperature',u:'',dec:1},{v:'hum',l:'Humidity',u:'%',dec:0},{v:'wind',l:'Wind speed',u:'km/h',dec:0}]
+};
+function aqiF(i){var v=i<=14?316+32*Math.sin(i/14*Math.PI/2):348-18*Math.pow((i-14)/9,1.2);return Math.round(v+noise(i))}
+function aqiH(j){return Math.round(290+j*1.1+14*Math.sin(j/3.2))}
+function series(kind,period,mid){
+  var out=[],n,i;
+  if(period==='h'){
+    n=24;for(i=0;i<n;i++){
+      var m=kind==='forecast'?20*60+30+i*60:19*60+30-(23-i)*60,h=hour(m),a=kind==='forecast'?aqiF(i):aqiH(i),v;
+      if(mid==='aqi')v=a;else if(mid==='pm25')v=a*.36;else if(mid==='pm10')v=a*.583;
+      else if(mid==='temp')v=tempAt(h)+(kind==='history'?-1.2:0);
+      else if(mid==='hum')v=Math.max(30,Math.min(95,62-(tempAt(h)-17)*2.2));
+      else v=Math.max(1,Math.round(3+2.5*Math.sin(i/3)+1.5*Math.sin(i)));
+      out.push({l:hm(m).replace(':00',''),s:'',v:v,a:a});}
+  }else{
+    n=kind==='forecast'?10:7;for(i=0;i<n;i++){
+      var off=kind==='forecast'?i:i-7,dt=new Date(Date.UTC(2026,11,2+off));
+      var a2=Math.round(kind==='forecast'?315+35*Math.sin(i*.8+.5)-i*3:300+45*Math.sin(i*1.1)),v2;
+      if(mid==='aqi')v2=a2;else if(mid==='pm25')v2=a2*.36;else if(mid==='pm10')v2=a2*.583;
+      else if(mid==='temp')v2=22+3.5*Math.sin(i*.7+(kind==='forecast'?0:1));
+      else if(mid==='hum')v2=55+12*Math.sin(i*.9+1);
+      else v2=Math.round(5+3*Math.sin(i*1.3));
+      out.push({l:dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',timeZone:'UTC'}),s:'',v:v2,a:a2});}
+  }
+  return out;
+}
+function fmtV(m,v){
+  if(m.v==='temp')return fT(v);
+  var s=m.dec?v.toFixed(m.dec):String(Math.round(v));return m.u?s+' '+m.u:s;
+}
+function chartSVG(pts,m,air){
+  var W=800,H=240,pad=16,vs=pts.map(function(p){return p.v}),lo=Math.min.apply(0,vs),hi=Math.max.apply(0,vs),sp=(hi-lo)||1;lo-=sp*.25;hi+=sp*.25;
+  function Y(v){return H-pad-(v-lo)/(hi-lo)*(H-2*pad)}
+  function X(i){return pad+i/(pts.length-1)*(W-2*pad)}
+  var bg='';
+  if(m.v==='aqi'){BANDS.forEach(function(b,i){var a=i?BANDS[i-1].max:0,z=b.max;if(z<lo||a>hi)return;var y1=Y(Math.min(z,hi)),y2=Y(Math.max(a,lo));bg+='<rect x="0" y="'+y1+'" width="'+W+'" height="'+(y2-y1)+'" fill="'+b.c+'" opacity=".16"/>'})}
+  else bg='<rect width="'+W+'" height="'+H+'" fill="#f2f9de" opacity=".6"/>';
+  var d=pts.map(function(p,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)}).join('');
+  return {svg:'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bg+'<path d="'+d+'" fill="none" stroke="#1a3a2a" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>',
+   pos:function(i){return {x:(X(i)/W*100),y:(Y(pts[i].v)/H*100)}}};
+}
+var SS_={forecast:{period:'h',sel:0},history:{period:'h',sel:23}};
+var skelTimer=null;
+function renderSeries(kind){
+  var root=$('#'+kind),air=S.mode==='air',st=SS_[kind],ms=MEAS[S.mode];
+  if(!ms.some(function(x){return x.v===st.measure}))st.measure=ms[0].v;
+  var isF=kind==='forecast';
+  var title=isF?(air?'Air quality forecast':'Weather forecast'):(air?'Air quality history':'Weather history');
+  root.innerHTML='<div class="sec-head"><h2 id="h-'+kind+'">'+title+'</h2></div><div class="ctl"><div id="'+kind+'-p"></div><div id="'+kind+'-m"></div></div><div class="'+(isF?'':'histbox')+'" id="'+kind+'-body" aria-live="polite"></div>';
+  var po=isF?[{v:'h',l:'24 hours'},{v:'d',l:'10 days'}]:[{v:'h',l:'24 hours'},{v:'d',l:'7 days'}];
+  $('#'+kind+'-p').appendChild(seg({label:(isF?'Forecast':'History')+' period',options:po,value:st.period,onChange:function(v){st.period=v;st.sel=isF?0:(v==='h'?23:6);update(true)}}));
+  $('#'+kind+'-m').appendChild(picker({label:'Measurement',cls:'right',options:ms.map(function(x){return {v:x.v,l:x.l}}),value:st.measure,onChange:function(v){st.measure=v;update(true)}}));
+  update(!isF&&true);
+  function update(skel){
+    var body=$('#'+kind+'-body');
+    clearTimeout(skelTimer);
+    if(!isF&&skel){body.innerHTML='<div class="skel" aria-busy="true" role="status"><span class="sr">Loading history</span><div style="height:44px;width:60%"></div><div style="height:90px"></div><div style="height:90px"></div><div style="height:240px"></div></div>';
+      skelTimer=setTimeout(function(){draw(body)},650)}else draw(body);
+  }
+  function draw(body){
+    var m=ms.filter(function(x){return x.v===st.measure})[0],pts=series(kind,st.period,st.measure),n=pts.length;
+    st.sel=Math.max(0,Math.min(st.sel,n-1));
+    var ch=chartSVG(pts,m,air);
+    body.innerHTML='<div class="railhead"><button class="cb" type="button" data-d="-1" aria-label="Scroll '+kind+' left">'+icon('prev')+'</button><button class="cb" type="button" data-d="1" aria-label="Scroll '+kind+' right">'+icon('next')+'</button></div>'+
+     '<div class="rail" role="group" aria-label="'+title+' items" tabindex="-1"></div><dl class="detail"></dl>'+
+     '<div class="chartbox" role="img" tabindex="0" aria-label=""><div class="mk"></div></div>'+
+     '<div class="axis" aria-hidden="true"><span>'+pts[0].l+'</span><span>'+pts[Math.floor(n/2)].l+'</span><span>'+pts[n-1].l+'</span></div>'+
+     (isF?'':'<div class="slide"><button class="cb" type="button" data-s="-1" aria-label="Previous item">'+icon('prev')+'</button><input type="range" min="0" max="'+(n-1)+'" value="'+st.sel+'" aria-label="Select time in history"><button class="cb" type="button" data-s="1" aria-label="Next item">'+icon('next')+'</button></div>');
+    var rail=$('.rail',body),cb=$('.chartbox',body),mk=$('.mk',body),dl=$('.detail',body);
+    cb.insertAdjacentHTML('afterbegin',ch.svg);
+    pts.forEach(function(p,i){var b=document.createElement('button');b.type='button';
+      var c=m.v==='aqi'?band(p.v).c:'var(--green)';
+      b.innerHTML='<b>'+(m.v==='temp'?T(p.v).toFixed(0)+'\u00B0':m.v==='aqi'||m.dec===0?Math.round(p.v):p.v.toFixed(0))+'</b><span>'+p.l+'</span>';
+      b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',p.l+', '+fmtV(m,p.v));
+      if(m.v==='aqi')b.querySelector('b').insertAdjacentHTML('afterbegin','<em style="background:'+c+'"></em>');
+      b.addEventListener('click',function(){st.sel=i;sync(true)});rail.appendChild(b)});
+    function sync(scroll){
+      [].forEach.call(rail.children,function(b,i){b.setAttribute('aria-pressed',String(i===st.sel))});
+      var p=pts[st.sel],prev=pts[st.sel-1],ps=ch.pos(st.sel);mk.style.left=ps.x+'%';mk.style.top=ps.y+'%';
+      var diff=prev?p.v-prev.v:0;
+      var c4=(m.v==='aqi'||m.v==='pm25'||m.v==='pm10')?band(p.a).n:(m.v==='temp'?(p.v<15?'Cool':p.v<22?'Mild':'Warm'):(m.v==='hum'?(p.v<45?'Dry':p.v<65?'Comfortable':'Humid'):(p.v<6?'Light':'Breezy')));
+      dl.innerHTML='<div><dt>'+(isF?'Time':'When')+'</dt><dd>'+esc(p.l)+'</dd></div><div><dt>'+esc(m.l)+'</dt><dd>'+esc(fmtV(m,p.v))+'</dd></div><div><dt>'+(air?'Category':'Condition')+'</dt><dd>'+c4+'</dd></div><div><dt>Change</dt><dd>'+(prev?(diff>0?'+':'')+(m.v==='temp'&&S.unit==='F'?(diff*9/5).toFixed(1):diff.toFixed(m.dec?1:0)):'n/a')+'</dd></div>';
+      cb.setAttribute('aria-label',title+' chart for '+m.l+', '+n+' points from '+pts[0].l+' to '+pts[n-1].l+'. Selected '+p.l+': '+fmtV(m,p.v)+'.');
+      var sl=$('input[type=range]',body);if(sl)sl.value=st.sel;
+      var pb=$('[data-s="-1"]',body),nb=$('[data-s="1"]',body);if(pb){pb.disabled=st.sel===0;nb.disabled=st.sel===n-1}
+      var btn=rail.children[st.sel];rail.scrollTo({left:btn.offsetLeft-rail.clientWidth/2+btn.offsetWidth/2,behavior:(REDUCED||!scroll)?'auto':'smooth'});
+      arrows();
+    }
+    function arrows(){var a=$('[data-d="-1"]',body),b=$('[data-d="1"]',body);a.disabled=rail.scrollLeft<=2;b.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2}
+    rail.addEventListener('scroll',arrows);
+    [].forEach.call(body.querySelectorAll('[data-d]'),function(b){b.addEventListener('click',function(){rail.scrollBy({left:+b.dataset.d*rail.clientWidth*.8,behavior:REDUCED?'auto':'smooth'})})});
+    [].forEach.call(body.querySelectorAll('[data-s]'),function(b){b.addEventListener('click',function(){st.sel+=+b.dataset.s;sync(true)})});
+    var sl=$('input[type=range]',body);if(sl)sl.addEventListener('input',function(){st.sel=+sl.value;sync(true)});
+    cb.addEventListener('click',function(e){var rc=cb.getBoundingClientRect();st.sel=Math.round((e.clientX-rc.left)/rc.width*(n-1));sync(true)});
+    cb.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();st.sel=Math.max(0,Math.min(n-1,st.sel+(e.key==='ArrowRight'?1:-1)));sync(true)}});
+    sync(false);setTimeout(arrows,0);
+  }
+}
+
+/* ---------- compare ---------- */
+var cmp=null;
+function renderCompare(){
+  var r=$('#compare'),air=S.mode==='air';
+  function info(c,name){
+    if(air){var b=band(c.aqi);return '<h3>'+esc(name)+'</h3><div class="big">AQI '+c.aqi+'</div><p class="m"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+b.c+';margin-right:8px"></span>'+b.n+' air quality</p>'}
+    return '<h3>'+esc(name)+'</h3><div class="big">'+fT(c.t)+'</div><p class="m">'+esc(c.c)+', humidity '+c.h+'%, wind '+c.w+' km/h</p>';
+  }
+  var here=info({aqi:AQI,t:21.8,c:'Cloudy',h:54,w:3},'Here: New Delhi');
+  var second;
+  if(cmp){second=info(cmp,'Second location: '+cmp.n.split(',')[0])+'<p style="margin-top:12px"><button class="ghost" id="cclr" type="button">Remove location</button></p>'}
+  else{second='<h3>Second location</h3><div class="empty">Nothing to compare yet. Search for a city below to see its '+(air?'air quality':'weather')+' next to New Delhi.</div>'}
+  r.innerHTML='<div class="sec-head"><h2 id="h-compare">Compare locations</h2></div><div class="two"><div class="pane">'+here+'</div><div class="pane">'+second+
+   '<label class="fld">Search a city to compare<input id="cq" type="search" placeholder="e.g. London" autocomplete="off" aria-controls="cl"></label><ul id="cl" style="list-style:none;padding:0;margin:8px 0 0"></ul></div></div>';
+  var q=$('#cq'),ul=$('#cl');
+  function list(){var v=q.value.toLowerCase();ul.innerHTML='';CITIES.filter(function(c){return !v||c.n.toLowerCase().indexOf(v)>-1}).forEach(function(c){
+    var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='ghost';b.style.cssText='width:100%;text-align:left;border-radius:10px;margin-top:6px';b.textContent=c.n;
+    b.addEventListener('click',function(){cmp=c;renderCompare();$('#cq').focus()});li.appendChild(b);ul.appendChild(li)})}
+  q.addEventListener('input',list);list();
+  var cl=$('#cclr');if(cl)cl.addEventListener('click',function(){cmp=null;renderCompare()});
+}
+
+/* ---------- world time ---------- */
+var WT={from:'Asia/Kolkata',to:'Europe/London'};
+var TZS=[{v:'Asia/Kolkata',l:'New Delhi'},{v:'Europe/London',l:'London'},{v:'America/New_York',l:'New York'},{v:'Asia/Tokyo',l:'Tokyo'},{v:'Asia/Dubai',l:'Dubai'},{v:'Australia/Sydney',l:'Sydney'}];
+var INSTANT=new Date(Date.UTC(2026,11,2,15,8));
+function offMin(tz,d){var p={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).forEach(function(x){p[x.type]=+x.value});
+  return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d.getTime()/60000)*60000)/60000)}
+function tzName(v){return TZS.filter(function(x){return x.v===v})[0].l}
+function renderWT(){
+  var r=$('#wtime');
+  function opts(sel){return TZS.map(function(t){return '<option value="'+t.v+'"'+(t.v===sel?' selected':'')+'>'+t.l+'</option>'}).join('')}
+  function t(tz){return new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}).format(INSTANT)}
+  function dd(tz){return new Intl.DateTimeFormat('en-GB',{timeZone:tz,weekday:'short',day:'numeric',month:'short'}).format(INSTANT)}
+  var diff=offMin(WT.to,INSTANT)-offMin(WT.from,INSTANT),ad=Math.abs(diff);
+  var txt=diff===0?'Same time':dur(ad).replace(/ 0m$/,'')+' '+(diff>0?'ahead of':'behind')+' '+tzName(WT.from);
+  r.innerHTML='<div class="sec-head"><h2 id="h-wtime">World time</h2><button class="swap" id="wsw" type="button">'+icon('swap')+'Swap</button></div>'+
+   '<div class="two"><div class="pane"><h3>From</h3><label class="fld">City<select id="wf">'+opts(WT.from)+'</select></label><div class="big">'+t(WT.from)+'</div><p class="s muted">'+dd(WT.from)+'</p></div>'+
+   '<div class="pane"><h3>To</h3><label class="fld">City<select id="wt">'+opts(WT.to)+'</select></label><div class="big">'+t(WT.to)+'</div><p class="s muted">'+dd(WT.to)+'</p></div></div><p class="m" style="margin-top:16px" role="status">'+tzName(WT.to)+' is '+txt+'.</p>';
+  $('#wf').addEventListener('change',function(e){WT.from=e.target.value;renderWT();$('#wf').focus()});
+  $('#wt').addEventListener('change',function(e){WT.to=e.target.value;renderWT();$('#wt').focus()});
+  $('#wsw').addEventListener('click',function(){var a=WT.from;WT.from=WT.to;WT.to=a;renderWT();$('#wsw').focus()});
+}
+
+/* ---------- currency ---------- */
+var RATES={USD:1,INR:89.5,EUR:.92,GBP:.79,JPY:150};
+var CU={from:'USD',to:'INR',amt:'100',fail:false,state:'ok'};
+function renderCur(){
+  var r=$('#currency');
+  if(CU.state!=='load')CU.state=CU.fail?'fail':'ok';
+  function opts(sel){return Object.keys(RATES).map(function(k){return '<option'+(k===sel?' selected':'')+'>'+k+'</option>'}).join('')}
+  var rate=RATES[CU.to]/RATES[CU.from],amt=parseFloat(CU.amt)||0;
+  var result;
+  if(CU.state==='fail')result='<div class="err" role="alert"><span>Rate unavailable.</span><button class="lbtn" id="cretry" type="button">Retry</button></div>';
+  else if(CU.state==='load')result='<div class="big" role="status" aria-busy="true">Loading\u2026</div>';
+  else result='<div class="big" aria-live="polite">'+new Intl.NumberFormat('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2}).format(amt*rate)+' <span class="m muted">'+CU.to+'</span></div><p class="s muted">1 '+CU.from+' = '+rate.toLocaleString('en-US',{maximumFractionDigits:4})+' '+CU.to+' (frozen sample rate)</p>';
+  r.innerHTML='<div class="sec-head"><h2 id="h-currency">Currency</h2><button class="swap" id="csw" type="button">'+icon('swap')+'Swap</button></div>'+
+   '<div class="two"><div class="pane"><h3>From</h3><label class="fld">Currency<select id="cf">'+opts(CU.from)+'</select></label><label class="fld">Amount<input id="ca" type="text" inputmode="decimal" value="'+esc(CU.amt)+'"></label></div>'+
+   '<div class="pane"><h3>To</h3><label class="fld">Currency<select id="ct">'+opts(CU.to)+'</select></label>'+result+'</div></div>'+
+   '<label class="chk" style="margin-top:12px"><input type="checkbox" id="cfail"'+(CU.fail?' checked':'')+'> Simulate rate failure (mockup only)</label>';
+  function re(f){renderCur();if(f)$(f).focus()}
+  $('#cf').addEventListener('change',function(e){CU.from=e.target.value;reload('#cf')});
+  $('#ct').addEventListener('change',function(e){CU.to=e.target.value;reload('#ct')});
+  $('#ca').addEventListener('input',function(e){CU.amt=e.target.value;var rt=RATES[CU.to]/RATES[CU.from],a=parseFloat(CU.amt)||0,b=$('.big',$('#currency'));if(b&&CU.state==='ok')b.firstChild.textContent=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(a*rt)+' '});
+  $('#csw').addEventListener('click',function(){var a=CU.from;CU.from=CU.to;CU.to=a;reload('#csw')});
+  $('#cfail').addEventListener('change',function(e){CU.fail=e.target.checked;reload('#cfail')});
+  var rb=$('#cretry');if(rb)rb.addEventListener('click',function(){reload('#cretry')});
+  function reload(f){CU.state='load';re();setTimeout(function(){CU.state=CU.fail?'fail':'ok';re(f==='#cretry'&&!CU.fail?'#csw':f)},REDUCED?0:400)}
+}
+
+/* ---------- boot ---------- */
+function renderAll(){
+  renderHero();renderCurrent();renderHealth();renderPoll();renderSeries('forecast');renderSeries('history');renderCompare();renderWT();renderCur();
+}
+$('#dayToggle').addEventListener('click',function(){S.night=!S.night;renderHero()});
+initBar();renderAll();
+})();
+</script>
+</body>
+</html>
