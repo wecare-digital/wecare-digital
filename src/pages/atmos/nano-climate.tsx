@@ -158,7 +158,7 @@ const VayuLokPage: React.FC = () => {
       <style jsx global>{`
         /* Only Nano Climate; preserve the shared hero and other routes.
            Keep the shell's header clearance; reduce the surplus inner whitespace. */
-        main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:40px;padding-block-end:24px}
+        main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:40px;padding-block-end:24px;max-width:calc(var(--public-content-max) + var(--public-safe-gutter-left) + var(--public-safe-gutter-right))}
         @media(max-width:1024px){
           main.vl-page > .rh-shell.is-compact > .rh-layout{padding-block-start:32px}
           main.vl-page > .rh-shell.is-compact .rh-split{gap:32px}
