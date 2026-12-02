@@ -176,6 +176,9 @@ export interface WeatherState {
 }
 export interface WeatherHour {
   time: number;
+  isDaytime?: boolean;
+  snowMm?: number;
+  windGustUnit?: string;
   temp?: number;
   feelsLike?: number;
   rainProb?: number;

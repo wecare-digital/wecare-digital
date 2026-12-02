@@ -53,12 +53,12 @@ export default function VayuLokForecastRail( { label, selected, children }: {
       <style jsx>{`
         .vl-forecast-rail{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center;min-width:0;max-width:100%}
         .vl-forecast-viewport{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-inline:contain;padding:2px 0 8px}
-        .vl-forecast-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--public-hairline);border-radius:50%;background:var(--public-bg);color:var(--public-brand-green)}
+        .vl-forecast-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-brand-green)}
         .vl-forecast-arrow:disabled{opacity:.35;cursor:default}
         .vl-forecast-arrow:not(:disabled):hover{background:var(--public-hover-surface)}
         .vl-forecast-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
         :global([dir=rtl]) .vl-forecast-arrow svg{transform:scaleX(-1)}
-        @media(max-width:767px){.vl-forecast-rail{grid-template-columns:minmax(0,1fr)}.vl-forecast-arrow{display:none}}
+        @media(max-width:767px){.vl-forecast-rail{grid-template-columns:44px minmax(0,1fr) 44px}.vl-forecast-viewport{grid-column:1/-1;grid-row:1}.vl-forecast-arrow:first-child{grid-column:1;grid-row:2}.vl-forecast-arrow:last-child{grid-column:3;grid-row:2}}
       `}</style>
     </div>
   );

@@ -100,7 +100,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
             <button type="button" onClick={ () => onSelect( outlook.best.index ) }><span>Relatively better hour</span><strong>{ formatPollutantValue( outlook.best.value ) } AQI</strong><small>{ formatTime( outlook.best.time ) }</small></button>
             <button type="button" onClick={ () => onSelect( outlook.worst.index ) }><span>Relatively worse hour</span><strong>{ formatPollutantValue( outlook.worst.value ) } AQI</strong><small>{ formatTime( outlook.worst.time ) }</small></button>
           </div> }
-        <p>Relative forecast conditions, not a safe-outdoor-activity recommendation. Follow the reported health guidance and official warnings. Includes data from Google Maps.</p>
+        <p>Relative forecast conditions, not a safe-outdoor-activity recommendation. Follow the reported health guidance and official warnings.</p>
       </details> }
       { forecastStrip && !history && <VayuLokForecastRail label="Hourly air forecast" selected={ index }>
         <div className="vl-air-hour-strip">
@@ -110,6 +110,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
             return <button type="button" key={ hour.time + ':' + hourIndex } aria-pressed={ index === hourIndex } aria-label={ time + ', ' + metric.label + ', ' + ( hourValue === null ? 'Not reported' : label( hourValue ) ) } title={ time } onClick={ () => onSelect( hourIndex ) }>
               { formatDay && <span className="vl-hour-date">{ hourIndex === 0 || formatDay( hour.time ) !== formatDay( rows[ hourIndex - 1 ].time ) ? formatDay( hour.time ) : '\u00a0' }</span> }
               <span>{ formatHour ? formatHour( hour.time ) : time }</span>
+              <svg className="vl-air-forecast-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h18a2 2 0 1 1-2 2M5 16h9a3 3 0 1 1-3 3" /></svg>
               <strong data-wc-no-translate="true">{ hourValue === null ? '—' : formatPollutantValue( hourValue ) }</strong>
               <small>{ metric.unit }</small>
             </button>;
@@ -230,6 +231,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
         @media(min-width:1101px){.vl-air-analysis-layout{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);align-items:center;gap:24px}.vl-air-analysis-stats{border-inline-start:1px solid var(--public-hairline);padding-inline-start:24px}}
         @media(max-width:340px){.vl-air-analysis-stats .vl-air-extrema{grid-template-columns:minmax(0,1fr)}}
 
+      .vl-air-forecast-icon{width:22px;height:22px;flex:none;fill:none;stroke:var(--public-brand-green);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
       `}</style>
     </div>
   );
