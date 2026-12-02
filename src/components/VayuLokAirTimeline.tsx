@@ -122,7 +122,8 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
       <div className="vl-air-selection" aria-live="polite"><strong data-wc-no-translate="true">{ value === null ? <span aria-label="Not reported">—</span> : label( value ) }</strong><span>Selected · { displayTime( row.time ) }{ metric.key === 'aqi' && value !== null ? ' · ' + row.word : '' }</span></div>
       { series.commonScale && series.count > 0 ? (
         <>
-          <div className="vl-air-chart-scale vl-air-extrema"><span>Lowest <strong>{ label( series.low ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.low ) ].time ) }</small></span><span>Highest <strong>{ label( series.high ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.high ) ].time ) }</small></span></div>
+          <div className="vl-air-analysis-layout">
+            <div className="vl-air-analysis-plot">
           <svg className="vl-air-chart" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
             { bands.map( band => <rect key={ band.color } x="42" y={ band.y } width="264" height={ band.height } fill={ band.color } opacity=".12" /> ) }
             { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ formatPollutantValue( series.high - ( series.high - series.low ) * i / 2 ) }</text></g> ) }
@@ -132,10 +133,15 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
             { series.points.map( ( point, i ) => point && ( rows.length <= 24 || index === i ) && <circle key={ i } cx={ point.x } cy={ point.y } r={ index === i ? 4.5 : 1.5 } fill={ index === i ? 'var(--lime)' : '#fff' } stroke="var(--green)" strokeWidth="1"><title>{ formatTime( rows[i].time ) } · { label( point.value ) }</title></circle> ) }
           </svg>
           <div className="vl-air-chart-scale"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
+            </div>
+            <div className="vl-air-analysis-stats">
+          <div className="vl-air-chart-scale vl-air-extrema"><span>Lowest <strong>{ label( series.low ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.low ) ].time ) }</small></span><span>Highest <strong>{ label( series.high ) }</strong><small>{ displayTime( rows[ series.values.indexOf( series.high ) ].time ) }</small></span></div>
           <div className="vl-air-period-summary">
             <span>Reported readings <strong>{ summary.count } / { rows.length }</strong></span>
             { history && summary.mean !== null && <span>Mean of reported readings <strong>{ label( summary.mean ) }</strong></span> }
             { history && summary.change !== null && <span>First-to-last change <strong>{ changeLabel }{ direction }</strong></span> }
+          </div>
+            </div>
           </div>
         </>
       ) : <p role="status">Chart unavailable</p> }
@@ -213,6 +219,17 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
         .vl-air-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-air-timeline.is-history .vl-air-period-summary{order:1}
         .vl-air-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-air-outlook summary{font-weight:600}.vl-air-outlook summary:focus-visible,.vl-air-outlook button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-air-outlook p{margin:4px 0;font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-air-outlook-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.vl-air-outlook button{display:grid;gap:4px;min-width:0;min-height:44px;padding:8px;text-align:start;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-heading);font:inherit;cursor:pointer;overflow-wrap:anywhere}.vl-air-outlook button span,.vl-air-outlook button small{font-size:var(--public-meta-size);color:var(--public-body)}.vl-air-outlook button strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums}.vl-air-outlook button:hover{background:var(--public-hover-surface)}
+        /* Keep the analytical series and actual extrema/coverage together, rather
+           than scaling a chart to the entire desktop viewport. */
+        .vl-air-analysis-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+        .vl-air-analysis-plot,.vl-air-analysis-stats{min-width:0;display:grid;gap:8px;align-content:start}
+        .vl-air-analysis-plot .vl-air-chart{display:block;max-width:100%;height:auto}
+        .vl-air-analysis-stats .vl-air-extrema{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;margin:0;padding:0}
+        .vl-air-analysis-stats .vl-air-extrema strong{display:block;font-size:var(--public-card-size);line-height:var(--public-card-leading);color:var(--public-brand-green);margin:4px 0;font-weight:var(--public-card-weight)}
+        .vl-air-analysis-stats .vl-air-period-summary{display:grid;gap:8px;padding:12px 0 0;border-top:1px solid var(--public-hairline)}
+        @media(min-width:1101px){.vl-air-analysis-layout{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);align-items:center;gap:24px}.vl-air-analysis-stats{border-inline-start:1px solid var(--public-hairline);padding-inline-start:24px}}
+        @media(max-width:340px){.vl-air-analysis-stats .vl-air-extrema{grid-template-columns:minmax(0,1fr)}}
+
       `}</style>
     </div>
   );

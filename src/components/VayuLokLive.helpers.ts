@@ -111,18 +111,18 @@ export const INDIA_OVERVIEW_BOUNDS = {
 
 // GEOMETRY ON THE REPO PALETTE, ported verbatim from the mock's map styles.
 export const MAP_STYLES = [
-  { elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
-  { featureType: 'landscape', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
+  { elementType: 'geometry', stylers: [ { color: '#eef1ed' } ] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [ { color: '#eef1ed' } ] },
   { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [ { color: '#c4cbc7' }, { weight: 0.8 } ] },
   { elementType: 'labels.text.fill', stylers: [ { color: '#1a3a2a' } ] },
   { elementType: 'labels.text.stroke', stylers: [ { color: '#ffffff' }, { weight: 3 } ] },
 
   // Keep the map unmistakably a street map: road names and locality labels stay visible.
   { featureType: 'road', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [ { color: '#e5e7eb' } ] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [ { color: '#d0d4c7' } ] },
   { featureType: 'road', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
   { featureType: 'road', elementType: 'labels.text.fill', stylers: [ { color: '#1a3a2a' } ] },
-  { featureType: 'road.local', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
+  { featureType: 'road.local', elementType: 'labels', stylers: [ { visibility: 'simplified' } ] },
   { featureType: 'road.arterial', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
   { featureType: 'road.highway', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
   { featureType: 'road.highway', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
@@ -130,9 +130,9 @@ export const MAP_STYLES = [
   { featureType: 'administrative.neighborhood', elementType: 'labels', stylers: [ { visibility: 'on' } ] },
 
   { featureType: 'poi', elementType: 'labels', stylers: [ { visibility: 'off' } ] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [ { color: '#ffffff' } ] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [ { color: '#d9e7d2' } ] },
   { featureType: 'transit', stylers: [ { visibility: 'off' } ] },
-  { featureType: 'water', elementType: 'geometry', stylers: [ { color: '#f1f3f4' } ] },
+  { featureType: 'water', elementType: 'geometry', stylers: [ { color: '#b9d9e7' } ] },
 ];
 
 export function aqiCategory( aqi: number ): { word: string; sev: Sev } {

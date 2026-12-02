@@ -63,15 +63,14 @@ function installMapFixture(){
       this.panorama=new Events();
       this.panorama.visible=false;
       this.panorama.getVisible=()=>this.panorama.visible;
-      this.panorama.setVisible=v=>{this.panorama.visible=v;button.textContent=v?'Exit fixture panorama':'Fixture Street View';this.panorama.emit('visible_changed');};
+      this.panorama.setPosition=p=>{this.panorama.position=p;};
+      this.panorama.setOptions=o=>{this.panorama.options=o;};
+      this.panorama.getStatus=()=>this.panorama.status||'OK';
+      this.panorama.setVisible=v=>{this.panorama.visible=v;this.panorama.emit('visible_changed');};
       const label=document.createElement('div');
       label.textContent='QA map fixture — no live tiles';
       label.style.cssText='position:absolute;inset:0;display:grid;place-items:center;background:#edf1eb;color:#1a3a2a;font:600 14px sans-serif;text-align:center;padding:12px';
-      const button=document.createElement('button');
-      button.type='button';button.textContent='Fixture Street View';
-      button.style.cssText='position:absolute;right:8px;bottom:8px;min-height:44px;max-width:calc(100% - 16px);padding:4px 8px;background:white;color:#1a3a2a;border:1px solid #a8b7ac;border-radius:4px';
-      button.addEventListener('click',()=>this.panorama.setVisible(!this.panorama.visible));
-      host.append(label,button);
+      host.append(label);
       this.getStreetView=()=>this.panorama;
       window.__nanoMapFixture=this;
       setTimeout(()=>this.emit('tilesloaded'),40);
@@ -150,6 +149,7 @@ try{
       const response=await page.goto(origin+'/atmos/nano-climate/',{waitUntil:'domcontentloaded',timeout:45000});
       check(response?.ok(),'Built Nano Climate route returned success');
       const current=page.locator('.vl-live-current-slot');
+      const details=page.locator('.vl-live-environment-details');
       const map=page.getByRole('complementary',{name:'Location map',exact:true});
       const region=page.getByRole('region',{name:'Nano Climate conditions',exact:true});
       const air=region.getByRole('tab',{name:'Air',exact:true});
@@ -175,14 +175,17 @@ try{
       async function layout(mode){
         const problems=await current.evaluate((node,mode)=>{
           const problems=[];
-          const grid=node.querySelector('.vl-live-current-grid'),map=node.parentElement.querySelector('.vl-live-side-map');
-          if(!grid||!map)return ['Current or map panel absent'];
-          for(const el of [node,grid,...grid.querySelectorAll('.vl-live-air-dial,.vl-live-air-dial-readout,.vl-live-air-pollutant-row,.vl-live-wx-grid-item,.vl-live-current-temp-track')]){
+          const grid=node.querySelector('.vl-live-current-grid'),map=node.parentElement.querySelector('.vl-live-side-map'),details=node.parentElement.querySelector('.vl-live-environment-details');
+          if(!grid||!map||!details)return ['Current, map or full-width details absent'];
+          for(const el of [node,grid,map,details,...grid.querySelectorAll('.vl-live-air-dial,.vl-live-air-dial-readout,.vl-live-wx-grid-item,.vl-live-current-temp-track'),...details.querySelectorAll('.vl-live-air-pollutant-row,.vl-live-wx-grid-item')]){
             if(el.scrollWidth>el.clientWidth+2)problems.push('Clipped '+el.className);
           }
           const a=node.getBoundingClientRect(),b=map.getBoundingClientRect();
           if(window.innerWidth>=1101&&Math.abs(a.width-b.width)>2)problems.push('Unbalanced desktop columns');
           if(window.innerWidth<1101&&a.bottom>b.top+2)problems.push('Mobile map precedes or overlaps current readings');
+          const detailRect=details.getBoundingClientRect();
+          if(detailRect.top<Math.max(a.bottom,b.bottom)-2)problems.push('Details overlap summary or map');
+          if(window.innerWidth>=1101&&detailRect.width<a.width+b.width-2)problems.push('Details do not span the full reading and map columns');
           if(mode==='air'){
             const marker=grid.querySelector('.vl-live-air-dial-marker'),readout=grid.querySelector('.vl-live-air-dial-readout');
             if(!marker||!readout)problems.push('Dial marker or readout absent');
@@ -192,18 +195,25 @@ try{
             }
           }
           if(mode==='weather'){
-            const metrics=grid.querySelector('.vl-live-wx-grid');
-            if(!metrics)problems.push('Atmospheric metrics absent');
-            else if(node.clientWidth>300&&getComputedStyle(metrics).gridTemplateColumns.split(/\s+/).length!==2)problems.push('Expected two-column metric grid');
+            const metrics=grid.querySelector('.vl-live-weather-highlights'),more=details.querySelector('.vl-live-wx-grid');
+            if(!metrics||!more)problems.push('Weather highlights or full-width atmospheric metrics absent');
+            else{
+              const columns=getComputedStyle(metrics).gridTemplateColumns.split(/\s+/).length;
+              if(metrics.clientWidth>300&&columns!==2)problems.push('Expected two-column highlight grid');
+              if(metrics.clientWidth<=300&&columns!==1)problems.push('Expected one-column narrow highlight grid');
+              const fullColumns=getComputedStyle(more).gridTemplateColumns.split(/\s+/).length;
+              const expected=more.clientWidth<=300||window.innerWidth<=340?1:window.innerWidth>=1101?4:window.innerWidth>=600&&more.clientWidth>540?3:2;
+              if(fullColumns!==expected)problems.push('Wrong full-width weather grid column count');
+            }
           }
           return problems;
         },mode);
         check(problems.length===0,mode+' layout: '+(problems.join('; ')||'no clipping or overlap'));
-        const controls=await map.locator('.vl-live-map-layer-tabs').evaluate(node=>[...node.querySelectorAll('button')].every(b=>b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+2&&b.getBoundingClientRect().right<=node.getBoundingClientRect().right+2));
+        const controls=await map.locator('.vl-live-map-toolbar').evaluate(node=>[...node.querySelectorAll('button')].every(b=>b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+2&&b.getBoundingClientRect().right<=node.getBoundingClientRect().right+2));
         check(controls,mode+' map controls fit and meet 44px touch target');
       }
       async function accessibility(mode){
-        const axe=await new AxeBuilder({page}).include('.vl-live-current-slot').include('.vl-live-map-layer-tabs').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+        const axe=await new AxeBuilder({page}).include('.vl-live-current-slot').include('.vl-live-environment-details').include('.vl-live-map-toolbar').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
         const violations=axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));
         result[mode+'Accessibility']=violations;
         check(!violations.length,mode+' scoped axe: '+(violations.map(v=>v.id).join(', ')||'no automated violations'));
@@ -305,13 +315,15 @@ try{
       check((await mapButton.textContent()).trim()==='Map'&&await mapButton.getAttribute('aria-pressed')==='true','Visible Map label and standard map default');
       check(!(await overlays()).length&&!(await opacity.count()),'No default overlay or opacity slider');
       await layout('air');
-      const pollutantRows=current.locator('.vl-live-air-pollutant-row');
+      const pollutantRows=details.locator('.vl-live-air-pollutant-row');
       check(await pollutantRows.count()===9,'All returned pollutant rows, including zero and unknown codes, remain visible');
       check((await pollutantRows.first().textContent()).includes('PM2.5'),'Dominant pollutant appears first');
-      const pollutantText=await current.locator('.vl-live-air-pollutant-list').textContent();
+      const pollutantText=await details.locator('.vl-live-air-pollutant-list').textContent();
       check(pollutantText.includes('2.13')&&pollutantText.includes('ppb')&&pollutantText.includes('Additional pollutant'),'Pollutant decimals and reported units preserved');
-      const pollutantGrid=await current.locator('.vl-live-air-pollutant-list').evaluate(node=>({columns:getComputedStyle(node).gridTemplateColumns.split(/\s+/).length,width:node.clientWidth}));
-      check(pollutantGrid.columns===(pollutantGrid.width>300&&width>340?2:1),'Pollutant grid reflows to one or two columns');
+      const pollutantGrid=await details.locator('.vl-live-air-pollutant-list').evaluate(node=>({columns:getComputedStyle(node).gridTemplateColumns.split(/\s+/).length,width:node.clientWidth}));
+      check(pollutantGrid.columns===Math.max(1,Math.min(9,Math.floor((pollutantGrid.width+12)/168))),'Pollutant grid reflows across the full available width');
+      check(await current.locator('.vl-live-bento-guidance .vl-health-guidance').count()===1,'Returned guidance remains next to AQI');
+      check(await page.locator('.vl-health-guidance').count()===1,'No duplicate current guidance');
       const info=pollutantRows.first().getByRole('button',{name:'About PM2.5',exact:true});
       await info.click();
       check(await info.getAttribute('aria-expanded')==='true','Pollutant information opens on explicit action');
@@ -324,24 +336,31 @@ try{
       await opacity.focus();await opacity.press('Home');await opacity.press('ArrowRight');
       await until(async()=>Math.abs((await overlays())[0]?.opacity-.21)<.001,'Opacity was not forwarded to map layer');
       check(await opacity.getAttribute('aria-valuetext')==='21%','Keyboard opacity control and value agree');
-      await map.getByRole('button',{name:'Fixture Street View',exact:true}).click();
+      check(await page.evaluate(()=>window.__nanoMapFixture.opts.streetViewControl===false&&window.__nanoMapFixture.opts.zoomControl===false&&window.__nanoMapFixture.opts.fullscreenControl===false),'Optional SDK controls disabled');
+      await map.getByRole('button',{name:'Street View',exact:true}).click();
+      check(await page.evaluate(()=>Boolean(window.__nanoMapFixture.panorama.position)&&window.__nanoMapFixture.panorama.options.enableCloseButton===false),'Existing panorama opens only from the explicit external control');
       await until(async()=>!(await overlays()).length&&!(await opacity.count()),'Panorama did not detach overlay');
       check(await map.getByText('Street View',{exact:true}).isVisible(),'Panorama state shows no overlay controls (SDK fixture)');
-      await map.getByRole('button',{name:'Exit fixture panorama',exact:true}).click();
+      await map.getByRole('button',{name:'Close Street View',exact:true}).click();
       await until(async()=>(await overlays()).length===1,'Exiting panorama did not restore selected overlay');
       await mapButton.click();
       await until(async()=>!(await overlays()).length,'Base map did not detach overlay');
+      await map.getByRole('button',{name:'Street View',exact:true}).click();
+      await page.evaluate(()=>{window.__nanoMapFixture.panorama.status='ZERO_RESULTS';window.__nanoMapFixture.panorama.emit('status_changed');});
+      await map.getByText('Street View is unavailable at this location.',{exact:true}).waitFor();
+      check(await map.getByRole('button',{name:'Street View',exact:true}).isVisible(),'Unavailable Street View restores the base map');
+      await page.evaluate(()=>{window.__nanoMapFixture.panorama.status='OK';});
       await weather.click();await reading('23°');await rangeText("Today's forecast range",'18°C','25°C');
       check(await weather.getAttribute('aria-selected')==='true','Weather mode selected');
       await verifyLocation('weather');
       check(!(await map.getByRole('button',{name:'Precipitation',exact:true}).count()),'No unsupported precipitation in India');
       await layout('weather');
-      check((await current.textContent()).includes('Thunderstorm chance')&&(await current.textContent()).includes('Daytime'),'Returned zero storm probability and daylight state rendered');
-      const extra=current.locator('.vl-live-more-weather');
-      await extra.locator('summary').click();
-      const extraText=await extra.textContent();
-      check(['Snowfall · past hour','Snowfall · past 24h','Precipitation · past hour','Precipitation · past 24h','Temperature change · 24h'].every(label=>extraText.includes(label))&&extraText.includes('0 mm'),'Optional snowfall, precipitation periods and zero change available');
-      await extra.locator('summary').click();
+      check((await details.textContent()).includes('Thunderstorm chance'),'Returned zero storm probability rendered');
+      check(!(await current.getByText('Daytime',{exact:true}).count()),'Redundant daytime label removed');
+      check(!(await details.locator('details').count()),'All returned current weather measurements are visible without expansion');
+      const extraText=await details.textContent();
+      check(['Snowfall · past hour','Snowfall · past 24h','Precipitation · past hour','Precipitation · past 24h','Temperature change · 24h'].every(label=>extraText.includes(label))&&extraText.includes('0 mm'),'Optional snowfall, precipitation periods and zero change visible');
+      check(!(await page.getByText('Weather notifications',{exact:true}).count()),'No session notification settings in the climate page');
       await screenshot('weather');await accessibility('weather');
       await current.getByRole('button',{name:'Imperial units (Fahrenheit)',exact:true}).click();
       await reading('73.4°');await rangeText("Today's forecast range",'64.4°F','77°F');

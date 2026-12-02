@@ -183,7 +183,8 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
           <PublicSearchDropdown label="Weather conditions" searchPlaceholder="Search weather conditions" options={ available.map( item => ( { ...item, unit: climateUnit( item.unit, units ) } ) ) } value={ metric.key } onChange={ key => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric ) } />
           <div className={ history ? 'vl-timeline-chart is-history' : 'vl-timeline-chart' }>
             <div className="vl-timeline-chart-title" aria-live="polite"><strong data-wc-no-translate="true">{ selected ? numberLabel( selected.value, metric.unit ) : '—' }</strong><span>Selected · { displayTime( row.time ) }</span></div>
-            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
+            <div className="vl-weather-analysis-layout">
+              <div className="vl-weather-analysis-plot">
             <svg className="vl-timeline-plot" viewBox="0 0 320 116" width="100%" aria-hidden="true" focusable="false" onPointerDown={ chooseChartTime } onPointerMove={ event => { if ( event.buttons & 1 ) chooseChartTime( event ); } }>
               { [ 16, 58, 100 ].map( ( y, i ) => <g key={ y }><line x1="42" x2="306" y1={ y } y2={ y } stroke="currentColor" opacity=".12" strokeDasharray="3 4" /><text x="38" y={ y + 3 } textAnchor="end" fontSize="9" fill="var(--muted)">{ numberLabel( series.high - ( series.high - series.low ) * i / 2, metric.unit, false, false ) }</text></g> ) }
               { selected && <rect x={ selected.x - 5 } y="7" width="10" height="103" rx="4" fill="var(--lime)" opacity=".5" /> }
@@ -194,12 +195,17 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
               </> }
             </svg>
             <div className="vl-timeline-chart-scale" data-wc-no-translate="true"><span>{ axisTime( rows[ 0 ].time ) }</span><span>{ axisTime( rows[ rows.length - 1 ].time ) }</span></div>
+              </div>
+              <div className="vl-weather-analysis-stats">
+            { lowest !== null && highest !== null && <div className="vl-timeline-chart-scale vl-timeline-extrema"><span>Lowest <strong>{ numberLabel( lowest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === lowest ) ].time ) }</small></span><span>Highest <strong>{ numberLabel( highest, metric.unit ) }</strong><small>{ displayTime( rows[ series.points.findIndex( point => point?.value === highest ) ].time ) }</small></span></div> }
             { summary.count > 0 && <div className="vl-weather-period-summary">
               <span>Reported readings <strong>{ summary.count } / { rows.length }</strong></span>
               { history && metric.key === 'rainMm' && summary.total !== null && <span>Sum of reported hourly amounts <strong>{ numberLabel( summary.total, metric.unit ) }</strong></span> }
               { history && metric.key !== 'rainMm' && summary.mean !== null && <span>Mean of reported readings <strong>{ numberLabel( summary.mean, metric.unit ) }</strong></span> }
               { history && metric.key !== 'rainMm' && summary.change !== null && <span>First-to-last change <strong>{ ( summary.change > 0 ? '+' : '' ) + numberLabel( summary.change, metric.unit === '%' ? 'pp' : metric.unit, true ) }</strong></span> }
             </div> }
+              </div>
+            </div>
           </div>
         </>
       ) }
@@ -315,6 +321,15 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
         .vl-weather-period-summary strong{color:var(--public-heading);font-variant-numeric:tabular-nums}
         .vl-timeline-chart.is-history .vl-weather-period-summary{order:1}
         .vl-weather-outlook{border-block:1px solid var(--public-hairline);padding:4px 0;min-width:0;color:var(--public-body)}.vl-weather-outlook summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green)}.vl-weather-outlook summary:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-weather-outlook dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:8px 0}.vl-weather-outlook dt,.vl-weather-outlook p{font-size:var(--public-meta-size);line-height:1.5;color:var(--public-body)}.vl-weather-outlook dd{margin:4px 0;font-size:var(--public-supporting-size);font-weight:600;overflow-wrap:anywhere}.vl-weather-outlook dd span{display:block;margin-bottom:4px}
+        .vl-weather-analysis-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+        .vl-weather-analysis-plot,.vl-weather-analysis-stats{display:grid;gap:8px;min-width:0;align-content:start}
+        .vl-weather-analysis-plot .vl-timeline-plot{display:block;max-width:100%;height:auto}
+        .vl-weather-analysis-stats .vl-timeline-extrema,.vl-timeline-chart.is-history .vl-weather-analysis-stats .vl-timeline-extrema{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;padding:0;margin:0;order:0}
+        .vl-weather-analysis-stats .vl-timeline-extrema strong{display:block;font-size:var(--public-card-size);line-height:var(--public-card-leading);color:var(--public-brand-green);margin:4px 0;font-weight:var(--public-card-weight)}
+        .vl-weather-analysis-stats .vl-weather-period-summary{display:grid;gap:8px;padding:12px 0 0;border-top:1px solid var(--public-hairline)}
+        @media(min-width:1101px){.vl-weather-analysis-layout{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);align-items:center;gap:24px}.vl-weather-analysis-stats{border-inline-start:1px solid var(--public-hairline);padding-inline-start:24px}}
+        @media(max-width:340px){.vl-weather-analysis-stats .vl-timeline-extrema,.vl-timeline-chart.is-history .vl-weather-analysis-stats .vl-timeline-extrema{grid-template-columns:minmax(0,1fr)}}
+
       `}</style>
     </div>
   );

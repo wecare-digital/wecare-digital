@@ -34,7 +34,8 @@ export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirSta
         .vl-ptip>strong{display:block;color:var(--public-brand-green);font-weight:600;margin-bottom:6px}
         .vl-ptip>span{display:block;margin-top:6px}
         .vl-ptip.is-open{display:block}
-        @media(max-width:1100px){.vl-pinfo .vl-ptip{position:fixed;inset:auto 16px max(16px,var(--safe-bottom,0px));width:auto;max-width:360px;z-index:2000}}
+        @media(max-width:1100px){.vl-pinfo .vl-ptip{position:fixed;inset:auto max(16px,var(--safe-right,0px)) max(16px,var(--safe-bottom,0px)) max(16px,var(--safe-left,0px));width:auto;max-width:360px;z-index:2000}}
+        @media(min-width:1101px){:global(.vl-live-environment-details .vl-live-air-pollutant-row:first-child) .vl-ptip{inset-inline-end:auto;inset-inline-start:0}}
       `}</style>
     </span>
   );
