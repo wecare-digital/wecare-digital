@@ -22,12 +22,21 @@ for (const lockfile of ['package-lock.json']) {
       assert.equal(match('src/file.tsx', '**/*.tsx'), true);
       assert.equal(match('src/file.py', '**/*.tsx'), false);
       if (${major} >= 9) {
-        const limited = new mm.Minimatch(Array(30).fill('**/../a/b').join('/'),
-          {optimizationLevel: 2, braceExpandMax: 64});
-        assert.equal(limited.set.length, 64);
+        // Bounded either way: <=11.0.7 truncates to braceExpandMax, >=11.0.8 throws RangeError.
+        let limited = null;
+        try {
+          limited = new mm.Minimatch(Array(30).fill('**/../a/b').join('/'),
+            {optimizationLevel: 2, braceExpandMax: 64});
+        } catch (error) {
+          assert.ok(error instanceof RangeError, String(error));
+        }
+        if (limited) assert.equal(limited.set.length, 64);
         const large = new mm.Minimatch('{x,*}/{0..999}', {optimizationLevel: 2});
-        assert.equal(large.set.length, 2000);
+        // <=11.0.7 expands to 2000 rows; >=11.0.8 merges them. Matching must be identical.
+        assert.ok(large.set.length >= 1 && large.set.length <= 2000, String(large.set.length));
         assert.equal(large.match('y/999'), true);
+        assert.equal(large.match('x/5'), true);
+        assert.equal(large.match('x/abc'), false);
       }
     `;
     const result = spawnSync(process.execPath, ['-e', probe], {timeout: 8000, encoding: 'utf8'});
