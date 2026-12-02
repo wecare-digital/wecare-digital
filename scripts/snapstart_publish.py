@@ -239,7 +239,12 @@ def publish_and_move(lam, name: str, dry_run: bool, only_stale: bool,
         return "failed"
 
     # verify rather than assume
-    check = current_state(lam, name)
+    # The alias read can lag the update by a few seconds; re-read before failing.
+    for _ in range(10):
+        check = current_state(lam, name)
+        if check.alias_version == new_version and check.alias_sha == latest_sha:
+            break
+        time.sleep(POLL_SECONDS)
     if check.alias_version != new_version or check.alias_sha != latest_sha:
         print(f"    VERIFY FAILED: {ALIAS} did not resolve to expected v{new_version} and code SHA")
         return "failed"
