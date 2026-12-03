@@ -81,8 +81,8 @@ export function referenceHistorySeries( rows: ReferenceHistoryRow[], width: numb
   } );
   return { points, path: path.trim(), low, high, min, max, l, r, top, bottom, start, end, xAt, yAt, count: values.length };
 }
-export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, rows, index, onSelect, formatTime, formatValue, circular = false, amount = false }: {
-  period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; rows: ReferenceHistoryRow[]; index: number; onSelect: ( index: number ) => void; formatTime: ( t: number ) => string; formatValue: ( n: number | null, withUnit?: boolean ) => string; circular?: boolean; amount?: boolean;
+export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, rows, index, onSelect, formatTime, formatValue, formatDelta = formatValue, circular = false, amount = false }: {
+  period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; rows: ReferenceHistoryRow[]; index: number; onSelect: ( index: number ) => void; formatTime: ( t: number ) => string; formatValue: ( n: number | null, withUnit?: boolean ) => string; formatDelta?: ( n: number ) => string; circular?: boolean; amount?: boolean;
 } ) {
   const host = useRef<SVGSVGElement>( null );
   const [ width, setWidth ] = useState( 680 );
@@ -131,7 +131,7 @@ export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, 
         <div className="nc-v10-chart-times">{ [ 0, Math.floor( ( rows.length - 1 ) / 2 ), rows.length - 1 ].map( ( i, j ) => <span key={ j }>{ formatTime( rows[i].time ) }</span> ) }</div>
         <VayuLokTimeSlider index={ safeIndex } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( selected.time ) + ', ' + formatValue( selected.value ) } />
       </div>
-      <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p>{ delta !== null && <p className="nc-v13-history-delta">Change from previous reading <strong data-wc-no-translate="true">{ delta > 0 ? '+' : '' }{ formatValue( delta ) }</strong></p> }<dl className="nc-v10-history-stats">
+      <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p>{ delta !== null && <p className="nc-v13-history-delta">Change from previous reading <strong data-wc-no-translate="true">{ delta > 0 ? '+' : '' }{ formatDelta( delta ) }</strong></p> }<dl className="nc-v10-history-stats">
         { circular ? <div><dt>Wind direction</dt><dd>Circular data</dd></div> : <>{ extremes.map( statistic ) }{ amount && summary.total !== null ? <div><dt>Sum of reported amounts</dt><dd>{ formatValue( summary.total ) }</dd></div> : summary.mean !== null && <div><dt>Mean of reported readings</dt><dd>{ formatValue( summary.mean ) }</dd></div> }</> }
         <div><dt>Reported readings</dt><dd>{ series.count } / { rows.length }</dd></div>
       </dl></article>
