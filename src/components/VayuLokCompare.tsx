@@ -84,12 +84,13 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
 
   return (
     <section className="nc-compare" aria-labelledby="nc-v10-compare-title">
-      <h2 id="nc-v10-compare-title">Compare locations</h2>
+      <div className="nc-v13-compare-intro"><h2 id="nc-v10-compare-title">Compare locations</h2><p>Compare readings across different locations.</p></div>
       <div className="nc-compare-pair">
         <section aria-label={ place.name + ' comparison readings' }>
-          <span className="nc-compare-label">Current location</span>
           <h3>{ place.name }</h3>
-          <dl>{ values( air, weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl>
+          <strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? air && finiteClimate( air.aqi ) ? ( air.aqiDisplay || formatPollutantValue( air.aqi ) ) + ' AQI' : '—' : formatClimateMeasure( weather?.temp, '°C', units ) }</strong>
+          <p className="nc-v13-compare-label">{ mode === 'air' ? air?.indexes?.find( item => item.code === air.indexCode )?.category || '' : weather?.condition || '' }</p>
+          { result && <dl>{ values( air, weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl> }
           <VayuLokAttribution type={ mode } regionCode={ place.regionCode } />
         </section>
         <section aria-label="Second location">
@@ -131,7 +132,25 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         dd{font-size:20px;font-weight:600;color:var(--public-heading);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
         .nc-coordinates{display:block;margin-top:12px;font-size:16px}
         @media(max-width:767px){.nc-compare{margin-top:64px}h2{font-size:var(--public-mobile-section-size)}.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
-      `}</style>
+      
+        .nc-compare{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,2fr);gap:18px;align-items:start;margin:33px 0 0}
+        .nc-v13-compare-intro{min-width:0}
+        .nc-v13-compare-intro h2{font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
+        .nc-v13-compare-intro p{font-size:14px;line-height:1.4;margin:7px 0;color:#536259}
+        .nc-compare-pair{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:13px;margin:0}
+        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:19px;background:linear-gradient(135deg,#f2f7df,#f8f9ec);min-width:0}
+        .nc-compare-pair>section:last-child{background:#fff}
+        .nc-compare-pair>section h3{font-size:17px;font-weight:700;margin:0 0 6px;color:#101d20}
+        .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;color:#101d20;overflow-wrap:break-word}
+        .nc-v13-compare-label{font-size:14px;line-height:1.4;color:#25302d;margin:4px 0 0}
+        .nc-compare-label{font-size:13px;color:#536259}
+        .nc-compare-search input{border:1px solid #d9e3c7;border-radius:13px;min-height:44px;padding:8px 12px;font-size:14px;background:#fff}
+        .nc-compare-action{font-size:15px;margin:10px 0 0}
+        .nc-compare-pair dl{margin-top:12px}
+        .nc-compare>p{grid-column:1/-1;color:#536259}
+        @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}
+        @media(max-width:640px){.nc-compare{margin-top:28px}.nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:10px}.nc-compare-pair>section{padding:17px}.nc-v13-compare-intro h2{font-size:25px}}
+`}</style>
     </section>
   );
 }
