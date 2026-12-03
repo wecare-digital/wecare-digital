@@ -99,7 +99,7 @@ async function verifyCartCount(page,cart){
 }
 
 try{
-  for(const width of [1440,768,390,280,160]){
+  for(const width of [1440,768,390,360,280,160]){
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1',serviceWorkers:'block'});
     await context.route('**/*',route=>{
       const req=route.request(), url=new URL(req.url());
@@ -111,6 +111,18 @@ try{
       for(const route of ['/','/shop/']){
         await page.goto(new URL(route,origin).href,{waitUntil:'domcontentloaded'});
         await page.mouse.move(0,0);
+        const brand=page.locator('header .brand-lockup.public-header');
+        const mark=brand.locator('img');
+        assert.equal(await mark.getAttribute('width'),'192');
+        assert.equal(await mark.getAttribute('height'),'192');
+        assert.equal(await mark.evaluate(el=>getComputedStyle(el).height),width<=169?'44px':width<=340?'54px':width<=767?'58px':'64px');
+        const wordmark=brand.locator('.brand-copy');
+        if(width<=274)await wordmark.waitFor({state:'hidden'});
+        else assert.equal(await wordmark.locator(':scope > span').first().evaluate(el=>getComputedStyle(el).fontSize),width<=340?'21px':width<=767?'22px':'24px');
+        if(origin.origin==='https://wecare.digital'){
+          await page.waitForFunction(()=>{const el=document.querySelector('header .brand-lockup.public-header img');return el?.complete&&el.naturalWidth===192&&el.naturalHeight===192;});
+          assert.equal(await mark.getAttribute('src'),'https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg');
+        }
         const trigger=page.locator('.nav-trigger');
         const nav=page.getByRole('navigation',{name:'Public navigation'});
         assert.equal(await trigger.evaluate(el=>getComputedStyle(el).borderRadius),'10px');

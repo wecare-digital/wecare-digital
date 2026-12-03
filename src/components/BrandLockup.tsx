@@ -1,6 +1,9 @@
 import React from 'react';
 
-const LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
+// The derivative is an SVG container holding a verified 192px transparent PNG.
+// The original remains at its canonical URL for fallback and other uses.
+const LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg';
+const MASTER_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
 
 interface BrandLockupProps {
   compact?: boolean;
@@ -48,39 +51,20 @@ interface BrandLockupProps {
  */
 const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = false, iconOnly = false } ) => (
   <span className={ `brand-lockup full ${compact ? 'compact' : ''} ${className}`.trim() } data-wc-no-translate="true">
-    {/* width/height ARE THE INTRINSIC SIZE, NOT THE RENDERED SIZE, and that is the point.
-        This img shipped with neither, so until the stylesheet applied, the browser knew nothing
-        about the file's proportions and reserved a 0x0 box for it - on the header lockup, which
-        is the first element on every public page. The CSS below sets height:60px;width:auto, so
-        the RENDERED width is derived from the aspect ratio; with no ratio available there is
-        nothing to derive it from. Giving the real 1080x1080 lets the browser compute 60x60
-        before a single byte of the image arrives, and the CSS still owns the display size.
-        Not the rendered numbers: they are 60px, 54px, 44px and 40px across two variants and two
-        breakpoints, and an attribute can only hold one pair. The intrinsic size is the one value
-        that is true in every slot, which is what these attributes are specified to carry.
-        decoding="async" so a 1080px PNG being scaled down to 60 cannot hold up first paint. */}
-    {/* loading IS TIED TO `compact`, because compact is the footer and the footer is below
-        the fold on every page that uses it. The header and the dashboard rail both render
-        the default variant and are the first paint, so those stay eager; lazy-loading the
-        header lockup would delay the one copy that is immediately visible.
-        Footer.tsx is the only consumer of compact - Header.tsx and Layout.tsx both use the
-        default - so this is a precise split rather than a guess about placement.
-        WHAT THIS DOES NOT FIX: the object itself is 1080x1080 and 30,226 bytes, and it is
-        painted into a 60px box (44px compact, 40px on a compact phone). That is roughly an
-        18x linear oversample, and no amount of markup changes it - the CDN serves no
-        derivatives (?w= is ignored and an Accept:image/webp request still returns the same
-        30,226-byte PNG, both measured). Fixing the weight means uploading a resized object
-        to s3://wecare-digital-get/o/stream/media/m/, which this repo cannot perform - the
-        same constraint already recorded for wd-brand-16x9.png in _app.tsx. Repointing this
-        to a repo-local copy is NOT the workaround: wecaredigital.png is the correct
-        transparent asset for an <img> on our own white page (see the brand notes in _app.tsx), and moving brand media out of the canonical bucket to save 27 kB would trade a
-        measured problem for an architectural one. */}
+    {/* Intrinsic 192x192 reserves the same square aspect ratio before image load.
+        The CDN derivative keeps 3x density at the largest public header size (64px).
+        CSS still owns all rendered dimensions, and compact footer images remain lazy.
+        The 1080px master is a one-time fallback if the derivative cannot load. */}
     <img
       src={ LOGO_URL }
       alt=""
       aria-hidden="true"
-      width={ 1080 }
-      height={ 1080 }
+      width={ 192 }
+      height={ 192 }
+      onError={ ( event ) => {
+        const img = event.currentTarget;
+        if ( img.getAttribute( 'src' ) === LOGO_URL ) img.src = MASTER_LOGO_URL;
+      } }
       decoding="async"
       loading={ compact && !iconOnly ? 'lazy' : 'eager' }
     />
