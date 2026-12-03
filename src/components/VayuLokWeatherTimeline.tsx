@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
-import { ReferenceForecast, ReferenceHistory } from './VayuLokReferenceTimeline';
+import { ReferenceForecast, ReferenceHistory, WeatherForecastIcon } from './VayuLokReferenceTimeline';
 import Image from 'next/image';
 import type { WeatherHour } from './VayuLokLive.types';
 import { timelineIndexAtPointer, moonPhaseLabel, summarizeTimelineValues } from './VayuLokLive.helpers';
@@ -160,7 +160,7 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
       const v = metric ? timelineValue( point, metric.key ) : null;
       return { id: point.time, date: formatDay?.( point.time ), heading: formatHour?.( point.time ) || formatTime( point.time ),
         value: formatValue( v ), note: point.condition,
-        icon: point.icon ? <Image className="nc-v10-weather-icon" src={ point.icon + '.svg' } alt="" aria-hidden="true" width={ 30 } height={ 30 } unoptimized /> : undefined,
+        icon: <WeatherForecastIcon condition={ point.condition } isDay={ point.isDaytime } fallback={ point.icon ? <Image className="nc-v10-weather-icon" src={ point.icon + '.svg' } alt="" aria-hidden="true" width={ 30 } height={ 30 } unoptimized /> : undefined } />,
         progress: metric?.unit === '%' && v !== null ? { offset: 0, width: v } : undefined };
     } );
     return <ReferenceForecast period={ periodControl } metrics={ options } metricKey={ metric?.key } onMetricChange={ change } cards={ cards } index={ index } onSelect={ onSelect } detailTitle={ formatTime( row.time ) } detailSubtitle={ [ typeof row.isDaytime === 'boolean' ? ( row.isDaytime ? 'Daytime' : 'Nighttime' ) : '', row.condition ].filter( Boolean ).join( ' · ' ) } details={ details.filter( item => item.label !== 'Daypart' ) } label="Hourly weather forecast" />;
