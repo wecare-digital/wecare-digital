@@ -70,7 +70,6 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
     }
   };
   const values = ( a: AirState | null, w: WeatherState | null ) => mode === 'air' ? [
-    [ 'Universal AQI', universal( a ) ],
     [ 'PM2.5', pollutant( a ) ],
     [ 'Updated', timeLabel( a?.updatedAt ) ],
   ] : [
@@ -88,8 +87,8 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
       <div className="nc-compare-pair">
         <section aria-label={ place.name + ' comparison readings' }>
           <h3>{ place.name }</h3>
-          <strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? air && finiteClimate( air.aqi ) ? ( air.aqiDisplay || formatPollutantValue( air.aqi ) ) + ' AQI' : '—' : formatClimateMeasure( weather?.temp, '°C', units ) }</strong>
-          <p className="nc-v13-compare-label">{ mode === 'air' ? air?.indexes?.find( item => item.code === air.indexCode )?.category || '' : weather?.condition || '' }</p>
+          <strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( air ) : formatClimateMeasure( weather?.temp, '°C', units ) }</strong>
+          <p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : weather?.condition || '' }</p>
           { result && <dl>{ values( air, weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl> }
           <VayuLokAttribution type={ mode } regionCode={ place.regionCode } />
         </section>
@@ -107,7 +106,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
           { targetRef === 'coordinates' && <label className="nc-coordinates">Latitude, longitude<input value={ coordinates } onChange={ event => { cancel(); setCoordinates( event.target.value ); setResult( null ); setStatus( '' ); } } placeholder="19.076, 72.8777" /></label> }
           <button className="nc-compare-action" type="button" disabled={ busy || !targetRef } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare' }</button>
           { status && <p role="status">{ status }</p> }
-          { result && <><h3>{ result.place.name }</h3><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl><VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /></> }
+          { result && <><h3>{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : result.reading.weather?.condition || '' }</p><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl><VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /></> }
         </section>
       </div>
       { result && <p>{ mode === 'air' ? 'Universal AQI uses the same scale (higher is better). ' : '' }Readings may have different update times.</p> }
@@ -138,7 +137,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-v13-compare-intro h2{font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
         .nc-v13-compare-intro p{font-size:14px;line-height:1.4;margin:7px 0;color:#536259}
         .nc-compare-pair{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:13px;margin:0}
-        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:19px;background:linear-gradient(135deg,#f2f7df,#f8f9ec);min-width:0}
+        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:var(--public-card-radius);background:var(--nc-air-surface,#f2f9de);min-width:0}
         .nc-compare-pair>section:last-child{background:#fff}
         .nc-compare-pair>section h3{font-size:17px;font-weight:700;margin:0 0 6px;color:#101d20}
         .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;color:#101d20;overflow-wrap:break-word}
@@ -150,6 +149,10 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare>p{grid-column:1/-1;color:#536259}
         @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}
         @media(max-width:640px){.nc-compare{margin-top:28px}.nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:10px}.nc-compare-pair>section{padding:17px}.nc-v13-compare-intro h2{font-size:25px}}
+
+        .nc-compare-pair>section{background:var(--public-bg)}
+        .nc-compare-pair>section:first-child{background:var(--nc-air-surface,#f2f9de)}
+        :global([data-v13-mode=weather]) .nc-compare-pair>section:first-child{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
 `}</style>
     </section>
   );

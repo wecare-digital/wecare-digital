@@ -76,7 +76,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         <div className="vl-clock-stage">
           <div className="nc-v13-solar-graphic"><svg className="vl-clock-arch" viewBox="0 0 460 230" width="100%" aria-hidden="true" focusable="false">
             <path className="vl-clock-track" d="M46 204 A184 178 0 0 1 414 204" fill="none" stroke="#a9b39e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
-            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M46 204 A184 178 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="#afd54b" strokeWidth="6" strokeLinecap="round" /> }
+            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M46 204 A184 178 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-lime)" strokeWidth="6" strokeLinecap="round" /> }
             <path d="M46 204H414" stroke="#d9edb4" strokeWidth="1.4" />
             <circle cx="46" cy="204" r="4" fill="var(--public-brand-green)" /><circle cx="414" cy="204" r="4" fill="var(--public-brand-green)" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
@@ -104,8 +104,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </div>
       <style jsx>{`
         .vl-clock-group{width:100%;min-width:0;display:flex;justify-content:center;align-items:stretch;color:#25302d;font-family:var(--font-sans)}
-        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(125deg,#f1f5e0,#f9f9ed 65%,#f2f6de);border:1px solid #edf0df;border-radius:20px;container-type:inline-size;text-align:start}
-        .vl-clock:after{content:"";position:absolute;right:-20px;top:-15px;width:145px;height:133px;z-index:-1;opacity:.55;transform:rotate(-18deg);background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cpath d='M130 0Q70 53 40 140M104 30L53 15M82 55L131 64M61 88L20 60' stroke='%2399b76b' stroke-width='2' fill='none'/%3E%3Cg fill='%23a8bf77'%3E%3Cpath d='M104 30Q79 1 53 15Q77 35 104 30Z'/%3E%3Cpath d='M130 4Q106 0 103 28Q125 22 130 4Z'/%3E%3Cpath d='M82 55Q110 35 131 64Q105 76 82 55Z'/%3E%3Cpath d='M61 88Q26 91 20 60Q49 57 61 88Z'/%3E%3Cpath d='M48 118Q76 83 91 105Q84 127 48 118Z'/%3E%3C/g%3E%3C/svg%3E")}
+        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:#f8fbef;border:1px solid #e3e9d7;border-radius:var(--public-card-radius);container-type:inline-size;text-align:start}
         .vl-clock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#101d20}
         .vl-clock-city{font-size:17px;font-weight:650;line-height:1.35;min-width:0;overflow-wrap:break-word}
         .vl-clock-city span{font-size:14px;font-weight:400;white-space:nowrap;margin-inline-start:6px}
@@ -139,7 +138,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-sun-halo{opacity:.35}
         @media(max-width:1120px){.vl-clock{padding:19px 21px}.vl-clock-time{font-size:47px}.nc-v13-solar-duration b{font-size:19px}.nc-v13-solar-duration .vl-clock-event-icon{width:27px;height:27px}.nc-v13-solar-events dd{font-size:14px}.vl-clock-extra dd{font-size:13px}}
         @media(max-width:900px){.vl-clock{padding:18px}.vl-clock-time{font-size:42px}.vl-clock-city{font-size:15px}.vl-clock-state{font-size:12px}.vl-clock-extra{gap:8px}.nc-v13-day-progress{padding-inline-start:10px}}
-        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:14px}.vl-clock-countdown{font-size:12px}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress-track{height:9px}.nc-v13-day-progress dd{gap:8px}.vl-clock:after{width:100px;height:95px;opacity:.4}}
+        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:14px}.vl-clock-countdown{font-size:12px}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress-track{height:9px}.nc-v13-day-progress dd{gap:8px}}
         @container(max-width:280px){.nc-v13-solar-events{position:static;margin-top:3px}.nc-v13-solar-duration{bottom:35%;font-size:12px}.nc-v13-solar-duration b{font-size:16px}.nc-v13-solar-duration .vl-clock-event-icon{width:23px;height:23px;margin:0}.vl-clock-extra{grid-template-columns:1fr;gap:10px}.nc-v13-day-progress{border-inline-start:0;border-top:1px solid #dce5cb;padding:10px 0 0}.vl-clock-time{font-size:42px}}
         @media(forced-colors:active){.vl-clock-arch{forced-color-adjust:none}}
       `}</style>

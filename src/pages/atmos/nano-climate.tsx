@@ -142,15 +142,15 @@ const VayuLokPage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:linear-gradient(180deg,#faf9f4 0,#fff 29%,#fff 100%);color:#25302d;--public-heading:#101d20;--public-body:#25302d;--public-brand-green:#293731;--public-lime-tint:#f2f7df}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-air-surface:#f2f9de;--nc-weather-surface:var(--info-light,#eff6ff);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--warning-light,#fffbeb);--nc-health-line:#eee4c5}
         main.vl-page .vl-live-clock-layout{padding-top:72px;background:transparent}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
         main.vl-page .nc-v13-hero-copy .rh-hero{width:100%}
-        main.vl-page .nc-v13-hero-copy .rh-head{font-size:clamp(37px,4.2vw,60px);font-weight:720;line-height:1.1;letter-spacing:-.045em;max-width:none;color:#101d20;overflow-wrap:normal}
+        main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);max-width:none;color:var(--public-heading);overflow-wrap:normal}
         main.vl-page .nc-v13-hero-copy .rh-head-line{overflow-wrap:normal;text-wrap:wrap}
-        main.vl-page .nc-v13-hero-copy .rh-sub{font-size:clamp(17px,1.75vw,23px);line-height:1.45;margin:17px 0 0;max-width:570px;color:#25302d}
-        main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 17px}
+        main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin:20px 0 0;max-width:570px;color:var(--public-body)}
+        main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 20px}
         main.vl-page .nc-v13-hero-copy nav[aria-label="Breadcrumb"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-hero-clock .vl-hero-visual{height:100%}
         main.vl-page .vl-live-connected-workspace .public-picker-trigger{background:transparent;border-radius:0;border:0;border-bottom:1px solid #dce5c9;padding:3px 0;font-size:17px;font-weight:650;min-height:44px;color:#101d20}
@@ -165,15 +165,13 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .vl-live-connected-workspace .public-picker-currency-name{white-space:normal;overflow:visible;text-overflow:clip}
         main.vl-page .nc-v13-health .vl-health-guidance{display:flex;flex-direction:column;gap:9px;padding:0;border:0;background:transparent;margin:0;box-shadow:none}
         main.vl-page .nc-v13-health .vl-health-header{display:flex;flex-direction:column;gap:9px;width:100%;min-width:0}
-        main.vl-page .nc-v13-health .vl-health-title{font-size:clamp(15px,1.38vw,19px);font-weight:700;color:#101d20}
+        main.vl-page .nc-v13-health .vl-health-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);color:var(--public-heading)}
         main.vl-page .nc-v13-health .vl-health-picker{width:100%}
         main.vl-page .nc-v13-health .vl-health-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-        main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:clamp(14px,1.22vw,17px);line-height:1.5;color:#25302d}
-        main.vl-page .nc-v13-health .public-picker-trigger{font-size:14px;min-height:44px}
+        main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body)}
+        main.vl-page .nc-v13-health .public-picker-trigger{font-size:var(--public-supporting-size);min-height:44px}
         main.vl-page .nc-v13-health .public-lime-arrow{width:28px;height:28px;flex-basis:28px}
-        @media(max-width:1120px){main.vl-page .nc-v13-hero-copy .rh-head{font-size:clamp(34px,4.2vw,48px)}}
-        @media(max-width:900px){main.vl-page .nc-v13-hero-copy .rh-head{font-size:clamp(34px,4.7vw,43px)}main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:16px}}
-        @media(max-width:640px){main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:clamp(35px,9vw,43px)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:17px}}
+        @media(max-width:640px){main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
         @media(forced-colors:active){main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`
