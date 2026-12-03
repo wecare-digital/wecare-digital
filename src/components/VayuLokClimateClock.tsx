@@ -64,6 +64,11 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const phase = data?.moonPhase?.trim().toUpperCase() || '';
   const knownMoon = Object.prototype.hasOwnProperty.call( MOON_PHASES, phase );
   const phaseLabel = phase && !phase.endsWith( 'UNSPECIFIED' ) ? moonPhaseLabel( phase ) : '—';
+  // Only show reported lunar events for the selected local civil date.
+  const lunarEvents = ready ? [
+    { label: 'Moonrise', time: data?.moonrise ? Date.parse( data.moonrise ) : NaN },
+    { label: 'Moonset', time: data?.moonset ? Date.parse( data.moonset ) : NaN },
+  ].filter( event => Number.isFinite( event.time ) && worldDateTimeInput( event.time, zone as string ).slice( 0, 10 ) === worldDateTimeInput( now as number, zone as string ).slice( 0, 10 ) ) : [];
   return (
     <section className="vl-clock-group" aria-label="Climate Clock">
       <div className={ "vl-clock" + ( isNight ? " is-night" : "" ) }>
@@ -101,6 +106,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         <dl className="vl-clock-events vl-clock-extra"><div><dt>{ knownMoon && <svg className="vl-clock-moon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--public-brand-green)" />{ MOON_PHASES[phase] && <path d={ MOON_PHASES[phase] } fill="var(--public-brand-lime)" transform={ phase.startsWith( 'WANING' ) || phase === 'LAST_QUARTER' ? 'translate(24 0) scale(-1 1)' : undefined } /> }<circle cx="12" cy="12" r="10" fill="none" stroke="var(--public-brand-green)" /></svg> }Moon phase</dt><dd>{ phaseLabel }</dd></div>
           <div className="nc-v13-day-progress"><dt>Daylight progress</dt><dd><span className="nc-v13-day-progress-track" aria-hidden="true"><i style={ { width: daylight ? Math.round( daylight.phase * 100 ) + '%' : '0%' } } /></span><b>{ daylight ? Math.round( daylight.phase * 100 ) + '%' : '—' }</b></dd></div>
         </dl>
+        { lunarEvents.length > 0 && <dl className="vl-clock-events nc-v14-lunar-events">{ lunarEvents.map( event => <div key={ event.label }><dt>{ event.label }</dt><dd><time dateTime={ new Date( event.time ).toISOString() }>{ format( event.time ) }</time></dd></div> ) }</dl> }
       </div>
       <style jsx>{`
         .vl-clock-group{width:100%;min-width:0;display:flex;justify-content:center;align-items:stretch;color:#25302d;font-family:var(--font-sans)}
@@ -136,6 +142,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .nc-v13-day-progress dd{display:flex;align-items:center;gap:13px;white-space:nowrap}
         .nc-v13-day-progress-track{display:block;flex:1;min-width:24px;height:12px;background:#e6ebd7;border-radius:99px;overflow:hidden}
         .nc-v13-day-progress-track i{display:block;height:100%;background:#d1f470;border-radius:99px}
+        .nc-v14-lunar-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px 16px;border-top:1px solid #dce5cb;margin-top:12px;padding-top:12px}.nc-v14-lunar-events dd{font-size:16px;font-variant-numeric:tabular-nums}.nc-v14-lunar-events dt{font-size:13px}
         .vl-clock-sun-halo{opacity:.35}
         @media(max-width:1120px){.vl-clock{padding:19px 21px}.vl-clock-time{font-size:47px}.nc-v13-solar-duration b{font-size:19px}.nc-v13-solar-duration .vl-clock-event-icon{width:27px;height:27px}.nc-v13-solar-events dd{font-size:14px}.vl-clock-extra dd{font-size:13px}}
         @media(max-width:900px){.vl-clock{padding:18px}.vl-clock-time{font-size:42px}.vl-clock-city{font-size:15px}.vl-clock-state{font-size:12px}.vl-clock-extra{gap:8px}.nc-v13-day-progress{padding-inline-start:10px}}

@@ -28,6 +28,21 @@ export function climateNumber( value: number, unit: string ) {
   const digits = ( unit === 'in' || unit === 'mm' ) && magnitude > 0 ? Math.min( 6, Math.max( 2, Math.ceil( -Math.log10( magnitude ) ) + 1 ) ) : 2;
   return new Intl.NumberFormat( 'en-IN', { maximumFractionDigits: digits } ).format( value );
 }
+/** Presentation helpers: no values for missing or invalid observations. */
+export function humidityPercent( value: unknown ): number | null {
+  return finiteClimate( value ) && value >= 0 && value <= 100 ? value : null;
+}
+export function windCompass( value: unknown ): number | null {
+  return finiteClimate( value ) && value >= 0 && value <= 360 ? value % 360 : null;
+}
+/** WHO UV index display bands, with an open-ended 11+ category. */
+export function uvIndicator( value: unknown ) {
+  if ( !finiteClimate( value ) || value < 0 ) return null;
+  const index = Math.round( value );
+  const band = index < 3 ? 0 : index < 6 ? 1 : index < 8 ? 2 : index < 11 ? 3 : 4;
+  return { band, label: [ 'Low', 'Moderate', 'High', 'Very high', 'Extreme' ][ band ], position: ( band + .5 ) * 20 };
+}
+
 export function climateUnit( unit: string, units: ClimateUnits ) {
   return climateMeasure( 0, unit, units ).unit;
 }
