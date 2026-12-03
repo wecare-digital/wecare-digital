@@ -162,7 +162,11 @@ assert.ok(source.includes('data-selected-mode={ detailTab }'));
 assert.ok(source.includes('min-height:48px;padding:8px 6px'));
 assert.ok(source.includes('background:var(--public-hover-surface);box-shadow:none}'));
 assert.ok(source.includes('transition:inset-inline-start .2s ease'));
-assert.ok(source.includes('@media(hover:hover) and (pointer:fine){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:hover:not(.is-active){background:var(--public-brand-lime)'));
+// Air/Weather is a selection-only switch: hovering must not imply selection.
+const switchHoverRules = [...source.matchAll(/\.vl-live-air-toggle-btn:hover:not\(\.is-active\)\{([^}]*)\}/g)];
+assert.equal(switchHoverRules.length, 2);
+assert.ok(switchHoverRules.every(([, declarations]) => declarations.includes('background:transparent') && declarations.includes('box-shadow:none')));
+assert.ok(source.includes('.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}'));
 assert.ok(source.includes("document.addEventListener( 'visibilitychange', resumeClock )"));
 assert.ok(source.includes("window.addEventListener( 'pageshow', resumeClock )"));
 assert.ok(locationActions.includes('climateShareUrl( ref, mode )') && !locationActions.includes('window.location.origin'));

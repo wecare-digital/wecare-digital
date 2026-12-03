@@ -3783,7 +3783,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-air-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;box-shadow:0 6px 18px rgba(26,58,42,.08)}
         .vl-live-air-toggle-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap-min);border:0;border-radius:var(--pill-r);background:transparent;color:var(--green);font-size:var(--vl-subtext-size);font-weight:700;line-height:1;letter-spacing:0}
         .vl-live-air-toggle-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(26,58,42,.3)}
-        .vl-live-air-toggle-btn:hover:not(.is-active){background:var(--vl-hover-bg);color:var(--green);box-shadow:var(--vl-hover-shadow)}
+        .vl-live-air-toggle-btn:hover:not(.is-active){background:transparent;color:var(--green);box-shadow:none}
         .vl-live-air-toggle-btn.is-active{background:var(--lime);color:var(--green)}
         .vl-live-air-toggle-btn.is-active .vl-live-air-toggle-dot{background:var(--green)}
 
@@ -4856,7 +4856,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn{position:relative;z-index:1;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%;height:auto;min-width:0;min-height:48px;padding:8px 6px;border:0;border-radius:999px;background:transparent;box-shadow:none;color:var(--public-brand-green);font-family:var(--font-sans);font-size:var(--public-supporting-size);font-weight:600;line-height:1.25;letter-spacing:0;white-space:normal;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn.is-active{background:transparent;color:var(--public-brand-green);border:0;box-shadow:none}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:hover:not(.is-active){background:transparent;box-shadow:none}
-        @media(hover:hover) and (pointer:fine){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:hover:not(.is-active){background:var(--public-brand-lime);box-shadow:none}}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-mode-icon{width:24px;height:24px;flex:0 0 24px;display:block;pointer-events:none}
         .vl-live-clock-layout .vl-live-reading-header .vl-live-mode-label{min-width:0;max-width:100%;overflow-wrap:anywhere}
