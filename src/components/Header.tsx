@@ -229,6 +229,7 @@ const COLUMNS: NavColumn[] = [
       {
         heading: 'Contact',
         nestedLinks: true,
+        collapsible: true,
         links: [
           { label: 'Contact us', href: '/contact/', match: '/contact' },
         ],

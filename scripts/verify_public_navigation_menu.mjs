@@ -181,6 +181,21 @@ try{
           await page.waitForFunction(previous=>document.querySelector('.nav-products-scroll').scrollTop>previous,before);
           cueChecks++;
         }
+        // Contact is a section toggle, just like Legal Stuff.
+        const contact=nav.getByRole('button',{name:'Contact',exact:true});
+        const contactId=await contact.getAttribute('aria-controls');
+        assert.ok(contactId,'Contact toggle controls its submenu');
+        const contactPanel=nav.locator('[id="'+contactId+'"]');
+        const contactLink=contactPanel.getByRole('link',{name:'Contact us',exact:true});
+        assert.equal(await contact.getAttribute('aria-expanded'),'false');
+        await contactPanel.waitFor({state:'hidden'});
+        await contact.click();
+        assert.equal(await contact.getAttribute('aria-expanded'),'true');
+        await contactLink.waitFor({state:'visible'});
+        assert.equal(await contactLink.getAttribute('href'),'/contact/');
+        await contact.press('Space');
+        assert.equal(await contact.getAttribute('aria-expanded'),'false');
+        await contactPanel.waitFor({state:'hidden'});
         await search.focus();
         await search.press('Escape');
         await nav.waitFor({state:'hidden'});
