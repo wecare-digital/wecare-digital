@@ -55,11 +55,11 @@ export function ReferenceForecast( { daily = false, period, metrics, metricKey, 
         <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ chosen?.value }</strong><p>{ detailTitle }</p>{ condition && <span className="nc-v13-forecast-category">{ condition }</span> }{ detailActions }</article>
         <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
         <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.date, card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
-          <div className="nc-v13-forecast-date">{ card.date ? <>{ card.date }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</div>
+          <span className="nc-v13-forecast-date">{ card.date ? <>{ card.date }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</span>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
           <strong data-wc-no-translate="true">{ card.value }</strong>
-          { card.note && <small className="nc-v13-forecast-note">{ card.note }</small> }
-          { card.progress && <span className="nc-v10-card-progress" aria-hidden="true"><i style={ { marginInlineStart: Math.max( 0, Math.min( 100, card.progress.offset ) ) + '%', width: Math.max( 0, Math.min( 100 - card.progress.offset, card.progress.width ) ) + '%' } } /></span> }
+          <small className="nc-v13-forecast-note">{ card.note || '\u00a0' }</small>
+          { card.progress ? <span className="nc-v10-card-progress" aria-hidden="true"><i style={ { marginInlineStart: Math.max( 0, Math.min( 100, card.progress.offset ) ) + '%', width: Math.max( 0, Math.min( 100 - card.progress.offset, card.progress.width ) ) + '%' } } /></span> : <span className="nc-v10-card-progress nc-v13-no-progress" aria-hidden="true" /> }
         </button> ) }</div>
       </VayuLokForecastRail></div></div>
       <details className="nc-v13-forecast-more"><summary>Forecast measurements</summary><div className="nc-v10-forecast-detail">
@@ -203,11 +203,11 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-segment{padding:0;background:transparent;gap:6px;border:0;display:flex;max-width:100%;flex-wrap:wrap}
     .vl-page .nc-v10-segment button{border:0;border-radius:99px;background:#eef2e1;color:#101d20;font-size:14px;font-weight:600;padding:8px 17px;min-height:44px;white-space:nowrap}
     .vl-page .nc-v10-segment button[aria-pressed=true]{background:#d1f470}
-    .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,2.75fr);align-items:stretch;gap:12px;min-width:0}
-    .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:21px 23px;border-radius:19px;background:var(--nc-air-surface,#f2f9de);border:1px solid #e8eed9;justify-content:center;color:#101d20}
+    .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr);align-items:stretch;gap:12px;min-width:0}
+    .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding:21px 23px;border-radius:19px;background:linear-gradient(135deg,#f1f6df,#f9f9ed);border:1px solid #e8eed9;justify-content:flex-start;color:#101d20}
     .nc-v13-small-heading{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
     .nc-v13-small-heading .nc-v10-weather-icon{width:24px;height:24px}
-    .nc-v13-selected-forecast>strong{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
+    .nc-v13-selected-forecast>strong{font-size:clamp(29px,3.4vw,46px);line-height:1.12;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
     .nc-v13-selected-forecast p{font-size:14px;line-height:1.4;margin:0;color:#25302d}
     .nc-v13-selected-forecast .nc-v10-segment button{padding:6px 10px;font-size:13px}
     .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 18px 10px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:flex-start}
@@ -216,8 +216,8 @@ export function ReferenceTimelineStyles() {
 
 
     .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 6px;scroll-snap-type:none}
-    .vl-page .nc-v10-forecast-cards{gap:8px}
-    .vl-page .nc-v10-forecast-cards button{flex:0 0 116px;width:116px;min-height:146px;scroll-snap-align:none;box-sizing:border-box;padding:12px;gap:7px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
+    .vl-page .nc-v10-forecast-cards{gap:9px;align-items:stretch}
+    .vl-page .nc-v10-forecast-cards button{display:grid;grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) 6px;align-items:start;justify-content:stretch;align-content:start;flex:0 0 128px;width:128px;min-height:179px;scroll-snap-align:none;box-sizing:border-box;padding:12px;gap:8px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
     .vl-page .nc-v10-forecast-cards button[aria-pressed=true]{background:#f2f9dd;border:1px solid #a6d72e;box-shadow:none}
     .vl-page .nc-v10-forecast-cards button strong{font-size:17px;font-weight:700;line-height:1.3;color:#101d20}
     .vl-page .nc-v10-forecast-cards button small{font-size:12px;color:#4c5a51}
@@ -228,7 +228,7 @@ export function ReferenceTimelineStyles() {
     .nc-v13-forecast-more summary{cursor:pointer;font-size:15px;padding:12px 0;min-height:44px;font-weight:600;color:#101d20}
     .nc-v13-forecast-more .nc-v10-forecast-detail{margin:0;padding:18px 20px;border:1px solid #e5e8dd;border-radius:19px;background:#fff}
     .vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:14px;align-items:stretch}
-    .vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:19px 22px;border:1px solid #e5e8dd;border-radius:19px;background:var(--public-bg);box-shadow:0 2px 3px #18261505;min-width:0}
+    .vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:19px 22px;border:1px solid #e5e8dd;border-radius:19px;background:linear-gradient(145deg,#fff,#fdfdf9);box-shadow:0 2px 3px #18261505;min-width:0}
     .nc-v13-chart-title{font-size:17px;font-weight:700;color:#101d20;margin:0 0 4px;line-height:1.4}
     .vl-page .nc-v10-chart-svg{margin-top:12px;min-height:0}
     .vl-page .nc-v10-chart-times{font-size:12px;color:#536259}
@@ -246,7 +246,7 @@ export function ReferenceTimelineStyles() {
     @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
   
     .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--nc-card-radius,19px)}
-    .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:#f4f8ff;border-color:var(--nc-weather-line,#d6e3f5)}
+    .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:var(--nc-weather-soft,#f4f8ff);border-color:var(--nc-weather-line,#d6e3f5)}
     .vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button[aria-pressed=true]{background:var(--nc-weather-surface,#eff6ff);border:1px solid #a6d72e;box-shadow:inset 0 0 0 1px var(--public-brand-lime)}
     .nc-v13-history-delta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--public-hover-surface);border-radius:8px;padding:10px;font-size:14px;color:var(--public-brand-green);margin:0}.nc-v13-history-delta strong{font-variant-numeric:tabular-nums}.vl-page [data-v13-mode=weather] .nc-v13-history-delta{background:#e6f0fd}.nc-v13-forecast-date{font-weight:600}
     .vl-page .nc-v13-measure-pending{display:flex;align-items:center;min-height:44px;font-size:var(--public-supporting-size);color:var(--public-body)}
@@ -262,9 +262,28 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{font-size:12px;line-height:1.3;font-weight:400;color:#101d20}
     .vl-page .nc-v10-forecast-cards svg.nc-v10-weather-icon,.vl-page .nc-v13-selected-forecast svg.nc-v10-weather-icon{stroke:#40584a;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
     .vl-page .nc-v10-forecast-cards button[aria-pressed=true] .nc-v10-card-progress{background:#ffffffb0}
-    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:192px}
+    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{grid-template-rows:minmax(20px,auto) 24px minmax(45px,auto) minmax(32px,auto) 6px;flex-basis:116px;width:116px;min-height:184px;gap:10px}
     @media(min-width:641px) and (max-width:1120px){.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:15px}}
-    @media(min-width:641px) and (max-width:900px){.vl-page .nc-v13-forecast-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.9fr)}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-selected-forecast>strong{font-size:33px}.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px}.vl-page .nc-v13-forecast-rail-card{padding:16px 18px 10px}.vl-page .nc-v10-forecast-cards button{flex-basis:110px;width:110px}}
+    @media(min-width:641px) and (max-width:900px){.vl-page .nc-v13-forecast-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.9fr)}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-selected-forecast>strong{font-size:33px}.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px}.vl-page .nc-v13-forecast-rail-card{padding:16px 18px 10px}.vl-page .nc-v10-forecast-cards button{flex-basis:110px;width:110px}}
     @media(max-width:640px){.vl-page .nc-v13-forecast-layout{gap:10px}.vl-page .nc-v13-forecast-rail-card{padding:12px 13px 8px}.vl-page .nc-v10-forecast-cards button{min-height:146px}.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:146px}.vl-page .nc-v10-forecast-cards button strong{font-size:18px}}
+
+    .vl-page .nc-v10-forecast-cards button{box-shadow:none}
+    .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-date{grid-row:1;line-height:1.3;width:100%}
+    .vl-page .nc-v10-forecast-cards button .nc-v10-weather-icon,.vl-page .nc-v10-forecast-cards button .nc-v10-icon-spacer{grid-row:2;width:24px;height:24px}
+    .vl-page .nc-v10-forecast-cards button strong{grid-row:3;align-self:center;line-height:1.28;letter-spacing:-.25px;font-size:17px}
+    .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{grid-row:4;align-self:center;line-height:1.35}
+    .vl-page .nc-v10-forecast-cards button .nc-v10-card-progress{grid-row:5;margin:0;align-self:end;width:100%;height:6px}
+    .vl-page .nc-v10-forecast-cards button .nc-v13-no-progress{visibility:hidden}
+    .vl-page [data-forecast-kind=daily] .nc-v13-forecast-date{overflow-wrap:anywhere}
+    .vl-page .nc-v13-forecast-rail-card .vl-forecast-rail{flex:1}
+    .vl-page .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 5px}
+    .vl-page .nc-v13-forecast-rail-card .vl-forecast-progress:disabled{visibility:hidden}
+    .vl-page .nc-v13-history-summary .nc-v10-history-stats dd{font-variant-numeric:tabular-nums}
+    .vl-page .nc-v13-history-summary .nc-v13-history-delta{padding:8px 11px;border-radius:20px;font-variant-numeric:tabular-nums}
+    @media(min-width:641px){.vl-page .nc-v13-forecast-rail-card .vl-forecast-viewport{flex:1;display:flex;align-items:stretch}.vl-page .nc-v10-forecast-cards button{align-content:space-between}}
+    @media(min-width:641px) and (max-width:1100px){.vl-page .nc-v13-selected-forecast>strong{font-size:clamp(27px,3.4vw,38px)}}
+    @media(min-width:641px) and (max-width:900px){.vl-page .nc-v10-forecast-cards button{flex-basis:128px;width:128px}.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{flex-basis:116px;width:116px}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-history-summary,.vl-page .nc-v10-history-chart{padding:17px}.vl-page .nc-v13-history-summary .nc-v10-history-stats{gap:10px}}
+    @media(max-width:640px){.vl-page .nc-v13-forecast-layout{gap:12px}.vl-page .nc-v13-selected-forecast{padding:18px;gap:8px}.vl-page .nc-v13-selected-forecast>strong{font-size:36px}.vl-page .nc-v10-forecast-cards button,.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:172px}.vl-page .nc-v10-forecast-cards button strong{font-size:17px}}
+    @media(max-width:360px){.vl-page .nc-v13-selected-forecast>strong{font-size:32px}.vl-page .nc-v13-history-summary .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `}</style>;
 }

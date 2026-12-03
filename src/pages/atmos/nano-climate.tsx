@@ -142,15 +142,15 @@ const VayuLokPage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:19px;--nc-air-surface:linear-gradient(120deg,#f1f6e0,#f7f8ee);--nc-weather-surface:var(--info-light,#eff6ff);--nc-weather-line:#d6e3f5;--nc-health-surface:linear-gradient(130deg,#f2f7e1,#faf9ee);--nc-health-line:#e8eed9}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:19px;--nc-card-border:#e5e8dd;--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:linear-gradient(120deg,#f1f6e0,#f7f8ee);--nc-weather-surface:#edf5fc;--nc-weather-line:#d6e3f5;--nc-health-surface:linear-gradient(130deg,#f2f7e1,#faf9ee);--nc-health-line:#e8eed9}
         main.vl-page .vl-live-clock-layout{padding-top:72px;background:transparent}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
         main.vl-page .nc-v13-hero-copy .rh-hero{width:100%}
         main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);max-width:none;color:var(--public-heading);overflow-wrap:normal}
         main.vl-page .nc-v13-hero-copy .rh-head-line{overflow-wrap:normal;text-wrap:wrap}
-        main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin:20px 0 0;max-width:570px;color:var(--public-body)}
-        main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 20px}
+        main.vl-page .nc-v13-hero-copy .rh-sub{font-size:clamp(17px,1.75vw,23px);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin:17px 0 0;max-width:570px;color:var(--public-body)}
+        main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 17px}
         main.vl-page .nc-v13-hero-copy nav[aria-label="Breadcrumb"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-hero-clock .vl-hero-visual{height:100%}
         main.vl-page .vl-live-connected-workspace .public-picker-trigger{background:#f3f5f0;border-radius:8px;border:0;padding:8px 10px 8px 12px;font-size:16px;font-weight:600;min-height:52px;color:var(--public-brand-green)}

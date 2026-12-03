@@ -4,10 +4,10 @@ import { formatLocationClock, formatLocationDate, moonPhaseLabel, worldDateTimeI
 
 // The diagram represents elapsed daylight, not astronomical solar elevation.
 // The protected text rectangle is separated from the entire marker trajectory.
-export const CLOCK_VIEW = { width: 460, height: 230 } as const;
+export const CLOCK_VIEW = { width: 400, height: 200 } as const;
 // Include the visible halo in the full protected marker radius.
-export const CLOCK_SAFE = { x: 122, y: 96, width: 216, height: 106 } as const;
-export const CLOCK_MARKER_RADIUS = 16;
+export const CLOCK_SAFE = { x: 100, y: 84, width: 200, height: 94 } as const;
+export const CLOCK_MARKER_RADIUS = 12;
 
 export function daylightPosition( now: number, sunrise?: string, sunset?: string ) {
   const start = sunrise ? Date.parse( sunrise ) : NaN;
@@ -16,7 +16,7 @@ export function daylightPosition( now: number, sunrise?: string, sunset?: string
   const minutes = Math.round( ( end - start ) / 60000 );
   const daytime = now >= start && now <= end;
   const phase = Math.min( 1, Math.max( 0, ( now - start ) / ( end - start ) ) );
-  return { start, end, minutes, daytime, phase, x: 230 - 184 * Math.cos( Math.PI * phase ), y: 204 - 178 * Math.sin( Math.PI * phase ) };
+  return { start, end, minutes, daytime, phase, x: 200 - 180 * Math.cos( Math.PI * phase ), y: 180 - 165 * Math.sin( Math.PI * phase ) };
 }
 
 /** Conventional phase pictograms, not local lunar orientation or position. */
@@ -66,7 +66,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const phaseLabel = phase && !phase.endsWith( 'UNSPECIFIED' ) ? moonPhaseLabel( phase ) : '—';
   return (
     <section className="vl-clock-group" aria-label="Climate Clock">
-      <div className="vl-clock">
+      <div className={ "vl-clock" + ( isNight ? " is-night" : "" ) }>
         <div className="vl-clock-top"><div className="vl-clock-city">{ data?.placeName || 'Selected location' }{ data?.zoneLabel && <span>{ data.zoneLabel }</span> }</div><span className="vl-clock-state">{ ready && <i aria-hidden="true" /> }Local time</span></div>
         <div className="vl-clock-readout">
             <time className="vl-clock-time" dateTime={ ready && now != null ? new Date( now ).toISOString() : undefined }>{ timeParts ? <>{ timeParts[1] } <span className="vl-clock-meridiem">{ timeParts[2] }</span></> : ( local || '—' ) }</time>
@@ -74,20 +74,19 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
             <span className="vl-clock-countdown">{ countdown }</span>
           </div>
         <div className="vl-clock-stage">
-          <div className="nc-v13-solar-graphic"><svg className="vl-clock-arch" viewBox="0 0 460 230" width="100%" aria-hidden="true" focusable="false">
-            <path className="vl-clock-track" d="M46 204 A184 178 0 0 1 414 204" fill="none" stroke="#a9b39e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
-            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M46 204 A184 178 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-lime)" strokeWidth="6" strokeLinecap="round" /> }
-            <path d="M46 204H414" stroke="#d9edb4" strokeWidth="1.4" />
-            <g fill="none" stroke="#aec79b" strokeWidth="1.3" opacity=".7"><path d="M30 204q-1-30-15-43m14 43q14-28 9-46M15 161q17 1 12 19Q11 178 15 161Zm23-3q-15 10-5 25 11-10 5-25ZM430 204q1-30 15-43m-14 43q-14-28-9-46m23 3q-17 1-12 19 16-2 12-19Zm-23-3q15 10 5 25-11-10-5-25Z"/></g>
-            <circle cx="46" cy="204" r="4" fill="var(--public-brand-green)" /><circle cx="414" cy="204" r="4" fill="var(--public-brand-green)" />
+          <div className="nc-v13-solar-graphic"><svg className="vl-clock-arch" viewBox="0 0 400 200" width="100%" aria-hidden="true" focusable="false">
+            <path className="vl-clock-track" d="M20 180 A180 165 0 0 1 380 180" fill="none" stroke="#b1b9a8" strokeWidth="3" strokeDasharray="2 6" strokeLinecap="round" />
+            { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M20 180 A180 165 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="#b6dc49" strokeWidth="6" strokeLinecap="round" /> }
+            <path d="M20 180H380" stroke="#c7d0b6" strokeWidth="2" />
+            <g fill="none" stroke="#aec79b" strokeWidth="1.3" opacity=".72"><path d="M13 180Q12 162 3 151M13 180Q24 161 22 149M3 151Q15 150 12 162Q2 164 3 151ZM22 149Q13 155 17 168Q25 160 22 149ZM387 180Q388 162 397 151M387 180Q376 161 378 149M397 151Q385 150 388 162Q398 164 397 151ZM378 149Q387 155 383 168Q375 160 378 149Z"/></g>
+            <circle cx="20" cy="180" r="5" fill="#8eb544" /><circle cx="380" cy="180" r="5" fill="#27352c" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
             { isDay && daylight && <g className="vl-clock-sun-marker" transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
               <circle className="vl-clock-sun-halo" r={ CLOCK_MARKER_RADIUS } fill="var(--public-brand-lime)" />
-              <circle r="15" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" strokeWidth="1.5" />
-              <circle r="5" fill="var(--public-brand-green)" />
-              <path d="M0 -10v2 M0 8v2 M-10 0h2 M8 0h2 M-7 -7l1.5 1.5 M5.5 5.5L7 7 M-7 7l1.5 -1.5 M5.5 -5.5L7 -7" stroke="var(--public-brand-green)" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+              <circle r="11" fill="#fff" stroke="#33423b" strokeWidth="2" />
+              <circle r="7" fill="#d1f470" />
             </g> }
-            { isNight && <g className="vl-clock-night-symbol" transform="translate(230 26)">
+            { isNight && <g className="vl-clock-night-symbol" transform="translate(200 15)">
               {/* Fixed night symbol, never a lunar position. */}
               <path d="M5 -11A12 12 0 1 0 11 7A10 10 0 0 1 5 -11Z" fill="var(--public-brand-green)" />
             </g> }
@@ -105,7 +104,8 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </div>
       <style jsx>{`
         .vl-clock-group{width:100%;min-width:0;display:flex;justify-content:center;align-items:stretch;color:#25302d;font-family:var(--font-sans)}
-        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(135deg,#f1f5e0,#fafbf4);border:1px solid #e3e9d7;border-radius:20px;container-type:inline-size;text-align:start}
+        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(125deg,#f1f5e0,#f9f9ed 65%,#f2f6de);border:1px solid #edf0df;border-radius:20px;container-type:inline-size;text-align:start}
+        .vl-clock:after{content:"";position:absolute;inset-inline-end:-20px;top:-15px;width:145px;height:133px;z-index:-1;opacity:.55;transform:rotate(-18deg);pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cpath d='M130 0Q70 53 40 140M104 30L53 15M82 55L131 64M61 88L20 60' stroke='%2399b76b' stroke-width='2' fill='none'/%3E%3Cg fill='%23a8bf77'%3E%3Cpath d='M104 30Q79 1 53 15Q77 35 104 30Z'/%3E%3Cpath d='M130 4Q106 0 103 28Q125 22 130 4Z'/%3E%3Cpath d='M82 55Q110 35 131 64Q105 76 82 55Z'/%3E%3Cpath d='M61 88Q26 91 20 60Q49 57 61 88Z'/%3E%3Cpath d='M48 118Q76 83 91 105Q84 127 48 118Z'/%3E%3C/g%3E%3C/svg%3E")}
         .vl-clock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#101d20}
         .vl-clock-city{font-size:17px;font-weight:650;line-height:1.35;min-width:0;overflow-wrap:break-word}
         .vl-clock-city span{font-size:14px;font-weight:400;white-space:nowrap;margin-inline-start:6px}
@@ -116,7 +116,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .vl-clock-meridiem{font-size:19px;font-weight:600;letter-spacing:0;white-space:nowrap}
         .vl-clock-date{font-size:16px;line-height:1.4;overflow-wrap:break-word}
         .vl-clock-countdown{font-size:13px;line-height:1.4;color:#536259}
-        .vl-clock-stage{position:relative;min-width:0;margin-top:4px}
+        .vl-clock-stage{position:relative;min-width:0;margin-top:0}
         .nc-v13-solar-graphic{padding:0 13%;min-width:0}
         .vl-clock-arch{display:block;width:100%;height:auto;max-height:205px;overflow:visible}
         .vl-clock-events{margin:0;display:flex;justify-content:space-between;gap:8px;min-width:0}

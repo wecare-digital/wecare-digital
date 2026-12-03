@@ -57,7 +57,7 @@ export default function VayuLokForecastRail( { label, selected, children }: {
         .vl-forecast-progress::-moz-range-track{height:6px;border-radius:99px;background:var(--vl-track)}
         .vl-forecast-progress::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border:2px solid var(--public-brand-green);border-radius:50%;background:var(--public-brand-lime)}
         .vl-forecast-progress::-moz-range-thumb{width:16px;height:16px;border:2px solid var(--public-brand-green);border-radius:50%;background:var(--public-brand-lime)}
-        .vl-forecast-progress:disabled{opacity:.55;cursor:default}
+        .vl-forecast-progress:disabled{visibility:hidden;cursor:default}
         .vl-forecast-viewport:focus-visible,.vl-forecast-progress:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         @media(forced-colors:active){.vl-forecast-progress{appearance:auto;-webkit-appearance:auto}.vl-forecast-progress:focus-visible{outline-color:Highlight}}
       `}</style>
