@@ -6,7 +6,7 @@ import { summarizeTimelineValues } from './VayuLokLive.helpers';
 
 export type ReferenceMetric = { key: string; label: string; unit?: string; searchText?: string };
 export type ReferenceDetail = { label: string; value: string };
-export type ReferenceCard = { id: number | string; heading: string; value: string; icon?: React.ReactNode; note?: string; progress?: { offset: number; width: number } };
+export type ReferenceCard = { id: number | string; heading: string; date?: string; value: string; icon?: React.ReactNode; note?: string; progress?: { offset: number; width: number } };
 type PeriodOption<T extends number | string> = { key: T; label: string };
 const finite = ( n: unknown ): n is number => typeof n === 'number' && Number.isFinite( n );
 
@@ -40,8 +40,8 @@ export function ReferenceForecast( { period, metrics, metricKey, onMetricChange,
       <div className="nc-v13-forecast-layout">
         <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading">{ cards[index]?.icon ?? cards[0]?.icon }Selected forecast</div><strong data-wc-no-translate="true">{ cards[index]?.value ?? cards[0].value }</strong><p>{ detailTitle }</p>{ detailSubtitle && <p>{ detailSubtitle }</p> }{ detailActions }</article>
         <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
-        <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
-          <small>{ card.heading }</small>
+        <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.date, card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
+          { card.date && <small className="nc-v13-forecast-date">{ card.date }</small> }<small>{ card.heading }</small>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
           <strong data-wc-no-translate="true">{ card.value }</strong>
           { card.note && <small>{ card.note }</small> }
@@ -81,8 +81,8 @@ export function referenceHistorySeries( rows: ReferenceHistoryRow[], width: numb
   } );
   return { points, path: path.trim(), low, high, min, max, l, r, top, bottom, start, end, xAt, yAt, count: values.length };
 }
-export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, rows, index, onSelect, formatTime, formatValue, circular = false, amount = false }: {
-  period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; rows: ReferenceHistoryRow[]; index: number; onSelect: ( index: number ) => void; formatTime: ( t: number ) => string; formatValue: ( n: number | null, withUnit?: boolean ) => string; circular?: boolean; amount?: boolean;
+export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, rows, index, onSelect, formatTime, formatValue, formatDelta = formatValue, circular = false, amount = false }: {
+  period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; rows: ReferenceHistoryRow[]; index: number; onSelect: ( index: number ) => void; formatTime: ( t: number ) => string; formatValue: ( n: number | null, withUnit?: boolean ) => string; formatDelta?: ( n: number ) => string; circular?: boolean; amount?: boolean;
 } ) {
   const host = useRef<SVGSVGElement>( null );
   const [ width, setWidth ] = useState( 680 );
@@ -99,6 +99,8 @@ export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, 
   const summary = summarizeTimelineValues( rows.map( row => row.value ) );
   const safeIndex = Math.max( 0, Math.min( rows.length - 1, index ) );
   const selected = rows[safeIndex];
+  const previous = rows[safeIndex - 1];
+  const delta = !circular && selected && previous && finite( selected.value ) && finite( previous.value ) && selected.time > previous.time && selected.time - previous.time <= 90 * 60 * 1000 ? selected.value - previous.value : null;
   const selectPointer = ( event: React.PointerEvent<SVGSVGElement> ) => {
     if ( !rows.length ) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -129,7 +131,7 @@ export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, 
         <div className="nc-v10-chart-times">{ [ 0, Math.floor( ( rows.length - 1 ) / 2 ), rows.length - 1 ].map( ( i, j ) => <span key={ j }>{ formatTime( rows[i].time ) }</span> ) }</div>
         <VayuLokTimeSlider index={ safeIndex } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( selected.time ) + ', ' + formatValue( selected.value ) } />
       </div>
-      <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p><dl className="nc-v10-history-stats">
+      <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p>{ delta !== null && <p className="nc-v13-history-delta">Change from previous reading <strong data-wc-no-translate="true">{ delta > 0 ? '+' : '' }{ formatDelta( delta ) }</strong></p> }<dl className="nc-v10-history-stats">
         { circular ? <div><dt>Wind direction</dt><dd>Circular data</dd></div> : <>{ extremes.map( statistic ) }{ amount && summary.total !== null ? <div><dt>Sum of reported amounts</dt><dd>{ formatValue( summary.total ) }</dd></div> : summary.mean !== null && <div><dt>Mean of reported readings</dt><dd>{ formatValue( summary.mean ) }</dd></div> }</> }
         <div><dt>Reported readings</dt><dd>{ series.count } / { rows.length }</dd></div>
       </dl></article>
@@ -194,11 +196,11 @@ export function ReferenceTimelineStyles() {
     .nc-v13-selected-forecast>strong{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
     .nc-v13-selected-forecast p{font-size:14px;line-height:1.4;margin:0;color:#25302d}
     .nc-v13-selected-forecast .nc-v10-segment button{padding:6px 10px;font-size:13px}
-    .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 48px 15px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:center}
+    .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 18px 10px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:center}
     .nc-v13-forecast-rail-card .vl-forecast-rail{margin:0;position:static}
-    .nc-v13-forecast-rail-card .vl-forecast-nav{display:contents}
-    .nc-v13-forecast-rail-card .vl-forecast-arrow{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:36px;height:36px;min-height:36px;background:#d1f470;color:#101d20}
-    .nc-v13-forecast-rail-card .vl-forecast-arrow:first-child{inset-inline-start:7px}.nc-v13-forecast-rail-card .vl-forecast-arrow:last-child{inset-inline-end:7px}
+
+
+
     .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 5px;scroll-snap-type:x proximity}
     .vl-page .nc-v10-forecast-cards{gap:8px}
     .vl-page .nc-v10-forecast-cards button{flex:0 0 116px;width:116px;min-height:132px;padding:12px;gap:7px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
@@ -224,14 +226,15 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-history-stats>div:last-child{grid-column:1/-1;border:0;border-top:1px solid #e6e9dd;padding-top:8px;display:flex;justify-content:space-between;gap:8px}
     .vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:12px;color:#536259}
     .vl-page .nc-v10-history-stats dd{font-size:18px;font-weight:650;line-height:1.35;color:#101d20;overflow-wrap:break-word}
-    @media(max-width:1120px){.nc-v13-selected-forecast{padding:16px}.nc-v13-forecast-rail-card{padding-inline:43px}.nc-v13-selected-forecast>strong{font-size:31px}.vl-page .nc-v10-history-stats dd{font-size:16px}}
+    @media(max-width:1120px){.nc-v13-selected-forecast{padding:16px}.nc-v13-forecast-rail-card{padding-inline:16px}.nc-v13-selected-forecast>strong{font-size:31px}.vl-page .nc-v10-history-stats dd{font-size:16px}}
     @media(max-width:900px){.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:640px){.vl-page .nc-v10-control-row,.nc-v13-forecast-layout,.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:12px}.nc-v13-selected-forecast{padding:18px;gap:7px}.nc-v13-selected-forecast>strong{font-size:36px}.nc-v13-forecast-rail-card{padding:12px 45px}.nc-v13-forecast-rail-card .vl-forecast-arrow{width:40px;height:40px;min-height:40px}.nc-v13-forecast-rail-card .vl-forecast-arrow:first-child{inset-inline-start:3px}.nc-v13-forecast-rail-card .vl-forecast-arrow:last-child{inset-inline-end:3px}.vl-page .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:130px}.vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:16px}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:640px){.vl-page .nc-v10-control-row,.nc-v13-forecast-layout,.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:12px}.nc-v13-selected-forecast{padding:18px;gap:7px}.nc-v13-selected-forecast>strong{font-size:36px}.nc-v13-forecast-rail-card{padding:12px 13px}.vl-page .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:130px}.vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:16px}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
   
-    .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--public-card-radius)}
+    .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--nc-card-radius,19px)}
     .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
     .vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button[aria-pressed=true]{background:var(--nc-weather-surface,#eff6ff);border:1px solid #a6d72e;box-shadow:inset 0 0 0 1px var(--public-brand-lime)}
+    .nc-v13-history-delta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--public-hover-surface);border-radius:8px;padding:10px;font-size:14px;color:var(--public-brand-green);margin:0}.nc-v13-history-delta strong{font-variant-numeric:tabular-nums}.vl-page [data-v13-mode=weather] .nc-v13-history-delta{background:#e6f0fd}.nc-v13-forecast-date{font-weight:600}
     .vl-page .nc-v13-measure-pending{display:flex;align-items:center;min-height:44px;font-size:var(--public-supporting-size);color:var(--public-body)}
     .vl-page .nc-v10-forecast-cards button small,.vl-page .nc-v13-selected-forecast p,.vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:var(--public-meta-size)}
     .vl-page .nc-v13-chart-title,.vl-page .nc-v13-small-heading{font-size:var(--public-card-size);font-weight:var(--public-card-weight);color:var(--public-heading)}

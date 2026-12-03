@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { AirState, PlaceState, SearchResult, WeatherState } from './VayuLokLive.types';
 import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLive.helpers';
-import { climateComparisonCities } from './VayuLokLocalCities';
-import { climateLocationResult } from './VayuLokLocationLinks';
+import { localCityResults } from './VayuLokLocalCities';
+import SearchClearButton from './SearchClearButton';
+import VoiceSearchMic from './VoiceSearchMic';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import VayuLokAttribution from './VayuLokAttribution';
 
@@ -15,6 +16,7 @@ interface Props {
   units: ClimateUnits;
   resolve: ( result: SearchResult, signal: AbortSignal ) => Promise<PlaceState | null>;
   load: ( target: PlaceState, mode: 'air' | 'weather', signal: AbortSignal ) => Promise<ComparisonReading>;
+  searchPlaces?: ( query: string, signal: AbortSignal, session: { token?: unknown } ) => Promise<SearchResult[]>;
 }
 
 const samePoint = ( a: PlaceState, b: PlaceState ) => Math.abs( a.lat - b.lat ) < .00005 && Math.abs( a.lng - b.lng ) < .00005;
@@ -31,24 +33,39 @@ function universal( air: AirState | null ) {
   return value === null ? '—' : formatPollutantValue( value );
 }
 
-export default function VayuLokCompare( { place, air, weather, mode, units, resolve, load }: Props ) {
+export default function VayuLokCompare( { place, air, weather, mode, units, resolve, load, searchPlaces }: Props ) {
   const [ search, setSearch ] = useState( '' );
   const [ optionsOpen, setOptionsOpen ] = useState( false );
-  const options = climateComparisonCities().filter( city => !samePoint( city, place ) && city.name.toLowerCase().includes( search.trim().toLowerCase() ) ).map( city => ( { ref: 'city:' + city.name, label: city.name } ) );
-  const [ targetRef, setTargetRef ] = useState( '' );
-  const [ coordinates, setCoordinates ] = useState( '' );
+  const [ options, setOptions ] = useState<SearchResult[]>( [] );
+  const [ active, setActive ] = useState( 0 );
+  const [ searchPending, setSearchPending ] = useState( false );
+  const [ target, setTarget ] = useState<SearchResult | null>( null );
+  const session = useRef<{ token?: unknown }>( {} );
+  const searchController = useRef<AbortController | null>( null );
   const [ busy, setBusy ] = useState( false );
   const [ status, setStatus ] = useState( '' );
   const [ result, setResult ] = useState<{ place: PlaceState; reading: ComparisonReading } | null>( null );
   const controller = useRef<AbortController | null>( null );
 
-  useEffect( () => () => { controller.current?.abort(); }, [] );
+  useEffect( () => () => { controller.current?.abort(); searchController.current?.abort(); }, [] );
+  useEffect( () => {
+    if ( !optionsOpen || !search.trim() || target ) return;
+    const ac = new AbortController(); searchController.current = ac;
+    const timer = window.setTimeout( async () => {
+      const point = coordinatePlace( search );
+      try {
+        const hits = searchPlaces ? await searchPlaces( search, ac.signal, session.current ) : point ? [ { name: point.name, addr: point.addr, place: point } ] : localCityResults( search );
+        if ( !ac.signal.aborted ) { setOptions( hits.filter( hit => !hit.place || !samePoint( hit.place, place ) ) ); setActive( 0 ); }
+      } catch { if ( !ac.signal.aborted ) setOptions( [] ); }
+      finally { if ( !ac.signal.aborted ) setSearchPending( false ); }
+    }, 300 );
+    return () => { window.clearTimeout( timer ); ac.abort(); };
+  }, [ search, optionsOpen, target, searchPlaces, place ] );
   const cancel = () => { controller.current?.abort(); controller.current = null; setBusy( false ); };
-  const changeTarget = ( ref: string ) => { cancel(); setTargetRef( ref ); setResult( null ); setStatus( '' ); setOptionsOpen( false ); };
+  const applySearch = ( value: string ) => { cancel(); searchController.current?.abort(); setTarget( null ); setResult( null ); setStatus( '' ); setSearch( value ); setOptions( [] ); setActive( 0 ); setSearchPending( Boolean( value.trim() ) ); setOptionsOpen( Boolean( value.trim() ) ); if ( !value.trim() ) session.current = {}; };
+  const pick = ( item: SearchResult ) => { searchController.current?.abort(); cancel(); setTarget( item ); setSearch( item.name ); setOptions( [] ); setSearchPending( false ); setResult( null ); setStatus( '' ); setOptionsOpen( false ); session.current = {}; };
   const compare = async () => {
     if ( busy ) return;
-    const point = targetRef === 'coordinates' ? coordinatePlace( coordinates ) : null;
-    const target = targetRef === 'coordinates' ? ( point ? { name: point.name, addr: point.addr, place: point } : null ) : climateLocationResult( targetRef );
     if ( !target ) { setStatus( 'Choose a different city or enter valid latitude and longitude.' ); return; }
     const ac = new AbortController();
     controller.current?.abort();
@@ -83,7 +100,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
 
   return (
     <section className="nc-compare" aria-labelledby="nc-v10-compare-title">
-      <div className="nc-v13-compare-intro"><h2 id="nc-v10-compare-title">Compare locations</h2><p>Compare readings across different locations.</p></div>
+      <div className="nc-v13-compare-intro"><h2 id="nc-v10-compare-title">Compare locations</h2></div>
       <div className="nc-compare-pair">
         <section aria-label={ place.name + ' comparison readings' }>
           <h3>{ place.name }</h3>
@@ -94,22 +111,29 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         </section>
         <section aria-label="Second location">
           <label htmlFor="nc-compare-target" className="nc-compare-label">Second location</label>
-          <div className="nc-compare-search">
-            <input id="nc-compare-target" type="search" value={ search } onFocus={ () => setOptionsOpen( true ) }
-              onChange={ event => { changeTarget( '' ); setSearch( event.target.value ); setOptionsOpen( true ); } }
-              onKeyDown={ event => { if ( event.key === 'Escape' ) setOptionsOpen( false ); if ( event.key === 'Enter' && options.length ) { event.preventDefault(); changeTarget( options[0].ref ); setSearch( options[0].label ); } } }
-              placeholder="Search city" autoComplete="off" />
-            { optionsOpen && <ul className="nc-compare-options">{ options.slice( 0, 16 ).map( row => <li key={ row.ref }><button type="button" onClick={ () => { changeTarget( row.ref ); setSearch( row.label ); } }>{ row.label }</button></li> ) }
-              <li><button type="button" onClick={ () => { changeTarget( 'coordinates' ); setSearch( '' ); } }>Enter coordinates</button></li>
-            </ul> }
+          <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
+            <div className="nc-compare-search-field" data-public-search-field="compact">
+              <input id="nc-compare-target" type="search" role="combobox" value={ search }
+                aria-autocomplete="list" aria-expanded={ optionsOpen && options.length > 0 }
+                aria-controls={ optionsOpen && options.length ? 'nc-compare-results' : undefined }
+                aria-activedescendant={ optionsOpen && options.length ? 'nc-compare-option-' + active : undefined }
+                onFocus={ () => { if ( search.trim() && !target ) { setSearchPending( true ); setOptionsOpen( true ); } } }
+                onChange={ event => applySearch( event.target.value ) }
+                onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' ) { setOptionsOpen( false ); return; } if ( optionsOpen && options.length && ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) ) { event.preventDefault(); setActive( index => ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + options.length ) % options.length ); } if ( event.key === 'Enter' && optionsOpen && options[active] ) { event.preventDefault(); pick( options[active] ); } } }
+                placeholder="Search city, locality or PIN code" autoComplete="off" autoCorrect="off" spellCheck={ false } />
+              <SearchClearButton query={ search } onClear={ () => applySearch( '' ) } />
+              <VoiceSearchMic ariaLabel="Search second location by voice" onTranscript={ applySearch } />
+            </div>
+            { optionsOpen && options.length > 0 && <div className="nc-compare-panel"><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
+            { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
+            { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
-          { targetRef === 'coordinates' && <label className="nc-coordinates">Latitude, longitude<input value={ coordinates } onChange={ event => { cancel(); setCoordinates( event.target.value ); setResult( null ); setStatus( '' ); } } placeholder="19.076, 72.8777" /></label> }
-          <button className="nc-compare-action" type="button" disabled={ busy || !targetRef } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare' }</button>
+          <button className="nc-compare-action" type="button" disabled={ busy || !target } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare' }</button>
           { status && <p role="status">{ status }</p> }
           { result && <><h3>{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : result.reading.weather?.condition || '' }</p><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl><VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /></> }
         </section>
       </div>
-      { result && <p>{ mode === 'air' ? 'Universal AQI uses the same scale (higher is better). ' : '' }Readings may have different update times.</p> }
+      { result && <p>Readings may have different update times.</p> }
       <style jsx>{`
         .nc-compare{margin:80px 0 0;min-width:0;color:var(--public-body)}
         h2{margin:0 0 18px;font-weight:var(--public-section-weight);font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
@@ -137,13 +161,25 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-v13-compare-intro h2{font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
         .nc-v13-compare-intro p{font-size:14px;line-height:1.4;margin:7px 0;color:#536259}
         .nc-compare-pair{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:13px;margin:0}
-        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:var(--public-card-radius);background:var(--nc-air-surface,#f2f9de);min-width:0}
+        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:var(--nc-card-radius,19px);background:var(--nc-air-surface,#f2f9de);min-width:0}
         .nc-compare-pair>section:last-child{background:#fff}
         .nc-compare-pair>section h3{font-size:17px;font-weight:700;margin:0 0 6px;color:#101d20}
         .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;color:#101d20;overflow-wrap:break-word}
         .nc-v13-compare-label{font-size:14px;line-height:1.4;color:#25302d;margin:4px 0 0}
         .nc-compare-label{font-size:13px;color:#536259}
-        .nc-compare-search input{border:1px solid #d9e3c7;border-radius:13px;min-height:44px;padding:8px 12px;font-size:14px;background:#fff}
+        .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding:0 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
+        .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
+        .nc-compare-search-field input::placeholder{color:var(--public-muted)}
+        .nc-compare-search-field input::-webkit-search-cancel-button{appearance:none;display:none}
+        .nc-compare-panel{position:absolute;z-index:40;inset-inline:0;top:100%;border-radius:8px;padding:4px 6px;background:#fff;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .nc-compare-panel .nc-compare-options{position:static;max-height:min(280px,42vh);padding:0;box-shadow:none}
+        .nc-compare-options li{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:10px 8px;border-radius:6px;cursor:pointer;font-size:16px;color:var(--public-brand-green);overflow-wrap:anywhere}
+        .nc-compare-options li:hover{background:var(--public-hover-surface)}
+        .nc-compare-options li[aria-selected=true]{background:var(--public-brand-lime)}
+        .nc-compare-options small{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
+        .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+        @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
         .nc-compare-action{font-size:15px;margin:10px 0 0}
         .nc-compare-pair dl{margin-top:12px}
         .nc-compare>p{grid-column:1/-1;color:#536259}

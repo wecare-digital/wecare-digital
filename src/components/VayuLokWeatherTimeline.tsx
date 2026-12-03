@@ -155,10 +155,10 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
     const formatValue = ( value: number | null, withUnit = true ) => value === null || !metric ? '—' : numberLabel( value, metric.unit, false, withUnit );
     const options = available.map( item => ( { ...item, unit: climateUnit( item.unit, units ) } ) );
     const change = ( key: string ) => onMetricChange ? onMetricChange( key ) : setChosenMetric( key as Metric );
-    if ( history ) return <ReferenceHistory period={ periodControl } metrics={ options } metricKey={ metric?.key } onMetricChange={ change } rows={ rows.map( point => ( { time: point.time, value: metric ? timelineValue( point, metric.key ) : null } ) ) } index={ index } onSelect={ onSelect } formatTime={ displayTime } formatValue={ formatValue } circular={ metric?.key === 'windDeg' } amount={ metric?.key === 'rainMm' || metric?.key === 'snowMm' } />;
+    if ( history ) return <ReferenceHistory period={ periodControl } metrics={ options } metricKey={ metric?.key } onMetricChange={ change } rows={ rows.map( point => ( { time: point.time, value: metric ? timelineValue( point, metric.key ) : null } ) ) } index={ index } onSelect={ onSelect } formatTime={ displayTime } formatValue={ formatValue } formatDelta={ value => metric ? numberLabel( value, metric.unit, true ) : '—' } circular={ metric?.key === 'windDeg' } amount={ metric?.key === 'rainMm' || metric?.key === 'snowMm' } />;
     const cards = rows.map( point => {
       const v = metric ? timelineValue( point, metric.key ) : null;
-      return { id: point.time, heading: formatDay && formatHour ? formatDay( point.time ) + ' · ' + formatHour( point.time ) : formatTime( point.time ),
+      return { id: point.time, date: formatDay?.( point.time ), heading: formatHour?.( point.time ) || formatTime( point.time ),
         value: formatValue( v ), note: point.condition,
         icon: point.icon ? <Image className="nc-v10-weather-icon" src={ point.icon + '.svg' } alt="" aria-hidden="true" width={ 30 } height={ 30 } unoptimized /> : undefined,
         progress: metric?.unit === '%' && v !== null ? { offset: 0, width: v } : undefined };

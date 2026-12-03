@@ -142,7 +142,7 @@ const VayuLokPage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-air-surface:#f2f9de;--nc-weather-surface:var(--info-light,#eff6ff);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--warning-light,#fffbeb);--nc-health-line:#eee4c5}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:19px;--nc-air-surface:linear-gradient(120deg,#f1f6e0,#f7f8ee);--nc-weather-surface:var(--info-light,#eff6ff);--nc-weather-line:#d6e3f5;--nc-health-surface:linear-gradient(130deg,#f2f7e1,#faf9ee);--nc-health-line:#e8eed9}
         main.vl-page .vl-live-clock-layout{padding-top:72px;background:transparent}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
@@ -153,13 +153,16 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 20px}
         main.vl-page .nc-v13-hero-copy nav[aria-label="Breadcrumb"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-hero-clock .vl-hero-visual{height:100%}
-        main.vl-page .vl-live-connected-workspace .public-picker-trigger{background:transparent;border-radius:0;border:0;border-bottom:1px solid #dce5c9;padding:3px 0;font-size:17px;font-weight:650;min-height:44px;color:#101d20}
+        main.vl-page .vl-live-connected-workspace .public-picker-trigger{background:#f3f5f0;border-radius:8px;border:0;padding:8px 10px 8px 12px;font-size:16px;font-weight:600;min-height:52px;color:var(--public-brand-green)}
         main.vl-page .vl-live-connected-workspace .public-picker-count,main.vl-page .vl-live-connected-workspace .public-picker-footer{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-        main.vl-page .vl-live-connected-workspace .public-lime-arrow{width:33px;height:33px;flex-basis:33px}
-        main.vl-page .vl-live-connected-workspace .public-picker-search{background:#fff;border-radius:0;border-bottom:1px solid #e3e9d7}
-        main.vl-page .vl-live-connected-workspace .public-picker-panel{background:#fff;border:1px solid #e4ead7;border-radius:13px;box-shadow:0 10px 24px #26382b16;padding:8px;z-index:100}
-        main.vl-page .vl-live-connected-workspace .public-picker-list button{background:#fff;min-height:48px;font-size:16px;color:#101d20}
-        main.vl-page .vl-live-connected-workspace .public-picker-list button:is(:hover,.is-active){background:#f2f7df}
+        main.vl-page .vl-live-connected-workspace .public-lime-arrow{width:30px;height:30px;flex-basis:30px}
+        main.vl-page .vl-live-connected-workspace .public-picker-search{background:transparent;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:6px 6px 0 0;margin:4px 6px 0;box-shadow:none}
+        main.vl-page .vl-live-connected-workspace .public-picker-search:focus-within{border-bottom-color:var(--public-brand-green);outline:none;box-shadow:none}
+        main.vl-page .vl-live-connected-workspace .public-picker-search input{font-size:16px;font-weight:600;min-height:42px;box-shadow:none}
+        main.vl-page .vl-live-connected-workspace .public-picker-list{padding:4px 6px}
+        main.vl-page .vl-live-connected-workspace .public-picker-panel{background:#fff;border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:0;z-index:100}
+        main.vl-page .vl-live-connected-workspace .public-picker-list button{background:#fff;min-height:48px;padding:10px 8px;border-radius:6px;font-size:16px;font-weight:600;color:var(--public-brand-green)}
+        main.vl-page .vl-live-connected-workspace .public-picker-list button:is(:hover,.is-active){background:var(--public-hover-surface)}
         main.vl-page .vl-live-connected-workspace .public-picker-list button[aria-selected=true]{background:#d1f470}
         main.vl-page .vl-live-connected-workspace .public-picker.is-compact-currency .public-picker-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible}
         main.vl-page .vl-live-connected-workspace .public-picker-currency-name{white-space:normal;overflow:visible;text-overflow:clip}
@@ -169,9 +172,9 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .nc-v13-health .vl-health-picker{width:100%}
         main.vl-page .nc-v13-health .vl-health-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body)}
-        main.vl-page .nc-v13-health .public-picker-trigger{font-size:var(--public-supporting-size);min-height:44px}
-        main.vl-page .nc-v13-health .public-lime-arrow{width:28px;height:28px;flex-basis:28px}
-        @media(max-width:640px){main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
+        main.vl-page .nc-v13-health .public-picker-trigger{font-size:16px;min-height:52px}
+        main.vl-page .nc-v13-health .public-lime-arrow{width:30px;height:30px;flex-basis:30px}
+        @media(max-width:640px){main.vl-page{--nc-card-radius:16px}main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
         @media(forced-colors:active){main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`
