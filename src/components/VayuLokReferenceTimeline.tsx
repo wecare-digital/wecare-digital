@@ -262,7 +262,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{font-size:12px;line-height:1.3;font-weight:400;color:#101d20}
     .vl-page .nc-v10-forecast-cards svg.nc-v10-weather-icon,.vl-page .nc-v13-selected-forecast svg.nc-v10-weather-icon{stroke:#40584a;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
     .vl-page .nc-v10-forecast-cards button[aria-pressed=true] .nc-v10-card-progress{background:#ffffffb0}
-    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{grid-template-rows:20px 24px minmax(45px,auto) minmax(32px,auto) 6px;flex-basis:116px;width:116px;min-height:184px;gap:10px}
+    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{grid-template-rows:minmax(20px,auto) 24px minmax(45px,auto) minmax(32px,auto) 6px;flex-basis:116px;width:116px;min-height:184px;gap:10px}
     @media(min-width:641px) and (max-width:1120px){.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:15px}}
     @media(min-width:641px) and (max-width:900px){.vl-page .nc-v13-forecast-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.9fr)}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-selected-forecast>strong{font-size:33px}.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px}.vl-page .nc-v13-forecast-rail-card{padding:16px 18px 10px}.vl-page .nc-v10-forecast-cards button{flex-basis:110px;width:110px}}
     @media(max-width:640px){.vl-page .nc-v13-forecast-layout{gap:10px}.vl-page .nc-v13-forecast-rail-card{padding:12px 13px 8px}.vl-page .nc-v10-forecast-cards button{min-height:146px}.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:146px}.vl-page .nc-v10-forecast-cards button strong{font-size:18px}}
@@ -274,7 +274,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{grid-row:4;align-self:center;line-height:1.35}
     .vl-page .nc-v10-forecast-cards button .nc-v10-card-progress{grid-row:5;margin:0;align-self:end;width:100%;height:6px}
     .vl-page .nc-v10-forecast-cards button .nc-v13-no-progress{visibility:hidden}
-    .vl-page [data-forecast-kind=daily] .nc-v13-forecast-date{white-space:nowrap}
+    .vl-page [data-forecast-kind=daily] .nc-v13-forecast-date{overflow-wrap:anywhere}
     .vl-page .nc-v13-forecast-rail-card .vl-forecast-rail{flex:1}
     .vl-page .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 5px}
     .vl-page .nc-v13-forecast-rail-card .vl-forecast-progress:disabled{visibility:hidden}

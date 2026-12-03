@@ -186,14 +186,14 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         @media(max-width:640px){.nc-compare{margin-top:28px}.nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:10px}.nc-compare-pair>section{padding:17px;min-height:0}.nc-v13-compare-intro h2{font-size:25px}}
 
         .nc-compare-pair>section{background:var(--public-bg)}
-        .nc-compare-pair>section:first-child{background:#f3f7e2}
+        .nc-compare-pair>section:first-child{background:var(--nc-air-card,#f3f7e2)}
         .nc-compare[data-compare-mode=weather] .nc-compare-pair>section:first-child{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
 
-        .nc-compare[data-has-comparison=true] .nc-compare-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        .nc-compare[data-has-comparison=true] .nc-compare-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
         .nc-compare[data-has-comparison=true] .nc-compare-pair>section:last-of-type{display:contents}
         .nc-compare[data-has-comparison=true] .nc-compare-pair>section:first-of-type,.nc-compare-result{background:var(--nc-air-card,#f3f7e2)}
         .nc-compare[data-compare-mode=weather][data-has-comparison=true] .nc-compare-pair>section:first-of-type,.nc-compare[data-compare-mode=weather] .nc-compare-result{background:var(--nc-weather-surface,#edf5fc);border-color:var(--nc-weather-line,#d6e3f5)}
-        .nc-compare-result{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
+        .nc-compare[data-has-comparison=true] .nc-compare-pair>section:first-of-type{grid-column:1;grid-row:1}.nc-compare-result{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
         .nc-compare-difference{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--nc-card-border,#e5e8dd);border-radius:12px;background:#f8faf4;font-size:14px;line-height:1.4;color:#536259}
         .nc-compare-difference strong{font-size:15px;color:#101d20;font-weight:650;overflow-wrap:anywhere}
         .nc-compare-search-block{min-width:0}.nc-compare[data-has-comparison=true] .nc-compare-search-block{grid-column:1/-1;grid-row:3;padding:4px 0 0}.nc-compare[data-has-comparison=true] .nc-compare-label{color:#536259;font-size:13px}

@@ -228,6 +228,7 @@ assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.82fr) minmax(0,2
 assert.ok(refTimeline.includes('grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) 6px'));
 assert.ok(comparison.includes('data-has-comparison={ Boolean( result ) }') && comparison.includes('nc-compare-difference'));
 assert.ok(source.includes('background:linear-gradient(145deg,#fff,#fbfcf6)') && source.includes('padding-inline:10px;box-shadow:none'));
+assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));
 assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('className="vl-forecast-progress" type="range"'));
