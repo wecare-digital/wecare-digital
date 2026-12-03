@@ -1,4 +1,4 @@
-package digital.wecare.stackcrm;
+package wecare.digital;
 
 import com.getcapacitor.BridgeActivity;
 

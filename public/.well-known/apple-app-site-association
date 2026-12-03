@@ -3,7 +3,7 @@
     "apps": [],
     "details": [
       {
-        "appID": "TEAM_ID.digital.wecare.stackcrm",
+        "appID": "TEAM_ID.wecare.digital",
         "paths": [
           "/workspace/*",
           "/relay-os",
@@ -15,7 +15,7 @@
   },
   "webcredentials": {
     "apps": [
-      "TEAM_ID.digital.wecare.stackcrm"
+      "TEAM_ID.wecare.digital"
     ]
   }
 }

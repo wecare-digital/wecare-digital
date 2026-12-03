@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Stack CRM</string>
     <string name="title_activity_main">Stack CRM</string>
-    <string name="package_name">digital.wecare.stackcrm</string>
-    <string name="custom_url_scheme">digital.wecare.stackcrm</string>
+    <string name="package_name">wecare.digital</string>
+    <string name="custom_url_scheme">wecare.digital</string>
 </resources>

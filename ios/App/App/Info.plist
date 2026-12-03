@@ -53,7 +53,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>digital.wecare.stackcrm</string>
+			<string>wecare.digital</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>wecare</string>
