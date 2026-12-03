@@ -35,12 +35,12 @@ export function AirForecastIcon() {
 export function WeatherForecastIcon( { condition, isDay, fallback }: { condition?: string; isDay?: boolean; fallback?: React.ReactNode } ) {
   const c = condition?.toLowerCase() || '';
   let glyph: React.ReactNode;
-  if ( /thunder|snow|sleet|freez|hail|fog|mist|haze|dust|ice|smoke/.test( c ) ) return <>{ fallback }</>;
+  if ( /thunder|snow|sleet|freez|hail|fog|mist|haze|dust|ice|smoke/.test( c ) ) return <>{ fallback || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }</>;
   if ( /rain|drizzle|shower/.test( c ) ) glyph = <path d="M6 15h12a4 4 0 0 0 0-8A6 6 0 0 0 7 6a4.5 4.5 0 1 0-1 9ZM7 18l-1 3m6-3-1 3m6-3-1 3"/>;
   else if ( /partly|periodic|mostly sunny/.test( c ) && isDay === true ) glyph = <><path d="M6 12a5 5 0 1 1 7-6M7 1v2M1 8h2M2 3l2 2M13 2l-1 2"/><path d="M7 21h12a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 1 0-1 9Z"/></>;
   else if ( /cloud|overcast|partly|periodic|mostly sunny/.test( c ) ) glyph = isDay === false ? <><path d="M18 10A7 7 0 0 1 9 2a7 7 0 0 0-2 9"/><path d="M7 21h12a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 1 0-1 9Z"/></> : <path d="M6 18a4 4 0 0 1-1-7.9A6 6 0 0 1 16.7 9 4.6 4.6 0 1 1 18 18Z"/>;
   else if ( /sunny|clear/.test( c ) && isDay !== undefined ) glyph = isDay ? <><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></> : <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/>;
-  else return <>{ fallback }</>;
+  else return <>{ fallback || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }</>;
   return <svg className="nc-v10-weather-icon" viewBox="0 0 24 24" aria-hidden="true">{ glyph }</svg>;
 }
 export function ReferenceForecast( { daily = false, period, metrics, metricKey, onMetricChange, cards, index, onSelect, detailTitle, detailSubtitle, details, detailActions, label }: {

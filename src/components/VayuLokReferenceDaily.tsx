@@ -8,7 +8,10 @@ import { ReferenceForecast, ReferencePeriods, WeatherForecastIcon, type Referenc
 type Part = 'day' | 'night';
 /** Daily provider displayDate is a civil date encoded at UTC midnight. */
 export function forecastCivilDate( time: number, fallback: string ) {
-  return Number.isFinite( time ) && Number.isFinite( new Date( time ).getTime() ) ? new Intl.DateTimeFormat( 'en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' } ).format( new Date( time ) ) : fallback;
+  if ( !Number.isFinite( time ) || !Number.isFinite( new Date( time ).getTime() ) ) return fallback;
+  const parts = new Intl.DateTimeFormat( 'en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' } ).formatToParts( new Date( time ) );
+  const part = ( type: string ) => parts.find( p => p.type === type )?.value || '';
+  return part( 'weekday' ) + ', ' + part( 'day' ) + ' ' + part( 'month' );
 }
 type NumericField = { key: string; label: string; unit: string; value: ( day: WeatherDay, p: WeatherPeriodDetail | undefined ) => number | undefined };
 const finite = ( n: unknown ): n is number => typeof n === 'number' && Number.isFinite( n );
