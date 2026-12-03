@@ -19,9 +19,10 @@ export function ReferencePeriods<T extends number | string>( { options, value, o
 export function ReferenceControlRow( { period, metrics, metricKey, onMetricChange }: {
   period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void;
 } ) {
+  const selectedMetric = metrics.find( item => item.key === metricKey ) ?? metrics[0];
   return <div className="nc-v10-control-row">
     <div><span className="nc-v10-field-label">Period</span>{ period }</div>
-    <div><span className="nc-v10-field-label">Measurement</span><PublicSearchDropdown label="Measurement" searchPlaceholder="Search measurements" options={ metrics } value={ metricKey || '' } onChange={ onMetricChange } /></div>
+    <div><span className="nc-v10-field-label">Measurement</span>{ selectedMetric ? <PublicSearchDropdown label="Measurement" searchPlaceholder="Search measurements" options={ metrics } value={ selectedMetric.key } onChange={ onMetricChange } /> : <span className="nc-v13-measure-pending" role="status">No measurements loaded</span> }</div>
   </div>;
 }
 export function ReferenceDetails( { details }: { details: ReferenceDetail[] } ) {
@@ -37,7 +38,7 @@ export function ReferenceForecast( { period, metrics, metricKey, onMetricChange,
     <ReferenceControlRow period={ period } metrics={ metrics } metricKey={ metricKey } onMetricChange={ onMetricChange } />
     { cards.length > 0 ? <>
       <div className="nc-v13-forecast-layout">
-        <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ cards[index]?.value ?? cards[0].value }</strong><p>{ detailTitle }</p>{ detailSubtitle && <p>{ detailSubtitle }</p> }{ detailActions }</article>
+        <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading">{ cards[index]?.icon ?? cards[0]?.icon }Selected forecast</div><strong data-wc-no-translate="true">{ cards[index]?.value ?? cards[0].value }</strong><p>{ detailTitle }</p>{ detailSubtitle && <p>{ detailSubtitle }</p> }{ detailActions }</article>
         <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
         <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
           <small>{ card.heading }</small>
@@ -187,7 +188,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-segment button{border:0;border-radius:99px;background:#eef2e1;color:#101d20;font-size:14px;font-weight:600;padding:8px 17px;min-height:44px;white-space:nowrap}
     .vl-page .nc-v10-segment button[aria-pressed=true]{background:#d1f470}
     .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,2.75fr);align-items:stretch;gap:12px;min-width:0}
-    .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:21px 23px;border-radius:19px;background:linear-gradient(135deg,#f1f6df,#f9f9ed);border:1px solid #edf0dd;justify-content:center;color:#101d20}
+    .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:21px 23px;border-radius:19px;background:var(--nc-air-surface,#f2f9de);border:1px solid #e8eed9;justify-content:center;color:#101d20}
     .nc-v13-small-heading{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
     .nc-v13-small-heading .nc-v10-weather-icon{width:24px;height:24px}
     .nc-v13-selected-forecast>strong{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
@@ -211,7 +212,7 @@ export function ReferenceTimelineStyles() {
     .nc-v13-forecast-more summary{cursor:pointer;font-size:15px;padding:12px 0;min-height:44px;font-weight:600;color:#101d20}
     .nc-v13-forecast-more .nc-v10-forecast-detail{margin:0;padding:18px 20px;border:1px solid #e5e8dd;border-radius:19px;background:#fff}
     .vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:14px;align-items:stretch}
-    .vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:19px 22px;border:1px solid #e5e8dd;border-radius:19px;background:linear-gradient(145deg,#fff,#fdfdf9);box-shadow:0 2px 3px #18261505;min-width:0}
+    .vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:19px 22px;border:1px solid #e5e8dd;border-radius:19px;background:var(--public-bg);box-shadow:0 2px 3px #18261505;min-width:0}
     .nc-v13-chart-title{font-size:17px;font-weight:700;color:#101d20;margin:0 0 4px;line-height:1.4}
     .vl-page .nc-v10-chart-svg{margin-top:12px;min-height:0}
     .vl-page .nc-v10-chart-times{font-size:12px;color:#536259}
@@ -227,5 +228,12 @@ export function ReferenceTimelineStyles() {
     @media(max-width:900px){.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:640px){.vl-page .nc-v10-control-row,.nc-v13-forecast-layout,.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:12px}.nc-v13-selected-forecast{padding:18px;gap:7px}.nc-v13-selected-forecast>strong{font-size:36px}.nc-v13-forecast-rail-card{padding:12px 45px}.nc-v13-forecast-rail-card .vl-forecast-arrow{width:40px;height:40px;min-height:40px}.nc-v13-forecast-rail-card .vl-forecast-arrow:first-child{inset-inline-start:3px}.nc-v13-forecast-rail-card .vl-forecast-arrow:last-child{inset-inline-end:3px}.vl-page .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:130px}.vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:16px}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
-  `}</style>;
+  
+    .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--public-card-radius)}
+    .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
+    .vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button[aria-pressed=true]{background:var(--nc-weather-surface,#eff6ff);border:1px solid #a6d72e;box-shadow:inset 0 0 0 1px var(--public-brand-lime)}
+    .vl-page .nc-v13-measure-pending{display:flex;align-items:center;min-height:44px;font-size:var(--public-supporting-size);color:var(--public-body)}
+    .vl-page .nc-v10-forecast-cards button small,.vl-page .nc-v13-selected-forecast p,.vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:var(--public-meta-size)}
+    .vl-page .nc-v13-chart-title,.vl-page .nc-v13-small-heading{font-size:var(--public-card-size);font-weight:var(--public-card-weight);color:var(--public-heading)}
+`}</style>;
 }
