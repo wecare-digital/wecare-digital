@@ -36,7 +36,9 @@ export function ReferenceForecast( { period, metrics, metricKey, onMetricChange,
   return <div className="nc-v10-timeline nc-v10-forecast">
     <ReferenceControlRow period={ period } metrics={ metrics } metricKey={ metricKey } onMetricChange={ onMetricChange } />
     { cards.length > 0 ? <>
-      <VayuLokForecastRail label={ label } selected={ index }>
+      <div className="nc-v13-forecast-layout">
+        <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ cards[index]?.value ?? cards[0].value }</strong><p>{ detailTitle }</p>{ detailSubtitle && <p>{ detailSubtitle }</p> }{ detailActions }</article>
+        <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
         <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
           <small>{ card.heading }</small>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
@@ -44,12 +46,12 @@ export function ReferenceForecast( { period, metrics, metricKey, onMetricChange,
           { card.note && <small>{ card.note }</small> }
           { card.progress && <span className="nc-v10-card-progress" aria-hidden="true"><i style={ { marginInlineStart: Math.max( 0, Math.min( 100, card.progress.offset ) ) + '%', width: Math.max( 0, Math.min( 100 - card.progress.offset, card.progress.width ) ) + '%' } } /></span> }
         </button> ) }</div>
-      </VayuLokForecastRail>
-      <div className="nc-v10-forecast-detail">
-        <div className="nc-v10-detail-heading"><h3>{ detailTitle }</h3>{ detailActions }</div>
+      </VayuLokForecastRail></div></div>
+      <details className="nc-v13-forecast-more"><summary>Forecast measurements</summary><div className="nc-v10-forecast-detail">
+        <div className="nc-v10-detail-heading"><h3>{ detailTitle }</h3></div>
         { detailSubtitle && <p className="nc-v10-support">{ detailSubtitle }</p> }
         <ReferenceDetails details={ details } />
-      </div>
+      </div></details>
     </> : <p role="status">Forecast unavailable.</p> }
   </div>;
 }
@@ -116,22 +118,20 @@ export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, 
     <ReferenceControlRow period={ period } metrics={ metrics } metricKey={ metricKey } onMetricChange={ onMetricChange } />
     { selected && series.count > 0 ? <div className="nc-v10-history-layout">
       <div className="nc-v10-history-chart">
-        <div className="nc-v10-support">Selected reading</div>
-        <strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong>
-        <p className="nc-v10-support">{ formatTime( selected.time ) }</p>
+        <h3 className="nc-v13-chart-title">{ metrics.find( m => m.key === metricKey )?.label || 'Measurement' } trend</h3>
         <svg ref={ host } className="nc-v10-chart-svg" viewBox={ '0 0 ' + width + ' 224' } role="img" aria-label={ 'Historical measurements. Selected ' + formatTime( selected.time ) + ', ' + formatValue( selected.value ) } onPointerDown={ selectPointer } onPointerMove={ event => { if ( event.buttons & 1 ) selectPointer( event ); } }>
           { [ 0, 1, 2, 3 ].map( i => { const y = series.top + ( series.bottom - series.top ) * i / 3; return <g key={ i }><line x1={ series.l } x2={ series.r } y1={ y } y2={ y } stroke="#dcebbf" /><text x={ series.l - 8 } y={ y + 5 } textAnchor="end" fontSize="13" fill="var(--public-brand-green)">{ formatValue( series.high - ( series.high - series.low ) * i / 3, false ) }</text></g>; } ) }
-          { amount ? series.points.map( ( p, i ) => p && <rect key={ i } x={ p.x - Math.min( 5, 100 / rows.length ) } y={ p.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, series.bottom - p.y ) } rx="1" fill={ i === safeIndex ? 'var(--public-brand-green)' : 'var(--public-brand-lime)' } /> ) : <path d={ series.path } fill="none" stroke="var(--public-brand-green)" strokeWidth="2.5" strokeLinejoin="round" /> }
+          { amount ? series.points.map( ( p, i ) => p && <rect key={ i } x={ p.x - Math.min( 5, 100 / rows.length ) } y={ p.y } width={ Math.min( 10, 200 / rows.length ) } height={ Math.max( 0, series.bottom - p.y ) } rx="1" fill={ i === safeIndex ? 'var(--public-brand-green)' : 'var(--public-brand-lime)' } /> ) : <><path d={ series.path } fill="none" stroke="var(--public-brand-green)" strokeWidth="2.5" strokeLinejoin="round" />{ series.points.map( ( p, i ) => p && <circle key={ i } cx={ p.x } cy={ p.y } r={ rows.length > 100 ? 1 : 2.5 } fill="var(--public-brand-green)" /> ) }</> }
           <line x1={ series.xAt( selected.time ) } x2={ series.xAt( selected.time ) } y1={ series.top } y2={ series.bottom } stroke="var(--public-brand-green)" strokeDasharray="4 4" />
           { series.points[safeIndex] && <circle cx={ series.points[safeIndex]!.x } cy={ series.points[safeIndex]!.y } r="6" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" strokeWidth="2" /> }
         </svg>
         <div className="nc-v10-chart-times">{ [ 0, Math.floor( ( rows.length - 1 ) / 2 ), rows.length - 1 ].map( ( i, j ) => <span key={ j }>{ formatTime( rows[i].time ) }</span> ) }</div>
         <VayuLokTimeSlider index={ safeIndex } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( selected.time ) + ', ' + formatValue( selected.value ) } />
       </div>
-      <dl className="nc-v10-history-stats">
+      <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p><dl className="nc-v10-history-stats">
         { circular ? <div><dt>Wind direction</dt><dd>Circular data</dd></div> : <>{ extremes.map( statistic ) }{ amount && summary.total !== null ? <div><dt>Sum of reported amounts</dt><dd>{ formatValue( summary.total ) }</dd></div> : summary.mean !== null && <div><dt>Mean of reported readings</dt><dd>{ formatValue( summary.mean ) }</dd></div> }</> }
         <div><dt>Reported readings</dt><dd>{ series.count } / { rows.length }</dd></div>
-      </dl>
+      </dl></article>
     </div> : <p role="status">No historical data available for this measurement.</p> }
   </div>;
 }
@@ -179,5 +179,53 @@ export function ReferenceTimelineStyles() {
     @media(max-width:767px){.nc-v10-control-row{grid-template-columns:minmax(0,1fr);gap:14px}.nc-v10-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:18px}.nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nc-v10-history-stats dd{font-size:20px}.nc-v10-forecast-cards button{flex-basis:132px;width:132px;min-height:128px}}
     @media(max-width:540px){.nc-v10-history-stats{grid-template-columns:minmax(0,1fr)}.nc-v10-chart-value{font-size:30px}}
     @media(max-width:360px){.nc-v10-detail-grid{grid-template-columns:minmax(0,1fr)}}
+  
+    /* Locked light V13 composition, scoped to Nano Climate. */
+    .vl-page .nc-v10-control-row{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;margin:0 0 13px}
+    .vl-page .nc-v10-field-label{font-size:13px;font-weight:550;color:#56635a;margin-bottom:4px}
+    .vl-page .nc-v10-segment{padding:0;background:transparent;gap:6px;border:0;display:flex;max-width:100%;flex-wrap:wrap}
+    .vl-page .nc-v10-segment button{border:0;border-radius:99px;background:#eef2e1;color:#101d20;font-size:14px;font-weight:600;padding:8px 17px;min-height:44px;white-space:nowrap}
+    .vl-page .nc-v10-segment button[aria-pressed=true]{background:#d1f470}
+    .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,2.75fr);align-items:stretch;gap:12px;min-width:0}
+    .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:21px 23px;border-radius:19px;background:linear-gradient(135deg,#f1f6df,#f9f9ed);border:1px solid #edf0dd;justify-content:center;color:#101d20}
+    .nc-v13-small-heading{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
+    .nc-v13-small-heading .nc-v10-weather-icon{width:24px;height:24px}
+    .nc-v13-selected-forecast>strong{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
+    .nc-v13-selected-forecast p{font-size:14px;line-height:1.4;margin:0;color:#25302d}
+    .nc-v13-selected-forecast .nc-v10-segment button{padding:6px 10px;font-size:13px}
+    .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 48px 15px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:center}
+    .nc-v13-forecast-rail-card .vl-forecast-rail{margin:0;position:static}
+    .nc-v13-forecast-rail-card .vl-forecast-nav{display:contents}
+    .nc-v13-forecast-rail-card .vl-forecast-arrow{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:36px;height:36px;min-height:36px;background:#d1f470;color:#101d20}
+    .nc-v13-forecast-rail-card .vl-forecast-arrow:first-child{inset-inline-start:7px}.nc-v13-forecast-rail-card .vl-forecast-arrow:last-child{inset-inline-end:7px}
+    .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 5px;scroll-snap-type:x proximity}
+    .vl-page .nc-v10-forecast-cards{gap:8px}
+    .vl-page .nc-v10-forecast-cards button{flex:0 0 116px;width:116px;min-height:132px;padding:12px;gap:7px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
+    .vl-page .nc-v10-forecast-cards button[aria-pressed=true]{background:#f2f9dd;border:1px solid #a6d72e;box-shadow:none}
+    .vl-page .nc-v10-forecast-cards button strong{font-size:17px;font-weight:700;line-height:1.3;color:#101d20}
+    .vl-page .nc-v10-forecast-cards button small{font-size:12px;color:#4c5a51}
+    .vl-page .nc-v10-forecast-cards .nc-v10-weather-icon,.vl-page .nc-v10-icon-spacer{width:23px;height:23px}
+    .vl-page .nc-v10-card-progress{height:6px;background:#dfe5d3}
+    .vl-page .nc-v10-card-progress i{background:#b7d94d}
+    .nc-v13-forecast-more{margin-top:8px;color:#25302d}
+    .nc-v13-forecast-more summary{cursor:pointer;font-size:15px;padding:12px 0;min-height:44px;font-weight:600;color:#101d20}
+    .nc-v13-forecast-more .nc-v10-forecast-detail{margin:0;padding:18px 20px;border:1px solid #e5e8dd;border-radius:19px;background:#fff}
+    .vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:14px;align-items:stretch}
+    .vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:19px 22px;border:1px solid #e5e8dd;border-radius:19px;background:linear-gradient(145deg,#fff,#fdfdf9);box-shadow:0 2px 3px #18261505;min-width:0}
+    .nc-v13-chart-title{font-size:17px;font-weight:700;color:#101d20;margin:0 0 4px;line-height:1.4}
+    .vl-page .nc-v10-chart-svg{margin-top:12px;min-height:0}
+    .vl-page .nc-v10-chart-times{font-size:12px;color:#536259}
+    .nc-v13-history-summary{display:flex;flex-direction:column;gap:12px}
+    .nc-v13-history-summary>.nc-v10-chart-value{font-size:clamp(32px,3vw,42px);font-weight:730;color:#101d20;letter-spacing:-.04em}
+    .nc-v13-history-summary>.nc-v10-support{font-size:12px;color:#536259;margin-top:-7px}
+    .vl-page .nc-v10-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid #e5e8dd;padding-top:13px}
+    .vl-page .nc-v10-history-stats>div{padding:0 8px 0 0;border:0;border-inline-end:1px solid #e6e9dd}
+    .vl-page .nc-v10-history-stats>div:last-child{grid-column:1/-1;border:0;border-top:1px solid #e6e9dd;padding-top:8px;display:flex;justify-content:space-between;gap:8px}
+    .vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:12px;color:#536259}
+    .vl-page .nc-v10-history-stats dd{font-size:18px;font-weight:650;line-height:1.35;color:#101d20;overflow-wrap:break-word}
+    @media(max-width:1120px){.nc-v13-selected-forecast{padding:16px}.nc-v13-forecast-rail-card{padding-inline:43px}.nc-v13-selected-forecast>strong{font-size:31px}.vl-page .nc-v10-history-stats dd{font-size:16px}}
+    @media(max-width:900px){.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.vl-page .nc-v10-control-row,.nc-v13-forecast-layout,.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:12px}.nc-v13-selected-forecast{padding:18px;gap:7px}.nc-v13-selected-forecast>strong{font-size:36px}.nc-v13-forecast-rail-card{padding:12px 45px}.nc-v13-forecast-rail-card .vl-forecast-arrow{width:40px;height:40px;min-height:40px}.nc-v13-forecast-rail-card .vl-forecast-arrow:first-child{inset-inline-start:3px}.nc-v13-forecast-rail-card .vl-forecast-arrow:last-child{inset-inline-end:3px}.vl-page .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:130px}.vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:16px}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
   `}</style>;
 }

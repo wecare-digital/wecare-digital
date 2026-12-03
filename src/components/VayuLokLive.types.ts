@@ -323,6 +323,8 @@ export interface ClimateClockSnapshot {
 export interface VayuLokLiveProps {
   /** Optional leading hero for other callers; rendered outside the environmental grid. */
   hero?: import('react').ReactNode;
+  /** Optional visual for the connected V13 hero grid. */
+  heroClock?: import('react').ReactNode;
   onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
   mode?: 'air' | 'weather';
   onModeChange?: ( mode: 'air' | 'weather' ) => void;
