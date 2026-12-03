@@ -12,7 +12,7 @@ import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
 import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
-import { climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
+import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
@@ -2430,7 +2430,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     onClimateClockChange( {
       placeName: place.name, regionCode: place.regionCode, now: clockNow,
       timeZoneId: locationZoneReady ? displayTimeZoneId : undefined, zoneLabel: locationZoneLabel || undefined,
-      sunrise: today?.sunrise, sunset: today?.sunset, moonPhase: today?.moonPhase, nextSunrise: nextDay?.sunrise,
+      sunrise: today?.sunrise, sunset: today?.sunset, moonPhase: today?.moonPhase, moonrise: today?.moonrise, moonset: today?.moonset, nextSunrise: nextDay?.sunrise,
     } );
   }, [ onClimateClockChange, place.name, place.regionCode, clockNow, locationZoneReady, displayTimeZoneId, locationZoneLabel, weatherDaily ] );
   const airAge = air?.updatedAt && Number.isFinite( apiTimestamp( air.updatedAt ) ) ? relativeAgeLabel( air.updatedAt ) : null;
@@ -2531,6 +2531,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   };
 
   const currentWeatherHighlights = new Set( [ 'Humidity', 'Wind' ] );
+  const humidityLevel = humidityPercent( weather?.humidity );
+  const windBearing = windCompass( weather?.windDeg );
+  const ultraviolet = uvIndicator( weather?.uv );
   const precipitationDetailKeys = new Set( [ 'Precipitation type', 'Precipitation · past hour', 'Precipitation · past 24h', 'Snowfall · past hour', 'Snowfall · past 24h' ] );
   const primaryWeatherRows: { k: string; v: string; detail?: string }[] = weather ? [
     Number.isFinite( weather.feelsLike ) ? { k: 'Feels like', v: measure( weather.feelsLike, '°C' ) } : null,
@@ -2807,11 +2810,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             </svg>
             <div className="vl-v10-gauge-labels"><span>{ displayAir.indexCode === 'ind_cpcb' ? '0 · Good' : '0' }</span><span>{ displayAir.indexCode === 'ind_cpcb' ? '500 · Severe' : airDial.maximum }</span></div><small>{ airDial.direction }</small>
           </div> }
+          { airPrevious && !historyLoading && <p className="nc-v14-reading-change"><strong data-wc-no-translate="true">{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change, true ) } AQI</strong><span>Since { timelineCompact( airPrevious.time ) }</span></p> }
           { displayAir.updatedAt && Number.isFinite( apiTimestamp( displayAir.updatedAt ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( displayAir.updatedAt ) ) }</small> }
         </> ) : ( weather && <>
           <div className="vl-v10-temperature">{ weather.icon && <Image unoptimized src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }<strong className="vl-v10-big-number nc-v13-reading-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? measure( weather.temp, '°C' ) : '—' }</strong></div>
           <p className="vl-v10-support">{ weather.condition }{ typeof weather.isDaytime === 'boolean' && ( weather.condition ? ' · ' : '' ) + ( weather.isDaytime ? 'Daytime' : 'Nighttime' ) }</p>
           { Number.isFinite( weather.feelsLike ) && <p className="vl-v10-support">Feels like { measure( weather.feelsLike, '°C' ) }</p> }
+          { Number.isFinite( weather.temperatureChange ) && <p className="nc-v14-reading-change"><strong data-wc-no-translate="true">{ ( weather.temperatureChange as number ) > 0 ? '+' : '' }{ measure( weather.temperatureChange, '°C', true ) }</strong><span>Past 24 hours</span></p> }
           { weatherRange && <div className="vl-v10-range"><p className="vl-v10-support">{ todayRange ? 'Daily forecast range' : 'Past 24 hours' }</p><div className="vl-v10-range-labels"><strong>{ measure( weatherRange.low, '°C' ) }</strong><strong>{ measure( weatherRange.high, '°C' ) }</strong></div><div className="vl-v10-range-track" aria-hidden="true">{ weatherRange.fraction !== null && <span style={ { width: ( weatherRange.fraction * 100 ) + '%' } } /> }</div></div> }
           <div className="vl-v10-panel-rule nc-v13-context-rows">{ primaryWeatherRows.filter( item => currentWeatherHighlights.has( item.k ) ).map( item => <div key={ item.k }><span>{ item.k === 'Humidity' ? 'Relative humidity' : 'Wind speed' }</span><b>{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
@@ -2886,6 +2891,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               { section.rows.map( item => <li key={ item.k } className="nc-v10-measure">
                 <div className="nc-v10-measure-head"><span>{ item.k }</span></div><div className="nc-v10-measure-value" data-wc-no-translate="true">{ item.v }</div>
                 { 'detail' in item && typeof item.detail === 'string' && item.detail && <div className="nc-v10-measure-desc">{ item.detail }</div> }
+                { item.k === 'Humidity' && humidityLevel !== null && <span className="nc-v14-humidity-track" aria-hidden="true"><i style={ { width: humidityLevel + '%' } } /></span> }
+                { item.k === 'UV index' && ultraviolet && <div className="nc-v14-uv"><span>{ ultraviolet.label }</span><span className="nc-v14-uv-track" aria-hidden="true"><i style={ { insetInlineStart: ultraviolet.position + '%' } } /></span><span className="nc-v14-uv-labels"><small>Low</small><small>Extreme</small></span></div> }
+                { item.k === 'Wind' && windBearing !== null && <div className="nc-v14-wind-compass" role="img" aria-label={ 'Wind from ' + windBearing + ' degrees' }><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9d9e6" strokeWidth="1.5"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="50" y="11">N</text><text x="50" y="96">S</text><text x="9" y="53">W</text><text x="91" y="53">E</text></g><g transform={ 'rotate(' + windBearing + ' 50 50)' }><path d="M50 23L41 53L50 48L59 53Z" fill="#1a3a2a"/><path d="M50 77L41 53L50 48L59 53Z" fill="#a7c8da"/></g><circle cx="50" cy="50" r="2" fill="#1a3a2a"/></svg><small>From { windBearing }°</small></div> }
               </li> ) }</ul>
             </section> ) }
           </div> }
@@ -5486,6 +5494,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs{display:flex;gap:0;flex-wrap:nowrap;background:#fff;border-radius:999px;padding:0}
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:14px}
         .nc-v13-weather-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+        .nc-v14-reading-change{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#536259;font-size:12px;line-height:1.4}.nc-v14-reading-change strong{color:var(--nc-ink);font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
+        .nc-v14-humidity-track,.nc-v14-uv-track{display:block;position:relative;width:100%;height:7px;border-radius:99px;background:#dce7f4;max-width:210px;margin:6px 0 0}
+        .nc-v14-humidity-track i{display:block;height:100%;border-radius:inherit;background:#719cbf}
+        .nc-v14-uv{display:flex;flex-direction:column;gap:4px;width:100%;max-width:210px;font-size:13px;color:#536259}.nc-v14-uv-track{background:linear-gradient(to right,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%);margin:9px 0 0}.nc-v14-uv-track:dir(rtl){background:linear-gradient(to left,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%)}
+        .nc-v14-uv-track i{position:absolute;top:-5px;width:3px;height:17px;background:#1a3a2a;border-radius:2px;transform:translateX(-50%)}.nc-v14-uv-track:dir(rtl) i{transform:translateX(50%)}.nc-v14-uv-labels{display:flex;justify-content:space-between}
+        .nc-v14-wind-compass{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#40584a}.nc-v14-wind-compass svg{width:82px;height:82px;max-width:100%;flex:none}.nc-v14-wind-compass small{font-size:12px;color:#536259}
+        @media(forced-colors:active){.nc-v14-humidity-track,.nc-v14-uv-track{border:1px solid CanvasText}.nc-v14-humidity-track i,.nc-v14-uv-track i{background:Highlight}}
         .nc-v13-weather-group-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);margin:8px 0 12px}
         .nc-v13-weather-groups .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
         .nc-v13-weather-groups .nc-v10-measure-head{font-size:var(--public-supporting-size)}
