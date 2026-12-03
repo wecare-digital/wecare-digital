@@ -1668,6 +1668,50 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   }, [] );
 
 
+  // Comparison uses the same provider and local/coordinate fallback as the main search.
+  // Its cancellation and session are independent of the selected primary location.
+  const searchComparisonPlaces = useCallback( async ( text: string, signal: AbortSignal, session: { token?: unknown } ): Promise<SearchResult[]> => {
+    const point = coordinatePlace( text );
+    if ( point ) return [ { name: point.name, addr: point.addr, place: point } ];
+    if ( /^[\d+.,\s-]+$/.test( text ) && text.includes( ',' ) ) return [];
+    const local = localCityResults( text );
+    if ( !MAPS_KEY || text.trim().length < 2 || signal.aborted ) return local;
+    setMapViewRequested( true );
+    const w = window as unknown as { google?: { maps?: { importLibrary?: unknown; places?: unknown } } };
+    for ( let attempt = 0; attempt < 50 && !w.google?.maps?.importLibrary && !w.google?.maps?.places; attempt++ ) {
+      if ( signal.aborted ) return [];
+      await new Promise( resolve => setTimeout( resolve, 100 ) );
+    }
+    if ( signal.aborted ) return [];
+    const lib = await ensurePlacesLibrary();
+    if ( signal.aborted ) return [];
+    const Auto = lib?.AutocompleteSuggestion as {
+      fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
+    } | undefined;
+    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
+    if ( !Auto?.fetchAutocompleteSuggestions || !Token ) return local;
+    try {
+      if ( !session.token ) session.token = new Token();
+      const out = await Auto.fetchAutocompleteSuggestions( { input: text.trim(), sessionToken: session.token } );
+      if ( signal.aborted ) return [];
+      const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
+        .map( suggestion => {
+          const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
+            mainText?: { text?: string; toString?: () => string };
+            secondaryText?: { text?: string; toString?: () => string };
+            text?: { toString?: () => string };
+          } } )?.placePrediction;
+          if ( !prediction ) return null;
+          const name = prediction.mainText?.text || prediction.mainText?.toString?.() || prediction.text?.toString?.() || 'Place';
+          const addr = prediction.secondaryText?.text || prediction.secondaryText?.toString?.() || '';
+          return { name: String( name ), addr: String( addr ), prediction };
+        } ).filter( Boolean ).slice( 0, 6 ) as SearchResult[];
+      return mapped.length ? mapped : local;
+    } catch {
+      return signal.aborted ? [] : local;
+    }
+  }, [ ensurePlacesLibrary ] );
+
   const resolveComparisonLocation = async ( result: SearchResult, signal: AbortSignal ): Promise<PlaceState | null> => {
     if ( signal.aborted ) return null;
     if ( result.place ) return result.place;
@@ -3342,7 +3386,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
                 <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title">World time</h2><small>Local time in different locations</small></div><button type="button" className="nc-v10-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇄</button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>World time</h2></div><button type="button" className="nc-v10-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇄</button></div>
                   <div className="nc-v10-utility-pair">
                     <div className="nc-v10-utility-pane">
                       <span className="nc-v10-field-label">From</span>
@@ -3459,7 +3503,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   ) }
                 </section>
                 <section className="nc-v10-utility" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title">Currency</h2><small>Currency conversion and exchange rate</small></div><button type="button" className="nc-v10-swap" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><button type="button" className="nc-v10-swap" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button></div>
                   <div className="nc-v10-utility-pair" aria-label="Currency pair">
                     <div className="nc-v10-utility-pane">
                       <div className="nc-v10-fx-picker">
@@ -3476,9 +3520,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       </div>
                       <div className="nc-v10-fx-result" aria-live="polite">
                         { fxLoading ? (
-                          <span>Loading reference rate…</span>
+                          <span>Loading…</span>
                         ) : fxError ? (
-                          <><span>Rate unavailable.</span><VayuLokCompactPill onClick={ () => { void loadFxRate( fxBase, fxQuote ); } }>Try again</VayuLokCompactPill></>
+                          <span>Rate unavailable.</span>
                         ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
                           <>
                             <span className="nc-v10-amount-label">Converted amount</span>
@@ -3489,7 +3533,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                             { !Number.isFinite( fxConverted ) && <span>Enter a valid amount.</span> }
                           </>
                         ) : (
-                          <span>Exchange rate —</span>
+                          <span>—</span>
                         ) }
                       </div>
                     </div>
@@ -3607,7 +3651,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             </div> }
           </div>
         </section>
-        { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) + ':' + detailTab } place={ place } mode={ detailTab } units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } /> }
+        { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) + ':' + detailTab } place={ place } mode={ detailTab } units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
 
       </div>
 
@@ -5324,23 +5368,23 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         /* V13 Light Observatory, scoped to the connected Nano Climate route.
            Same card proportions as the locked reference; the illustration is replaced by the live roadmap. */
-        .vl-live-connected-workspace[data-v13-mode]{--nc-ink:var(--public-heading);--nc-body:var(--public-body);--nc-radius:var(--public-card-radius);--nc-line:#e3e9d7;max-width:var(--public-content-max);padding-inline:var(--public-responsive-gutter);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);grid-template-columns:minmax(0,.95fr) minmax(0,1.16fr) minmax(0,1.08fr) minmax(0,.91fr);grid-template-areas:'search search search search' 'location location location location' 'current map guidance context' 'details details details details' 'content content content content';gap:16px;align-items:stretch;color:var(--nc-body)}
+        .vl-live-connected-workspace[data-v13-mode]{--nc-ink:var(--public-heading);--nc-body:var(--public-body);--nc-radius:var(--nc-card-radius,19px);--nc-line:#e3e9d7;max-width:calc(var(--public-content-max) + var(--public-safe-gutter-left) + var(--public-safe-gutter-right));padding-inline:var(--public-responsive-gutter);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.91fr) minmax(0,.91fr);grid-template-areas:'search search search search' 'location location location location' 'current map guidance context' 'details details details details' 'content content content content';gap:16px;align-items:stretch;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:'search search search' 'location location location' 'current map context' 'details details details' 'content content content'}
         .vl-live-connected-workspace[data-v13-hero=true]{grid-template-areas:'herocopy herocopy heroclock heroclock' 'search search heroclock heroclock' 'location location heroclock heroclock' 'current map guidance context' 'details details details details' 'content content content content';padding-top:32px}
-        .vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr) minmax(0,.72fr) minmax(0,.72fr) minmax(0,1fr);grid-template-areas:'herocopy herocopy heroclock heroclock' 'search search heroclock heroclock' 'location location heroclock heroclock' 'current map map context' 'details details details details' 'content content content content'}
+        .vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr) minmax(0,.6fr) minmax(0,.6fr) minmax(0,1fr);grid-template-areas:'herocopy herocopy heroclock heroclock' 'search search heroclock heroclock' 'location location heroclock heroclock' 'current map map context' 'details details details details' 'content content content content'}
         .nc-v13-hero-copy{grid-area:herocopy;min-width:0;align-self:end;margin:0 13px}
-        .nc-v13-hero-clock{grid-area:heroclock;min-width:0;align-self:stretch;margin:0 13px 40px 20px}
+        .nc-v13-hero-clock{grid-area:heroclock;min-width:0;align-self:stretch;margin:0 13px 24px 20px}
         .vl-live-connected-workspace[data-v13-hero=true]>.vl-live-map-search{align-self:center;margin:8px 13px 0;width:auto}
-        .vl-live-connected-workspace[data-v13-hero=true]>.vl-live-workspace-location{margin:0 13px 50px;align-self:start;width:auto;min-width:0}
-        .vl-live-connected-workspace[data-v13-mode]>.vl-live-map-search .vl-live-search-field{border:1px solid #d9e3c7;border-radius:13px;padding:0 16px;min-height:54px;background:#fff}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:17px;color:var(--nc-body)}
+        .vl-live-connected-workspace[data-v13-hero=true]>.vl-live-workspace-location{margin:0 13px 24px;align-self:start;width:auto;min-width:0}
+        .vl-live-connected-workspace[data-v13-mode]>.vl-live-map-search .vl-live-search-field{border:0;border-radius:0;padding:0;min-height:var(--public-search-compact-height);background:transparent;box-shadow:none}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:#edf2de;width:auto;min-width:0;border:0;border-radius:99px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:96px;min-height:47px;font-size:16px;font-weight:650;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:310px;align-self:stretch;padding:22px 23px;margin:0;border-radius:var(--nc-radius);border:1px solid #e8eed9;background:var(--nc-air-surface,#f2f9de);color:var(--nc-body);box-shadow:none;justify-content:flex-start}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v13-context{grid-area:context;background:#fff;border-color:#e5e8de;box-shadow:0 2px 3px #18261506}
-        .vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#fffbeb);border-color:var(--nc-health-line,#eee4c5);padding:22px 21px}
+        .vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#f2f7e1);border-color:var(--nc-health-line,#e8eed9);padding:22px 21px}
         .nc-v13-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .nc-v13-card-heading h3,.nc-v13-health>h3{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:-.25px;margin:0;color:var(--nc-ink)}
         .nc-v13-card-heading small,.nc-v13-card-date{font-size:var(--public-meta-size);line-height:1.35;color:var(--public-body)}
@@ -5411,11 +5455,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(24px,2.65vw,38px);color:var(--nc-ink);font-weight:720}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-result{padding:10px 13px;background:#eff5dd;border:0;border-radius:12px;margin-top:15px;font-size:14px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-amount-line input{font-size:29px;color:var(--nc-ink)}
-        @media(max-width:1120px){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content';gap:14px}.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'herocopy heroclock' 'search heroclock' 'location heroclock' 'current map' 'guidance context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'herocopy heroclock' 'search heroclock' 'location heroclock' 'current map' 'context context' 'details details' 'content content'}.nc-v13-hero-copy,.nc-v13-hero-clock{margin-inline:0}.vl-live-connected-workspace[data-v13-hero=true]>.vl-live-map-search,.vl-live-connected-workspace[data-v13-hero=true]>.vl-live-workspace-location{margin-inline:0}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,.85fr) minmax(0,2fr)}.nc-v13-table-head{display:none}.nc-v13-measure-table .nc-v10-measure{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;padding:12px 0}.nc-v13-measure-table .nc-v10-measure-value{justify-content:flex-end}.nc-v13-measure-table .nc-v10-measure-desc{text-align:end}.nc-v13-measure-table .nc-v10-measure:first-child{border-top:0}.nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{padding:17px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:11px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:11px}}
+        @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content';gap:14px}.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'herocopy heroclock' 'search heroclock' 'location heroclock' 'current map' 'guidance context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'herocopy heroclock' 'search heroclock' 'location heroclock' 'current map' 'context context' 'details details' 'content content'}.nc-v13-hero-copy,.nc-v13-hero-clock{margin-inline:0}.vl-live-connected-workspace[data-v13-hero=true]>.vl-live-map-search,.vl-live-connected-workspace[data-v13-hero=true]>.vl-live-workspace-location{margin-inline:0}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,.85fr) minmax(0,2fr)}.nc-v13-table-head{display:none}.nc-v13-measure-table .nc-v10-measure{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;padding:12px 0}.nc-v13-measure-table .nc-v10-measure-value{justify-content:flex-end}.nc-v13-measure-table .nc-v10-measure-desc{text-align:end}.nc-v13-measure-table .nc-v10-measure:first-child{border-top:0}.nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{padding:17px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:11px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:11px}}
         @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr);grid-template-areas:'herocopy' 'search' 'location' 'heroclock' 'current' 'map' 'guidance' 'context' 'details' 'content';gap:12px;padding-top:20px}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'herocopy' 'search' 'location' 'heroclock' 'current' 'map' 'context' 'details' 'content'}.nc-v13-hero-clock{margin:0 0 15px}.vl-live-connected-workspace[data-v13-hero=true]>.vl-live-workspace-location{margin:0 0 10px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{min-height:0;padding:20px;gap:12px}.vl-live-connected-workspace[data-v13-mode]>.vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px;flex:none}.nc-v13-card-heading h3{font-size:var(--public-card-size)}.nc-v13-current .nc-v13-reading-number{font-size:68px}.nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:44px}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,1fr)}.nc-v13-section-head{gap:5px;align-items:start;flex-direction:column}.nc-v13-measure-table{padding:8px 13px 11px}.nc-v13-dominant{padding:19px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid{margin-top:28px;gap:28px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:26px}.vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:78px;min-height:44px;font-size:13px}.vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:22px}}
         @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode]{padding-inline:var(--public-responsive-gutter)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{border-inline-start:0;border-top:1px solid #e1e7d3;padding:10px 0 0}.nc-v13-measure-table .nc-v10-measure-value{font-size:16px}.nc-v13-measure-table .nc-v10-measure-head{font-size:14px}}
 
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head{align-items:flex-start}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head{align-items:center}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{display:flex;align-items:center;gap:10px}.nc-v10-utility-head h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--public-brand-green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head .nc-v10-swap{background:var(--public-brand-lime);color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
@@ -5441,6 +5486,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-weather-groups .nc-v10-measure-value{font-size:22px}
         .nc-v13-weather-groups .nc-v10-measure-value,.nc-v13-current .vl-v10-big-number{overflow-wrap:normal;word-break:normal}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{background:var(--public-bg)}
+        .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 2px;box-shadow:none;font-size:16px;font-weight:400}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
+        @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
+        @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
+        @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-mode]{gap:11px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:15px;gap:9px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:12px}}
         @media(max-width:767px){.nc-v13-weather-groups{grid-template-columns:minmax(0,1fr);gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-section-head .nc-v10-measure-title,.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-mobile-section-size)}}
         @media(max-width:340px){.nc-v13-weather-groups .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:minmax(0,1fr)}}
 `}</style>

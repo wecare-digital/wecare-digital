@@ -4,7 +4,7 @@ import VayuLokTimeSlider from './VayuLokTimeSlider';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import { ReferenceForecast, ReferenceHistory, AirForecastIcon } from './VayuLokReferenceTimeline';
 import type { AirPoint } from './VayuLokLive.types';
-import { formatPollutantValue, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
+import { formatPollutantValue, aqiCategory, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
 import { airForecastHighlights } from './VayuLokPresentation';
 
 type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
@@ -94,8 +94,9 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
     if ( history ) return <ReferenceHistory period={ periodControl } metrics={ options } metricKey={ metric.key } onMetricChange={ change } rows={ rows.map( ( point, i ) => ( { time: point.time, value: series.values[i] } ) ) } index={ index } onSelect={ onSelect } formatTime={ displayTime } formatValue={ formatValue } />;
     const maximum = indiaScale ? 500 : universalScale ? 100 : null;
     const cards = rows.map( ( point, i ) => ( {
-      id: point.time, heading: formatDay && formatHour ? formatDay( point.time ) + ' · ' + formatHour( point.time ) : formatTime( point.time ),
+      id: point.time, date: formatDay?.( point.time ), heading: formatHour?.( point.time ) || formatTime( point.time ),
       value: formatValue( series.values[i] ), icon: <AirForecastIcon />,
+      note: series.values[i] !== null && indiaScale ? aqiCategory( series.values[i] as number ).word : series.values[i] !== null && metric.unit === 'AQI' && metric.key === 'aqi' ? point.word : series.values[i] !== null && universalScale && point.indexCode === 'uaqi' ? point.word : undefined,
       progress: maximum !== null && series.values[i] !== null ? { offset: 0, width: ( series.values[i] as number ) / maximum * 100 } : undefined
     } ) );
     const details = metrics.flatMap( item => {

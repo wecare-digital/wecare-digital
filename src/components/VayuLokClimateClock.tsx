@@ -78,6 +78,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
             <path className="vl-clock-track" d="M46 204 A184 178 0 0 1 414 204" fill="none" stroke="#a9b39e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
             { isDay && daylight && daylight.phase > 0 && <path className="vl-clock-progress" d={ 'M46 204 A184 178 0 0 1 ' + daylight.x + ' ' + daylight.y } fill="none" stroke="var(--public-brand-lime)" strokeWidth="6" strokeLinecap="round" /> }
             <path d="M46 204H414" stroke="#d9edb4" strokeWidth="1.4" />
+            <g fill="none" stroke="#aec79b" strokeWidth="1.3" opacity=".7"><path d="M30 204q-1-30-15-43m14 43q14-28 9-46M15 161q17 1 12 19Q11 178 15 161Zm23-3q-15 10-5 25 11-10 5-25ZM430 204q1-30 15-43m-14 43q-14-28-9-46m23 3q-17 1-12 19 16-2 12-19Zm-23-3q15 10 5 25-11-10-5-25Z"/></g>
             <circle cx="46" cy="204" r="4" fill="var(--public-brand-green)" /><circle cx="414" cy="204" r="4" fill="var(--public-brand-green)" />
             <rect className="vl-clock-safe-zone" x={ CLOCK_SAFE.x } y={ CLOCK_SAFE.y } width={ CLOCK_SAFE.width } height={ CLOCK_SAFE.height } fill="none" stroke="none" />
             { isDay && daylight && <g className="vl-clock-sun-marker" transform={ 'translate(' + daylight.x + ' ' + daylight.y + ')' }>
@@ -104,7 +105,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </div>
       <style jsx>{`
         .vl-clock-group{width:100%;min-width:0;display:flex;justify-content:center;align-items:stretch;color:#25302d;font-family:var(--font-sans)}
-        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:#f8fbef;border:1px solid #e3e9d7;border-radius:var(--public-card-radius);container-type:inline-size;text-align:start}
+        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(135deg,#f1f5e0,#fafbf4);border:1px solid #e3e9d7;border-radius:20px;container-type:inline-size;text-align:start}
         .vl-clock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#101d20}
         .vl-clock-city{font-size:17px;font-weight:650;line-height:1.35;min-width:0;overflow-wrap:break-word}
         .vl-clock-city span{font-size:14px;font-weight:400;white-space:nowrap;margin-inline-start:6px}
