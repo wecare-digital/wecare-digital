@@ -218,6 +218,12 @@ assert.ok(refTimeline.includes('[data-v13-mode=weather] .nc-v13-selected-forecas
 assert.ok(comparison.includes('universal( air )') && comparison.includes('universal( result.reading.air )'));
 assert.ok(comparison.includes('data-public-search-field="compact"') && comparison.includes('<SearchClearButton') && comparison.includes('<VoiceSearchMic'));
 assert.ok(comparison.includes('searchPlaces( search, ac.signal, session.current )'));
+assert.ok(comparison.includes('void compare( item )') && !comparison.includes("busy ? 'Loading…' : 'Compare'"));
+assert.ok(comparison.includes('data-compare-mode={ mode }') && comparison.includes('grid-template-columns:minmax(0,1fr);gap:12px;align-items:start'));
+assert.ok(comparison.includes('M20 10c0 6-8 12-8 12') && comparison.includes('Current temperature'));
+assert.ok(refTimeline.includes('nc-v13-forecast-category') && refTimeline.includes('background:#f4f8ff'));
+assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.8fr) minmax(0,1.9fr)') && refTimeline.includes('min-height:192px'));
+assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));
 assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('className="vl-forecast-progress" type="range"'));
 assert.ok(!readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('vl-forecast-arrow'));
@@ -243,6 +249,7 @@ try {
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
       import VayuLokWeatherTimeline from './src/components/VayuLokWeatherTimeline';
       import VayuLokCompare from './src/components/VayuLokCompare';
+      import VayuLokReferenceDaily, { forecastCivilDate } from './src/components/VayuLokReferenceDaily';
       import VayuLokLocationActions from './src/components/VayuLokLocationActions';
       import VayuLokClimateClock, { daylightPosition, CLOCK_VIEW, CLOCK_SAFE, CLOCK_MARKER_RADIUS } from './src/components/VayuLokClimateClock';
       import { climateComparisonCities } from './src/components/VayuLokLocalCities';
@@ -488,6 +495,13 @@ try {
       const compareHtml=renderToStaticMarkup(React.createElement(VayuLokCompare,{place:delhi,mode:'air',air:c,weather:null,units:'metric',resolve:async()=>{throw Error('unexpected geocoding');},load:async()=>{throw Error('unexpected reading request');}}));
       assert.ok(compareHtml.includes('Compare locations'));
       assert.ok(!compareHtml.includes('Compare now'));
+      assert.ok(compareHtml.includes('data-compare-mode="air"') && !compareHtml.includes('>Compare</button>'));
+      assert.equal(forecastCivilDate(Date.UTC(2026,11,2),'fallback'),'Wed, 2 Dec');
+      assert.equal(forecastCivilDate(NaN,'fallback'),'fallback');
+      const dailyHtml=renderToStaticMarkup(React.createElement(VayuLokReferenceDaily,{days:[{time:Date.UTC(2026,11,2),label:'Wed',dateLabel:'2 Dec',min:11.4,max:23.5,dayDetails:{condition:'Mostly cloudy'}},{time:Date.UTC(2026,11,3),label:'Thu',dateLabel:'3 Dec',min:10.9,max:23,dayDetails:{condition:'Clear'}}],selectedTime:Date.UTC(2026,11,2),onSelect:()=>{},period:React.createElement('span',null,'10 days'),units:'metric',formatEvent:String}));
+      assert.ok(dailyHtml.includes('Wed, 2 Dec') && dailyHtml.includes('Thu, 3 Dec'));
+      assert.ok(dailyHtml.includes('11.4°C – 23.5°C') && dailyHtml.includes('nc-v13-forecast-category') && dailyHtml.includes('Mostly cloudy'));
+      assert.ok(dailyHtml.includes('nc-v10-card-progress') && dailyHtml.includes('data-forecast-kind="daily"'));
       console.log('Nano Climate presentation: offline conversion, forecast, comparison and notification regression checks passed.');
     `},
     bundle:true,platform:'node',format:'cjs',packages:'external',outfile,logLevel:'silent'

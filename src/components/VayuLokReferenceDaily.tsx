@@ -3,9 +3,13 @@ import Image from 'next/image';
 import type { WeatherDay, WeatherPeriodDetail } from './VayuLokLive.types';
 import { climateUnit, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import { dailyForecastTemperatureRanges, moonPhaseLabel } from './VayuLokLive.helpers';
-import { ReferenceForecast, ReferencePeriods, type ReferenceMetric, type ReferenceDetail } from './VayuLokReferenceTimeline';
+import { ReferenceForecast, ReferencePeriods, WeatherForecastIcon, type ReferenceMetric, type ReferenceDetail } from './VayuLokReferenceTimeline';
 
 type Part = 'day' | 'night';
+/** Daily provider displayDate is a civil date encoded at UTC midnight. */
+export function forecastCivilDate( time: number, fallback: string ) {
+  return Number.isFinite( time ) && Number.isFinite( new Date( time ).getTime() ) ? new Intl.DateTimeFormat( 'en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' } ).format( new Date( time ) ) : fallback;
+}
 type NumericField = { key: string; label: string; unit: string; value: ( day: WeatherDay, p: WeatherPeriodDetail | undefined ) => number | undefined };
 const finite = ( n: unknown ): n is number => typeof n === 'number' && Number.isFinite( n );
 const wind = ( value: number | undefined, unit: string | undefined ) => !finite( value ) ? undefined : unit === 'mph' ? value * 1.609344 : unit === 'm/s' ? value * 3.6 : !unit || unit === 'km/h' ? value : undefined;
@@ -60,9 +64,9 @@ export default function VayuLokReferenceDaily( { days, selectedTime, onSelect, p
   const cards = days.map( ( day, i ) => {
     const p = periodOf( day ), value = field?.value( day, p );
     const range = ranges[i];
-    return { id: day.time, heading: day.dateLabel, value: metric?.key === 'range' ? finite( day.min ) && finite( day.max ) ? format( day.min, '°C' ) + ' – ' + format( day.max, '°C' ) : '—' : field ? format( value, field.unit ) : '—',
-      note: p?.condition, icon: p?.icon ? <Image className="nc-v10-weather-icon" src={ p.icon + '.svg' } width={ 30 } height={ 30 } alt="" aria-hidden="true" unoptimized /> : undefined,
+    return { id: day.time, heading: forecastCivilDate( day.time, day.dateLabel ), value: metric?.key === 'range' ? finite( day.min ) && finite( day.max ) ? format( day.min, '°C' ) + ' – ' + format( day.max, '°C' ) : '—' : field ? format( value, field.unit ) : '—',
+      note: p?.condition, icon: <WeatherForecastIcon condition={ p?.condition } isDay={ part === 'day' } fallback={ p?.icon ? <Image className="nc-v10-weather-icon" src={ p.icon + '.svg' } width={ 30 } height={ 30 } alt="" aria-hidden="true" unoptimized /> : undefined } />,
       progress: metric?.key === 'range' && range ? { offset: range.offset, width: range.width } : field?.unit === '%' && finite( value ) ? { offset: 0, width: value } : undefined };
   } );
-  return <ReferenceForecast period={ period } metrics={ options } metricKey={ metric?.key } onMetricChange={ setChosen } cards={ cards } index={ index } onSelect={ i => { if ( days[i] ) onSelect( days[i].time ); } } detailTitle={ selected ? selected.dateLabel : '' } detailSubtitle={ selected ? [ part === 'day' ? 'Daytime' : 'Nighttime', p?.condition ].filter( Boolean ).join( ' · ' ) : undefined } details={ details } detailActions={ <ReferencePeriods<Part> options={ [ { key: 'day', label: 'Daytime' }, { key: 'night', label: 'Nighttime' } ] } value={ part } onChange={ setPart } label="Daypart" /> } label="Daily weather forecast" />;
+  return <ReferenceForecast daily period={ period } metrics={ options } metricKey={ metric?.key } onMetricChange={ setChosen } cards={ cards } index={ index } onSelect={ i => { if ( days[i] ) onSelect( days[i].time ); } } detailTitle={ selected ? forecastCivilDate( selected.time, selected.dateLabel ) : '' } detailSubtitle={ selected ? [ part === 'day' ? 'Daytime' : 'Nighttime', p?.condition ].filter( Boolean ).join( ' · ' ) : undefined } details={ details } detailActions={ <ReferencePeriods<Part> options={ [ { key: 'day', label: 'Daytime' }, { key: 'night', label: 'Nighttime' } ] } value={ part } onChange={ setPart } label="Daypart" /> } label="Daily weather forecast" />;
 }

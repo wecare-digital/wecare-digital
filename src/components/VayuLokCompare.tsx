@@ -63,10 +63,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
   }, [ search, optionsOpen, target, searchPlaces, place ] );
   const cancel = () => { controller.current?.abort(); controller.current = null; setBusy( false ); };
   const applySearch = ( value: string ) => { cancel(); searchController.current?.abort(); setTarget( null ); setResult( null ); setStatus( '' ); setSearch( value ); setOptions( [] ); setActive( 0 ); setSearchPending( Boolean( value.trim() ) ); setOptionsOpen( Boolean( value.trim() ) ); if ( !value.trim() ) session.current = {}; };
-  const pick = ( item: SearchResult ) => { searchController.current?.abort(); cancel(); setTarget( item ); setSearch( item.name ); setOptions( [] ); setSearchPending( false ); setResult( null ); setStatus( '' ); setOptionsOpen( false ); session.current = {}; };
-  const compare = async () => {
-    if ( busy ) return;
-    if ( !target ) { setStatus( 'Choose a different city or enter valid latitude and longitude.' ); return; }
+  const compare = async ( target: SearchResult ) => {
     const ac = new AbortController();
     controller.current?.abort();
     controller.current = ac;
@@ -86,6 +83,10 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
       if ( controller.current === ac ) { controller.current = null; setBusy( false ); }
     }
   };
+  const pick = ( item: SearchResult ) => {
+    searchController.current?.abort(); cancel(); setTarget( item ); setSearch( item.name ); setOptions( [] ); setSearchPending( false ); setResult( null ); setStatus( '' ); setOptionsOpen( false ); session.current = {};
+    void compare( item );
+  };
   const values = ( a: AirState | null, w: WeatherState | null ) => mode === 'air' ? [
     [ 'PM2.5', pollutant( a ) ],
     [ 'Updated', timeLabel( a?.updatedAt ) ],
@@ -99,17 +100,16 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
   ];
 
   return (
-    <section className="nc-compare" aria-labelledby="nc-v10-compare-title">
-      <div className="nc-v13-compare-intro"><h2 id="nc-v10-compare-title">Compare locations</h2></div>
+    <section className="nc-compare" data-compare-mode={ mode } aria-labelledby="nc-v10-compare-title">
+      <div className="nc-v13-compare-intro"><h2 id="nc-v10-compare-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Compare locations</h2></div>
       <div className="nc-compare-pair">
         <section aria-label={ place.name + ' comparison readings' }>
           <h3>{ place.name }</h3>
           <strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( air ) : formatClimateMeasure( weather?.temp, '°C', units ) }</strong>
-          <p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : weather?.condition || '' }</p>
+          <p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', weather?.condition ].filter( Boolean ).join( ' · ' ) }</p>
           { result && <dl>{ values( air, weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl> }
-          <VayuLokAttribution type={ mode } regionCode={ place.regionCode } />
         </section>
-        <section aria-label="Second location">
+        <section aria-label="Second location" aria-busy={ busy }>
           <label htmlFor="nc-compare-target" className="nc-compare-label">Second location</label>
           <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
             <div className="nc-compare-search-field" data-public-search-field="compact">
@@ -128,11 +128,11 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
-          <button className="nc-compare-action" type="button" disabled={ busy || !target } onClick={ () => { void compare(); } }>{ busy ? 'Loading…' : 'Compare' }</button>
-          { status && <p role="status">{ status }</p> }
-          { result && <><h3>{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : result.reading.weather?.condition || '' }</p><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl><VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /></> }
+          { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <button className="nc-compare-action" type="button" onClick={ () => { void compare( target ); } }>Try again</button> }
+          { result && <><h3 className="nc-compare-result-name">{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', result.reading.weather?.condition ].filter( Boolean ).join( ' · ' ) }</p><dl>{ values( result.reading.air, result.reading.weather ).map( ( [ label, value ] ) => <div key={ label }><dt>{ label }</dt><dd data-wc-no-translate="true">{ value }</dd></div> ) }</dl></> }
         </section>
       </div>
+      <div className="nc-compare-attribution"><VayuLokAttribution type={ mode } regionCode={ place.regionCode } />{ result && result.place.regionCode !== place.regionCode && <VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /> }</div>
       { result && <p>Readings may have different update times.</p> }
       <style jsx>{`
         .nc-compare{margin:80px 0 0;min-width:0;color:var(--public-body)}
@@ -156,17 +156,17 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-coordinates{display:block;margin-top:12px;font-size:16px}
         @media(max-width:767px){.nc-compare{margin-top:64px}h2{font-size:var(--public-mobile-section-size)}.nc-compare-pair{grid-template-columns:minmax(0,1fr)}}
       
-        .nc-compare{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,2fr);gap:18px;align-items:start;margin:33px 0 0}
+        .nc-compare{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;margin:33px 0 0}
         .nc-v13-compare-intro{min-width:0}
-        .nc-v13-compare-intro h2{font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
-        .nc-v13-compare-intro p{font-size:14px;line-height:1.4;margin:7px 0;color:#536259}
+        .nc-v13-compare-intro h2{display:flex;align-items:center;gap:9px;font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
+        .nc-v13-compare-intro h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:#40584a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .nc-compare-pair{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:13px;margin:0}
-        .nc-compare-pair>section{padding:18px 20px;border:1px solid #e6ebd8;border-radius:var(--nc-card-radius,19px);background:var(--nc-air-surface,#f2f9de);min-width:0}
+        .nc-compare-pair>section{padding:18px 20px;min-height:129px;box-sizing:border-box;border:1px solid #e6ebd8;border-radius:var(--nc-card-radius,19px);background:var(--nc-air-surface,#f2f9de);min-width:0}
         .nc-compare-pair>section:last-child{background:#fff}
-        .nc-compare-pair>section h3{font-size:17px;font-weight:700;margin:0 0 6px;color:#101d20}
-        .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;color:#101d20;overflow-wrap:break-word}
-        .nc-v13-compare-label{font-size:14px;line-height:1.4;color:#25302d;margin:4px 0 0}
-        .nc-compare-label{font-size:13px;color:#536259}
+        .nc-compare-pair>section h3{font-size:17px;font-weight:700;line-height:1.27;margin:0 0 12px;color:#101d20}
+        .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
+        .nc-v13-compare-label{font-size:14px;line-height:1.5;color:#25302d;margin:0}
+        .nc-compare-label{font-size:15px;font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
         .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding:0 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
@@ -180,15 +180,15 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
         .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
-        .nc-compare-action{font-size:15px;margin:10px 0 0}
-        .nc-compare-pair dl{margin-top:12px}
+        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}
+        .nc-compare-pair dl{margin-top:12px}.nc-compare-pair>section h3.nc-compare-result-name{margin-top:16px}
         .nc-compare>p{grid-column:1/-1;color:#536259}
         @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}
-        @media(max-width:640px){.nc-compare{margin-top:28px}.nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:10px}.nc-compare-pair>section{padding:17px}.nc-v13-compare-intro h2{font-size:25px}}
+        @media(max-width:640px){.nc-compare{margin-top:28px}.nc-compare-pair{grid-template-columns:minmax(0,1fr);gap:10px}.nc-compare-pair>section{padding:17px;min-height:0}.nc-v13-compare-intro h2{font-size:25px}}
 
         .nc-compare-pair>section{background:var(--public-bg)}
-        .nc-compare-pair>section:first-child{background:var(--nc-air-surface,#f2f9de)}
-        :global([data-v13-mode=weather]) .nc-compare-pair>section:first-child{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
+        .nc-compare-pair>section:first-child{background:#f3f7e2}
+        .nc-compare[data-compare-mode=weather] .nc-compare-pair>section:first-child{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
 `}</style>
     </section>
   );

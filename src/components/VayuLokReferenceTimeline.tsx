@@ -29,22 +29,36 @@ export function ReferenceDetails( { details }: { details: ReferenceDetail[] } ) 
   return details.length ? <dl className="nc-v10-detail-grid">{ details.map( ( detail, i ) => <div key={ detail.label + ':' + i }><dt>{ detail.label }</dt><dd data-wc-no-translate="true">{ detail.value }</dd></div> ) }</dl> : <p role="status">No readings reported.</p>;
 }
 export function AirForecastIcon() {
-  return <svg className="nc-v10-weather-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h18a2 2 0 1 1-2 2M5 16h9a3 3 0 1 1-3 3"/></svg>;
+  return <svg className="nc-v10-weather-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7a3 3 0 1 1-3 3"/></svg>;
 }
-export function ReferenceForecast( { period, metrics, metricKey, onMetricChange, cards, index, onSelect, detailTitle, detailSubtitle, details, detailActions, label }: {
-  period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; cards: ReferenceCard[]; index: number; onSelect: ( i: number ) => void; detailTitle: string; detailSubtitle?: string; details: ReferenceDetail[]; detailActions?: React.ReactNode; label: string;
+/** Outline symbols for recognized provider conditions; preserve the provider icon for other conditions. */
+export function WeatherForecastIcon( { condition, isDay, fallback }: { condition?: string; isDay?: boolean; fallback?: React.ReactNode } ) {
+  const c = condition?.toLowerCase() || '';
+  let glyph: React.ReactNode;
+  if ( /thunder|snow|sleet|freez|hail|fog|mist|haze|dust|ice|smoke/.test( c ) ) return <>{ fallback }</>;
+  if ( /rain|drizzle|shower/.test( c ) ) glyph = <path d="M6 15h12a4 4 0 0 0 0-8A6 6 0 0 0 7 6a4.5 4.5 0 1 0-1 9ZM7 18l-1 3m6-3-1 3m6-3-1 3"/>;
+  else if ( /partly|periodic|mostly sunny/.test( c ) && isDay === true ) glyph = <><path d="M6 12a5 5 0 1 1 7-6M7 1v2M1 8h2M2 3l2 2M13 2l-1 2"/><path d="M7 21h12a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 1 0-1 9Z"/></>;
+  else if ( /cloud|overcast|partly|periodic|mostly sunny/.test( c ) ) glyph = isDay === false ? <><path d="M18 10A7 7 0 0 1 9 2a7 7 0 0 0-2 9"/><path d="M7 21h12a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 1 0-1 9Z"/></> : <path d="M6 18a4 4 0 0 1-1-7.9A6 6 0 0 1 16.7 9 4.6 4.6 0 1 1 18 18Z"/>;
+  else if ( /sunny|clear/.test( c ) && isDay !== undefined ) glyph = isDay ? <><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></> : <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/>;
+  else return <>{ fallback }</>;
+  return <svg className="nc-v10-weather-icon" viewBox="0 0 24 24" aria-hidden="true">{ glyph }</svg>;
+}
+export function ReferenceForecast( { daily = false, period, metrics, metricKey, onMetricChange, cards, index, onSelect, detailTitle, detailSubtitle, details, detailActions, label }: {
+  daily?: boolean; period: React.ReactNode; metrics: ReferenceMetric[]; metricKey?: string; onMetricChange: ( key: string ) => void; cards: ReferenceCard[]; index: number; onSelect: ( i: number ) => void; detailTitle: string; detailSubtitle?: string; details: ReferenceDetail[]; detailActions?: React.ReactNode; label: string;
 } ) {
-  return <div className="nc-v10-timeline nc-v10-forecast">
+  const chosen = cards[index] ?? cards[0];
+  const condition = chosen?.note || metrics.find( metric => metric.key === metricKey )?.label;
+  return <div className="nc-v10-timeline nc-v10-forecast" data-forecast-kind={ daily ? 'daily' : 'hourly' }>
     <ReferenceControlRow period={ period } metrics={ metrics } metricKey={ metricKey } onMetricChange={ onMetricChange } />
     { cards.length > 0 ? <>
       <div className="nc-v13-forecast-layout">
-        <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading">{ cards[index]?.icon ?? cards[0]?.icon }Selected forecast</div><strong data-wc-no-translate="true">{ cards[index]?.value ?? cards[0].value }</strong><p>{ detailTitle }</p>{ detailSubtitle && <p>{ detailSubtitle }</p> }{ detailActions }</article>
+        <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ chosen?.value }</strong><p>{ detailTitle }</p>{ condition && <span className="nc-v13-forecast-category">{ condition }</span> }{ detailActions }</article>
         <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
         <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.date, card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
-          { card.date && <small className="nc-v13-forecast-date">{ card.date }</small> }<small>{ card.heading }</small>
+          <div className="nc-v13-forecast-date">{ card.date ? <>{ card.date }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</div>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
           <strong data-wc-no-translate="true">{ card.value }</strong>
-          { card.note && <small>{ card.note }</small> }
+          { card.note && <small className="nc-v13-forecast-note">{ card.note }</small> }
           { card.progress && <span className="nc-v10-card-progress" aria-hidden="true"><i style={ { marginInlineStart: Math.max( 0, Math.min( 100, card.progress.offset ) ) + '%', width: Math.max( 0, Math.min( 100 - card.progress.offset, card.progress.width ) ) + '%' } } /></span> }
         </button> ) }</div>
       </VayuLokForecastRail></div></div>
@@ -196,19 +210,19 @@ export function ReferenceTimelineStyles() {
     .nc-v13-selected-forecast>strong{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
     .nc-v13-selected-forecast p{font-size:14px;line-height:1.4;margin:0;color:#25302d}
     .nc-v13-selected-forecast .nc-v10-segment button{padding:6px 10px;font-size:13px}
-    .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 18px 10px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:center}
+    .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 18px 10px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:flex-start}
     .nc-v13-forecast-rail-card .vl-forecast-rail{margin:0;position:static}
 
 
 
-    .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 5px;scroll-snap-type:x proximity}
+    .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 6px;scroll-snap-type:none}
     .vl-page .nc-v10-forecast-cards{gap:8px}
-    .vl-page .nc-v10-forecast-cards button{flex:0 0 116px;width:116px;min-height:132px;padding:12px;gap:7px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
+    .vl-page .nc-v10-forecast-cards button{flex:0 0 116px;width:116px;min-height:146px;scroll-snap-align:none;box-sizing:border-box;padding:12px;gap:7px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
     .vl-page .nc-v10-forecast-cards button[aria-pressed=true]{background:#f2f9dd;border:1px solid #a6d72e;box-shadow:none}
     .vl-page .nc-v10-forecast-cards button strong{font-size:17px;font-weight:700;line-height:1.3;color:#101d20}
     .vl-page .nc-v10-forecast-cards button small{font-size:12px;color:#4c5a51}
     .vl-page .nc-v10-forecast-cards .nc-v10-weather-icon,.vl-page .nc-v10-icon-spacer{width:23px;height:23px}
-    .vl-page .nc-v10-card-progress{height:6px;background:#dfe5d3}
+    .vl-page .nc-v10-card-progress{height:6px;margin-top:4px;background:#dfe5d3;flex:none}
     .vl-page .nc-v10-card-progress i{background:#b7d94d}
     .nc-v13-forecast-more{margin-top:8px;color:#25302d}
     .nc-v13-forecast-more summary{cursor:pointer;font-size:15px;padding:12px 0;min-height:44px;font-weight:600;color:#101d20}
@@ -232,11 +246,25 @@ export function ReferenceTimelineStyles() {
     @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
   
     .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--nc-card-radius,19px)}
-    .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
+    .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:#f4f8ff;border-color:var(--nc-weather-line,#d6e3f5)}
     .vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button[aria-pressed=true]{background:var(--nc-weather-surface,#eff6ff);border:1px solid #a6d72e;box-shadow:inset 0 0 0 1px var(--public-brand-lime)}
     .nc-v13-history-delta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--public-hover-surface);border-radius:8px;padding:10px;font-size:14px;color:var(--public-brand-green);margin:0}.nc-v13-history-delta strong{font-variant-numeric:tabular-nums}.vl-page [data-v13-mode=weather] .nc-v13-history-delta{background:#e6f0fd}.nc-v13-forecast-date{font-weight:600}
     .vl-page .nc-v13-measure-pending{display:flex;align-items:center;min-height:44px;font-size:var(--public-supporting-size);color:var(--public-body)}
-    .vl-page .nc-v10-forecast-cards button small,.vl-page .nc-v13-selected-forecast p,.vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:var(--public-meta-size)}
+    .vl-page .nc-v10-history-stats dt,.vl-page .nc-v10-history-stats small{font-size:var(--public-meta-size)}
     .vl-page .nc-v13-chart-title,.vl-page .nc-v13-small-heading{font-size:var(--public-card-size);font-weight:var(--public-card-weight);color:var(--public-heading)}
+    /* V13.4 reference colors and density, independent of the shared history heading. */
+    .vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
+    .vl-page .nc-v13-forecast-category{font-size:14px;line-height:1.4;font-weight:600;background:#f8e7b8;padding:5px 11px;border-radius:99px;color:#3a331e;max-width:100%;overflow-wrap:break-word;box-sizing:border-box}
+    .vl-page [data-v13-mode=weather] .nc-v13-forecast-category{background:#dceaff;color:#183754}
+    .vl-page .nc-v13-selected-forecast p{font-size:14px;line-height:1.5}
+    .vl-page .nc-v13-forecast-date{font-size:12px;line-height:1.25;font-weight:400;color:#4c5a51;max-width:100%}
+    .vl-page .nc-v13-forecast-time{display:block;margin-top:3px;font-size:14px;font-weight:650;line-height:1.2;color:#101d20}
+    .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{font-size:12px;line-height:1.3;font-weight:400;color:#101d20}
+    .vl-page .nc-v10-forecast-cards svg.nc-v10-weather-icon,.vl-page .nc-v13-selected-forecast svg.nc-v10-weather-icon{stroke:#40584a;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .vl-page .nc-v10-forecast-cards button[aria-pressed=true] .nc-v10-card-progress{background:#ffffffb0}
+    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:192px}
+    @media(min-width:641px) and (max-width:1120px){.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:15px}}
+    @media(min-width:641px) and (max-width:900px){.vl-page .nc-v13-forecast-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.9fr)}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-selected-forecast>strong{font-size:33px}.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px}.vl-page .nc-v13-forecast-rail-card{padding:16px 18px 10px}.vl-page .nc-v10-forecast-cards button{flex-basis:110px;width:110px}}
+    @media(max-width:640px){.vl-page .nc-v13-forecast-layout{gap:10px}.vl-page .nc-v13-forecast-rail-card{padding:12px 13px 8px}.vl-page .nc-v10-forecast-cards button{min-height:146px}.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:146px}.vl-page .nc-v10-forecast-cards button strong{font-size:18px}}
 `}</style>;
 }
