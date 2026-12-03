@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import { KeyboardResize } from '@capacitor/keyboard';
 
 const config: CapacitorConfig = {
-  appId: 'digital.wecare.stackcrm',
+  appId: 'wecare.digital',
   appName: 'Stack CRM',
   webDir: 'out',
   // Server config for dev — remove for production builds

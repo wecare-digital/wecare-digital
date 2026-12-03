@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "cap:init": "npx cap init \"Stack CRM\" digital.wecare.stackcrm --web-dir out",
+    "cap:init": "npx cap init \"Stack CRM\" wecare.digital --web-dir out",
     "cap:add:ios": "npx cap add ios",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync",

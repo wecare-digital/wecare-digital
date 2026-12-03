@@ -15,10 +15,10 @@ def resolvedVersionName = (envVersionName != null && !envVersionName.trim().isEm
         : (propVersionName != null ? propVersionName.toString() : "1.0")
 
 android {
-    namespace = "digital.wecare.stackcrm"
+    namespace = "wecare.digital"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "digital.wecare.stackcrm"
+        applicationId "wecare.digital"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // versionCode MUST strictly increase on every Play upload. Supply
