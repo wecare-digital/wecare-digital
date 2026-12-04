@@ -83,6 +83,7 @@ const selectedRoutes = normalizedRoute ? routes.filter(route => (route.path.repl
   : interactionsOnly ? routes.filter(route => route.path === '/' || route.path === '/shop/' || route.input) : routes;
 assert.ok(selectedRoutes.length, 'No registered QA route matches ' + normalizedRoute);
 const focusedDevices = [
+  ['desktop-4k', 3840, 2160, false],
   ['desktop-2560', 2560, 1440, false], ['desktop-1920', 1920, 1080, false],
   ['laptop-1280', 1280, 800, false], ['desktop-short', 1280, 600, false],
   ['tablet-large', 834, 1194, true], ['phone-360', 360, 800, true],
@@ -345,6 +346,44 @@ async function verifySupport(page, name, width, height) {
   await page.screenshot({path:join(output,name+'-support.png')});
 }
 
+// Footer reveal must start at full visibility and rearm only on complete exit.
+async function verifyFooterReveal(page, name) {
+  const tag = page.locator('.ft-tagline');
+  const dash = page.locator('.ft-dash');
+  const bothIn = () => page.evaluate(() => ['.ft-tagline', '.ft-dash'].every(s => document.querySelector(s)?.classList.contains('is-in')));
+  const scroll = top => page.evaluate(top => window.scrollTo({top, behavior:'instant'}), top);
+  const bottom = () => page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight, behavior:'instant'}));
+  const partial = async () => {
+    const top = await tag.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return window.scrollY + box.top - window.innerHeight + box.height / 2;
+    });
+    await scroll(top);
+    // Allow the existing 560/620ms transitions and observer notifications to settle.
+    await page.waitForTimeout(750);
+    const box = await tag.boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(box && viewport && box.y < viewport.height && box.y + box.height > viewport.height,
+      name + ': tagline must be partly visible at the viewport bottom');
+  };
+  await page.waitForFunction(() => document.querySelector('.ft-tagline')?.classList.contains('is-armed'));
+  await bottom();
+  await page.waitForFunction(() => ['.ft-tagline', '.ft-dash'].every(s => document.querySelector(s)?.classList.contains('is-in')));
+  await page.waitForTimeout(750);
+  await partial();
+  assert.ok(await bothIn(), name + ': partial exit must not reset footer reveal');
+  await scroll(0);
+  await page.waitForFunction(() => ['.ft-tagline', '.ft-dash'].every(s => !document.querySelector(s)?.classList.contains('is-in')));
+  await page.waitForTimeout(750);
+  await partial();
+  assert.equal(await bothIn(), false, name + ': partial entry must not start footer reveal');
+  assert.ok(!(await tag.getAttribute('class')).split(/\s+/).includes('is-in') &&
+    !(await dash.getAttribute('class')).split(/\s+/).includes('is-in'), name + ': both nodes must remain armed but unrevealed');
+  await bottom();
+  await page.waitForFunction(() => ['.ft-tagline', '.ft-dash'].every(s => document.querySelector(s)?.classList.contains('is-in')));
+  await scroll(0);
+}
+
 const results = [];
 for (const engine of engineNames) {
 const browser = await playwright[engine].launch({headless: true});
@@ -548,6 +587,9 @@ try {
           });
           assert.equal(footerType.fontSize, width < 768 ? '18px' : '16px', name + ': footer tagline size');
           assert.ok(footerType.fits, name + ': footer tagline overflow');
+          if (route.path === '/anew/' && [390, 1440].includes(width) && reducedMotion === 'no-preference') {
+            await verifyFooterReveal(page, name);
+          }
 
           if (route.name === 'terms' || route.name === 'privacy') {
             const headings = await page.locator('.lgd-h2, .lgd-h3').evaluateAll(elements => elements.map(heading => {
