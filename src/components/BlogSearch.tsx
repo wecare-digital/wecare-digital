@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
-import VoiceSearchMic from './VoiceSearchMic';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 
 interface BlogSearchProps {
   /**
@@ -111,7 +110,8 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           falls back to, and what makes Enter meaningful before hydration. */}
       <form ref={ formRef } className="bs-form" role="search" action={ action } method="get">
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
-        <div className="bs-field" data-public-search-field="standard">
+        <div className="bs-field" data-public-search-field="standard" data-public-search-icon="">
+          <PublicSearchIcon />
           <input
             ref={ inputRef }
             id={ inputId }
@@ -125,8 +125,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
               ? { value, onChange: ( e: React.ChangeEvent<HTMLInputElement> ) => onChange!( e.target.value.slice( 0, 120 ) ) }
               : { onChange: ( e: React.ChangeEvent<HTMLInputElement> ) => setLocalQuery( e.target.value ) } ) }
           />
-          <SearchClearButton query={ query } onClear={ clearSearch } />
-          <VoiceSearchMic onTranscript={ onVoiceTranscript } />
+          <PublicSearchAccessories query={ query } onClear={ clearSearch } onTranscript={ onVoiceTranscript } />
         </div>
       </form>
 

@@ -24,7 +24,7 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
     <div className="vl-health-header"><h3 id={ id } className="vl-health-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z M8.5 12l2.5 2.5 4.5-5"/></svg>{ title }</h3>
     { groups.length > 1 && <div className="vl-health-picker">
       <span className="vl-health-field-label">Population group</span>
-      <PublicSearchDropdown label="Health guidance group" value={ selected.id } options={ groups.map( group => ( { key: group.id, label: LABELS[ group.id ]?.[ 0 ] || group.label, searchText: LABELS[ group.id ]?.[ 1 ] } ) ) } onChange={ onSelect } searchPlaceholder="Find a group" />
+      <PublicSearchDropdown quiet label="Health guidance group" value={ selected.id } options={ groups.map( group => ( { key: group.id, label: LABELS[ group.id ]?.[ 0 ] || group.label, searchText: LABELS[ group.id ]?.[ 1 ] } ) ) } onChange={ onSelect } searchPlaceholder="Find a group" />
     </div> }</div>
     <div className="vl-health-recommendation" aria-live="polite">
       { groups.length === 1 && <h4>{ LABELS[ selected.id ]?.[ 1 ] || selected.label }</h4> }
@@ -37,7 +37,6 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
       .vl-health-title svg{width:27px;height:27px;flex:none;stroke:var(--public-brand-green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       .vl-health-picker{min-width:0;max-width:100%}
       .vl-health-field-label{display:block;color:var(--public-brand-green);font-size:16px;font-weight:600;line-height:1.45}
-      .vl-health-picker :global(.public-picker-trigger){background:transparent;border:0;border-bottom:2px solid var(--public-brand-lime);border-radius:0;min-height:54px;padding:7px 0}
       .vl-health-recommendation{border:0;margin:0;padding:0;min-width:0;max-width:940px}
       .vl-health-recommendation p{margin:2px 0 0;font-size:20px;line-height:1.5;color:var(--public-body);overflow-wrap:break-word;word-break:normal}
       .vl-health-recommendation h4{font-size:16px;margin:0 0 6px;color:var(--public-brand-green)}

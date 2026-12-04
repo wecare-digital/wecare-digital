@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AirState, PlaceState, SearchResult, WeatherState } from './VayuLokLive.types';
 import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLive.helpers';
 import { localCityResults } from './VayuLokLocalCities';
-import SearchClearButton from './SearchClearButton';
-import VoiceSearchMic from './VoiceSearchMic';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import VayuLokAttribution from './VayuLokAttribution';
 import PublicSearchDropdown from './PublicSearchDropdown';
@@ -134,7 +133,8 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         <section aria-label="Second location" aria-busy={ busy }>
           <div className="nc-compare-search-block"><label htmlFor="nc-compare-target" className="nc-compare-label">{ result ? 'Change second location' : 'Second location' }</label>
           <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
-            <div className="nc-compare-search-field" data-public-search-field="compact">
+            <div className="nc-compare-search-field" data-public-search-field="compact" data-public-search-icon="">
+              <PublicSearchIcon />
               <input id="nc-compare-target" type="search" role="combobox" value={ search }
                 aria-autocomplete="list" aria-expanded={ optionsOpen && options.length > 0 }
                 aria-controls={ optionsOpen && options.length ? 'nc-compare-results' : undefined }
@@ -143,10 +143,9 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
                 onChange={ event => applySearch( event.target.value ) }
                 onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' ) { setOptionsOpen( false ); return; } if ( optionsOpen && options.length && ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) ) { event.preventDefault(); setActive( index => ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + options.length ) % options.length ); } if ( event.key === 'Enter' && optionsOpen && options[active] ) { event.preventDefault(); pick( options[active] ); } } }
                 placeholder="Search city, locality or PIN code" autoComplete="off" autoCorrect="off" spellCheck={ false } />
-              <SearchClearButton query={ search } onClear={ () => applySearch( '' ) } />
-              <VoiceSearchMic ariaLabel="Search second location by voice" onTranscript={ applySearch } />
+              <PublicSearchAccessories query={ search } onClear={ () => applySearch( '' ) } ariaLabel="Search second location by voice" onTranscript={ applySearch } />
             </div>
-            { optionsOpen && options.length > 0 && <div className="nc-compare-panel"><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
+            { optionsOpen && options.length > 0 && <div className="nc-compare-panel" data-public-picker-panel=""><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" data-public-picker-option="" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
@@ -156,7 +155,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         </section>
         { result && <div className="nc-compare-difference" role="status"><span>{ mode === 'air' ? 'Universal AQI difference' : 'Temperature difference' }</span><strong>{ difference ?? 'Comparable readings unavailable' }</strong></div> }
       </div>
-      { result && extraMetrics.length > 0 && <div className="nc-v14-extra-comparison"><PublicSearchDropdown label="Additional comparison" options={ [ { key: '', label: 'More measurements' }, ...extraMetrics.map( item => ( { key: item.key, label: item.label } ) ) ] } value={ selectedExtra?.key || '' } onChange={ setExtraMetric } />{ selectedExtra && <div className="nc-v14-extra-values"><span>{ place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.a, selectedExtra.unit ) }</strong></span><span>{ result.place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.b, selectedExtra.unit ) }</strong></span></div> }</div> }
+      { result && extraMetrics.length > 0 && <div className="nc-v14-extra-comparison"><PublicSearchDropdown quiet label="Additional comparison" options={ [ { key: '', label: 'More measurements' }, ...extraMetrics.map( item => ( { key: item.key, label: item.label } ) ) ] } value={ selectedExtra?.key || '' } onChange={ setExtraMetric } />{ selectedExtra && <div className="nc-v14-extra-values"><span>{ place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.a, selectedExtra.unit ) }</strong></span><span>{ result.place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.b, selectedExtra.unit ) }</strong></span></div> }</div> }
       <div className="nc-compare-attribution"><VayuLokAttribution type={ mode } regionCode={ place.regionCode } />{ result && result.place.regionCode !== place.regionCode && <VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /> }</div>
       { result && <p className="nc-compare-note">Readings may have different update times. <span data-wc-no-translate="true">{ place.name }: { timeLabel( primaryStamp ) } · { result.place.name }: { timeLabel( secondaryStamp ) }</span></p> }
       <style jsx>{`
@@ -196,9 +195,9 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
         .nc-compare-search-field input::-webkit-search-cancel-button{appearance:none;display:none}
-        .nc-compare-panel{position:absolute;z-index:40;inset-inline:0;top:100%;border-radius:8px;padding:4px 6px;background:#fff;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .nc-compare-panel{position:absolute;z-index:40;inset-inline:0;top:100%;border-radius:var(--public-picker-radius);padding:4px 6px;background:#fff;box-shadow:var(--public-picker-panel-shadow)}
         .nc-compare-panel .nc-compare-options{position:static;max-height:min(280px,42vh);padding:0;box-shadow:none}
-        .nc-compare-options li{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:10px 8px;border-radius:6px;cursor:pointer;font-size:16px;color:var(--public-brand-green);overflow-wrap:anywhere}
+        .nc-compare-options li{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:var(--public-picker-option-height);padding:10px 8px;border-radius:var(--public-picker-option-radius);cursor:pointer;font-size:16px;color:var(--public-brand-green);overflow-wrap:anywhere}
         .nc-compare-options li:hover{background:var(--public-hover-surface)}
         .nc-compare-options li[aria-selected=true]{background:var(--public-brand-lime)}
         .nc-compare-options small{font-size:var(--public-meta-size);color:var(--public-muted)}

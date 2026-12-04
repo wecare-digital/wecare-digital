@@ -3,8 +3,7 @@ import { useRouter } from 'next/router';
 import BrandLockup from './BrandLockup';
 import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
-import VoiceSearchMic from './VoiceSearchMic';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { PLAY_STORE } from '../config/analytics';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
@@ -647,7 +646,8 @@ const Header: React.FC = () => {
                   searching is the only way to use it, but this menu is readable at a
                   glance - popping the on-screen keyboard over the whole catalogue on a
                   phone would cost more than it saves. */}
-              <div className="nav-search-field" data-public-search-field="compact">
+              <div className="nav-search-field" data-public-search-field="compact" data-public-search-icon="">
+                <PublicSearchIcon />
                 <input
                   className="nav-search"
                   type="search"
@@ -659,8 +659,7 @@ const Header: React.FC = () => {
                   onChange={ event => applySearchQuery( event.target.value ) }
                   onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && query ) { event.preventDefault(); event.stopPropagation(); applySearchQuery( '' ); } } }
                 />
-                <SearchClearButton query={ query } onClear={ () => applySearchQuery( '' ) } />
-                <VoiceSearchMic onTranscript={ applySearchQuery } />
+                <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
               </div>
 
               {/* Flat results while searching: column headings over a filtered list

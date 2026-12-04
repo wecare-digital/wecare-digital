@@ -15,8 +15,7 @@ import { postContext, type PostLink } from '../../lib/post-neighbours';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
 import RssIcon from '../../components/RssIcon';
-import VoiceSearchMic from '../../components/VoiceSearchMic';
-import SearchClearButton from '../../components/SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from '../../components/PublicSearchControls';
 
 /**
  * EVERY FIELD BELOW `post` IS OPTIONAL, and that is not defensiveness - it is what keeps
@@ -346,20 +345,18 @@ export default function BlogPostPage ( {
               filters the full corpus. name="q" is the param /blog/ reads. There is still no visible
               submit button; the shared lime mic is the one icon on this borderless field. The form submits on
               Enter, and the sr-only label gives it an accessible name. */}
-          <form ref={ postSearchFormRef } className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get">
+          <form ref={ postSearchFormRef } className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get" data-public-search-icon="">
+            <PublicSearchIcon />
             <label className="post-search-sr" htmlFor="post-q">Search the blog</label>
             <input ref={ postSearchInputRef } id="post-q" name="q" type="search" maxLength={ 120 } autoComplete="off" placeholder="Search posts"
               onChange={ e => setPostSearchQuery( e.target.value ) }
               onKeyDown={ e => { if ( e.nativeEvent.isComposing ) return; if ( e.key === 'Escape' && postSearchQuery ) { e.preventDefault(); clearPostSearch(); } } } />
-            <SearchClearButton query={ postSearchQuery } onClear={ clearPostSearch } />
-            <VoiceSearchMic
-              onTranscript={ transcript => {
+            <PublicSearchAccessories query={ postSearchQuery } onClear={ clearPostSearch } onTranscript={ transcript => {
                 if ( !postSearchInputRef.current ) return;
                 postSearchInputRef.current.value = transcript.slice( 0, 120 );
                 if ( postSearchFormRef.current?.requestSubmit ) postSearchFormRef.current.requestSubmit();
                 else postSearchFormRef.current?.submit();
-              } }
-            />
+              } } />
           </form>
           { post.category && <div className="category">{ post.category }</div> }
           {/* NO PUBLISHED DATE IN THE BYLINE, on owner instruction. It rendered beside the
