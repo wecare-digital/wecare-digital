@@ -23,11 +23,8 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
  * look laid out in a SINGLE HORIZONTAL ROW THAT SCROLLS sideways - a rotating hue spine on each
  * card, over the whole shelf, every product the site sells, from src/content/shopProducts.ts.
  *
- * THE PAGER IS THE PERSPECTIVES PANEL'S, not a numbered Previous/Next. Owner instruction: match
- * the product-page blog panel (components/ProductBlogPanel.tsx) - a lime progress bar plus two
- * circular arrow buttons, NO page numbers. The arrows scroll the horizontal card row left/right
- * by one viewport and the bar tracks the scroll position. The whole shelf renders in the row (not
- * this route's six), so the arrows reach every product without a page navigation.
+ * The shared progress slider scrolls the horizontal shelf directly. The whole shelf renders
+ * in the row, and every product remains reachable without page navigation.
  *
  * NO "CATALOGUE READ ON ..." LINE. Owner instruction: the as-of date is removed from the page.
  * The catalogue is still frozen at build time by output: 'export'; the date is simply not printed.
@@ -111,10 +108,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   }, [ filtering, query, shelfListings ] );
 
   /**
-   * THE PERSPECTIVES-STYLE PAGER, driving the horizontal card row (components/ProductBlogPanel's
-   * arrows + progress bar, no numbers). `rowRef` is the scrolling .shop-grid; the arrows scroll it
-   * by ~one viewport, and `progress` (0..1) is read back from scrollLeft so the lime bar tracks
-   * position. All SSR-safe: the state is 0 until the first client scroll/measure.
+   * The shared slider drives the horizontal shelf. Progress (0..1) comes from scrollLeft,
+   * measured after mounting, scrolling and resizing.
    */
   const rowRef = useRef<HTMLDivElement | null>( null );
   const [ progress, setProgress ] = useState( 0 );
@@ -124,7 +119,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     const el = rowRef.current;
     if ( !el ) return;
     const max = el.scrollWidth - el.clientWidth;
-    // No overflow (every card fits) means there is nothing to page: full bar, both arrows off.
+    // No overflow (every card fits) means a full read-only indicator.
     setCanScroll( max > 1 );
     if ( max <= 1 ) { setProgress( 1 ); return; }
     // Modern browser RTL scroll origins are negative; measure logical distance.

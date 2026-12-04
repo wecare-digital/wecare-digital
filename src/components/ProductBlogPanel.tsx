@@ -17,7 +17,7 @@ import { publicActionText } from '../lib/publicActionNotices';
  * so on a wide screen there is ~500px of unused space to its right. This fills it with a reader of
  * the blog: a two-category switch, a live borderless search, and the FULL list of cards (no cap)
  * laid out as a SWIPEABLE PAGER - the cards are grouped into pages, and the reader moves between
- * pages by swiping left/right (touch), dragging, pressing the arrow buttons, or the arrow keys.
+ * pages by swiping left/right (touch), dragging, using the shared slider, or the arrow keys.
  * Each page scrolls vertically on its own if its cards overflow, so swipe (horizontal) and scroll
  * (vertical) never fight. On a narrow screen the two-column grid in ProductPage collapses and this
  * drops below the product copy.
@@ -39,9 +39,7 @@ import { publicActionText } from '../lib/publicActionNotices';
  * (Conversations, Gastronomy today), with no "All" option. It defaults to the first category.
  * The set is derived from the cards handed in, so a third category added later appears on its own.
  *
- * THE PAGE DOTS SHOW POSITION, NOT COUNT-OF-TOTAL. A row of dots marks how many pages the current
- * result set has and which one is in view, so the reader knows there is more to swipe to. No
- * numbers, per owner instruction - a pure visual indicator, matched by the two arrow buttons.
+ * The shared range shows page position and allows direct selection without separate arrows.
  */
 
 interface ProductBlogPanelProps {
@@ -132,14 +130,14 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
   // Keep the active page in range and snap the track to it. The track is a horizontal
   // scroll-snap container, so moving pages is a scrollTo on the track - which also drives the
   // native touch swipe: the browser snaps to the nearest page and we read that back on scroll.
-  const goToPage = useCallback( ( next: number ): void => {
+  const goToPage = useCallback( ( next: number, immediate = false ): void => {
     const clamped = Math.min( Math.max( 0, next ), Math.max( 0, pageCount - 1 ) );
     const el = trackRef.current;
     if ( el ) preserveTrackFocus( el, clamped );
     setPage( clamped );
     if ( el ) {
       const left = clamped * el.clientWidth * ( window.getComputedStyle( el ).direction === 'rtl' ? -1 : 1 );
-      if ( typeof el.scrollTo === 'function' ) el.scrollTo( { left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' } );
+      if ( typeof el.scrollTo === 'function' ) el.scrollTo( { left, behavior: immediate || prefersReducedMotion() ? 'auto' : 'smooth' } );
       else el.scrollLeft = left;
     }
   }, [ pageCount ] );
@@ -285,7 +283,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       { showPager && (
         <div className="pbp-nav" aria-label="Perspectives pagination">
-          <PublicProgressSlider min={ 0 } max={ pageCount - 1 } value={ activePage } aria-label="Choose perspective page" valueText={ 'Page ' + ( activePage + 1 ) + ' of ' + pageCount } onChange={ goToPage } />
+          <PublicProgressSlider min={ 0 } max={ pageCount - 1 } value={ activePage } aria-label="Choose perspective page" valueText={ 'Page ' + ( activePage + 1 ) + ' of ' + pageCount } onChange={ next => goToPage( next, true ) } />
         </div>
       ) }
 
