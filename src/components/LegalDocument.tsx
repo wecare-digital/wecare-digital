@@ -365,7 +365,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            not have. */
         .lgd-notice{
           margin:28px 0 36px;padding:16px 18px;
-          background:var(--public-lime-tint);border-inline-start:4px solid var(--public-brand-lime);border-radius:8px;
+          background:var(--public-lime-tint);border-inline-start:4px solid var(--public-brand-lime);border-radius:var(--public-picker-radius);
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-muted);
         }
 
@@ -375,7 +375,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc{
           --lgd-toc-pad-block:12px;--lgd-toc-pad-inline:16px;
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
-          border:1px solid var(--public-hairline);border-radius:14px;min-width:0;scroll-margin-top:128px;
+          border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);min-width:0;scroll-margin-top:128px;
         }
         .lgd-contents{min-width:0}
         .lgd-toc-search{

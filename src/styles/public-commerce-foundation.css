@@ -303,10 +303,11 @@
 /* Public customer forms: one borderless field surface. Match the paid request
  * forms without overriding search controls, the language widget, provider
  * payment UI, native checkbox/radio/file affordances or staff workspaces. */
-:root:has([data-public-auth-button-theme="active"]) { --public-form-field-size: var(--public-body-size); }
-@media(max-width:767px) { :root:has([data-public-auth-button-theme="active"]) { --public-form-field-size: var(--public-mobile-form-font-size); } }
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .sr-form input:not([type="hidden"]), .sr-form textarea,
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-body-size); }
+@media(max-width:767px) { :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-mobile-form-font-size); } }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
+  [data-public-form-field],
   .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
   .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
   [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea,
@@ -321,8 +322,9 @@
   color: var(--public-text);
   box-shadow: none;
 }
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .sr-form input:not([type="hidden"]), .sr-form textarea,
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
+  [data-public-form-field],
   .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
   .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
   [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea, .code-control
@@ -330,14 +332,15 @@
   padding: 10px 12px;
   font: var(--public-body-weight) var(--public-form-field-size)/1.4 var(--font-sans);
 }
-:root:has([data-public-auth-button-theme="active"]) :is(
-  .sr-form input:not([type="hidden"]), .sr-form textarea,
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
+  [data-public-form-field],
   .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
   .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
   [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea,
   .code-control, .public-form-select .ui-select-trigger
 ):is(:focus,[aria-invalid="true"]),
-:root:has([data-public-auth-button-theme="active"]) .phone-control:focus-within {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control:focus-within {
   border: 0;
   box-shadow: none;
   outline: 2px solid var(--public-brand-green);
@@ -345,22 +348,22 @@
 }
 /* The two paid request forms share a deterministic 2px focus ring. Never
  * animate the outline width between the generic focus state and form state. */
-:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input:not([type="hidden"]),textarea) {
   transition-property: background-color, color;
 }
-:root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) {
   outline: 2px solid var(--public-brand-green);
   outline-offset: 2px;
   border: 0;
   box-shadow: none;
 }
-:root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
   inline-size: 100%;
   min-block-size: 52px;
 }
-:root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.sr-form input,.sr-form textarea,.osf-field textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.code-control)::placeholder { color: var(--public-muted); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.sr-form input,.sr-form textarea,.osf-field textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.code-control)::placeholder { color: var(--public-muted); }
 @media (prefers-reduced-motion: reduce) {
-  :root:has([data-public-auth-button-theme="active"]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.osf-field textarea,.sr-form input,.sr-form textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.public-form-select .ui-select-trigger,.code-control,.phone-control) { transition: none; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid input,.address-fields input,.osf-field input,.osf-field textarea,.sr-form input,.sr-form textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.public-form-select .ui-select-trigger,.code-control,.phone-control) { transition: none; }
 }
 :root:has([data-public-auth-button-theme="active"]) .phone-control {
   padding-inline: 8px;
@@ -493,3 +496,46 @@
   :root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) { outline: 2px solid Highlight; }
   :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* Ordinary native fields explicitly opt into the same request form contract.
+ * Never opt in a file, checkbox, radio, search, range, or provider-owned control. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field] {
+  width: 100%; min-height: var(--public-form-control-height);
+  min-width: 0; margin: 0;
+  font: var(--public-body-weight) var(--public-form-field-size)/1.4 var(--font-sans);
+  transition: background-color .18s, color .18s;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(textarea[data-public-form-field], .sr-form textarea, .osf-field textarea, [data-public-field-group="appointment"] textarea) {
+  min-height: var(--public-form-textarea-height); resize: vertical;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"]) {
+  --control-h: var(--public-form-control-height);
+  --control-radius: var(--public-action-radius);
+  --control-px: 12px;
+  --control-border-w: 0px;
+  --control-border: transparent;
+  --control-border-hover: transparent;
+  --control-border-focus: transparent;
+  --control-bg: var(--public-lime-tint);
+  --control-fg: var(--public-text);
+  --control-fg-muted: var(--public-muted);
+  --focus-ring: none;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-form-field], .sr-form select, .sr-form input[type="date"]):is(:focus,[aria-invalid="true"]) {
+  outline: var(--public-form-focus-width) solid var(--public-brand-green);
+  outline-offset: 2px; border: 0; box-shadow: none;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field]::placeholder { color: var(--public-muted); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field]:disabled { opacity: .65; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field] { transition: none; }
+}
+@media (forced-colors: active) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field] { border: 1px solid ButtonText; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"]) { --control-border-w: 1px; --control-border: ButtonText; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-form-field], .sr-form select, .sr-form input[type="date"]):is(:focus,[aria-invalid="true"]) { outline-color: Highlight; }
+}
+
+/* Preserve native date and select semantics in the paid request master. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input[type="text"],input[type="date"],select) { min-height: var(--public-form-control-height); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form select:disabled { opacity: .65; cursor: not-allowed; }

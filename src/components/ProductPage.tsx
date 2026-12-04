@@ -280,7 +280,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
              and surface rather than faded ink. No mobile step-down: 17px is the base size. */
           .pdp-commerce{margin:22px 0 0}
           .pdp-sku{
-            margin:0;font-size:17px;font-weight:400;line-height:1.4;
+            margin:0;font-size:var(--public-data-size);font-weight:400;line-height:var(--public-body-leading);
             letter-spacing:-.05px;color:var(--public-muted);overflow-wrap:break-word;
           }
           .pdp-sku strong{color:var(--public-brand-green);font-weight:700}

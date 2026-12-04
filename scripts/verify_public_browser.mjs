@@ -406,6 +406,20 @@ try {
           }));
           assert.ok(dimensions.scroll <= dimensions.width + 2, name + ': horizontal page overflow ' + JSON.stringify(dimensions));
 
+          // The owner explicitly protects Home buttons from non-Home request styling.
+          if (route.path === '/') {
+            assert.equal(await page.locator('[data-public-auth-button-theme="active"]').count(), 0, name + ': Home activated non-Home action theme');
+            const closingAction = page.locator('.cb.home-close .home-close-cta');
+            assert.equal(await closingAction.count(), 1, name + ': Home closing action missing');
+            const homeActionStyle = await closingAction.evaluate(el => {
+              const s = getComputedStyle(el);
+              return { background: s.backgroundColor, radius: s.borderTopLeftRadius, decoration: s.textDecorationLine };
+            });
+            assert.equal(homeActionStyle.background, 'rgb(209, 244, 112)', name + ': protected Home action fill');
+            assert.equal(homeActionStyle.radius, '50px', name + ': protected Home action radius');
+            assert.equal(homeActionStyle.decoration, 'none', name + ': protected Home action decoration');
+          }
+
           if (interactionsOnly) {
             await verifyVoiceFallback(page, route, name);
             if (route.path === '/' || route.path === '/shop/') await verifySupport(page, name, width, height);

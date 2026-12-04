@@ -695,7 +695,7 @@ const ContactLocation: React.FC = () => {
         /* font-style:normal because browsers italicise <address> by default, and an
            italic postal address reads as a quotation. */
         .cl-address{margin:0;font-style:normal;display:flex;flex-direction:column;gap:2px}
-        .cl-address span{font-size:17px;font-weight:400;line-height:1.5;letter-spacing:-.05px;color:var(--public-body)}
+        .cl-address span{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         /* 1.55, not 1.5, to match --line in src/styles/Layout.css. 17px is the site's
            --base-font, so a value line has no reason to carry its own rhythm. That left
            17px rendering at three different line-heights across the public pages
@@ -703,7 +703,7 @@ const ContactLocation: React.FC = () => {
            The one remaining exception is deliberate: .msg in the Grahak OS hero runs
            17px/1.42 because WhatsApp chat bubbles are tight, and loosening them to the
            body rhythm makes the mockup stop reading as a real conversation. */
-        .cl-value{margin:0;font-size:17px;line-height:1.55;color:var(--public-body)}
+        .cl-value{margin:0;font-size:var(--public-body-size);line-height:var(--public-body-leading);color:var(--public-body)}
 
         /* The plus code is a code, so it is set as one - tabular mono keeps the glyphs
            from shifting and signals that it is meant to be copied verbatim. */
