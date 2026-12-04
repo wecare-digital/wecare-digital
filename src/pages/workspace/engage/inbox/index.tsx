@@ -1792,7 +1792,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-meta-tags { flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-xs); }
         .ui-meta-notes-btn { min-height:44px; padding: 8px 12px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; font-size: var(--text-xs); cursor: pointer; }
         .ui-notes { padding: 10px 16px; border-bottom: 1px solid ${colors.borderLight}; background: ${colors.bgSecondary}; display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
-        .ui-note { display: flex; flex-direction: column; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 10px; }
+        .ui-note { display: flex; flex-direction: column; background: var(--warning-bg); border: 1px solid var(--border-dark); border-radius: 8px; padding: 6px 10px; }
         .ui-note-text { font-size: var(--text-sm); color: ${colors.text}; }
         .ui-note-by { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 2px; }
         .ui-note-add { display: flex; gap: 8px; }

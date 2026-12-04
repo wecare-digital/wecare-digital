@@ -695,12 +695,11 @@
   padding: 10px 12px;
   background: #f9fafb;
   border-radius: var(--radius-sm);
-  /* --warning #b45309, matching this panel's own border. The text was
-     #1a3a2a = --success, so a warning read as a confirmation. */
-  color: #b45309;
+  /* Neutral warning; explicit copy distinguishes it from confirmation. */
+  color: var(--warning);
   font-size: 12px;
   margin-bottom: var(--space-md);
-  border: 1px solid #b45309;
+  border: 1px solid var(--warning);
 }
 
 .delete-panel .form-row {
@@ -2221,7 +2220,7 @@
 
 .issue-card.warning {
   background: #f9fafb;
-  border: 1px solid #b45309;
+  border: 1px solid var(--warning);
 }
 
 .issue-card-header {

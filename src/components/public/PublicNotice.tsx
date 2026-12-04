@@ -49,7 +49,8 @@ export default function PublicNotice ( {
         .wc-public-notice.is-inline{inline-size:min(100%,560px)}
         /* All toast visuals come from the global .wc-action-toast rule.
            Inline and screen-reader variants keep their existing semantics. */
-        .wc-public-notice.tone-error:not(.is-toast){font-weight:700}
+        .wc-public-notice.tone-info:not(.is-toast){border-inline-start-color:var(--warning);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
+        .wc-public-notice.tone-error:not(.is-toast){font-weight:700;border-inline-start-color:var(--danger);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
         .wc-public-notice.is-flush{margin:0}
         .wc-public-notice.is-screen-reader{
           position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;

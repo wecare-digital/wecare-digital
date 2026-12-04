@@ -188,7 +188,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
               <div key={ fn.name } style={ { border: '2px solid ' + ( isExpanded ? 'var(--lime)' : '#f3f4f6' ), borderRadius: 13, background: '#fff', overflow: 'hidden', transition: 'border-color 0.15s' } }>
                 {/* Card Header */ }
                 <button onClick={ () => setExpandedFn( isExpanded ? null : fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' } }>
-                  <span style={ { fontSize: 'var(--text-xs)', color: fn.status === 'active' ? '#059669' : fn.status === 'warning' ? '#d97706' : '#374151' } }>●</span>
+                  <span style={ { fontSize: 'var(--text-xs)', color: fn.status === 'active' ? '#059669' : fn.status === 'warning' ? 'var(--warning)' : '#374151' } }>●</span>
                   <div style={ { flex: 1, minWidth: 0 } }>
                     <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
                       <span style={ { fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--accent)' } }>{ fn.displayName }</span>
@@ -236,7 +236,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     {/* Environment Variables */ }
                     { Object.keys( fn.envVars ).length > 0 && (
                       <div style={ { marginTop: 12 } }>
-                        <div style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 } }>Environment Variables { !editMode && <span style={ { fontSize: 'var(--text-xs)', color: '#d97706' } }>(read-only)</span> }</div>
+                        <div style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 } }>Environment Variables { !editMode && <span style={ { fontSize: 'var(--text-xs)', color: 'var(--warning)' } }>(read-only)</span> }</div>
                         <div style={ { background: 'var(--bg-secondary)', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 } }>
                           { Object.entries( fn.envVars ).map( ( [ key, val ] ) => (
                             <div key={ key } style={ { display: 'flex', alignItems: 'center', gap: 8 } }>

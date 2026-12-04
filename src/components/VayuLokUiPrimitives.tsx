@@ -104,7 +104,7 @@ export function VayuLokUiStyles() {
         display:inline-flex;align-items:center;gap:5px;width:fit-content;color:var(--muted,var(--public-muted));
         font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;line-height:1.35;white-space:nowrap
       }
-      .vl-ui-freshness-stamp.is-stale{padding:4px 8px;border-radius:var(--pill-r,var(--radius-full));background:var(--lime-tint,var(--public-lime-tint));color:var(--green,var(--public-brand-green))}
+      .vl-ui-freshness-stamp.is-stale{padding:4px 8px;border-radius:var(--public-control-radius);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
       .vl-ui-freshness-icon{flex:0 0 15px;width:15px;height:15px;fill:currentColor}
     `}</style>
   );

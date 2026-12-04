@@ -69,12 +69,11 @@
   --danger-light: #f5f5f5;
   --danger-bg: var(--danger-light);
 
-  /* Was #1a3a2a — identical to --success — so a warning was indistinguishable
-     from a success at all 3 call sites. These are the amber values already in
-     src/lib/design-tokens.ts (status.pending); not a new colour. */
-  --warning: #b45309;
-  --warning-light: #fffbeb;
-  --warning-bg: #fffbeb;
+  /* Neutral warning: distinct from forest-green success and charcoal error.
+     Do not encode a warning solely through colour; retain its explicit text/icon. */
+  --warning: #52635a;
+  --warning-light: #f3f5f0;
+  --warning-bg: #f3f5f0;
 
   /* Was #1a3a2a, same collision. Blue from design-tokens.ts status.sent. */
   --info: #1d4ed8;
@@ -111,6 +110,9 @@
   --wc-toast-surface: #f6fce4;
   --wc-toast-stripe: #d8f382;
   --wc-toast-ink: #1a1a1a;
+  --wc-toast-neutral-surface: #f3f5f0;
+  --wc-toast-neutral-stripe: #52635a;
+  --wc-toast-neutral-ink: #374151;
   --wc-toast-radius: 12px;
   --wc-toast-stripe-width: 4px;
   --wc-toast-padding: 12px 16px;
@@ -201,6 +203,8 @@
   --public-search-compact-height: 46px;
   --public-search-gap: 4px;
   --public-control-surface: #f3f5f0;
+  --public-status-neutral-surface: var(--public-control-surface);
+  --public-status-neutral-ink: var(--danger);
   --public-picker-radius: 8px;
   --public-picker-option-radius: 6px;
   --public-picker-option-height: 48px;
@@ -390,9 +394,9 @@
   --status-read-fg: #15803d;
   --status-read-bg: #f0fdf4;
   --status-read: #22c55e;
-  --status-pending-fg: #b45309;
-  --status-pending-bg: #fffbeb;
-  --status-pending: #f59e0b;
+  --status-pending-fg: #52635a;
+  --status-pending-bg: #f3f5f0;
+  --status-pending: #6b7280;
   --status-queued-fg: #6b7280;
   --status-queued-bg: #f9fafb;
   --status-queued: #9ca3af;

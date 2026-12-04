@@ -340,14 +340,14 @@ function LinkPreviewTab ( { toast }: { toast: any } ) {
             </div>
             { result && (
                 <div style={ { marginTop: 16 } }>
-                    <p style={ { fontWeight: 600, color: result.ok ? '#166534' : '#92400e' } }>{ result.ok ? '✓ Looks good for WhatsApp previews' : '⚠ Issues found' }</p>
+                    <p style={ { fontWeight: 600, color: result.ok ? '#166534' : 'var(--warning)' } }>{ result.ok ? '✓ Looks good for WhatsApp previews' : '⚠ Issues found' }</p>
                     <table style={ { fontSize: 'var(--text-sm)', marginTop: 8 } }>
                         <tbody>{ Object.entries( result.og || {} ).map( ( [ k, v ] ) => (
                             <tr key={ k }><td style={ { color: 'var(--text-muted)', paddingRight: 12 } }>{ k }</td><td>{ v || <em style={ { color: '#1f2937' } }>missing</em> }</td></tr>
                         ) ) }</tbody>
                     </table>
                     { result.warnings?.length > 0 && (
-                        <ul style={ { marginTop: 8, color: '#92400e' } }>{ result.warnings.map( ( w, i ) => <li key={ i }>{ w }</li> ) }</ul>
+                        <ul style={ { marginTop: 8, color: 'var(--warning)' } }>{ result.warnings.map( ( w, i ) => <li key={ i }>{ w }</li> ) }</ul>
                     ) }
                     { result.note && <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>{ result.note }</p> }
                 </div>
@@ -373,7 +373,7 @@ function ThroughputTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
         HIGH: 'High (1,000 msg/sec)',
         NOT_APPLICABLE: 'WhatsApp Business app number (fixed 20 msg/sec)',
     };
-    const qualityColor: Record<string, string> = { GREEN: '#166534', YELLOW: '#92400e', RED: '#1f2937' };
+    const qualityColor: Record<string, string> = { GREEN: '#166534', YELLOW: 'var(--warning)', RED: '#1f2937' };
 
     return (
         <div style={ card }>
@@ -457,7 +457,7 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
 
     return (
         <div style={ card }>
-            <h3 style={ { margin: 0 } }>Direct Send <span style={ { fontSize: 'var(--text-xs)', color: '#92400e', background: '#fef3c7', padding: '2px 8px', borderRadius: 6, marginLeft: 8 } }>BETA</span></h3>
+            <h3 style={ { margin: 0 } }>Direct Send <span style={ { fontSize: 'var(--text-xs)', color: 'var(--warning)', background: 'var(--warning-bg)', padding: '2px 8px', borderRadius: 6, marginLeft: 8 } }>BETA</span></h3>
             <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 6 } }>
                 Send a utility/authentication message without pre-creating a template — Meta auto-generates the template. Requires this WABA to be onboarded to Direct Send by Meta (check the eligibility banner in WhatsApp Manager). Until then a send returns Graph <b>code 100</b>, with <code>error_data.details</code> saying the category requires Direct Send and to use an approved template instead. Codes <b>139200 / 131064</b> mean something different: access was granted and has been <b>restricted or capped by enforcement</b>.
             </p>
@@ -479,7 +479,7 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
             { resultMsg && (
                 <div style={ { marginTop: 12, fontSize: 'var(--text-sm)' } }>
                     <p style={ { fontWeight: 600, color: resultMsg.ok ? '#166534' : '#1f2937' } }>{ resultMsg.text }</p>
-                    { resultMsg.hint && <p style={ { color: '#92400e', marginTop: 4 } }>{ resultMsg.hint }</p> }
+                    { resultMsg.hint && <p style={ { color: 'var(--warning)', marginTop: 4 } }>{ resultMsg.hint }</p> }
                 </div>
             ) }
 
@@ -492,7 +492,7 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
                 { gen.length > 0 ? (
                     <table style={ { fontSize: 'var(--text-sm)', marginTop: 8, width: '100%' } }>
                         <tbody>{ gen.map( t => (
-                            <tr key={ t.name }><td style={ { fontFamily: 'var(--font-mono)', paddingRight: 12 } }>{ t.name }</td><td style={ { color: 'var(--text-muted)' } }>{ t.category }</td><td style={ { color: t.status === 'APPROVED' ? '#166534' : '#92400e' } }>{ t.status }</td></tr>
+                            <tr key={ t.name }><td style={ { fontFamily: 'var(--font-mono)', paddingRight: 12 } }>{ t.name }</td><td style={ { color: 'var(--text-muted)' } }>{ t.category }</td><td style={ { color: t.status === 'APPROVED' ? '#166534' : 'var(--warning)' } }>{ t.status }</td></tr>
                         ) ) }</tbody>
                     </table>
                 ) : <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>No auto-generated templates loaded. (These appear after Direct Send is active and messages are sent.)</p> }
@@ -542,7 +542,7 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
             <h3 style={ { margin: 0 } }>Marketing Messages (MM Lite)</h3>
             <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 6 } }>
                 Send optimized marketing template messages over Cloud API. Requires an APPROVED marketing template on this WABA.
-                Onboarding status: <b style={ { color: onboarded ? '#166534' : '#92400e' } }>{ mm?.onboardingStatus || '…' }</b>
+                Onboarding status: <b style={ { color: onboarded ? '#166534' : 'var(--warning)' } }>{ mm?.onboardingStatus || '…' }</b>
             </p>
             <label style={ label }>Recipient phone (digits or +E.164)</label>
             <input style={ input } placeholder="918100640044" value={ to } onChange={ e => setTo( e.target.value ) } />

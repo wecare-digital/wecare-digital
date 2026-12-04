@@ -12,6 +12,7 @@ CHECKS = (
     "check_public_progress_contract.cjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",
+    "check_neutral_status_contract.cjs",
     "check_production_data_safety.cjs",
     "check_payflow_release_safety.cjs",
 )

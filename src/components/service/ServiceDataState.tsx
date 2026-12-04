@@ -60,7 +60,7 @@ const failureCopy = ( f: ApiFailure ): { message: string; detail: string } => {
 
 const bannerStyle: React.CSSProperties = {
   padding: '8px 12px', margin: '0 0 12px', borderRadius: 8, fontSize: 13,
-  background: '#fffbeb', color: '#92400e', border: '1px solid #fde68a',
+  background: 'var(--warning-bg)', color: 'var(--warning)', border: '1px solid var(--border-dark)',
 };
 
 const ServiceDataState: React.FC<ServiceDataStateProps> = ( {

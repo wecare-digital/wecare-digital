@@ -30,7 +30,7 @@
  *   .issue-card.error and .issue-card.warning were IDENTICAL - same background,
  *   same lime border - so an error and a warning were indistinguishable, the same
  *   defect as --warning and --info both resolving to --success. They now take
- *   --danger #dc2626 and --warning #b45309 from tokens.css. Existing tokens, not
+ *   --danger and --warning from tokens.css. Existing tokens, not
  *   new colours.
  *
  *   #111827 is retired here for the reason the contract retires #4b5563: it is a
@@ -778,7 +778,7 @@
 
 .layout .main-content .issue-card.warning {
   background: #f9fafb;
-  border: 1px solid #b45309;
+  border: 1px solid var(--warning);
 }
 
 .layout .main-content .issue-card-header {

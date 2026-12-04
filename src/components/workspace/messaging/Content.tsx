@@ -32,7 +32,7 @@ const CH: Record<string, { label: string; fg: string; bg: string; create: string
 };
 const STATUS_COLOR: Record<string, { fg: string; bg: string }> = {
     approved: { fg: '#15803d', bg: '#f0fdf4' },
-    pending: { fg: '#b45309', bg: '#fffbeb' },
+    pending: { fg: 'var(--status-pending-fg)', bg: 'var(--status-pending-bg)' },
     rejected: { fg: '#1f2937', bg: '#f5f5f5' },
 };
 const CHANNEL_FILTER_OPTIONS: SelectOption[] = [

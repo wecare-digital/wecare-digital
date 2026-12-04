@@ -185,13 +185,13 @@ function safeTrackingUrl ( value?: string ): string | null {
 function statusColor ( status: string ): { bg: string; fg: string } {
   const map: Record<string, { bg: string; fg: string }> = {
     active: { bg: '#dbeafe', fg: '#1e40af' }, fulfilled: { bg: 'var(--lime)', fg: 'var(--accent)' },
-    cancelled: { bg: '#e5e7eb', fg: '#374151' }, pending: { bg: '#fef3c7', fg: '#92400e' },
+    cancelled: { bg: '#e5e7eb', fg: '#374151' }, pending: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
     processing: { bg: '#dbeafe', fg: '#1e40af' }, 'partially-shipped': { bg: '#e0e7ff', fg: '#3730a3' },
     shipped: { bg: '#cffafe', fg: '#155e75' }, completed: { bg: 'var(--lime)', fg: 'var(--accent)' },
     canceled: { bg: '#e5e7eb', fg: '#374151' },
     captured: { bg: 'var(--lime)', fg: 'var(--accent)' }, paid: { bg: 'var(--lime)', fg: 'var(--accent)' },
     failed: { bg: '#e5e7eb', fg: '#374151' }, refunded: { bg: '#f3e8ff', fg: '#6b21a8' },
-    open: { bg: '#dbeafe', fg: '#1e40af' }, in_progress: { bg: '#fef3c7', fg: '#92400e' },
+    open: { bg: '#dbeafe', fg: '#1e40af' }, in_progress: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
     resolved: { bg: '#d1fae5', fg: '#065f46' }, closed: { bg: '#f3f4f6', fg: '#374151' },
     none: { bg: '#f3f4f6', fg: 'var(--text-muted)' },
     manual: { bg: '#fef3c7', fg: '#92400e' }, shopify: { bg: '#d1fae5', fg: '#065f46' },
@@ -984,7 +984,7 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                             Initiate full refund
                           </Button>
                           { !sub.invoiceId && (
-                            <span style={ { fontSize: 'var(--text-xs)', color: '#92400e' } }>
+                            <span style={ { fontSize: 'var(--text-xs)', color: 'var(--warning)' } }>
                               Link/reconcile the invoice before refunding.
                             </span>
                           ) }

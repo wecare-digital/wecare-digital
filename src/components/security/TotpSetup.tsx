@@ -541,7 +541,7 @@ const TotpSetup: React.FC = () => {
         }
         .ts-choice input{accent-color:#1a3a2a;width:18px;height:18px;min-height:0}
 
-        /* Notes take the body rung. The warning uses --warning #b45309, not the
+        /* Notes take the body rung. The warning uses the neutral --warning, not the
            dark green: a state that cannot be told from another state is not a
            state, which is the defect this pass fixed three times. */
         .ts-note{
@@ -549,7 +549,7 @@ const TotpSetup: React.FC = () => {
           margin:22px 0 0;padding:14px 18px;border-radius:14px;max-width:560px;
         }
         .ts-note-ok{background:#fafafa;border:1px solid #e5e7eb;color:#1a3a2a}
-        .ts-note-warn{background:#fffbeb;border:1px solid #b45309;color:#b45309}
+        .ts-note-warn{background:var(--warning-bg);border:1px solid var(--warning);color:var(--warning)}
 
         /* ===== factor chooser ===== */
         /* Separated from the block above by the contract's own hairline rather

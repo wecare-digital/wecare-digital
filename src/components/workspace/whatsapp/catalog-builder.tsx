@@ -339,7 +339,7 @@ function FlowTab ( { acct, toast }: { acct: typeof ACCOUNTS[ number ]; toast: an
                             {retainedFlows.map( ( f: any ) => (
                                 <tr key={ f.id }>
                                     <td>{ f.name }</td>
-                                    <td><span style={ S.pill( f.status === 'PUBLISHED' ? 'var(--lime)' : '#fef3c7', 'var(--accent)' ) }>{ f.status }</span></td>
+                                    <td><span style={ S.pill( f.status === 'PUBLISHED' ? 'var(--lime)' : 'var(--warning-bg)', f.status === 'PUBLISHED' ? 'var(--accent)' : 'var(--warning)' ) }>{ f.status }</span></td>
                                     <td style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ f.id }</td>
                                 </tr>
                             ) )}

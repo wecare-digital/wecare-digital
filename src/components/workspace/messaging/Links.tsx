@@ -51,7 +51,7 @@ const RELATED_LABEL: Record<RelatedType, string> = {
 
 const LIFECYCLE_PAINT: Record<LinkLifecycle, { label: string; color: string }> = {
   ACTIVE: { label: 'Active', color: '#1a7a4a' },
-  INACTIVE: { label: 'Inactive', color: '#b45309' },
+  INACTIVE: { label: 'Inactive', color: 'var(--warning)' },
   RETIRED: { label: 'Retired', color: '#9ca3af' },
 };
 

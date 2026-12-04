@@ -63,7 +63,7 @@ export const status = {
     sent: { fg: '#1d4ed8', bg: '#eff6ff', solid: '#3b82f6' }, // blue
     delivered: { fg: '#0f766e', bg: '#f0fdfa', solid: '#14b8a6' }, // teal
     read: { fg: '#15803d', bg: '#f0fdf4', solid: '#22c55e' }, // green
-    pending: { fg: '#b45309', bg: '#fffbeb', solid: '#f59e0b' }, // amber
+    pending: { fg: '#52635a', bg: '#f3f5f0', solid: '#6b7280' }, // neutral, with explicit label
     queued: { fg: '#6b7280', bg: '#f9fafb', solid: '#9ca3af' }, // grey
     failed: { fg: '#1f2937', bg: '#f5f5f5', solid: '#52635a' }, // charcoal
 } as const;

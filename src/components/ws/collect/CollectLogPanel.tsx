@@ -311,7 +311,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         }
         .cl-chip.is-read{ color:var(--status-read-fg,#15803d); background:var(--status-read-bg,#f0fdf4); }
         .cl-chip.is-delivered{ color:var(--status-delivered-fg,#0f766e); background:var(--status-delivered-bg,#f0fdfa); }
-        .cl-chip.is-pending{ color:var(--status-pending-fg,#b45309); background:var(--status-pending-bg,#fffbeb); }
+        .cl-chip.is-pending{ color:var(--status-pending-fg,#52635a); background:var(--status-pending-bg,#f3f5f0); }
         .cl-chip.is-failed{ color:var(--status-failed-fg,#1f2937); background:var(--status-failed-bg,#f5f5f5); }
         .cl-chip.is-queued{ color:var(--status-queued-fg,#6b7280); background:var(--status-queued-bg,#f9fafb); }
         .cl-detail{ border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-xl,14px); padding:18px; min-width:0; }
@@ -319,7 +319,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         .cl-dl > div{ display:flex; gap:12px; justify-content:space-between; padding:9px 0; font-size:13px; border-bottom:1px solid var(--border-light,#f0f0f0); }
         .cl-dl dt{ color:var(--text-muted,#6b7280); }
         .cl-dl dd{ margin:0; text-align:right; overflow-wrap:anywhere; color:var(--text,#1a1a1a); }
-        .cl-warn{ font-size:12px; line-height:1.6; color:var(--warning,#b45309); margin:12px 0 0; }
+        .cl-warn{ font-size:12px; line-height:1.6; color:var(--warning,#52635a); margin:12px 0 0; }
         .cl-meta{ font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); margin:6px 0 0; overflow-wrap:anywhere; }
         .cl-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
         .cl-overlay{ position:fixed; inset:0; z-index:var(--z-modal,1410); background:#0008; display:grid; place-items:center; padding:16px; }

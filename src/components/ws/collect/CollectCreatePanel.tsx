@@ -284,7 +284,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           background:var(--surface,#fff);
           min-width:0;
         }
-        .cc-recovery{ background:var(--warning-bg,#fffbeb); border-color:#f3dca0; display:grid; gap:10px; }
+        .cc-recovery{ background:var(--warning-bg,#f3f5f0); border-color:var(--border-dark); display:grid; gap:10px; }
         .cc-recovery code{ font-family:var(--font-mono,monospace); font-size:12px; overflow-wrap:anywhere; }
         .cc-step{
           display:block; font-size:11px; font-weight:700; letter-spacing:.08em;
