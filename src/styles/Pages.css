@@ -515,9 +515,6 @@
     margin-bottom: 20px;
   }
   
-  .stats-grid.stats-compact {
-    grid-template-columns: repeat(3, 1fr);
-  }
   
   .stat-card {
     padding: 14px 10px;
@@ -542,9 +539,6 @@
     padding: 16px 12px;
   }
   
-  .stat-value {
-    font-size: 24px;
-  }
   
   .stat-label {
     font-size: 10px;
@@ -685,9 +679,6 @@
     margin-bottom: 6px;
   }
   
-  .qa-title {
-    font-size: 10px;
-  }
 }
 
 @media (max-width: 480px) {

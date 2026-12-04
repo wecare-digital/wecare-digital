@@ -334,16 +334,7 @@
 /* ========================================
    LIST ROWS
    ======================================== */
-.layout .main-content .contact-row:hover,
-.layout .main-content .contact-item:hover {
-  background: #f9fafb !important;
-}
 
-.layout .main-content .contact-row.active,
-.layout .main-content .contact-item.active {
-  background: #e5e7eb !important;
-  border-inline-start: 3px solid #1a3a2a !important;
-}
 
 /* ========================================
    TABLES

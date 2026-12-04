@@ -1370,11 +1370,6 @@
   line-height: 1.4;
 }
 
-.guide-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
 
 .guide-list li {
   padding: 8px 0;
@@ -1383,9 +1378,6 @@
   color: #4a4a4a;
 }
 
-.guide-list li:last-child {
-  border-bottom: none;
-}
 
 .guide-list li strong {
   color: #000;
@@ -1398,9 +1390,6 @@
   gap: var(--space-md);
 }
 
-.search-bar.large {
-  position: relative;
-}
 
 .search-bar.large input {
   width: 100%;
@@ -1451,9 +1440,6 @@
   background: var(--notion-bg-hover);
 }
 
-.result-item .icon {
-  color: #1a3a2a;
-}
 
 .result-item .name {
   font-weight: 500;
@@ -1520,9 +1506,6 @@
     text-align: center;
   }
   
-  .billing-meta {
-    text-align: center;
-  }
   
   .msg-item .name {
     min-width: 80px;
