@@ -74,6 +74,18 @@ assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => it
 const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8');
 assert.ok(mapLayerControl.includes('role="switch"') && mapLayerControl.includes('aria-checked={ active }'));
 assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
+assert.ok(mapLayerControl.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
+assert.ok(mapLayerControl.includes('background:#e0e5db;border:0;box-sizing:border-box'));
+assert.ok(mapLayerControl.includes('( opacity - 20 ) * 1.25'));
+for (const part of ['::-webkit-slider-runnable-track','::-webkit-slider-thumb','::-moz-range-track','::-moz-range-progress','::-moz-range-thumb']) {
+  const start = mapLayerControl.indexOf(part + '{');
+  assert.ok(start >= 0,part);
+  const rule = mapLayerControl.slice(start + part.length + 1).split('}')[0];
+  assert.ok(rule.includes('border:0') && rule.includes('box-shadow:none'),part);
+}
+assert.ok(mapLayerControl.includes('var(--public-brand-lime,#d1f470) 0 var(--nc-opacity-progress)'));
+assert.ok(mapLayerControl.includes('input::-moz-range-progress{height:7px;border:0;box-shadow:none;border-radius:99px;background:var(--public-brand-lime,#d1f470)'));
+assert.ok(mapLayerControl.includes('.nc-map-switch:focus-visible,.nc-map-opacity input:focus-visible'));
 assert.ok(source.includes("setPrecipitationLocation( '' );"));
 assert.ok(!source.includes('vl-live-provider-uaqi'));
 assert.ok(source.includes('streetViewVisible )'));
