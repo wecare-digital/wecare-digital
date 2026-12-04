@@ -27,7 +27,9 @@ const productionScripts = new Set(
 );
 for (const script of productionScripts) {
   const compiled = esbuild.transformSync(read(script), {
-    loader: 'js', format: 'cjs', target: 'es2022', legalComments: 'none',
+    // .mjs operational scripts may use top-level await and import.meta. This
+    // scan only examines literal read() dependencies; it never executes the result.
+    loader: 'js', format: script.endsWith('.mjs') ? 'esm' : 'cjs', target: 'es2022', legalComments: 'none',
   }).code;
   for (const match of compiled.matchAll(/\bread\(\s*(['"])(src\/[^'"]+)\1\s*\)/g)) {
     assert.ok(fs.existsSync(path.join(ROOT, match[2])),
