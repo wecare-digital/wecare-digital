@@ -48,3 +48,9 @@ The existing scripts/verify_public_browser.mjs remains the deployed public-route
 - Check existing Workspace reference selection and confirm the gallery theme is scoped, not a Workspace-wide reset.
 - Confirm gallery actions only mutate sample state, and status colors are neutral except selection/success and scientific scales.
 - Run the production build and public-route browser smoke test before claiming live parity. No new APIs, quotas, billing, credentials, or authentication paths.
+
+## Canonical public design hierarchy (owner approved)
+
+Home is the reference for typography, hero, spacing, page alignment and brand; its existing buttons are protected. Submit Request is the reference for ordinary public fields and labelled actions outside Home: soft lime tint, 6px radius, borderless field surfaces, 52px action/field role, 116px multiline role, forest focus, underlined action labels and no decorative lift. This supersedes the Phase 2 bright-lime browse button decision. Existing icon controls, tabs, progress, search/language pickers, native file controls, provider chrome and scientific illustrations retain their functional roles. Red/amber are not ordinary status colors.
+
+This migration consolidates the non-Home action theme, adds a scoped ordinary-field opt-in, and migrates the four MatterCount tools to one mounted screen/print stylesheet. Their report palette, content, calculations and exports remain intact. Elsewhere's checkout action and composer use the same treatment; appointment actions are explicitly opted in. Product SKU, Contact text and Legal panels consume the established Home/presentation tokens. Existing RotatingHero and ProductPage adopters retain their content and layouts. The internal gallery includes safe, interactive sample request fields. Remaining specialized surfaces must be reviewed against actual browser evidence; source adoption alone is not a visual certification.

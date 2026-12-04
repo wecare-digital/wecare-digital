@@ -34,11 +34,14 @@ export default function PublicDesignReference() {
   const [ units, setUnits ] = useState<'metric' | 'imperial'>( 'metric' );
   const [ direction, setDirection ] = useState<'ltr' | 'rtl'>( 'ltr' );
   const [ width, setWidth ] = useState<'auto' | 'phone' | 'tablet'>( 'auto' );
+  const [ sampleName, setSampleName ] = useState( '' );
+  const [ sampleNote, setSampleNote ] = useState( '' );
   const [ feedback, setFeedback ] = useState( 'No sample action taken.' );
   const results = MEASUREMENTS.filter( item => item.label.toLowerCase().includes( query.trim().toLowerCase() ) );
   function reset() {
     setQuery( '' ); setMeasurement( 'temperature' ); setMode( 'air' ); setEnabled( false );
     setAmount( 64 ); setUnits( 'metric' ); setDirection( 'ltr' ); setWidth( 'auto' );
+    setSampleName( '' ); setSampleNote( '' );
     setFeedback( 'No sample action taken.' );
   }
   return (
@@ -84,7 +87,7 @@ export default function PublicDesignReference() {
           </div>
         </section>
         <section className="reference-section" aria-labelledby="ref-actions-title">
-          <h3 id="ref-actions-title">Actions and icon controls</h3>
+          <h3 id="ref-actions-title">Submit Request actions and icon controls</h3>
           <div className="reference-actions">
             <button type="button" className="shop-card-action" onClick={ () => setFeedback( 'Sample action completed.' ) }>Continue (sample)</button>
             <VayuLokCompactPill onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</VayuLokCompactPill>
@@ -95,6 +98,18 @@ export default function PublicDesignReference() {
             </VayuLokIconAction>
           </div>
           <p className="reference-meta" role="status">{ feedback }</p>
+        </section>
+        <section className="reference-section" aria-labelledby="ref-form-title">
+          <h3 id="ref-form-title">Submit Request form foundation</h3>
+          <p>Public forms use the approved soft-lime, borderless fields and underlined labelled actions. Home buttons and specialized controls remain unchanged.</p>
+          <div className="reference-form">
+            <label htmlFor="reference-name">Sample name</label>
+            <input id="reference-name" data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
+            <label htmlFor="reference-note">Sample note</label>
+            <textarea id="reference-note" data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
+            <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
+            <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
+          </div>
         </section>
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>
@@ -167,7 +182,7 @@ export default function PublicDesignReference() {
         .reference-section code{font-size:var(--public-meta-size);overflow-wrap:anywhere;color:var(--public-muted)}
         .reference-geometry>div,.reference-type,.reference-missing{padding:var(--space-4);background:var(--public-card-surface)}
         .reference-type{display:grid;gap:var(--space-3);border-radius:var(--public-card-radius)}
-        .reference-hero{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:1.12}
+        .reference-hero{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
         .reference-heading{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading)}
         .reference-card-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading)}
         .reference-type p{font-size:var(--public-body-size);line-height:var(--public-body-leading)}
@@ -175,6 +190,9 @@ export default function PublicDesignReference() {
         .reference-meta,.reference-type p.reference-meta{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted)}
         .reference-search input[type=search]{box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);border:0;border-bottom:2px solid var(--public-search-underline);background:transparent;color:var(--public-body);font:400 var(--public-supporting-size)/1.4 var(--font-sans)}
         .reference-search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+        .reference-form{display:grid;gap:var(--space-3);max-width:var(--public-copy-max);min-width:0}
+        .reference-form label{font-size:var(--public-supporting-size);font-weight:600}
+        .reference-count{text-align:end;font-variant-numeric:tabular-nums}
         .reference-progress{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
         .reference-progress strong,.reference-reading,.reference-missing strong{font-variant-numeric:tabular-nums}
         .reference-weather,.reference-missing{min-width:0;display:grid;gap:var(--space-2);border-radius:var(--public-card-radius);padding:var(--public-card-padding-mobile)}

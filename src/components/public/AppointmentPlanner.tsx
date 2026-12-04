@@ -156,7 +156,7 @@ export default function AppointmentPlanner (): React.ReactElement {
       <p><strong>Status:</strong> Awaiting review</p>
       <p>WECARE will review your preferences and contact you about the next steps. Your appointment is confirmed only when the hospital accepts it and the details are shared with you.</p>
       <p>No payment was collected for this submission.</p>
-      <div className={ styles.actions }><button type="button" onClick={ () => { pending.current = null; setReceipt( null ); setForm( EMPTY ); setError( '' ); } }>Start another request</button></div>
+      <div className={ styles.actions }><button data-public-action="" type="button" onClick={ () => { pending.current = null; setReceipt( null ); setForm( EMPTY ); setError( '' ); } }>Start another request</button></div>
     </div> : <form method="post" onSubmit={ event => { void submit( event ); } }>
       <fieldset className={ styles.requestFields } disabled={ busy || uncertain }>
         <legend>Hospital and appointment preferences</legend>
@@ -185,14 +185,14 @@ export default function AppointmentPlanner (): React.ReactElement {
         </div>
       </fieldset>
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
-      { uncertain ? <div className={ styles.actions }><button type="button" disabled={ busy } onClick={ () => { void submit(); } }>{ busy ? 'Checking request…' : 'Retry the same request' }</button></div>
-        : <div className={ styles.actions }><button type="submit" disabled={ busy }>{ busy ? 'Submitting…' : 'Submit request' }</button></div> }
+      { uncertain ? <div className={ styles.actions }><button data-public-action="" type="button" disabled={ busy } onClick={ () => { void submit(); } }>{ busy ? 'Checking request…' : 'Retry the same request' }</button></div>
+        : <div className={ styles.actions }><button data-public-action="" type="submit" disabled={ busy }>{ busy ? 'Submitting…' : 'Submit request' }</button></div> }
       <p className={ styles.help }>Submission is free. We explain any service charges before you agree to paid assistance. Hospital acceptance is required for an appointment.</p>
     </form> }
     { needsSignIn && <section className={ styles.panel } aria-labelledby="ay-signin-title">
       <h3 id="ay-signin-title" ref={ signInHeading } tabIndex={ -1 }>Sign in to submit your request</h3>
       <p>Your form stays open here. Complete WhatsApp sign-in in a new tab, return to this tab, then press Submit request again.</p>
-      <div className={ styles.actions }><a className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer">Sign in with WhatsApp (new tab)</a></div>
+      <div className={ styles.actions }><a data-public-action="" className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer">Sign in with WhatsApp (new tab)</a></div>
     </section> }
     <section className={ styles.panel } aria-labelledby="ay-history">
       <h3 id="ay-history">Your submitted requests</h3>
@@ -200,8 +200,8 @@ export default function AppointmentPlanner (): React.ReactElement {
       { historyLoaded && !history.length && !historyError && <p className={ styles.help }>Your submitted requests will appear here for 30 days.</p> }
       <ul className={ styles.requestList }>{ history.map( item => <li key={ item.requestId }><span className={ styles.reference }>{ item.requestId }</span><br />Awaiting review · { new Date( item.createdAt * 1000 ).toLocaleDateString( 'en-IN', { timeZone: 'Asia/Kolkata' } ) }</li> ) }</ul>
       <div className={ styles.actions }>
-        { nextAfter && <button type="button" disabled={ busy } onClick={ () => { void loadHistory( true ); } }>Show more requests</button> }
-        <button type="button" disabled={ busy } onClick={ () => { void loadHistory(); } }>{ historyLoaded ? 'Refresh request history' : 'View my submitted requests' }</button>
+        { nextAfter && <button data-public-action="" type="button" disabled={ busy } onClick={ () => { void loadHistory( true ); } }>Show more requests</button> }
+        <button data-public-action="" type="button" disabled={ busy } onClick={ () => { void loadHistory(); } }>{ historyLoaded ? 'Refresh request history' : 'View my submitted requests' }</button>
       </div>
     </section>
   </section>;

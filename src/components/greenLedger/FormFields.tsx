@@ -56,7 +56,7 @@ export const TextField: React.FC<TextProps> = ( { idBase, spec, value, onChange,
       { ( aria ) => (
         <input
           { ...aria }
-          className="gl-input"
+          className="gl-input" data-public-form-field=""
           type="text"
           inputMode={ spec.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : 'text' }
           autoComplete="off"
@@ -83,7 +83,7 @@ interface SelectProps {
 export const SelectField: React.FC<SelectProps> = ( { idBase, spec, value, options, onChange, error, labelOverride } ) => (
   <Shell idBase={ idBase } spec={ spec } error={ error } labelOverride={ labelOverride }>
     { ( aria ) => (
-      <select { ...aria } className="gl-input" value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
+      <select { ...aria } className="gl-input" data-public-form-field="" value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
         { options.map( ( o ) => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
       </select>
     ) }

@@ -219,6 +219,9 @@
   --public-button-hover: var(--public-hover-surface);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);
+  --public-form-control-height: 52px;
+  --public-form-textarea-height: 116px;
+  --public-form-focus-width: 2px;
   --public-card-radius: 16px;
   --public-feature-radius: 20px;
   --public-card-surface: var(--public-control-surface);

@@ -437,7 +437,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
 
         <div className="eta-composer">
           <div className="eta-field">
-            <textarea
+            <textarea data-public-form-field=""
               value={ query }
               onChange={ event => {
                 setQuery( event.target.value );
@@ -546,10 +546,10 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-results{display:flex;flex-direction:column;gap:10px;margin-top:2px}
         .eta-result{
           min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,auto);gap:18px;align-items:start;
-          padding:20px;border:1px solid var(--public-hairline);border-radius:14px;background:var(--public-bg);
+          padding:var(--public-card-padding);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-card-surface);
           touch-action:pan-y;-webkit-tap-highlight-color:transparent;
         }
-        .eta-result:first-child{border-color:#c9dc84}
+        .eta-result:first-child{border-color:var(--public-card-hairline)}
         .eta-result-main{min-width:0}
         .eta-result-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
         .eta-result h3{
@@ -564,7 +564,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-provider{color:var(--public-muted)}
         .eta-best{color:var(--public-brand-green)}
         .eta-desc{
-          margin:8px 0 0;color:var(--public-body);font-size:17px;font-weight:var(--public-body-weight);
+          margin:8px 0 0;color:var(--public-body);font-size:var(--public-body-size);font-weight:var(--public-body-weight);
           line-height:1.45;letter-spacing:var(--public-body-tracking);overflow-wrap:anywhere;
         }
         .eta-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:10px;color:var(--public-muted);font-size:14px;font-weight:500;line-height:1.4}
@@ -573,7 +573,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-result-side{display:flex;flex-direction:column;align-items:flex-end;gap:9px;text-align:end}
         .eta-price{
           display:inline-flex;align-items:center;justify-content:flex-end;gap:1px;color:var(--public-heading);
-          font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-.2px;white-space:nowrap;
+          font-size:var(--public-data-size);font-weight:700;line-height:1.25;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums;
         }
         .eta-price-icon{
           width:18px;height:18px;display:inline-grid;place-items:center;font-size:18px;font-weight:600;
@@ -588,11 +588,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         }
         .eta-action{
           display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:var(--tap-min);box-sizing:border-box;
-          padding:8px 12px;border:2px solid transparent;border-radius:11px;background:var(--public-accent-amber);color:var(--public-brand-green);
-          font-family:inherit;font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);
-          line-height:1.4;letter-spacing:-.05px;cursor:pointer;white-space:normal;overflow-wrap:anywhere;text-align:start;
-          text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-          transition:background-color .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s;
+          /* Shared Submit Request labelled-action theme. */
         }
         .eta-checkout-icon{flex:0 0 auto}
         .eta-action-icon{
@@ -600,34 +596,16 @@ const ElsewhereTravelAssistant: React.FC = () => {
           stroke-linecap:round;stroke-linejoin:round;opacity:.86;
         }
         .eta-action-icon-whatsapp{opacity:.9}
-        .eta-action:active{
-          background:var(--public-accent-amber-tint);border-color:var(--public-accent-amber);
-          transform:translateY(0) scale(.98);box-shadow:none;
-        }
         .eta-live-note,.eta-continuation{margin:0;color:var(--public-muted);font-size:13px;font-weight:500;line-height:1.45}
         .eta-composer{
-          margin-top:24px;padding:18px 18px 14px;border:0;border-radius:18px;background:#fff;
+          margin-top:var(--space-6);padding:0;border:0;background:transparent;
           cursor:text;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
           transition:box-shadow .15s ease,background-color .15s ease;
         }
-        .eta-composer:focus-within{box-shadow:0 6px 18px rgba(26,58,42,.09)}
-        .eta-composer:active{box-shadow:0 4px 12px rgba(26,58,42,.08)}
         .eta-field{position:relative;box-shadow:none}
         .eta-composer:focus-within .eta-field{box-shadow:none}
-        .eta-field textarea{
-          width:100%;min-height:92px;padding:0 0 14px;border:0!important;border-radius:0!important;outline:0!important;resize:none;
-          appearance:none;-webkit-appearance:none;background:transparent!important;box-shadow:none!important;
-          -webkit-tap-highlight-color:transparent;touch-action:manipulation;
-          color:var(--public-heading);font-family:var(--font-sans);font-size:var(--public-body-size);font-weight:var(--public-body-weight);
-          line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
-        }
-        .eta-field textarea:hover,
-        .eta-field textarea:focus,
-        .eta-field textarea:focus-visible{
-          border:0!important;border-color:transparent!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
-        }
+        .eta-field textarea{display:block;max-width:100%;overflow-wrap:anywhere}
         .eta-field textarea::placeholder{color:var(--public-muted)}
-        .eta-field textarea:focus-visible{outline:2px solid var(--public-brand-green)!important;outline-offset:2px}
         .eta-composer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
         .eta-hint{color:var(--public-muted);font-size:15px;font-weight:400;line-height:1.35;letter-spacing:var(--public-body-tracking)}
         .eta-tools{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
@@ -671,17 +649,11 @@ const ElsewhereTravelAssistant: React.FC = () => {
         }
         @media(hover:hover) and (pointer:fine){
           .eta-tab:hover::before{background:rgba(239,249,207,.78)}
-          .eta-chip:hover{border-color:var(--public-brand-lime);background:var(--public-lime-tint);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-          .eta-action:hover{
-            background:#fff;border-color:var(--public-accent-amber);
-            transform:translateY(-1px);
-            box-shadow:0 5px 14px rgba(240,168,24,.18),0 2px 5px rgba(26,58,42,.08);
-          }
+          .eta-chip:hover{border-color:var(--public-brand-lime);background:var(--public-lime-tint);transform:none;box-shadow:none}
           .eta-clear:hover{background:var(--public-lime-tint);color:var(--public-brand-green)}
           .eta-send:not(:disabled):hover{background:var(--lime-hover)}
         }
         @media(hover:none) and (pointer:coarse){
-          .eta-composer:focus-within{background:rgba(209,244,112,.055);box-shadow:0 5px 14px rgba(26,58,42,.09)}
           .eta-mic-slot :global(.voice-search-mic:active){background:var(--public-lime-tint)}
           .eta-action:active,.eta-chip:active,.eta-send:not(:disabled):active,.eta-clear:active{
             filter:saturate(1.04);
@@ -712,7 +684,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-line{font-size:var(--public-body-size)}
           .eta-field textarea{font-size:var(--public-mobile-form-font-size)}
           .eta-composer-foot{flex-wrap:wrap}.eta-hint{flex:1 1 100%}.eta-tools{width:100%;justify-content:flex-end}
-          .eta-result{grid-template-columns:1fr;padding:18px}.eta-result h3{font-size:var(--public-mobile-card-size)}.eta-desc{font-size:16px}.eta-result-side{align-items:flex-start;text-align:start}.eta-checkout{align-items:flex-start}.eta-actions{align-items:flex-start;margin-inline-start:0}
+          .eta-result{grid-template-columns:1fr;padding:var(--public-card-padding-mobile)}.eta-result h3{font-size:var(--public-mobile-card-size)}.eta-desc{font-size:var(--public-body-size)}.eta-result-side{align-items:flex-start;text-align:start}.eta-checkout{align-items:flex-start}.eta-actions{align-items:flex-start;margin-inline-start:0}
         }
         @media(max-width:380px){
           .eta-tab{padding-inline:12px}
@@ -727,7 +699,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-loading-line::after{width:100%;transform:none;animation:none}
         }
         @media(prefers-reduced-motion:reduce) and (hover:none) and (pointer:coarse){
-          .eta-composer:focus-within{box-shadow:none}
         }
         @media(horizontal-viewport-segments:2){
           .eta-shell{max-width:calc(env(viewport-segment-width 0 0) - (2 * var(--public-mobile-page-gutter)));margin-inline-start:max(var(--public-mobile-page-gutter),env(viewport-segment-left 0 0));margin-inline-end:auto}

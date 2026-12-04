@@ -161,11 +161,26 @@ try {
       const buttonStyle = await primary.evaluate(el => ({ height: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius, background: getComputedStyle(el).backgroundColor }));
       assert.ok(buttonStyle.height >= 44, 'Primary action target');
       assert.equal(buttonStyle.radius, '6px');
-      if (!scenario.forcedColors) assert.equal(buttonStyle.background, 'rgb(209, 244, 112)');
+      if (!scenario.forcedColors) assert.equal(buttonStyle.background, 'rgba(209, 244, 112, 0.22)');
       await primary.click();
       await gallery.getByText('Sample action completed.', { exact: true }).waitFor();
       assert.ok(await gallery.getByRole('button', { name: 'Disabled action' }).isDisabled());
       assert.ok(await gallery.getByRole('button', { name: 'Processing…' }).isDisabled());
+      const sampleName = gallery.getByRole('textbox', { name: 'Sample name' });
+      const sampleNote = gallery.getByRole('textbox', { name: 'Sample note' });
+      const sampleSubmit = gallery.getByRole('button', { name: 'Submit sample' });
+      assert.ok(await sampleSubmit.isDisabled());
+      await sampleName.fill('Synthetic customer');
+      await sampleNote.fill('Synthetic request only');
+      const fieldStyle = await sampleNote.evaluate(el => {
+        const s = getComputedStyle(el);
+        return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, outline:s.outlineWidth };
+      });
+      assert.equal(fieldStyle.radius, '6px');
+      assert.ok(fieldStyle.height >= 116 && parseFloat(fieldStyle.outline) >= 2);
+      if (!scenario.forcedColors) assert.equal(fieldStyle.background, 'rgba(209, 244, 112, 0.22)');
+      await sampleSubmit.click();
+      await gallery.getByText('Sample form completed.', { exact: true }).waitFor();
       const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
       assert.equal(await error.count(), 1);
       if (!scenario.forcedColors) {
@@ -180,6 +195,8 @@ try {
       await gallery.getByRole('button', { name: 'Reset examples' }).click();
       if (scenario.rtl) await gallery.getByRole('group', { name: 'Preview direction' }).getByRole('button', { name: 'RTL' }).click();
       assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
+      assert.equal(await sampleName.inputValue(), '');
+      assert.equal(await sampleNote.inputValue(), '');
       const bounds = await gallery.evaluate(el => {
         const r = el.getBoundingClientRect();
         return { width: r.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth };

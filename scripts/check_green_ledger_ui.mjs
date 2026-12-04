@@ -119,7 +119,14 @@ check('error summary and report heading receive focus', () => {
   ok(/aria-describedby/.test(readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')), 'errors must be linked with aria-describedby');
 });
 
-const css = (calc.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+const sharedStyleSource = readFileSync('src/components/greenLedger/GreenLedgerStyles.tsx', 'utf8');
+const css = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+check('all four tools mount the shared screen and print styles', () => {
+  for (const name of ['EnergyCalculator', 'CbamPack', 'PermitTracker', 'Scope12Inventory']) {
+    const source = readFileSync('src/components/greenLedger/' + name + '.tsx', 'utf8');
+    ok(source.includes('<GreenLedgerStyles />') && !source.includes('<style jsx global>'), name + ' must use the shared stylesheet');
+  }
+});
 check('page styles are gl- scoped', () => {
   ok(css.length > 500, 'style block not found');
   const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
@@ -405,7 +412,7 @@ try {
     }
   });
   check('cbam styles: gl- scoped, 44px targets, focus, reduced motion, forced colours, print, reflow', () => {
-    const cbamCss = (cbamSrc.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+    const cbamCss = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
     ok(cbamCss.length > 500, 'style block not found');
     const selectors = cbamCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
     for (const raw of selectors) {
@@ -529,7 +536,7 @@ try {
     }
   });
   check('permit styles: gl- scoped, 44px targets, focus, reduced motion, forced colours, print, reflow', () => {
-    const css = (permitSrc.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+    const css = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
     ok(css.length > 500, 'style block not found');
     const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
     for (const raw of selectors) {
@@ -647,7 +654,7 @@ try {
     }
   });
   check('scope 1 and 2 styles: gl- scoped, 44px targets, focus, reduced motion, forced colours, print, reflow', () => {
-    const css = (s12Src.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
+    const css = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
     ok(css.length > 500, 'style block not found');
     const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|keyframes)[^{]*\{/g, ' ').match(/[^{}@]+(?=\{)/g) ?? [];
     for (const raw of selectors) {
