@@ -13,7 +13,7 @@ import { publishedFlowById } from '../../../lib/canonicalFlows';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const statusColor = (status: string): string =>
-  status === 'PUBLISHED' ? 'var(--accent)' : status === 'THROTTLED' ? '#92400e' : '#374151';
+  status === 'PUBLISHED' ? 'var(--accent)' : status === 'THROTTLED' ? 'var(--warning)' : '#374151';
 
 const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => {
   const toast = useToastContext();

@@ -225,7 +225,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
                 { mmMetrics.cached?.metrics?.length
                   ? <>Last reading: { mmMetrics.cached.metrics.length } row{ mmMetrics.cached.metrics.length === 1 ? '' : 's' }{ mmMetrics.cached.readAt ? ' · ' + new Date( mmMetrics.cached.readAt * 1000 ).toLocaleString() : '' }</>
                   : <>{ mmMetrics.note }</> }
-                <div style={ { marginTop: 4, color: '#92400e' } }>
+                <div style={ { marginTop: 4, color: 'var(--warning)' } }>
                   Not available for this WABA via <code>{ mmMetrics.edge }</code>{ mmMetrics.reason ? ' — ' + mmMetrics.reason : '' }
                 </div>
               </div>

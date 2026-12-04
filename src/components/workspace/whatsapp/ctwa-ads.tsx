@@ -171,9 +171,9 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                 spends until you publish and Meta approves. Uses the Marketing API (<code>ads_management</code>).
             </p>
 
-            <div style={ { ...card, background: '#fffbeb', borderColor: '#fde68a' } }>
+            <div style={ { ...card, background: 'var(--warning-bg)', borderColor: 'var(--border-dark)' } }>
                 <b style={ { fontSize: 'var(--text-sm)' } }>Prerequisite</b>
-                <p style={ { fontSize: 'var(--text-sm)', color: '#92400e', margin: '4px 0 0' } }>
+                <p style={ { fontSize: 'var(--text-sm)', color: 'var(--warning)', margin: '4px 0 0' } }>
                     The Facebook Page used for the ad must have a WhatsApp Business number connected
                     (Meta Business Suite → Page → Settings → WhatsApp). Without it, Meta rejects the ad set
                     with &quot;Page with WhatsApp Business account required&quot;.

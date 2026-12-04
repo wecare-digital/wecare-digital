@@ -239,7 +239,7 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
       <div style={{ flex: 1 }} />
       {selected.size > 0 && (<div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{selected.size} selected</span>
-        <button onClick={() => onBulkClean([...selected].map((path: string) => { const p = pages.find((x: SitePage) => x.path === path); return { path, name: p?.name || path, type: p?.type || 'site' }; }))} disabled={!!bulkRunning} style={{ ...btn, background: '#fef3c7', fontWeight: 600 }}>{bulkRunning === 'clean' ? 'Cleaning...' : `Bulk Clean (${selected.size})`}</button>
+        <button onClick={() => onBulkClean([...selected].map((path: string) => { const p = pages.find((x: SitePage) => x.path === path); return { path, name: p?.name || path, type: p?.type || 'site' }; }))} disabled={!!bulkRunning} style={{ ...btn, background: 'var(--warning-bg)', fontWeight: 600 }}>{bulkRunning === 'clean' ? 'Cleaning...' : `Bulk Clean (${selected.size})`}</button>
         {(() => { const ids = [...selected].map((s: string) => getAudit(s)).filter((a: any) => a?.status === 'pending_review').map((a: any) => a!.id); return ids.length ? <button onClick={() => onBulkApprove(ids)} disabled={!!bulkRunning} style={{ ...btn, background: '#dbeafe', fontWeight: 600 }}>Bulk Approve ({ids.length})</button> : null; })()}
         <button onClick={selNone} style={{ ...btn, background: '#f3f4f6' }}>Clear</button>
       </div>)}
@@ -266,7 +266,7 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
             <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
             <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
             <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, p.type)} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: '#fef3c7' }}>Clean</button>
+              <button onClick={() => onCleanAudit(p.path, p.name, p.type)} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
             </div></td>
           </tr>); })}{filtered.length === 0 && <tr><td colSpan={11} style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No pages match filter.</td></tr>}</tbody>
@@ -282,8 +282,8 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
 function SystemPagesTab({ pages, bulkRunning, onCleanAudit, onViewAudit, getAudit, search, setSearch }: any) {
   const filtered = search ? pages.filter((p: SitePage) => { const q = search.toLowerCase(); return p.name.toLowerCase().includes(q) || p.path.toLowerCase().includes(q); }) : pages;
   return (<>
-    <div className="card" style={{ padding: 16, marginBottom: 16, borderLeft: '4px solid #f59e0b' }}>
-      <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: '#92400e', marginBottom: 4 }}>System Pages — noindex by default</h3>
+    <div className="card" style={{ padding: 16, marginBottom: 16, borderLeft: '4px solid var(--warning)' }}>
+      <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--warning)', marginBottom: 4 }}>System Pages — noindex by default</h3>
       <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
         These pages should have <code style={{ background: '#f3f4f6', padding: '1px 4px', borderRadius: 3 }}>noindex, nofollow</code> meta robots tag. Monitor for accidental indexing.
       </p>
@@ -302,11 +302,11 @@ function SystemPagesTab({ pages, bulkRunning, onCleanAudit, onViewAudit, getAudi
             <td style={td}>{i + 1}</td>
             <td style={{ ...td, fontWeight: 600 }}>{p.name}</td>
             <td style={{ ...td, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</td>
-            <td style={{ ...td, textAlign: 'center' }}><span style={{ padding: '2px 8px', background: '#fef3c7', color: '#92400e', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600 }}>noindex</span></td>
+            <td style={{ ...td, textAlign: 'center' }}><span style={{ padding: '2px 8px', background: 'var(--warning-bg)', color: 'var(--warning)', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600 }}>noindex</span></td>
             <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
             <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
             <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, 'system')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: '#fef3c7' }}>Clean</button>
+              <button onClick={() => onCleanAudit(p.path, p.name, 'system')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
               <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ ...btn, background: '#f3f4f6', textDecoration: 'none', color: '#374151', display: 'inline-flex', alignItems: 'center' }}>Open</a>
             </div></td>
@@ -370,7 +370,7 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
             <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
             <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
             <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(productPath, p.name, 'product')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: '#fef3c7' }}>Clean</button>
+              <button onClick={() => onCleanAudit(productPath, p.name, 'product')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
             </div></td>
           </tr>); })}{filtered.length === 0 && <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No products match filter.</td></tr>}</tbody>
@@ -428,7 +428,7 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
             <td style={{ ...td, fontWeight: 600 }}><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{p.name}</a></td>
             <td style={{ ...td, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</td>
             <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits" style={{ ...btn, background: '#fef3c7' }}>Clean</button>
+              <button onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               <button onClick={() => onRemove(p.path)} style={{ ...btn, background: '#e5e7eb', color: '#374151' }}>Remove</button>
             </div></td>
           </tr>); })}</tbody>
@@ -539,9 +539,9 @@ function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit |
     </div>}
 
     {/* Warnings */}
-    {audit.warnings?.length > 0 && <div className="card" style={{ padding: 16, marginBottom: 16, borderLeft: '4px solid #f59e0b' }}>
-      <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: '#92400e', marginBottom: 8 }}>⚠️ Warnings ({audit.warnings.length})</h3>
-      {audit.warnings.map((w: string, i: number) => <div key={i} style={{ fontSize: 'var(--text-xs)', color: '#92400e', padding: '2px 0' }}>- {w}</div>)}
+    {audit.warnings?.length > 0 && <div className="card" style={{ padding: 16, marginBottom: 16, borderLeft: '4px solid var(--warning)' }}>
+      <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--warning)', marginBottom: 8 }}>⚠️ Warnings ({audit.warnings.length})</h3>
+      {audit.warnings.map((w: string, i: number) => <div key={i} style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', padding: '2px 0' }}>- {w}</div>)}
     </div>}
 
     {/* Score Breakdown */}
@@ -709,8 +709,8 @@ function CF({ label, value, max }: { label: string; value: string; max: number }
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const bg = status === 'applied' ? '#dcfce7' : status === 'approved' ? '#dbeafe' : status === 'pending_review' ? '#fef3c7' : '#f3f4f6';
-  const color = status === 'applied' ? '#166534' : status === 'approved' ? '#1e40af' : status === 'pending_review' ? '#92400e' : 'var(--text-muted)';
+  const bg = status === 'applied' ? '#dcfce7' : status === 'approved' ? '#dbeafe' : status === 'pending_review' ? 'var(--status-pending-bg)' : '#f3f4f6';
+  const color = status === 'applied' ? '#166534' : status === 'approved' ? '#1e40af' : status === 'pending_review' ? 'var(--status-pending-fg)' : 'var(--text-muted)';
   return <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600, background: bg, color }}>{status.replace('_', ' ')}</span>;
 }
 

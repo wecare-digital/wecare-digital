@@ -196,7 +196,7 @@ const CodeRepo: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                         fontSize: 'var(--text-xs)',
                         padding: '1px 6px',
                         borderRadius: 4,
-                        background: asset.status === 'Published' ? 'var(--lime)' : '#fef3c7',
+                        background: asset.status === 'Published' ? 'var(--lime)' : 'var(--warning-bg)',
                         color: 'var(--accent)',
                         fontWeight: 500,
                       }}>

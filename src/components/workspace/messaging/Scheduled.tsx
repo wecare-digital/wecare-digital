@@ -14,8 +14,8 @@ import { colors } from '../../../lib/design-tokens';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const STATUS_COLOR: Record<string, { fg: string; bg: string }> = {
-    pending: { fg: '#b45309', bg: '#fffbeb' },
-    dispatching: { fg: '#b45309', bg: '#fffbeb' },
+    pending: { fg: 'var(--status-pending-fg)', bg: 'var(--status-pending-bg)' },
+    dispatching: { fg: 'var(--status-pending-fg)', bg: 'var(--status-pending-bg)' },
     dispatch_unknown: { fg: '#1f2937', bg: '#f5f5f5' },
     sent: { fg: '#1d4ed8', bg: '#eff6ff' },
     failed: { fg: '#1f2937', bg: '#f5f5f5' },

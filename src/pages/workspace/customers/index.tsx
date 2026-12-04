@@ -1526,7 +1526,7 @@ const Customers: React.FC<PageProps> = () => {
                         is the useful half - it tells the user whether "no contacts"
                         means "none yet" or "could not reach the backend". The table
                         name told them nothing they could act on. */}
-                    <p style={{ fontSize: 'var(--text-xs)', color: '#d97706', marginTop: 8 }}>API: {api.getConnectionStatus().status}</p>
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', marginTop: 8 }}>API: {api.getConnectionStatus().status}</p>
                   </div>
                 )}
               </div>

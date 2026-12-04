@@ -3799,7 +3799,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-air-summary-icon{flex:0 0 16px;width:16px;height:16px;padding:2px;border-radius:50%;background:var(--lime);fill:var(--green)}
         .vl-live-freshness{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:5px 9px;border:1px solid var(--lime);border-radius:var(--pill-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-meta-size);font-weight:700;line-height:1.25;white-space:nowrap}
         .vl-live-freshness-icon{flex:0 0 15px;width:15px;height:15px;fill:currentColor}
-        .vl-live-data-age.is-stale,.vl-live-mobile-copy .vl-live-freshness.is-stale,.vl-live-wx-freshness.is-stale{background:var(--lime-tint);color:var(--green)}
+        .vl-live-data-age.is-stale,.vl-live-mobile-copy .vl-live-freshness.is-stale,.vl-live-wx-freshness.is-stale{background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink);border-color:var(--public-card-hairline)}
         .vl-live-local-time-status{color:var(--muted);font-weight:600}
 
         .vl-live-air-pollutants,.vl-live-air-heatmap,.vl-live-air-forecast,.vl-live-air-health,.vl-live-air-history{margin-top:var(--vl-section-gap);padding-top:var(--vl-section-pad);border-top:1px solid var(--hair)}
@@ -4917,7 +4917,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section-title,.vl-live-clock-layout .vl-live-wx-daily>.vl-live-section-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance}
         .vl-live-clock-layout .vl-live-day-periods>.vl-live-open-period{background:var(--public-bg);border:0;border-top:1px solid var(--public-hairline);padding:12px 0}
         .vl-live-clock-layout .vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale,.vl-live-clock-layout .vl-live-wx-freshness.is-stale{border:0;border-radius:0;background:transparent;padding:0;color:var(--public-muted);font-size:var(--public-meta-size);font-weight:var(--public-body-weight);white-space:normal}
-        .vl-live-clock-layout .vl-live-freshness.is-stale{color:var(--public-brand-green)}
+        .vl-live-clock-layout .vl-live-freshness.is-stale{color:var(--public-status-neutral-ink)}
         .vl-live-clock-layout .vl-live-freshness :global(.vl-live-freshness-icon),.vl-live-clock-layout .vl-live-wx-freshness .vl-live-freshness-icon{display:none}
         .vl-live-clock-layout .vl-live-outlook{background:var(--public-bg);border:0;border-bottom:1px solid var(--public-hairline);padding:10px 0;border-radius:0}
         .vl-live-clock-layout .vl-live-integrated-utilities{gap:24px;padding-block:12px}
@@ -5042,7 +5042,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-dominant-tag{display:block;font-weight:600;font-size:var(--public-meta-size);color:var(--public-body);line-height:1.35;text-decoration:none;margin-top:3px}
         .vl-live-clock-layout .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label{text-decoration:none}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row.is-dominant{border-inline-start:3px solid #9849e8;padding-inline-start:8px}
-        .vl-live-clock-layout .vl-live-freshness.is-stale{color:#80551b;font-weight:600}
+        .vl-live-clock-layout .vl-live-freshness.is-stale{color:var(--public-status-neutral-ink);font-weight:600}
         .vl-live-time-unavailable{color:var(--public-body);font-size:var(--public-meta-size)}
         .vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alerts{margin:0 0 16px}
         .vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alert.sev-extreme,.vl-live-clock-layout .vl-live-workspace-location .vl-live-wx-alert.sev-severe{border-inline-start-color:#a63732}
@@ -5275,7 +5275,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-v10-scene-heading{grid-area:scenehead;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;min-width:0;margin:16px 0 18px}
         .vl-v10-section-title{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
         .vl-v10-scene-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--public-brand-green);min-width:0}
-        .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-brand-green)}
+        .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-status-neutral-ink)}
         .vl-v10-scene-meta .vl-v10-units{display:flex;flex:none;background:var(--public-lime-tint,#f2f9de);border-radius:8px;gap:0;padding:4px;margin:0}
         .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
         .vl-live-connected-workspace>.vl-live-side-map{align-self:start;margin:0;gap:8px}

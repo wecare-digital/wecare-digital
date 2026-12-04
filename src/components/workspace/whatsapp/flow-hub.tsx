@@ -230,11 +230,11 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
   const formatPaise = ( p: number ) => `₹${( p / 100 ).toFixed( 0 )}`;
   const formatDate = ( ts: number ) => ts ? new Date( ts * 1000 ).toLocaleString( 'en-IN' ) : '—';
   const statusColor = ( s: string ) => {
-    const m: Record<string, string> = { open: '#3b82f6', in_progress: '#f59e0b', resolved: '#10b981', closed: 'var(--text-muted)', cancelled: '#52635a' };
+    const m: Record<string, string> = { open: '#3b82f6', in_progress: '#6b7280', resolved: '#10b981', closed: 'var(--text-muted)', cancelled: '#52635a' };
     return m[ s ] || 'var(--text-muted)';
   };
   const payColor = ( s: string ) => {
-    const m: Record<string, string> = { none: '#9ca3af', pending: '#f59e0b', captured: '#10b981', failed: '#52635a', refunded: '#8b5cf6' };
+    const m: Record<string, string> = { none: '#9ca3af', pending: '#6b7280', captured: '#10b981', failed: '#52635a', refunded: '#8b5cf6' };
     return m[ s ] || '#9ca3af';
   };
 
@@ -458,7 +458,7 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
               { exporting ? 'Exporting...' : '📥 CSV' }
             </button>
             <button onClick={ handleSlaCheck } disabled={ slaRunning }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fef3c7', color: '#92400e' } }>
+              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: 'var(--warning-bg)', color: 'var(--warning)' } }>
               { slaRunning ? 'Running...' : '⏰ SLA Check' }
             </button>
             { slaResult && (
@@ -574,9 +574,9 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
                   <div style={ { fontSize: '1.5rem', fontWeight: 700, color: '#166534' } }>{ formatPaise( stats.capturedAmount ) }</div>
                   <div style={ { fontSize: '0.75rem', color: '#15803d' } }>Captured</div>
                 </div>
-                <div style={ { background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '0.5rem', padding: '1rem', textAlign: 'center' } }>
-                  <div style={ { fontSize: '1.5rem', fontWeight: 700, color: '#92400e' } }>{ formatPaise( stats.pendingAmount ) }</div>
-                  <div style={ { fontSize: '0.75rem', color: '#b45309' } }>Pending</div>
+                <div style={ { background: 'var(--warning-bg)', border: '1px solid var(--border-dark)', borderRadius: '0.5rem', padding: '1rem', textAlign: 'center' } }>
+                  <div style={ { fontSize: '1.5rem', fontWeight: 700, color: 'var(--warning)' } }>{ formatPaise( stats.pendingAmount ) }</div>
+                  <div style={ { fontSize: '0.75rem', color: 'var(--warning)' } }>Pending</div>
                 </div>
                 <div style={ { background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '1rem', textAlign: 'center' } }>
                   <div style={ { fontSize: '1.5rem', fontWeight: 700, color: '#374151' } }>{ stats.total }</div>

@@ -41,7 +41,7 @@ const EVENT_SELECT_STYLE: React.CSSProperties = { marginBottom: 10 };
 const dsCodeVerified: React.CSSProperties = { background: '#ecfdf5', padding: '2px 6px', borderRadius: 4, color: '#065f46' };
 /** Dataset id taken from configuration: amber, and the adjacent text — not the colour alone —
  *  carries the meaning, so the distinction survives without colour perception. */
-const dsCodeConfigured: React.CSSProperties = { background: '#fffbeb', padding: '2px 6px', borderRadius: 4, color: '#92400e' };
+const dsCodeConfigured: React.CSSProperties = { background: 'var(--warning-bg)', padding: '2px 6px', borderRadius: 4, color: 'var(--warning)' };
 const FALLBACK_EVENTS = [ 'Purchase', 'LeadSubmitted', 'AddToCart', 'InitiateCheckout' ];
 
 const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
@@ -148,13 +148,13 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
                         <div style={ { fontSize: 'var(--text-md)' } }>
                             Dataset ID: <code style={ dsFixed ? dsCodeConfigured : dsCodeVerified }>{ dsId }</code>
                             { dsFixed && (
-                                <span style={ { color: '#b45309', marginLeft: 8 } }>
+                                <span style={ { color: 'var(--warning)', marginLeft: 8 } }>
                                     (configured — verify the link in Events Manager)
                                 </span>
                             ) }
                         </div>
                     )
-                    : <div style={ { fontSize: 'var(--text-md)', color: '#b45309' } }>{ dsErr ? `Error: ${dsErr?.message || JSON.stringify( dsErr )}` : 'No dataset linked yet.' }</div> }
+                    : <div style={ { fontSize: 'var(--text-md)', color: 'var(--warning)' } }>{ dsErr ? `Error: ${dsErr?.message || JSON.stringify( dsErr )}` : 'No dataset linked yet.' }</div> }
                 <div style={ { marginTop: 10 } }>
                     <Button onClick={ doCreateDataset } disabled={ busy !== '' }>{ busy === 'dataset' ? 'Working…' : 'Re-check dataset' }</Button>
                 </div>

@@ -78,7 +78,7 @@ const CHANNEL_BADGES: Record<string, { bg: string; color: string; label: string 
 };
 
 const STATUS_BADGES: Record<string, { bg: string; color: string; label: string }> = {
-  pending: { bg: '#fffbeb', color: '#b45309', label: 'Pending' },
+  pending: { bg: 'var(--status-pending-bg)', color: 'var(--status-pending-fg)', label: 'Pending' },
   queued: { bg: 'var(--bg-secondary)', color: 'rgba(0,0,0,.54)', label: 'Queued' },
   sent: { bg: '#eff6ff', color: '#1d4ed8', label: 'Sent' },
   delivered: { bg: '#f0fdfa', color: '#0f766e', label: 'Delivered' },
@@ -444,10 +444,10 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
         .card-label{font-size:var(--text-md);color:rgba(0,0,0,.54)}
 
         .reasons{
-          background:#fffbeb;border:1px solid #b45309;border-radius:13px;
+          background:var(--warning-bg);border:1px solid var(--warning);border-radius:13px;
           padding:14px 18px;margin:0 0 20px;
         }
-        .reasons-title{font-size:var(--text-md);font-weight:600;color:#b45309}
+        .reasons-title{font-size:var(--text-md);font-weight:600;color:var(--warning)}
         .reasons-list{margin:8px 0 0;padding-left:18px}
         .reasons-list li{font-size:var(--text-md);color:rgba(0,0,0,.898);line-height:1.6}
 

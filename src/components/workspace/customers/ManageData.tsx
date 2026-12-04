@@ -166,7 +166,7 @@ const CLASS_LABEL: Record<MergeClassification, string> = {
 // semantic design tokens with the prior hex kept as a fallback so rendering is unchanged.
 const CLASS_COLOR: Record<MergeClassification, string> = {
   'safe': 'var(--success, #15803d)',
-  'needs-review': 'var(--warning, #b45309)',
+  'needs-review': 'var(--warning, #52635a)',
   'blocked-by-financial-history': 'var(--danger, #1f2937)',
 };
 

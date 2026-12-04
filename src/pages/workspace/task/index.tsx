@@ -52,7 +52,7 @@ const STATUSES: { id: Status; label: string; hint: string }[] = [
 ];
 
 const STATUS_PAINT: Record<Status, { bg: string; fg: string }> = {
-  open: { bg: '#fffbeb', fg: '#b45309' },
+  open: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
   pending: { bg: '#eff6ff', fg: '#1d4ed8' },
   resolved: { bg: '#f0fdf4', fg: '#15803d' },
 };

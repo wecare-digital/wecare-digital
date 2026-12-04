@@ -23,3 +23,7 @@ Adopters: Blog/News listing via BlogIndexView, Shop, product perspectives, publi
 - Compare Home, Blog/News, Shop, product pages, Nano Climate and checkout on desktop and mobile, including 160–340px reflow, translated labels and RTL.
 - Test real search, pagination, forecasts, heatmap, retries, keyboard focus, disabled controls, forced colors and reduced motion. Check neutral/lime contrast; visible numerical values must remain readable.
 - Source assertions are not proof of browser rendering or complete accessibility. Keep as draft until reviewed; no production deployment requested by this PR.
+
+## Status palette (owner-approved)
+
+No red or amber paint for general errors, warnings, pending/delayed or unavailable states. Use a neutral surface (#f3f5f0), charcoal error ink (#374151), muted green-grey warning ink (#52635a), and explicit state wording/icons. Keep lime for selection/actions/success and retain accessible focus and persistent error/warning feedback. Informational/processing notifications are neutral; successful notifications retain the established lime treatment. Preserve existing Home/category identity, provider attribution, scientific AQI/UV/weather-risk scales, and their severity semantics. This is a presentation-only rule, not a change to freshness thresholds, request behavior, or data.

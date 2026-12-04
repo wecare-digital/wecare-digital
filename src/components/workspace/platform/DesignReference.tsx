@@ -1416,12 +1416,12 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <span style={ { flex: 1, fontSize: 13 } }>Rahul Sharma</span>
                                         <span style={ { fontSize: 11, color: C.textMuted } }>click to edit</span>
                                     </div>
-                                    <div style={ { display: 'flex', alignItems: 'center', padding: '6px 10px', background: '#fffbeb', borderBottom: `1px solid ${C.border}` } }>
+                                    <div style={ { display: 'flex', alignItems: 'center', padding: '6px 10px', background: 'var(--warning-bg)', borderBottom: `1px solid ${C.border}` } }>
                                         <input type="text" defaultValue="Priya Patel" style={ { flex: 1, height: 32, border: `1.5px solid ${C.lime}`, borderRadius: 8, padding: '0 8px', fontSize: 13 } } readOnly />
                                         <span style={ { marginLeft: 8, fontSize: 11, color: C.textMuted } }>↵ save · Esc cancel</span>
                                     </div>
                                 </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Click cell → input appears. Yellow bg (#fffbeb) while editing. Enter saves, Escape cancels.</div>
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Click cell → input appears. Neutral background while editing. Enter saves, Escape cancels.</div>
                             </div>
 
                             {/* Tag System */ }

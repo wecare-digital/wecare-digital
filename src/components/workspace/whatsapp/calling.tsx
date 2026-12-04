@@ -1373,7 +1373,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     </button>
                   </div>
                   { outboundPermStatus && (
-                    <div style={ { marginTop: '8px', fontSize: 'var(--text-xs)', color: ( outboundPermStatus === 'temporary' || outboundPermStatus === 'permanent' ) ? '#166534' : '#92400e' } }>
+                    <div style={ { marginTop: '8px', fontSize: 'var(--text-xs)', color: ( outboundPermStatus === 'temporary' || outboundPermStatus === 'permanent' ) ? '#166534' : 'var(--warning)' } }>
                       Permission status: <strong>{ outboundPermStatus }</strong>
                       { outboundPermStatus === 'no_permission' && ' — ask the user to tap Allow, or have them call/message you first.' }
                     </div>
@@ -2023,8 +2023,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <details style={ { border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px' } }>
                   <summary style={ { fontSize: 'var(--text-sm)', fontWeight: 500, cursor: 'pointer' } }>Voicemail (advanced)</summary>
                   <div style={ { marginTop: 10 } }>
-                    <div style={ { display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, marginBottom: 10 } }>
-                      <span style={ { fontSize: 'var(--text-xs)', color: '#92400e', lineHeight: 1.5 } }>
+                    <div style={ { display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', background: 'var(--warning-bg)', border: '1px solid var(--border-dark)', borderRadius: 8, marginBottom: 10 } }>
+                      <span style={ { fontSize: 'var(--text-xs)', color: 'var(--warning)', lineHeight: 1.5 } }>
                         Voicemail is not part of Meta&apos;s published Calling API reference (as of Nov 2025).
                         This editor passes a raw JSON <code>voicemail</code> object straight through to
                         <code> POST /{ '{phone-number-id}' }/settings</code>. Use only with a schema confirmed by your Meta contact.

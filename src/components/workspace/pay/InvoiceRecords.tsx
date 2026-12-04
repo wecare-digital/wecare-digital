@@ -45,7 +45,7 @@ const PER_PAGE = 25;
 const PAID: Record<string, { bg: string; fg: string }> = {
   captured: { bg: '#f0fdf4', fg: '#15803d' },
   paid: { bg: '#f0fdf4', fg: '#15803d' },
-  pending: { bg: '#fffbeb', fg: '#b45309' },
+  pending: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
   failed: { bg: '#f5f5f5', fg: '#1f2937' },
   refunded: { bg: '#eff6ff', fg: '#1d4ed8' },
   cancelled: { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' },
@@ -454,7 +454,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         }
         .ir-inner{max-width:1300px;margin:0 auto;padding:0 24px;box-sizing:border-box}
         .ir-head{margin:0 0 28px}
-        .ir-scope-error{padding:18px;border:1px solid #b45309;border-radius:12px;background:#fffbeb;color:#78350f;font-size:14px;line-height:1.5}
+        .ir-scope-error{padding:18px;border:1px solid var(--danger);border-radius:12px;background:var(--warning-bg);color:var(--danger);font-size:14px;line-height:1.5}
         .ir-h1{
           font-size:clamp(36px,4.3vw,60px);font-weight:600;line-height:1.04;
           letter-spacing:-0.04em;color:rgba(0,0,0,.95);margin:0 0 14px;

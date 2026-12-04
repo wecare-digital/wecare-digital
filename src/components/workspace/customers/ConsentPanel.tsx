@@ -26,7 +26,7 @@ const SOURCES = [ 'DASHBOARD', 'WEB_FORM', 'FLOW_SUBMISSION', 'WHATSAPP_REPLY', 
 const STATE_COLOR: Record<api.ConsentState, string> = {
   OPTED_IN: 'var(--success, #15803d)',
   OPTED_OUT: 'var(--danger, #1f2937)',
-  PENDING: 'var(--warning, #b45309)',
+  PENDING: 'var(--warning, #52635a)',
 };
 
 const STATE_LABEL: Record<api.ConsentState, string> = {

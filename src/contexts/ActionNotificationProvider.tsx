@@ -148,6 +148,7 @@ export function ActionNotificationProvider({
           <div
             key={active.id}
             className={`wc-action-toast${isWorkspace ? ' toast' : ' wc-public-notice is-toast'}`}
+          data-notice-tone={active.type}
             role={active.type === 'error' || active.type === 'warning' ? 'alert' : 'status'}
             aria-live={active.type === 'error' || active.type === 'warning' ? 'assertive' : 'polite'}
             aria-atomic="true"

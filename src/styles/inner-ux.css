@@ -4486,3 +4486,17 @@ html {
   font: 400 var(--public-supporting-size, 14px)/1.5 var(--font-sans, sans-serif);
   overflow-wrap: anywhere;
 }
+
+/* Shared notification geometry remains unchanged. Only non-success paint differs. */
+.wc-action-toast[data-notice-tone="error"],
+.wc-action-toast[data-notice-tone="warning"],
+.wc-action-toast[data-notice-tone="info"],
+.wc-action-toast.tone-error,
+.wc-action-toast.tone-info {
+  --wc-toast-surface: var(--wc-toast-neutral-surface);
+  --wc-toast-stripe: var(--wc-toast-neutral-stripe);
+  --wc-toast-ink: var(--wc-toast-neutral-ink);
+}
+.wc-action-toast[data-notice-tone="error"], .wc-action-toast.tone-error {
+  --wc-toast-stripe: var(--danger);
+}
