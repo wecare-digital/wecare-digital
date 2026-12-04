@@ -228,6 +228,13 @@ for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {
 }
 
 // Retired or invalid URLs are silent handoffs, not splash/loading pages.
+// The missing-page handler must be uniform, with no path-specific exception or redirect registry.
+const notFoundSource = fs.readFileSync(path.join(root, 'src/pages/404.tsx'), 'utf8');
+const fallbackEffect = notFoundSource.match(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\[\s*\]\s*\)/);
+const fallbackBody = (fallbackEffect?.[1] || '').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join(' ');
+if (!/^if\s*\(\s*window\.location\.pathname\s*!==\s*'\/'\s*\)\s*window\.location\.replace\(\s*'\/'\s*\)\s*;?$/.test(fallbackBody)) {
+  failures.push('Missing public URLs must use the universal Home handoff without path-specific exceptions');
+}
 const vaultPage = fs.readFileSync(path.join(root, 'src/pages/vault.tsx'), 'utf8');
 const vaultView = fs.readFileSync(path.join(root, 'src/components/get/GetPage.tsx'), 'utf8');
 const shell = fs.readFileSync(path.join(root, 'src/pages/_app.tsx'), 'utf8');
