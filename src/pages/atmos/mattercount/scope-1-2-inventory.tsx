@@ -1,11 +1,11 @@
 /**
- * Green Ledger Scope 1 and 2 inventory (GL-S06, Scope 1 and 2 part), public page.
+ * MatterCount Scope 1 and 2 inventory (GL-S06, Scope 1 and 2 part), public page.
  *
  * Browser only: no login, no server call, no storage. The data model, derivations and exports live in
  * src/lib/greenLedger/scope12.ts and the form and report in src/components/greenLedger/Scope12Inventory.tsx.
  * This file is only the page shell.
  *
- * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/green-ledger/scope-1-2-inventory'
+ * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/mattercount/scope-1-2-inventory'
  * is registered in PUBLIC_PAGE_META there, in scripts/generate-public-pages.js (which writes
  * config/public-pages.json), in scripts/generate-sitemap.js and in src/content/breadcrumbTrails.ts.
  * Without the _app.tsx entry this page would render an empty body with HTTP 200.
@@ -34,9 +34,9 @@ const jsonLd = (): Record<string, unknown>[] => [
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    '@id': 'https://wecare.digital/atmos/green-ledger/scope-1-2-inventory/#webapp',
+    '@id': 'https://wecare.digital/atmos/mattercount/scope-1-2-inventory/#webapp',
     name: `${ PRODUCT_NAME } Scope 1 and 2 inventory`,
-    url: 'https://wecare.digital/atmos/green-ledger/scope-1-2-inventory/',
+    url: 'https://wecare.digital/atmos/mattercount/scope-1-2-inventory/',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web Browser',
     description: DESCRIPTION,
@@ -49,7 +49,7 @@ const jsonLd = (): Record<string, unknown>[] => [
 
 const Scope12InventoryPage: React.FC = () => (
   <>
-    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/green-ledger/scope-1-2-inventory/" jsonLd={ jsonLd() } />
+    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/mattercount/scope-1-2-inventory/" jsonLd={ jsonLd() } />
     <main className="gl-page">
       <RotatingHero
         insideMain
@@ -60,7 +60,7 @@ const Scope12InventoryPage: React.FC = () => (
         words={ WORDS }
         sub="A free inventory built from the quantities and dates you enter. It runs in your browser, with no login."
       >
-        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/green-ledger/' }, { label: 'Scope 1 and 2 inventory' } ] } />
+        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/mattercount/' }, { label: 'Scope 1 and 2 inventory' } ] } />
       </RotatingHero>
       <Scope12Inventory />
     </main>

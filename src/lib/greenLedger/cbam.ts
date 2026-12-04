@@ -56,7 +56,7 @@ export const CBAM_LIMITS_TEXT: readonly string[] = [
 
 export const O3CI_GUIDE: readonly string[] = [
   'The European Commission describes a CBAM Registry module for operators outside the EU (called O3CI). Check the Commission page for its current terms and cost. An operator can upload installation and emissions data once and share it with EU buyers.',
-  'Registration is understood to need an EU Login account with two-factor authentication. Each user registers individually, then submits an access request. Green Ledger cannot remove these steps and does not log in for you.',
+  `Registration is understood to need an EU Login account with two-factor authentication. Each user registers individually, then submits an access request. ${PRODUCT_NAME} cannot remove these steps and does not log in for you.`,
   'Documents for the access request can include proof of representation and the identity of an authorised representative. Read the current registration guide on the Commission page before you start.',
   'EU buyers share their EORI number with the supplier outside the registry.',
 ];

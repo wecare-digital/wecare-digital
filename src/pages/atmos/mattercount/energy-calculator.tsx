@@ -1,15 +1,15 @@
 /**
- * Green Ledger free energy saving calculator (GL-S01), public page.
+ * MatterCount free energy saving calculator (GL-S01), public page.
  *
  * Browser only: no login, no server call, no storage. The calculation, report and exports live in
  * src/lib/greenLedger and src/components/greenLedger. This file is only the page shell.
  *
- * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/green-ledger/energy-calculator'
+ * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/mattercount/energy-calculator'
  * is registered in PUBLIC_PAGE_META there, in scripts/generate-public-pages.js (which writes
  * config/public-pages.json) and in scripts/generate-sitemap.js. Without the _app.tsx entry this page
  * would render an empty body with HTTP 200. next.config.js sets trailingSlash, so the URL ends in a slash.
  *
- * PRODUCT NAME: pending owner decision (OQ-2). It comes from one constant, src/lib/greenLedger/productName.ts.
+ * PRODUCT NAME: MatterCount, selected by the owner. It comes from one constant, src/lib/greenLedger/productName.ts.
  *
  * Shell follows nano-climate.tsx: own <main>, shared RotatingHero (which owns the single h1 and
  * respects prefers-reduced-motion), PageMeta. Page classes are gl- prefixed. The rotating words reuse
@@ -37,9 +37,9 @@ const jsonLd = (): Record<string, unknown>[] => [
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    '@id': 'https://wecare.digital/atmos/green-ledger/energy-calculator/#webapp',
+    '@id': 'https://wecare.digital/atmos/mattercount/energy-calculator/#webapp',
     name: `${ PRODUCT_NAME } energy saving calculator`,
-    url: 'https://wecare.digital/atmos/green-ledger/energy-calculator/',
+    url: 'https://wecare.digital/atmos/mattercount/energy-calculator/',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web Browser',
     description: DESCRIPTION,
@@ -52,7 +52,7 @@ const jsonLd = (): Record<string, unknown>[] => [
 
 const EnergyCalculatorPage: React.FC = () => (
   <>
-    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/green-ledger/energy-calculator/" jsonLd={ jsonLd() } />
+    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/mattercount/energy-calculator/" jsonLd={ jsonLd() } />
     <main className="gl-page">
       <RotatingHero
         insideMain
@@ -63,7 +63,7 @@ const EnergyCalculatorPage: React.FC = () => (
         words={ WORDS }
         sub="A free estimate from the figures you enter. It runs in your browser, with no login."
       >
-        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/green-ledger/' }, { label: 'Energy calculator' } ] } />
+        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/mattercount/' }, { label: 'Energy calculator' } ] } />
       </RotatingHero>
       <EnergyCalculator />
     </main>

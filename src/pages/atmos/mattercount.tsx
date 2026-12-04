@@ -3,7 +3,7 @@ import ProductPage from '../../components/ProductPage';
 import { breadcrumbTrail } from '../../content/breadcrumbTrails';
 import { productChildByPath } from '../../content/productChildren';
 
-const child = productChildByPath( '/atmos/green-ledger/' );
+const child = productChildByPath( '/atmos/mattercount/' );
 
 const Page: React.FC = () => (
   <ProductPage

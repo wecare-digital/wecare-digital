@@ -95,7 +95,7 @@ const COLUMNS: NavColumn[] = [
             searchTerms: [ 'environment', 'climate', 'sustainability' ],
             children: [
               { label: 'Nano Climate', href: '/atmos/nano-climate/', match: '/atmos/nano-climate', searchTerms: [ 'air quality', 'weather', 'forecast', 'AQI' ] },
-              { label: 'Green Ledger', href: '/atmos/green-ledger/', match: '/atmos/green-ledger', searchTerms: [ 'environmental records', 'sustainability' ] },
+              { label: 'MatterCount', href: '/atmos/mattercount/', match: '/atmos/mattercount', searchTerms: [ 'environmental records', 'sustainability' ] },
             ],
           },
           {
