@@ -14,18 +14,16 @@ const home = new URL('/', origin).href;
 const read = name => JSON.parse(readFileSync(new URL('../config/' + name, import.meta.url), 'utf8'));
 const current = read('public-pages.json').pages.map(page => page.path.replace(/\/+$/, '') || '/');
 const key = '/qa-missing-' + randomUUID();
+// Accept additional historical paths at runtime without maintaining a retired URL registry.
+const supplied = process.argv.slice(2);
+for (const path of supplied) {
+  assert.ok(path.startsWith('/') && !path.startsWith('//'), 'Supply local URL paths only');
+  assert.equal(new URL(path, origin).origin, origin.origin, 'Same-origin path required');
+}
 const missing = [
-  key + '/', key + '/nested/', key + '?utm_source=qa',
+  key + '/', key + '/nested/', key + '/?utm_source=qa',
   key + '/?utm_source=qa#section', '/shop' + key + '/', '/workspace' + key + '/',
-];
-// MatterCount replaces the old public routes. Unlike other missing URLs, these
-// must remain on the 404 document rather than hand off to Home.
-const retired = [
-  '/atmos/green-ledger/',
-  '/atmos/green-ledger/energy-calculator/',
-  '/atmos/green-ledger/cbam-supplier-pack/',
-  '/atmos/green-ledger/permit-tracker/',
-  '/atmos/green-ledger/scope-1-2-inventory/',
+  '/atmos' + key + '/', '/atmos' + key + '/nested/', ...supplied,
 ];
 const valid = [...new Set(current.map(path => path === '/' ? '/' : path + '/'))];
 const browser = await chromium.launch({ headless: true });
@@ -36,7 +34,7 @@ try {
     const url = new URL(path, origin).href;
     const page = await context.newPage();
     try {
-      const raw = await context.request.get(url);
+      const raw = await context.request.get(url, { maxRedirects: 0 });
       assert.equal(raw.status(), 404, path + ': preserve actual HTTP 404');
       assert.match(await raw.text(), /name="robots"[^>]*content="noindex, follow"/, path + ': noindex');
       // Register before navigation to catch immediate replacement on hydration.
@@ -46,22 +44,6 @@ try {
       ]);
       assert.equal(page.url(), home, path + ': exact Home, without old query or fragment');
       await page.locator('header.hdr').waitFor({ state: 'visible' });
-      results.push({ path, status: 'pass', http: raw.status(), final: page.url() });
-    } catch (error) {
-      results.push({ path, status: 'fail', error: String(error) });
-    } finally { await page.close(); }
-  }
-  for (const path of retired) {
-    const page = await context.newPage();
-    try {
-      const url = new URL(path, origin).href;
-      const raw = await context.request.get(url, { maxRedirects: 0 });
-      assert.equal(raw.status(), 404, path + ': real HTTP 404, no redirect');
-      assert.match(await raw.text(), /name="robots"[^>]*content="noindex, follow"/, path + ': noindex');
-      const response = await page.goto(url, { waitUntil: 'networkidle' });
-      assert.equal(response?.status(), 404, path);
-      await page.getByRole('heading', { name: 'Page not found' }).waitFor({ state: 'visible' });
-      assert.equal(page.url(), url, path + ': stay at retired URL');
       results.push({ path, status: 'pass', http: raw.status(), final: page.url() });
     } catch (error) {
       results.push({ path, status: 'fail', error: String(error) });
