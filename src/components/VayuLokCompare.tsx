@@ -170,7 +170,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-options{position:absolute;z-index:5;top:100%;left:0;right:0;max-height:260px;overflow:auto;background:var(--public-bg);box-shadow:0 8px 24px #173c1920;list-style:none;margin:0;padding:6px}
         .nc-compare-options button{width:100%;text-align:left;min-height:44px;background:transparent;border:0;color:var(--public-body);font:inherit;cursor:pointer;padding:8px 12px}
         .nc-compare-options button:hover,.nc-compare-options button:focus-visible{background:var(--public-brand-lime)}
-        .nc-compare-action{min-height:44px;margin:14px 0;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer}
+        .nc-compare-action{min-height:44px;margin:14px 0;border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer}
         .nc-compare-action:disabled{opacity:.5;cursor:default}
         :is(button,input):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         dl,dd{margin:0}dl>div{padding:10px 0;border-bottom:1px solid var(--public-hairline)}
@@ -185,10 +185,10 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-v13-compare-intro h2{display:flex;align-items:center;gap:9px;font-size:26px;font-weight:730;line-height:1.2;letter-spacing:-.6px;color:#101d20;margin:0}
         .nc-v13-compare-intro h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:#40584a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .nc-compare-pair{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:13px;margin:0;align-items:stretch}
-        .nc-compare-pair>section,.nc-compare-result{padding:18px 20px;min-height:129px;box-sizing:border-box;border:1px solid #e6ebd8;border-radius:var(--nc-card-radius,19px);background:var(--nc-air-surface,#f2f9de);min-width:0}
+        .nc-compare-pair>section,.nc-compare-result{padding:18px 20px;min-height:129px;box-sizing:border-box;border:1px solid var(--public-card-hairline);border-radius:var(--nc-card-radius,var(--public-card-radius));background:var(--nc-air-surface,#f2f9de);min-width:0}
         .nc-compare-pair>section:last-child{background:#fff}
         .nc-compare-pair>section h3{font-size:17px;font-weight:700;line-height:1.27;margin:0 0 12px;color:#101d20}
-        .nc-v13-compare-value{display:block;font-size:30px;line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
+        .nc-v13-compare-value{display:block;font-size:var(--public-measure-large-size);line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
         .nc-v13-compare-label{font-size:14px;line-height:1.5;color:#25302d;margin:0}
         .nc-compare-label{font-size:15px;font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
         .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding:0 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}

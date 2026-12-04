@@ -213,9 +213,20 @@
   /* Lime is the visible brand stripe; dark green next to it keeps keyboard focus distinct. */
   --public-search-focus-shadow: inset 0 -3px 0 var(--public-search-underline), inset 0 -5px 0 var(--public-brand-green);
   --public-button-hover: var(--public-hover-surface);
-  --public-card-radius: 14px;
-  --public-card-padding: 26px;
-  --public-card-padding-mobile: 22px;
+  /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
+  --public-control-radius: var(--public-picker-option-radius);
+  --public-card-radius: 16px;
+  --public-feature-radius: 20px;
+  --public-card-surface: var(--public-control-surface);
+  --public-card-hairline: #e5e8dd;
+  --public-weather-surface: #edf5fc;
+  --public-skeleton-surface: #e2e7dc;
+  --public-reading-size: clamp(36px, 5vw, 64px);
+  --public-temperature-size: clamp(33px, 3.3vw, 47px);
+  --public-measure-size: 24px;
+  --public-measure-large-size: 30px;
+  --public-card-padding: 24px;
+  --public-card-padding-mobile: 20px;
   --public-card-padding-reflow: 12px;
   --public-pager-gap: 8px;
   --public-pager-size: var(--tap-min);

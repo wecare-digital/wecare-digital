@@ -40,8 +40,8 @@ export default function PublicNotice ( {
       </p>
       <style jsx>{`
         .wc-public-notice:not(.is-toast){
-          box-sizing:border-box;max-inline-size:100%;margin:14px 0 0;padding:11px 13px;
-          border-inline-start:4px solid var(--public-brand-lime);border-radius:10px;
+          box-sizing:border-box;max-inline-size:100%;margin:14px 0 0;padding:var(--space-3) var(--space-4);
+          border-inline-start:4px solid var(--public-brand-lime);border-radius:var(--public-picker-radius);
           background:var(--public-lime-tint);color:var(--public-text);
           font-family:var(--font-sans);font-size:var(--public-supporting-size);
           font-weight:600;line-height:1.4;overflow-wrap:anywhere;

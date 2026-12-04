@@ -226,7 +226,7 @@ assert.ok(source.indexOf('<section className="vl-live-tools"') < source.indexOf(
 assert.ok(page.includes('main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans)'));
 assert.ok(page.includes('font-size:var(--public-hero-size);font-weight:var(--public-hero-weight)'));
 assert.ok(!page.includes('#faf9f4'));
-assert.ok(page.includes('--nc-weather-surface:#edf5fc') && page.includes('--nc-weather-soft:#f4f8ff'));
+assert.ok(page.includes('--nc-weather-surface:var(--public-weather-surface)') && page.includes('--nc-weather-soft:#f4f8ff'));
 assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));
 assert.ok(source.includes('grid-area:guidance;background:var(--nc-health-surface,#f2f7e1)'));
 assert.ok(referencePanel.includes('role="group" aria-label="Weather measurement units"'));
@@ -247,14 +247,14 @@ assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.85fr) minmax(0,1
 assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr)') && refTimeline.includes('flex:0 0 128px;width:128px'));
 assert.ok(refTimeline.includes('grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) 6px'));
 assert.ok(comparison.includes('data-has-comparison={ Boolean( result ) }') && comparison.includes('nc-compare-difference'));
-assert.ok(source.includes('background:linear-gradient(145deg,#fff,#fbfcf6)') && source.includes('padding-inline:10px;box-shadow:none'));
+assert.ok(source.includes('background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))') && source.includes('padding-inline:10px;box-shadow:none'));
 assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));
 assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('<PublicProgressSlider className="vl-forecast-progress"'));
 assert.ok(!readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('vl-forecast-arrow'));
 assert.ok(refTimeline.includes('nc-v13-history-delta'));
-assert.ok(page.includes('--nc-card-radius:19px') && page.includes('--nc-card-radius:16px'));
+assert.ok(page.includes('--nc-card-radius:var(--public-card-radius)') && !page.includes('--nc-card-radius:19px'));
 assert.ok(!source.includes('Currency conversion and exchange rate'));
 const manifest = JSON.parse(readFileSync('public/manifest.json','utf8'));
 assert.equal(manifest.start_url,'/');

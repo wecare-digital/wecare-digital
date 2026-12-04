@@ -144,3 +144,62 @@
 .public-switch[aria-checked="true"] .public-switch-track i {inset-inline-start:17px;background:var(--public-brand-green)}
 .public-switch-state {flex:none;font-size:12px;color:var(--public-muted)}
 @media(forced-colors:active){[data-public-picker-search]:focus-within{outline:2px solid Highlight;outline-offset:-2px}[data-public-picker-option]:is([aria-selected="true"],[aria-current="page"],[data-active="true"]),[data-public-choice-group="pills"]>[data-public-choice="pill"]:is([aria-current="page"],[aria-pressed="true"]){outline:2px solid Highlight;outline-offset:-2px}.public-switch-track,.public-switch-track i{border:1px solid ButtonText}.public-switch[aria-checked="true"] .public-switch-track{background:Highlight}.public-switch:focus-visible{outline-color:Highlight}}
+
+/* Phase 2: explicit public content states. Never target generic .empty/.error,
+ * aria-live, Workspace skeletons, or screen-reader-only notices. State and retry
+ * ownership remain with the calling component; no request or timing changes. */
+[data-public-state] {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--public-card-hairline);
+  border-radius: var(--public-card-radius);
+  background: var(--public-card-surface);
+  color: var(--public-body);
+  font-size: var(--public-supporting-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+[data-public-state="empty"]:not([data-public-state-density="compact"]) {
+  padding: var(--public-empty-padding);
+  text-align: center;
+}
+[data-public-state-density="compact"] {
+  padding: var(--space-3);
+}
+[data-public-state="error"] {
+  border-inline-start: 3px solid var(--danger);
+}
+[data-public-state] > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap-min);
+  min-inline-size: var(--tap-min);
+  max-inline-size: 100%;
+  margin-inline-start: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--public-control-radius);
+  background: var(--public-brand-lime);
+  color: var(--public-brand-green);
+  font: 600 var(--public-supporting-size)/1.4 var(--font-sans);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  box-shadow: none;
+}
+[data-public-state] > button:focus-visible {
+  outline: var(--public-focus-ring) solid var(--public-brand-green);
+  outline-offset: 3px;
+}
+[data-public-state] > button:disabled { opacity: .6; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  [data-public-state] > button:hover:not(:disabled) { background: var(--lime-hover); }
+}
+@media (forced-colors: active) {
+  [data-public-state] { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  [data-public-state] > button { border: 1px solid ButtonText; }
+  [data-public-state] > button:focus-visible { outline-color: Highlight; }
+}

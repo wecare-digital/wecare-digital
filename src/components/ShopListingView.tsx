@@ -222,7 +222,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             ) ) }
           </section>
         ) : (
-          <div className="shop-empty">No products match that search.</div>
+          <div className="shop-empty" data-public-state="empty">No products match that search.</div>
         ) }
 
         <style jsx>{`
@@ -274,26 +274,22 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                which is what stops the row collapsing the cards to fit. scroll-snap-align:start
                pairs with the row's scroll-snap-type so a card settles against the left edge. */
             flex:0 0 320px;scroll-snap-align:start;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;
-            display:flex;flex-direction:column;gap:10px;
-            padding:var(--public-card-padding);background:#fff;
-            border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);
+            display:flex;flex-direction:column;gap:var(--space-3);
+            padding:var(--public-card-padding);background:var(--public-card-surface);
+            border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);
             border-inline-start:3px solid #3da35a;
             overflow:hidden;color:inherit;
-            transition:border-color .2s,transform .2s,box-shadow .2s;
+            box-shadow:none;
           }
           .shop-card:nth-child(3n+2){border-inline-start-color:#2563eb}
           .shop-card:nth-child(3n+3){border-inline-start-color:#9849e8}
-          /* The home CTA's treatment, and the only shadow this design language allows. */
-          .shop-card:hover{
-            border-color:var(--public-brand-lime);transform:translateY(-2px);box-shadow:var(--public-lift-shadow);
-          }
           .shop-in :global(.shop-card-action){
             display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;
-            min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;margin-top:auto;padding:6px clamp(6px,4vw,18px);border:2px solid var(--public-brand-green);
-            border-radius:50px;background:#fff;color:var(--public-brand-green);font-size:16px;font-weight:600;
-            text-decoration:none;transition:background-color .2s,transform .2s,box-shadow .2s;
+            min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;margin-top:auto;padding:var(--space-2) clamp(6px,4vw,18px);border:0;
+            border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;
+            text-decoration:underline;text-underline-offset:3px;
           }
-          .shop-in :global(.shop-card-action:hover){background:var(--public-hover-surface);transform:translateY(-1px)}
+          .shop-in :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
           .shop-in :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
 
           /* The one card-heading rung, 22px/700/1.27/-.25px on solid black, and the one body
@@ -304,7 +300,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);
           }
           .shop-card-sku{
-            font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.04em;
+            font-size:var(--public-meta-size);font-weight:700;line-height:1.3;letter-spacing:.04em;
             color:var(--public-muted);text-transform:uppercase;
           }
           .shop-card-tag{
@@ -327,10 +323,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           }
 
           /* The honest miss, on the blog listing's own empty-state rung. */
-          .shop-empty{
-            border:1px dashed #d1d5db;border-radius:var(--public-card-radius);padding:var(--public-empty-padding);text-align:center;overflow-wrap:anywhere;
-            font-size:20px;line-height:1.4;letter-spacing:-.125px;color:var(--public-muted);
-          }
 
           /* 767px is the home page's narrow step, which RotatingHero above also breaks at. The
              row still scrolls horizontally; the card just narrows so a reader sees most of one

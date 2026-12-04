@@ -111,7 +111,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
       </div>
       <style jsx>{`
         .vl-clock-group{width:100%;min-width:0;display:flex;justify-content:center;align-items:stretch;color:#25302d;font-family:var(--font-sans)}
-        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(125deg,#f1f5e0,#f9f9ed 65%,#f2f6de);border:1px solid #edf0df;border-radius:20px;container-type:inline-size;text-align:start}
+        .vl-clock{position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;box-sizing:border-box;padding:24px 30px 25px;background:linear-gradient(125deg,#f1f5e0,#f9f9ed 65%,#f2f6de);border:1px solid #edf0df;border-radius:var(--public-feature-radius);container-type:inline-size;text-align:start}
         .vl-clock:after{content:"";position:absolute;inset-inline-end:-20px;top:-15px;width:145px;height:133px;z-index:-1;opacity:.55;transform:rotate(-18deg);pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cpath d='M130 0Q70 53 40 140M104 30L53 15M82 55L131 64M61 88L20 60' stroke='%2399b76b' stroke-width='2' fill='none'/%3E%3Cg fill='%23a8bf77'%3E%3Cpath d='M104 30Q79 1 53 15Q77 35 104 30Z'/%3E%3Cpath d='M130 4Q106 0 103 28Q125 22 130 4Z'/%3E%3Cpath d='M82 55Q110 35 131 64Q105 76 82 55Z'/%3E%3Cpath d='M61 88Q26 91 20 60Q49 57 61 88Z'/%3E%3Cpath d='M48 118Q76 83 91 105Q84 127 48 118Z'/%3E%3C/g%3E%3C/svg%3E")}
         .vl-clock-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#101d20}
         .vl-clock-city{font-size:17px;font-weight:650;line-height:1.35;min-width:0;overflow-wrap:break-word}
@@ -130,7 +130,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .nc-v13-solar-events{position:absolute;bottom:8%;left:0;right:0;pointer-events:none}
         .vl-clock-events>div{min-width:0;display:flex;flex-direction:column;gap:2px}
         .vl-clock-events dt{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.3;font-weight:400;color:#25302d}
-        .vl-clock-events dd{font-size:17px;font-weight:700;line-height:1.3;color:#101d20;margin:0;overflow-wrap:break-word}
+        .vl-clock-events dd{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;color:#101d20;margin:0;overflow-wrap:break-word}
         .nc-v13-solar-events>div{align-items:center;text-align:center}.nc-v13-solar-events dt{flex-direction:column}.nc-v13-solar-events dd{white-space:nowrap}
         .vl-clock-event-icon,.vl-clock-moon{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
         .nc-v13-solar-duration{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:14px;white-space:nowrap;gap:1px}
