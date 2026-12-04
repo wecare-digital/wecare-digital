@@ -90,7 +90,7 @@ const Footer: React.FC = () => {
        */
       entries => {
         for ( const entry of entries ) {
-          if ( entry.isIntersecting ) {
+          if ( entry.isIntersecting && entry.intersectionRatio >= 1 ) {
             el.classList.add( 'is-in' );
             if ( tag ) {
               /* Hand the delay back to the stylesheet. replaySweep pins animation-delay to 0s
@@ -100,9 +100,9 @@ const Footer: React.FC = () => {
               tag.style.animationDelay = '';
               tag.classList.add( 'is-in' );
             }
-          } else {
-            /* Back to the armed state, ready to replay. Safe to hide: by definition the element
-             * is outside the viewport when this runs, so nothing visible changes. */
+          } else if ( !entry.isIntersecting ) {
+            /* Rearm only when completely outside the viewport. A partial intersection
+             * after a full one must not reset the visible tagline or dash. */
             el.classList.remove( 'is-in' );
             if ( tag ) tag.classList.remove( 'is-in' );
           }
@@ -138,7 +138,8 @@ const Footer: React.FC = () => {
        * Every probe that used scrollIntoView was blind to this by construction: block:center puts
        * the element in a position a reader can never reach on this page.
        */
-      { threshold: 1 }
+      // Observe both boundaries: full visibility starts the reveal; complete exit rearms it.
+      { threshold: [ 0, 1 ] }
     );
     /* Observe the TAGLINE, not the dash. The dash is 3px tall, so any threshold on it resolves
      * to "a pixel or two is visible" and fires at the bottom edge of the screen. The tagline is a
