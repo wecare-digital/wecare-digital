@@ -9,13 +9,15 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
-import { canonicalOrigin, qaOrigin } from './public_qa_origin.mjs';
+import { canonicalOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
 
 const {origin, snapshot} = qaOrigin();
+const expectedRevision = await verifyQaRevision(origin);
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
 assert.ok(['chromium','firefox','webkit'].includes(engine));
 const out = process.env.PUBLIC_QA_OUTPUT || '/tmp/wecare-checkout-fixture';
@@ -23,9 +25,12 @@ await mkdir(out,{recursive:true});
 // Refuse mixed deployment evidence, just as the public-page audit does.
 // The fingerprint is an observed asset identity, not proof of a Git SHA.
 async function deploymentFingerprint() {
-  const res = await fetch(origin, {redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000)});
-  if (!res.ok) throw new Error('Home fingerprint HTTP ' + res.status);
-  const html = await res.text();
+  const html = snapshot ? await new Promise((resolve,reject) => {
+    const request = httpsGet(origin, {rejectUnauthorized:false, timeout:15000,headers:{'Cache-Control':'no-cache'}}, res => {
+      if(res.statusCode!==200){res.resume();reject(new Error('Home fingerprint HTTP '+res.statusCode));return;}
+      let body='';res.setEncoding('utf8');res.on('data',chunk=>{body+=chunk;if(body.length>8000000)request.destroy(new Error('Unexpected Home response size'));});res.on('end',()=>resolve(body));res.on('error',reject);
+    });request.on('timeout',()=>request.destroy(new Error('Home fingerprint timeout')));request.on('error',reject);
+  }) : await (async()=>{const res=await fetch(origin,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw new Error('Home fingerprint HTTP '+res.status);return res.text();})();
   const data = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   const buildId = data ? JSON.parse(data[1]).buildId : null;
   const assets = [...new Set([...html.matchAll(/(?:src|href)="([^"\s]*\/_next\/static\/[^"\s]+)"/g)].map(m => m[1]))].sort();
@@ -996,6 +1001,7 @@ try {
   }
 } finally {
   try {
+    assert.equal(await verifyQaRevision(origin), expectedRevision, 'Checkout export revision changed');
     endFingerprint = await deploymentFingerprint();
     if (JSON.stringify(startFingerprint) !== JSON.stringify(endFingerprint)) failures.push('Deployment changed during checkout fixture; do not accept mixed revisions');
   } catch (error) { failures.push('Final deployment fingerprint unavailable: ' + error.message); }

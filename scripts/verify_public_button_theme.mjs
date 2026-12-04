@@ -2,9 +2,12 @@
 // Read-only computed-style regression against approved preview or exact export.
 // All requests that could write, send messages, translate or pay are blocked.
 import assert from 'node:assert/strict';
+import { verifyQaRevision, snapshotOrigin } from './public_qa_origin.mjs';
 assert.ok(process.env.PUBLIC_QA_BASE,'Set PUBLIC_QA_BASE to the approved preview or export');
 const origin=new URL(process.env.PUBLIC_QA_BASE);
 const snapshot=process.env.PUBLIC_QA_SNAPSHOT==='1';
+if(snapshot)assert.equal(origin.href,snapshotOrigin.href,'Snapshot QA must use the fixed TLS loopback export');
+const startRevision=await verifyQaRevision(origin);
 assert.ok(['http:','https:'].includes(origin.protocol));
 const {chromium}=await import('playwright');
 const browser=await chromium.launch();
@@ -110,3 +113,4 @@ try {
     }finally{await page.close();}
   }
 }finally{await browser.close();}
+assert.equal(await verifyQaRevision(origin),startRevision,'Deployment changed during button QA');

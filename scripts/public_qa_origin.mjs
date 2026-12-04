@@ -21,3 +21,30 @@ export async function verifyAuthGate(page, origin, returnPath) {
   await page.waitForURL(url => authGateMatches(url.href, origin, returnPath), {waitUntil:'domcontentloaded',timeout:15000});
   if (!authGateMatches(page.url(), origin, returnPath)) throw new Error('Unexpected sign-in destination');
 }
+
+/** Exact revision guard shared by live/immutable QA. Never bypass TLS for a live site.
+ * Keep legacy individual commands usable without a pin; the release suite requires it.
+ */
+export async function verifyQaRevision(origin, expected = process.env.PUBLIC_QA_REVISION) {
+  if (!expected) return null;
+  if (!/^[a-f0-9]{40}$/.test(expected)) throw new Error('PUBLIC_QA_REVISION must be a full Git commit SHA');
+  const url = new URL('/revision.txt', origin);
+  const { get } = await import('node:https');
+  const actual = await new Promise((resolve, reject) => {
+    const request = get(url, { rejectUnauthorized: origin.href !== snapshotOrigin.href, headers: { 'Cache-Control': 'no-cache' }, timeout: 15000 }, response => {
+      if (response.statusCode !== 200) { response.resume(); reject(new Error('Revision endpoint HTTP ' + response.statusCode)); return; }
+      let value = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => {
+        value += chunk;
+        if (value.length > 128) request.destroy(new Error('Unexpected revision response'));
+      });
+      response.on('error', reject);
+      response.on('end', () => resolve(value.trim()));
+    });
+    request.on('timeout', () => request.destroy(new Error('Revision endpoint timed out')));
+    request.on('error', reject);
+  });
+  if (actual !== expected) throw new Error('QA revision mismatch: expected ' + expected + ', observed ' + actual);
+  return actual;
+}

@@ -5,15 +5,20 @@
  * Does not submit checkout, payment, login or WhatsApp forms.
  */
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
+import { snapshotOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 
 const base = process.env.PUBLIC_QA_BASE;
 if (!base) throw new Error('Set PUBLIC_QA_BASE to an approved preview or public website URL.');
 const origin = new URL(base);
+const snapshot = process.env.PUBLIC_QA_SNAPSHOT === '1';
+if (snapshot) assert.equal(origin.href, snapshotOrigin.href, 'Snapshot QA must use the fixed TLS loopback export');
+if (process.env.PUBLIC_QA_REVISION) assert.equal(origin.protocol, 'https:', 'Pinned QA requires TLS');
+const startRevision = await verifyQaRevision(origin);
 if (!['http:', 'https:'].includes(origin.protocol)) throw new Error('HTTP(S) base required');
 const output = process.env.PUBLIC_QA_OUTPUT || join(tmpdir(), 'wecare-public-qa-' + Date.now());
 await mkdir(output, {recursive: true});
@@ -91,7 +96,7 @@ const focusedDevices = [
   ['phone-430', 430, 932, true], ['phone-landscape', 844, 390, true],
   ['fold-280', 280, 653, true], ['reflow-stress-160', 160, 640, true, 'reduce'],
 ];
-const matrix = normalizedRoute || menuOnly || baselineOnly || interactionsOnly ? [...devices, ...focusedDevices] : devices;
+const matrix = process.env.PUBLIC_QA_STANDARD_MATRIX === '1' ? devices : normalizedRoute || menuOnly || baselineOnly || interactionsOnly ? [...devices, ...focusedDevices] : devices;
 async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   const geometry = await field.evaluate(async (el, withFeedback) => {
     const parent = el.parentElement;
@@ -389,8 +394,18 @@ for (const engine of engineNames) {
 const browser = await playwright[engine].launch({headless: true});
 try {
   for (const [device, width, height, touch, reducedMotion = 'no-preference'] of matrix) {
-    const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, deviceScaleFactor: 1, reducedMotion, ...(interactionsOnly ? {serviceWorkers:'block'} : {})});
+    const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, deviceScaleFactor: 1, reducedMotion, ...((interactionsOnly || snapshot) ? {serviceWorkers:'block'} : {}), ignoreHTTPSErrors: snapshot});
     try {
+      if (snapshot) {
+        // Local export only: never forward a provider request, write, auth or payment call.
+        await context.route('**/*', route => {
+          const req = route.request(), url = new URL(req.url());
+          if (url.pathname.endsWith('/site-language/languages') && req.method() === 'GET') return route.fulfill({json:{languages:[{code:'en',name:'English'},{code:'hi',name:'Hindi'},{code:'ar',name:'Arabic'}]},headers:{'access-control-allow-origin':'*'}});
+          if (url.origin !== origin.origin || !['GET','HEAD'].includes(req.method()) || /^\/(api\/|auth\/(state|step)|site-language\/)/.test(url.pathname)) return route.abort();
+          return route.continue();
+        });
+        if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
+      }
       for (const route of selectedRoutes) {
         const page = await context.newPage();
         const name = engine + '-' + device + '-' + route.name;
@@ -685,5 +700,9 @@ try {
   await browser.close();
 }
 }
-console.log(JSON.stringify({origin: origin.origin, route: normalizedRoute, engines: engineNames, output, results}, null, 2));
+const endRevision = await verifyQaRevision(origin);
+assert.equal(endRevision, startRevision, 'Deployment changed during public browser QA');
+const report = {origin: origin.origin, revision: startRevision, snapshot, route: normalizedRoute, engines: engineNames, output, results};
+await writeFile(join(output, 'public-browser.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
 if (results.some(result => result.status !== 'pass')) process.exitCode = 1;
