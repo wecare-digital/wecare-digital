@@ -51,10 +51,10 @@ export default function VayuLokMapLayerControl( { mode, airLayers, airType, acti
       .nc-map-opacity input{--nc-slider-direction:to right;appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;box-shadow:none;background:transparent;accent-color:var(--public-brand-lime,#d1f470);cursor:pointer}
       .nc-map-opacity input:dir(rtl){--nc-slider-direction:to left}
       .nc-map-opacity input::-webkit-slider-runnable-track{height:7px;border:0;box-shadow:none;border-radius:99px;background:linear-gradient(var(--nc-slider-direction),var(--public-brand-lime,#d1f470) 0 var(--nc-opacity-progress),#e0e5db var(--nc-opacity-progress) 100%)}
-      .nc-map-opacity input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-4.5px;width:16px;height:16px;border:0;border-radius:50%;box-shadow:none;background:radial-gradient(circle at center,var(--public-brand-green,#1a3a2a) 0 2px,var(--public-brand-lime,#d1f470) 2.5px)}
+      .nc-map-opacity input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-2.5px;width:22px;height:12px;border:0;border-radius:4px;box-shadow:none;background:var(--public-brand-lime,#d1f470)}
       .nc-map-opacity input::-moz-range-track{height:7px;border:0;box-shadow:none;border-radius:99px;background:#e0e5db}
       .nc-map-opacity input::-moz-range-progress{height:7px;border:0;box-shadow:none;border-radius:99px;background:var(--public-brand-lime,#d1f470)}
-      .nc-map-opacity input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;box-shadow:none;background:radial-gradient(circle at center,var(--public-brand-green,#1a3a2a) 0 2px,var(--public-brand-lime,#d1f470) 2.5px)}
+      .nc-map-opacity input::-moz-range-thumb{width:22px;height:12px;border:0;border-radius:4px;box-shadow:none;background:var(--public-brand-lime,#d1f470)}
       @media(forced-colors:active){.nc-map-switch[aria-checked=true] .nc-map-switch-track{background:Highlight}.nc-map-switch-track{border:1px solid ButtonText}.nc-map-switch-track i{border:1px solid ButtonText}.nc-map-opacity input{appearance:auto;-webkit-appearance:auto;accent-color:Highlight}.nc-map-opacity input::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto;background:Highlight}.nc-map-opacity input::-moz-range-thumb{background:Highlight}}
     `}</style>
   </div>;
