@@ -113,7 +113,7 @@ export const NAV_DISCOVERY: Readonly<Record<string, readonly [string, string]>> 
   Shop: [ 'Browse products and services', 'दुकान खरीदारी দোকান কেনাকাটা' ],
   'Relay OS': [ 'Customer messaging across channels', 'संदेश मैसेजिंग মেসেজ বার্তা' ],
   'Nano Climate': [ 'Weather and air quality', 'मौसम हवा वायु प्रदूषण আবহাওয়া বায়ু দূষণ' ],
-  'Green Ledger': [ 'Environmental records', 'पर्यावरण लेखा পরিবেশ হিসাব' ],
+  'MatterCount': [ 'Environmental records', 'पर्यावरण लेखा পরিবেশ হিসাব' ],
   Visa: [ 'Visa guidance and travel documents', 'वीज़ा वीजा ভিসা' ],
   Trip: [ 'Travel planning and journeys', 'यात्रा सफर घूमना ভ্রমণ যাত্রা' ],
   Activities: [ 'Tours and experiences', 'गतिविधियाँ भ्रमण কার্যকলাপ ট্যুর' ],

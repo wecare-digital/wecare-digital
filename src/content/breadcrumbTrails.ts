@@ -11,11 +11,11 @@ const SHOP: Crumb = { label: 'Shop', href: '/shop/' };
 const here = ( label: string ): Crumb => ( { label } );
 
 const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
-  '/atmos/green-ledger': [ HOME, here( 'Green Ledger' ) ],
-  '/atmos/green-ledger/energy-calculator': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'Energy calculator' ) ],
-  '/atmos/green-ledger/cbam-supplier-pack': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'CBAM supplier pack' ) ],
-  '/atmos/green-ledger/permit-tracker': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'Permit tracker' ) ],
-  '/atmos/green-ledger/scope-1-2-inventory': [ HOME, { label: 'Green Ledger', href: '/atmos/green-ledger/' }, here( 'Scope 1 and 2 inventory' ) ],
+  '/atmos/mattercount': [ HOME, here( 'MatterCount' ) ],
+  '/atmos/mattercount/energy-calculator': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Energy calculator' ) ],
+  '/atmos/mattercount/cbam-supplier-pack': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'CBAM supplier pack' ) ],
+  '/atmos/mattercount/permit-tracker': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Permit tracker' ) ],
+  '/atmos/mattercount/scope-1-2-inventory': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Scope 1 and 2 inventory' ) ],
   '/elsewhere/rail': [ HOME, here( 'Rail' ) ],
   '/elsewhere/cruise': [ HOME, here( 'Cruise' ) ],
   // Product pages: Home / Shop / <Product>, matching what /shop/<slug>/ renders, so the trail

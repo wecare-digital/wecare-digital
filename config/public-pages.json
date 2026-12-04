@@ -110,33 +110,33 @@
       "description": "Bharat air and weather insights."
     },
     {
-      "path": "/atmos/green-ledger",
+      "path": "/atmos/mattercount",
       "group": "platform",
-      "name": "Green Ledger",
-      "description": "Environmental records and sustainability tracking — product information and enquiries."
+      "name": "MatterCount",
+      "description": "Every resource. Every record. Environmental records and sustainability tracking — product information and enquiries."
     },
     {
-      "path": "/atmos/green-ledger/energy-calculator",
+      "path": "/atmos/mattercount/energy-calculator",
       "group": "platform",
-      "name": "Green Ledger energy saving calculator",
+      "name": "MatterCount energy saving calculator",
       "description": "A free energy saving estimate that runs in your browser."
     },
     {
-      "path": "/atmos/green-ledger/cbam-supplier-pack",
+      "path": "/atmos/mattercount/cbam-supplier-pack",
       "group": "platform",
-      "name": "Green Ledger CBAM supplier pack",
+      "name": "MatterCount CBAM supplier pack",
       "description": "A free draft data list for exporters to EU buyers that runs in your browser."
     },
     {
-      "path": "/atmos/green-ledger/permit-tracker",
+      "path": "/atmos/mattercount/permit-tracker",
       "group": "platform",
-      "name": "Green Ledger permit tracker",
+      "name": "MatterCount permit tracker",
       "description": "A free register of your permits, limits and renewal dates that runs in your browser."
     },
     {
-      "path": "/atmos/green-ledger/scope-1-2-inventory",
+      "path": "/atmos/mattercount/scope-1-2-inventory",
       "group": "platform",
-      "name": "Green Ledger Scope 1 and 2 inventory",
+      "name": "MatterCount Scope 1 and 2 inventory",
       "description": "A free inventory of your fuel and purchased energy data with completeness and period checks that runs in your browser."
     },
     {

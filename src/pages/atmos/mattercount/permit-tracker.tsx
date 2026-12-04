@@ -1,11 +1,11 @@
 /**
- * Green Ledger Permit and renewal tracker (GL-S03, GL-S04), public page.
+ * MatterCount Permit and renewal tracker (GL-S03, GL-S04), public page.
  *
  * Browser only: no login, no server call, no storage. The data model, derivations and exports live in
  * src/lib/greenLedger/permits.ts and the form and report in src/components/greenLedger/PermitTracker.tsx.
  * This file is only the page shell.
  *
- * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/green-ledger/permit-tracker'
+ * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/mattercount/permit-tracker'
  * is registered in PUBLIC_PAGE_META there, in scripts/generate-public-pages.js (which writes
  * config/public-pages.json), in scripts/generate-sitemap.js and in src/content/breadcrumbTrails.ts.
  * Without the _app.tsx entry this page would render an empty body with HTTP 200.
@@ -34,9 +34,9 @@ const jsonLd = (): Record<string, unknown>[] => [
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    '@id': 'https://wecare.digital/atmos/green-ledger/permit-tracker/#webapp',
+    '@id': 'https://wecare.digital/atmos/mattercount/permit-tracker/#webapp',
     name: `${ PRODUCT_NAME } Permit tracker`,
-    url: 'https://wecare.digital/atmos/green-ledger/permit-tracker/',
+    url: 'https://wecare.digital/atmos/mattercount/permit-tracker/',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web Browser',
     description: DESCRIPTION,
@@ -49,7 +49,7 @@ const jsonLd = (): Record<string, unknown>[] => [
 
 const PermitTrackerPage: React.FC = () => (
   <>
-    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/green-ledger/permit-tracker/" jsonLd={ jsonLd() } />
+    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/mattercount/permit-tracker/" jsonLd={ jsonLd() } />
     <main className="gl-page">
       <RotatingHero
         insideMain
@@ -60,7 +60,7 @@ const PermitTrackerPage: React.FC = () => (
         words={ WORDS }
         sub="A free register built from the dates and limits you enter. It runs in your browser, with no login."
       >
-        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/green-ledger/' }, { label: 'Permit tracker' } ] } />
+        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/mattercount/' }, { label: 'Permit tracker' } ] } />
       </RotatingHero>
       <PermitTracker />
     </main>

@@ -1,4 +1,4 @@
-// Offline UI checks for the Green Ledger energy calculator (no browser needed).
+// Offline UI checks for the MatterCount energy calculator (no browser needed).
 //
 // What it covers:
 //   1. Privacy and determinism: no network, storage, cookie or clock APIs in src/lib/greenLedger,
@@ -41,7 +41,7 @@ const walk = (dir) =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
-const SOURCE_DIRS = ['src/lib/greenLedger', 'src/components/greenLedger', 'src/pages/atmos/green-ledger'];
+const SOURCE_DIRS = ['src/lib/greenLedger', 'src/components/greenLedger', 'src/pages/atmos/mattercount'];
 const SOURCE_FILES = SOURCE_DIRS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
 const TEXT_FILES = [
   ...SOURCE_FILES,
@@ -89,11 +89,11 @@ check('no em or en dashes in feature files', () => {
 
 // ------------------------------------------------------------------ 3, 4, 6. static source checks
 const calc = readFileSync('src/components/greenLedger/EnergyCalculator.tsx', 'utf8');
-const page = readFileSync('src/pages/atmos/green-ledger/energy-calculator.tsx', 'utf8');
+const page = readFileSync('src/pages/atmos/mattercount/energy-calculator.tsx', 'utf8');
 const report = readFileSync('src/components/greenLedger/AssessmentReport.tsx', 'utf8');
 
 check('page uses its own main, RotatingHero and PageMeta; components never add an h1 or second main', () => {
-  ok((stripped.get('src/pages/atmos/green-ledger/energy-calculator.tsx').match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
+  ok((stripped.get('src/pages/atmos/mattercount/energy-calculator.tsx').match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
   ok(/<RotatingHero\b/.test(page) && /insideMain/.test(page), 'page must use RotatingHero insideMain');
   ok(/<PageMeta\b/.test(page), 'page must use PageMeta');
   for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')]]) {
@@ -313,7 +313,7 @@ try {
       const headings = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map((x) => x[1]);
       const expected = ['Status', 'Result summary', 'Inputs as entered', 'Line detail', 'Calculation steps', 'Emissions', 'What-if table', 'Assumptions', 'Missing data', 'Next actions', 'Limits of this report', 'Reproduction block'];
       ok(JSON.stringify(headings) === JSON.stringify(expected), `headings were ${headings.join(' | ')}`);
-      ok(/<h2[^>]*>Green Ledger: Energy saving estimate<\/h2>/.test(html), 'report h2 missing');
+      ok(/<h2[^>]*>MatterCount: Energy saving estimate<\/h2>/.test(html), 'report h2 missing');
       for (const l of m.LIMITS_TEXT) {
         ok(text.includes(l), 'fixed limits wording missing');
       }
@@ -345,13 +345,13 @@ try {
   // ---------------------------------------------------------------- CBAM supplier pack
   const cbamForm = renderToStaticMarkup(React.createElement(m.CbamPack));
   const cbamSrc = readFileSync('src/components/greenLedger/CbamPack.tsx', 'utf8');
-  const cbamPage = readFileSync('src/pages/atmos/green-ledger/cbam-supplier-pack.tsx', 'utf8');
+  const cbamPage = readFileSync('src/pages/atmos/mattercount/cbam-supplier-pack.tsx', 'utf8');
   const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
   const cbamLabelFors = new Set([...cbamForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const cbamIds = [...cbamForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
   check('cbam page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/green-ledger/cbam-supplier-pack.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
+    ok((stripped.get('src/pages/atmos/mattercount/cbam-supplier-pack.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
     ok(/<RotatingHero\b/.test(cbamPage) && /insideMain/.test(cbamPage) && /<PageMeta\b/.test(cbamPage), 'hero and meta');
     for (const f of ['CbamPack', 'CbamReport']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
@@ -455,7 +455,7 @@ try {
 
   // ---------------------------------------------------------------- permit and renewal tracker
   const permitSrc = readFileSync('src/components/greenLedger/PermitTracker.tsx', 'utf8');
-  const permitPage = readFileSync('src/pages/atmos/green-ledger/permit-tracker.tsx', 'utf8');
+  const permitPage = readFileSync('src/pages/atmos/mattercount/permit-tracker.tsx', 'utf8');
   const blankRows = m.permits.emptyPermitForm();
   blankRows.permits = [m.permits.emptyPermit('P1')];
   blankRows.conditions = [m.permits.emptyCondition('C1')];
@@ -470,7 +470,7 @@ try {
   const permitIds = [...permitForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
   check('permit page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/green-ledger/permit-tracker.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
+    ok((stripped.get('src/pages/atmos/mattercount/permit-tracker.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
     ok(/<RotatingHero\b/.test(permitPage) && /insideMain/.test(permitPage) && /<PageMeta\b/.test(permitPage), 'hero and meta');
     for (const f of ['PermitTracker', 'PermitReport']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
@@ -588,7 +588,7 @@ try {
   });
   // ---------------------------------------------------------------- Scope 1 and 2 inventory
   const s12Src = readFileSync('src/components/greenLedger/Scope12Inventory.tsx', 'utf8');
-  const s12Page = readFileSync('src/pages/atmos/green-ledger/scope-1-2-inventory.tsx', 'utf8');
+  const s12Page = readFileSync('src/pages/atmos/mattercount/scope-1-2-inventory.tsx', 'utf8');
   const s12Blank = m.scope12.emptyScope12Form();
   s12Blank.lines = [m.scope12.emptyActivity('L1')];
   const s12Form = renderToStaticMarkup(React.createElement(m.Scope12Inventory, { initialForm: s12Blank }));
@@ -598,7 +598,7 @@ try {
   const s12Ids = [...s12Form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
   check('scope 1 and 2 page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/green-ledger/scope-1-2-inventory.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
+    ok((stripped.get('src/pages/atmos/mattercount/scope-1-2-inventory.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
     ok(/<RotatingHero\b/.test(s12Page) && /insideMain/.test(s12Page) && /<PageMeta\b/.test(s12Page), 'hero and meta');
     for (const f of ['Scope12Inventory', 'Scope12Report']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
@@ -710,10 +710,10 @@ try {
 }
 
 if (failures.length > 0) {
-  console.error(`Green Ledger UI checks: ${failures.length} failed, ${passed} passed`);
+  console.error(`MatterCount UI checks: ${failures.length} failed, ${passed} passed`);
   for (const f of failures) {
     console.error(` - ${f}`);
   }
   process.exit(1);
 }
-console.log(`Green Ledger UI checks passed (${passed} checks).`);
+console.log(`MatterCount UI checks passed (${passed} checks).`);

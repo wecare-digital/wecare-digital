@@ -17,18 +17,18 @@ interface ProductChildPage {
  */
 const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
   {
-    path: '/atmos/green-ledger/',
+    path: '/atmos/mattercount/',
     parent: 'Atmos',
     product: {
-      "slug": "atmos-green-ledger",
-      "name": "Green Ledger",
+      "slug": "atmos-mattercount",
+      "name": "MatterCount",
       "blurb": "Environmental records and sustainability tracking.",
-      "title": "Green Ledger — environmental records | WECARE.DIGITAL",
-      "description": "Green Ledger by Atmos — environmental records and sustainability tracking. Contact us for product scope and availability.",
-      "frame": "Green Ledger",
-      "sub": "A proposed space for environmental records and sustainability tracking.",
+      "title": "MatterCount — environmental records | WECARE.DIGITAL",
+      "description": "MatterCount by Atmos — Every resource. Every record. Environmental records and sustainability tracking. Contact us for product scope and availability.",
+      "frame": "MatterCount",
+      "sub": "Every resource. Every record.",
       "sectionHeading": "Environmental records",
-      "lead": "Green Ledger is part of Atmos. Its detailed scope and availability are being defined; this page introduces its focus.",
+      "lead": "MatterCount is part of Atmos. Its detailed scope and availability are being defined; this page introduces its focus.",
       "points": [
         {
           "heading": "Environmental information",
@@ -48,7 +48,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       "ctaLabel": "Contact us",
       "ctaHref": "/contact/",
       "ctaLabel2": "Try the free energy saving calculator",
-      "ctaHref2": "/atmos/green-ledger/energy-calculator/"
+      "ctaHref2": "/atmos/mattercount/energy-calculator/"
     },
   },
   {

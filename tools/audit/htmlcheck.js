@@ -39,7 +39,7 @@ if ( !fs.existsSync( OUT ) ) { console.error( 'out/ not found - run npm run buil
 
 const ROUTES = [
   '/', '/relay-os/', '/atmos/nano-climate/', '/contact/', '/terms/', '/privacy/',
-  '/orders/', '/elsewhere/arogya-yatra/', '/elsewhere/visa/', '/elsewhere/trip/', '/elsewhere/activities/', '/elsewhere/rail/', '/elsewhere/cruise/', '/atmos/green-ledger/',
+  '/orders/', '/elsewhere/arogya-yatra/', '/elsewhere/visa/', '/elsewhere/trip/', '/elsewhere/activities/', '/elsewhere/rail/', '/elsewhere/cruise/', '/atmos/mattercount/',
   '/dastavez/drafting/', '/dastavez/registration/', '/dastavez/legal-reference/',
   '/aastha/panchang/', '/aastha/vidhi/', '/aastha/samagri/', '/expo-week/',
   '/anew/', '/niji-setu/parichay/', '/niji-setu/khata/', '/hunar/kaushal/', '/hunar/prastuti/', '/blog/',

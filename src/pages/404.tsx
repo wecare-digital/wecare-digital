@@ -5,7 +5,10 @@ import Link from 'next/link';
 
 const NotFound: React.FC = () => {
   useEffect( () => {
-    // Every missing or retired public page hands visitors back to Home.
+    // Retired Green Ledger URLs must remain on the real 404 page without a redirect.
+    const path = window.location.pathname.replace( /\/+$/, '' );
+    if ( path === '/atmos/green-ledger' || path.startsWith( '/atmos/green-ledger/' ) ) return;
+    // Other missing or retired public pages hand visitors back to Home.
     // Use a full document navigation: a static 404 may have no matching Next route.
     // The root guard avoids a redirect loop if the homepage itself ever fails.
     if ( window.location.pathname !== '/' ) window.location.replace( '/' );

@@ -65,11 +65,11 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     refunds: 'If a paid invoice service is offered, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Khata is a planned invoice creation tool, not tax or accounting advice. Verify invoice particulars and applicable tax requirements.',
   },
-  '/atmos/green-ledger': {
+  '/atmos/mattercount': {
     shipping: 'Environmental record and sustainability tracking services, if offered, follow the agreed scope and delivery schedule.',
     returns: 'Return and correction conditions depend on the agreed service. Statutory remedies for deficient or misdescribed work remain available.',
     refunds: 'Cancellation and refund eligibility depends on the confirmed service and disclosed terms; monetary refunds are provided where required by law.',
-    disclaimer: 'Green Ledger availability and scope must be confirmed before purchase. Environmental records alone do not establish regulatory compliance or independent certification.',
+    disclaimer: 'MatterCount availability and scope must be confirmed before purchase. Environmental records alone do not establish regulatory compliance or independent certification.',
   },
   '/elsewhere/rail': {
     shipping: 'Rail planning and any confirmed ticket or booking arrangements follow the relevant operator\'s delivery and travel conditions.',

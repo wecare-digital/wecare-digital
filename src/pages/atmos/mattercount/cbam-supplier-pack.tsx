@@ -1,11 +1,11 @@
 /**
- * Green Ledger CBAM supplier pack (GL-S02), public page.
+ * MatterCount CBAM supplier pack (GL-S02), public page.
  *
  * Browser only: no login, no server call, no storage. The data model, checklist and exports live in
  * src/lib/greenLedger/cbam.ts and the form and report in src/components/greenLedger/CbamPack.tsx.
  * This file is only the page shell.
  *
- * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/green-ledger/cbam-supplier-pack'
+ * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/atmos/mattercount/cbam-supplier-pack'
  * is registered in PUBLIC_PAGE_META there, in scripts/generate-public-pages.js (which writes
  * config/public-pages.json), in scripts/generate-sitemap.js and in src/content/breadcrumbTrails.ts.
  * Without the _app.tsx entry this page would render an empty body with HTTP 200.
@@ -34,9 +34,9 @@ const jsonLd = (): Record<string, unknown>[] => [
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    '@id': 'https://wecare.digital/atmos/green-ledger/cbam-supplier-pack/#webapp',
+    '@id': 'https://wecare.digital/atmos/mattercount/cbam-supplier-pack/#webapp',
     name: `${ PRODUCT_NAME } CBAM supplier pack`,
-    url: 'https://wecare.digital/atmos/green-ledger/cbam-supplier-pack/',
+    url: 'https://wecare.digital/atmos/mattercount/cbam-supplier-pack/',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web Browser',
     description: DESCRIPTION,
@@ -49,7 +49,7 @@ const jsonLd = (): Record<string, unknown>[] => [
 
 const CbamSupplierPackPage: React.FC = () => (
   <>
-    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/green-ledger/cbam-supplier-pack/" jsonLd={ jsonLd() } />
+    <PageMeta title={ TITLE } description={ DESCRIPTION } path="/atmos/mattercount/cbam-supplier-pack/" jsonLd={ jsonLd() } />
     <main className="gl-page">
       <RotatingHero
         insideMain
@@ -60,7 +60,7 @@ const CbamSupplierPackPage: React.FC = () => (
         words={ WORDS }
         sub="A free draft data list from the figures you enter. It runs in your browser, with no login."
       >
-        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/green-ledger/' }, { label: 'CBAM supplier pack' } ] } />
+        <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: PRODUCT_NAME, href: '/atmos/mattercount/' }, { label: 'CBAM supplier pack' } ] } />
       </RotatingHero>
       <CbamPack />
     </main>
