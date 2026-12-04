@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 
 export interface PublicSearchOption {
   key: string;
@@ -24,7 +24,7 @@ export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 
 }
 
 /** Same interaction and visual tokens as the public language widget. No native select or network call. */
-export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder, compactCurrency = false }: { label: string; searchPlaceholder?: string; compactCurrency?: boolean; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
+export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder, compactCurrency = false, quiet = false, density = 'standard', currencyLayout = 'inline' }: { label: string; searchPlaceholder?: string; compactCurrency?: boolean; quiet?: boolean; density?: 'standard' | 'compact'; currencyLayout?: 'inline' | 'stacked'; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
   const id = useId();
   const root = useRef<HTMLDivElement>( null );
   const trigger = useRef<HTMLButtonElement>( null );
@@ -57,7 +57,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
     }
   }, [ open, index, query ] );
   return (
-    <div className={ compactCurrency ? 'public-picker is-compact-currency' : 'public-picker' } ref={ root } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
+    <div className={ compactCurrency ? 'public-picker is-compact-currency' : 'public-picker' } ref={ root } data-quiet={ quiet ? 'true' : undefined } data-density={ density } data-currency-layout={ currencyLayout } onBlur={ event => { if ( event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) close(); } }>
       {/* The accessible name includes the actual visible value, unit and item count
           (WCAG Label in Name), not a separately assembled string that can drift. */}
       <span id={ id + '-context' } hidden>{ label }</span>
@@ -65,9 +65,9 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
         <span id={ id + '-value' } className="public-picker-label">{ compactCurrency && selected ? <><span className="public-picker-currency-code" data-wc-no-translate="true">{ selected.unit || selected.key }</span>{ selected.label !== ( selected.unit || selected.key ) && <>{ ' ' }<span className="public-picker-currency-name">{ selected.label }</span></> }</> : <>{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</> }</span>{ ' ' }<span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'option' : 'options' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
       </button>
-      { open && <div className="public-picker-panel" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
-        <div className="public-picker-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+      { open && <div className="public-picker-panel" data-public-picker-panel="" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
+        <div className="public-picker-search" data-public-picker-search="">
+          <PublicSearchIcon />
           <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ searchPlaceholder || 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
             onChange={ event => { setQuery( event.currentTarget.value ); setActive( 0 ); } }
             onKeyDown={ event => {
@@ -75,17 +75,19 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
               if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); if ( hits.length ) setActive( ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
               else if ( event.key === 'Enter' && hits[ index ] ) { event.preventDefault(); choose( hits[ index ].key ); }
             } } />
-          <SearchClearButton query={ query } placement="inline" onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
+          <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
         </div>
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
-          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span>{ option.label }</span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
+          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span>{ option.label }</span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
         </div>
         { !hits.length && <p className="public-picker-empty">No results</p> }
         <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'option' : 'options' }</div>
       </div> }
       <style jsx>{`
         .public-picker{position:relative;min-width:0}
-        .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:8px;background:#f3f5f0;color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
+        .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:var(--public-picker-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
+        .public-picker[data-density=compact] .public-picker-trigger{min-height:44px;font-size:var(--public-meta-size)}
+        .public-picker[data-quiet=true] .public-picker-count,.public-picker[data-quiet=true] .public-picker-footer{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green,#1a3a2a)}
         .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a3a2a);white-space:nowrap}
         /* Currency pairs can be narrow even on desktop. Keep the ISO code intact,
@@ -96,13 +98,14 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker-currency-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a3a2a)}
         .public-picker.is-compact-currency .public-picker-count{display:none}
         .public-picker.is-compact-currency .public-picker-list button>span{overflow-wrap:break-word;word-break:normal}
-        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:40;background:var(--public-bg,#fff);border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);padding:4px 6px 0}
-        .public-picker-search{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;margin-bottom:6px;border:0;background:#f3f5f0;border-radius:8px}
-        .public-picker-search:focus-within{outline:2px solid var(--public-brand-green);outline-offset:1px}
-        .public-picker-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:2;stroke-linecap:round}
-        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:44px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);color:var(--public-brand-green)}
-        .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain}
-        .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:8px;border:0;border-radius:6px;background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size,16px);text-align:start;cursor:pointer}
+        .public-picker[data-currency-layout=stacked] .public-picker-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible}
+        .public-picker[data-currency-layout=stacked] .public-picker-currency-name{white-space:normal;overflow:visible;text-overflow:clip}
+        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:var(--public-picker-z,40);border:0;padding:0}
+        .public-picker-search{min-width:0}
+        .public-picker-search:focus-within{border-bottom-color:var(--public-brand-green);outline:none;box-shadow:none}
+        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:42px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);font-weight:600;color:var(--public-brand-green)}
+        .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain;padding:4px 6px}
+        .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:var(--public-bg,#fff);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size,16px);font-weight:600;text-align:start;cursor:pointer}
         .public-picker-list button>span{min-width:0;overflow-wrap:anywhere}
         .public-picker-list button.is-active,.public-picker-list button:hover{background:var(--public-hover-surface)}
         .public-picker-list button[aria-selected=true]{background:var(--public-brand-lime);font-weight:600}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
+import { PublicSegmentedControl } from './PublicSelectionControls';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
@@ -14,7 +15,7 @@ const finite = ( n: unknown ): n is number => typeof n === 'number' && Number.is
 export function ReferencePeriods<T extends number | string>( { options, value, onChange, label = 'Period' }: {
   options: readonly PeriodOption<T>[]; value: T; onChange: ( value: T ) => void; label?: string;
 } ) {
-  return <div className="nc-v10-segment" role="group" aria-label={ label }>{ options.map( option => <button key={ option.key } type="button" aria-pressed={ option.key === value } onClick={ () => onChange( option.key ) }>{ option.label }</button> ) }</div>;
+  return <PublicSegmentedControl className="nc-v10-segment" options={ options } value={ value } onChange={ onChange } label={ label } />;
 }
 
 export function ReferenceControlRow( { period, metrics, metricKey, onMetricChange }: {
@@ -23,7 +24,7 @@ export function ReferenceControlRow( { period, metrics, metricKey, onMetricChang
   const selectedMetric = metrics.find( item => item.key === metricKey ) ?? metrics[0];
   return <div className="nc-v10-control-row">
     <div><span className="nc-v10-field-label">Period</span>{ period }</div>
-    <div><span className="nc-v10-field-label">Measurement</span>{ selectedMetric ? <PublicSearchDropdown label="Measurement" searchPlaceholder="Search measurements" options={ metrics } value={ selectedMetric.key } onChange={ onMetricChange } /> : <span className="nc-v13-measure-pending" role="status">No measurements loaded</span> }</div>
+    <div><span className="nc-v10-field-label">Measurement</span>{ selectedMetric ? <PublicSearchDropdown quiet label="Measurement" searchPlaceholder="Search measurements" options={ metrics } value={ selectedMetric.key } onChange={ onMetricChange } /> : <span className="nc-v13-measure-pending" role="status">No measurements loaded</span> }</div>
   </div>;
 }
 export function ReferenceDetails( { details }: { details: ReferenceDetail[] } ) {
@@ -160,10 +161,8 @@ export function ReferenceTimelineStyles() {
     .nc-v10-control-row{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.6fr);gap:18px;align-items:end;margin-bottom:16px}
     .nc-v10-control-row>div{min-width:0}
     .nc-v10-field-label{display:block;font-size:16px;line-height:1.45;font-weight:600;margin-bottom:1px;color:var(--public-brand-green)}
-    .nc-v10-segment{display:inline-flex;gap:3px;flex-wrap:wrap;padding:3px;max-width:100%;background:var(--public-lime-tint);border-radius:13px}
-    .nc-v10-segment button{min-height:44px;max-width:100%;padding:7px 14px;font:inherit;font-size:17px;font-weight:600;line-height:1.35;border:0;border-radius:10px;color:var(--public-brand-green);background:transparent;cursor:pointer}
-    .nc-v10-segment button[aria-pressed=true]{background:var(--public-brand-lime)}
-    .nc-v10-segment button:focus-visible,.nc-v10-forecast-cards button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+    .nc-v10-segment{max-width:100%}
+    .nc-v10-forecast-cards button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
     .nc-v10-forecast-cards{display:flex;gap:9px;width:max-content;max-width:none;align-items:stretch}
     .nc-v10-forecast-cards button{flex:0 0 138px;width:138px;min-width:0;min-height:132px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:7px;scroll-snap-align:start;border:0;border-radius:10px;background:var(--public-bg);color:var(--public-brand-green);text-align:start;font:inherit;cursor:pointer}
     .nc-v10-forecast-cards button[aria-pressed=true],.nc-v10-forecast-cards button:hover{background:var(--public-lime-tint)}
@@ -199,16 +198,12 @@ export function ReferenceTimelineStyles() {
     /* Locked light V13 composition, scoped to Nano Climate. */
     .vl-page .nc-v10-control-row{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;margin:0 0 13px}
     .vl-page .nc-v10-field-label{font-size:13px;font-weight:550;color:#56635a;margin-bottom:4px}
-    .vl-page .nc-v10-segment{padding:0;background:transparent;gap:6px;border:0;display:flex;max-width:100%;flex-wrap:wrap}
-    .vl-page .nc-v10-segment button{border:0;border-radius:99px;background:#eef2e1;color:#101d20;font-size:14px;font-weight:600;padding:8px 17px;min-height:44px;white-space:nowrap}
-    .vl-page .nc-v10-segment button[aria-pressed=true]{background:#d1f470}
-    .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr);align-items:stretch;gap:12px;min-width:0}
+    .vl-page .nc-v10-segment{max-width:100%}
     .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding:21px 23px;border-radius:19px;background:linear-gradient(135deg,#f1f6df,#f9f9ed);border:1px solid #e8eed9;justify-content:flex-start;color:#101d20}
     .nc-v13-small-heading{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
     .nc-v13-small-heading .nc-v10-weather-icon{width:24px;height:24px}
     .nc-v13-selected-forecast>strong{font-size:clamp(29px,3.4vw,46px);line-height:1.12;font-weight:720;letter-spacing:-.04em;overflow-wrap:break-word;max-width:100%;font-variant-numeric:tabular-nums}
     .nc-v13-selected-forecast p{font-size:14px;line-height:1.4;margin:0;color:#25302d}
-    .nc-v13-selected-forecast .nc-v10-segment button{padding:6px 10px;font-size:13px}
     .nc-v13-forecast-rail-card{min-width:0;position:relative;padding:16px 18px 10px;border:1px solid #e5e8dd;border-radius:19px;box-shadow:0 2px 3px #18261505;background:#fff;display:flex;flex-direction:column;justify-content:flex-start}
     .nc-v13-forecast-rail-card .vl-forecast-rail{margin:0;position:static}
 
@@ -241,7 +236,7 @@ export function ReferenceTimelineStyles() {
     @media(max-width:1120px){.nc-v13-selected-forecast{padding:16px}.nc-v13-forecast-rail-card{padding-inline:16px}.nc-v13-selected-forecast>strong{font-size:31px}.vl-page .nc-v10-history-stats dd{font-size:16px}}
     @media(max-width:900px){.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:640px){.vl-page .nc-v10-control-row,.nc-v13-forecast-layout,.vl-page .nc-v10-history-layout{grid-template-columns:minmax(0,1fr);gap:12px}.nc-v13-selected-forecast{padding:18px;gap:7px}.nc-v13-selected-forecast>strong{font-size:36px}.nc-v13-forecast-rail-card{padding:12px 13px}.vl-page .nc-v10-forecast-cards button{flex-basis:125px;width:125px;min-height:130px}.vl-page .nc-v10-history-chart,.nc-v13-history-summary{padding:16px}.vl-page .nc-v10-history-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-page .nc-v10-segment button{padding-inline:11px}}
+    @media(max-width:340px){.vl-page .nc-v10-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
   
     .vl-page .nc-v13-selected-forecast,.vl-page .nc-v13-forecast-rail-card,.vl-page .nc-v10-history-chart,.vl-page .nc-v13-history-summary,.vl-page .nc-v13-forecast-more .nc-v10-forecast-detail{border-radius:var(--nc-card-radius,19px)}
     .vl-page [data-v13-mode=weather] .nc-v13-selected-forecast,.vl-page [data-v13-mode=weather] .nc-v10-forecast-cards button{background:var(--nc-weather-soft,#f4f8ff);border-color:var(--nc-weather-line,#d6e3f5)}

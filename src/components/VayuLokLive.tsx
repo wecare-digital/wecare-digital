@@ -2646,9 +2646,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               } }
             />
           </div>
-          <div className="vl-live-suggestion-panel" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
+          <div className="vl-live-suggestion-panel" data-public-picker-panel="" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
             { results.map( ( r, i ) => (
-              <li key={ `${r.name}-${r.addr}-${i}` } id={ `vl-live-search-option-${i}` } role="option" aria-selected={ i === active } onPointerDown={ e => { e.preventDefault(); void choose( r ); } }>
+              <li key={ `${r.name}-${r.addr}-${i}` } id={ `vl-live-search-option-${i}` } role="option" data-public-picker-option="" aria-selected={ i === active } onPointerDown={ e => { e.preventDefault(); void choose( r ); } }>
                 <svg className="vl-live-search-result-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg>
                 <span className="vl-live-search-result-text">
                   <strong>{ r.name }</strong>{ r.addr && <span>{ r.addr }</span> }
@@ -3419,9 +3419,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <SearchClearButton query={ utilityQueries[ 'world-from' ] } onClear={ () => onUtilityQueryChange( 'world-from', '' ) } />
                         <VoiceSearchMic ariaLabel="Search world time from place by voice" onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) } />
                         { utilityOpenSlot === 'world-from' && utilityResults.length > 0 && (
-                          <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
+                          <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
                             { utilityResults.map( ( result, idx ) => (
-                              <li key={ `world-from-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-from-option-${idx}` } role="option" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-from', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
+                              <li key={ `world-from-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-from-option-${idx}` } role="option" data-public-picker-option="" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-from', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
@@ -3472,9 +3472,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <SearchClearButton query={ utilityQueries[ 'world-to' ] } onClear={ () => onUtilityQueryChange( 'world-to', '' ) } />
                         <VoiceSearchMic ariaLabel="Search world time to place by voice" onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) } />
                         { utilityOpenSlot === 'world-to' && utilityResults.length > 0 && (
-                          <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
+                          <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
                             { utilityResults.map( ( result, idx ) => (
-                              <li key={ `world-to-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-to-option-${idx}` } role="option" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-to', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
+                              <li key={ `world-to-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-to-option-${idx}` } role="option" data-public-picker-option="" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-to', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
@@ -3507,7 +3507,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   <div className="nc-v10-utility-pair" aria-label="Currency pair">
                     <div className="nc-v10-utility-pane">
                       <div className="nc-v10-fx-picker">
-                        <span className="nc-v10-field-label">From</span><PublicSearchDropdown label="Base currency" compactCurrency searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
+                        <span className="nc-v10-field-label">From</span><PublicSearchDropdown quiet label="Base currency" compactCurrency currencyLayout="stacked" searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
                       </div>
                       <label className="nc-v10-amount-field"><span>Amount</span>
                         <span className="nc-v10-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
@@ -3516,7 +3516,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     
                     <div className="nc-v10-utility-pane">
                       <div className="nc-v10-fx-picker">
-                        <span className="nc-v10-field-label">To</span><PublicSearchDropdown label="Target currency" compactCurrency searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
+                        <span className="nc-v10-field-label">To</span><PublicSearchDropdown quiet label="Target currency" compactCurrency currencyLayout="stacked" searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
                       </div>
                       <div className="nc-v10-fx-result" aria-live="polite" aria-busy={ fxLoading }>
                         { fxLoading ? (
@@ -3582,7 +3582,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                             <SearchClearButton query={ utilityQueries[ slot ] } onClear={ () => onUtilityQueryChange( slot, '' ) } />
                             <VoiceSearchMic ariaLabel={ `Search ${label.toLowerCase()} by voice` } onTranscript={ transcript => onUtilityVoice( slot, transcript ) } />
                             { utilityOpenSlot === slot && utilityResults.length > 0 && (
-                              <div className="vl-live-suggestion-panel"><ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
+                              <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
                                 { utilityResults.map( ( result, idx ) => (
                                   <li
                                     key={ `${slot}-${result.name}-${result.addr}-${idx}` }
@@ -4553,7 +4553,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)}
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
-        .vl-live-suggestion-panel li{min-height:48px;border-radius:6px;padding:8px 10px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
+        .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 var(--public-meta-size,14px)/1.4 Roboto,Arial,sans-serif;white-space:normal;overflow-wrap:break-word;max-width:100%;min-width:0}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
@@ -5382,8 +5382,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:#edf2de;width:auto;min-width:0;border:0;border-radius:99px}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:96px;min-height:47px;font-size:16px;font-weight:650;color:var(--nc-ink)}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:var(--public-control-surface);width:auto;min-width:0;border:0;border-radius:var(--public-choice-radius)}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:96px;min-height:47px;font-size:16px;font-weight:600;color:var(--public-brand-green)}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:310px;align-self:stretch;padding:22px 23px;margin:0;border-radius:var(--nc-radius);border:1px solid #e8eed9;background:var(--nc-air-surface,#f2f9de);color:var(--nc-body);box-shadow:none;justify-content:flex-start}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v13-context{grid-area:context;background:#fff;border-color:var(--nc-card-border,#e5e8dd);box-shadow:0 2px 3px #18261506}
         .vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#f2f7e1);border-color:var(--nc-health-line,#e8eed9);padding:22px 21px;gap:9px}

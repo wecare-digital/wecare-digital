@@ -112,3 +112,35 @@
     .checkout-action, .public-auth-action, .sf-file-action-button,
     .sf-back-link, .ord-quiet, .cart-quiet-refresh, .wc-policy summary):hover:not(:disabled):not([aria-disabled="true"]) { transform: none; box-shadow: none; }
 }
+
+/* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
+.public-search-icon { width:18px;height:18px;flex:0 0 18px;color:var(--public-brand-green);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none }
+[data-public-search-field][data-public-search-icon] {position:relative;--public-field-icon-top:17px}
+[data-public-search-field="compact"][data-public-search-icon] {--public-field-icon-top:14px}
+[data-public-search-field][data-public-search-icon]>.public-search-icon {position:absolute;inset-inline-start:10px;inset-block-start:var(--public-field-icon-top);z-index:1}
+[data-public-search-field][data-public-search-icon]>input[type="search"] {padding-inline-start:36px}
+@media(max-width:280px){[data-public-search-field][data-public-search-icon]>.public-search-icon{display:none}[data-public-search-field][data-public-search-icon]>input[type="search"]{padding-inline-start:10px}}
+[data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
+[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-picker-option-radius) var(--public-picker-option-radius) 0 0;background:transparent;box-shadow:none}
+[data-public-picker-search]:focus-within {border-bottom-color:var(--public-brand-green)}
+[data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
+[data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}
+[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-hover-surface)}
+[data-public-choice-group="pills"] {display:flex;flex-wrap:wrap;align-items:center;gap:var(--public-choice-gap);min-width:0;max-width:100%}
+[data-public-choice-group="pills"]>[data-public-choice="pill"] {box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:var(--public-choice-height);padding:8px 17px;border:0;border-radius:var(--public-choice-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:600 var(--public-meta-size)/1.35 var(--font-sans);text-align:center;text-decoration:none;overflow-wrap:anywhere;cursor:pointer;box-shadow:none;transform:none}
+[data-public-choice-group="pills"]>[data-public-choice="pill"]:hover {transform:none;box-shadow:none}
+[data-public-choice-group="pills"]>[data-public-choice="pill"]:is([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]) {background:var(--public-brand-lime)}
+[data-public-choice-group="pills"]>[data-public-choice="pill"][aria-current="page"] {cursor:default}
+[data-public-choice-group="pills"]>[data-public-choice="pill"]:disabled {opacity:.55;cursor:default}
+[data-public-choice-group="pills"]>[data-public-choice="pill"]:focus-visible,.public-switch:focus-visible {outline:2px solid var(--public-brand-green);outline-offset:2px}
+.public-switch {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;width:100%;box-sizing:border-box;padding:7px 0;border:0;box-shadow:none;background:transparent;color:var(--public-brand-green);text-align:start;font:600 var(--public-meta-size)/1.4 var(--font-sans);cursor:pointer}
+.public-switch:hover,.public-switch:active {background:transparent;border:0;box-shadow:none;transform:none}
+.public-switch:disabled {opacity:.55;cursor:default}
+.public-switch-label {display:flex;align-items:center;gap:7px;flex:1;min-width:0;overflow-wrap:anywhere}
+.public-switch-label svg {width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.public-switch-track {display:block;position:relative;width:34px;height:20px;flex:0 0 34px;border-radius:99px;background:var(--public-switch-off);border:0;box-sizing:border-box}
+.public-switch-track i {display:block;position:absolute;top:3px;inset-inline-start:3px;width:14px;height:14px;background:#fff;border:0;border-radius:50%;box-shadow:none}
+.public-switch[aria-checked="true"] .public-switch-track {background:var(--public-brand-lime)}
+.public-switch[aria-checked="true"] .public-switch-track i {inset-inline-start:17px;background:var(--public-brand-green)}
+.public-switch-state {flex:none;font-size:12px;color:var(--public-muted)}
+@media(forced-colors:active){[data-public-picker-search]:focus-within{outline:2px solid Highlight;outline-offset:-2px}[data-public-picker-option]:is([aria-selected="true"],[aria-current="page"],[data-active="true"]),[data-public-choice-group="pills"]>[data-public-choice="pill"]:is([aria-current="page"],[aria-pressed="true"]){outline:2px solid Highlight;outline-offset:-2px}.public-switch-track,.public-switch-track i{border:1px solid ButtonText}.public-switch[aria-checked="true"] .public-switch-track{background:Highlight}.public-switch:focus-visible{outline-color:Highlight}}
