@@ -180,10 +180,10 @@ const CbamPackTool: React.FC = () => {
         </ul>
         <div className="gl-import gl-no-print">
           <label htmlFor="gl-import-file" className="gl-label">Open a saved data list (JSON file)</label>
-          <input id="gl-import-file" className="gl-file" type="file" accept="application/json,.json" onChange={ onImportPack } />
+          <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportPack } />
           <p className="gl-hint">The file is read in your browser. The checklist is rebuilt from the entries, and a file changed after it was saved is refused.</p>
           <label htmlFor="gl-import-calculator" className="gl-label">Copy energy rows from an energy calculator file (JSON)</label>
-          <input id="gl-import-calculator" className="gl-file" type="file" accept="application/json,.json" onChange={ onImportCalculator } />
+          <input id="gl-import-calculator" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportCalculator } />
           <p className="gl-hint">Only the typed energy quantities and the activity period are copied. Nothing is converted or added.</p>
         </div>
         { notice ? (

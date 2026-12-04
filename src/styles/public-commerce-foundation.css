@@ -539,3 +539,67 @@
 /* Preserve native date and select semantics in the paid request master. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input[type="text"],input[type="date"],select) { min-height: var(--public-form-control-height); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form select:disabled { opacity: .65; cursor: not-allowed; }
+
+/* Native file chooser is kept native: accept, multiple, required, onChange,
+ * filename, disabled state and upload validation remain with each caller. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field] {
+  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0;
+  min-height: var(--public-form-control-height); margin: 0; padding: 8px 12px;
+  border: 0; border-radius: var(--public-control-radius);
+  background: var(--public-lime-tint); color: var(--public-text);
+  font: 400 var(--public-supporting-size)/1.4 var(--font-sans);
+  box-shadow: none;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]::file-selector-button {
+  min-height: var(--tap-min); max-width: 100%; padding: 8px 12px;
+  margin-inline-end: var(--space-2); border: 0; border-radius: var(--public-control-radius);
+  background: var(--public-lime-tint); color: var(--public-brand-green);
+  font: 700 var(--public-supporting-size)/1.35 var(--font-sans);
+  text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:focus-visible {
+  outline: var(--public-form-focus-width) solid var(--public-brand-green); outline-offset: 2px; box-shadow: none;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:disabled { opacity: .65; cursor: not-allowed; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:disabled::file-selector-button { cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:not(:disabled)::file-selector-button:hover { background: var(--public-button-hover); }
+}
+/* Tables share the scroll/focus and data text roles, not a forced layout.
+ * Orders retains its table minimum width and hover contract; MatterCount
+ * retains report colors, header roles, calculations and local print rules. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] {
+  max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region]:focus-visible {
+  outline: var(--public-focus-ring) solid var(--public-brand-green); outline-offset: 3px;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] {
+  width: 100%; border-collapse: collapse; color: var(--public-body);
+  font: 400 var(--public-supporting-size)/1.4 var(--font-sans);
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] :is(th,td) {
+  padding: var(--public-table-cell-block) var(--public-table-cell-inline);
+  text-align: start; vertical-align: top; overflow-wrap: anywhere; white-space: normal;
+  border-block-end: 1px solid var(--public-card-hairline);
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] thead th {
+  color: var(--public-brand-green); background: var(--public-control-surface);
+  font-size: var(--public-meta-size); font-weight: 700;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-frame] {
+  min-inline-size: 0; max-inline-size: 100%;
+  border: 1px solid var(--public-card-hairline);
+  border-radius: var(--public-card-radius); background: var(--public-bg);
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-frame] [data-public-table-region] { border-radius: inherit; }
+@media (forced-colors: active) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field],
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]::file-selector-button { border: 1px solid ButtonText; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:focus-visible,
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region]:focus-visible { outline-color: Highlight; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-frame] { border-color: CanvasText; }
+}
+@media print {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] { overflow: visible; }
+}

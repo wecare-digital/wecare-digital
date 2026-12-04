@@ -45,7 +45,7 @@ function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.React
       return <label key={ field.name } className="osf-field">
         <span>{ field.label }</span>
         { field.type === 'TextArea' ? <textarea name={ field.name } rows={ 4 } maxLength={ field.maxLength } required={ field.required } />
-          : field.type === 'DocumentPicker' ? <input name={ field.name } type="file" accept={ field.allowedMimeTypes?.join( ',' ) }
+          : field.type === 'DocumentPicker' ? <input name={ field.name } type="file" data-public-file-field="" accept={ field.allowedMimeTypes?.join( ',' ) }
             multiple={ ( field.maxFiles || 1 ) > 1 } required={ field.required } />
           : <input name={ field.name } type={ field.type === 'DatePicker' ? 'date' : field.type === 'Consent' ? 'checkbox' : 'text' }
             maxLength={ field.maxLength } required={ field.required } /> }
@@ -127,7 +127,7 @@ function DropDocsPreviewFields (): React.ReactElement {
         { ids.length > 1 && <button type="button" className="drop-docs-remove" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</button> }</div>
       <fieldset className="osf-fields" disabled aria-label={ `Document ${index + 1} preview` }>
         <label className="osf-field"><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Enter document name" /></label>
-        <label className="osf-field"><span>Choose file</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+        <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
           <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
       </fieldset>
     </div> ) }

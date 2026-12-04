@@ -691,7 +691,7 @@ export default function OrdersPage (): React.ReactElement {
                    exception to the hairline split: a 1px border with no hover treatment at all,
                    whose focus cue is the 3px outline. */ }
               <div
-                className="ord-tablewrap"
+                className="ord-tablewrap" data-public-table-region=""
                 role="region"
                 aria-labelledby="ord-history"
                 tabIndex={ 0 }
@@ -765,7 +765,7 @@ export default function OrdersPage (): React.ReactElement {
                                 { copyValue && (
                                   <button
                                     type="button"
-                                    className="ord-copy"
+                                    className="ord-copy" data-public-icon-action="quiet"
                                     aria-label={ `Copy order ID ${ copyValue }` }
                                     title="Copy order ID"
                                     onClick={ () => copyId( copyValue, index ) }
@@ -809,7 +809,7 @@ export default function OrdersPage (): React.ReactElement {
                                   <>
                                     <button
                                       type="button"
-                                      className="ord-inv"
+                                      className="ord-inv" data-public-icon-action="quiet"
                                       disabled={ invoiceCell === 'busy' }
                                       aria-busy={ invoiceCell === 'busy' ? true : undefined }
                                       aria-label={ invoiceCell === 'busy'
@@ -854,7 +854,7 @@ export default function OrdersPage (): React.ReactElement {
                               <td className="ord-td"><span className="ord-status ord-status-firm">Paid</span>
                                 { !paid.saved && <span className="ord-subdate">Saving request</span> }</td>
                               <td className="ord-td ord-invoice-cell">
-                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" title="Choose invoice"
+                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" data-public-icon-action="quiet" title="Choose invoice"
                                   aria-label="Choose order or request invoice" onClick={ () => openInvoiceChoice( order, paid.referenceId ) }>
                                   <OrderActionIcon name="download" />
                                 </button> }
@@ -1000,7 +1000,7 @@ export default function OrdersPage (): React.ReactElement {
              fit-content wide, and overflow lands on the DOCUMENT instead of here.
              Capping the wrapper keeps the table's scroll local at narrow widths. */
           .ord-tablewrap{overflow-x:auto;max-inline-size:100%;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
-          .ord-tablewrap:focus-visible{outline:3px solid #1a3a2a;outline-offset:3px}
+          /* Shared public table region owns the keyboard focus ring. */
 
           /* Static 1px separators; the heading strip alone may tint on hover. */
           .ord-th{
@@ -1128,14 +1128,14 @@ export default function OrdersPage (): React.ReactElement {
             border-block-start:0;overflow-x:auto;background:transparent;
           }
           .ord-th{
-            padding:10px 12px;background:var(--orders-heading-bg,var(--public-bg));
+            padding:10px var(--public-table-cell-inline);background:var(--orders-heading-bg,var(--public-bg));
             border-block-end:1px solid var(--public-hairline);
             color:var(--public-brand-green);
             font-family:var(--font-sans);font-size:var(--public-meta-size);
             font-weight:700;
           }
           .ord-td{
-            padding:8px 12px;vertical-align:middle;
+            padding:var(--public-table-cell-block) var(--public-table-cell-inline);vertical-align:middle;
             font-family:var(--font-sans);font-size:var(--public-supporting-size);
             line-height:1.4;color:var(--public-body);
           }
@@ -1166,10 +1166,10 @@ export default function OrdersPage (): React.ReactElement {
             border-radius:50%;background:var(--public-brand-lime);
             box-shadow:0 0 0 1px var(--public-brand-green);
           }
-          /* Amber distinguishes an unsettled payment; all existing canonical
+          /* Neutral pending marker distinguishes an unsettled payment; all existing canonical
              labels and notes remain authoritative. No coloured status pills. */
           .ord-status[data-payment-state='pending']::before,
-          .ord-status[data-payment-state='authorized']::before{background:#e7bc69}
+          .ord-status[data-payment-state='authorized']::before{background:var(--status-pending)}
           .ord-status-label,.ord-status-firm .ord-status-label{
             font-family:var(--font-sans);font-size:var(--public-meta-size);
             font-weight:600;white-space:normal;overflow-wrap:anywhere;

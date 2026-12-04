@@ -201,7 +201,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       <button
         ref={ triggerRef }
         type="button"
-        className="orm-more"
+        className="orm-more" data-public-icon-action="quiet"
         aria-label={ 'More actions for ' + ( orderNumber || 'this order' ) }
         title="More order actions"
         aria-haspopup="dialog"
@@ -222,7 +222,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       </button>
 
       { open && position && typeof document !== 'undefined' && createPortal(
-        <div ref={ panelRef } id={ panelId } className="orm-menu"
+        <div ref={ panelRef } id={ panelId } className="orm-menu" data-public-overlay-panel="popover"
           role="dialog" aria-label="Order actions" style={ position }>
           {/* Same borderless search + shared microphone as Header and BlogSearch.
               Use the shared explicit clear control instead of browser-specific icons. */}
@@ -356,9 +356,8 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           /* Above the fixed language/WhatsApp dock (1300), like the open header nav (1400);
              at 280px the dock covered the voice-search button in this dialog. */
           z-index:1400;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-          border:1px solid var(--public-hairline);border-radius:var(--public-popover-radius,8px);
-          background:var(--public-bg);box-shadow:0 6px 20px rgba(26,58,42,.10);
-          font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+          /* Shared public overlay panel owns border, radius and elevation. */
+          font-family:var(--font-sans);
           color:var(--public-brand-green);text-align:start;white-space:normal;
           -webkit-overflow-scrolling:touch;
         }
@@ -394,7 +393,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
         .orm-item,.orm-family-title{
           position:relative;display:flex;align-items:center;gap:10px;
-          min-block-size:48px;padding:7px 10px;border-radius:var(--public-nav-radius);
+          min-block-size:var(--public-picker-option-height);padding:7px 10px;border-radius:var(--public-picker-option-radius);
           color:var(--public-brand-green);text-decoration:none;
         }
         @media (hover:hover) and (pointer:fine){.orm-item:hover{background:var(--public-nav-hover)}}

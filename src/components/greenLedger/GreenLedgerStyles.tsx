@@ -35,13 +35,13 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-label{font-size:var(--public-supporting-size);font-weight:600;color:var(--public-text);display:block}
         .gl-page .gl-unit{font-weight:400;color:var(--gl-muted)}
         .gl-page .gl-input{width:100%;max-width:100%;min-width:0}
-        .gl-page .gl-file{width:100%;max-width:100%;min-height:44px;padding:9px 12px;font:inherit;color:var(--gl-ink);background:var(--public-lime-tint);border:0;border-radius:var(--public-control-radius)}
+        .gl-page .gl-file{width:100%;max-width:100%;min-height:44px}
         .gl-page .gl-field.has-error .gl-input{outline:var(--public-form-focus-width) solid var(--danger);outline-offset:2px}
         .gl-page .gl-error-text{margin:0;padding:var(--space-2);color:var(--public-status-neutral-ink);background:var(--public-status-neutral-surface);border-radius:var(--public-control-radius);font-size:var(--public-supporting-size);font-weight:500}
         .gl-page .gl-check-row{display:flex;gap:12px;align-items:flex-start;min-height:44px}
         .gl-page .gl-checkbox{width:24px;height:24px;margin:10px 0 0;flex:none;accent-color:var(--gl-forest)}
         .gl-page .gl-help{font-size:15px;color:var(--gl-muted)}
-        .gl-page .gl-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--gl-forest);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+        .gl-page .gl-help summary{width:max-content;max-width:100%;min-height:44px}
         .gl-page .gl-help p{margin:0 0 8px;padding:10px 12px;background:var(--gl-tint);border-radius:8px;color:var(--gl-ink)}
         .gl-page .gl-btn{min-width:44px;max-width:100%} /* Shared non-Home Submit Request action theme. */
         .gl-page .gl-actions{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
@@ -64,7 +64,7 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:10px 0;border:1px solid var(--gl-hairline);border-radius:8px}
         .gl-page .gl-table{border-collapse:collapse;width:100%;font-size:16px}
         /* Global CSS sets white-space:nowrap on cells; cells here must wrap so tables reflow at 320px. */
-        .gl-page .gl-table th,.gl-page .gl-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere;white-space:normal}
+        .gl-page .gl-table th,.gl-page .gl-table td{text-align:start;vertical-align:top;padding:var(--public-table-cell-block) var(--public-table-cell-inline);border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere;white-space:normal}
         .gl-page .gl-table tbody th{font-weight:600;width:42%}
         .gl-page .gl-table thead th{background:var(--gl-forest);color:var(--gl-lime)}
         .gl-page .gl-unknown{font-weight:700;color:var(--gl-ink);border-bottom:2px dashed var(--gl-ink)}

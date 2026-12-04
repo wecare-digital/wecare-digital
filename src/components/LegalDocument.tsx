@@ -217,7 +217,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           </div>
         </div>
         <details className="lgd-contents" ref={ tocRef } open>
-          <summary className="lgd-toc-summary" aria-label="Toggle legal section list" title="Toggle legal section list">
+          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Toggle legal section list" title="Toggle legal section list">
             <svg className="lgd-contents-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ ROW_CHEVRON_PATH } /></svg>
           </summary>
           { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'clause' : 'clauses' } found</p> }
@@ -238,7 +238,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
                 <li key={ section.id }>
                   { children.length ? (
                     <details id={ `lgd-toc-group-${section.id}` } className="lgd-toc-group">
-                      <summary className={ `lgd-toc-group-summary ${activeGroup === section.number ? 'is-current' : ''}`.trim() }>
+                      <summary data-public-disclosure="navigation" className={ `lgd-toc-group-summary ${activeGroup === section.number ? 'is-current' : ''}`.trim() }>
                         <span className="lgd-toc-num">{ section.number }</span>
                         <span className="lgd-toc-label">{ section.heading }</span>
                         <svg className="lgd-group-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ ROW_CHEVRON_PATH } /></svg>
@@ -411,7 +411,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         }
         .lgd-toc-summary,.lgd-toc-group-summary{
           display:flex;align-items:center;gap:10px;min-height:var(--tap-min);box-sizing:border-box;
-          cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-nav-radius);
+          cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-control-radius);
         }
         .lgd-toc-summary::-webkit-details-marker,.lgd-toc-group-summary::-webkit-details-marker{display:none}
         .lgd-toc-summary::marker,.lgd-toc-group-summary::marker{content:''}
@@ -440,7 +440,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            position, while the established lime tint is reserved for hover/focus. */
         .lgd-toc-link,.lgd-toc-group-summary{
           display:flex;align-items:flex-start;gap:8px;min-height:max(44px,var(--tap-min));
-          box-sizing:border-box;padding:8px;border-radius:var(--public-nav-radius);
+          box-sizing:border-box;padding:8px;border-radius:var(--public-control-radius);
           font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);
           line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
           color:var(--public-body);text-decoration:none;

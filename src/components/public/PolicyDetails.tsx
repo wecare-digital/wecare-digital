@@ -27,7 +27,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   refunds = PRODUCT_REFUNDS,
 } ) => (
   <details className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) }>
-    <summary>Policy details</summary>
+    <summary data-public-disclosure="action">Policy details</summary>
     <div className="wc-policy-body">
       <p><strong>Shipping / fulfilment:</strong> { shipping }</p>
       <p><strong>Returns:</strong> { returns }</p>

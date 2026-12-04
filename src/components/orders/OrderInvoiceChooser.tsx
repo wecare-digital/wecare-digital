@@ -36,20 +36,20 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
     </fieldset>
-    { !paymentsReady && <p role="status">Request invoices have not been loaded. <button type="button" className="oic-refresh" onClick={ onRefresh }>Refresh</button></p> }
+    { !paymentsReady && <p role="status">Request invoices have not been loaded. <button data-public-action="" type="button" className="oic-refresh" onClick={ onRefresh }>Refresh</button></p> }
     { current === 'none' && <p role="status">This invoice is not available yet. Check again later.</p> }
     { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this invoice. Try again.</p> }
     <div className="oic-actions">
-      <button type="button" disabled={ !valid || current === 'busy' } onClick={ () => onDownload( chosen ) }>
+      <button data-public-action="" type="button" disabled={ !valid || current === 'busy' } onClick={ () => onDownload( chosen ) }>
         { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</button>
-      <button type="button" onClick={ onClose }>Cancel</button>
+      <button data-public-action="" type="button" onClick={ onClose }>Cancel</button>
     </div>
     <style jsx>{`
       .oic{width:min(100%,560px);margin:0 auto 24px;box-sizing:border-box;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px);border:0;border-radius:0;background:transparent;color:var(--public-text);overflow-wrap:anywhere}
       h2{margin:0;font-size:26px;scroll-margin-top:128px}p{font-size:15px}fieldset{border:0;padding:0;margin:20px 0;min-width:0}legend{font-size:14px;margin-bottom:10px}
       label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;border:0;cursor:pointer}
       label input{width:18px;height:18px;accent-color:var(--public-brand-green)}small{display:block;font-size:12px;color:var(--public-muted);margin-top:4px}
-      .oic-actions{display:grid;gap:10px}button{min-height:52px;width:100%;padding:10px 18px;border:0;border-radius:var(--public-action-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font:700 var(--public-responsive-cta-size)/1.35 var(--font-sans);text-decoration:underline;cursor:pointer}button:disabled{opacity:.6;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .oic-actions{display:grid;gap:10px}.oic-actions button{width:100%}input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
       .oic-refresh{display:inline-flex;min-height:44px;width:auto;padding:4px 10px}
       @media(max-width:359px){label>span:last-child{grid-column:2}.oic{padding-inline:16px}}
     `}</style>

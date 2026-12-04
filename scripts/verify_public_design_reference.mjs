@@ -35,6 +35,13 @@ const scenarios = [
 ];
 const components = [
   'src/components/workspace/platform/PublicDesignReference.tsx',
+  'src/components/ui/IconButton.tsx',
+  'src/components/ui/Spinner.tsx',
+  'src/components/ui/Modal.tsx',
+  'src/components/ui/InfoTooltip.tsx',
+  'src/components/ui/Table.tsx',
+  'src/lib/scrollLock.ts',
+  'src/lib/design-tokens.ts',
   'src/components/PublicSearchDropdown.tsx',
   'src/components/PublicSearchControls.tsx',
   'src/components/SearchClearButton.tsx',
@@ -181,6 +188,42 @@ try {
       if (!scenario.forcedColors) assert.equal(fieldStyle.background, 'rgba(209, 244, 112, 0.22)');
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();
+      const publicIcon = gallery.getByRole('button', { name: 'Refresh public example' });
+      const iconGeometry = await publicIcon.evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius }));
+      assert.ok(iconGeometry.width >= 44 && iconGeometry.height >= 44);
+      assert.equal(iconGeometry.radius, '6px');
+      await publicIcon.click();
+      await gallery.getByText('Public icon action completed.', { exact: true }).waitFor();
+      assert.ok(await gallery.getByRole('button', { name: 'Disabled public settings' }).isDisabled());
+      const details = gallery.getByText('Sample details', { exact: true });
+      await details.focus(); await details.press('Enter');
+      assert.ok(await details.evaluate(el => el.parentElement.open), 'Native details opens by keyboard');
+      await details.press('Space');
+      assert.ok(await details.evaluate(el => !el.parentElement.open), 'Native details closes by keyboard');
+      const info = gallery.getByRole('button', { name: 'About this sample' });
+      await info.focus();
+      const tooltip = page.getByRole('tooltip');
+      await tooltip.waitFor({ state: 'visible' });
+      assert.equal(await info.getAttribute('aria-describedby'), await tooltip.getAttribute('id'));
+      assert.ok(await tooltip.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1 && r.top >= 0 && r.bottom <= window.innerHeight + 1; }), 'Tooltip fits viewport');
+      await info.press('Escape');
+      await tooltip.waitFor({ state: 'detached' });
+      const dialogTrigger = gallery.getByRole('button', { name: 'Open sample dialog' });
+      await dialogTrigger.click();
+      const dialog = gallery.getByRole('dialog', { name: 'Sample dialog' });
+      await dialog.waitFor();
+      const close = dialog.getByRole('button', { name: 'Close modal' });
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Close modal');
+      await close.press('Shift+Tab');
+      assert.ok(await dialog.getByRole('button', { name: 'Done' }).evaluate(el => el === document.activeElement), 'Dialog wraps keyboard focus');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      assert.ok(await dialogTrigger.evaluate(el => el === document.activeElement), 'Dialog returns focus');
+      const file = gallery.getByLabel('Sample file (local only)');
+      await file.setInputFiles({ name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
+      assert.equal(await file.evaluate(el => el.files?.[0]?.name), 'synthetic.txt');
+      assert.equal(await file.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '6px');
+      assert.equal(await gallery.getByRole('table', { name: 'Synthetic request summary' }).getByRole('row').count(), 3);
       const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
       assert.equal(await error.count(), 1);
       if (!scenario.forcedColors) {
@@ -197,6 +240,7 @@ try {
       assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
       assert.equal(await sampleName.inputValue(), '');
       assert.equal(await sampleNote.inputValue(), '');
+      assert.equal(await file.inputValue(), '', 'Reset clears the native file selection');
       const bounds = await gallery.evaluate(el => {
         const r = el.getBoundingClientRect();
         return { width: r.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth };

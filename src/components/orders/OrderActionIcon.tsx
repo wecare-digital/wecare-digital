@@ -18,7 +18,7 @@ export default function OrderActionIcon (
 ): React.ReactElement {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48"
-      width="28" height="28" fill="currentColor">
+      width="28" height="28" style={ { width: 'var(--public-order-icon-size, 28px)', height: 'var(--public-order-icon-size, 28px)' } } fill="currentColor">
       <path d={ PATHS[ name ] } />
     </svg>
   );

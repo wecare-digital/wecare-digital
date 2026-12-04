@@ -276,7 +276,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         </ul>
         <div className="gl-import gl-no-print">
           <label htmlFor="gl-import-file" className="gl-label">Open a saved register (JSON file)</label>
-          <input id="gl-import-file" className="gl-file" type="file" accept="application/json,.json" onChange={ onImport } />
+          <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
           <p className="gl-hint">The file is read in your browser. Files with unknown fields, or changed after they were saved, are refused.</p>
         </div>
         { notice ? (
