@@ -95,6 +95,26 @@ frontend:
         # Publish the deployed commit at /revision.txt (plain text, 40-char SHA) so release
         # checks and people can see exactly which commit is live.
         - test -n "$AWS_COMMIT_ID"; printf '%s\n' "$AWS_COMMIT_ID" > out/revision.txt; cat out/revision.txt
+        # Phase 6: capture actual built public asset sizes in the existing private,
+        # revision-scoped diagnostics destination. No network requests from the
+        # auditor; no HTML, customer data or credentials in the JSON evidence.
+        # Measurement is advisory, not an additional deployment gate.
+        - |
+          if audit_dir=$(mktemp -d /tmp/wecare-public-assets.XXXXXX); then
+            audit_prefix="$WEB_BUILD_DIAGNOSTICS/public-performance/$AWS_COMMIT_ID"
+            if timeout 120s python3 scripts/audit_public_assets.py --export-dir out --revision "$AWS_COMMIT_ID" --output "$audit_dir/assets.json" > "$audit_dir/audit.log" 2>&1; then
+              cat "$audit_dir/audit.log"
+            else
+              echo "Public asset measurement incomplete; retaining diagnostics without changing release gates."
+              aws s3 cp "$audit_dir/audit.log" "$audit_prefix/audit-failure.log" --only-show-errors || true
+            fi
+            if [ -s "$audit_dir/assets.json" ]; then
+              aws s3 cp "$audit_dir/assets.json" "$audit_prefix/assets.json" --only-show-errors || echo "Public asset evidence upload unavailable."
+            fi
+            rm -rf "$audit_dir"
+          else
+            echo "Public asset measurement temporary directory unavailable."
+          fi
   artifacts:
     baseDirectory: out
     files:

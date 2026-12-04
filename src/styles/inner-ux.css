@@ -2581,9 +2581,6 @@
   }
 
   /* --- Invoice layout: stack on mobile --- */
-  .pf-inv-layout {
-    flex-direction: column;
-  }
 
   /* --- Search bar: full width --- */
   .search-bar {
