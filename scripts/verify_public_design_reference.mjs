@@ -205,7 +205,7 @@ try {
       const tooltip = page.getByRole('tooltip');
       await tooltip.waitFor({ state: 'visible' });
       assert.equal(await info.getAttribute('aria-describedby'), await tooltip.getAttribute('id'));
-      assert.ok(await tooltip.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; }), 'Tooltip fits viewport');
+      assert.ok(await tooltip.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1 && r.top >= 0 && r.bottom <= window.innerHeight + 1; }), 'Tooltip fits viewport');
       await info.press('Escape');
       await tooltip.waitFor({ state: 'detached' });
       const dialogTrigger = gallery.getByRole('button', { name: 'Open sample dialog' });

@@ -31,6 +31,8 @@ const required = [
   ['src/components/ui/Modal.tsx', 'lockScroll()'],
   ['src/components/ui/InfoTooltip.tsx', "appearance = 'workspace'"],
   ['src/components/ui/InfoTooltip.tsx', 'aria-describedby={ publicAppearance && open && mounted ? tooltipId : undefined }'],
+  ['src/components/ui/InfoTooltip.tsx', 'onMouseEnter={ publicAppearance ? cancelClose : undefined }'],
+  ['src/components/ui/InfoTooltip.tsx', 'const panelWidth = Math.max( 0, Math.min( width, window.innerWidth - margin * 2 ) );'],
   ['src/components/ui/Table.tsx', "appearance = 'workspace'"],
   ['src/components/ui/Table.tsx', 'aria-label="Select all rows"'],
   ['src/components/workspace/platform/PublicDesignReference.tsx', '<Modal appearance="public"'],

@@ -252,6 +252,7 @@
 }
 [data-public-overlay-panel="tooltip"] {
   padding: 10px 12px; font-size: var(--public-supporting-size); line-height: 1.4; text-align: start;
+  max-block-size: calc(100dvh - 16px); overflow-y: auto;
 }
 [data-public-overlay-panel="dialog"] {
   border-radius: var(--public-card-radius); box-shadow: none;
