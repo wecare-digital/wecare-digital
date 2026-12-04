@@ -85,6 +85,12 @@ for (const part of ['::-webkit-slider-runnable-track','::-webkit-slider-thumb','
 }
 assert.ok(mapLayerControl.includes('var(--public-brand-lime,#d1f470) 0 var(--nc-opacity-progress)'));
 assert.ok(mapLayerControl.includes('input::-moz-range-progress{height:7px;border:0;box-shadow:none;border-radius:99px;background:var(--public-brand-lime,#d1f470)'));
+for (const part of ['::-webkit-slider-thumb','::-moz-range-thumb']) {
+  const start = mapLayerControl.indexOf(part + '{');
+  assert.ok(start >= 0,part);
+  const rule = mapLayerControl.slice(start + part.length + 1).split('}')[0];
+  assert.ok(rule.includes('width:16px;height:16px') && rule.includes('border-radius:50%') && rule.includes('radial-gradient(circle at center,var(--public-brand-green,#1a3a2a) 0 2px,var(--public-brand-lime,#d1f470) 2.5px)'),part);
+}
 assert.ok(mapLayerControl.includes('.nc-map-switch:focus-visible,.nc-map-opacity input:focus-visible'));
 assert.ok(source.includes("setPrecipitationLocation( '' );"));
 assert.ok(!source.includes('vl-live-provider-uaqi'));
