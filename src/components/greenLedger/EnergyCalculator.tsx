@@ -170,7 +170,7 @@ const EnergyCalculator: React.FC = () => {
   };
 
   return (
-    <div className="gl-wrap">
+    <div className="gl-wrap" data-gl-tool="energy">
       <section className="gl-intro" aria-labelledby="gl-intro-heading">
         <h2 id="gl-intro-heading">Estimate the energy and cost saving of a plant measure</h2>
         <p>

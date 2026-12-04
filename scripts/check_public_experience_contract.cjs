@@ -33,6 +33,11 @@ const required = [
   [read('src/components/public/AppointmentPlanner.tsx'), 'data-public-action=""'],
   [read('src/components/workspace/platform/PublicDesignReference.tsx'), 'Submit Request form foundation'],
   [read('scripts/verify_public_design_reference.mjs'), "rgba(209, 244, 112, 0.22)"],
+  [read('scripts/verify_public_browser.mjs'), "protected Home action fill"],
+  [read('scripts/verify_public_browser.mjs'), "protected Home action radius"],
+  [read('src/components/public/ClosingBand.tsx'), 'border-radius:var(--public-cta-radius)'],
+  [read('src/components/public/ClosingBand.tsx'), 'background:var(--public-brand-lime)'],
+  [forms, '.sr-form select, .sr-form input[type="date"]'],
 ];
 for (const [source, needle] of required) assert.ok(source.includes(needle), 'Public experience contract: ' + needle);
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {

@@ -17,7 +17,7 @@ export default function GreenLedgerStyles() {
           /* form-controls.css sets select min-height from this variable with !important, so raise it here to reach 44px touch targets. */
           --control-h:44px;
         }
-        .gl-page .gl-wrap{max-width:var(--public-content-max);margin:0 auto;padding:var(--space-6) var(--public-responsive-gutter) var(--public-mobile-section-gap);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);color:var(--public-body);font-size:var(--public-body-size);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);min-width:0}
+        .gl-page .gl-wrap{box-sizing:border-box;max-width:var(--public-content-max);margin:0 auto;padding:var(--space-6) var(--public-responsive-gutter) var(--public-mobile-section-gap);padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);color:var(--public-body);font-size:var(--public-body-size);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);min-width:0}
         .gl-page .gl-wrap *{box-sizing:border-box;min-width:0}
         .gl-page .gl-wrap h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);margin:0 0 var(--space-3);color:var(--public-heading);letter-spacing:var(--public-section-tracking);overflow-wrap:anywhere}
         .gl-page .gl-wrap h3{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);margin:28px 0 8px;color:var(--public-heading);overflow-wrap:anywhere}
@@ -73,15 +73,15 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-steps li{margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
         .gl-page .gl-warnings{padding-left:20px;font-weight:600}
         .gl-page .gl-watermark{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:clamp(48px,14vw,150px);font-weight:800;color:rgba(26,58,42,.12);pointer-events:none;letter-spacing:.1em;z-index:0}
-        .gl-page .gl-report>*{position:relative;z-index:1}
+        .gl-page [data-gl-tool="energy"] .gl-report>*{position:relative;z-index:1}
         .gl-page .gl-print-only{display:none}
-        @media(max-width:480px){
+        @media(max-width:767px){
           .gl-page .gl-wrap{padding-block:var(--space-4) 48px}
           .gl-page .gl-wrap h2{font-size:var(--public-mobile-section-size)}
           .gl-page .gl-wrap h3{font-size:var(--public-mobile-card-size)}
           .gl-page .gl-report{padding:var(--public-card-padding-mobile)}
-          .gl-page .gl-actions .gl-btn{flex:1 1 100%}
         }
+        @media(max-width:480px){.gl-page .gl-actions .gl-btn{flex:1 1 100%}}
         @media(prefers-reduced-motion:reduce){.gl-page *,.gl-page *::before,.gl-page *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
         @media(forced-colors:active){
           .gl-page .gl-btn,.gl-page .gl-input{border-color:ButtonText}
