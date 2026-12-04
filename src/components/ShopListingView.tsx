@@ -1,4 +1,5 @@
 import { SHOP_LISTING_DESCRIPTION } from './ShopListingHead';
+import { PublicProgressSlider, PublicProgressIndicator } from './PublicProgress';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import RotatingHero, { type CycleWord } from './RotatingHero';
@@ -117,20 +118,19 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
    */
   const rowRef = useRef<HTMLDivElement | null>( null );
   const [ progress, setProgress ] = useState( 0 );
-  const [ atStart, setAtStart ] = useState( true );
-  const [ atEnd, setAtEnd ] = useState( false );
+  const [ canScroll, setCanScroll ] = useState( false );
 
   const measure = useCallback( (): void => {
     const el = rowRef.current;
     if ( !el ) return;
     const max = el.scrollWidth - el.clientWidth;
     // No overflow (every card fits) means there is nothing to page: full bar, both arrows off.
-    if ( max <= 1 ) { setProgress( 1 ); setAtStart( true ); setAtEnd( true ); return; }
+    setCanScroll( max > 1 );
+    if ( max <= 1 ) { setProgress( 1 ); return; }
     // Modern browser RTL scroll origins are negative; measure logical distance.
     const left = Math.abs( el.scrollLeft );
     setProgress( Math.min( 1, Math.max( 0, left / max ) ) );
-    setAtStart( left <= 1 );
-    setAtEnd( left >= max - 1 );
+
   }, [] );
 
   // Re-measure when the result set changes (a search narrows the row) and on mount. scrollTo is
@@ -156,26 +156,13 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     return () => { window.removeEventListener( 'resize', measure ); observer?.disconnect(); direction?.disconnect(); };
   }, [ measure ] );
 
-  const prefersReduced = (): boolean =>
-    typeof window !== 'undefined' && !!window.matchMedia
-    && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-
-  const scrollByPage = useCallback( ( dir: 1 | -1 ): void => {
+  const scrollToPosition = ( percent: number ) => {
     const el = rowRef.current;
     if ( !el ) return;
-    // One viewport-worth, minus a card so the next page keeps a card of context, like a swipe.
-    const step = Math.max( el.clientWidth * 0.9, 280 ) * ( window.getComputedStyle( el ).direction === 'rtl' ? -1 : 1 );
-    // Feature-detect scrollBy for the same reason as scrollTo above (jsdom / older WebViews).
-    if ( typeof el.scrollBy === 'function' ) {
-      el.scrollBy( { left: dir * step, behavior: prefersReduced() ? 'auto' : 'smooth' } );
-    } else {
-      el.scrollLeft += dir * step;
-    }
+    const sign = window.getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
+    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * percent / 100;
     measure();
-  }, [ measure ] );
-
-  // Overflow is only known on the client; render the control, but it is inert (full bar, disabled
-  // arrows) until there is something to scroll, which `measure` settles on mount.
+  };
   const showPager = visible.length > 0;
 
   return (
@@ -207,45 +194,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           noun="products"
         />
 
-        {/* THE PAGER, MATCHING THE PERSPECTIVES PANEL: two circular arrow buttons on the right,
-            no numbers, with a lime progress bar below. The arrows scroll the card row; the bar
-            tracks the scroll position. Hidden when a search returns nothing. */}
-        { showPager && (
-          <div className="shop-pager" aria-label="Catalogue pager">
-            <div className="shop-pager-row">
-              <div className="shop-arrows">
-                <button
-                  type="button"
-                  className="shop-arrow"
-                  aria-label="Previous products"
-                  disabled={ atStart }
-                  onClick={ () => scrollByPage( -1 ) }
-                >‹</button>
-                <button
-                  type="button"
-                  className="shop-arrow"
-                  aria-label="Next products"
-                  disabled={ atEnd }
-                  onClick={ () => scrollByPage( 1 ) }
-                >›</button>
-              </div>
-            </div>
-            <div
-              className="shop-progress-track"
-              role="progressbar"
-              aria-label="Position through the catalogue"
-              aria-valuemin={ 0 }
-              aria-valuemax={ 100 }
-              aria-valuenow={ Math.round( progress * 100 ) }
-            >
-              <div className="shop-progress-fill" style={ { width: `${Math.max( progress * 100, 4 )}%` } } />
-            </div>
-          </div>
-        ) }
+        { showPager && <div className="shop-pager" aria-label="Catalogue pager">
+          { canScroll ? <PublicProgressSlider value={ Math.round( progress * 100 ) } onChange={ scrollToPosition } aria-label="Scroll catalogue" valueText={ Math.round( progress * 100 ) + '%' } /> : <PublicProgressIndicator value={ 100 } label="Position through the catalogue" /> }
+        </div> }
 
         { visible.length > 0 ? (
           <section
             className="shop-grid"
+            tabIndex={ 0 }
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
             ref={ rowRef }
             onScroll={ measure }
@@ -280,35 +236,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
              only the stack between the hero and the list, which is its own job. */
           .shop-in{width:100%;display:flex;flex-direction:column;gap:28px}
 
-          /* THE PERSPECTIVES-PANEL PAGER, borrowed rung for rung from components/ProductBlogPanel
-             (pbp-arrows / pbp-progress-track). Two circular arrows pinned to the right, no page
-             numbers, with a slim lime progress bar below them. These are plain <button>s on real
-             DOM tags in this file, so styled-jsx scopes them without :global(). */
-          .shop-pager{display:flex;flex-direction:column;gap:12px;margin:0}
-          .shop-pager-row{display:flex;align-items:center;justify-content:flex-end}
-          .shop-arrows{display:flex;align-items:center;gap:var(--public-pager-gap);flex-wrap:wrap}
-          /* Lime-themed, matching the pill language: dark-green 2px edge at rest (2px means
-             hoverable), full lime on hover like the CTA. 44x44 is the WCAG 2.5.8 touch floor, so
-             the arrows are reliably tappable on phones and in-app browsers, not just clickable. */
-          .shop-arrow{
-            display:inline-flex;align-items:center;justify-content:center;
-            width:var(--public-pager-size);height:var(--public-pager-size);box-sizing:border-box;flex:0 0 auto;
-            border:2px solid var(--public-brand-green);border-radius:50%;background:#fff;
-            color:var(--public-brand-green);font-size:20px;line-height:1;font-family:inherit;cursor:pointer;
-            transition:background-color .2s,border-color .2s,opacity .2s;
-          }
-          .shop-arrow:hover:not(:disabled){background:var(--public-hover-surface)}
-          .shop-arrow:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
-          .shop-arrow:disabled{opacity:.3;cursor:default;border-color:#cfd4d9;color:rgba(0,0,0,.4)}
-          /* The position bar: hairline track, lime fill, no numbers - the one place lime marks
-             progress rather than action, fine as a thin bar. The fill width is set inline from
-             the scroll position; a 4% floor keeps a sliver visible at the very start. */
-          .shop-progress-track{
-            width:100%;height:var(--public-progress-height);border-radius:50px;background:var(--public-progress-track);overflow:hidden;
-          }
-          .shop-progress-fill{
-            height:100%;border-radius:50px;background:var(--public-brand-lime);transition:width .2s ease;
-          }
+          .shop-pager{display:flex;flex-direction:column;justify-content:center;min-height:44px;margin:0;min-width:0}
 
           /* ONE HORIZONTAL ROW THAT SCROLLS - the brief: blog-style cards, laid out in a single
              row, the rest reached by scrolling sideways rather than wrapping down the page.
@@ -425,7 +353,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           @media(prefers-reduced-motion:reduce){
             .shop-card,.shop-in :global(.shop-card-action){transition:none}
             .shop-card:hover,.shop-in :global(.shop-card-action:hover){transform:none;box-shadow:none}
-            .shop-arrow,.shop-progress-fill{transition:none}
+            .shop-grid{scroll-behavior:auto}
           }
         `}</style>
       </div>

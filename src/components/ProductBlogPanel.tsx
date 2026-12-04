@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PublicProgressSlider } from './PublicProgress';
 import Link from 'next/link';
 import type { BlogCard } from '../lib/public-blog';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
@@ -284,38 +285,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       { showPager && (
         <div className="pbp-nav" aria-label="Perspectives pagination">
-          <div className="pbp-nav-row">
-            <div className="pbp-arrows">
-              <button
-                type="button"
-                className="pbp-arrow"
-                aria-label="Previous page"
-                disabled={ activePage === 0 }
-                onClick={ () => goToPage( activePage - 1 ) }
-              >‹</button>
-              <button
-                type="button"
-                className="pbp-arrow"
-                aria-label="Next page"
-                disabled={ activePage >= pageCount - 1 }
-                onClick={ () => goToPage( activePage + 1 ) }
-              >›</button>
-            </div>
-          </div>
-          <div
-            className="pbp-progress-track"
-            role="progressbar"
-            aria-label="Position through the pages"
-            aria-valuemin={ 1 }
-            aria-valuemax={ pageCount }
-            aria-valuenow={ activePage + 1 }
-            aria-valuetext={ `Page ${activePage + 1} of ${pageCount}` }
-          >
-            <div
-              className="pbp-progress-fill"
-              style={ { width: `${Math.max( ( ( activePage + 1 ) / pageCount ) * 100, 4 )}%` } }
-            />
-          </div>
+          <PublicProgressSlider min={ 0 } max={ pageCount - 1 } value={ activePage } aria-label="Choose perspective page" valueText={ 'Page ' + ( activePage + 1 ) + ' of ' + pageCount } onChange={ goToPage } />
         </div>
       ) }
 
@@ -426,37 +396,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         .pbp-card{margin:0;padding:0 0 24px;border-bottom:1px solid var(--public-hairline)}
         .pbp-card:last-child{padding-bottom:0;border-bottom:0}
 
-        /* PAGER CONTROLS: arrows flanking the progress bar, which stretches to fill the row.
-        /* PAGER ARROWS - lime-themed, matching our pill language. Dark-green border and lime type
-           at rest (so they read as "ours" before you touch them), filling full lime on hover like
-           the CTA. 2px border because the house rule is 2px means hoverable. */
-        .pbp-arrow{
-          display:inline-flex;align-items:center;justify-content:center;
-          /* 44x44 is the WCAG 2.5.8 / platform minimum touch target, so the arrows are reliably
-             tappable on phones, foldables and in-app browsers, not just clickable with a mouse. */
-          width:var(--public-pager-size);height:var(--public-pager-size);box-sizing:border-box;flex:0 0 auto;
-          border:2px solid #1a3a2a;border-radius:50%;background:#fff;
-          color:var(--public-brand-green);font-size:20px;line-height:1;font-family:inherit;cursor:pointer;
-          transition:background-color .2s,border-color .2s,opacity .2s;
-        }
-        .pbp-arrow:hover:not(:disabled){background:var(--public-hover-surface)}
-        .pbp-arrow:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
-        .pbp-arrow:disabled{opacity:.3;cursor:default;border-color:#cfd4d9;color:rgba(0,0,0,.4)}
-
-        .pbp-nav{
-          display:flex;flex-direction:column;gap:12px;margin:26px 0 0;padding:24px 0 0;
-          border-top:1px solid var(--public-hairline);
-        }
-        .pbp-nav-row{display:flex;align-items:center;justify-content:flex-end}
-        .pbp-arrows{display:flex;align-items:center;gap:var(--public-pager-gap);flex-wrap:wrap}
-        .pbp-progress-track{
-          width:100%;height:var(--public-progress-height);border-radius:50px;background:var(--public-progress-track);overflow:hidden;
-          margin:0;
-        }
-        .pbp-progress-fill{
-          height:100%;border-radius:50px;background:var(--public-brand-lime);
-          transition:width .2s ease;
-        }
+        .pbp-nav{display:flex;flex-direction:column;margin:26px 0 0;padding:0;border:0;min-width:0}
 
         /* The whole card is the link. Hairline quiet card at rest; on hover it lifts, borders dark
            green and the surface warms to the site's quiet lime tint - the same brand lime hover
@@ -490,7 +430,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         }
 
         @media(prefers-reduced-motion:reduce){
-          .pbp-pill,.pbp-link,.pbp-title,.pbp-search input,.pbp-arrow,.pbp-progress-fill{transition:none}
+          .pbp-pill,.pbp-link,.pbp-title,.pbp-search input{transition:none}
           .pbp :global(.pbp-browse){transition:none}
           .pbp :global(.pbp-browse:hover){transform:none;box-shadow:none}
           /* A reduced-motion reader gets instant page jumps instead of the smooth scroll; the

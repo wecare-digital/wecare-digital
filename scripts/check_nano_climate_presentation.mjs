@@ -76,22 +76,14 @@ assert.ok(mapLayerControl.includes('role="switch"') && mapLayerControl.includes(
 assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
 assert.ok(mapLayerControl.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
 assert.ok(mapLayerControl.includes('background:#e0e5db;border:0;box-sizing:border-box'));
-assert.ok(mapLayerControl.includes('( opacity - 20 ) * 1.25'));
-for (const part of ['::-webkit-slider-runnable-track','::-webkit-slider-thumb','::-moz-range-track','::-moz-range-progress','::-moz-range-thumb']) {
-  const start = mapLayerControl.indexOf(part + '{');
-  assert.ok(start >= 0,part);
-  const rule = mapLayerControl.slice(start + part.length + 1).split('}')[0];
-  assert.ok(rule.includes('border:0') && rule.includes('box-shadow:none'),part);
-}
-assert.ok(mapLayerControl.includes('var(--public-brand-lime,#d1f470) 0 var(--nc-opacity-progress)'));
-assert.ok(mapLayerControl.includes('input::-moz-range-progress{height:7px;border:0;box-shadow:none;border-radius:99px;background:var(--public-brand-lime,#d1f470)'));
-for (const part of ['::-webkit-slider-thumb','::-moz-range-thumb']) {
-  const start = mapLayerControl.indexOf(part + '{');
-  assert.ok(start >= 0,part);
-  const rule = mapLayerControl.slice(start + part.length + 1).split('}')[0];
-  assert.ok(rule.includes('width:22px;height:12px') && rule.includes('border-radius:4px') && rule.includes('background:var(--public-brand-lime,#d1f470)') && !rule.includes('radial-gradient'),part);
-}
-assert.ok(mapLayerControl.includes('.nc-map-switch:focus-visible,.nc-map-opacity input:focus-visible'));
+assert.ok(mapLayerControl.includes('<PublicProgressSlider min={ 20 } max={ 100 }'));
+assert.ok(mapLayerControl.includes('.nc-map-switch:focus-visible'));
+const progressControl = readFileSync('src/components/PublicProgress.tsx','utf8');
+assert.ok(progressControl.includes('className="public-progress-native" type="range"'));
+assert.ok(progressControl.includes('className="public-progress-handle"'));
+assert.ok(progressControl.includes('var(--public-progress-handle-radius,3px);border:0;box-shadow:none'));
+assert.ok(progressControl.includes('var(--public-progress-gap,4px)'));
+assert.ok(progressControl.includes('public-progress-native:focus-visible'));
 assert.ok(source.includes("setPrecipitationLocation( '' );"));
 assert.ok(!source.includes('vl-live-provider-uaqi'));
 assert.ok(source.includes('streetViewVisible )'));
@@ -257,7 +249,7 @@ assert.ok(source.includes('background:linear-gradient(145deg,#fff,#fbfcf6)') && 
 assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));
-assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('className="vl-forecast-progress" type="range"'));
+assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('<PublicProgressSlider className="vl-forecast-progress"'));
 assert.ok(!readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('vl-forecast-arrow'));
 assert.ok(refTimeline.includes('nc-v13-history-delta'));
 assert.ok(page.includes('--nc-card-radius:19px') && page.includes('--nc-card-radius:16px'));

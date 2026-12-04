@@ -1,4 +1,5 @@
 import React from 'react';
+import { PublicProgressSlider } from './PublicProgress';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import type { AirHeatmapLayer, AirHeatmapType } from './VayuLokLive.helpers';
 
@@ -17,7 +18,6 @@ interface Props {
 export default function VayuLokMapLayerControl( { mode, airLayers, airType, active, onChooseAir, onToggle, opacity, onOpacityChange }: Props ) {
   const selected = airLayers.find( item => item.key === airType );
   const label = mode === 'air' ? 'Heatmap' : 'Precipitation';
-  const progress = Math.max( 0, Math.min( 100, ( opacity - 20 ) * 1.25 ) );
   return <div className="nc-map-layers" role="group" aria-label="Map layers">
     <button className="nc-map-switch" type="button" role="switch" aria-checked={ active } onClick={ onToggle }>
       <span className="nc-map-switch-label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>{ label }</span>
@@ -27,7 +27,7 @@ export default function VayuLokMapLayerControl( { mode, airLayers, airType, acti
     { mode === 'air' && <PublicSearchDropdown label="Heatmap layer" options={ airLayers } value={ airType } onChange={ key => { const match = airLayers.find( item => item.key === key ); if ( match ) onChooseAir( match.key ); } } searchPlaceholder="Search heatmap" /> }
     { active && <div className="nc-map-legend">
       <p>{ mode === 'air' ? selected?.note : 'Current precipitation · experimental provider coverage.' }</p>
-      <label className="nc-map-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ opacity }%</strong></span><input type="range" min={ 20 } max={ 100 } step={ 1 } value={ opacity } style={ { '--nc-opacity-progress': progress + '%' } as React.CSSProperties } aria-label="Heatmap opacity" aria-valuetext={ opacity + '%' } onChange={ event => onOpacityChange( Number( event.currentTarget.value ) ) } /></label>
+      <div className="nc-map-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ opacity }%</strong></span><PublicProgressSlider min={ 20 } max={ 100 } value={ opacity } onChange={ onOpacityChange } aria-label="Heatmap opacity" valueText={ opacity + '%' } /></div>
     </div> }
     <style jsx>{`
       .nc-map-layers{display:grid;gap:6px;min-width:0;width:100%;color:var(--public-brand-green,#1a3a2a)}
@@ -40,7 +40,7 @@ export default function VayuLokMapLayerControl( { mode, airLayers, airType, acti
       .nc-map-switch[aria-checked=true] .nc-map-switch-track{background:var(--public-brand-lime,#d1f470)}
       .nc-map-switch[aria-checked=true] .nc-map-switch-track i{inset-inline-start:17px;background:#1a3a2a}
       .nc-map-switch-state{flex:none;min-width:21px;font-size:12px;color:#536259}
-      .nc-map-switch:focus-visible,.nc-map-opacity input:focus-visible{outline:2px solid var(--public-brand-green,#1a3a2a);outline-offset:2px}
+      .nc-map-switch:focus-visible{outline:2px solid var(--public-brand-green,#1a3a2a);outline-offset:2px}
       .nc-map-layers :global(.public-picker){min-width:0;width:100%}
       .nc-map-layers :global(.public-picker-trigger){min-width:0;min-height:44px;width:100%;box-sizing:border-box;border:0;box-shadow:none;font-size:14px;white-space:normal;overflow-wrap:anywhere}
       .nc-map-layers :global(.public-picker-label){white-space:normal;overflow-wrap:anywhere;min-width:0}
@@ -48,14 +48,7 @@ export default function VayuLokMapLayerControl( { mode, airLayers, airType, acti
       .nc-map-legend{display:grid;gap:4px;padding:4px 0 0;min-width:0;color:#536259;font-size:12px;line-height:1.45}
       .nc-map-legend p{margin:0;overflow-wrap:anywhere}
       .nc-map-opacity{display:grid;min-width:0;gap:0}.nc-map-opacity>span{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
-      .nc-map-opacity input{--nc-slider-direction:to right;appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:44px;margin:0;padding:0;border:0;box-shadow:none;background:transparent;accent-color:var(--public-brand-lime,#d1f470);cursor:pointer}
-      .nc-map-opacity input:dir(rtl){--nc-slider-direction:to left}
-      .nc-map-opacity input::-webkit-slider-runnable-track{height:7px;border:0;box-shadow:none;border-radius:99px;background:linear-gradient(var(--nc-slider-direction),var(--public-brand-lime,#d1f470) 0 var(--nc-opacity-progress),#e0e5db var(--nc-opacity-progress) 100%)}
-      .nc-map-opacity input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-2.5px;width:22px;height:12px;border:0;border-radius:4px;box-shadow:none;background:var(--public-brand-lime,#d1f470)}
-      .nc-map-opacity input::-moz-range-track{height:7px;border:0;box-shadow:none;border-radius:99px;background:#e0e5db}
-      .nc-map-opacity input::-moz-range-progress{height:7px;border:0;box-shadow:none;border-radius:99px;background:var(--public-brand-lime,#d1f470)}
-      .nc-map-opacity input::-moz-range-thumb{width:22px;height:12px;border:0;border-radius:4px;box-shadow:none;background:var(--public-brand-lime,#d1f470)}
-      @media(forced-colors:active){.nc-map-switch[aria-checked=true] .nc-map-switch-track{background:Highlight}.nc-map-switch-track{border:1px solid ButtonText}.nc-map-switch-track i{border:1px solid ButtonText}.nc-map-opacity input{appearance:auto;-webkit-appearance:auto;accent-color:Highlight}.nc-map-opacity input::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto;background:Highlight}.nc-map-opacity input::-moz-range-thumb{background:Highlight}}
+      @media(forced-colors:active){.nc-map-switch[aria-checked=true] .nc-map-switch-track{background:Highlight}.nc-map-switch-track{border:1px solid ButtonText}.nc-map-switch-track i{border:1px solid ButtonText}}
     `}</style>
   </div>;
 }

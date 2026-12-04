@@ -210,8 +210,12 @@
   --public-card-padding-reflow: 12px;
   --public-pager-gap: 8px;
   --public-pager-size: var(--tap-min);
-  --public-progress-height: 6px;
-  --public-progress-track: #eef0f2;
+  --public-progress-height: 8px;
+  --public-progress-gap: 4px;
+  --public-progress-track: #e9ede4;
+  --public-progress-handle-width: 8px;
+  --public-progress-handle-height: 20px;
+  --public-progress-handle-radius: 3px;
   --public-empty-padding: clamp(12px, 8vw, 40px);
 
   /* PUBLIC MOBILE FOUNDATION — canonical phone deltas proven on Home.

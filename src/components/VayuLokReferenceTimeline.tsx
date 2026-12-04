@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PublicProgressIndicator } from './PublicProgress';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
@@ -59,7 +60,7 @@ export function ReferenceForecast( { daily = false, period, metrics, metricKey, 
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
           <strong data-wc-no-translate="true">{ card.value }</strong>
           <small className="nc-v13-forecast-note">{ card.note || '\u00a0' }</small>
-          { card.progress ? <span className="nc-v10-card-progress" aria-hidden="true"><i style={ { marginInlineStart: Math.max( 0, Math.min( 100, card.progress.offset ) ) + '%', width: Math.max( 0, Math.min( 100 - card.progress.offset, card.progress.width ) ) + '%' } } /></span> : <span className="nc-v10-card-progress nc-v13-no-progress" aria-hidden="true" /> }
+          { card.progress ? <span className="nc-v10-card-progress"><PublicProgressIndicator offset={ card.progress.offset } value={ card.progress.width } /></span> : <span className="nc-v10-card-progress nc-v13-no-progress" aria-hidden="true" /> }
         </button> ) }</div>
       </VayuLokForecastRail></div></div>
       <details className="nc-v13-forecast-more"><summary>Forecast measurements</summary><div className="nc-v10-forecast-detail">
@@ -170,9 +171,7 @@ export function ReferenceTimelineStyles() {
     .nc-v10-forecast-cards button strong{font-size:22px;font-weight:650;line-height:1.25;letter-spacing:-.02em;white-space:normal;overflow-wrap:break-word;color:var(--public-heading);font-variant-numeric:tabular-nums}
     .nc-v10-weather-icon,.nc-v10-icon-spacer{width:30px;height:30px;flex:none;object-fit:contain}
     svg.nc-v10-weather-icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .nc-v10-card-progress{width:100%;height:5px;border-radius:99px;overflow:hidden;background:var(--public-lime-tint)}
-    .nc-v10-forecast-cards button[aria-pressed=true] .nc-v10-card-progress{background:var(--public-bg)}
-    .nc-v10-card-progress i{display:block;height:100%;border-radius:99px;background:var(--public-brand-lime)}
+    .nc-v10-card-progress{display:block;width:100%;height:var(--public-progress-height,8px);min-width:0}
     .nc-v10-forecast-detail{margin-top:24px}
     .nc-v10-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .nc-v10-detail-heading h3{margin:0;font-size:22px;line-height:1.27;font-weight:700;letter-spacing:-.25px;color:var(--public-heading)}
@@ -217,13 +216,12 @@ export function ReferenceTimelineStyles() {
 
     .nc-v13-forecast-rail-card .vl-forecast-viewport{padding:1px 1px 6px;scroll-snap-type:none}
     .vl-page .nc-v10-forecast-cards{gap:9px;align-items:stretch}
-    .vl-page .nc-v10-forecast-cards button{display:grid;grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) 6px;align-items:start;justify-content:stretch;align-content:start;flex:0 0 128px;width:128px;min-height:179px;scroll-snap-align:none;box-sizing:border-box;padding:12px;gap:8px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
+    .vl-page .nc-v10-forecast-cards button{display:grid;grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) var(--public-progress-height,8px);align-items:start;justify-content:stretch;align-content:start;flex:0 0 128px;width:128px;min-height:179px;scroll-snap-align:none;box-sizing:border-box;padding:12px;gap:8px;background:#f6f8ee;border:1px solid #e7ebda;border-radius:12px;color:#101d20;box-shadow:0 2px 2px #18261506}
     .vl-page .nc-v10-forecast-cards button[aria-pressed=true]{background:#f2f9dd;border:1px solid #a6d72e;box-shadow:none}
     .vl-page .nc-v10-forecast-cards button strong{font-size:17px;font-weight:700;line-height:1.3;color:#101d20}
     .vl-page .nc-v10-forecast-cards button small{font-size:12px;color:#4c5a51}
     .vl-page .nc-v10-forecast-cards .nc-v10-weather-icon,.vl-page .nc-v10-icon-spacer{width:23px;height:23px}
-    .vl-page .nc-v10-card-progress{height:6px;margin-top:4px;background:#dfe5d3;flex:none}
-    .vl-page .nc-v10-card-progress i{background:#b7d94d}
+    .vl-page .nc-v10-card-progress{height:var(--public-progress-height,8px);margin-top:4px;flex:none}
     .nc-v13-forecast-more{margin-top:8px;color:#25302d}
     .nc-v13-forecast-more summary{cursor:pointer;font-size:15px;padding:12px 0;min-height:44px;font-weight:600;color:#101d20}
     .nc-v13-forecast-more .nc-v10-forecast-detail{margin:0;padding:18px 20px;border:1px solid #e5e8dd;border-radius:19px;background:#fff}
@@ -261,8 +259,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v13-forecast-time{display:block;margin-top:3px;font-size:14px;font-weight:650;line-height:1.2;color:#101d20}
     .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{font-size:12px;line-height:1.3;font-weight:400;color:#101d20}
     .vl-page .nc-v10-forecast-cards svg.nc-v10-weather-icon,.vl-page .nc-v13-selected-forecast svg.nc-v10-weather-icon{stroke:#40584a;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-    .vl-page .nc-v10-forecast-cards button[aria-pressed=true] .nc-v10-card-progress{background:#ffffffb0}
-    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{grid-template-rows:minmax(20px,auto) 24px minmax(45px,auto) minmax(32px,auto) 6px;flex-basis:116px;width:116px;min-height:184px;gap:10px}
+    .vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{grid-template-rows:minmax(20px,auto) 24px minmax(45px,auto) minmax(32px,auto) var(--public-progress-height,8px);flex-basis:116px;width:116px;min-height:184px;gap:10px}
     @media(min-width:641px) and (max-width:1120px){.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:15px}}
     @media(min-width:641px) and (max-width:900px){.vl-page .nc-v13-forecast-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.9fr)}.vl-page .nc-v13-selected-forecast{padding:17px}.vl-page .nc-v13-selected-forecast>strong{font-size:33px}.vl-page .nc-v13-selected-forecast .nc-v13-small-heading{font-size:17px}.vl-page .nc-v13-forecast-rail-card{padding:16px 18px 10px}.vl-page .nc-v10-forecast-cards button{flex-basis:110px;width:110px}}
     @media(max-width:640px){.vl-page .nc-v13-forecast-layout{gap:10px}.vl-page .nc-v13-forecast-rail-card{padding:12px 13px 8px}.vl-page .nc-v10-forecast-cards button{min-height:146px}.vl-page [data-forecast-kind=daily] .nc-v10-forecast-cards button{min-height:146px}.vl-page .nc-v10-forecast-cards button strong{font-size:18px}}
@@ -272,7 +269,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-forecast-cards button .nc-v10-weather-icon,.vl-page .nc-v10-forecast-cards button .nc-v10-icon-spacer{grid-row:2;width:24px;height:24px}
     .vl-page .nc-v10-forecast-cards button strong{grid-row:3;align-self:center;line-height:1.28;letter-spacing:-.25px;font-size:17px}
     .vl-page .nc-v10-forecast-cards button .nc-v13-forecast-note{grid-row:4;align-self:center;line-height:1.35}
-    .vl-page .nc-v10-forecast-cards button .nc-v10-card-progress{grid-row:5;margin:0;align-self:end;width:100%;height:6px}
+    .vl-page .nc-v10-forecast-cards button .nc-v10-card-progress{grid-row:5;margin:0;align-self:end;width:100%;height:var(--public-progress-height,8px)}
     .vl-page .nc-v10-forecast-cards button .nc-v13-no-progress{visibility:hidden}
     .vl-page [data-forecast-kind=daily] .nc-v13-forecast-date{overflow-wrap:anywhere}
     .vl-page .nc-v13-forecast-rail-card .vl-forecast-rail{flex:1}
