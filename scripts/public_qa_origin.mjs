@@ -37,7 +37,7 @@ export async function verifyQaRevision(origin, expected = process.env.PUBLIC_QA_
       response.setEncoding('utf8');
       response.on('data', chunk => {
         value += chunk;
-        if (value.length > 128) request.destroy(new Error('Unexpected revision response'));
+        if (value.length > 128) { reject(new Error('Unexpected revision response')); response.destroy(); }
       });
       response.on('error', reject);
       response.on('end', () => resolve(value.trim()));
