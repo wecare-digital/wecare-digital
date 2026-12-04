@@ -285,7 +285,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
         </div>
 
-        { searching && indexState !== 'ready' && <p className="blog-search-status" role="status">{ indexState === 'loading' ? 'Searching the current page while all posts load…' : 'Full search index unavailable. Showing matches from this page.' }{ indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }</p> }
+        { searching && indexState !== 'ready' && <p className="blog-search-status" data-public-state={ indexState === 'loading' ? 'loading' : 'error' } data-public-state-density="compact" role="status">{ indexState === 'loading' ? 'Searching the current page while all posts load…' : 'Full search index unavailable. Showing matches from this page.' }{ indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }</p> }
         { searching && indexState === 'ready' && <p className="blog-search-sr" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } found</p> }
 
         { totalPosts > 0 ? (
@@ -350,7 +350,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 ) ) }
               </section>
             ) : (
-              <div className="empty">
+              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : 'empty' }>
                 { searching ? ( indexState === 'loading' ? 'Loading all posts…' : 'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
@@ -385,7 +385,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             </div>
           </>
         ) : (
-          <div className="empty">No posts have been published yet.</div>
+          <div className="empty" data-public-state="empty">No posts have been published yet.</div>
         ) }
       </div>
 
@@ -456,20 +456,18 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
            be extended. Cycling the three across the grid ties the listing to the band it was
            borrowed from and gives an otherwise uniform wall of cards a rhythm. It replaces the
            1px hairline on that one edge only, so the hoverable-edge rule is untouched.
-           HOVER AND FOCUS ARE THE HOME CTA'S. A 2px lift with the single
-           0 4px 12px rgba(26,58,42,.12) shadow this design language allows, and an opaque
-           1a3a2a focus ring - the translucent one failed 1.4.11 at 1.51:1.
+           Phase 2 keeps the accent spine and title link's opaque keyboard focus, but cards
+           are flat surfaces without lift or decorative shadows.
            The card is a flex column so .meta sits on the baseline of the tallest card in the
            row instead of floating directly under a short excerpt. */
-        .post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+        .post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6)}
         .post-card{
-          display:flex;background:#fff;border:1px solid var(--public-hairline);
+          display:flex;background:var(--public-card-surface);border:1px solid var(--public-card-hairline);
           border-inline-start:3px solid #3da35a;border-radius:var(--public-card-radius);overflow:hidden;min-width:0;overflow-wrap:anywhere;
-          transition:border-color .2s,transform .2s,box-shadow .2s;
+          box-shadow:none;
         }
         .post-card:nth-child(3n+2){border-inline-start-color:#2563eb}
         .post-card:nth-child(3n+3){border-inline-start-color:#9849e8}
-        .post-card:hover{border-color:var(--public-brand-lime);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
         .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:var(--public-card-padding)}
         /* THE CATEGORY BADGE IS IDENTITY, SO IT GETS THE FULL LIME VOICE.
            It was rgba(209,244,112,.28) at 11px/700. Two separate problems.
@@ -504,8 +502,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         /* The author line. margin-top:auto pins it to the bottom of the card. The colour is the
            site's own dim rung rather than 6b7280, which is a dashboard token from tokens.css
            and had no business on a public page. */
-        .meta{margin-top:auto;font-size:12px;font-weight:600;line-height:1.4;color:var(--public-muted)}
-        .empty{border:1px dashed #d1d5db;border-radius:var(--public-card-radius);padding:var(--public-empty-padding);text-align:center;overflow-wrap:anywhere;font-size:20px;line-height:1.4;letter-spacing:-.125px;color:var(--public-muted)}
+        .meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}
 
         /* BORDERLESS LIVE SEARCH - the /anew/ panel's field (ProductBlogPanel .pbp-search),
            so every search a visitor meets on the site reads as one control: no inner border, one
@@ -564,7 +561,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             margin-bottom:24px;overscroll-behavior-inline:contain;
             -webkit-overflow-scrolling:touch;
           }
-          .post-grid{grid-template-columns:1fr;gap:18px}
+          .post-grid{grid-template-columns:1fr;gap:var(--space-4)}
           .post-copy{padding:var(--public-card-padding-mobile)}
           h2{font-size:var(--public-mobile-card-size)}
           /* The excerpt gets the full measure at one column, so it can run longer before the

@@ -56,7 +56,7 @@ export function VayuLokUiStyles() {
          and pen too, and tools/browser/devicecheck.js asserts it on VayuLok's live app. */
       .vl-ui-compact-pill{
         min-height:var(--tap-min,44px);padding:0 10px;border:1px solid var(--hair,var(--public-hairline));
-        border-radius:var(--pill-r,var(--radius-full));background:#fff;color:var(--green,var(--public-brand-green));
+        border-radius:var(--public-control-radius);background:var(--public-control-surface);color:var(--green,var(--public-brand-green));
         font:inherit;font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:700;line-height:1;white-space:nowrap;cursor:pointer
       }
       .vl-ui-compact-pill:hover{border-color:var(--lime,var(--public-brand-lime));background:var(--lime-tint,var(--public-lime-tint))}
@@ -70,21 +70,23 @@ export function VayuLokUiStyles() {
       .vl-ui-data-card{
         display:flex;flex:0 0 clamp(142px,42vw,168px);width:clamp(142px,42vw,168px);min-width:142px;
         scroll-snap-align:start;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;
-        border:1px solid var(--hair,var(--public-hairline));border-radius:var(--radius-lg,12px);background:#fff;
+        border:1px solid var(--hair,var(--public-hairline));border-radius:var(--public-card-radius);background:var(--public-card-surface);
         color:var(--body,var(--public-body));text-align:start;touch-action:manipulation;cursor:pointer
       }
       .vl-ui-data-card:hover,.vl-ui-data-card.is-active{border-color:var(--lime,var(--public-brand-lime));background:var(--lime-tint,var(--public-lime-tint))}
       .vl-ui-data-card.is-active{background:var(--lime,var(--public-brand-lime));color:var(--green,var(--public-brand-green))}
       .vl-ui-data-card>span{color:var(--muted,var(--public-muted));font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;line-height:1.4;white-space:normal}
-      .vl-ui-data-card>strong{color:var(--heading,var(--public-heading));font-size:var(--vl-data-size,var(--public-data-size));font-weight:700;line-height:1.35;letter-spacing:-.18px}
+      .vl-ui-data-card>strong{color:var(--heading,var(--public-heading));font-size:var(--vl-data-size,var(--public-data-size));font-weight:700;line-height:1.35;letter-spacing:-.18px;font-variant-numeric:tabular-nums}
       .vl-ui-data-card>small{color:var(--muted,var(--public-muted));font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;line-height:1.4}
       .vl-ui-icon-action{
         position:relative;display:inline-flex;flex:0 0 var(--tap-min,44px);width:var(--tap-min,44px);height:var(--tap-min,44px);
         min-height:var(--tap-min,44px);align-items:center;justify-content:center;padding:0;border:1px solid var(--hair,var(--public-hairline));
-        border-radius:50%;background:#fff;color:var(--green,var(--public-brand-green));line-height:1;scroll-snap-align:start;cursor:pointer
+        border-radius:var(--public-control-radius);background:var(--public-control-surface);color:var(--green,var(--public-brand-green));line-height:1;scroll-snap-align:start;cursor:pointer
       }
       .vl-ui-icon-action:hover{border-color:var(--lime,var(--public-brand-lime));background:var(--lime-tint,var(--public-lime-tint))}
       .vl-ui-icon-action.is-active{border-color:var(--lime,var(--public-brand-lime));background:var(--lime,var(--public-brand-lime))}
+      .vl-ui-compact-pill:focus-visible,.vl-ui-data-card:focus-visible,.vl-ui-icon-action:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      @media(forced-colors:active){.vl-ui-compact-pill:focus-visible,.vl-ui-data-card:focus-visible,.vl-ui-icon-action:focus-visible{outline-color:Highlight}}
       .vl-ui-icon-action .vl-live-air-health-tooltip{
         position:absolute;z-index:4;inset-inline-start:50%;bottom:calc(100% + 7px);max-width:180px;
         transform:translateX(-50%) translateY(3px);padding:5px 8px;border:1px solid var(--lime,var(--public-brand-lime));

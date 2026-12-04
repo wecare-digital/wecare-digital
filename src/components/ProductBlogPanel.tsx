@@ -228,7 +228,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       { query.trim() && filtered.length > 0 && <p className="pbp-sr" role="status">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' } found{ !allCards && initialCategories ? ' in the currently loaded posts' : '' }</p> }
       { initialCategories && !allCards && (
-        <div className={ failed ? 'pbp-load is-error' : 'pbp-load pbp-sr' } role="status">
+        <div className={ failed ? 'pbp-load is-error' : 'pbp-load pbp-sr' } data-public-state={ failed ? 'error' : undefined } data-public-state-density={ failed ? 'compact' : undefined } role="status">
           { failed
             ? <>{ publicActionText( 'failure' ) } <button type="button" onClick={ () => setAttempt( value => value + 1 ) }>Try again</button></>
             : publicActionText( 'processing' ) }
@@ -238,7 +238,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
           is one viewport wide, so a touch swipe snaps page to page natively, and the arrow buttons
           / arrow keys drive the same scrollTo. */}
       { filtered.length === 0
-        ? <p className="pbp-empty" aria-live="polite">0 results</p>
+        ? <p className="pbp-empty" data-public-state="empty" data-public-state-density="compact" aria-live="polite">0 results</p>
         : (
             <div
               className="pbp-track"
@@ -299,14 +299,14 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         .pbp :global(.pbp-browse){
           display:inline-flex;align-items:center;gap:5px;width:max-content;margin-inline-start:-10px;padding:8px 10px;
           min-height:var(--tap-min);box-sizing:border-box;
-          border-radius:10px;color:var(--public-brand-green);
-          font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.05px;
+          border-radius:var(--public-control-radius);color:var(--public-brand-green);
+          font-size:var(--public-supporting-size);font-weight:600;line-height:1.4;letter-spacing:-.05px;
           text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;
-          transition:background-color .18s,color .18s,transform .18s,box-shadow .18s,text-decoration-color .18s;
+          transition:background-color .18s,color .18s,text-decoration-color .18s;
         }
         .pbp :global(.pbp-browse:hover){
           background:var(--public-hover-surface);color:var(--public-brand-green);text-decoration-color:transparent;
-          transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,58,42,.12);
+          transform:none;box-shadow:none;
         }
         .pbp :global(.pbp-browse:focus-visible){
           background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;
@@ -352,7 +352,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
           border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow);
         }
 
-        .pbp-empty{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-muted)}
+        .pbp-empty{margin:0}
 
         /* THE PAGER TRACK. A horizontal scroll-snap container, one page wide, that holds the pages
            side by side. scroll-snap-type:x mandatory makes a touch swipe settle cleanly on a page;

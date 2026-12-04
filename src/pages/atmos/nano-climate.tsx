@@ -142,7 +142,7 @@ const VayuLokPage: React.FC = () => {
       </main>
 
       <style jsx global>{`
-        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:19px;--nc-card-border:#e5e8dd;--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:linear-gradient(120deg,#f1f6e0,#f7f8ee);--nc-weather-surface:#edf5fc;--nc-weather-line:#d6e3f5;--nc-health-surface:linear-gradient(130deg,#f2f7e1,#faf9ee);--nc-health-line:#e8eed9}
+        main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:var(--public-card-radius);--nc-card-border:var(--public-card-hairline);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
         main.vl-page .vl-live-clock-layout{padding-top:72px;background:transparent}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
@@ -160,7 +160,7 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .nc-v13-health .vl-health-picker{width:100%}
         main.vl-page .nc-v13-health .vl-health-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body)}
-        @media(max-width:640px){main.vl-page{--nc-card-radius:16px}main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
+        @media(max-width:640px){main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
         @media(forced-colors:active){main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`

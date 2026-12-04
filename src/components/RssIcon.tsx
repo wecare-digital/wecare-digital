@@ -48,20 +48,20 @@ const RssIcon: React.FC<RssIconProps> = ( { className } ) => (
     <span className="rss-icon-sr">Subscribe via RSS</span>
 
     <style jsx>{`
-      /* A COMPACT LIME CIRCLE, 44x44 - the WCAG 2.5.8 touch-target floor, so it is reliably
+      /* A COMPACT LIME ICON ACTION, 44x44 - the WCAG 2.5.8 touch-target floor, so it is reliably
          tappable rather than merely clickable. Lime fill, dark-green glyph for contrast. */
       .rss-icon{
         display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-        width:44px;height:44px;border-radius:50%;
-        background:#d1f470;color:#1a3a2a;text-decoration:none;
-        transition:transform .2s,box-shadow .2s,background-color .2s;
+        width:var(--tap-min);height:var(--tap-min);border-radius:var(--public-control-radius);
+        background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration:none;
+        transition:background-color .2s;
       }
       .rss-icon:hover{
-        transform:translateY(-2px);box-shadow:0 4px 12px rgba(26,58,42,.12);
+        background:var(--lime-hover);transform:none;box-shadow:none;
       }
       /* The opaque dark-green ring the rest of the site uses - the translucent one failed WCAG
          1.4.11 at 1.51:1 against white. 3px here per the owner spec for this control. */
-      .rss-icon:focus-visible{outline:3px solid #1a3a2a;outline-offset:3px}
+      .rss-icon:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
       .rss-icon-glyph{display:block}
       /* The site's sr-only pattern - the accessible name a screen reader reads, out of view. */
       .rss-icon-sr{

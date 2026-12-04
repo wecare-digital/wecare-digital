@@ -8,10 +8,10 @@
  * badges, data cards, pills, switches, and non-action decoration.
  */
 :root:has([data-public-auth-button-theme="active"]) {
-  --public-action-radius: 6px;
-  --public-search-radius: 6px;
-  --public-option-radius: 6px;
-  --public-popover-radius: 8px;
+  --public-action-radius: var(--public-control-radius);
+  --public-search-radius: var(--public-control-radius);
+  --public-option-radius: var(--public-picker-option-radius);
+  --public-popover-radius: var(--public-picker-radius);
 }
 
 /* Labelled primary actions already own this visual contract. Change only
@@ -63,8 +63,8 @@
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--public-button-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--public-lift-shadow);
+    transform: none;
+    box-shadow: none;
     text-decoration-color: transparent;
   }
 }
@@ -161,5 +161,22 @@
 @media (hover: hover) and (pointer: fine) {
   :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option:not([aria-selected="true"]):not([aria-disabled="true"]):hover {
     background: var(--public-hover-surface);
+  }
+}
+
+/* Explicit primary public browse actions, not the Home dock, authentication,
+ * payment submission or arbitrary buttons. Retain native links and focus. */
+:root:has([data-public-auth-button-theme="active"]) :is(
+  .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
+  .blog-search-status button
+) { background: var(--public-brand-lime); }
+@media (hover: hover) and (pointer: fine) {
+  :root:has([data-public-auth-button-theme="active"]) :is(
+    .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
+    .blog-search-status button
+  ):hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--lime-hover);
+    transform: none;
+    box-shadow: none;
   }
 }
