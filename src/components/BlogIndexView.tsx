@@ -9,8 +9,7 @@ import RotatingHero, { CycleWord } from './RotatingHero';
 import Breadcrumbs from './Breadcrumbs';
 import Pager from './Pager';
 import RssIcon from './RssIcon';
-import VoiceSearchMic from './VoiceSearchMic';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 
 /**
  * The blog index, one page of it.
@@ -269,7 +268,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             count went on owner instruction and the RSS affordance moved to an icon at the bottom.
             It filters the full corpus (scoped to this category) and seeds from ?q= on first
             render, so the global tag links land here and narrow the list. */}
-        <div className="blog-search" data-public-search-field="standard">
+        <div className="blog-search" data-public-search-field="standard" data-public-search-icon="">
+          <PublicSearchIcon />
           <label className="blog-search-sr" htmlFor="blog-q">Search the blog</label>
           <input
             id="blog-q"
@@ -282,8 +282,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             onChange={ e => applySearchQuery( e.target.value ) }
             onKeyDown={ e => { if ( e.nativeEvent.isComposing ) return; if ( e.key === 'Escape' && query ) { e.preventDefault(); applySearchQuery( '' ); } } }
           />
-          <SearchClearButton query={ query } onClear={ () => applySearchQuery( '' ) } />
-          <VoiceSearchMic onTranscript={ applySearchQuery } />
+          <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
         </div>
 
         { searching && indexState !== 'ready' && <p className="blog-search-status" role="status">{ indexState === 'loading' ? 'Searching the current page while all posts load…' : 'Full search index unavailable. Showing matches from this page.' }{ indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }</p> }
@@ -305,7 +304,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 category. aria-current marks the one you are on, which is what a link set uses
                 where a button set would use aria-pressed. */}
             { categories.length > 1 && (
-              <nav className="category-switch" aria-label="Blog categories">
+              <nav className="category-switch" data-public-choice-group="pills" aria-label="Blog categories">
                 { categories.map( category => {
                   const href = category === defaultCategory ? '/blog/' : `/blog/topic/${topicSlug( category )}/`;
                   const here = category === activeCategory;
@@ -316,8 +315,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                      because categoryTotal below still derives the honest per-category denominator
                      from it. */
                   return here
-                    ? <span key={ category } className="cat-here" aria-current="page">{ category }</span>
-                    : <Link key={ category } href={ href } prefetch={ false }>{ category }</Link>;
+                    ? <span key={ category } className="cat-here" data-public-choice="pill" aria-current="page">{ category }</span>
+                    : <Link key={ category } href={ href } prefetch={ false } data-public-choice="pill">{ category }</Link>;
                 } ) }
               </nav>
             ) }
@@ -432,22 +431,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
            an alpha that does not exist in the language. The fill stays reserved for .cat-here,
            which is identity: the category you are actually on. */
         .category-switch{display:flex;gap:8px;overflow-x:auto;margin:0 0 32px;padding:2px 0 6px;scrollbar-width:thin;align-items:center}
-        .category-switch :global(a),.category-switch .cat-here{
-          flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
-          min-height:44px;padding:0 18px;border:2px solid var(--public-hairline);border-radius:999px;
-          background:#fff;color:var(--public-brand-green);font:inherit;font-size:14px;font-weight:600;
-          letter-spacing:-.125px;text-decoration:none;
-          transition:background-color .2s,border-color .2s,transform .2s,box-shadow .2s;
-        }
-        .category-switch :global(a:hover){
-          border-color:var(--public-brand-lime);background:var(--public-lime-tint);
-          transform:translateY(-2px);box-shadow:var(--public-lift-shadow);
-        }
-        .category-switch :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-        /* The current category: filled, and not a link, so there is nothing to click. The 2px
-           1a3a2a edge is the same pairing the pager gives the page you are on - lime fill plus
-           dark-green type and border, which the contract measures at about 10:1. */
-        .category-switch .cat-here{background:var(--public-brand-lime);border-color:var(--public-brand-green)}
+        .category-switch :global([data-public-choice="pill"]){flex:0 0 auto}
         /* The count. Tabular so the pills do not jiggle, and quiet so the name leads. */
         /* The .category-switch i rules that styled the per-pill post count went with the count
            itself - see the note in the markup. Nothing else in this nav renders an <i>. */

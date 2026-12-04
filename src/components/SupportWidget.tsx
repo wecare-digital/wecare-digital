@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
 
 /**
@@ -972,7 +972,7 @@ const SupportWidget: React.FC = () => {
            the DOM. Both halves matter: the pill sits at the bottom of the screen so the panel
            has nowhere to go but up, and DOM order is what decides tab order and the order a
            screen reader reads - the trigger should come before the thing it opens. */
-         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10);overflow-y:auto;overflow-x:hidden}
+         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow);overflow-y:auto;overflow-x:hidden}
 
         /* The search is part of the panel, not a second outlined card.
            Own these radii and the single focus underline locally, on Home and
@@ -1026,7 +1026,7 @@ const SupportWidget: React.FC = () => {
            which also makes the panel's height predictable at 5 rows plus the search field. */
         /* text-align:start, not left: a language row holds a native name, and in Arabic or
            Urdu that name has to begin at the reader's starting edge. */
-        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:48px;padding:10px 8px;border:0;border-radius:6px;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a;text-align:start;cursor:pointer;transition:background-color .12s}
+        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a;text-align:start;cursor:pointer;transition:background-color .12s}
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
@@ -1178,7 +1178,7 @@ const SupportWidget: React.FC = () => {
 
       { canTranslate && open && (
         <div
-          className="wc-panel"
+          className="wc-panel" data-public-picker-panel=""
           id="wc-lang-panel"
           style={ panelMax === null ? undefined : { maxHeight: `${panelMax}px` } }
         >
@@ -1189,11 +1189,8 @@ const SupportWidget: React.FC = () => {
               the input the whole time: arrows move the highlight, they do not move focus.
               That is what aria-activedescendant is for, and it is why a screen reader can
               announce the highlighted row while the user is still typing. */}
-          <div className="wc-search">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4.2-4.2" />
-            </svg>
+          <div className="wc-search" data-public-picker-search="">
+            <PublicSearchIcon />
             <input
               ref={ inputRef }
               type="text"
@@ -1231,7 +1228,7 @@ const SupportWidget: React.FC = () => {
                 // Normal Tab navigation is preserved; leaving the dock closes it on blur.
               } }
             />
-            <SearchClearButton query={ query } placement="inline" onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
+            <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
           </div>
 
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
@@ -1240,7 +1237,7 @@ const SupportWidget: React.FC = () => {
                 key={ lang.code }
                 id={ `wc-lang-${lang.code}` }
                 type="button"
-                role="option"
+                role="option" data-public-picker-option=""
                 aria-selected={ lang.code === current }
                 className={ `wc-row ${lang.code === current ? 'is-on' : ''} ${index === Math.min( active, hits.length - 1 ) ? 'is-active' : ''}`.trim() }
                 tabIndex={ -1 }

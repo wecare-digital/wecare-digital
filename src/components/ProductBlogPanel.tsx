@@ -6,8 +6,7 @@ import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
 import BlogTags from './BlogTags';
 import RssIcon from './RssIcon';
-import VoiceSearchMic from './VoiceSearchMic';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 import { publicActionText } from '../lib/publicActionNotices';
 
 /**
@@ -197,12 +196,13 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       {/* Category switch - the two real categories, no "All". Lime when active, hairline when
           not; the site's pill language, no new colours. */}
-      <div className="pbp-pills" role="group" aria-label="Filter posts by category">
+      <div className="pbp-pills" data-public-choice-group="pills" role="group" aria-label="Filter posts by category">
         { categories.map( c => (
           <button
             key={ c }
             type="button"
             className={ c === category ? 'pbp-pill is-on' : 'pbp-pill' }
+            data-public-choice="pill"
             aria-pressed={ c === category }
             onClick={ () => selectCategory( c ) }
           >{ c }</button>
@@ -210,7 +210,8 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       </div>
 
       {/* Borderless live search with the shared site voice mic. */}
-      <div className="pbp-search" data-public-search-field="standard">
+      <div className="pbp-search" data-public-search-field="standard" data-public-search-icon="">
+        <PublicSearchIcon />
         <label className="pbp-sr" htmlFor="pbp-q">Search the blog</label>
         <input
           id="pbp-q"
@@ -222,8 +223,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
           onChange={ e => { setQuery( e.target.value.slice( 0, 120 ) ); resetToFirstPage(); } }
           onKeyDown={ e => { if ( e.nativeEvent.isComposing ) return; if ( e.key === 'Escape' && query ) { e.preventDefault(); setQuery( '' ); resetToFirstPage(); } } }
         />
-        <SearchClearButton query={ query } onClear={ () => { setQuery( '' ); resetToFirstPage(); } } />
-        <VoiceSearchMic onTranscript={ transcript => { setQuery( transcript.slice( 0, 120 ) ); resetToFirstPage(); } } />
+        <PublicSearchAccessories query={ query } onClear={ () => { setQuery( '' ); resetToFirstPage(); } } onTranscript={ transcript => { setQuery( transcript.slice( 0, 120 ) ); resetToFirstPage(); } } />
       </div>
 
       { query.trim() && filtered.length > 0 && <p className="pbp-sr" role="status">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' } found{ !allCards && initialCategories ? ' in the currently loaded posts' : '' }</p> }
@@ -330,15 +330,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
         /* PILLS - the site's pill geometry. Lime active, hairline inactive, no new colours. */
         .pbp-pills{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
-        .pbp-pill{
-          display:inline-flex;align-items:center;min-height:44px;padding:0 18px;
-          border:1px solid var(--public-hairline);border-radius:50px;background:#fff;
-          color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);font-family:inherit;cursor:pointer;
-          transition:background-color .2s,border-color .2s;
-        }
-        .pbp-pill:hover{border-color:var(--public-brand-green)}
-        .pbp-pill.is-on{background:var(--public-brand-lime);border-color:var(--public-brand-green)}
-        .pbp-pill:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
+        .pbp-pill{max-width:100%}
 
         /* BORDERLESS SEARCH. One quiet bottom hairline plus the shared lime voice mic. */
         .pbp-search{position:relative;margin:0 0 28px}

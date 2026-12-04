@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import Image from 'next/image';
-import VoiceSearchMic from './VoiceSearchMic';
-import SearchClearButton from './SearchClearButton';
+import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -2615,7 +2614,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       <div className="vl-live-map-search">
         <label className="vl-live-sr-only" htmlFor="vl-live-search">Search a city or place</label>
         <div className="vl-live-search">
-          <div className="vl-live-search-field" data-public-search-field="compact">
+          <div className="vl-live-search-field" data-public-search-field="compact" data-public-search-icon="">
+            <PublicSearchIcon />
             <input
               id="vl-live-search"
               type="search"
@@ -2638,13 +2638,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               } }
               onKeyDown={ onKeyDown }
             />
-            <SearchClearButton query={ query } onClear={ () => applyPlaceQuery( '' ) } />
-            <VoiceSearchMic
-              onTranscript={ transcript => {
+            <PublicSearchAccessories query={ query } onClear={ () => applyPlaceQuery( '' ) } onTranscript={ transcript => {
                 autocompleteTokenRef.current = null;
                 applyPlaceQuery( transcript );
-              } }
-            />
+              } } />
           </div>
           <div className="vl-live-suggestion-panel" data-public-picker-panel="" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
             { results.map( ( r, i ) => (
@@ -3391,7 +3388,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <div className="nc-v10-utility-pane">
                       <span className="nc-v10-field-label">From</span>
                       
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact" data-public-search-icon="">
+                        <PublicSearchIcon />
                         <input
                           id="vl-live-world-from"
                           type="search"
@@ -3416,8 +3414,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           autoCorrect="off"
                           spellCheck={ false }
                         />
-                        <SearchClearButton query={ utilityQueries[ 'world-from' ] } onClear={ () => onUtilityQueryChange( 'world-from', '' ) } />
-                        <VoiceSearchMic ariaLabel="Search world time from place by voice" onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) } />
+                        <PublicSearchAccessories query={ utilityQueries[ 'world-from' ] } onClear={ () => onUtilityQueryChange( 'world-from', '' ) } ariaLabel="Search world time from place by voice" onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) } />
                         { utilityOpenSlot === 'world-from' && utilityResults.length > 0 && (
                           <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
                             { utilityResults.map( ( result, idx ) => (
@@ -3446,7 +3443,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <div className="nc-v10-utility-pane">
                       <span className="nc-v10-field-label">To</span>
                       
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact" data-public-search-icon="">
+                        <PublicSearchIcon />
                         <input
                           id="vl-live-world-to"
                           type="search"
@@ -3469,8 +3467,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           autoCorrect="off"
                           spellCheck={ false }
                         />
-                        <SearchClearButton query={ utilityQueries[ 'world-to' ] } onClear={ () => onUtilityQueryChange( 'world-to', '' ) } />
-                        <VoiceSearchMic ariaLabel="Search world time to place by voice" onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) } />
+                        <PublicSearchAccessories query={ utilityQueries[ 'world-to' ] } onClear={ () => onUtilityQueryChange( 'world-to', '' ) } ariaLabel="Search world time to place by voice" onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) } />
                         { utilityOpenSlot === 'world-to' && utilityResults.length > 0 && (
                           <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
                             { utilityResults.map( ( result, idx ) => (
@@ -3579,8 +3576,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                               autoCorrect="off"
                               spellCheck={ false }
                             />
-                            <SearchClearButton query={ utilityQueries[ slot ] } onClear={ () => onUtilityQueryChange( slot, '' ) } />
-                            <VoiceSearchMic ariaLabel={ `Search ${label.toLowerCase()} by voice` } onTranscript={ transcript => onUtilityVoice( slot, transcript ) } />
+                            <PublicSearchAccessories query={ utilityQueries[ slot ] } onClear={ () => onUtilityQueryChange( slot, '' ) } ariaLabel={ `Search ${label.toLowerCase()} by voice` } onTranscript={ transcript => onUtilityVoice( slot, transcript ) } />
                             { utilityOpenSlot === slot && utilityResults.length > 0 && (
                               <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
                                 { utilityResults.map( ( result, idx ) => (
