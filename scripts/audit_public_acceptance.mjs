@@ -8,13 +8,15 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
-import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate } from './public_qa_origin.mjs';
+import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
 
 const {origin, snapshot} = qaOrigin();
+const startRevision = await verifyQaRevision(origin);
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported engine');
 const profiles = {
@@ -40,12 +42,35 @@ for (const path of ['/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/', '/chec
   routes.push({ path, name: path, kind: 'noindex', ...(legacyCheckout ? { redirectTo: '/checkout/' } : {}) });
 }
 const inventoryIssues = [];
-// Hash the deployed Home build identifier and static asset references. A stable
-// fingerprint is evidence against mid-run changes, not a mapping to a Git SHA.
+// The fixed snapshot origin uses a self-signed local TLS certificate. Never
+// disable TLS verification for the canonical live site, and never follow redirects.
+async function readAcceptanceText(path, maxBytes = 16 * 1024 * 1024) {
+  if (!['/', '/sitemap.xml', '/robots.txt'].includes(path)) throw new Error('Unexpected acceptance metadata path');
+  return new Promise((resolve, reject) => {
+    const request = httpsGet(new URL(path, origin), {
+      rejectUnauthorized: !snapshot, timeout: 15000, headers: {'Cache-Control':'no-cache'}
+    }, response => {
+      if (response.statusCode !== 200) {
+        response.resume(); reject(new Error(path + ' HTTP ' + response.statusCode)); return;
+      }
+      let bytes = 0;
+      const chunks = [];
+      response.on('data', chunk => {
+        bytes += chunk.length;
+        if (bytes > maxBytes) { reject(new Error('Acceptance metadata exceeds size limit')); response.destroy(); }
+        else chunks.push(chunk);
+      });
+      response.on('error', reject);
+      response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    });
+    request.on('error', reject);
+    request.on('timeout', () => request.destroy(new Error('Acceptance metadata timed out')));
+  });
+}
+// Hash Home's build identifier and asset references as an additional guard.
+// The revision endpoint, when pinned, separately identifies the Git commit.
 async function deploymentFingerprint() {
-  const res = await fetch(origin, {redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000)});
-  if (!res.ok) throw new Error('Home fingerprint HTTP ' + res.status);
-  const html = await res.text();
+  const html = await readAcceptanceText('/');
   const data = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
   const buildId = data ? JSON.parse(data[1]).buildId : null;
   const assets = [...new Set([...html.matchAll(/(?:src|href)="([^"\s]*\/_next\/static\/[^"\s]+)"/g)].map(m => m[1]))].sort();
@@ -55,9 +80,7 @@ async function deploymentFingerprint() {
 let startFingerprint = null;
 try { startFingerprint = await deploymentFingerprint(); } catch (e) { inventoryIssues.push('Deployment fingerprint unavailable: ' + e.message); }
 try {
-  const response = await fetch(new URL('/sitemap.xml', origin), { redirect: 'error', signal: AbortSignal.timeout(15000) });
-  if (!response.ok) throw new Error('sitemap HTTP ' + response.status);
-  const xml = await response.text();
+  const xml = await readAcceptanceText('/sitemap.xml');
   // Accept only actual same-origin canonical content URLs, never a session
   // link or untrusted arbitrary destination. Representative template coverage.
   const urls = [...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].flatMap(match => {
@@ -81,19 +104,19 @@ try {
   }
 } catch (error) { inventoryIssues.push('Sitemap could not be read: ' + error.message); }
 try {
-  const robots = await fetch(new URL('/robots.txt', origin), { redirect: 'error', signal: AbortSignal.timeout(15000) });
-  if (!robots.ok) inventoryIssues.push('robots.txt HTTP ' + robots.status);
-  else if (!(await robots.text()).includes('Sitemap:')) inventoryIssues.push('robots.txt has no Sitemap declaration');
+  if (!(await readAcceptanceText('/robots.txt')).includes('Sitemap:')) inventoryIssues.push('robots.txt has no Sitemap declaration');
 } catch (error) { inventoryIssues.push('robots.txt could not be read: ' + error.message); }
 
 let browser = await playwright[engine].launch({ headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
-  revisionLabel: process.env.PUBLIC_QA_REVISION || null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
+  revisionLabel: process.env.PUBLIC_QA_REVISION || null, startRevision, endRevision: null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
   limitations: ['Anonymous public HTML only; protected routes need authorized fixtures.',
     'Writes blocked, service workers disabled, no user transactions.',
     'Axe automated rules do not certify WCAG; keyboard, native devices and screen readers require manual evidence.',
-    'Lab LCP and CLS are not field p75; INP needs real interaction or field data.',
+    'Initial metrics are observed after load and font readiness, before scripted interaction; later observations are reported separately.',
+    'Lab LCP and CLS are not field p75. Scripted event timing is not INP; field data is required for Core Web Vitals acceptance.',
+    'Resource timing sums known sizes; zero transfer entries may be cached or restricted by Timing-Allow-Origin. Not a full wire-byte inventory.',
     'Immutable export mode blocks external resources; it does not measure production latency or verify live integrations.',
     'Dynamic URLs are representative sitemap samples, not an exhaustive article crawl.'],
 };
@@ -160,7 +183,7 @@ try {
         return route.continue();
       });
       await page.addInitScript(() => {
-        const metrics = { lcpMs: null, cls: null, longTaskMs: null };
+        const metrics = { lcpMs: null, cls: null, longTaskMs: null, longTaskCount: null, longTaskBlockingMs: null, scriptedInteractionCount: null, scriptedInteractionMaxMs: null };
         Object.defineProperty(window, '__wcPublicAuditMetrics', { value: metrics });
         const observe = (type, callback) => {
           if (!window.PerformanceObserver?.supportedEntryTypes?.includes(type)) return;
@@ -181,8 +204,25 @@ try {
           metrics.cls = max;
         });
         if (window.PerformanceObserver?.supportedEntryTypes?.includes('layout-shift')) metrics.cls = 0;
-        if (window.PerformanceObserver?.supportedEntryTypes?.includes('longtask')) metrics.longTaskMs = 0;
-        observe('longtask', entry => { metrics.longTaskMs += entry.duration; });
+        if (window.PerformanceObserver?.supportedEntryTypes?.includes('longtask')) {
+          metrics.longTaskMs = 0; metrics.longTaskCount = 0; metrics.longTaskBlockingMs = 0;
+        }
+        observe('longtask', entry => {
+          metrics.longTaskMs += entry.duration; metrics.longTaskCount++;
+          metrics.longTaskBlockingMs += Math.max(0, entry.duration - 50);
+        });
+        if (window.PerformanceObserver?.supportedEntryTypes?.includes('event')) {
+          metrics.scriptedInteractionCount = 0;
+          const events = new Map();
+          const eventObserver = new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+              if (entry.interactionId > 0) events.set(entry.interactionId, Math.max(events.get(entry.interactionId) || 0, entry.duration));
+            }
+            metrics.scriptedInteractionCount = events.size;
+            metrics.scriptedInteractionMaxMs = events.size ? Math.max(...events.values()) : null;
+          });
+          eventObserver.observe({type:'event', buffered:true, durationThreshold:16});
+        }
       });
       await installHeroTrace(page);
       stage = 'navigation';
@@ -237,6 +277,29 @@ try {
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 5000))]));
       const actual = new URL(page.url());
       if (actual.origin !== origin.origin || pathOf(actual.pathname) !== (route.redirectTo || route.path)) throw new Error('Unexpected route redirect');
+      stage = 'initial-performance-metrics';
+      // Capture before hero rotation, scrolling, clicks, keyboard and axe.
+      // This is a cold-context lab observation, not field Core Web Vitals.
+      result.metrics = await page.evaluate(() => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        const resources = {sameOrigin:{count:0,knownTransferBytes:0,encodedBodyBytes:0,zeroTransferEntries:0},crossOrigin:{count:0,knownTransferBytes:0,encodedBodyBytes:0,zeroTransferEntries:0}};
+        const initiators = {};
+        for (const entry of performance.getEntriesByType('resource')) {
+          const side = new URL(entry.name, location.href).origin === location.origin ? 'sameOrigin' : 'crossOrigin';
+          const group = resources[side];
+          group.count++;
+          group.knownTransferBytes += Math.max(0, entry.transferSize || 0);
+          group.encodedBodyBytes += Math.max(0, entry.encodedBodySize || 0);
+          if (!entry.transferSize) group.zeroTransferEntries++;
+          const type = entry.initiatorType || 'other';
+          initiators[type] = (initiators[type] || 0) + 1;
+        }
+        return {...window.__wcPublicAuditMetrics, observationMs:performance.now(),
+          ttfbMs:nav?.responseStart || null, domContentLoadedMs:nav?.domContentLoadedEventEnd || null,
+          loadEventEndMs:nav?.loadEventEnd || null,
+          fcpMs:performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+          navigationTransferBytes:nav?.transferSize || null, resources, initiators};
+      });
       stage = 'metadata-and-overflow';
       const metadata = await page.evaluate(() => ({
         title: document.title, descriptions: [...document.querySelectorAll('meta[name="description"]')].map(el => el.content),
@@ -628,10 +691,7 @@ try {
       };
       if (axe.violations.length) result.failures.push('Automated accessibility violations: ' + axe.violations.map(v => v.id).join(', '));
       stage = 'performance-metrics';
-      result.metrics = await page.evaluate(() => {
-        const nav = performance.getEntriesByType('navigation')[0];
-        return { ...window.__wcPublicAuditMetrics, ttfbMs: nav?.responseStart ?? null, domContentLoadedMs: nav?.domContentLoadedEventEnd ?? null };
-      });
+      result.interactionObservation = await page.evaluate(() => ({ ...window.__wcPublicAuditMetrics, observationMs: performance.now() }));
       // Timing observations are not pass/fail field Core Web Vitals.
       const file = route.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
       stage = 'screenshot';
@@ -657,6 +717,8 @@ for (const result of report.results.filter(r => r.kind === 'indexable' && !r.sam
   } else signatures.set(key, result.path);
 }
 try {
+  report.endRevision = await verifyQaRevision(origin);
+  if (report.endRevision !== startRevision) inventoryIssues.push('Revision changed during this run');
   report.endFingerprint = await deploymentFingerprint();
   if (JSON.stringify(startFingerprint) !== JSON.stringify(report.endFingerprint)) inventoryIssues.push('Deployment changed during this run; do not accept mixed revisions');
 } catch (e) { inventoryIssues.push('Final deployment fingerprint unavailable: ' + e.message); }
