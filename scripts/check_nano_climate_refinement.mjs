@@ -434,7 +434,7 @@ try {
       assert.ok(sliderMarkup.includes('aria-valuetext="3 PM"'));
       assert.ok(sliderMarkup.includes('max="6"'));
       assert.ok(sliderMarkup.includes('value="3"'));
-      assert.ok(sliderMarkup.includes('--vl-slider-progress:50%'));
+      assert.ok(sliderMarkup.includes('--public-progress-position:calc(50% - 4px)'));
       assert.ok(!sliderMarkup.includes('<button'));
       const singleSlider=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:0,count:1,onSelect:()=>{},valueText:'Now'}));
       assert.ok(singleSlider.includes('disabled=""'));

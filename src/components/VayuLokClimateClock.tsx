@@ -1,4 +1,5 @@
 import React from 'react';
+import { PublicProgressIndicator } from './PublicProgress';
 import type { ClimateClockSnapshot } from './VayuLokLive.types';
 import { formatLocationClock, formatLocationDate, moonPhaseLabel, worldDateTimeInput } from './VayuLokLive.helpers';
 
@@ -104,7 +105,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
           <div className="nc-v13-solar-duration"><svg className="vl-clock-event-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>Daylight</span><b>{ daylight ? Math.floor( daylight.minutes / 60 ) + 'h ' + daylight.minutes % 60 + 'm' : '—' }</b></div>
         </div>
         <dl className="vl-clock-events vl-clock-extra"><div><dt>{ knownMoon && <svg className="vl-clock-moon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--public-brand-green)" />{ MOON_PHASES[phase] && <path d={ MOON_PHASES[phase] } fill="var(--public-brand-lime)" transform={ phase.startsWith( 'WANING' ) || phase === 'LAST_QUARTER' ? 'translate(24 0) scale(-1 1)' : undefined } /> }<circle cx="12" cy="12" r="10" fill="none" stroke="var(--public-brand-green)" /></svg> }Moon phase</dt><dd>{ phaseLabel }</dd></div>
-          <div className="nc-v13-day-progress"><dt>Daylight progress</dt><dd><span className="nc-v13-day-progress-track" aria-hidden="true"><i style={ { width: daylight ? Math.round( daylight.phase * 100 ) + '%' : '0%' } } /></span><b>{ daylight ? Math.round( daylight.phase * 100 ) + '%' : '—' }</b></dd></div>
+          <div className="nc-v13-day-progress"><dt>Daylight progress</dt><dd><span className="nc-v13-day-progress-track"><PublicProgressIndicator value={ daylight ? daylight.phase * 100 : null } /></span><b>{ daylight ? Math.round( daylight.phase * 100 ) + '%' : '—' }</b></dd></div>
         </dl>
         { lunarEvents.length > 0 && <dl className="vl-clock-events nc-v14-lunar-events">{ lunarEvents.map( event => <div key={ event.label }><dt>{ event.label }</dt><dd><time dateTime={ new Date( event.time ).toISOString() }>{ format( event.time ) }</time></dd></div> ) }</dl> }
       </div>
@@ -140,13 +141,12 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
         .nc-v13-day-progress{border-inline-start:1px solid #d3dfba;padding-inline-start:17px}
         .nc-v13-day-progress dt{justify-content:flex-end}
         .nc-v13-day-progress dd{display:flex;align-items:center;gap:13px;white-space:nowrap}
-        .nc-v13-day-progress-track{display:block;flex:1;min-width:24px;height:12px;background:#e6ebd7;border-radius:99px;overflow:hidden}
-        .nc-v13-day-progress-track i{display:block;height:100%;background:#d1f470;border-radius:99px}
+        .nc-v13-day-progress-track{display:block;flex:1;min-width:24px}
         .nc-v14-lunar-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px 16px;border-top:1px solid #dce5cb;margin-top:12px;padding-top:12px}.nc-v14-lunar-events dd{font-size:16px;font-variant-numeric:tabular-nums}.nc-v14-lunar-events dt{font-size:13px}
         .vl-clock-sun-halo{opacity:.35}
         @media(max-width:1120px){.vl-clock{padding:19px 21px}.vl-clock-time{font-size:47px}.nc-v13-solar-duration b{font-size:19px}.nc-v13-solar-duration .vl-clock-event-icon{width:27px;height:27px}.nc-v13-solar-events dd{font-size:14px}.vl-clock-extra dd{font-size:13px}}
         @media(max-width:900px){.vl-clock{padding:18px}.vl-clock-time{font-size:42px}.vl-clock-city{font-size:15px}.vl-clock-state{font-size:12px}.vl-clock-extra{gap:8px}.nc-v13-day-progress{padding-inline-start:10px}}
-        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:14px}.vl-clock-countdown{font-size:12px}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress-track{height:9px}.nc-v13-day-progress dd{gap:8px}}
+        @media(max-width:640px){.vl-clock{padding:19px}.vl-clock-time{font-size:48px}.vl-clock-date{font-size:14px}.vl-clock-countdown{font-size:12px}.vl-clock-arch{max-height:175px}.vl-clock-extra{margin-top:10px;padding-top:12px}.nc-v13-day-progress dd{gap:8px}}
         @container(max-width:280px){.nc-v13-solar-events{position:static;margin-top:3px}.nc-v13-solar-duration{bottom:35%;font-size:12px}.nc-v13-solar-duration b{font-size:16px}.nc-v13-solar-duration .vl-clock-event-icon{width:23px;height:23px;margin:0}.vl-clock-extra{grid-template-columns:1fr;gap:10px}.nc-v13-day-progress{border-inline-start:0;border-top:1px solid #dce5cb;padding:10px 0 0}.vl-clock-time{font-size:42px}}
         @media(forced-colors:active){.vl-clock-arch{forced-color-adjust:none}}
       `}</style>

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     "check_gitignore_safety.cjs",
     "check_action_ui_contracts.cjs",
+    "check_public_progress_contract.cjs",
     "check_production_data_safety.cjs",
     "check_payflow_release_safety.cjs",
 )

@@ -74,6 +74,16 @@ assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => it
 const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8');
 assert.ok(mapLayerControl.includes('role="switch"') && mapLayerControl.includes('aria-checked={ active }'));
 assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
+assert.ok(mapLayerControl.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
+assert.ok(mapLayerControl.includes('background:#e0e5db;border:0;box-sizing:border-box'));
+assert.ok(mapLayerControl.includes('<PublicProgressSlider min={ 20 } max={ 100 }'));
+assert.ok(mapLayerControl.includes('.nc-map-switch:focus-visible'));
+const progressControl = readFileSync('src/components/PublicProgress.tsx','utf8');
+assert.ok(progressControl.includes('className="public-progress-native" type="range"'));
+assert.ok(progressControl.includes('className="public-progress-handle"'));
+assert.ok(progressControl.includes('var(--public-progress-handle-radius,3px);border:0;box-shadow:none'));
+assert.ok(progressControl.includes('var(--public-progress-gap,4px)'));
+assert.ok(progressControl.includes('public-progress-native:focus-visible'));
 assert.ok(source.includes("setPrecipitationLocation( '' );"));
 assert.ok(!source.includes('vl-live-provider-uaqi'));
 assert.ok(source.includes('streetViewVisible )'));
@@ -239,7 +249,7 @@ assert.ok(source.includes('background:linear-gradient(145deg,#fff,#fbfcf6)') && 
 assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));
-assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('className="vl-forecast-progress" type="range"'));
+assert.ok(readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('<PublicProgressSlider className="vl-forecast-progress"'));
 assert.ok(!readFileSync('src/components/VayuLokForecastRail.tsx','utf8').includes('vl-forecast-arrow'));
 assert.ok(refTimeline.includes('nc-v13-history-delta'));
 assert.ok(page.includes('--nc-card-radius:19px') && page.includes('--nc-card-radius:16px'));

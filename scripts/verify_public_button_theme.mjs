@@ -76,10 +76,13 @@ try {
         }
         const search=page.locator('[data-public-search-field] input[type="search"]:visible').first();
         if(await search.count())assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'6px',route+' search radius');
-        const pager=page.locator('a.pager-arrow:visible').first();
+        const pager=page.locator('.pager:visible').first();
         if(await pager.count()){
-          assert.equal(await pager.evaluate(el=>getComputedStyle(el).borderRadius),'50%',route+' circular pagination');
-          assert.equal(await pager.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)',route+' neutral pagination');
+          assert.equal(await pager.locator('.pager-arrow').count(),0,route+' arrow-free pagination');
+          assert.equal(await pager.locator('.public-progress-indicator').evaluate(el=>getComputedStyle(el).height),'8px',route+' shared indicator height');
+          await pager.locator('summary').click();
+          assert.ok(await pager.locator('.pager-option:visible').count()>1,route+' crawlable page selection');
+          await pager.locator('summary').click();
         }
         if(width===1440){
           await page.locator('.hdr-cart').hover();
