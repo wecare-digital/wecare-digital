@@ -21,6 +21,8 @@ interface TableProps<T> {
   onSelectAll?: (selected: boolean) => void;
   emptyMessage?: string;
   loading?: boolean;
+  appearance?: 'workspace' | 'public';
+  ariaLabel?: string;
 }
 
 function Table<T extends Record<string, any>>({
@@ -33,22 +35,25 @@ function Table<T extends Record<string, any>>({
   onSelectAll,
   emptyMessage = 'No data found',
   loading = false,
+  appearance = 'workspace',
+  ariaLabel = 'Data table',
 }: TableProps<T>) {
+  const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
 
   return (
-    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
+    <div data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+      <div data-public-table-region={publicAppearance ? '' : undefined} role={publicAppearance ? 'region' : undefined} aria-label={publicAppearance ? ariaLabel : undefined} tabIndex={publicAppearance ? 0 : undefined} style={{ overflowX: 'auto' }}>
+        <table data-public-table={publicAppearance ? 'standard' : undefined} aria-label={publicAppearance ? ariaLabel : undefined} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
           <thead>
-            <tr style={{ background: '#f9fafb' }}>
+            <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
               {selectable && (
-                <th style={thStyle}>
-                  <input type="checkbox" checked={allSelected} onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: '#1a3a2a' }} />
+                <th scope="col" style={publicAppearance ? undefined : thStyle}>
+                  <input type="checkbox" aria-label="Select all rows" checked={allSelected} onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: '#1a3a2a' }} />
                 </th>
               )}
               {columns.map(col => (
-                <th key={col.key} style={{ ...thStyle, width: col.width }}>{col.header}</th>
+                <th scope="col" key={col.key} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.header}</th>
               ))}
             </tr>
           </thead>
@@ -59,14 +64,14 @@ function Table<T extends Record<string, any>>({
               <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}>{emptyMessage}</td></tr>
             ) : (
               data.map(item => (
-                <tr key={String(item[keyField])} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                <tr key={String(item[keyField])} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb' }}>
                   {selectable && (
-                    <td style={tdStyle}>
-                      <input type="checkbox" checked={selectedIds.has(String(item[keyField]))} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: '#1a3a2a' }} />
+                    <td style={publicAppearance ? undefined : tdStyle}>
+                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: '#1a3a2a' }} />
                     </td>
                   )}
                   {columns.map(col => (
-                    <td key={col.key} style={tdStyle}>{col.render ? col.render(item) : item[col.key]}</td>
+                    <td key={col.key} style={publicAppearance ? undefined : tdStyle}>{col.render ? col.render(item) : item[col.key]}</td>
                   ))}
                 </tr>
               ))

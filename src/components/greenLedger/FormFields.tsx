@@ -4,7 +4,7 @@
  * Every control has a visible <label>, a "Why do we need this?" disclosure built on native
  * <details>/<summary> (keyboard and screen reader support with no script), and an inline error
  * linked with aria-describedby. Numeric fields start blank: blank is UNKNOWN, 0 is a stated zero.
- * Classes are gl- prefixed; the rules live in EnergyCalculator.tsx.
+ * Classes are gl- prefixed; shared screen and print rules live in GreenLedgerStyles.tsx.
  */
 import React from 'react';
 import type { FieldOption, FieldSpec } from '../../lib/greenLedger/fields';
@@ -33,7 +33,7 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
         <p id={ errId } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { error }</p>
       ) : null }
       <details className="gl-help">
-        <summary>Why do we need this?</summary>
+        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
         <p>{ spec.help }</p>
       </details>
     </div>
@@ -106,7 +106,7 @@ export const CheckboxField: React.FC<CheckProps> = ( { idBase, spec, checked, on
         <label htmlFor={ id } className="gl-label">{ spec.label }</label>
       </div>
       <details className="gl-help">
-        <summary>Why do we need this?</summary>
+        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
         <p>{ spec.help }</p>
       </details>
     </div>

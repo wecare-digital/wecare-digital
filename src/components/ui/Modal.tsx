@@ -3,8 +3,9 @@
  * Focus trap, ARIA roles, keyboard navigation
  */
 
-import React, { useEffect, useCallback, useRef } from 'react';
+import React, { useEffect, useCallback, useRef, useId } from 'react';
 import { lockScroll, unlockScroll } from '../../lib/scrollLock';
+import IconButton from './IconButton';
 
 // Disabled controls cannot take focus, so they must not be the first or last stop of the trap.
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), '
@@ -20,6 +21,7 @@ interface ModalProps {
   closeOnOverlay?: boolean;
   closeOnEsc?: boolean;
   showCloseButton?: boolean;
+  appearance?: 'workspace' | 'public';
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -32,7 +34,10 @@ const Modal: React.FC<ModalProps> = ({
   closeOnOverlay = true,
   closeOnEsc = true,
   showCloseButton = true,
+  appearance = 'workspace',
 }) => {
+  const titleId = useId();
+  const publicAppearance = appearance === 'public';
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const pressStartedOnOverlay = useRef(false);
@@ -114,14 +119,15 @@ const Modal: React.FC<ModalProps> = ({
         ref={modalRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
+        aria-labelledby={titleId}
+        data-public-overlay-panel={publicAppearance ? "dialog" : undefined}
         className="ui-modal-panel"
-        style={{ ...modalStyle, maxWidth: sizeStyles[size] }}
+        style={{ ...modalStyle, ...(publicAppearance ? { background: undefined, borderRadius: undefined, boxShadow: undefined } : {}), maxWidth: sizeStyles[size] }}
         onClick={e => e.stopPropagation()}
       >
         <div style={headerStyle}>
-          <h2 id="modal-title" style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>{title}</h2>
-          {showCloseButton && <button className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>}
+          <h2 id={titleId} className="ui-modal-title" style={publicAppearance ? undefined : { margin: 0, fontSize: '18px', fontWeight: 600 }}>{title}</h2>
+          {showCloseButton && (publicAppearance ? <IconButton appearance="public" variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} /> : <button type="button" className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>)}
         </div>
         <div style={bodyStyle}>{children}</div>
         {footer && <div className="ui-modal-footer" style={footerStyle}>{footer}</div>}

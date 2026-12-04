@@ -1,0 +1,53 @@
+// Public opt-ins, preserve Home and Workspace defaults; source assertions only.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = p => fs.readFileSync(p, 'utf8');
+const required = [
+  ['src/styles/public-button-theme.css', '[data-public-icon-action]'],
+  ['src/styles/public-button-theme.css', '[data-public-disclosure="navigation"]'],
+  ['src/styles/public-button-theme.css', '[data-public-overlay-panel="dialog"]'],
+  ['src/styles/public-button-theme.css', '[data-public-overlay-panel="popover"]'],
+  ['src/styles/public-button-theme.css', 'var(--public-picker-panel-shadow)'],
+  ['src/styles/public-commerce-foundation.css', 'input[type="file"][data-public-file-field]::file-selector-button'],
+  ['src/styles/public-commerce-foundation.css', '[data-public-table-region]:focus-visible'],
+  ['src/styles/public-commerce-foundation.css', '[data-public-table="standard"]'],
+  ['src/styles/tokens.css', '--public-action-icon-size: var(--public-nav-icon-size);'],
+  ['src/styles/tokens.css', '--public-order-icon-size: 28px;'],
+  ['src/components/orders/OrdersPage.tsx', 'background:var(--status-pending)'],
+  ['src/components/orders/OrdersPage.tsx', 'data-public-table-region=""'],
+  ['src/components/orders/OrdersPage.tsx', 'className="ord-copy" data-public-icon-action="quiet"'],
+  ['src/components/orders/OrderActionsMenu.tsx', 'data-public-overlay-panel="popover"'],
+  ['src/components/orders/OrderActionsMenu.tsx', 'authCountryPanelGeometry('],
+  ['src/components/orders/OrderActionsMenu.tsx', 'window.visualViewport'],
+  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action">Policy details</summary>'],
+  ['src/components/greenLedger/FormFields.tsx', 'data-public-disclosure-chevron=""'],
+  ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
+  ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
+  ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
+  ['src/components/greenLedger/AssessmentReport.tsx', 'data-public-table-region=""'],
+  ['src/components/ui/IconButton.tsx', "appearance = 'workspace'"],
+  ['src/components/ui/Modal.tsx', "appearance = 'workspace'"],
+  ['src/components/ui/Modal.tsx', 'aria-labelledby={titleId}'],
+  ['src/components/ui/Modal.tsx', 'lockScroll()'],
+  ['src/components/ui/InfoTooltip.tsx', "appearance = 'workspace'"],
+  ['src/components/ui/InfoTooltip.tsx', 'aria-describedby={ publicAppearance && open && mounted ? tooltipId : undefined }'],
+  ['src/components/ui/Table.tsx', "appearance = 'workspace'"],
+  ['src/components/ui/Table.tsx', 'aria-label="Select all rows"'],
+  ['src/components/workspace/platform/PublicDesignReference.tsx', '<Modal appearance="public"'],
+  ['src/components/workspace/platform/PublicDesignReference.tsx', '<InfoTooltip appearance="public"'],
+  ['src/components/workspace/platform/PublicDesignReference.tsx', '<Table appearance="public"'],
+  ['scripts/verify_public_design_reference.mjs', 'Dialog returns focus'],
+  ['scripts/verify_public_design_reference.mjs', 'Reset clears the native file selection'],
+];
+for (const [path, needle] of required) assert.ok(read(path).includes(needle), path + ': missing ' + needle);
+for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {
+  assert.ok(read('src/components/greenLedger/' + name + '.tsx').includes('data-public-file-field=""'), name + ' does not use shared native file style');
+}
+const forbidden = [
+  ['src/styles/public-interactions.css', '/* Canonical public labelled action,'],
+  ['src/components/orders/OrdersPage.tsx', '#e7bc69'],
+  ['src/components/orders/OrderServiceFrame.tsx', '.osf-frame .osf-action{display:flex'],
+  ['src/components/public/AppointmentPlanner.module.css', '.actions button{display:inline-flex'],
+];
+for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': retired rule ' + needle);
+console.log('Public components source contract passed (' + (required.length + forbidden.length + 4) + ' assertions).');

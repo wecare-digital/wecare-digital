@@ -9,7 +9,7 @@
  *  - closes on outside tap / Escape
  *  - matches the design tokens (white surface, lime border, soft shadow)
  */
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { colors, radius, shadow, zIndex } from '../../lib/design-tokens';
 
@@ -17,10 +17,13 @@ interface InfoTooltipProps {
     content: React.ReactNode;
     children?: React.ReactNode;   // trigger content (defaults to ⓘ)
     label?: string;               // accessible label
-    width?: number;               // popover width (px)
+    width?: number;
+    appearance?: 'workspace' | 'public';               // popover width (px)
 }
 
-const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = 'More information', width = 280 } ) => {
+const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = 'More information', width = 280, appearance = 'workspace' } ) => {
+    const tooltipId = useId();
+    const publicAppearance = appearance === 'public';
     const [ open, setOpen ] = useState( false );
     const [ mounted, setMounted ] = useState( false );
     const [ pos, setPos ] = useState<{ top: number; left: number; placement: 'top' | 'bottom' }>( { top: 0, left: 0, placement: 'top' } );
@@ -34,9 +37,10 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
         if ( !t ) return;
         const r = t.getBoundingClientRect();
         const margin = 8;
+        const panelWidth = Math.max( 0, Math.min( width, window.innerWidth - margin * 2 ) );
         const left = Math.min(
-            Math.max( margin, r.left + r.width / 2 - width / 2 ),
-            window.innerWidth - width - margin
+            Math.max( margin, r.left + r.width / 2 - panelWidth / 2 ),
+            Math.max( margin, window.innerWidth - panelWidth - margin )
         );
         const placement: 'top' | 'bottom' = r.top > 150 ? 'top' : 'bottom';
         setPos( { top: placement === 'top' ? r.top : r.bottom, left, placement } );
@@ -72,13 +76,15 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
                 ref={ triggerRef }
                 type="button"
                 aria-label={ label }
-                aria-expanded={ open }
-                onClick={ ( e ) => { e.stopPropagation(); setOpen( o => !o ); } }
+                aria-expanded={ publicAppearance ? undefined : open }
+                aria-describedby={ publicAppearance && open && mounted ? tooltipId : undefined }
+                data-public-icon-action={ publicAppearance ? 'quiet' : undefined }
+                onClick={ ( e ) => { e.stopPropagation(); if ( publicAppearance ) setOpen( true ); else setOpen( o => !o ); } }
                 onMouseEnter={ () => setOpen( true ) }
-                onMouseLeave={ () => setOpen( false ) }
+                onMouseLeave={ () => { if ( !publicAppearance || document.activeElement !== triggerRef.current ) setOpen( false ); } }
                 onFocus={ () => setOpen( true ) }
                 onBlur={ () => setOpen( false ) }
-                style={ {
+                style={ publicAppearance ? undefined : {
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     background: 'none', border: 'none', padding: 0, margin: 0,
                     cursor: 'pointer', font: 'inherit', color: 'inherit', lineHeight: 1,
@@ -90,7 +96,9 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
             { mounted && open && createPortal(
                 <div
                     ref={ popRef }
+                    id={ tooltipId }
                     role="tooltip"
+                    data-public-overlay-panel={ publicAppearance ? "tooltip" : undefined }
                     onClick={ ( e ) => e.stopPropagation() }
                     style={ {
                         position: 'fixed',
@@ -99,18 +107,16 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
                         width,
                         maxWidth: 'calc(100vw - 16px)',
                         transform: pos.placement === 'top' ? 'translateY(-100%) translateY(-8px)' : 'translateY(8px)',
-                        background: colors.white,
-                        color: colors.text,
-                        border: `1.5px solid ${colors.lime}`,
-                        borderRadius: radius.lg,
-                        boxShadow: shadow.xl,
-                        padding: '10px 12px',
-                        fontSize: 12.5,
-                        lineHeight: 1.5,
+                        ...( publicAppearance ? {} : {
+                            background: colors.white, color: colors.text,
+                            border: `1.5px solid ${colors.lime}`, borderRadius: radius.lg,
+                            boxShadow: shadow.xl, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.5,
+                        } ),
+                        boxSizing: publicAppearance ? 'border-box' : undefined,
                         whiteSpace: 'normal',
                         wordBreak: 'break-word',
                         zIndex: zIndex.tooltip,
-                        textAlign: 'left',
+                        textAlign: publicAppearance ? undefined : 'left',
                     } }
                 >
                     { content }

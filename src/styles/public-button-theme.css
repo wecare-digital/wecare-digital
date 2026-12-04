@@ -192,3 +192,78 @@
     background: var(--public-hover-surface);
   }
 }
+
+/* Functional icon actions: no labelled-action typography or expanded pill.
+ * Quiet table icons preserve their approved transparent rest / lime hover.
+ * Explicit surface opt-in supports standalone tools and gallery specimens.
+ * All opted-in controls retain their real accessible names and handlers. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action] {
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; inline-size: var(--tap-min); block-size: var(--tap-min);
+  min-inline-size: var(--tap-min); min-block-size: var(--tap-min);
+  padding: 0; border: 0; border-radius: var(--public-control-radius);
+  color: var(--public-brand-green); background: transparent;
+  box-shadow: none; transform: none; text-decoration: none; cursor: pointer;
+  transition: background-color .18s, color .18s;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action="surface"] { background: var(--public-lime-tint); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action] > svg:not(.spinner) {
+  inline-size: var(--public-action-icon-size); block-size: var(--public-action-icon-size); flex: none;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.ord-copy,.ord-inv,.ord-account-action) { --public-action-icon-size: var(--public-order-icon-size); }
+@media (hover: hover) and (pointer: fine) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--public-brand-lime); color: var(--public-brand-green); box-shadow: none; transform: none;
+  }
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-expanded="true"] { background: var(--public-lime-tint); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:is(:disabled,[aria-disabled="true"]) { opacity: .6; cursor: not-allowed; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-busy="true"] { cursor: wait; }
+/* Native disclosures retain summary/details behavior and the approved legal
+ * reading-position colors. Do not add a button role or JS toggle. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure] { border-radius: var(--public-control-radius); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="action"] { justify-content: space-between; gap: var(--space-2); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="navigation"]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: -2px; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure-chevron]::after {
+  content: ''; inline-size: 8px; block-size: 8px; flex: none;
+  border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
+  transform: rotate(45deg); margin-inline-end: 4px;
+}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) details[open] > [data-public-disclosure-chevron]::after { transform: rotate(225deg); }
+@media (prefers-reduced-motion: reduce) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action] { transition: none; }
+}
+@media (forced-colors: active) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action], :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure] { border: 1px solid ButtonText; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:focus-visible, :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure]:focus-visible { outline-color: Highlight; }
+}
+/* Portals cannot inherit a local gallery ancestor. The panel attribute is an
+ * explicit public appearance opt-in, never a global workspace/modal reset.
+ * Positioning, scroll locking, stacking and dismissal stay with the owner. */
+[data-public-overlay-panel] {
+  box-sizing: border-box; min-inline-size: 0; background: var(--public-bg);
+  color: var(--public-text); font-family: var(--font-sans); overflow-wrap: anywhere;
+  border: 1px solid var(--public-card-hairline);
+}
+[data-public-overlay-panel="popover"], [data-public-overlay-panel="tooltip"] {
+  border-radius: var(--public-picker-radius); box-shadow: var(--public-picker-panel-shadow);
+  border-block-start: 3px solid var(--public-brand-lime);
+}
+[data-public-overlay-panel="tooltip"] {
+  padding: 10px 12px; font-size: var(--public-supporting-size); line-height: 1.4; text-align: start;
+}
+[data-public-overlay-panel="dialog"] {
+  border-radius: var(--public-card-radius); box-shadow: none;
+}
+[data-public-overlay-panel="dialog"] .ui-modal-title {
+  margin: 0; min-width: 0; font-size: var(--public-card-size);
+  font-weight: var(--public-card-weight); line-height: var(--public-card-leading);
+  color: var(--public-heading);
+}
+@media (max-width: 767px) {
+  [data-public-overlay-panel="dialog"] .ui-modal-title { font-size: var(--public-mobile-card-size); }
+}
+@media (forced-colors: active) {
+  [data-public-overlay-panel] { border: 1px solid CanvasText; box-shadow: none; }
+}

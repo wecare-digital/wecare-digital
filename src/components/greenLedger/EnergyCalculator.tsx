@@ -186,7 +186,7 @@ const EnergyCalculator: React.FC = () => {
         </ul>
         <div className="gl-import gl-no-print">
           <label htmlFor="gl-import-file" className="gl-label">Open a saved assessment (JSON file)</label>
-          <input id="gl-import-file" className="gl-file" type="file" accept="application/json,.json" onChange={ onImport } />
+          <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
           <p className="gl-hint">The file is read in your browser. Figures stored in the file are ignored and recomputed from its inputs.</p>
         </div>
         { notice ? (

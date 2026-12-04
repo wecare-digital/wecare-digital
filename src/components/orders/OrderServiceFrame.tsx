@@ -46,8 +46,8 @@ export default function OrderServiceFrame ( { title, heading, description, order
       .osf-frame .osf-field textarea{resize:vertical;min-height:116px}.osf-frame .osf-field small{font-size:12px;color:#626262;text-align:right;font-weight:400}
       .osf-frame .osf-field :disabled{color:var(--public-muted);opacity:.65;cursor:not-allowed}
       .osf-frame .osf-actions{display:grid;gap:10px;margin-top:26px}
-      .osf-frame .osf-action{display:flex;align-items:center;justify-content:center;min-height:52px;width:100%;box-sizing:border-box;padding:10px 18px;border:0;border-radius:var(--public-action-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font:700 var(--public-responsive-cta-size)/1.35 var(--font-sans);text-align:center;text-decoration:underline;text-underline-offset:4px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
-      .osf-frame .osf-action:disabled{opacity:.6;cursor:not-allowed}.osf-frame .osf-action:focus-visible,.osf-frame .osf-field :focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .osf-frame .osf-action{width:100%}
+      .osf-frame .osf-field :focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
       .osf-frame .osf-notice{font-size:14px;line-height:1.5;color:#444;margin:16px 0 0}
       .osf-frame .osf-price{display:flex;justify-content:space-between;gap:12px;border:0;padding-top:14px}
       @media(max-width:767px){.osf-frame{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.osf-frame .osf-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.osf-frame .osf-title{font-size:var(--public-mobile-section-size)}.osf-frame>h2{font-size:var(--public-mobile-card-size)}.osf-frame .osf-field input,.osf-frame .osf-field textarea{font-size:var(--public-mobile-form-font-size)}}

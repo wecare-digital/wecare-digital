@@ -18,7 +18,7 @@ const CellView: React.FC<{ cell: Cell }> = ( { cell } ) => {
 };
 
 const TextTable: React.FC<{ caption: string; rows: TextRow[] }> = ( { caption, rows } ) => (
-  <div className="gl-table-wrap" role="region" aria-label={ caption } tabIndex={ 0 }>
+  <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label={ caption } tabIndex={ 0 }>
     <table className="gl-table">
       <caption className="gl-sr">{ caption }</caption>
       <tbody>
@@ -77,7 +77,7 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       <section aria-labelledby="gl-r-summary">
         <h3 id="gl-r-summary">Result summary</h3>
         <p className="gl-headline">{ model.headline }</p>
-        <div className="gl-table-wrap" role="region" aria-label="Result summary table" tabIndex={ 0 }>
+        <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="Result summary table" tabIndex={ 0 }>
           <table className="gl-table">
             <caption className="gl-sr">Result summary</caption>
             <tbody>
@@ -102,7 +102,7 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         { model.lineDetail.map( ( l ) => (
           <div key={ l.title } className="gl-line-detail">
             <h4>{ l.title }</h4>
-            <div className="gl-table-wrap" role="region" aria-label={ `${ l.title } detail table` } tabIndex={ 0 }>
+            <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label={ `${ l.title } detail table` } tabIndex={ 0 }>
               <table className="gl-table">
                 <caption className="gl-sr">{ l.title }</caption>
                 <tbody>
@@ -145,7 +145,7 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
           <h3 id="gl-r-whatif">What-if table</h3>
           { model.sensitivity.notes.map( ( n ) => <p key={ n }>{ n }</p> ) }
           { model.sensitivity.errors.map( ( n ) => <p key={ n } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { n }</p> ) }
-          <div className="gl-table-wrap" role="region" aria-label="What-if table" tabIndex={ 0 }>
+          <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="What-if table" tabIndex={ 0 }>
             <table className="gl-table gl-grid-table">
               <caption className="gl-sr">What-if results by percent change in price and operating hours</caption>
               <thead>
@@ -186,7 +186,7 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
           <ul>{ model.inputProblems.map( ( p ) => <li key={ p }>{ p }</li> ) }</ul>
         ) : null }
         { model.missing.length === 0 ? <p>None. Every field needed for these results was entered.</p> : (
-          <div className="gl-table-wrap" role="region" aria-label="Missing data table" tabIndex={ 0 }>
+          <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="Missing data table" tabIndex={ 0 }>
             <table className="gl-table">
               <caption className="gl-sr">Missing data</caption>
               <thead>

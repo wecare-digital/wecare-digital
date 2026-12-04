@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import IconButton from '../../ui/IconButton';
+import Modal from '../../ui/Modal';
+import InfoTooltip from '../../ui/InfoTooltip';
+import Table from '../../ui/Table';
 import PublicSearchDropdown from '../../PublicSearchDropdown';
 import { PublicSearchAccessories, PublicSearchIcon } from '../../PublicSearchControls';
 import { PublicSegmentedControl, PublicSwitch } from '../../PublicSelectionControls';
@@ -36,12 +40,15 @@ export default function PublicDesignReference() {
   const [ width, setWidth ] = useState<'auto' | 'phone' | 'tablet'>( 'auto' );
   const [ sampleName, setSampleName ] = useState( '' );
   const [ sampleNote, setSampleNote ] = useState( '' );
+  const [ sampleDialog, setSampleDialog ] = useState( false );
+  const [ sampleFile, setSampleFile ] = useState( 0 );
+  const closeSampleDialog = useCallback( () => setSampleDialog( false ), [] );
   const [ feedback, setFeedback ] = useState( 'No sample action taken.' );
   const results = MEASUREMENTS.filter( item => item.label.toLowerCase().includes( query.trim().toLowerCase() ) );
   function reset() {
     setQuery( '' ); setMeasurement( 'temperature' ); setMode( 'air' ); setEnabled( false );
     setAmount( 64 ); setUnits( 'metric' ); setDirection( 'ltr' ); setWidth( 'auto' );
-    setSampleName( '' ); setSampleNote( '' );
+    setSampleName( '' ); setSampleNote( '' ); setSampleDialog( false ); setSampleFile( value => value + 1 );
     setFeedback( 'No sample action taken.' );
   }
   return (
@@ -110,6 +117,31 @@ export default function PublicDesignReference() {
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
             <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
           </div>
+        </section>
+        <section className="reference-section" aria-labelledby="ref-shared-title">
+          <h3 id="ref-shared-title">Shared icons, overlays, disclosures and files</h3>
+          <div className="reference-actions">
+            <IconButton appearance="public" icon="refresh" ariaLabel="Refresh public example" onClick={ () => setFeedback( 'Public icon action completed.' ) } />
+            <IconButton appearance="public" variant="ghost" icon="settings" ariaLabel="Disabled public settings" disabled />
+            <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />
+            <button type="button" data-public-action="" onClick={ () => setSampleDialog( true ) }>Open sample dialog</button>
+          </div>
+          <Modal appearance="public" isOpen={ sampleDialog } onClose={ closeSampleDialog } title="Sample dialog"
+            footer={ <button type="button" data-public-action="" onClick={ closeSampleDialog }>Done</button> }>
+            <p>Shared dialog, keyboard focus and scroll lock. This is not a real customer request.</p>
+          </Modal>
+          <details>
+            <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Sample details</summary>
+            <p className="reference-meta">Native disclosure with no request or external service.</p>
+          </details>
+          <div className="reference-form">
+            <label htmlFor="reference-file">Sample file (local only)</label>
+            <input key={ sampleFile } id="reference-file" type="file" accept=".txt" data-public-file-field="" />
+            <p className="reference-meta">Selection stays in this browser. This specimen never reads or uploads file contents.</p>
+          </div>
+          <Table appearance="public" ariaLabel="Synthetic request summary" keyField="id"
+            columns={ [{ key: 'name', header: 'Request' }, { key: 'status', header: 'Status' }] }
+            data={ [{ id: '1', name: 'Sample document', status: 'Received' }, { id: '2', name: 'Sample review', status: 'Pending' }] } />
         </section>
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>

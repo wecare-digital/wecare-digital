@@ -351,7 +351,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
           { rows.length > 1 && <button type="button" className="osf-action" onClick={ () => setRows( old => old.filter( r => r.id !== row.id ) ) }>Remove</button> }</div>
         <label className="osf-field"><span>Document name</span><input type="text" required maxLength={ 180 } value={ row.name } onChange={ e => updateRow( row.id, { name: e.target.value } ) } /></label>
-        <label className="osf-field"><span>Choose file</span><input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={ e => {
+        <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={ e => {
           const file = e.target.files?.[0];
           if ( file && !acceptedFile( file ) ) { e.target.value = ''; updateRow( row.id, { file: undefined } ); setMessage( 'Choose a PDF, JPG or PNG file up to 10 MB.' ); return; }
           updateRow( row.id, { file, name: row.name || file?.name.replace( /\.[^.]+$/, '' ) || '' } ); setMessage( '' );
