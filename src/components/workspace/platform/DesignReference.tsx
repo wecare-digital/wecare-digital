@@ -1,6 +1,6 @@
 /**
  * Design Reference — WECARE.DIGITAL
- * Complete inner page design system — ALL sections visible on one scrollable page.
+ * Public component gallery and the existing complete Workspace design reference.
  * URL: [retired public path]/design-reference
  * 
  * Shows EVERYTHING: colors, typography, spacing, buttons, inputs, cards,
@@ -8,7 +8,9 @@
  * responsive, accessibility, motion, page templates, shadows, and real screenshots.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { PublicSegmentedControl } from '../../PublicSelectionControls';
+import PublicDesignReference from './PublicDesignReference';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { C, status as STATUS } from '../../../lib/design-tokens';
@@ -19,6 +21,7 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 // (which mirrors src/styles/tokens.css). Do NOT hardcode hex values here.
 
 const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
+    const [ view, setView ] = useState<'public' | 'workspace'>( 'public' );
     const body = (
             <div className="inner-page" style={ { padding: 0, overflow: 'auto', background: '#fff' } }>
                 <div style={ { maxWidth: 1400, margin: '0 auto', padding: '32px 24px' } }>
@@ -31,11 +34,11 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             Design Reference — WECARE.DIGITAL
                         </h1>
                         <p style={ { fontSize: 15, color: C.text2, margin: 0 } }>
-                            Complete inner page design system. Lime + Dark Green theme. Every component, token, and pattern documented below.
+                            Public website and Workspace component reference. The public gallery renders the shared production controls with synthetic data.
                         </p>
                         <div style={ { marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' } }>
-                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.lime, color: C.primary, fontSize: 12, fontWeight: 600 } }>v4.0</span>
-                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>39 Sections</span>
+                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.lime, color: C.primary, fontSize: 12, fontWeight: 600 } }>v4.1</span>
+                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>39 Workspace sections</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>WCAG 2.1 AA</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>Mobile-First</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>Single Source of Truth</span>
@@ -45,6 +48,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         </div>
                     </div>
 
+                    <div style={ { marginBottom: 32 } }>
+                        <PublicSegmentedControl<'public' | 'workspace'>
+                            label="Design reference area" value={ view } onChange={ setView }
+                            options={ [ { key: 'public', label: 'Public website' }, { key: 'workspace', label: 'Workspace' } ] }
+                        />
+                    </div>
+                    { view === 'public' ? <PublicDesignReference /> : <>
                     {/* ═══════════════════════════════════════════════════════════════
               1. COLOR PALETTE
           ═══════════════════════════════════════════════════════════════ */}
@@ -1619,6 +1629,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             </div>
                         </div>
                     </section>
+                    </> }
 
                 </div>
             </div>

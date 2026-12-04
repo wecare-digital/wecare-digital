@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+/**
+ * Build a temporary, isolated Next.js fixture from the exact production gallery
+ * and production CSS import order. No new public route, account, session, or
+ * provider credential. Requires the repository's installed dependencies and
+ * Playwright/Chromium in a QA environment (not a production dependency).
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { once } from 'node:events';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const mode = process.env.PUBLIC_DESIGN_MODE || 'check';
+assert.ok(['check', 'record', 'compare'].includes(mode), 'Choose check, record or compare');
+const baseline = process.env.PUBLIC_DESIGN_BASELINE ? resolve(process.env.PUBLIC_DESIGN_BASELINE) : null;
+if (mode !== 'check') assert.ok(baseline, 'Set PUBLIC_DESIGN_BASELINE to an explicit baseline directory');
+const output = process.env.PUBLIC_DESIGN_OUTPUT ? resolve(process.env.PUBLIC_DESIGN_OUTPUT) : await mkdtemp(join(tmpdir(), 'wecare-design-evidence-'));
+assert.ok(!baseline || (output !== baseline && !output.startsWith(baseline + sep) && !baseline.startsWith(output + sep)), 'Baseline and actual evidence must be separate directories');
+await mkdir(output, { recursive: true });
+const { chromium } = await import('playwright').catch(() => { throw new Error('Install Playwright and Chromium in the separate QA environment.'); });
+const fixture = await mkdtemp(join(tmpdir(), 'wecare-public-design-fixture-'));
+const scenarios = [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'narrow', width: 320, height: 800 },
+  { name: 'phone-rtl', width: 390, height: 844, rtl: true },
+  { name: 'forced-colors', width: 390, height: 844, forcedColors: 'active' },
+];
+const components = [
+  'src/components/workspace/platform/PublicDesignReference.tsx',
+  'src/components/PublicSearchDropdown.tsx',
+  'src/components/PublicSearchControls.tsx',
+  'src/components/SearchClearButton.tsx',
+  'src/components/VoiceSearchMic.tsx',
+  'src/components/PublicSelectionControls.tsx',
+  'src/components/PublicProgress.tsx',
+  'src/components/public/PublicNotice.tsx',
+  'src/components/VayuLokUiPrimitives.tsx',
+  'src/components/VayuLokPresentation.ts',
+  'src/components/VayuLokLive.helpers.ts',
+  'src/components/VayuLokLive.types.ts',
+  'src/lib/publicVoiceSearch.ts',
+];
+const cssImports = (await readFile(join(root, 'src/pages/_app.tsx'), 'utf8')).split('\n')
+  .filter(line => /^import ['"]\.\.\/styles\/[^'"]+\.css['"];?\s*$/.test(line));
+assert.ok(cssImports.length && cssImports.some(line => line.includes('public-button-theme.css')), 'Production CSS import order missing');
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
+let server, browser;
+const evidence = [];
+try {
+  for (const file of components) {
+    const dest = join(fixture, file);
+    await mkdir(dirname(dest), { recursive: true });
+    await cp(join(root, file), dest);
+  }
+  await cp(join(root, 'src/styles'), join(fixture, 'src/styles'), { recursive: true });
+  await symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'junction');
+  const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  await writeFile(join(fixture, 'package.json'), JSON.stringify({ name: 'wecare-public-design-fixture', private: true, type: 'module', dependencies: pkg.dependencies, devDependencies: pkg.devDependencies }));
+  await writeFile(join(fixture, 'next.config.mjs'), "export default { output: 'export', reactStrictMode: true, images: { unoptimized: true } };\n");
+  await mkdir(join(fixture, 'src/pages'), { recursive: true });
+  await writeFile(join(fixture, 'src/pages/_app.tsx'), cssImports.join('\n') + "\nimport type { AppProps } from 'next/app';\nexport default function App({ Component, pageProps }: AppProps) { return <Component {...pageProps} />; }\n");
+  await writeFile(join(fixture, 'src/pages/index.tsx'), "import PublicDesignReference from '../components/workspace/platform/PublicDesignReference';\nexport default function Fixture() { return <main style={{maxWidth:1300, margin:'0 auto', padding:'16px', boxSizing:'border-box'}}><PublicDesignReference /></main>; }\n");
+  // Deliberately do not inherit application credentials or public provider keys.
+  execFileSync(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'build', '--webpack'], {
+    cwd: fixture, stdio: 'inherit', timeout: 300000,
+    env: { PATH: process.env.PATH || '', HOME: process.env.HOME || fixture, TMPDIR: tmpdir(), NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' },
+  });
+  const webroot = join(fixture, 'out');
+  server = createServer(async (req, res) => {
+    try {
+      if (!['GET', 'HEAD'].includes(req.method || '')) { res.writeHead(405); res.end(); return; }
+      const pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+      const file = resolve(webroot, '.' + (pathname === '/' ? '/index.html' : pathname));
+      if (!file.startsWith(webroot + sep)) { res.writeHead(403); res.end(); return; }
+      const content = await readFile(file);
+      res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : content);
+    } catch { res.writeHead(404); res.end(); }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ headless: true });
+  const environment = { browser: browser.version(), platform: process.platform, arch: process.arch, deviceScaleFactor: 1, reducedMotion: 'reduce' };
+  if (mode === 'compare') {
+    const manifest = JSON.parse(await readFile(join(baseline, 'manifest.json'), 'utf8'));
+    assert.deepEqual(manifest.environment, environment, 'Use the same Chromium/OS environment as the approved baseline');
+  }
+  for (const scenario of scenarios) {
+    const context = await browser.newContext({
+      viewport: { width: scenario.width, height: scenario.height }, deviceScaleFactor: 1,
+      locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce',
+      forcedColors: scenario.forcedColors || 'none', serviceWorkers: 'block',
+    });
+    const page = await context.newPage();
+    const blocked = [], errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await context.route('**/*', route => {
+      const request = route.request();
+      if (new URL(request.url()).origin === origin && ['GET', 'HEAD'].includes(request.method())) return route.continue();
+      blocked.push(request.method() + ' ' + new URL(request.url()).origin);
+      return route.abort();
+    });
+    if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', ws => ws.close());
+    await context.addInitScript(() => {
+      window.__previewSpeechAttempts = 0;
+      class ForbiddenSpeech { constructor() { window.__previewSpeechAttempts++; throw Error('Voice preview must not construct speech recognition'); } }
+      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: ForbiddenSpeech });
+      Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: ForbiddenSpeech });
+    });
+    try {
+      await page.goto(origin, { waitUntil: 'networkidle' });
+      const gallery = page.locator('[data-public-design-scope]');
+      await gallery.getByRole('heading', { name: 'Public component gallery' }).waitFor();
+      const search = gallery.getByRole('searchbox', { name: 'Search sample measurements' });
+      await search.fill('wind');
+      await gallery.locator('[data-reference-search-results]').getByText('1 result', { exact: true }).waitFor();
+      await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
+      assert.equal(await search.inputValue(), '');
+      assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
+      assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
+      const trigger = gallery.locator('.public-picker-trigger');
+      await trigger.click();
+      const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
+      await combo.fill('humidity');
+      await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
+      await combo.press('Enter');
+      assert.match(await trigger.innerText(), /Humidity/);
+      assert.ok(await trigger.evaluate(el => el === document.activeElement), 'Selection restores trigger focus');
+      await trigger.click();
+      await combo.press('Escape');
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      assert.ok(await trigger.evaluate(el => el === document.activeElement), 'Escape restores trigger focus');
+      const modeGroup = gallery.getByRole('group', { name: 'Climate mode' });
+      await modeGroup.getByRole('button', { name: 'Weather', exact: true }).click();
+      assert.equal(await modeGroup.getByRole('button', { name: 'Weather', exact: true }).getAttribute('aria-pressed'), 'true');
+      assert.ok(await modeGroup.getByRole('button', { name: 'Forecast (disabled)' }).isDisabled());
+      const toggle = gallery.getByRole('switch', { name: 'Heatmap (sample)' });
+      await toggle.focus(); await toggle.press('Space');
+      assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+      assert.ok(await gallery.getByRole('switch', { name: 'Disabled switch' }).isDisabled());
+      const slider = gallery.getByRole('slider', { name: 'Sample opacity' });
+      await slider.focus(); await slider.press('Home'); await slider.press('ArrowRight');
+      assert.equal(await slider.inputValue(), '1');
+      assert.equal(await slider.getAttribute('aria-valuetext'), '1 percent');
+      assert.ok(await slider.evaluate(el => parseFloat(getComputedStyle(el.nextElementSibling).outlineWidth) >= 2), 'Keyboard slider focus must remain visible');
+      assert.ok(await gallery.getByRole('slider', { name: 'Disabled opacity' }).isDisabled());
+      const progress = gallery.getByRole('progressbar', { name: 'Sample humidity' });
+      assert.equal(await progress.getAttribute('aria-valuenow'), '64');
+      assert.equal(await progress.locator('.public-progress-handle').count(), 0);
+      assert.deepEqual(await progress.evaluate(el => { const css = getComputedStyle(el); return [css.height, css.columnGap]; }), ['8px', '4px']);
+      const primary = gallery.getByRole('button', { name: 'Continue (sample)' });
+      const buttonStyle = await primary.evaluate(el => ({ height: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius, background: getComputedStyle(el).backgroundColor }));
+      assert.ok(buttonStyle.height >= 44, 'Primary action target');
+      assert.equal(buttonStyle.radius, '6px');
+      if (!scenario.forcedColors) assert.equal(buttonStyle.background, 'rgb(209, 244, 112)');
+      await primary.click();
+      await gallery.getByText('Sample action completed.', { exact: true }).waitFor();
+      assert.ok(await gallery.getByRole('button', { name: 'Disabled action' }).isDisabled());
+      assert.ok(await gallery.getByRole('button', { name: 'Processing…' }).isDisabled());
+      const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
+      assert.equal(await error.count(), 1);
+      if (!scenario.forcedColors) {
+        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 245, 240)');
+        assert.equal(await error.evaluate(el => getComputedStyle(el).color), 'rgb(55, 65, 81)');
+      }
+      await gallery.getByRole('group', { name: 'Sample measurement units' }).getByRole('button', { name: 'Imperial' }).click();
+      assert.match(await gallery.locator('.reference-reading').innerText(), /76\.28°F/);
+      assert.equal(await gallery.locator('.reference-missing strong').innerText(), '—');
+      await gallery.getByRole('button', { name: 'Try again (sample)' }).click();
+      await gallery.getByText('Sample retry completed.', { exact: true }).waitFor();
+      await gallery.getByRole('button', { name: 'Reset examples' }).click();
+      if (scenario.rtl) await gallery.getByRole('group', { name: 'Preview direction' }).getByRole('button', { name: 'RTL' }).click();
+      assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
+      const bounds = await gallery.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth };
+      });
+      assert.ok(bounds.scrollWidth <= bounds.clientWidth + 2 && bounds.pageScroll <= bounds.pageWidth + 2, scenario.name + ': horizontal overflow ' + JSON.stringify(bounds));
+      assert.equal(await page.evaluate(() => window.__previewSpeechAttempts), 0);
+      assert.deepEqual(blocked, [], 'Fixture attempted nonlocal or non-read-only requests');
+      assert.deepEqual(errors, [], 'Browser errors');
+      // Remove transient focus/hover so snapshots represent the same idle state.
+      await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      const png = await gallery.screenshot({ path: join(output, scenario.name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
+      evidence.push({ ...scenario, file: scenario.name + '.png', sha256: createHash('sha256').update(png).digest('hex'), bounds });
+      console.log(scenario.name + ': interaction, keyboard, state, geometry and network checks passed');
+    } catch (error) {
+      await page.screenshot({ path: join(output, scenario.name + '-failure.png'), fullPage: true }).catch(() => {});
+      throw error;
+    } finally { await context.close(); }
+  }
+  const manifest = { environment, scenarios: evidence };
+  await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  if (mode === 'record') {
+    // Never replace an approved baseline automatically.
+    await mkdir(baseline, { recursive: false });
+    for (const item of evidence) await cp(join(output, item.file), join(baseline, item.file), { errorOnExist: true, force: false });
+    await writeFile(join(baseline, 'manifest.json'), JSON.stringify(manifest, null, 2), { flag: 'wx' });
+  } else if (mode === 'compare') {
+    const approved = JSON.parse(await readFile(join(baseline, 'manifest.json'), 'utf8'));
+    assert.deepEqual(approved.scenarios.map(s => s.name), evidence.map(s => s.name), 'Baseline scenario matrix changed');
+    const changed = [];
+    for (const item of evidence) {
+      const expected = await readFile(join(baseline, item.file));
+      const actual = await readFile(join(output, item.file));
+      if (!expected.equals(actual)) changed.push(item.name);
+    }
+    assert.deepEqual(changed, [], 'Visual changes: inspect actual and approved PNGs before recording a replacement baseline');
+  }
+  console.log('Public design reference QA complete; evidence: ' + output);
+} finally {
+  if (browser) await browser.close();
+  if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+  await rm(fixture, { recursive: true, force: true });
+}

@@ -38,12 +38,15 @@ interface VoiceSearchMicProps {
   ariaLabel?: string;
   /** Keep a disabled mic visible when the browser has no SpeechRecognition implementation. */
   showUnsupportedState?: boolean;
+  /** Gallery-only disabled specimen: never construct or start speech recognition. */
+  previewOnly?: boolean;
 }
 
 const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
   onTranscript,
   ariaLabel = 'Search by voice',
   showUnsupportedState = false,
+  previewOnly = false,
 } ) => {
   const [ supportChecked, setSupportChecked ] = useState( false );
   const [ supported, setSupported ] = useState( false );
@@ -63,6 +66,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
   }, [ onTranscript ] );
 
   useEffect( () => {
+    if ( previewOnly ) { setSupported( false ); setSupportChecked( true ); return; }
     if ( typeof window === 'undefined' ) return;
     const speechWindow = window as typeof window & {
       SpeechRecognition?: VoiceRecognitionConstructor;
@@ -130,11 +134,11 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
       try { recognition.abort?.(); } catch { /* already ended */ }
       if ( recognitionRef.current === recognition ) recognitionRef.current = null;
     };
-  }, [] );
+  }, [ previewOnly ] );
 
   const toggle = useCallback( () => {
     const recognition = recognitionRef.current;
-    if ( !recognition ) return;
+    if ( previewOnly || !recognition ) return;
     if ( activeRef.current ) {
       // A second tap cancels even while permission/start is pending.
       cancelledRef.current = true;
@@ -163,13 +167,13 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
       setListening( false );
       setFeedback( voiceSearchFailureMessage( error instanceof Error ? error.name : undefined ) );
     }
-  }, [] );
+  }, [ previewOnly ] );
 
-  if ( !supportChecked ) return null;
-  if ( !supported && !showUnsupportedState ) return null;
+  if ( !supportChecked && !previewOnly ) return null;
+  if ( !supported && !showUnsupportedState && !previewOnly ) return null;
 
-  const unavailable = !supported;
-  const controlLabel = unavailable
+  const unavailable = previewOnly || !supported;
+  const controlLabel = previewOnly ? 'Voice search (preview only)' : unavailable
     ? 'Voice search unavailable in this browser'
     : listening || starting ? `Stop ${ariaLabel.toLowerCase()}` : ariaLabel;
 
@@ -179,12 +183,12 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         type="button"
         className={ `voice-search-mic ${listening || starting ? 'is-listening' : ''} ${unavailable ? 'is-unavailable' : ''}${feedback ? ' has-feedback' : ''}`.trim() }
         aria-label={ controlLabel }
-        title={ unavailable ? 'Voice search unavailable. Type your search instead.' : controlLabel }
-        aria-pressed={ supported ? listening || starting : undefined }
+        title={ previewOnly ? controlLabel : unavailable ? 'Voice search unavailable. Type your search instead.' : controlLabel }
+        aria-pressed={ !unavailable ? listening || starting : undefined }
         aria-describedby={ feedback ? statusId : undefined }
         data-voice-search-mic="true"
         disabled={ unavailable }
-        onClick={ supported ? toggle : undefined }
+        onClick={ !unavailable ? toggle : undefined }
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path className="voice-search-mic-glyph" d={ VOICE_SEARCH_MIC_PATH } />

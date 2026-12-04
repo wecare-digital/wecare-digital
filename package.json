@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "qa:public-design": "node scripts/verify_public_design_reference.mjs",
     "cap:init": "npx cap init \"Stack CRM\" wecare.digital --web-dir out",
     "cap:add:ios": "npx cap add ios",
     "cap:add:android": "npx cap add android",

@@ -4,10 +4,11 @@
  * not permission to replace a component's resting/hover/selected colours,
  * tap targets, borders, shadows, disabled state, typography or pill shape.
  * The root marker also covers explicitly opted-in body-portalled pickers.
+ * The isolated design-reference scope applies these same rules only to its own descendants;
  * Keep the original public hover/card tokens, including their use by
  * badges, data cards, pills, switches, and non-action decoration.
  */
-:root:has([data-public-auth-button-theme="active"]) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) {
   --public-action-radius: var(--public-control-radius);
   --public-search-radius: var(--public-control-radius);
   --public-option-radius: var(--public-picker-option-radius);
@@ -17,7 +18,7 @@
 /* Labelled primary actions already own this visual contract. Change only
  * the radius on existing Auth-style buttons; leave quiet/disabled states
  * and all component-specific behaviours with their owners. */
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
   .checkout-action, .public-auth-action, .sf-file-action-button, .sf-back-link,
   .ord-quiet, .cart-quiet-refresh, .sr-action, .sr-journey-action, .sr-details,
@@ -28,7 +29,7 @@
 }
 
 /* Explicit full-text CTAs that opted into the Auth action appearance. */
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ) {
@@ -58,7 +59,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):hover:not(:disabled):not([aria-disabled="true"]) {
@@ -68,14 +69,14 @@
     text-decoration-color: transparent;
   }
 }
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):focus-visible {
   outline: 3px solid var(--public-brand-green);
   outline-offset: 3px;
 }
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):is(:disabled, [aria-disabled="true"]) {
@@ -85,7 +86,7 @@
   box-shadow: none;
 }
 @media (max-width: 767px) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ) {
@@ -94,11 +95,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ) { transition: none; }
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):hover:not(:disabled):not([aria-disabled="true"]) {
@@ -107,11 +108,11 @@
   }
 }
 @media (forced-colors: active) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ) { border: 1px solid ButtonText; }
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button
 ):focus-visible { outline: 3px solid Highlight; }
@@ -119,12 +120,12 @@
 
 /* Search fields and their actual accessories. The local token also applies
  * to hover/focus rules in styled-jsx without changing the idle surface. */
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   [data-public-search-field], .vl-live-search-field, .vl-live-utility-search
 ) {
   --public-hover-radius: var(--public-search-radius);
 }
-:root:has([data-public-auth-button-theme="active"]) :is(.public-search-clear, .voice-search-mic) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.public-search-clear, .voice-search-mic) {
   --public-hover-radius: var(--public-search-radius);
   border-radius: var(--public-search-radius);
 }
@@ -133,13 +134,13 @@
  * either Cart or menu trigger hover geometry or resting surfaces. */
 
 /* Only actual public dropdown panels, not arbitrary ui-popover portals. */
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .ps-menu, .orm-menu, .ui-popover.public-checkout-select,
   .vl-live-search-results, .vl-live-utility-results, .vl-live-utility-empty
 ) {
   border-radius: var(--public-popover-radius);
 }
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .orm-item, .orm-family-title,
   .ps-menu-item, .lgd-toc-link, .lgd-toc-summary, .lgd-toc-group-summary,
   .public-checkout-select .ui-select-option,
@@ -151,27 +152,27 @@
 }
 /* Real options retain their distinction between selected and hover; don't
  * paint arbitrary aria-selected/aria-pressed buttons or dark editor tabs. */
-:root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-checkout-select .ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
   background: var(--public-lime-tint);
   box-shadow: inset 2px 0 0 var(--public-brand-green);
 }
-:root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[data-active="true"]:not([aria-selected="true"]):not([aria-disabled="true"]) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-checkout-select .ui-select-option[data-active="true"]:not([aria-selected="true"]):not([aria-disabled="true"]) {
   background: var(--public-hover-surface);
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option:not([aria-selected="true"]):not([aria-disabled="true"]):hover {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-checkout-select .ui-select-option:not([aria-selected="true"]):not([aria-disabled="true"]):hover {
     background: var(--public-hover-surface);
   }
 }
 
 /* Explicit primary public browse actions, not the Home dock, authentication,
  * payment submission or arbitrary buttons. Retain native links and focus. */
-:root:has([data-public-auth-button-theme="active"]) :is(
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
   .blog-search-status button
 ) { background: var(--public-brand-lime); }
 @media (hover: hover) and (pointer: fine) {
-  :root:has([data-public-auth-button-theme="active"]) :is(
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
     .cb-cta, .pdp-cta, .cl-cta, .shop-card-action, .post-related-all, .api-wa-link,
     .blog-search-status button
   ):hover:not(:disabled):not([aria-disabled="true"]) {
