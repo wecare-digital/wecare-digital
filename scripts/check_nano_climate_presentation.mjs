@@ -11,7 +11,7 @@ for (const cls of ['vl-live-current-grid','vl-live-air-pollutant-list','vl-live-
   assert.ok(source.indexOf('className="' + cls) > root, cls + ' must be inside the styled JSX tree');
 }
 assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
-assert.ok(source.includes("useState<'PM25' | null>( null )"));
+assert.ok(source.includes('useState<AirHeatmapType | null>( null )'));
 assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
 assert.ok(source.includes('fetchVayuLokReading( mode === \'air\' ? \'air_current\' : \'weather_current\', target, signal )'));
 assert.ok(source.includes('CLIMATE_UNITS_KEY'));
@@ -68,9 +68,13 @@ assert.ok(source.includes('min-height:280px;height:auto;max-height:none;border-r
 assert.ok(source.includes('grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)'));
 assert.ok(source.includes('max-width:calc(var(--public-content-max) + var(--public-safe-gutter-left) + var(--public-safe-gutter-right))'));
 assert.ok(!/Universal AQI|India AQI|Local AQI|NAQI|UAQI|pointUniversal|indexName/.test(block03));
-assert.ok(block03.includes("setLayer( layer === 'PM25' ? null : 'PM25' )"));
-assert.ok(source.includes('const mapType = PM25_HEATMAP_MAP_TYPE;'));
-assert.ok(!source.includes('AQI_HEATMAP_MAP_TYPE'));
+assert.ok(block03.includes('setLayer( activeAirLayer ? null : chosenAirLayer )'));
+assert.ok(source.includes('const mapType = layer;'));
+assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => item.key === layer )'));
+const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8');
+assert.ok(mapLayerControl.includes('role="switch"') && mapLayerControl.includes('aria-checked={ active }'));
+assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
+assert.ok(source.includes("setPrecipitationLocation( '' );"));
 assert.ok(!source.includes('vl-live-provider-uaqi'));
 assert.ok(source.includes('streetViewVisible )'));
 assert.ok(source.includes("'Past 24h range'"));
@@ -253,7 +257,7 @@ try {
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import { climateMeasure, formatClimateMeasure, airIndexValue, airForecastHighlights, weatherForecastHighlights, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, humidityPercent, windCompass, uvIndicator } from './src/components/VayuLokPresentation';
-      import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType, formatPollutantValue, POLLUTANT_LABELS } from './src/components/VayuLokLive.helpers';
+      import { weatherStateFromApiData, airStateFromApiData, reportedAirColor, weatherPrecipitationMapType, airHeatmapLayers, AIR_HEATMAP_LAYERS, formatPollutantValue, POLLUTANT_LABELS } from './src/components/VayuLokLive.helpers';
       import { activeNotificationAlerts } from './src/components/VayuLokSessionAlerts';
       import { climateLocationResult, climateLocationRef, climateShareHash, climateShareUrl, parseClimateShareHash } from './src/components/VayuLokLocationLinks';
       import VayuLokAirTimeline from './src/components/VayuLokAirTimeline';
@@ -343,6 +347,11 @@ try {
       assert.equal(reportedAirColor(airStateFromApiData({indexes:[{code:'uaqi',aqi:50,color:{red:-1}}]})),null);
       assert.equal(reportedAirColor(airStateFromApiData({indexes:[{code:'uaqi',aqi:50}]})),null);
       assert.equal(weatherPrecipitationMapType({lat:28.6139,lng:77.209,regionCode:'IN'}),null);
+      assert.equal(new Set(AIR_HEATMAP_LAYERS.map(x=>x.key)).size,8);
+      const globalLayers=['PM25_INDIGO_PERSIAN','UAQI_RED_GREEN','UAQI_INDIGO_PERSIAN'];
+      assert.deepEqual(airHeatmapLayers('IN').map(x=>x.key),globalLayers);
+      assert.deepEqual(airHeatmapLayers().map(x=>x.key),globalLayers);
+      for (const [region,type] of [['GB','GBR_DEFRA'],['DE','DEU_UBA'],['CA','CAN_EC'],['FR','FRA_ATMO'],['US','US_AQI']]) assert.deepEqual(airHeatmapLayers(region).map(x=>x.key),[...globalLayers,type]);
       assert.equal(weatherPrecipitationMapType({lat:40.7,lng:-74,regionCode:'US'}),'US_PRECIPITATION_CURRENT');
       assert.equal(weatherPrecipitationMapType({lat:51.5,lng:-0.12,regionCode:'GB'}),'EU_PRECIPITATION_CURRENT');
       for(const [code,max,direction] of [['ind_cpcb',500,'Lower is better'],['uaqi',100,'Higher is better']]){

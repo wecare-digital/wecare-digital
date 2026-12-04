@@ -10,6 +10,7 @@ import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
+import VayuLokMapLayerControl from './VayuLokMapLayerControl';
 import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
@@ -72,6 +73,8 @@ import type {
 } from './VayuLokLive.types';
 import {
   AQI_HEATMAP_TILE_BASE,
+  airHeatmapLayers,
+  type AirHeatmapType,
   DEFAULT_LOCATION_TIME,
   DEFAULT_PLACE,
   DEFAULT_WORLD_TIME_DESTINATION,
@@ -308,8 +311,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   // Bumped by the map-failed "Try again" button to re-run the map init + timeout effects.
   const [ mapInitNonce, setMapInitNonce ] = useState( 0 );
 
-  // Standard map on first paint. Only an explicit PM2.5 selection requests air tiles.
-  const [ layer, setLayer ] = useState<'PM25' | null>( null );
+  // Choose a palette without loading tiles. Only the explicit switch enables it.
+  const [ layer, setLayer ] = useState<AirHeatmapType | null>( null );
+  const [ airLayerChoice, setAirLayerChoice ] = useState<AirHeatmapType>( PM25_HEATMAP_MAP_TYPE );
+  const availableAirLayers = airHeatmapLayers( place.regionCode );
+  const chosenAirLayer = availableAirLayers.find( item => item.key === airLayerChoice )?.key ?? PM25_HEATMAP_MAP_TYPE;
+  const activeAirLayer = availableAirLayers.find( item => item.key === layer );
+  const chooseAirLayer = ( value: AirHeatmapType ) => {
+    if ( !availableAirLayers.some( item => item.key === value ) ) return;
+    setAirLayerChoice( value );
+    if ( activeAirLayer ) setLayer( value );
+  };
 
   // Health Recommendations: which persona's advisory is shown under the Air panel. Defaults
   // to the Elderly persona (index 1) per the reference design. Pure UI state - no fetch.
@@ -357,11 +369,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const currencyCatalogLoadedRef = useRef( false );
   const currencyPanelRef = useRef<HTMLElement | null>( null );
   const historyPanelRef = useRef<HTMLElement | null>( null );
-  // The existing provider PM2.5 tile overlay is constructed only when explicitly selected,
+  // A documented provider tile overlay is constructed only when explicitly selected,
   // and detached on map/mode changes or unmount. The keyless path never constructs it.
   //
   // NOTE: Google's heatmap MapType enum exposes global UAQI and PM2.5 plus regional AQI palettes;
-  // it does NOT expose PM10/NO2/O3 pollutant heatmap tiles. Keep AQI + PM2.5 only rather than
+  // it does NOT expose PM10/NO2/O3 pollutant heatmap tiles. Use the documented allowlist rather than
   // inventing unsupported map types. The retired deck.gl and NOAA/Zarr paths are no longer part
   // of this component or its dependency tree.
   const heatmapOverlayRef = useRef<unknown>( null );
@@ -465,6 +477,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     setWeatherHistoryLoading( false );
     setWeatherDailyResult( null );
     setLayer( null );
+    setAirLayerChoice( PM25_HEATMAP_MAP_TYPE );
+    setPrecipitationLocation( '' );
     setWeatherAlerts( [] );
     setWeatherAlertStatus( 'idle' );
     setAirForecastStatus( 'idle' );
@@ -916,8 +930,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   }, [ mapReady ] );
 
   /* ---------------------------------------------------------------------------------
-     GOOGLE PM2.5 HEATMAP TILES. An explicit selection uses Google's documented
-     PM2.5 ImageMapType product. The selected destination owns readings and forecasts
+     GOOGLE AIR QUALITY HEATMAP TILES. An explicit selection uses a documented
+     region-appropriate ImageMapType. The selected destination owns readings and forecasts
      independently of this optional map layer. */
   useEffect( () => {
     if ( !MAPS_KEY || !mapReady || !mapViewRequested || !hasSelection || typeof window === 'undefined' ) return;
@@ -957,15 +971,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     }
 
     // Standard map -> detach only the tile overlay; point readings are independent.
-    if ( !layer ) {
+    if ( !layer || !airHeatmapLayers( place.regionCode ).some( item => item.key === layer ) ) {
       detachHeatmap();
       return;
     }
     if ( !map ) return;
 
-    // PM2.5 -> continuous provider heatmap tiles. Attach the selected layer
-    // once the map is ready; detach it on a layer or mode change.
-    if ( layer === 'PM25' ) {
+    // Attach one allowlisted provider heatmap; detach it on a layer or mode change.
+    {
       detachHeatmap();
       const w = window as unknown as { google?: { maps?: {
         ImageMapType?: new ( opts: Record<string, unknown> ) => unknown;
@@ -973,10 +986,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       } } };
       const gmaps = w.google?.maps;
       const omt = ( map as { overlayMapTypes?: { push?: ( v: unknown ) => void } } ).overlayMapTypes;
-      const mapType = PM25_HEATMAP_MAP_TYPE;
+      const mapType = layer;
       if ( gmaps?.ImageMapType && gmaps?.Size && omt?.push && !heatmapOverlayRef.current ) {
         const imageMapType = new gmaps.ImageMapType( {
-          name: 'vl-live-pm25-heatmap',
+          name: 'vl-live-air-heatmap-' + mapType,
           tileSize: new gmaps.Size( 256, 256 ),
           minZoom: 0,
           maxZoom: 16,
@@ -990,8 +1003,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       }
       return () => { detachHeatmap(); };
     }
-
-    return undefined;
   }, [ layer, place, refreshNonce, mapReady, hasSelection, detailTab, mapViewRequested, streetViewVisible ] );
 
 
@@ -1000,7 +1011,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
      the United States and Europe. They are mounted lazily only while Weather is active;
      unsupported regions use the local Weather-data sky/cloud/wind visual below. */
   useEffect( () => {
-    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || streetViewVisible || ( !LEGACY_MAP_ENABLED && weatherMapLayer !== 'precipitation' ) || typeof window === 'undefined' ) return;
+    if ( !MAPS_KEY || !mapReady || !hasSelection || detailTab !== 'weather' || streetViewVisible || weatherMapLayer !== 'precipitation' || typeof window === 'undefined' ) return;
     const map = mapRef.current as { overlayMapTypes?: {
       getLength?: () => number;
       getAt?: ( i: number ) => unknown;
@@ -1039,7 +1050,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       tileSize: new gmaps.Size( 256, 256 ),
       minZoom: 0,
       maxZoom: 16,
-      opacity: 0.66,
+      opacity: heatmapOpacityRef.current / 100,
       getTileUrl: ( coord: { x: number; y: number }, zoom: number ): string =>
         `${WEATHER_MAP_TILE_BASE}/${mapType}/mapTiles/${zoom}/${coord.x}/${coord.y}?key=${encodeURIComponent( MAPS_KEY )}`,
     } );
@@ -2585,6 +2596,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     heatmapOpacityRef.current = next;
     setHeatmapOpacity( next );
     ( heatmapOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
+    ( weatherOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
   };
   const retryMap = () => { setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapFailed( false ); setMapVisible( false ); setMapReady( false ); setMapInitNonce( n => n + 1 ); };
 
@@ -2836,23 +2848,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         </div>
         {/* Standard map; optional provider layer only on explicit interaction. */}
         { !streetViewVisible && mapReady && !mapFailed && hasSelection && ( detailTab === 'air' || precipitationAvailable ) && <div className="vl-live-map-toolbar">
-          { detailTab === 'air' ? <button type="button" className="vl-live-map-layer-action" aria-pressed={ layer === 'PM25' } onClick={ () => setLayer( layer === 'PM25' ? null : 'PM25' ) }>PM2.5 heatmap</button>
-            : <button type="button" className="vl-live-map-layer-action" aria-pressed={ weatherMapLayer === 'precipitation' } onClick={ () => setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) }>Precipitation</button> }
+          <VayuLokMapLayerControl mode={ detailTab } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => detailTab === 'air' ? setLayer( activeAirLayer ? null : chosenAirLayer ) : setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } />
         </div> }
         { streetViewNotice && <p className="vl-live-street-notice" role="status">{ streetViewNotice }</p> }
-        { !streetViewVisible && ( mapCandidate || ( detailTab === 'air' ? layer : precipitationAvailable && weatherMapLayer === 'precipitation' ) ) && <div className="vl-live-side-map-context">
+        { !streetViewVisible && mapCandidate && <div className="vl-live-side-map-context">
           { mapReady && !mapFailed && mapCandidate && <div className="vl-live-map-pick">
             { mapCandidate ? <><p role="status">Selected point: <strong data-wc-no-translate="true">{ mapCandidate.name }</strong></p><div><button type="button" onClick={ () => { void choose( { name: mapCandidate.name, addr: mapCandidate.addr, place: mapCandidate } ); } }>View readings here</button><button type="button" onClick={ () => setMapCandidate( null ) }>Cancel</button></div></> : null }
           </div> }
-          { detailTab === 'air' ? <>
-            { layer && mapReady && !mapFailed ? <div className="vl-live-air-heatmap-legend">
-              <strong>PM2.5 heatmap</strong>
-              <p>Colours show relative PM2.5 concentrations. Select a point for its reported value.</p>
-              <label className="vl-live-overlay-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ heatmapOpacity }%</strong></span><input type="range" min={ 20 } max={ 100 } step={ 1 } value={ heatmapOpacity } aria-label="Heatmap opacity" aria-valuetext={ heatmapOpacity + '%' } onChange={ event => changeHeatmapOpacity( Number( event.currentTarget.value ) ) } /></label>
-            </div> : null }
-          </> : <>
-            { precipitationAvailable && weatherMapLayer === 'precipitation' && mapReady && !mapFailed && <p>Current precipitation</p> }
-          </> }
         </div> }
       </aside> }
       { !LEGACY_MAP_ENABLED && detailTab === 'air' && <div className="vl-live-current-guidance nc-v13-health">
@@ -3372,22 +3374,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 </div>
                 <div className="vl-live-map-footer">
                   <strong>{ previewPlace.name }</strong>
-                  { detailTab === 'air' && (
-                    <div className="vl-live-air-range" role="group" aria-label="Air quality map layer">
-                      { ( [ null, 'PM25' ] as const ).map( metric => (
-                        <button key={ metric || 'off' } type="button" className={ layer === metric ? 'is-active' : '' }
-                          aria-pressed={ layer === metric } disabled={ metric !== null && ( !hasSelection || !mapReady ) }
-                          onClick={ () => setLayer( metric ) }>
-                          { metric === 'PM25' ? 'PM2.5' : 'Map' }
-                        </button>
-                      ) ) }
-                    </div>
-                  ) }
                 </div>
-                { detailTab === 'air' && layer && (
-                  <div className="vl-live-air-heatmap-legend is-pm25"><p>PM2.5 · Indigo/Persian concentration palette</p>
-                  </div>
-                ) }
+                { !streetViewVisible && mapReady && !mapFailed && hasSelection && ( detailTab === 'air' || precipitationAvailable ) && <div className="vl-live-map-toolbar"><VayuLokMapLayerControl mode={ detailTab } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => detailTab === 'air' ? setLayer( activeAirLayer ? null : chosenAirLayer ) : setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } /></div> }
               </section> }
             </div>
           </section>
