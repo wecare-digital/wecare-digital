@@ -24,12 +24,18 @@ const output = process.env.PUBLIC_DESIGN_OUTPUT ? resolve(process.env.PUBLIC_DES
 assert.ok(!baseline || (output !== baseline && !output.startsWith(baseline + sep) && !baseline.startsWith(output + sep)), 'Baseline and actual evidence must be separate directories');
 await mkdir(output, { recursive: true });
 const { chromium } = await import('playwright').catch(() => { throw new Error('Install Playwright and Chromium in the separate QA environment.'); });
+const { AxeBuilder } = await import('@axe-core/playwright').catch(() => { throw new Error('Install @axe-core/playwright in the separate QA environment (not a production dependency).'); });
+const accessibilityTags = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
+const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+if (process.env.PUBLIC_QA_REVISION) assert.equal(revision, process.env.PUBLIC_QA_REVISION, 'Gallery checkout must match the expected revision');
+assert.equal(execFileSync('git', ['status','--porcelain','--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim(), '', 'Gallery requires a clean tracked checkout');
 const fixture = await mkdtemp(join(tmpdir(), 'wecare-public-design-fixture-'));
 const scenarios = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'phone', width: 390, height: 844 },
   { name: 'narrow', width: 320, height: 800 },
+  { name: 'fold-cover', width: 280, height: 653 },
   { name: 'phone-rtl', width: 390, height: 844, rtl: true },
   { name: 'forced-colors', width: 390, height: 844, forcedColors: 'active' },
 ];
@@ -127,9 +133,21 @@ try {
       await page.goto(origin, { waitUntil: 'networkidle' });
       const gallery = page.locator('[data-public-design-scope]');
       await gallery.getByRole('heading', { name: 'Public component gallery' }).waitFor();
+      // Exercise every interaction under the scenario's direction, not just its screenshot.
+      if (scenario.rtl) await gallery.getByRole('group', { name: 'Preview direction' }).getByRole('button', { name: 'RTL' }).click();
+      assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
+      if (scenario.rtl) assert.equal(await gallery.locator('.reference-canvas').evaluate(el => getComputedStyle(el).direction), 'rtl');
+      const accessibility = [];
+      const audit = async label => {
+        const result = await new AxeBuilder({page}).include('[data-public-design-scope]').withTags(accessibilityTags).analyze();
+        accessibility.push({ label, violations: result.violations.map(v => ({id:v.id, impact:v.impact, nodes:v.nodes.map(n => ({target:n.target, failureSummary:n.failureSummary}))})), incomplete: result.incomplete.map(v => ({id:v.id, nodes:v.nodes.map(n => n.target)})) });
+        await writeFile(join(output, scenario.name + '-accessibility.json'), JSON.stringify(accessibility, null, 2));
+      };
+      await audit('resting');
       const search = gallery.getByRole('searchbox', { name: 'Search sample measurements' });
       await search.fill('wind');
-      await gallery.locator('[data-reference-search-results]').getByText('1 result', { exact: true }).waitFor();
+      await gallery.getByText('1 result', { exact: true }).waitFor();
+      assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
@@ -139,6 +157,7 @@ try {
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
+      await audit('open filtered picker');
       await combo.press('Enter');
       assert.match(await trigger.innerText(), /Humidity/);
       assert.ok(await trigger.evaluate(el => el === document.activeElement), 'Selection restores trigger focus');
@@ -155,7 +174,7 @@ try {
       assert.equal(await toggle.getAttribute('aria-checked'), 'true');
       assert.ok(await gallery.getByRole('switch', { name: 'Disabled switch' }).isDisabled());
       const slider = gallery.getByRole('slider', { name: 'Sample opacity' });
-      await slider.focus(); await slider.press('Home'); await slider.press('ArrowRight');
+      await slider.focus(); await slider.press('Home'); await slider.press(scenario.rtl ? 'ArrowLeft' : 'ArrowRight');
       assert.equal(await slider.inputValue(), '1');
       assert.equal(await slider.getAttribute('aria-valuetext'), '1 percent');
       assert.ok(await slider.evaluate(el => parseFloat(getComputedStyle(el.nextElementSibling).outlineWidth) >= 2), 'Keyboard slider focus must remain visible');
@@ -214,6 +233,7 @@ try {
       await dialog.waitFor();
       const close = dialog.getByRole('button', { name: 'Close modal' });
       await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Close modal');
+      await audit('open dialog');
       await close.press('Shift+Tab');
       assert.ok(await dialog.getByRole('button', { name: 'Done' }).evaluate(el => el === document.activeElement), 'Dialog wraps keyboard focus');
       await page.keyboard.press('Escape');
@@ -246,6 +266,7 @@ try {
         return { width: r.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth };
       });
       assert.ok(bounds.scrollWidth <= bounds.clientWidth + 2 && bounds.pageScroll <= bounds.pageWidth + 2, scenario.name + ': horizontal overflow ' + JSON.stringify(bounds));
+      await audit('reset');
       assert.equal(await page.evaluate(() => window.__previewSpeechAttempts), 0);
       assert.deepEqual(blocked, [], 'Fixture attempted nonlocal or non-read-only requests');
       assert.deepEqual(errors, [], 'Browser errors');
@@ -254,14 +275,16 @@ try {
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
       const png = await gallery.screenshot({ path: join(output, scenario.name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
-      evidence.push({ ...scenario, file: scenario.name + '.png', sha256: createHash('sha256').update(png).digest('hex'), bounds });
-      console.log(scenario.name + ': interaction, keyboard, state, geometry and network checks passed');
+      const violations = accessibility.flatMap(a => a.violations.map(v => ({state:a.label, id:v.id, nodes:v.nodes.map(n => n.target)})));
+      evidence.push({ ...scenario, file: scenario.name + '.png', sha256: createHash('sha256').update(png).digest('hex'), bounds, accessibilityFile: scenario.name + '-accessibility.json', violations });
+      assert.deepEqual(violations, [], 'Accessibility findings: inspect the scenario JSON and screenshot');
+      console.log(scenario.name + ': interaction, keyboard, accessibility, state, geometry and network checks passed');
     } catch (error) {
       await page.screenshot({ path: join(output, scenario.name + '-failure.png'), fullPage: true }).catch(() => {});
       throw error;
     } finally { await context.close(); }
   }
-  const manifest = { environment, scenarios: evidence };
+  const manifest = { revision, environment, scenarios: evidence };
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
   if (mode === 'record') {
     // Never replace an approved baseline automatically.
