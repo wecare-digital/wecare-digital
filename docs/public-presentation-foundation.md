@@ -27,3 +27,24 @@ Adopters: Blog/News listing via BlogIndexView, Shop, product perspectives, publi
 ## Status palette (owner-approved)
 
 No red or amber paint for general errors, warnings, pending/delayed or unavailable states. Use a neutral surface (#f3f5f0), charcoal error ink (#374151), muted green-grey warning ink (#52635a), and explicit state wording/icons. Keep lime for selection/actions/success and retain accessible focus and persistent error/warning feedback. Informational/processing notifications are neutral; successful notifications retain the established lime treatment. Preserve existing Home/category identity, provider attribution, scientific AQI/UV/weather-risk scales, and their severity semantics. This is a presentation-only rule, not a change to freshness thresholds, request behavior, or data.
+
+## Phase 3A — Internal component reference and visual regression workflow
+
+Open Workspace → Platform → Design Reference → Public website. The existing Workspace reference remains available under its own selection. The gallery is a synthetic, interactive specimen of the real public search/dropdown/selection/progress/notice and Nano Climate primitives, using the shared production theme in a local scope. Card/typography examples consume CSS tokens; no independent design framework. Width presets demonstrate container reflow; actual viewport breakpoints are checked separately. The microphone specimen is deliberately disabled and must never construct speech recognition.
+
+### Browser QA (provider-free)
+
+Use an installed repository checkout (Node version specified by package.json) and Playwright with Chromium installed in the QA environment. No production dependency or authentication is needed. The runner builds an isolated temporary static Next.js fixture from the same gallery and production CSS order, blocks nonlocal and non-read-only network requests, uses synthetic readings, and cleans up the fixture. It never adds a route to the production application.
+
+- `npm run qa:public-design` — check interactions, keyboard, computed styles, missing data, responsive layout and screenshots (desktop, tablet, phone, narrow phone, RTL and forced colors; reduced motion).
+- `PUBLIC_DESIGN_MODE=record PUBLIC_DESIGN_BASELINE=/absolute/new/baseline npm run qa:public-design` — after visual review, record an immutable candidate baseline in a new directory whose parent exists.
+- `PUBLIC_DESIGN_MODE=compare PUBLIC_DESIGN_BASELINE=/absolute/approved/baseline npm run qa:public-design` — exact PNG comparisons; a mismatch fails and retains actual screenshots for review. Use the same Chromium version, OS, fonts, and device scale factor. Set PUBLIC_DESIGN_OUTPUT to an explicit evidence directory if needed; otherwise a temp output directory is reported.
+
+The existing scripts/verify_public_browser.mjs remains the deployed public-route smoke test. Its approved origin and provider rules still apply. This fixture does not certify complete accessibility, production-route layout, or live provider correctness. Do not claim a visual baseline is approved until the screenshots have actually been generated and reviewed. The provider-free source contract runs in the existing release runner; optional browser QA is separate, respecting the repository's current CI configuration.
+
+### Review checklist
+
+- Inspect all six screenshots and keyboard focus on real components, particularly the approved lime progress track against the neutral track.
+- Check existing Workspace reference selection and confirm the gallery theme is scoped, not a Workspace-wide reset.
+- Confirm gallery actions only mutate sample state, and status colors are neutral except selection/success and scientific scales.
+- Run the production build and public-route browser smoke test before claiming live parity. No new APIs, quotas, billing, credentials, or authentication paths.
