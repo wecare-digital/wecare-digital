@@ -70,6 +70,23 @@ export const FALLBACK_CURRENCY_CODES = [
 // tile IMAGES; that red lives ONLY in the remote tiles, never in this component's CSS/markup.
 export const AQI_HEATMAP_MAP_TYPE = 'UAQI_RED_GREEN';
 export const PM25_HEATMAP_MAP_TYPE = 'PM25_INDIGO_PERSIAN';
+export type AirHeatmapType = 'PM25_INDIGO_PERSIAN' | 'UAQI_RED_GREEN' | 'UAQI_INDIGO_PERSIAN' | 'GBR_DEFRA' | 'DEU_UBA' | 'CAN_EC' | 'FRA_ATMO' | 'US_AQI';
+export interface AirHeatmapLayer { key: AirHeatmapType; label: string; note: string; region?: string }
+export const AIR_HEATMAP_LAYERS: readonly AirHeatmapLayer[] = [
+  { key: PM25_HEATMAP_MAP_TYPE, label: 'PM2.5', note: 'Indigo/Persian concentration palette. Select a point for its reported reading.' },
+  { key: AQI_HEATMAP_MAP_TYPE, label: 'Universal AQI (red–green)', note: 'Universal AQI · 0–100 · higher is better.' },
+  { key: 'UAQI_INDIGO_PERSIAN', label: 'Universal AQI (indigo)', note: 'Universal AQI · indigo/Persian palette · higher is better.' },
+  { key: 'GBR_DEFRA', label: 'UK · DAQI', region: 'GB', note: 'UK daily air quality index palette.' },
+  { key: 'DEU_UBA', label: 'Germany · UBA', region: 'DE', note: 'German local air quality index palette.' },
+  { key: 'CAN_EC', label: 'Canada · AQHI', region: 'CA', note: 'Canadian air quality health index palette.' },
+  { key: 'FRA_ATMO', label: 'France · ATMO', region: 'FR', note: 'French air quality index palette.' },
+  { key: 'US_AQI', label: 'US · AQI', region: 'US', note: 'US air quality index palette.' },
+];
+/** Regional palettes are intentionally offered for their named country only. */
+export function airHeatmapLayers( regionCode?: string ): readonly AirHeatmapLayer[] {
+  const region = ( regionCode || '' ).toUpperCase();
+  return AIR_HEATMAP_LAYERS.filter( layer => !layer.region || layer.region === region );
+}
 export const AQI_HEATMAP_TILE_BASE = 'https://airquality.googleapis.com/v1/mapTypes';
 export const WEATHER_MAP_TILE_BASE = 'https://weather.googleapis.com/v1/mapTypes';
 export const US_PRECIPITATION_MAP_TYPE = 'US_PRECIPITATION_CURRENT';
