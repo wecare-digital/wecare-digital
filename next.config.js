@@ -38,6 +38,9 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_SEND_MODE: 'LIVE',
     NEXT_PUBLIC_ENV: 'production',
+    // Specialize the existing opt-in rollback layout at build time, including
+    // when its public environment variable is absent. Preserve exact-true opt-in.
+    NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP: process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true' ? 'true' : 'false',
     // NEXT_PUBLIC_GA_MEASUREMENT_ID is deliberately left UNSET. All Google tags fire
     // exclusively through the GTM container GTM-TXZ8JT78 (see src/pages/_document.tsx),
     // so there is no direct gtag.js and no measurement id in the client bundle. The
