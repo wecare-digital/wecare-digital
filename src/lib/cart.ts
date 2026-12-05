@@ -37,8 +37,7 @@ import type { ShopProduct, ShopVariant } from '../content/shop';
 import { CONTRIBUTION_PRODUCT_ID, contributionChoice } from '../config/contribution';
 import { SERVICE_PRODUCT_IDS, serviceChoice, serviceByKind } from '../config/services';
 
-/** localStorage key. Namespaced and versioned so a shape change can be migrated, not guessed. */
-const CART_KEY = 'wecare.cart.v1';
+import { CART_KEY, CART_CHANGED_EVENT } from './cartStorage';
 
 /**
  * Fired on `window` after every write, so the header's Shopping Bag badge can re-read the count.
@@ -47,7 +46,7 @@ const CART_KEY = 'wecare.cart.v1';
  * the one that made the write, so adding an item on /shop/<slug>/ would leave the badge in the
  * same document stale until the next navigation. The header listens for both.
  */
-export const CART_CHANGED_EVENT = 'wecare:cart-changed';
+export { CART_CHANGED_EVENT } from './cartStorage';
 
 /** Maximum distinct catalogue variants accepted by the server's canonical basket. */
 const MAX_CART_LINES = 100;
