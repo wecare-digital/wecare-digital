@@ -285,7 +285,11 @@ const flattenMenuLinks = (): SearchableNavLink[] => {
   } );
 };
 
-const MENU_SEARCH_LINKS = flattenMenuLinks();
+// Derive the same searchable catalogue only when a visitor actually searches.
+// Keep one immutable-by-convention cache; rendering the closed or unfiltered menu
+// continues to use COLUMNS, including the crawlable server-rendered links.
+let menuSearchLinks: SearchableNavLink[] | undefined;
+const getMenuSearchLinks = (): SearchableNavLink[] => ( menuSearchLinks ??= flattenMenuLinks() );
 const menuSearchKey = ( link: Pick<NavLink, 'label' | 'href'> ) => `${link.href || ''}\n${link.label}`;
 
 
@@ -310,8 +314,8 @@ const Header: React.FC = () => {
   // search terms, so "Elsewhere" returns Visa, Trip and Activities without a dead parent link.
   const filtered = useMemo( () => (
     searching
-      ? rankNavigation( MENU_SEARCH_LINKS, term, link => localizedSearchText[ menuSearchKey( link ) ] || '' )
-      : MENU_SEARCH_LINKS
+      ? rankNavigation( getMenuSearchLinks(), term, link => localizedSearchText[ menuSearchKey( link ) ] || '' )
+      : []
   ), [ localizedSearchText, searching, term ] );
 
   // SupportWidget translates the public menu in-place after render. The canonical search graph
