@@ -7,7 +7,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -15,7 +15,8 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
-import { legacyRecoveryMatches, climateReadingFixture } from './public_acceptance_contracts.mjs';
+import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
+import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
 
 const {origin, snapshot} = qaOrigin();
@@ -110,6 +111,11 @@ try {
   if (!(await readAcceptanceText('/robots.txt')).includes('Sitemap:')) inventoryIssues.push('robots.txt has no Sitemap declaration');
 } catch (error) { inventoryIssues.push('robots.txt could not be read: ' + error.message); }
 
+// The immutable export's loopback server does not implement Amplify rewrites.
+// Exercise hosting-level 404 and Home handoff only on the pinned live origin.
+if (!snapshot) routes.unshift(...missingPublicPaths(origin, randomUUID(), process.argv.slice(2))
+  .map(path => ({path, name:'Missing public URL', kind:'missing'})));
+else if (process.argv.length > 2) throw new Error('Historical URL probes require live observation');
 let browser = await playwright[engine].launch({ headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
@@ -220,6 +226,15 @@ try {
       await installHeroTrace(page);
       stage = 'navigation';
       const target = new URL(route.path, origin).href;
+      if (route.kind === 'missing') {
+        stage = 'missing-url-home-handoff';
+        result.handoff = await verifyMissingHome({page, context, origin, path:route.path});
+        // Pin this short hosting check individually as well as the whole run.
+        result.handoff.revision = await verifyQaRevision(origin);
+        result.status = 'automated-pass';
+        result.notes.push('Real HTTP 404, noindex and exact browser Home handoff; no server redirect.');
+        continue;
+      }
       // In the gated case hydration may replace the document before the
       // original navigation finishes. The expected URL is the evidence.
       if (route.kind === 'gated') {
@@ -484,6 +499,35 @@ try {
       result.interactionObservation = await page.evaluate(() => ({ ...window.__wcPublicAuditMetrics, observationMs: performance.now() }));
       // Timing observations are not pass/fail field Core Web Vitals.
       const file = route.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
+      // Extend the existing desktop runner with a 4K reflow check on every
+      // tested, ungated page. This is an emulated viewport, not a native device.
+      if (profileName === 'desktop') {
+        stage = 'uhd-reflow';
+        const original = page.viewportSize(), beforeUrl = page.url();
+        try {
+          await page.setViewportSize({width:3840,height:2160});
+          result.uhd = await page.evaluate(async () => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await Promise.race([document.fonts.ready,new Promise(resolve => setTimeout(resolve,2000))]);
+            const width = document.documentElement.clientWidth;
+            const within = el => {
+              if (!el) return false;
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.left >= -2 && r.right <= width + 2;
+            };
+            return {viewport:[window.innerWidth,window.innerHeight],width,
+              scrollWidth:document.documentElement.scrollWidth,
+              mainFits:within(document.querySelector('main')),
+              heroFits:within(document.querySelector('h1.home-head, h1.rh-head'))};
+          });
+          if (result.uhd.viewport[0] !== 3840 || result.uhd.viewport[1] !== 2160 ||
+              result.uhd.scrollWidth > result.uhd.width + 2 || !result.uhd.mainFits ||
+              !result.uhd.heroFits || page.url() !== beforeUrl) result.failures.push('4K reflow failed: ' + JSON.stringify(result.uhd));
+          if (['/','/atmos/nano-climate/'].includes(route.path) || result.failures.some(s => s.startsWith('4K reflow failed'))) {
+            await page.screenshot({path:join(out,file+'-4k.png'),timeout:10000});
+          }
+        } finally { if (original) await page.setViewportSize(original); }
+      }
       stage = 'screenshot';
       await page.screenshot({ path: join(out, file + '.png'), timeout: 10000 });
       result.status = result.failures.length ? 'fail' : 'automated-pass';
@@ -492,7 +536,7 @@ try {
       result.failures.push(String(error.message || error).slice(0, 500));
       result.status = 'fail';
     } finally {
-      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
+      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
       await context.close();
       await save();
     }

@@ -24,3 +24,26 @@ export function climateReadingFixture(payload, now = Date.now()) {
     default: return null;
   }
 }
+
+/** Generated missing paths are test probes, not a production retired-URL registry.
+ * Optional historical paths must be explicitly supplied, canonical local public paths.
+ */
+export function missingPublicPaths(origin, nonce, supplied = []) {
+  if (!/^[a-z0-9-]{1,64}$/.test(nonce)) throw new Error('Invalid missing-route probe nonce');
+  const key = '/qa-missing-' + nonce;
+  for (const path of supplied) {
+    if (!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/$/.test(path) ||
+        /^\/(?:api|auth|get|r|mcp|checkout|vault|orders|workspace)(?:\/|$)/.test(path) ||
+        new URL(path, origin).origin !== origin.origin) {
+      throw new Error('Supply only canonical, same-origin historical public paths');
+    }
+  }
+  return [...new Set([
+    key + '/', key + '/nested/', key + '/?utm_source=qa',
+    key + '/?utm_source=qa#section', '/shop' + key + '/', '/workspace' + key + '/',
+    '/atmos' + key + '/', '/atmos' + key + '/nested/', ...supplied
+  ])];
+}
+export function homeHandoffMatches(url, origin) {
+  return new URL(url).href === new URL('/', origin).href;
+}
