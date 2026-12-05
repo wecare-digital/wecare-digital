@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import CartPage from '../../components/cart/CartPage';
+import RotatingHero from '../../components/RotatingHero';
 import CheckoutStatus from './status';
 import CheckoutRequest from '../../components/cart/CheckoutRequest';
 import CheckoutActive from '../../components/cart/CheckoutActive';
@@ -43,7 +44,43 @@ export default function CheckoutPage (): React.ReactElement {
     window.addEventListener( 'hashchange', update );
     return () => { window.clearTimeout( timer ); window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
-  if ( screen === null ) return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" className="unified-checkout-container"><h1>Checkout</h1><p role="status">Loading checkout…</p></main></>;
+  if ( screen === null ) return (
+    <>
+      <Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
+      {/* Static export cannot know the query/hash or the single-use recovery hint.
+          Use the actual compact hero geometry before routing, not a short plain
+          main that pushes the page below it down after hydration. No checkout
+          child mounts or offers a payment action until route resolution. */}
+      <div data-checkout-route-loading="" aria-busy="true">
+        <RotatingHero
+          badgeLabel="Checkout"
+          ariaLabel="Preparing checkout"
+          frame="Checkout: preparing"
+          words={ [ { word: 'details', tint: '#e0f7c8', dot: '#3da35a' } ] }
+          sub="Checking your checkout details."
+          mobileFoundation
+          compact
+        >
+          <div className="unified-checkout-container checkout-route-loading-panel">
+            <p role="status">Loading checkout…</p>
+          </div>
+        </RotatingHero>
+      </div>
+      <style jsx>{`
+        /* Reserve a modest transactional body footprint using the approved
+           control and body tokens. This is not a fixed screen height: translated
+           copy and text zoom can grow freely, and resolved screens stay unchanged. */
+        .checkout-route-loading-panel{
+          min-block-size:calc(2 * var(--public-form-control-height) + 4 * var(--public-body-size));
+          min-width:0;overflow-wrap:anywhere;
+        }
+        .checkout-route-loading-panel p{
+          margin:0;color:var(--public-body);font-size:var(--public-body-size);
+          line-height:var(--public-body-leading);
+        }
+      `}</style>
+    </>
+  );
   if ( screen.kind === 'active' ) return <CheckoutActive />;
   if ( screen.kind === 'status' ) return <CheckoutStatus key={ screen.attempt } />;
   if ( screen.kind === 'due' ) return <CheckoutDue key={ screen.invoiceId } invoiceId={ screen.invoiceId } />;
