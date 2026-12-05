@@ -18,6 +18,7 @@ import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } f
 import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
+// Map lifecycle acceptance remains revision-pinned and read-only.
 
 const {origin, snapshot} = qaOrigin();
 const startRevision = await verifyQaRevision(origin);
