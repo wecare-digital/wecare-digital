@@ -47,3 +47,14 @@ export function missingPublicPaths(origin, nonce, supplied = []) {
 export function homeHandoffMatches(url, origin) {
   return new URL(url).href === new URL('/', origin).href;
 }
+
+/** Classify what is actually visible, including the pre-lifecycle deployed base.
+ * A constructed/opaque canvas alone is never proof that tiles are ready.
+ * A terminal fallback requires the honest message and appropriate retry action.
+ */
+export function classifyClimateMapObservation({phase,canvasVisible,toolbarVisible,fallbackText,retryVisible}) {
+  if (toolbarVisible && canvasVisible && !fallbackText && (!phase || phase === 'ready')) return 'ready';
+  if (!toolbarVisible && !canvasVisible && fallbackText === 'Could not load map.' && retryVisible && (!phase || phase === 'failed')) return 'failed';
+  if (!toolbarVisible && !canvasVisible && fallbackText === 'Map unavailable.' && !retryVisible && (!phase || phase === 'unavailable')) return 'unavailable';
+  return 'pending';
+}

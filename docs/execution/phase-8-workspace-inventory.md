@@ -1,0 +1,43 @@
+# Phase 8.1 — Workspace design inventory (2026-12-06 IST)
+
+Status: **source inventory only**; no authenticated rendering, customer data, configuration, backend, or visual changes. Baseline `61f6bb1c92ed8c67ff7465e9533f0316a7121f98`. Full Phase 7 production acceptance is not closed until the live map, latest deployment and authenticated customer journeys are verified. Historical context: [November Workspace audit](../../architecture/workspace-audit-2026-11-02.md); the counts below are from the current Git tree, not that earlier audit.
+
+## Scope and boundaries
+
+The repository has two distinct protected staff experiences. Preserve both routes and access boundaries until a separately approved migration. The legacy-named but active `/workspace/` has 19 page files (including compatibility wrappers), `/ws/` has 6. The latter is not a public route. These are file counts, not unique operational features or claims of browser coverage.
+
+| Surface | Current entry points / source owner |
+| --- | --- |
+| Workspace landing/access | `/workspace/`, `/workspace/access/`; `WorkspaceShell.tsx`, `Layout.tsx`, `AuthShell.tsx` |
+| Communications | `/workspace/communications/`, `/workspace/engage/{broadcast,channels,inbox,logs,settings}/`, `/workspace/engage/whatsapp/my-account/` |
+| Customer and commerce | `/workspace/customers/`, `/workspace/commerce/`, `/workspace/collect/`, `/workspace/payments/`, `/workspace/vault/`, `/workspace/service/` |
+| Operations | `/workspace/automation/`, `/workspace/content/`, `/workspace/task/`, `/workspace/platform/` |
+| Separate WS shell | `/ws/`, `/ws/{inbox,collect,customers,commerce,settings}/`; `WsShell.tsx`, `WsNotionTheme.tsx`, `WsAuthShell.tsx` |
+
+All page sources are under `src/pages/`. Workspace feature files under `src/components/workspace/` total 92 TS/TSX/CSS files: channels 8, commerce 2, content 1, customers 3, messaging 8, pay 24, platform 7, SEO 3, service 10, WhatsApp 26. Do not count copied or retired-looking file names as active route destinations without tracing their imports.
+
+## Existing primitives — reuse before introducing anything
+
+- `src/components/WorkspaceShell.tsx`: authenticated chrome, header/footer, keyboard shortcuts, partner restrictions, search and mobile navigation. `Layout.tsx` delegates rather than mounting another shell.
+- `src/components/PageShell.tsx`: title/subtitle/actions, controlled/uncontrolled tabs, embedded mode. It currently sets role/selected but no explicit roving tabIndex or Arrow/Home/End handler; an icon-only tab's label is inside an aria-hidden span. Review tab names, panel associations and keyboard operation in Phase 8.2; do not change active-tab state, URLs or navigation destinations.
+- `src/components/ui/index.ts`: Button, IconButton, Spinner, Tabs, EmptyState, Breadcrumbs, KeyboardShortcuts, Modal, Pagination, Table, Popover, Select, DateField, TimeField, DateTimeField, ColorField. Inspect actual callers before replacing local controls. Reuse native form semantics and string-valued field contracts.
+- `src/components/workspace/platform/DesignReference.tsx` and `PublicDesignReference.tsx`: existing reference gallery (Platform > Design Reference). Use it as the starting point; do not create a competing gallery or record new baselines without approval.
+- `src/styles/tokens.css`, `workspace-shell.css`, `workspace.css`: shared tokens and shell-scoped additions. Public tokens already exist, including 8px/4px progress geometry, muted contrast, 16px cards, lime actions. Staff-specific density must be intentionally scoped, not accomplished by changing public tokens.
+- `src/pages/_app.tsx` chooses the distinct authenticated shells and generated global workspace/public CSS. `scripts/generate-global-css.cjs` and `scripts/check_workspace_css_scope.cjs` protect the CSS separation; preserve cascade order, keep public/Vault CSS unaffected, and do not ship staff CSS into public bundles.
+
+## Migration order and acceptance
+
+| Stage | Work and proof |
+| --- | --- |
+| 8.1 | Inventory live call sites and existing tokens; record anonymous/synthetic fixtures, scoped CSS and pre-change screenshot evidence. This file is the source baseline, not the completed visual audit. |
+| 8.2 | Shell, navigation and PageShell tab semantics; one landmark/header; keyboard/active state, mobile drawer and focus recovery; preserve access. |
+| 8.3 | Shared search, selection and filter controls, retaining exact field names, option keys, validation and query state. |
+| 8.4 | Tables, cards and typography; test 280/390/768/1440/3840 widths, row/action containment, intentional horizontal rails, labels and data density. |
+| 8.5 | Forms, dialogs and drawers; focus return, labels/errors and pending-submit behavior; use only isolated fixtures for destructive/payment/message operations. |
+| 8.6 | Loading/empty/error/success states and neutral feedback; no fabricated operational values or failure masking. |
+| 8.7 | Desktop/mobile/RTL/forced-colors plus screen-reader and keyboard tests; authenticated fixtures scoped to a non-production test tenant. |
+| 8.8 | Exact revision export, asset comparison and browser evidence, no new public CSS/JS leakage, release verification, merge and Amplify confirmation. |
+
+## Explicit blockers
+
+No real staff session or customer data was accessed. CSS-selector inventory is not proof of rendered UI or authorized role behavior. Authenticated test tenants and administrator-controlled required status checks are not provisioned by this work. Keep actual OTP, customer ownership, payment, provider-map and production browser gates separate from synthetic checks. Never create a real payment, message, consent change, deletion or provider overlay to validate presentation. Prioritize shared shell/tokens over high-risk PayFlow, Inbox, customer deletion and service/Vault feature internals.

@@ -5,6 +5,8 @@
  * The existing release geometry check independently exercises forecast CSS
  * at all seven widths and RTL; here use the actual React-rendered controls.
  */
+import { classifyClimateMapObservation } from './public_acceptance_contracts.mjs';
+
 export async function auditNanoClimate({page,profile,climateFixture,result}) {
   const region=page.getByRole('region',{name:'Nano Climate conditions',exact:true});
   const current=region.locator('#vl-live-current-readings');
@@ -141,9 +143,31 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   await air.click();await verifyMode('air');
   await air.focus();await air.press('End');await verifyMode('weather');
   await weather.press('Home');await verifyMode('air');
-  const ready=map.locator('.vl-live-side-map-canvas.is-ready');
   const layers=map.getByRole('group',{name:'Map layers',exact:true});
-  if(await ready.isVisible()){
+  await map.scrollIntoViewIfNeeded();
+  // Poll the actual terminal state, not Playwright's isVisible() on an
+  // opacity:0 canvas (which is considered visible), nor progressive paint.
+  // The 12-second app watchdog must get a chance to expose its retry UI.
+  const deadline=Date.now()+18000;
+  let observed, mapState='pending';
+  do {
+    observed=await map.evaluate(el=>{
+      const visible=node=>{
+        if(!node)return false;
+        const r=node.getBoundingClientRect(),s=getComputedStyle(node);
+        return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0;
+      };
+      const fallback=el.querySelector('.vl-live-side-map-placeholder');
+      const toolbar=el.querySelector('.vl-live-map-toolbar');
+      return {phase:el.getAttribute('data-map-phase'),canvasVisible:visible(el.querySelector('.vl-live-side-map-canvas')),toolbarVisible:visible(toolbar),fallbackText:visible(fallback)?fallback.querySelector('p')?.textContent?.trim()||'': '',retryVisible:visible(fallback?.querySelector('button'))};
+    });
+    mapState=classifyClimateMapObservation(observed);
+    if(mapState!=='pending')break;
+    await page.waitForTimeout(150);
+  }while(Date.now()<deadline);
+  evidence.mapObservation=observed;
+  if(mapState==='pending')throw new Error('Map lifecycle did not settle: '+JSON.stringify(observed));
+  if(mapState==='ready'){
     await layers.waitFor({state:'visible',timeout:10000});
     const toggle=layers.getByRole('switch',{name:'Heatmap',exact:true});
     check(await toggle.getAttribute('aria-checked')==='false','Heatmap activated without user action');
@@ -158,8 +182,9 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     const fallback=map.locator('.vl-live-side-map-placeholder[role=status]');
     check(await fallback.isVisible(),'Missing map fallback state');
     check(!(await layers.count()),'Unavailable map exposes provider controls');
-    evidence.map='fallback-only';
-    result.notes.push('Provider map availability and tile rendering not certified; verified the map fallback and no exposed overlay controls.');
+    evidence.map=mapState+'-fallback-only';
+    result.notes.push('Provider map availability and tile rendering not certified; verified the terminal '+mapState+' fallback and no exposed overlay controls. The read-only audit blocks non-read provider traffic.');
+    if(climateFixture) result.failures.push('Live provider tile readiness remains unverified (terminal '+mapState+' fallback); retain a separate provider-ready acceptance gate.');
   }
   check(!(await map.getByLabel('Heatmap opacity',{exact:true}).count()),'Opacity shown without an active overlay');
   // Coordinate lookup is local, deterministic and bypasses paid Places search.
