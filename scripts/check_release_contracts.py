@@ -47,6 +47,9 @@ def main() -> int:
     print("== check_website_auth.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_website_auth.py")],
                    cwd=ROOT, check=True)
+    print("== check_customer_profile_sparse_indexes.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_customer_profile_sparse_indexes.py")],
+                   cwd=ROOT, check=True)
     print("== checkout_release_check.py --source-only ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "checkout_release_check.py"), "--source-only"],
                    cwd=ROOT, check=True)
