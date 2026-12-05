@@ -5,46 +5,29 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
+import { missingPublicPaths } from './public_acceptance_contracts.mjs';
+import { verifyMissingHome } from './public_missing_url_audit.mjs';
+import { verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
 
 const base = process.env.PUBLIC_QA_BASE;
 assert.ok(base, 'Set PUBLIC_QA_BASE to an approved website URL');
 const origin = new URL(base);
 assert.ok(['http:', 'https:'].includes(origin.protocol), 'HTTP(S) base required');
-const home = new URL('/', origin).href;
 const read = name => JSON.parse(readFileSync(new URL('../config/' + name, import.meta.url), 'utf8'));
 const current = read('public-pages.json').pages.map(page => page.path.replace(/\/+$/, '') || '/');
-const key = '/qa-missing-' + randomUUID();
-// Accept additional historical paths at runtime without maintaining a retired URL registry.
-const supplied = process.argv.slice(2);
-for (const path of supplied) {
-  assert.ok(path.startsWith('/') && !path.startsWith('//'), 'Supply local URL paths only');
-  assert.equal(new URL(path, origin).origin, origin.origin, 'Same-origin path required');
-}
-const missing = [
-  key + '/', key + '/nested/', key + '/?utm_source=qa',
-  key + '/?utm_source=qa#section', '/shop' + key + '/', '/workspace' + key + '/',
-  '/atmos' + key + '/', '/atmos' + key + '/nested/', ...supplied,
-];
+const revision = await verifyQaRevision(origin);
+const missing = missingPublicPaths(origin, randomUUID(), process.argv.slice(2));
 const valid = [...new Set(current.map(path => path === '/' ? '/' : path + '/'))];
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ serviceWorkers: 'block' });
 const results = [];
 try {
+  if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
+  await context.route('**/*', route => ['GET','HEAD','OPTIONS'].includes(route.request().method()) ? route.continue() : route.abort());
   for (const path of missing) {
-    const url = new URL(path, origin).href;
     const page = await context.newPage();
     try {
-      const raw = await context.request.get(url, { maxRedirects: 0 });
-      assert.equal(raw.status(), 404, path + ': preserve actual HTTP 404');
-      assert.match(await raw.text(), /name="robots"[^>]*content="noindex, follow"/, path + ': noindex');
-      // Register before navigation to catch immediate replacement on hydration.
-      await Promise.all([
-        page.waitForURL(home, { waitUntil: 'domcontentloaded', timeout: 30000 }),
-        page.goto(url, { waitUntil: 'commit', timeout: 30000 }),
-      ]);
-      assert.equal(page.url(), home, path + ': exact Home, without old query or fragment');
-      await page.locator('header.hdr').waitFor({ state: 'visible' });
-      results.push({ path, status: 'pass', http: raw.status(), final: page.url() });
+      results.push({path,status:'pass',...await verifyMissingHome({page,context,origin,path})});
     } catch (error) {
       results.push({ path, status: 'fail', error: String(error) });
     } finally { await page.close(); }
@@ -53,6 +36,15 @@ try {
     const page = await context.newPage();
     try {
       const url = new URL(path, origin).href;
+      if (path === '/orders/') {
+        const raw = await context.request.get(url,{maxRedirects:0,timeout:15000});
+        try { assert.equal(raw.status(),200,path); } finally { await raw.dispose(); }
+        await Promise.all([verifyAuthGate(page,origin,path),page.goto(url,{waitUntil:'domcontentloaded'}).catch(error => {
+          if (!/ERR_ABORTED|NS_BINDING_ABORTED|interrupted by another navigation|frame was detached|cancelled/i.test(String(error.message))) throw error;
+        })]);
+        results.push({path,status:'pass',http:200,final:page.url(),gated:true});
+        continue;
+      }
       const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
       assert.equal(response?.status(), 200, path);
       await page.locator('header.hdr').waitFor({ state: 'visible' });
@@ -66,5 +58,6 @@ try {
   await context.close();
   await browser.close();
 }
-console.log(JSON.stringify({ origin: origin.origin, results }, null, 2));
+assert.equal(await verifyQaRevision(origin),revision,'Revision changed during smoke');
+console.log(JSON.stringify({ origin: origin.origin, revision, results }, null, 2));
 if (results.some(row => row.status !== 'pass')) process.exitCode = 1;
