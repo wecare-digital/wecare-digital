@@ -173,14 +173,10 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           if ( initial ) setUnavailable( true );
           return;
         }
-        // A durable prior receipt opens a fresh note and quote directly.
-        // Recovery of pending/saving attempts remains intact.
-        if ( initial && state.state === 'received' && state.canSubmitAnother ) {
-          previousKey.current = state.requestKey || '';
-          changePhase( 'idle' );
-        } else {
-          applyState( state );
-        }
+        // Reopening checkout must preserve the durable receipt and amount.
+        // A new paid request starts only through the explicit newRequest action.
+        // Pending/saving attempts continue to use the existing recovery path.
+        applyState( state );
         setReady( true );
         setUnavailable( false );
       } catch {
