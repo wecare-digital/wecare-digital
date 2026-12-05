@@ -13,6 +13,7 @@ on:
       - 'scripts/verify_phase7_vault_handoff.mjs'
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
+      - 'scripts/verify_public_design_reference.mjs'
   workflow_dispatch:
     inputs:
       production_revision:
@@ -46,6 +47,7 @@ jobs:
       PUBLIC_QA_ENGINE: ${{ matrix.engine }}
       PUBLIC_QA_PROFILE: ${{ matrix.profile }}
       PUBLIC_QA_REVISION: ${{ inputs.live_observation && inputs.production_revision || github.sha }}
+      REQUESTED_LIVE_REVISION: ${{ inputs.production_revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +68,7 @@ jobs:
           name: exact-public-export
           path: ${{ runner.temp }}/public-export
       - name: Start TLS loopback snapshot
+        id: snapshot
         if: ${{ !inputs.live_observation }}
         run: |
           cd "$RUNNER_TEMP/public-export"
@@ -79,7 +82,9 @@ jobs:
           for i in $(seq 1 30); do curl --fail --silent --cacert "$RUNNER_TEMP/qa.crt" https://127.0.0.1:4173/robots.txt >/dev/null && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/qa-server.log"; exit 1
       - name: Confirm revision pin
-        run: '[[ "$PUBLIC_QA_REVISION" =~ ^[a-f0-9]{40}$ ]]'
+        run: |
+          [[ "$PUBLIC_QA_REVISION" =~ ^[a-f0-9]{40}$ ]]
+          if [ "$PUBLIC_QA_SNAPSHOT" = '0' ]; then test "$REQUESTED_LIVE_REVISION" = "$PUBLIC_QA_REVISION"; fi
       - name: Run public acceptance
         env:
           # Capture Firefox process stderr on the repeatedly crashing narrow profile.
@@ -151,7 +156,7 @@ jobs:
           PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture
         run: node scripts/verify_checkout_fixture.mjs
       - name: Verify anonymous Vault handoffs
-        if: ${{ !cancelled() && !inputs.live_observation }}
+        if: ${{ !cancelled() && steps.snapshot.outcome == 'success' }}
         env:
           PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture/vault
         run: node scripts/verify_phase7_vault_handoff.mjs
@@ -165,6 +170,7 @@ jobs:
 
   static-seo:
     name: Exhaustive static export SEO
+    if: ${{ !inputs.live_observation }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -229,4 +235,88 @@ jobs:
             ${{ runner.temp }}/seo-report.json
             ${{ runner.temp }}/assets.json
             ${{ runner.temp }}/customer-routes.json
+          retention-days: 7
+
+  live-observation:
+    # Initial acceptance PR: observe the exact deployed base, never the unmerged candidate.
+    # Subsequent operator-triggered live observations use the manual input above.
+    name: Live public observation (${{ matrix.profile }})
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, phone]
+    env:
+      PUBLIC_QA_BASE: https://wecare.digital/
+      PUBLIC_QA_SNAPSHOT: '0'
+      PUBLIC_QA_ENGINE: chromium
+      PUBLIC_QA_PROFILE: ${{ matrix.profile }}
+      PUBLIC_QA_REVISION: ${{ github.event.pull_request.base.sha }}
+      PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-live
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Confirm the live production revision
+        run: node --input-type=module -e "import {verifyQaRevision,canonicalOrigin} from './scripts/public_qa_origin.mjs'; await verifyQaRevision(canonicalOrigin)"
+      - name: Install isolated audit tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.14.1
+          ln -s "$RUNNER_TEMP/public-qa-deps/node_modules" node_modules
+          "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps "$PUBLIC_QA_ENGINE"
+      - name: Read-only public browser observation
+        run: node scripts/audit_public_acceptance.mjs
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-${{ matrix.profile }}
+          path: ${{ runner.temp }}/public-live
+          retention-days: 7
+
+  design-reference:
+    name: Approved public component gallery
+    if: ${{ !inputs.live_observation }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      PUBLIC_QA_REVISION: ${{ github.sha }}
+      PUBLIC_DESIGN_MODE: check
+      PUBLIC_DESIGN_OUTPUT: ${{ runner.temp }}/design-reference
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install pinned project dependencies
+        run: |
+          PINNED_NPM="$(node -p 'require("./package.json").packageManager.split("@").pop()')"
+          npm install --global "npm@$PINNED_NPM"
+          test "$(npm --version)" = "$PINNED_NPM"
+          npm ci --no-audit --no-fund
+      - name: Install isolated gallery tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.14.1
+          mkdir -p node_modules/@axe-core
+          ln -s "$RUNNER_TEMP/public-qa-deps/node_modules/playwright" node_modules/playwright
+          ln -s "$RUNNER_TEMP/public-qa-deps/node_modules/@axe-core/playwright" node_modules/@axe-core/playwright
+          "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run gallery geometry, keyboard and accessibility checks
+        run: npm run qa:public-design
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: design-reference
+          path: ${{ runner.temp }}/design-reference
           retention-days: 7
