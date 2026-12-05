@@ -13,7 +13,8 @@ import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
-import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
+import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision, exactQaRedirectMatches } from './public_qa_origin.mjs';
+import { CHECKOUT_RECOVERY } from '../src/lib/checkoutRoute.ts';
 
 const {origin, snapshot} = qaOrigin();
 const startRevision = await verifyQaRevision(origin);
@@ -39,7 +40,7 @@ const { pages } = JSON.parse(await readFile(new URL('../config/public-pages.json
 const routes = pages.map(p => ({ path: pathOf(p.path), name: p.name, kind: pathOf(p.path) === '/orders/' ? 'gated' : 'indexable' }));
 for (const path of ['/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/', '/checkout/status/', '/checkout/success/']) {
   const legacyCheckout = path === '/checkout/status/' || path === '/checkout/success/';
-  routes.push({ path, name: path, kind: 'noindex', ...(legacyCheckout ? { redirectTo: '/checkout/' } : {}) });
+  routes.push({ path, name: path, kind: 'noindex', ...(legacyCheckout ? { redirectTo: CHECKOUT_RECOVERY } : {}) });
 }
 const inventoryIssues = [];
 // The fixed snapshot origin uses a self-signed local TLS certificate. Never
@@ -247,8 +248,7 @@ try {
         // document after hydration. Arm the exact destination assertion before
         // navigation so a destroyed source execution context cannot race it.
         // The static SEO job separately checks the source HTML/noindex.
-        const destination = url => url.origin === origin.origin &&
-          pathOf(url.pathname) === route.redirectTo && !url.search && !url.hash;
+        const destination = url => exactQaRedirectMatches(url, origin, route.redirectTo);
         await Promise.all([
           page.waitForURL(destination, { waitUntil: 'domcontentloaded', timeout: 30000 }),
           page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 }).then(response => {
@@ -269,14 +269,17 @@ try {
       // Wait for the actual shared hero, then run the original exact-count,
       // metadata, layout, rotation and accessibility assertions on it.
       stage = 'checkout-hydration';
-      if (route.path === '/checkout/' || route.redirectTo === '/checkout/') {
+      if (route.path === '/checkout/' || route.redirectTo === CHECKOUT_RECOVERY) {
         await page.locator('h1.home-head, h1.rh-head').first().waitFor({state: 'visible', timeout: 15000});
       }
       stage = 'load-and-fonts';
       await page.waitForLoadState('load', { timeout: 12000 }).catch(() => result.notes.push('load event timed out'));
       await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 5000))]));
       const actual = new URL(page.url());
-      if (actual.origin !== origin.origin || pathOf(actual.pathname) !== (route.redirectTo || route.path)) throw new Error('Unexpected route redirect');
+      const routeMatches = route.redirectTo
+        ? exactQaRedirectMatches(actual, origin, route.redirectTo)
+        : actual.origin === origin.origin && pathOf(actual.pathname) === route.path;
+      if (!routeMatches) throw new Error('Unexpected route redirect');
       stage = 'initial-performance-metrics';
       // Capture before hero rotation, scrolling, clicks, keyboard and axe.
       // This is a cold-context lab observation, not field Core Web Vitals.

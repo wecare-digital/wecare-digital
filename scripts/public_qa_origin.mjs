@@ -48,3 +48,10 @@ export async function verifyQaRevision(origin, expected = process.env.PUBLIC_QA_
   if (actual !== expected) throw new Error('QA revision mismatch: expected ' + expected + ', observed ' + actual);
   return actual;
 }
+
+/** An intentional QA redirect must land on the exact same-origin destination,
+ * including its query and fragment. Never confuse payment recovery with a new review. */
+export function exactQaRedirectMatches(url, origin, destination) {
+  const expected = new URL(destination, origin);
+  return expected.origin === origin.origin && new URL(url).href === expected.href;
+}
