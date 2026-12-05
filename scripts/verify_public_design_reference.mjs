@@ -61,9 +61,7 @@ const components = [
   'src/components/VayuLokLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
 ];
-const cssImports = (await readFile(join(root, 'src/pages/_app.tsx'), 'utf8')).split('\n')
-  .filter(line => /^import ['"]\.\.\/styles\/[^'"]+\.css['"];?\s*$/.test(line));
-assert.ok(cssImports.length && cssImports.some(line => line.includes('public-button-theme.css')), 'Production CSS import order missing');
+const { writeGlobalStyles } = await import('./generate-global-css.cjs').then(module => module.default);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let server, browser;
 const evidence = [];
@@ -79,7 +77,8 @@ try {
   await writeFile(join(fixture, 'package.json'), JSON.stringify({ name: 'wecare-public-design-fixture', private: true, type: 'module', dependencies: pkg.dependencies, devDependencies: pkg.devDependencies }));
   await writeFile(join(fixture, 'next.config.mjs'), "export default { output: 'export', reactStrictMode: true, images: { unoptimized: true } };\n");
   await mkdir(join(fixture, 'src/pages'), { recursive: true });
-  await writeFile(join(fixture, 'src/pages/_app.tsx'), cssImports.join('\n') + "\nimport type { AppProps } from 'next/app';\nexport default function App({ Component, pageProps }: AppProps) { return <Component {...pageProps} />; }\n");
+  writeGlobalStyles(root, join(fixture, 'public', 'vendor'));
+  await writeFile(join(fixture, 'src/pages/_app.tsx'), "import type { AppProps } from 'next/app';\nimport Head from 'next/head';\nexport default function App({ Component, pageProps }: AppProps) { return <><Head><link rel=\"stylesheet\" href=\"/vendor/global-public.css\" /></Head><Component {...pageProps} /></>; }\n");
   await writeFile(join(fixture, 'src/pages/index.tsx'), "import PublicDesignReference from '../components/workspace/platform/PublicDesignReference';\nexport default function Fixture() { return <main style={{maxWidth:1300, margin:'0 auto', padding:'16px', boxSizing:'border-box'}}><PublicDesignReference /></main>; }\n");
   // Deliberately do not inherit application credentials or public provider keys.
   execFileSync(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'build', '--webpack'], {
