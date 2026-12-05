@@ -2,6 +2,10 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const required = [
+  ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
+  ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}"],
+  ["src/components/ShopListingView.tsx", "color:var(--public-muted);text-transform:uppercase;"],
+
   ["src/styles/tokens.css", "--public-muted: rgba(0, 0, 0, 0.60);"],
   ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:var(--public-card-radius)}"],
   ["scripts/verify_checkout_fixture.mjs", "assert.equal(tableFrame.radius,'16px'"],

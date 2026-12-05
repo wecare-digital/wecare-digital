@@ -1,0 +1,183 @@
+/**
+ * Actual connected Nano Climate reference layout (not the retired equal-column
+ * dashboard). The immutable export has no provider key: assert its real
+ * no-data surface. Live observation injects only local reading fixtures.
+ * The existing release geometry check independently exercises forecast CSS
+ * at all seven widths and RTL; here use the actual React-rendered controls.
+ */
+export async function auditNanoClimate({page,profile,climateFixture,result}) {
+  const region=page.getByRole('region',{name:'Nano Climate conditions',exact:true});
+  const current=region.locator('#vl-live-current-readings');
+  const map=region.getByRole('complementary',{name:'Location map',exact:true});
+  const tabs=region.getByRole('tablist',{name:'Air or weather details',exact:true});
+  const air=tabs.getByRole('tab',{name:'Air',exact:true});
+  const weather=tabs.getByRole('tab',{name:'Weather',exact:true});
+  const fail=message=>result.failures.push(message);
+  const check=(condition,message)=>{if(!condition)fail(message);};
+  const evidence={readingMode:climateFixture?'isolated-browser-fixture':'provider-free-export',modes:[],map:'not-exercised'};
+  result.climateReference=evidence;
+  await current.waitFor({state:'visible',timeout:15000});
+  await map.waitFor({state:'visible',timeout:15000});
+  const layout=await region.evaluate(root=>{
+    const grid=root.querySelector('.vl-live-connected-workspace');
+    const frame=grid?.querySelector(':scope > .nc-v15-hero-frame');
+    const hero=frame?.querySelector('.nc-v13-hero-copy .rh-shell');
+    const clock=frame?.querySelector('.nc-v13-hero-clock .vl-clock-group');
+    const search=frame?.querySelector('.vl-live-map-search'), location=frame?.querySelector('.vl-live-workspace-location');
+    const reading=grid?.querySelector(':scope > .nc-v13-current'), map=grid?.querySelector(':scope > .vl-live-side-map');
+    const context=grid?.querySelector(':scope > .nc-v13-context'), guidance=grid?.querySelector(':scope > .nc-v13-health');
+    const content=grid?.querySelector(':scope > .vl-live-shell');
+    const readout=clock?.querySelector('.vl-clock-readout'), arch=clock?.querySelector('.vl-clock-arch');
+    const issues=[];
+    if(!grid||!frame||!hero||!clock||!search||!location||!reading||!map||!context||!guidance||!content||!readout||!arch)return ['Missing approved reference layout'];
+    const r=el=>el.getBoundingClientRect();
+    const within=(a,b)=>a.left>=b.left-2&&a.right<=b.right+2;
+    const adjacent=(a,b)=>a.right<=b.left+2||b.right<=a.left+2;
+    if(getComputedStyle(grid).display!=='grid'||getComputedStyle(frame).display!=='grid')issues.push('Reference layout is not a grid');
+    if(!within(r(hero),r(frame))||!within(r(clock),r(frame))||!within(r(search),r(frame))||r(hero).bottom>r(search).top+2||r(frame).bottom>r(reading).top+2)issues.push('Hero, search, clock or current card overlap');
+    if(r(readout).bottom>r(arch).top+2||readout.scrollWidth>readout.clientWidth+2||arch.querySelector('text'))issues.push('Climate Clock readout overlaps solar artwork');
+    const b=arch.getBBox(),v=arch.viewBox.baseVal;
+    if(b.x<v.x-1||b.y<v.y-1||b.x+b.width>v.x+v.width+1||b.y+b.height>v.y+v.height+1)issues.push('Solar artwork exceeds viewBox');
+    const mobile=matchMedia('(max-width:640px)').matches||matchMedia('(horizontal-viewport-segments:2)').matches;
+    const cards=[reading,map,guidance,context];
+    for(const el of cards){const box=r(el);if(!box.width||!box.height||!within(box,r(grid))||el.scrollWidth>el.clientWidth+2)issues.push('Reference card clipped: '+el.className.split(' ')[0]);}
+    if(mobile){for(let i=1;i<cards.length;i++)if(r(cards[i-1]).bottom>r(cards[i]).top+2)issues.push('Mobile reference cards overlap or are out of order');}
+    else if(!adjacent(r(reading),r(map))||Math.abs(r(reading).top-r(map).top)>2)issues.push('Desktop reading/map row overlaps or is misaligned');
+    if(r(content).top<Math.max(...cards.map(el=>r(el).bottom))-2)issues.push('Details or utilities overlap reference cards');
+    const amount=root.querySelector('.nc-v10-amount-line'), input=amount?.querySelector('input'), code=amount?.querySelector('small');
+    if(!amount||!input||!code||!within(r(input),r(amount))||!within(r(code),r(amount))||r(input).right>r(code).left+1||getComputedStyle(code).whiteSpace!=='nowrap')issues.push('Currency amount/code clipped or overlapped');
+    return issues;
+  });
+  result.failures.push(...layout);
+  const verifyMode=async(mode)=>{
+    const selected=mode==='air'?air:weather,inactive=mode==='air'?weather:air;
+    await page.waitForFunction(m=>document.querySelector('.vl-live-connected-workspace')?.getAttribute('data-v13-mode')===m,mode);
+    check(await selected.getAttribute('aria-selected')==='true'&&await inactive.getAttribute('aria-selected')==='false','Air/Weather selection is not synchronized');
+    check(await selected.getAttribute('tabindex')==='0'&&await inactive.getAttribute('tabindex')==='-1','Air/Weather roving focus is incorrect');
+    const controls=(await selected.getAttribute('aria-controls')||'').split(/\s+/).filter(Boolean);
+    check(controls.includes('vl-live-current-readings'),'Active tab does not control the current readings');
+    for(const id of controls)check(await region.locator('[id="'+id+'"]').count()===1,'Invalid active tab panel reference: '+id);
+    check(await current.isVisible(),'Current mode panel missing');
+    check((await current.locator('h2').innerText()).includes(mode==='air'?'Current air quality':'Current weather'),'Current heading not synchronized');
+    await page.waitForFunction(word=>document.querySelector('.vl-page .rh-head')?.textContent?.includes(word),mode==='air'?'Air':'Weather');
+    const geometry=await tabs.evaluate(el=>{
+      const b=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('[role=tab]')];
+      return buttons.length===2&&buttons.every(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44&&x.textContent.trim()===x.getAttribute('aria-label')&&!!x.querySelector('svg')&&!!x.title&&r.left>=b.left-1&&r.right<=b.right+1&&x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1;});
+    });
+    check(geometry,'Air/Weather toggle overflows or has undersized targets');
+    evidence.modes.push(mode);
+  };
+  const share=region.getByRole('button',{name:'Copy location link',exact:true});
+  check(await share.count()===1&&!(await share.textContent())?.trim(),'Expected one icon-only location link control');
+  check(!(await region.getByRole('button',{name:'Save location',exact:true}).count())&&!(await region.locator('.nc-location-actions details').count()),'Retired location history controls returned');
+  check(!(await map.getByRole('heading',{name:'Map view',exact:true}).count())&&!(await map.getByRole('button',{name:'Load map',exact:true}).count()),'Retired map heading or activation gate returned');
+  await verifyMode('air');
+  // Make the real lazy map/readings region approach the viewport, not a
+  // synthetic DOM copy of legacy gauges.
+  await map.scrollIntoViewIfNeeded();
+  if(climateFixture){
+    const number=current.locator('.nc-v13-reading-number');
+    await number.waitFor({state:'visible',timeout:20000});
+    check((await number.innerText()).trim()==='321'||(await number.innerText()).trim()==='24','Synthetic air reading not displayed');
+    check((await current.innerText()).includes('Dominant pollutant:')&&(await current.innerText()).includes('PM2.5 concentration'),'Dominant pollutant or concentration missing');
+    check(await current.locator('.nc-v13-scale svg').count()===1,'AQI scale missing');
+    check(!/Universal AQI|India AQI|Local AQI|NAQI|UAQI/.test(await current.innerText()),'Removed current index name returned');
+    const pollutant=region.locator('.nc-v13-pollutant-layout');
+    await pollutant.waitFor({state:'visible',timeout:15000});
+    check(await pollutant.locator('.nc-v13-dominant').isVisible(),'Dominant pollutant card missing');
+  }else{
+    check((await current.getByRole('status').innerText()).includes('unavailable'),'Provider-free export lacks an honest air unavailable state');
+    check(await current.locator('.nc-v13-reading-number').count()===0,'Provider-free export shows an invented reading');
+  }
+  const verifyForecast=async(mode)=>{
+    const forecast=region.locator('#vl-live-'+mode+'-forecast-title').locator('..');
+    await forecast.scrollIntoViewIfNeeded();
+    if(mode==='weather'){
+      const period=forecast.getByRole('group',{name:'Weather forecast period'});
+      await period.getByRole('button',{name:'24h',exact:true}).click();
+    }
+    const grid=forecast.locator('.nc-v13-forecast-layout');
+    await grid.waitFor({state:'visible',timeout:25000});
+    const issues=await grid.evaluate(el=>{
+      const selected=el.querySelector('.nc-v13-selected-forecast'),rail=el.querySelector('.nc-v13-forecast-rail-card'),cards=rail?.querySelector('.nc-v10-forecast-cards');
+      if(!selected||!rail||!cards)return ['Forecast reference cards missing'];
+      const a=selected.getBoundingClientRect(),b=rail.getBoundingClientRect(),g=el.getBoundingClientRect();
+      const mobile=matchMedia('(max-width:640px)').matches;
+      const errors=[];
+      if(getComputedStyle(el).display!=='grid'||a.left<g.left-2||b.right>g.right+2||!a.width||!b.width)errors.push('Forecast grid escapes its content');
+      if(mobile?a.bottom>b.top+2:a.right>b.left+2)errors.push('Forecast columns overlap');
+      const buttons=[...cards.querySelectorAll('button')];
+      if(buttons.length<2||buttons.filter(x=>x.getAttribute('aria-pressed')==='true').length!==1)errors.push('Forecast selection missing');
+      if(buttons.some(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2))errors.push('Forecast card content is clipped');
+      return errors;
+    });
+    result.failures.push(...issues);
+    const cards=grid.locator('.nc-v10-forecast-cards button');
+    await cards.nth(1).click();
+    check(await cards.nth(1).getAttribute('aria-pressed')==='true','Forecast card did not select');
+    evidence[mode+'Forecast']='synthetic-rendered';
+  };
+  if(climateFixture)await verifyForecast('air');
+  await weather.click();
+  await verifyMode('weather');
+  if(climateFixture){
+    const temperature=current.locator('.nc-v13-reading-number');
+    await temperature.waitFor({state:'visible',timeout:20000});
+    check((await temperature.innerText()).includes('23')&&(await temperature.innerText()).includes('°C'),'Synthetic Celsius temperature missing');
+    const imperial=region.getByRole('button',{name:'°F — Imperial units (Fahrenheit)',exact:true});
+    await imperial.click();
+    check(await imperial.getAttribute('aria-pressed')==='true'&&(await temperature.innerText()).includes('73.4')&&(await temperature.innerText()).includes('°F'),'Imperial temperature conversion failed');
+    await region.getByRole('button',{name:'°C — Metric units (Celsius)',exact:true}).click();
+    check(await current.locator('.vl-v10-range').isVisible(),'Reported temperature range missing');
+    await verifyForecast('weather');
+  }else{
+    check((await current.getByRole('status').innerText()).includes('unavailable'),'Provider-free export lacks an honest weather unavailable state');
+    check(await current.locator('.nc-v13-reading-number').count()===0,'Provider-free export shows invented temperature');
+  }
+  // The reviewed switch replaces the obsolete Map/PM2.5 button strip.
+  // India does not offer precipitation overlays; never activate a paid layer.
+  check(!(await map.getByRole('switch',{name:'Heatmap',exact:true}).count()),'Air heatmap control leaked into weather mode');
+  check(!(await map.getByLabel('Heatmap opacity',{exact:true}).count()),'Opacity visible without an active overlay');
+  await air.click();await verifyMode('air');
+  await air.focus();await air.press('End');await verifyMode('weather');
+  await weather.press('Home');await verifyMode('air');
+  const ready=map.locator('.vl-live-side-map-canvas.is-ready');
+  const layers=map.getByRole('group',{name:'Map layers',exact:true});
+  if(await ready.isVisible()){
+    await layers.waitFor({state:'visible',timeout:10000});
+    const toggle=layers.getByRole('switch',{name:'Heatmap',exact:true});
+    check(await toggle.getAttribute('aria-checked')==='false','Heatmap activated without user action');
+    const picker=layers.getByRole('button',{name:/Heatmap layer.*PM2\.5/i});
+    await picker.click();
+    const choices=layers.getByRole('listbox',{name:'Heatmap layer',exact:true});
+    await choices.waitFor({state:'visible'});
+    check(await choices.getByRole('option',{name:/^PM2\.5/}).count()===1,'PM2.5 selection missing');
+    await layers.getByRole('combobox').press('Escape');
+    evidence.map='ready-default-off-picker-verified';
+  }else{
+    const fallback=map.locator('.vl-live-side-map-placeholder[role=status]');
+    check(await fallback.isVisible(),'Missing map fallback state');
+    check(!(await layers.count()),'Unavailable map exposes provider controls');
+    evidence.map='fallback-only';
+    result.notes.push('Provider map availability and tile rendering not certified; verified the map fallback and no exposed overlay controls.');
+  }
+  check(!(await map.getByLabel('Heatmap opacity',{exact:true}).count()),'Opacity shown without an active overlay');
+  // Coordinate lookup is local, deterministic and bypasses paid Places search.
+  const comparison=region.locator('.nc-compare');
+  const search=comparison.getByRole('combobox',{name:'Second location',exact:true});
+  await search.fill('51.5074, -0.1278');
+  const option=comparison.getByRole('option',{name:/51\.5074, -0\.1278/});
+  await option.waitFor({state:'visible',timeout:15000});
+  if(climateFixture){
+    await option.click();
+    const second=comparison.getByRole('group',{name:/51\.5074, -0\.1278 comparison readings/});
+    await second.waitFor({state:'visible',timeout:20000});
+    check((await second.innerText()).includes('Universal AQI'),'Comparison lacks common-scale AQI');
+    evidence.comparison='isolated-coordinate-reading';
+  }else{
+    await search.press('Escape');
+    check(!(await option.isVisible()),'Comparison popup did not close with Escape');
+    evidence.comparison='local-search-keyboard-only';
+  }
+  await page.evaluate(()=>window.scrollTo(0,0));
+}
