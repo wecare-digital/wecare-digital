@@ -145,8 +145,10 @@ const vaultEarlyExit = app.match(
 assert.ok(vaultEarlyExit, 'Vault must bypass the global public toast provider');
 assert.ok(app.indexOf(vaultEarlyExit[0]) < app.indexOf('<PublicToastProvider>'),
   'Vault no-toast branch must be evaluated before the public toast mount');
+// The only sibling allowed before the page is the Vault-only <Head> that loads the
+// public stylesheet (#2828); anything else inside ErrorBoundary fails this contract.
 assert.match(vaultEarlyExit[0],
-  /return\s*\(\s*<ErrorBoundary>\s*<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>\s*<\/ErrorBoundary>\s*\)/,
+  /return\s*\(\s*<ErrorBoundary>\s*(?:\{\s*router\.pathname === '\/vault' && \(\s*<Head>(?:(?!<\/Head>)[\s\S])*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_STYLESHEET \}[^>]*\/>\s*<\/Head>\s*\)\s*\}\s*)?<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>\s*<\/ErrorBoundary>\s*\)/,
   'Vault must mount directly without any toast-provider wrapper');
 assert.doesNotMatch(vaultEarlyExit[0],
   /<(?:PublicToastProvider|ToastProvider|ActionNotificationProvider)\b/,
