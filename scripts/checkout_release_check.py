@@ -39,10 +39,13 @@ class Page(HTMLParser):
         self.tags = set()
         self.links = []
         self.stylesheets = []
+        self.checkout_loading_shells = 0
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
         attributes = dict(attrs)
+        if 'data-checkout-route-loading' in attributes and attributes.get('aria-busy') == 'true':
+            self.checkout_loading_shells += 1
         if tag == 'a':
             self.links.append(attributes.get('href', ''))
         if tag == 'link' and 'stylesheet' in (attributes.get('rel') or '').lower().split():
@@ -66,6 +69,8 @@ def check_html(path, html, export_dir=None):
         return failures
     failures = [f'{path}: missing {tag}' for tag in ('header', 'footer', 'h1', 'main')
                 if tag not in page.tags]
+    if path == '/checkout/' and page.checkout_loading_shells != 1:
+        failures.append(f'{path}: expected one static busy checkout shell')
     for href in page.links:
         parsed = urlsplit(href)
         if parsed.hostname in RETIRED_HOSTS:

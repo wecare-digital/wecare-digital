@@ -271,13 +271,13 @@ try {
         const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
         if (!response?.ok()) throw new Error('HTTP ' + (response?.status() || 'no response'));
       }
-      // Checkout initially renders a plain, aria-busy SSR loading state until
-      // router.isReady selects the real screen. DOMContentLoaded (including
-      // after a legacy redirect) does not guarantee that state has resolved.
-      // Wait for the actual shared hero, then run the original exact-count,
+      // The static checkout loading shell now has the same shared hero family.
+      // A visible heading alone is no longer evidence of route resolution.
+      // Wait for the loading marker to be removed, then run the original exact-count,
       // metadata, layout, rotation and accessibility assertions on it.
       stage = 'checkout-hydration';
       if (route.path === '/checkout/' || route.redirectTo === '/checkout/') {
+        await page.locator('[data-checkout-route-loading]').waitFor({state: 'detached', timeout: 15000});
         await page.locator('h1.home-head, h1.rh-head').first().waitFor({state: 'visible', timeout: 15000});
       }
       stage = 'load-and-fonts';
