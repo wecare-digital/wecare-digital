@@ -80,27 +80,10 @@ const WorkspaceShell = dynamic( () => import( '../components/WorkspaceShell' ), 
    position the Amplify sheet held. The component stylesheet is copied to
    `public/vendor/amplify-ui.css` by `scripts/generate-vendor-css.js` and linked from the
    authenticated branch's <Head> below - see AMPLIFY_UI_STYLESHEET. */
-import '../styles/amplify-base.css';
-import '../styles/Pages.css';
-import '../styles/Layout.css';
-import '../styles/Dashboard.css';
-import '../styles/inner-pages.css';
-import '../styles/inner-ux.css';
-import '../styles/flex-layout.css';
-import '../styles/button.css';
-/* Authenticated Workspace normalization sits after every legacy dashboard/page layer so the
-   no-sidebar shell can override dashboard-era framing and broad button rules in one place.
-   It is scoped under .workspace-shell and therefore cannot affect public routes. */
-import '../styles/workspace.css';
-import '../styles/workspace-shell.css';
-/* LAST, and that is the whole mechanism. form-controls.css is the one shared skin for the
-   native controls, and it has to arrive after every rule in the 85-rule-set inventory above -
-   including Layout.css's own @import of tokens.css and workspace.css - or a per-page select rule
-   that ties it on specificity would win on source order. Nothing goes below this line. */
-import '../styles/form-controls.css';
-import '../styles/public-interactions.css';
-import '../styles/public-button-theme.css';
-import '../styles/public-commerce-foundation.css';
+/* EXPERIMENT: generated global stylesheet variants retain the previous import order.
+   Public omits only the two Workspace layers; Workspace retains their position before
+   native-control/public rules. Keep the Amplify vendor sheet ahead of the variant.
+   Promotion requires actual Next export + client-navigation browser parity. */
 // Was LanguageBar. Renamed because it no longer only chooses a language: it is the single
 // floating widget holding BOTH the WhatsApp contact button and the translate control. The
 // external wecare-wa-widget.js that used to inject the WhatsApp button is retired with it.
@@ -227,6 +210,8 @@ export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''
  * one. A hash would mean a generated filename and a generated module to hold it.
  */
 const AMPLIFY_UI_STYLESHEET = '/vendor/amplify-ui.css';
+const GLOBAL_PUBLIC_STYLESHEET = '/vendor/global-public.css';
+const GLOBAL_WORKSPACE_STYLESHEET = '/vendor/global-workspace.css';
 
 /* `authTheme` MOVED TO src/components/AuthShell.tsx, together with AuthGate and the
    Authenticator tree, and the move is a performance fix rather than tidying.
@@ -816,6 +801,8 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The keys are placed after href. next/head dedupes by key, so a page that wants a
             different icon overrides this one instead of appending a second. */}
         <Head>
+          {/* eslint-disable-next-line @next/next/no-css-tags -- generated local CSS variant, reviewed in export QA */}
+          <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
           <link rel="icon" href={ FAVICON_URL } key="icon" />
           <link rel="apple-touch-icon" href={ LOGO_URL } key="apple-touch-icon" />
           {/* THE VIEWPORT, THEME COLOUR AND MANIFEST ARE OUT OF THE GATE TOO, for the favicon's
@@ -1109,6 +1096,8 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The file is written by `scripts/generate-vendor-css.js` during `npm run build`;
             it is gitignored so it cannot drift from the installed package. */}
         <link rel="stylesheet" href={ AMPLIFY_UI_STYLESHEET } key="amplify-ui-css" />
+        {/* eslint-disable-next-line @next/next/no-css-tags -- generated local CSS variant, reviewed in export QA */}
+        <link rel="stylesheet" href={ router.pathname.startsWith( '/workspace' ) ? GLOBAL_WORKSPACE_STYLESHEET : GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
         {/* Inter comes from _document.tsx, which renders on every route. See the note on the
             public branch above: declaring it here too put the stylesheet in the built head
             twice, render-blocking both times. */}
