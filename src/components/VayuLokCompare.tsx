@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AirState, PlaceState, SearchResult, WeatherState } from './VayuLokLive.types';
 import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLive.helpers';
 import { localCityResults } from './VayuLokLocalCities';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import VayuLokAttribution from './VayuLokAttribution';
 import PublicSearchDropdown from './PublicSearchDropdown';
@@ -133,8 +133,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         <section aria-label="Second location" aria-busy={ busy }>
           <div className="nc-compare-search-block"><label htmlFor="nc-compare-target" className="nc-compare-label">{ result ? 'Change second location' : 'Second location' }</label>
           <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
-            <div className="nc-compare-search-field" data-public-search-field="compact" data-public-search-icon="">
-              <PublicSearchIcon />
+            <div className="nc-compare-search-field" data-public-search-field="compact">
               <input id="nc-compare-target" type="search" role="combobox" value={ search }
                 aria-autocomplete="list" aria-expanded={ optionsOpen && options.length > 0 }
                 aria-controls={ optionsOpen && options.length ? 'nc-compare-results' : undefined }
@@ -191,7 +190,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-v13-compare-value{display:block;font-size:var(--public-measure-large-size);line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
         .nc-v13-compare-label{font-size:14px;line-height:1.5;color:#25302d;margin:0}
         .nc-compare-label{font-size:15px;font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
-        .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding-block:0;padding-inline:var(--public-search-icon-padding,10px) 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
+        .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding-block:0;padding-inline:10px 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
         .nc-compare-search-field input::-webkit-search-cancel-button{appearance:none;display:none}

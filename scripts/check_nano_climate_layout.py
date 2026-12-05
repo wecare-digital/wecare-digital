@@ -59,8 +59,7 @@ def field(name, comparison=False):
     if name.startswith("world"):
         classes += " vl-live-world-search"
     scope = "fixture-compare" if comparison else "fixture-live"
-    return (f'<div class="{classes}" data-public-search-field="compact" data-public-search-icon="">'
-            '<svg class="public-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>'
+    return (f'<div class="{classes}" data-public-search-field="compact">'
             f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="Search city or PIN code">'
             '<button class="public-search-clear" type="button">Clear</button>'
             '<button class="voice-search-mic" type="button">Mic</button></div>')
@@ -104,19 +103,14 @@ function check(frame, scenario) {
     }
     grids++;
   }
-  for (const parent of doc.querySelectorAll('[data-public-search-icon]')) {
-    const input = parent.querySelector('input'), icon = parent.querySelector('svg');
-    const s = win.getComputedStyle(input);
-    const i = input.getBoundingClientRect(), g = icon.getBoundingClientRect();
-    const pad = parseFloat(s.paddingInlineStart);
-    if (scenario.width <= 280) {
-      if (win.getComputedStyle(icon).display !== 'none' || pad !== 10)
-        fail(input.getAttribute('aria-label') + ': narrow icon/padding');
-    } else {
-      const end = s.direction === 'rtl' ? i.right - g.left : g.right - i.left;
-      if (!icon.getClientRects().length || pad !== 36 || pad < end + 4)
-        fail(input.getAttribute('aria-label') + ': icon overlaps input text (padding ' + pad + ', icon end ' + end + ')');
-    }
+  for (const parent of doc.querySelectorAll('[data-public-search-field]')) {
+    const input = parent.querySelector('input');
+    if (!input) fail('missing search input');
+    if (parent.hasAttribute('data-public-search-icon') || parent.querySelector('.public-search-icon'))
+      fail(input.getAttribute('aria-label') + ': leading search icon must be absent');
+    const pad = parseFloat(win.getComputedStyle(input).paddingInlineStart);
+    if (pad !== 10)
+      fail(input.getAttribute('aria-label') + ': unexpected leading padding (' + pad + ')');
     fields++;
   }
   if (fields !== 8 || grids !== 2) fail('fixture did not exercise both modes and all searches');

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PublicSearchAccessories, PublicSearchIcon } from '../PublicSearchControls';
+import { PublicSearchAccessories } from '../PublicSearchControls';
 import { authCountryPanelGeometry } from '../../lib/authCountryPanelGeometry';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel } from '../../lib/customerMenuActions';
 import type { CustomerMenuAction } from '../../lib/customerMenuActions';
@@ -226,8 +226,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           role="dialog" aria-label="Order actions" style={ position }>
           {/* Same borderless search + shared microphone as Header and BlogSearch.
               Use the shared explicit clear control instead of browser-specific icons. */}
-          <div className="orm-search-field" data-public-search-field="compact" data-public-search-icon="">
-            <PublicSearchIcon />
+          <div className="orm-search-field" data-public-search-field="compact">
             <input ref={ searchRef } className="orm-search" type="search" value={ search }
               onChange={ event => setSearch( event.target.value.slice( 0, 120 ) ) }
               onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && search ) { event.preventDefault(); event.stopPropagation(); setSearch( '' ); } } }

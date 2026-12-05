@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
 
 /**
@@ -981,7 +981,6 @@ const SupportWidget: React.FC = () => {
         .wc-search:focus-within{border-bottom-color:var(--public-brand-green);box-shadow:none;outline:none}
         @media (hover:hover) and (pointer:fine){.wc-search:hover:not(:focus-within){background:var(--public-nav-hover)}}
         @media (forced-colors: active){.wc-search:focus-within{outline:2px solid Highlight;outline-offset:-2px}}
-        .wc-search>svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:#1a3a2a;stroke-width:2.2;stroke-linecap:round;opacity:.45}
 
         /* THIS RULE IS MOSTLY UNDOING OTHER RULES, and each reset is here because the global
            stylesheet was measurably reaching into the panel:
@@ -1190,7 +1189,6 @@ const SupportWidget: React.FC = () => {
               That is what aria-activedescendant is for, and it is why a screen reader can
               announce the highlighted row while the user is still typing. */}
           <div className="wc-search" data-public-picker-search="">
-            <PublicSearchIcon />
             <input
               ref={ inputRef }
               type="text"

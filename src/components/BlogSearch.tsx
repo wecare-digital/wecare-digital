@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 
 interface BlogSearchProps {
   /**
@@ -110,8 +110,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
           falls back to, and what makes Enter meaningful before hydration. */}
       <form ref={ formRef } className="bs-form" role="search" action={ action } method="get">
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
-        <div className="bs-field" data-public-search-field="standard" data-public-search-icon="">
-          <PublicSearchIcon />
+        <div className="bs-field" data-public-search-field="standard">
           <input
             ref={ inputRef }
             id={ inputId }
