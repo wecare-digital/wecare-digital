@@ -101,9 +101,13 @@ export function VayuLokUiStyles() {
         padding-inline-start:10px;border-inline-start:3px solid var(--lime,var(--public-brand-lime))
       }
       .vl-ui-freshness-stamp{
-        display:inline-flex;align-items:center;gap:5px;width:fit-content;color:var(--muted,var(--public-muted));
-        font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;line-height:1.35;white-space:nowrap
+        display:inline-flex;align-items:center;gap:5px;width:fit-content;max-inline-size:100%;min-inline-size:0;
+        box-sizing:border-box;color:var(--muted,var(--public-muted));
+        font-size:var(--vl-meta-size,var(--public-meta-size));font-weight:600;line-height:1.35
       }
+      /* Keep the full timestamp legible in narrow cards, even when a page-level stamp
+         style uses nowrap. The icon retains its fixed size; the label may reflow. */
+      .vl-ui-freshness-stamp>span{min-inline-size:0;white-space:normal;overflow-wrap:anywhere}
       .vl-ui-freshness-stamp.is-stale{padding:4px 8px;border-radius:var(--public-control-radius);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
       .vl-ui-freshness-icon{flex:0 0 15px;width:15px;height:15px;fill:currentColor}
     `}</style>

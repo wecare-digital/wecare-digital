@@ -263,6 +263,22 @@ try {
       assert.equal(await sampleName.inputValue(), '');
       assert.equal(await sampleNote.inputValue(), '');
       assert.equal(await file.inputValue(), '', 'Reset clears the native file selection');
+      const stamps = await gallery.locator('.vl-ui-freshness-stamp').evaluateAll(nodes => nodes.map(el => {
+        const r = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
+        const label = el.querySelector(':scope > span'), text = label.getBoundingClientRect();
+        return {
+          text: label.textContent, width: r.width, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+          fitsParent: r.left >= parent.left - 2 && r.right <= parent.right + 2,
+          fitsLabel: text.left >= r.left - 2 && text.right <= r.right + 2 &&
+            label.scrollWidth <= label.clientWidth + 2,
+          wraps: getComputedStyle(label).whiteSpace === 'normal',
+        };
+      }));
+      assert.equal(stamps.length, 2, 'Both freshness states are present');
+      for (const stamp of stamps) {
+        assert.ok(stamp.fitsParent && stamp.fitsLabel && stamp.wraps && stamp.scrollWidth <= stamp.clientWidth + 2,
+          scenario.name + ': freshness stamp overflows or clips its label ' + JSON.stringify(stamp));
+      }
       const bounds = await gallery.evaluate(el => {
         const r = el.getBoundingClientRect();
         return { width: r.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScroll: document.documentElement.scrollWidth };
