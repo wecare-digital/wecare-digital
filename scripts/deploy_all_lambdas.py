@@ -450,6 +450,10 @@ SPECS: List[Spec] = [
     Spec("wecare-system-cleanup", "operations/system-cleanup"),
     # --- payments ---
     Spec("wecare-razorpay-webhook", "payments/razorpay-webhook"),
+    # Staff settings API (GET/PUT /settings/config). Replaces the deleted
+    # wecare-ai-config-management; created once by scripts/provision_settings_api.py.
+    Spec("wecare-settings-api", "core/settings-api",
+         provisioned_by="python scripts/provision_settings_api.py"),
     Spec("wecare-payments-read", "payments/payments-read"),
     Spec("wecare-invoice-engine", "payments/invoice-engine", extra_dirs=("fonts",),
          extra_files=("receipt_layout.py",), external_files=(("../../src/content/invoicePresets.json", "invoice_presets.json"),), required_layers=[PILLOW_LAYER_ARN]),

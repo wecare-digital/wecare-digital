@@ -48,7 +48,7 @@ const VaultDeliveryTiming: React.FC = () => {
     void api.getSystemConfigResult( CONFIG_KEY ).then( result => {
       if ( !current ) return;
       if ( !result.ok ) {
-        setError( 'The settings API has been removed, so Vault access timing cannot be read or saved.' );
+        setError( 'Vault access timing could not be read. Try again shortly.' );
         return;
       }
       const configured = readVaultTiming( result.data.config );
