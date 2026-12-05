@@ -46,4 +46,13 @@ for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Invent
 }
 assert.ok(!theme.includes('background: var(--public-brand-lime); }'), 'Retired bright browse button override');
 assert.ok(!read('src/components/ElsewhereTravelAssistant.tsx').includes('var(--public-accent-amber)'), 'Travel checkout must use the approved action theme');
-console.log('Public experience source contract passed (' + (required.length + 6) + ' assertions).');
+// The static route shell must remain presentation-only: all actual customer
+// journeys mount after the existing URL/storage ownership and recovery logic.
+const checkoutRoute = read('src/pages/checkout/index.tsx');
+const pending = checkoutRoute.slice(checkoutRoute.indexOf('  if ( screen === null ) return'), checkoutRoute.indexOf("  if ( screen.kind === 'active' ) return"));
+assert.ok(pending.includes('<RotatingHero') && pending.includes('mobileFoundation') && pending.includes('compact'), 'Pending checkout needs shared compact hero geometry');
+assert.ok(pending.includes('data-checkout-route-loading="" aria-busy="true"') && pending.includes('role="status"'), 'Pending checkout must remain an identifiable busy state');
+assert.ok(pending.includes('noindex,nofollow') && !/<(?:CartPage|CheckoutActive|CheckoutStatus|CheckoutDue|CheckoutRequest|button|a|input|form)\b/.test(pending) && !/\b(?:fetch|localStorage|sessionStorage)\s*\(/.test(pending), 'Pending checkout cannot mount customer/payment operations or actions');
+assert.ok(pending.includes('min-block-size:calc(2 * var(--public-form-control-height) + 4 * var(--public-body-size))'), 'Pending checkout reserves token-based space without clipping');
+assert.ok(read('scripts/audit_public_acceptance.mjs').includes("page.locator('[data-checkout-route-loading]').waitFor({state: 'detached'"), 'Acceptance must wait for real checkout, not the SSR shell');
+console.log('Public experience source contract passed (' + (required.length + 11) + ' assertions).');
