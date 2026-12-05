@@ -199,6 +199,7 @@ export function ReferenceTimelineStyles() {
     .vl-page .nc-v10-control-row{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;margin:0 0 13px}
     .vl-page .nc-v10-field-label{font-size:13px;font-weight:550;color:#56635a;margin-bottom:4px}
     .vl-page .nc-v10-segment{max-width:100%}
+    .nc-v13-forecast-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr);align-items:stretch;gap:12px;min-width:0}
     .nc-v13-selected-forecast{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding:21px 23px;border-radius:var(--public-card-radius);background:var(--public-hover-surface);border:1px solid #e8eed9;justify-content:flex-start;color:#101d20}
     .nc-v13-small-heading{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.4;color:#101d20}
     .nc-v13-small-heading .nc-v10-weather-icon{width:24px;height:24px}

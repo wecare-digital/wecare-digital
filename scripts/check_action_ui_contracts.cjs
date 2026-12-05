@@ -145,7 +145,13 @@ const vaultEarlyExit = app.match(
 assert.ok(vaultEarlyExit, 'Vault must bypass the global public toast provider');
 assert.ok(app.indexOf(vaultEarlyExit[0]) < app.indexOf('<PublicToastProvider>'),
   'Vault no-toast branch must be evaluated before the public toast mount');
-assert.match(vaultEarlyExit[0],
+// Permit only the route-conditional stylesheet in Head; the actual page
+// remains a direct child of ErrorBoundary and /404 still gets no stylesheet.
+const vaultHead = /\{\s*router\.pathname === '\/vault'\s*&&\s*\(\s*<Head>\s*(?:\{\/\*[^]*?\*\/\}\s*)?<link\s+rel="stylesheet"\s+href=\{\s*GLOBAL_PUBLIC_STYLESHEET\s*\}\s+key="global-css"\s*\/>\s*<\/Head>\s*\)\s*\}/;
+assert.match(vaultEarlyExit[0], vaultHead,
+  'Vault must load exactly the public stylesheet, only on the exact-file route');
+assert.match(app, /const GLOBAL_PUBLIC_STYLESHEET = '\/vendor\/global-public\.css';/);
+assert.match(vaultEarlyExit[0].replace(vaultHead, ''),
   /return\s*\(\s*<ErrorBoundary>\s*<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>\s*<\/ErrorBoundary>\s*\)/,
   'Vault must mount directly without any toast-provider wrapper');
 assert.doesNotMatch(vaultEarlyExit[0],
