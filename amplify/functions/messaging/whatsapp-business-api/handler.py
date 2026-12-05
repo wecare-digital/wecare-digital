@@ -7233,7 +7233,21 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     logger.info(f'[{request_id}] {method} {path}')
 
     try:
-        if '/profile' in path:
+        if path in ('/wa-business/workspace-settings', '/prod/wa-business/workspace-settings'):
+            # Staff middleware above authenticated the HTTP user. Do not allow
+            # its internal-invocation exemption on this route.
+            if _is_internal_invoke(event):
+                return _resp(403, {'error': 'Staff HTTP request required'})
+            from lambda_utils import workspace_settings
+            from lambda_utils.ecommerce import item_processes
+            code, result = workspace_settings.handle(
+                method, params, body, event.get('_auth'),
+                dynamodb.Table(SYSTEM_CONFIG_TABLE), item_processes)
+            response = _resp(code, result)
+            response['headers']['Cache-Control'] = 'no-store'
+            return response
+
+        elif '/profile' in path:
             phone_id = params.get('phoneId') or body.get('phoneId')
             if not phone_id:
                 return _resp(400, {'error': 'phoneId required'})
