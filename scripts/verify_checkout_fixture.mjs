@@ -724,7 +724,20 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
       await page.getByText('Amount paid', { exact: true }).waitFor();
       assert.ok((await page.locator('.receipt-total').innerText()).includes(amendment ? '286.87' : '74.68'));
-      // A durable paid request unlocks a fresh draft even while the staff request remains open.
+      // Reopening the same checkout after a durable capture must show the stored
+      // paid amount, not silently open a new payable draft. No live provider call.
+      const receiptPage = await context.newPage();
+      try {
+        await receiptPage.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+        await receiptPage.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
+        const reopened = receiptPage.locator('.sr-recovery');
+        assert.match(await reopened.innerText(), /Amount paid/);
+        assert.ok((await reopened.innerText()).includes(amendment ? '286.87' : '74.68'));
+        assert.equal(await receiptPage.getByRole('button', { name: payLabel, exact: true }).count(), 0);
+        assert.equal(await receiptPage.getByRole('button', { name: anotherLabel, exact: true }).count(), 1);
+        assert.equal(prepares, 1);
+      } finally { await receiptPage.close(); }
+      // A durable paid request unlocks an explicit fresh draft even while the staff request remains open.
       await page.getByRole('button', { name: anotherLabel, exact: true }).click();
       await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
@@ -786,6 +799,10 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(invoiceReads, 2);
       await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+      await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
+      assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes(amendment ? '286.87' : '74.68'));
+      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
       await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       assert.equal(prepares, 2);
