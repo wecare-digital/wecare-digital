@@ -41,6 +41,7 @@ const invalid = [
   ".workspace-shell, body { color:red }",
   ":is(.workspace-shell, body) { color:red }",
   ".workspace-shell-other { color:red }",
+  ".workspace-shell\u00a0other { color:red }",
   "@keyframes a { from {opacity:0} }",
   "@import 'remote.css'; .workspace-shell { color:red }",
   ".workspace-shell { body {color:red} }",
