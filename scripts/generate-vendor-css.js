@@ -68,7 +68,8 @@ copyFileSync( SOURCE, DEST );
 
 const kb = Math.round( statSync( DEST ).size / 1024 );
 console.log( `vendor-css: @aws-amplify/ui-react/styles.css (${kb} kB) -> public/vendor/amplify-ui.css` );
-console.log( '  loaded by <link> on the authenticated routes only; public pages get src/styles/amplify-base.css' );
+console.log( '  loaded by <link> on the authenticated routes only; public routes get the generated public variant' );
+require_('./generate-global-css.cjs').writeGlobalStyles(root);
 
 // Keep the private Vault PDF parser and its same-origin worker/fonts at one version.
 const pdfRoot=dirname(require_.resolve('pdfjs-dist/package.json'));
