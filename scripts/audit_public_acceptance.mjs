@@ -403,6 +403,52 @@ try {
       }
       if (rotation.issues.some(issue => issue.includes('did not continue'))) result.notes.push('Headline rotation did not continue beyond its first cycle.');
       if (result.words.length > 1) result.notes.push('Visually review balanced wording and screen-reader behavior separately.');
+      // The Home trace is real content in the static export. Measure the
+      // compiled panel, not just the hero or document width.
+      if (route.path === '/') {
+        stage = 'home-runtime-visibility';
+        const runtime = page.locator('.home-flow-panel .wt-window');
+        await runtime.waitFor({state:'visible', timeout:10000});
+        const measure = () => runtime.evaluate(windowEl => {
+          const space = windowEl.querySelector('.wt-space');
+          const bounds = windowEl.getBoundingClientRect();
+          const style = space && getComputedStyle(space);
+          const usableHeight = space && style
+            ? space.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) : 0;
+          const hidden = el => {
+            for (let node = el; node; node = node.parentElement) {
+              const css = getComputedStyle(node);
+              if (css.display === 'none' || css.visibility === 'hidden' || Number(css.opacity) === 0) return true;
+            }
+            return false;
+          };
+          const rows = [...windowEl.querySelectorAll('.wt-step')];
+          const area = space?.getBoundingClientRect();
+          const visibleRows = area ? rows.filter(row => {
+            const rect = row.getBoundingClientRect();
+            return rect.height > 0 && rect.width > 0 && rect.bottom > area.top
+              && rect.top < area.bottom && !hidden(row);
+          }).length : 0;
+          return {width:bounds.width,height:bounds.height,usableHeight,rows:rows.length,visibleRows,
+            hidden:!space || hidden(space),left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
+        });
+        const check = (metrics, label) => {
+          if (metrics.hidden || metrics.width <= 0 || metrics.height < 240 || metrics.usableHeight < 120
+            || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
+            result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
+        };
+        await page.waitForTimeout(400); // allow the static row entrance animation to settle
+        result.runtime = {normal:await measure()};
+        check(result.runtime.normal, 'normal viewport');
+        if (snapshot && profile.width <= 767) {
+          const original = page.viewportSize();
+          try {
+            await page.setViewportSize({width:320,height:180});
+            result.runtime.compact = await measure();
+            check(result.runtime.compact, 'short embedded viewport');
+          } finally { if (original) await page.setViewportSize(original); }
+        }
+      }
       // The merged map-free Nano Climate page replaces the globe with a clock,
       // a place combobox and Air/Weather tabs. Audit the actual compact controls;
       // no provider call or invented reading is needed in this static snapshot.

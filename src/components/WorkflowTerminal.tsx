@@ -1304,7 +1304,10 @@ const WorkflowTerminal: React.FC = () => {
         @media(max-width:767px){
           /* PHONE RUNTIME: readability wins over decorative chrome. Keep the machine panel
              compact, but do not shrink the actual trace just to fit title-bar decoration. */
-          .wt-window{height:min(560px,100vh);height:min(560px,100dvh);border-radius:12px}
+          /* A short embedded or landscape viewport must not collapse the trace
+             between its fixed chrome and footer. The page can scroll past the
+             panel; the trace keeps a usable minimum body even when dvh shrinks. */
+          .wt-window{height:min(560px,100vh);height:min(560px,100dvh);min-height:340px;border-radius:12px}
           .wt-space{padding:20px 12px 48px}
 
           /* One stable chrome row on phones. The header itself never scrolls. Decorative
