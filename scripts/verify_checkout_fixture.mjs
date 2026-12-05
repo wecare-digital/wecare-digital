@@ -521,6 +521,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     let activeKey = requestKey, activeOptions = options;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
       ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
+      ...(phase === 'saving' ? { amountPaise: amount } : {}),
       ...(phase === 'received' ? { canSubmitAnother: true, amountPaise: amount } : {}) });
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
@@ -558,7 +559,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         }
         if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
           assert.equal(req.postDataJSON().razorpay_order_id, activeOptions.orderId);
-          verifies++; phase = 'received';
+          verifies++; phase = verifies === 1 ? 'saving' : 'received';
           return json(route, { status: 'VERIFIED_PAID' });
         }
         if (url.pathname === '/api/ecommerce/checkout' && method === 'POST') {
@@ -719,6 +720,11 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(prepares, 1);
       assert.equal(resumes, 1);
       await page.evaluate(() => window.fixtureCapture());
+      await page.getByRole('heading', { name: 'Saving request', exact: true }).waitFor();
+      assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes(amendment ? '286.87' : '74.68'));
+      assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).count(), 0);
+      phase = 'received';
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/checkout/');
       await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
@@ -783,6 +789,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       for (const row of await paidRows.all()) {
         assert.equal(await row.getByText(number, { exact: true }).count(), 1);
         assert.equal(await row.getByText('Paid', { exact: true }).count(), 1);
+        assert.ok((await row.innerText()).includes(amendment ? '286.87' : '74.68'));
       }
       await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Choose order or request invoice' }).click();
       const chooser = page.getByRole('region', { name: 'Choose invoice' });
