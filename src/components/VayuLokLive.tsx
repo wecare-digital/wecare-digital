@@ -11,6 +11,7 @@ import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
+import { climateMapPhase, transitionMapLifecycle, type MapLifecycle } from './VayuLokMapLifecycle';
 import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
@@ -197,9 +198,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const weatherMapLayer = precipitationLocation === weatherLayerLocation ? 'precipitation' : 'base';
   const [ streetViewVisible, setStreetViewVisible ] = useState( false );
   const [ streetViewNotice, setStreetViewNotice ] = useState( '' );
-  const [ mapVisible, setMapVisible ] = useState( false );
-  const [ mapReady, setMapReady ] = useState( false );
-  const [ mapFailed, setMapFailed ] = useState( false );
+  const [ mapLifecycle, setMapLifecycle ] = useState<MapLifecycle>( 'loading' );
+  const mapVisible = mapLifecycle === 'painting' || mapLifecycle === 'ready';
+  const mapReady = mapLifecycle === 'ready';
+  const mapFailed = mapLifecycle === 'failed';
+  const mapAttemptRef = useRef( 0 );
   const [ searchStatus, setSearchStatus ] = useState<'idle' | 'searching' | 'no-results' | 'unavailable'>( 'idle' );
 
   const [ air, setAir ] = useState<AirState | null>( null );
@@ -710,8 +713,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
   useEffect( () => {
     if ( !MAPS_KEY || !mapCanvasRequested || mapReady ) return;
-    setMapFailed( false );
-    const id = window.setTimeout( () => setMapFailed( true ), 12_000 );
+    const attempt = mapAttemptRef.current;
+    const id = window.setTimeout( () => {
+      if ( mapAttemptRef.current === attempt ) setMapLifecycle( state => transitionMapLifecycle( state, 'timeout' ) );
+    }, 12_000 );
     return () => window.clearTimeout( id );
   }, [ mapReady, mapInitNonce, mapCanvasRequested ] );
 
@@ -728,6 +733,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     };
 
     let cancelled = false;
+    const attempt = mapAttemptRef.current;
+    const isCurrent = () => !cancelled && mapAttemptRef.current === attempt;
     let initializedHost: HTMLDivElement | null = null;
     const cleanup = () => {
       cancelled = true;
@@ -744,7 +751,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     // mapHost.current is still null; bailing then left a blank map with no error.
     const waitForHost = async (): Promise<HTMLDivElement | null> => {
       for ( let i = 0; i < 50; i++ ) {
-        if ( cancelled ) return null;
+        if ( !isCurrent() ) return null;
         if ( mapHost.current ) return mapHost.current;
         await new Promise( r => setTimeout( r, 100 ) );
       }
@@ -757,7 +764,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     // the same readiness path.
     const waitForMaps = async () => {
       for ( let i = 0; i < 50; i++ ) {
-        if ( cancelled ) return null;
+        if ( !isCurrent() ) return null;
         const g = w.google?.maps;
         // The global namespace can exist before the async loader has installed
         // importLibrary or the Map constructor. Returning that partial namespace
@@ -771,9 +778,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
     const init = async () => {
       const g = await waitForMaps();
-      if ( cancelled || !g ) return;
+      if ( !isCurrent() || !g ) return;
       const host = await waitForHost();
-      if ( cancelled || !host ) return;
+      if ( !isCurrent() || !host ) return;
 
       // WITH loading=async, the google.maps namespace can exist before the Map
       // constructor is populated. First paint imports ONLY the maps library.
@@ -792,7 +799,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
       const legacy = g as unknown as MapsCtors;
       const mapsLib = await imp( 'maps' );
-      if ( cancelled ) return;
+      if ( !isCurrent() ) return;
       const MapCtor = ( mapsLib as { Map?: MapsCtors['Map'] } | null )?.Map || legacy.Map;
       if ( !MapCtor || !host ) return; // no map constructor -> degrade, no crash
 
@@ -842,7 +849,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       // made a healthy map look stuck on "Loading map…". `mapReady` remains the stricter
       // tile-confirmed signal used by overlays and the 12s bad-key watchdog.
       requestAnimationFrame( () => {
-        if ( !cancelled ) setMapVisible( true );
+        if ( isCurrent() ) setMapLifecycle( state => transitionMapLifecycle( state, 'paint' ) );
       } );
 
       const motionListeners: { remove?: () => void }[] = [];
@@ -862,9 +869,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       };
       const panorama = !LEGACY_MAP_ENABLED ? mapWithEvents.getStreetView?.() : undefined;
       panorama?.setOptions?.( { enableCloseButton: true, fullscreenControl: false, zoomControl: false, panControl: false, motionTracking: false, motionTrackingControl: false } );
-      if ( !cancelled ) setStreetViewVisible( Boolean( panorama?.getVisible?.() ) );
+      if ( isCurrent() ) setStreetViewVisible( Boolean( panorama?.getVisible?.() ) );
       if ( panorama?.addListener ) motionListeners.push( panorama.addListener( 'status_changed', () => {
-        if ( cancelled || !panorama.getVisible?.() ) return;
+        if ( !isCurrent() || !panorama.getVisible?.() ) return;
         const status = panorama.getStatus?.();
         if ( status && status !== 'OK' ) {
           setStreetViewNotice( 'Street View is unavailable at this location.' );
@@ -872,7 +879,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         }
       } ) || {} );
       if ( panorama?.addListener ) motionListeners.push( panorama.addListener( 'visible_changed', () => {
-        if ( cancelled ) return;
+        if ( !isCurrent() ) return;
         const visible = Boolean( panorama.getVisible?.() );
         setStreetViewVisible( visible );
         if ( visible ) setMapCandidate( null );
@@ -880,7 +887,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       if ( typeof mapWithEvents.addListener === 'function' ) {
         if ( !LEGACY_MAP_ENABLED ) {
           motionListeners.push( mapWithEvents.addListener( 'click', event => {
-            if ( cancelled || panorama?.getVisible?.() ) return;
+            if ( !isCurrent() || panorama?.getVisible?.() ) return;
             const point = ( event as { latLng?: { lat?: () => number; lng?: () => number } } | undefined )?.latLng;
             const lat = point?.lat?.(), lng = point?.lng?.();
             if ( typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite( lat ) || !Number.isFinite( lng ) ) return;
@@ -890,17 +897,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         }
         let painted = false;
         motionListeners.push( mapWithEvents.addListener( 'tilesloaded', () => {
-          if ( painted || cancelled ) return;
+          if ( painted || !isCurrent() ) return;
           painted = true;
           requestAnimationFrame( () => {
-            if ( !cancelled ) setMapReady( true );
+            if ( isCurrent() ) setMapLifecycle( state => transitionMapLifecycle( state, 'tiles' ) );
           } );
         } ) || {} );
-      } else {
-        requestAnimationFrame( () => {
-          if ( !cancelled ) setMapReady( true );
-        } );
       }
+      // No tilesloaded listener means readiness is unknown; keep the watchdog active.
 
       ( host as HTMLDivElement & { __vlCleanup?: () => void } ).__vlCleanup = () => {
         motionListeners.forEach( listener => listener.remove?.() );
@@ -908,7 +912,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     };
 
     // init is async (it awaits importLibrary); wrap so no unhandled promise floats.
-    const runInit = () => { void init().catch( () => { if ( !cancelled ) setMapFailed( true ); } ); };
+    const runInit = () => { void init().catch( () => { if ( isCurrent() ) setMapLifecycle( state => transitionMapLifecycle( state, 'failure' ) ); } ); };
 
     // Do not use the script element's 'load' event as the readiness signal.
     // With Google's loading=async mode, API readiness is intentionally decoupled
@@ -2457,6 +2461,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const previewPlace = mapCandidate || place;
   // Keyless builds cannot initialize Google Maps; keep the local fallback in that case.
   const hasMapBrowserKey = Boolean( MAPS_KEY );
+  const mapPhase = climateMapPhase( hasMapBrowserKey, mapCanvasRequested, mapLifecycle );
   const locationZoneReady = locationTime.source === 'google'
     || locationTime.source === 'fixed'
     || ( locationTime.source === 'default' && ( place.regionCode || '' ).toUpperCase() === 'IN' );
@@ -2630,7 +2635,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     ( heatmapOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
     ( weatherOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
   };
-  const retryMap = () => { setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapFailed( false ); setMapVisible( false ); setMapReady( false ); setMapInitNonce( n => n + 1 ); };
+  const retryMap = () => { mapAttemptRef.current += 1; setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) ); setMapInitNonce( n => n + 1 ); };
 
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
@@ -2864,9 +2869,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         </> ) }
         { !( detailTab === 'air' ? air : weather ) && <><p role="status">{ dataLoading ? 'Loading current readings…' : !hasSelection ? 'Choose a place.' : ( detailTab === 'air' ? airRateLimited : weatherRateLimited ) ? 'Readings temporarily unavailable.' : 'Data unavailable.' }</p>{ !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }</> }
       </section> }
-      { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map">
+      { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">
-          { mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-ready' : '' ) } ref={ mapHost }
+          { mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-visible' : '' ) } ref={ mapHost }
             role="region" aria-label={ 'Map around ' + place.name } /> }
           { !hasMapBrowserKey || mapFailed || !mapVisible ? <div className="vl-live-side-map-placeholder" role="status">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
@@ -2875,6 +2880,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             { !hasMapBrowserKey ? <p>Map unavailable.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : <p>{ mapCanvasRequested ? 'Loading map…' : 'Map loads as you scroll.' }</p> }
           </div> : null }
         </div>
+        { mapPhase === 'painting' && <p className="vl-live-map-loading-note" role="status">Loading map tiles…</p> }
         {/* Standard map; optional provider layer only on explicit interaction. */}
         { !streetViewVisible && mapReady && !mapFailed && hasSelection && ( detailTab === 'air' || precipitationAvailable ) && <div className="vl-live-map-toolbar">
           <VayuLokMapLayerControl mode={ detailTab } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => detailTab === 'air' ? setLayer( activeAirLayer ? null : chosenAirLayer ) : setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } />
@@ -3384,7 +3390,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <button
                       type="button"
                       className="vl-live-map-retry"
-                      onClick={ () => { setMapFailed( false ); setMapVisible( false ); setMapReady( false ); setMapInitNonce( n => n + 1 ); } }
+                      onClick={ retryMap }
                     >
                       Try again
                     </button>
@@ -4933,7 +4939,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-map-layer-tabs button:not(:disabled):not([aria-pressed=true]):hover{background:var(--public-hover-surface)}
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
-        .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-ready{opacity:1}
+        .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
+        .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
         .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-live-side-map-placeholder>svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-side-map-placeholder>strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);color:var(--public-heading)}.vl-live-side-map-placeholder p{margin:0}

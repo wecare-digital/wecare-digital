@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches} from './public_acceptance_contracts.mjs';
+import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation} from './public_acceptance_contracts.mjs';
+import { climateMapPhase, transitionMapLifecycle as transition } from '../src/components/VayuLokMapLifecycle.ts';
 const origin = new URL('https://wecare.digital/');
 for (const path of ['/checkout/?active=1','/checkout?active=1']) assert.ok(legacyRecoveryMatches(new URL(path,origin),origin),path);
 for (const path of ['/checkout/','/checkout/?active=0','/checkout/?active=1&active=1','/checkout/?active=1&a=abc','/checkout/?active=1#basket=foo','/checkout/status/?active=1','https://example.com/checkout/?active=1']) assert.ok(!legacyRecoveryMatches(new URL(path,origin),origin),path);
@@ -26,4 +27,38 @@ assert.throws(() => missingPublicPaths(origin,'../bad'));
 assert.ok(homeHandoffMatches('https://wecare.digital/',origin));
 for (const path of ['/retired-example/','/?utm_source=qa','/#section','https://example.com/'])
   assert.ok(!homeHandoffMatches(new URL(path,origin),origin),path);
-console.log('Public acceptance redirect, isolated reading and missing-URL contracts passed.');
+// Lifecycle: the constructor is not tile confirmation, a late confirmation
+// recovers from the watchdog, and a stale queued paint/timeout cannot demote ready.
+assert.equal(transition('loading','paint'),'painting');
+assert.equal(transition('painting','timeout'),'failed');
+assert.equal(transition('loading','failure'),'failed');
+assert.equal(transition('failed','paint'),'failed');
+assert.equal(transition('failed','tiles'),'ready');
+assert.equal(transition('ready','timeout'),'ready');
+assert.equal(transition('ready','paint'),'ready');
+assert.equal(transition('ready','retry'),'loading');
+assert.equal(climateMapPhase(false,true,'ready'),'unavailable');
+assert.equal(climateMapPhase(true,false,'loading'),'deferred');
+assert.equal(climateMapPhase(true,true,'painting'),'painting');
+const map={phase:null,canvasVisible:false,toolbarVisible:false,fallbackText:'',retryVisible:false};
+const observed=(overrides,expected)=>assert.equal(classifyClimateMapObservation({...map,...overrides}),expected);
+observed({canvasVisible:true},'pending');
+observed({phase:'painting',canvasVisible:true,toolbarVisible:true},'pending');
+observed({phase:'ready',canvasVisible:true},'pending');
+observed({phase:'ready',canvasVisible:true,toolbarVisible:true},'ready');
+observed({canvasVisible:true,toolbarVisible:true},'ready');
+observed({phase:'loading',fallbackText:'Loading map…'},'pending');
+observed({phase:'failed',fallbackText:'Could not load map.',retryVisible:true},'failed');
+observed({fallbackText:'Could not load map.',retryVisible:true},'failed');
+observed({phase:'failed',fallbackText:'Could not load map.'},'pending');
+observed({phase:'unavailable',fallbackText:'Map unavailable.'},'unavailable');
+observed({phase:'unavailable',fallbackText:'Map unavailable.',toolbarVisible:true},'pending');
+observed({phase:'failed',fallbackText:'Could not load map.',retryVisible:true,canvasVisible:true},'pending');
+const climateSource=readFileSync('src/components/VayuLokLive.tsx','utf8');
+assert.ok(climateSource.includes('data-map-phase={ mapPhase }'));
+assert.ok(climateSource.includes("mapWithEvents.addListener( 'tilesloaded'"));
+assert.equal((climateSource.match(/transitionMapLifecycle\( state, 'tiles' \)/g)||[]).length,1,'Only confirmed tile events may enter ready');
+assert.ok(climateSource.includes("mapAttemptRef.current === attempt"));
+assert.ok(climateSource.includes("mapReady = mapLifecycle === 'ready'"));
+assert.ok(climateSource.includes("setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) )"));
+console.log('Public acceptance redirect, isolated reading, missing-URL and map lifecycle contracts passed.');
