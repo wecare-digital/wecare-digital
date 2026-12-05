@@ -1390,6 +1390,16 @@ const WorkflowTerminal: React.FC = () => {
           .wt-call{flex-direction:row;align-items:baseline;gap:12px}
           .wt-time{margin-left:auto}
         }
+        /* In a short embedded viewport the completion footer can wrap to
+           several lines. A fixed total window height starves the trace even
+           with a 340px floor (73px usable at 320x180 on the deployed page).
+           Let the outer panel grow with its chrome and reserve a scrollable
+           240px border box for the trace; its mobile padding leaves 172px
+           readable. Keep normal portrait and desktop geometry unchanged. */
+        @media(max-width:767px) and (max-height:480px){
+          .wt-window{height:auto}
+          .wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}
+        }
         @media(max-width:319px){
           /* 280px Fold is the only real compromise: drop the status dot before sacrificing
              the title or the 44px control. The title gets one small step down, but machine
