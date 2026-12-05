@@ -768,6 +768,12 @@ export default function App ( { Component, pageProps }: AppProps ) {
   {
     return (
       <ErrorBoundary>
+        { router.pathname === '/vault' && (
+          <Head>
+            {/* eslint-disable-next-line @next/next/no-css-tags -- owner-checked Vault uses public design tokens */}
+            <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
+          </Head>
+        ) }
         <Component { ...pageProps } />
       </ErrorBoundary>
     );
