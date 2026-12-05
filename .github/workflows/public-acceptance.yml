@@ -254,7 +254,6 @@ jobs:
       PUBLIC_QA_ENGINE: chromium
       PUBLIC_QA_PROFILE: ${{ matrix.profile }}
       PUBLIC_QA_REVISION: ${{ github.event.pull_request.base.sha }}
-      PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-live
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -271,6 +270,8 @@ jobs:
           ln -s "$RUNNER_TEMP/public-qa-deps/node_modules" node_modules
           "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps "$PUBLIC_QA_ENGINE"
       - name: Read-only public browser observation
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-live
         run: node scripts/audit_public_acceptance.mjs
       - name: Retain reports
         if: always()
@@ -289,7 +290,6 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
       PUBLIC_QA_REVISION: ${{ github.sha }}
       PUBLIC_DESIGN_MODE: check
-      PUBLIC_DESIGN_OUTPUT: ${{ runner.temp }}/design-reference
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -312,6 +312,8 @@ jobs:
           ln -s "$RUNNER_TEMP/public-qa-deps/node_modules/@axe-core/playwright" node_modules/@axe-core/playwright
           "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run gallery geometry, keyboard and accessibility checks
+        env:
+          PUBLIC_DESIGN_OUTPUT: ${{ runner.temp }}/design-reference
         run: npm run qa:public-design
       - name: Retain reports
         if: always()
