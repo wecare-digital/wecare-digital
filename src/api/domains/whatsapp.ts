@@ -1051,29 +1051,24 @@ export interface SystemConfig {
   [ key: string ]: any;
 }
 
-// The settings API (GET/PUT /ai/config) was removed with its Lambda. These three
-// functions keep their signatures so existing settings screens compile, and they
-// report the setting as unavailable instead of calling a route that no longer exists.
-const SETTINGS_API_REMOVED = 'The settings API has been removed.';
-
-/** Always resolves to null: there is no settings API to read from. */
-export async function getSystemConfig ( _configKey: string ): Promise<SystemConfig | null> {
-  return null;
+// Staff-only allowlisted settings; automatic keyword triggers remain read-only.
+export async function getSystemConfig ( configKey: string ): Promise<SystemConfig | null> {
+  const result = await getSystemConfigResult( configKey );
+  return result.ok ? result.data.config : null;
 }
 
-/** Always resolves to a not-found failure, so editors stay disabled. */
-export async function getSystemConfigResult ( _configKey: string ): Promise<ApiResult<{ config: SystemConfig | null }>> {
-  return {
-    ok: false,
-    failure: { kind: 'not-found', status: 404, message: SETTINGS_API_REMOVED, url: '', retryable: false, at: Date.now() },
-  };
+export async function getSystemConfigResult ( configKey: string ): Promise<ApiResult<{ config: SystemConfig | null }>> {
+  return apiCallResult<{ config: SystemConfig | null }>(
+    `${WA_BIZ_BASE}/workspace-settings?${new URLSearchParams( { key: configKey } )}`
+  );
 }
 
-/** Always resolves to false: nothing is saved. */
-export async function updateSystemConfig ( _configKey: string, _config: any ): Promise<boolean> {
-  return false;
+export async function updateSystemConfig ( configKey: string, config: any ): Promise<boolean> {
+  const result = await apiCallResult<{ success: boolean; configKey: string }>(
+    `${WA_BIZ_BASE}/workspace-settings`, { method: 'PUT', body: JSON.stringify( { key: configKey, config } ) }
+  );
+  return result.ok && result.data.success === true && result.data.configKey === configKey;
 }
-
 
 
 // ============================================================================

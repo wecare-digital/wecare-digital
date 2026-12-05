@@ -3,7 +3,7 @@
  *
  * One place where staff can see what launches F001, who may launch it, what it reads, writes
  * and protects, what the customer and staff see, its history and its health, and change the
- * parts that are meant to change without a deploy: keywords, the keyword switch, the
+ * parts that are meant to change without a deploy: manual Subscribe message copy, the
  * opening/confirmation copy, the FlowRegistry row and approved form content.
  *
  * Every launch rule is enforced server-side (lambda_utils.flow_launch); this page shows the
@@ -22,18 +22,8 @@ const CONTRACT = CANONICAL_CONTRACTS[ CAPABILITY ];
 const FLOW = CANONICAL_FLOWS[ CAPABILITY ];
 const F001_FLOW_ID = FLOW.flowId || '';
 const CONFIG_KEY = 'subscribe_messages_config';
-const TRIGGER_CONFIG_KEY = 'flow_triggers_config';
 const ENDPOINT = 'https://wecare.digital/api/wa-business/flow-data';
 const FLOW_HUB_LINK = '/workspace/communications?view=manage&section=flows';
-const MAX_KEYWORDS = 20;
-const MAX_KEYWORD_CHARS = 60;
-/** Commands the inbound dispatcher answers before Flow keywords; a keyword here could never fire. */
-const RESERVED_KEYWORDS = [
-  'hi', 'hello', 'hey', 'menu', 'main menu', 'start', 'get started', 'help', 'faq', 'pay', '/pay',
-  'orders', 'my orders', 'customer id', 'my customer id', 'my id', 'vault', 'review', 'leave review',
-  'feedback', 'submit request', 'drop docs', 'shipments', 'request amendment',
-];
-
 /**
  * The F001 field contract: Flow field -> backend key -> canonical Contact field, where the
  * prefill comes from, whether the customer may change it, the server-side validation, who
@@ -81,16 +71,6 @@ const button: React.CSSProperties = { minHeight: 40, padding: '8px 14px', border
 const input: React.CSSProperties = { display: 'block', width: '100%', padding: 10, border: '1px solid var(--border)', borderRadius: 8, fontSize: 16 };
 const cell: React.CSSProperties = { textAlign: 'left', padding: 8, borderBottom: '1px solid var(--border)', verticalAlign: 'top' };
 
-const normalizeKeywords = ( raw: string ): string[] => {
-  const out: string[] = [];
-  for ( const part of raw.split( ',' ) )
-  {
-    const keyword = part.split( /\s+/ ).filter( Boolean ).join( ' ' ).toLowerCase();
-    if ( keyword && !out.includes( keyword ) ) out.push( keyword );
-  }
-  return out;
-};
-
 const formatEpoch = ( value?: number ) => value ? new Date( value * 1000 ).toLocaleString( 'en-US' ) : '—';
 
 type Check = { label: string; state: string; ok: boolean; requirement: string };
@@ -133,8 +113,6 @@ export default function SubscribeSettings () {
   const [ statusLoading, setStatusLoading ] = useState( true );
   const [ registrySaving, setRegistrySaving ] = useState( false );
   const [ keywordText, setKeywordText ] = useState( CONTRACT.defaultKeywords.join( ', ' ) );
-  const [ keywordEnabled, setKeywordEnabled ] = useState( false );
-  const [ routingSaving, setRoutingSaving ] = useState( false );
   const [ messages, setMessages ] = useState<Messages>( DEFAULTS );
   const [ messagesReady, setMessagesReady ] = useState( false );
   const [ messagesError, setMessagesError ] = useState( '' );
@@ -152,7 +130,6 @@ export default function SubscribeSettings () {
       setStatus( result.data );
       setStatusError( '' );
       setKeywordText( result.data.runtime.keywords.join( ', ' ) );
-      setKeywordEnabled( result.data.runtime.enabled );
     } else
     {
       setStatus( null );
@@ -202,7 +179,7 @@ export default function SubscribeSettings () {
       { label: 'FlowRegistry row', state: status.registryError ? `Unreadable (${status.registryError})` : registry ? registry.status : 'Missing', ok: registryPublished, requirement: 'PUBLISHED' },
       { label: 'Meta status (last sync)', state: meta ? `${meta} · ${formatEpoch( registry?.lastSyncedAt )}` : 'Not synced yet', ok: !meta || meta === 'PUBLISHED' || meta === 'THROTTLED', requirement: 'PUBLISHED when synced' },
       { label: 'Registry matches the F001 contract', state: status.registryProblems.length ? status.registryProblems.join( ' · ' ) : registry ? 'Consistent' : '—', ok: !!registry && status.registryProblems.length === 0, requirement: 'No contradictions' },
-      { label: 'Keyword switch (Workspace)', state: status.runtime.readError ? `Unreadable (${status.runtime.readError})` : status.runtime.enabled ? 'ON' : 'OFF', ok: status.runtime.enabled, requirement: 'ON for keyword launch only' },
+      { label: 'Saved keyword switch (historical)', state: status.runtime.readError ? `Unreadable (${status.runtime.readError})` : status.runtime.enabled ? 'ON' : 'OFF', ok: !status.keywordLaunch.allowed, requirement: 'Automatic launch remains retired' },
     ];
   }, [ status, registry, registryPublished, canonicalPublished ] );
 
@@ -228,48 +205,12 @@ export default function SubscribeSettings () {
     const ok = await confirm( {
       title: next === 'PUBLISHED' ? 'Publish F001 in FlowRegistry?' : 'Return F001 to DRAFT?',
       message: next === 'PUBLISHED'
-        ? 'Customer service-link routing still needs the keyword switch to be ON.'
-        : 'Customer service-link routing stops immediately. Saved profiles and history are not changed.',
+        ? 'Publishing the registry does not enable retired automatic keyword launch.'
+        : 'Saved profiles and history are not changed.',
       confirmText: next === 'PUBLISHED' ? 'Mark PUBLISHED' : 'Return to DRAFT',
       danger: next === 'DRAFT',
     } );
     if ( ok ) await saveRegistry( { status: next }, next === 'PUBLISHED' ? 'FlowRegistry status is PUBLISHED.' : 'FlowRegistry status is DRAFT.' );
-  };
-
-  const saveRouting = async ( event: React.FormEvent ) => {
-    event.preventDefault();
-    const keywords = normalizeKeywords( keywordText );
-    if ( !keywords.length ) { toast.error( 'Add at least one keyword.' ); return; }
-    if ( keywords.length > MAX_KEYWORDS ) { toast.error( `Use ${MAX_KEYWORDS} keywords or fewer.` ); return; }
-    const tooLong = keywords.find( keyword => keyword.length > MAX_KEYWORD_CHARS );
-    if ( tooLong ) { toast.error( `Keywords allow ${MAX_KEYWORD_CHARS} characters: "${tooLong.slice( 0, 20 )}…"` ); return; }
-    const reserved = keywords.filter( keyword => RESERVED_KEYWORDS.includes( keyword ) );
-    if ( reserved.length ) { toast.error( `These are already WhatsApp commands: ${reserved.join( ', ' )}` ); return; }
-    const enable = keywordEnabled && registryPublished && canonicalPublished;
-    setRoutingSaving( true );
-    try
-    {
-      // Read-modify-write of the whole trigger map. A failed read saves nothing, so other
-      // Flows' triggers can never be replaced by a partial copy.
-      const current = await api.getSystemConfigResult( TRIGGER_CONFIG_KEY );
-      if ( !current.ok ) throw new Error( `Keyword settings could not be read, so nothing was saved: ${current.failure.message}` );
-      const stored = current.data.config;
-      const all: Record<string, unknown> = stored && typeof stored === 'object' && !Array.isArray( stored ) ? { ...stored } : {};
-      for ( const [ key, value ] of Object.entries( all ) )
-      {
-        if ( key === CAPABILITY || !value || typeof value !== 'object' ) continue;
-        const theirs = Array.isArray( ( value as { keywords?: unknown } ).keywords ) ? ( value as { keywords: unknown[] } ).keywords : [];
-        const clash = keywords.filter( keyword => theirs.some( other => typeof other === 'string' && other.trim().toLowerCase() === keyword ) );
-        if ( clash.length ) throw new Error( `Already used by the "${key}" trigger: ${clash.join( ', ' )}` );
-      }
-      all[ CAPABILITY ] = { enabled: enable, keywords, flowId: F001_FLOW_ID, entryMode: CONTRACT.entryMode };
-      if ( !await api.updateSystemConfig( TRIGGER_CONFIG_KEY, all ) ) throw new Error( 'Keyword save could not be confirmed. Your edits are still here.' );
-      toast.success( enable ? 'Keywords saved. Keyword launch is ON.' : 'Keywords saved. Keyword launch is OFF.' );
-      void refreshStatus();
-    } catch ( err )
-    {
-      toast.error( err instanceof Error ? err.message : 'Could not save F001 keywords.' );
-    } finally { setRoutingSaving( false ); }
   };
 
   const saveMessages = async ( event: React.FormEvent ) => {
@@ -376,30 +317,18 @@ export default function SubscribeSettings () {
     <div style={ card } aria-label="Who can launch F001">
       <strong>Who can launch it</strong>
       <ul style={ { margin: '8px 0 0', paddingLeft: 20, fontSize: 14 } }>
-        <li>Customers, by typing one exact keyword in the open WhatsApp customer-service window, only while customer keyword launch is ON.</li>
+        <li>Automatic customer keyword launch remains retired; use the supported manual Subscribe Flow.</li>
         <li>Approved template forms and their incoming submissions remain available.</li>
         <li>Never through payment, an approved template or an internal event. The F001 contract rejects those settings.</li>
         <li>Each Flow message carries a one-time link valid for 24 hours. An unknown, expired or already-used link is refused and its button is disabled.</li>
       </ul>
     </div>
 
-    <form onSubmit={ saveRouting } style={ card } aria-label="Keyword entry">
-      <strong>Keyword entry</strong>
-      <p style={ { fontSize: 13 } }>Matching is exact: the whole message, ignoring capital letters and surrounding spaces. The opening message is the New / Returning customer copy below.</p>
-      <fieldset disabled={ routingSaving } style={ { border: 0, padding: 0, margin: 0 } }>
-        <label style={ { display: 'block', marginBottom: 12 } }>
-          Keywords (comma-separated)
-          <input value={ keywordText } onChange={ event => setKeywordText( event.target.value ) } style={ input } />
-        </label>
-        <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 } }>
-          <input type="checkbox" checked={ keywordEnabled && registryPublished && canonicalPublished } disabled={ !registryPublished || !canonicalPublished }
-            onChange={ event => setKeywordEnabled( event.target.checked ) } />
-          Customer keyword launch ON
-        </label>
-        { ( !registryPublished || !canonicalPublished ) && <p role="status" style={ { fontSize: 13 } }>The switch unlocks when the canonical record and the FlowRegistry row are both PUBLISHED.</p> }
-        <button type="submit" style={ button }>{ routingSaving ? 'Saving…' : 'Save keywords' }</button>
-      </fieldset>
-    </form>
+    <section style={ card } aria-label="Keyword entry">
+      <strong>Historical keyword entry (read-only)</strong>
+      <p>Automatic keyword launch is retired. These saved keywords are displayed for reference only.</p>
+      <p>{ status ? ( keywordText || 'No saved keywords' ) : 'Launch status unavailable.' }</p>
+    </section>
 
     <form onSubmit={ saveMessages } style={ card } aria-label="Subscribe messages">
       <strong>What the customer sees</strong>
