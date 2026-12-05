@@ -2,6 +2,10 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const required = [
+  ["src/styles/tokens.css", "--public-muted: rgba(0, 0, 0, 0.60);"],
+  ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:var(--public-card-radius)}"],
+  ["scripts/verify_checkout_fixture.mjs", "assert.equal(tableFrame.radius,'16px'"],
+
   [
     "src/styles/tokens.css",
     "--public-card-radius: 16px;"
@@ -148,6 +152,8 @@ const required = [
   ]
 ];
 const forbidden = [
+  ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:14px}"],
+
   [
     "src/components/BlogIndexView.tsx",
     ".post-card:hover{border-color:"

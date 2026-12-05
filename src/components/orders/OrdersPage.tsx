@@ -1197,7 +1197,7 @@ export default function OrdersPage (): React.ReactElement {
             .ord-page{gap:16px}
             .ord-shell{gap:12px}
             .ord-p,.ord-aside{font-size:18px}
-            .ord-list{padding:0;border-radius:14px}
+            .ord-list{padding:0;border-radius:var(--public-card-radius)}
             .ord-table{min-inline-size:480px}
             .ord-th{padding:10px 8px}
             .ord-td{padding:8px 8px}
