@@ -74,6 +74,24 @@ PROFILE_UPDATE_SENDER_FUNCTION = os.environ.get(
     "PROFILE_UPDATE_SENDER_FUNCTION", "wecare-whatsapp-business-api:live")
 
 
+def _log_profile_error(exc: Exception, stage: str) -> None:
+    # AWS error messages can include indexed customer values. Log only bounded,
+    # known service codes and operations, never exception text or request data.
+    response = getattr(exc, "response", None) or {}
+    code = (response.get("Error") or {}).get("Code") if isinstance(response, dict) else None
+    operation = getattr(exc, "operation_name", None)
+    known_codes = {
+        "ValidationException", "AccessDeniedException", "ResourceNotFoundException",
+        "ConditionalCheckFailedException", "ProvisionedThroughputExceededException",
+        "ThrottlingException", "RequestLimitExceeded", "InternalServerError",
+        "TransactionCanceledException", "ServiceUnavailable",
+    }
+    known_operations = {"Query", "GetItem", "PutItem", "UpdateItem", "DeleteItem", "TransactWriteItems"}
+    logger.error(json.dumps({"event": "customer_profile_error", "error": type(exc).__name__,
+                             "stage": stage, "awsErrorCode": code if code in known_codes else "other",
+                             "awsOperation": operation if operation in known_operations else "other"}))
+
+
 def _no_store(response: Dict[str, Any]) -> Dict[str, Any]:
     hardened = dict(response)
     hardened["headers"] = customer_session.harden_session_headers(response.get("headers") or {})
@@ -835,7 +853,9 @@ def _upsert_contact(*, customer_id: str, phone: str, email: Optional[str] = None
         "companyName": company_name or "",
         "designation": designation or "",
         "phone": phone,
-        "email": email or "",
+        # email-index is a sparse DynamoDB GSI: an empty string is not a valid index key.
+        # A WhatsApp-only customer must be creatable without an email or verification proof.
+        **({"email": email} if email else {}),
         "tags": [CUSTOMER_TAG],
         "checkoutCustomerId": customer_id,
         "phoneVerifiedAt": now,
@@ -983,7 +1003,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             # produces the same generic 409 it always did.
             owned = _attempt_claim(phone, identity_session)
     except Exception as exc:  # noqa: BLE001
-        logger.error(json.dumps({"event": "customer_profile_error", "error": type(exc).__name__}))
+        _log_profile_error(exc, "ownership_lookup")
         return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
     creating = owned is None
     # Empty POST is the authenticated identity bootstrap used immediately after WhatsApp-OTP
@@ -1067,7 +1087,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return _no_store(cors_response(409, {"error": "CONTACT_IDENTITY_CONFLICT"}, origin))
         raise
     except Exception as exc:  # noqa: BLE001
-        logger.error(json.dumps({"event": "customer_profile_error", "error": type(exc).__name__}))
+        _log_profile_error(exc, "profile_upsert")
         return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
 
     logger.info(json.dumps({"event": "checkout_customer_profile_saved",
