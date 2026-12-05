@@ -14,6 +14,7 @@ import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { canonicalOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
+import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
 
 const {origin, snapshot} = qaOrigin();
@@ -54,12 +55,7 @@ const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId=
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
 const sdk = 'window.Razorpay=class{constructor(o){this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
-const staticPage = new Set(['/','/shop/','/checkout/','/checkout/status/','/checkout/success/','/auth','/auth/','/orders/','/orders/request/','/elsewhere/arogya-yatra/']);
-const allowedStatic = url => url.origin===origin.origin && (
-  staticPage.has(url.pathname) || url.pathname.startsWith('/_next/static/') ||
-  /^\/_next\/data\/[^/]+\/(?:index|checkout(?:\/status|\/success)?|auth|orders(?:\/request)?|shop|elsewhere\/arogya-yatra)\.json$/.test(url.pathname) ||
-  /^\/(?:favicon\.ico|robots\.txt|manifest\.json|[^/]+\.(?:woff2?|png|svg|ico))$/.test(url.pathname)
-);
+const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
 const invoiceUrl = new URL('/qa-fixture/invoice?X-Amz-Signature=synthetic-only',origin).href;
