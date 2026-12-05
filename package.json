@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev-with-global-css.cjs",
     "build": "node scripts/generate-public-pages.js && node scripts/generate-vendor-css.js && next build && node scripts/generate-sitemap.js && node scripts/generate-blog-search-index.js && node scripts/generate-blog-rss.js && node scripts/generate-llms-txt.js",
     "start": "next start",
     "lint": "eslint .",
