@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # owns its live contract. Requiring out/auth/index.html would make every valid
 # static production build fail.
 CUSTOMER_PAGES = ('/checkout/', '/orders/', '/orders/request/',
-                  '/checkout/status/', '/checkout/success/')
+                  '/checkout/status/', '/checkout/success/', '/vault/')
 RETIRED_HOSTS = {'bnbclub.in', 'legalchamp.in', 'nofault.in', 'ritualguru.in', 'swdhya.in'}
 
 
@@ -38,16 +38,32 @@ class Page(HTMLParser):
         super().__init__()
         self.tags = set()
         self.links = []
+        self.stylesheets = []
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
+        attributes = dict(attrs)
         if tag == 'a':
-            self.links.append(dict(attrs).get('href', ''))
+            self.links.append(attributes.get('href', ''))
+        if tag == 'link' and 'stylesheet' in (attributes.get('rel') or '').lower().split():
+            self.stylesheets.append(attributes.get('href', ''))
 
 
 def check_html(path, html, export_dir=None):
     page = Page()
     page.feed(html)
+    # The exact-file Vault route is a private, intentionally blank static shell.
+    # A path-only export serves its authenticated ?file= handoff as well.
+    if path == '/vault/':
+        stylesheet = '/vendor/global-public.css'
+        failures = []
+        if page.stylesheets.count(stylesheet) != 1:
+            failures.append(f'{path}: expected exactly one public stylesheet')
+        if '/vendor/global-workspace.css' in page.stylesheets:
+            failures.append(f'{path}: must not load the staff stylesheet')
+        if export_dir is not None and not (export_dir / stylesheet.lstrip('/')).is_file():
+            failures.append(f'{path}: missing exported public stylesheet')
+        return failures
     failures = [f'{path}: missing {tag}' for tag in ('header', 'footer', 'h1', 'main')
                 if tag not in page.tags]
     for href in page.links:
