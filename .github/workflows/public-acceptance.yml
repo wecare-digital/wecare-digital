@@ -138,6 +138,7 @@ jobs:
           name: exact-public-export
           path: ${{ runner.temp }}/public-export
       - name: Start TLS loopback snapshot
+        id: snapshot
         if: ${{ !inputs.live_observation }}
         run: |
           cd "$RUNNER_TEMP/public-export"
