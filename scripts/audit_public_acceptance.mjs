@@ -315,6 +315,8 @@ try {
       }));
       result.metadata = metadata;
       if (!metadata.title.trim() || !metadata.lang) result.failures.push('Missing title or document language');
+      if (['/aastha/panchang/', '/atmos/nano-climate/'].includes(route.path) && metadata.title.length > 60) result.failures.push('Reviewed title exceeds 60 characters');
+      if (['/anew/', '/atmos/mattercount/energy-calculator/', '/atmos/mattercount/cbam-supplier-pack/', '/atmos/mattercount/permit-tracker/', '/atmos/mattercount/scope-1-2-inventory/'].includes(route.path) && metadata.descriptions.some(value => value.length > 160)) result.failures.push('Reviewed description exceeds 160 characters');
       if (metadata.mainCount !== 1 || metadata.h1Count !== 1) result.failures.push('Expected one main and one h1');
       if (metadata.scrollWidth > metadata.width + 2) {
         result.failures.push('Horizontal page overflow');
@@ -401,6 +403,52 @@ try {
       }
       if (rotation.issues.some(issue => issue.includes('did not continue'))) result.notes.push('Headline rotation did not continue beyond its first cycle.');
       if (result.words.length > 1) result.notes.push('Visually review balanced wording and screen-reader behavior separately.');
+      // The Home trace is real content in the static export. Measure the
+      // compiled panel, not just the hero or document width.
+      if (route.path === '/') {
+        stage = 'home-runtime-visibility';
+        const runtime = page.locator('.home-flow-panel .wt-window');
+        await runtime.waitFor({state:'visible', timeout:10000});
+        const measure = () => runtime.evaluate(windowEl => {
+          const space = windowEl.querySelector('.wt-space');
+          const bounds = windowEl.getBoundingClientRect();
+          const style = space && getComputedStyle(space);
+          const usableHeight = space && style
+            ? space.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) : 0;
+          const hidden = el => {
+            for (let node = el; node; node = node.parentElement) {
+              const css = getComputedStyle(node);
+              if (css.display === 'none' || css.visibility === 'hidden' || Number(css.opacity) === 0) return true;
+            }
+            return false;
+          };
+          const rows = [...windowEl.querySelectorAll('.wt-step')];
+          const area = space?.getBoundingClientRect();
+          const visibleRows = area ? rows.filter(row => {
+            const rect = row.getBoundingClientRect();
+            return rect.height > 0 && rect.width > 0 && rect.bottom > area.top
+              && rect.top < area.bottom && !hidden(row);
+          }).length : 0;
+          return {width:bounds.width,height:bounds.height,usableHeight,rows:rows.length,visibleRows,
+            hidden:!space || hidden(space),left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
+        });
+        const check = (metrics, label) => {
+          if (metrics.hidden || metrics.width <= 0 || metrics.height < 240 || metrics.usableHeight < 120
+            || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
+            result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
+        };
+        await page.waitForTimeout(400); // allow the static row entrance animation to settle
+        result.runtime = {normal:await measure()};
+        check(result.runtime.normal, 'normal viewport');
+        if (snapshot && profile.width <= 767) {
+          const original = page.viewportSize();
+          try {
+            await page.setViewportSize({width:320,height:180});
+            result.runtime.compact = await measure();
+            check(result.runtime.compact, 'short embedded viewport');
+          } finally { if (original) await page.setViewportSize(original); }
+        }
+      }
       // The merged map-free Nano Climate page replaces the globe with a clock,
       // a place combobox and Air/Weather tabs. Audit the actual compact controls;
       // no provider call or invented reading is needed in this static snapshot.
@@ -615,12 +663,12 @@ try {
         await verifyMode(weather,air,'#vl-live-weather-panel','Weather');
         await verifyReadingScope('weather');
         if (climateFixture) {
-          const imperial = region.getByRole('button', {name:'Imperial units (Fahrenheit)',exact:true});
+          const imperial = region.getByRole('button', {name:'°F — Imperial units (Fahrenheit)',exact:true});
           await imperial.click();
           if (await imperial.getAttribute('aria-pressed') !== 'true') result.failures.push('Imperial units not selected');
           if (!(await current.locator('.vl-live-air-aqi-unit').textContent()).includes('°F')) result.failures.push('Current weather unit did not update');
           if (!(await current.locator('.vl-live-air-aqi-number').textContent()).includes('73.4')) result.failures.push('Current temperature did not convert from 23 Celsius');
-          await region.getByRole('button',{name:'Metric units (Celsius)',exact:true}).click();
+          await region.getByRole('button',{name:'°C — Metric units (Celsius)',exact:true}).click();
         }
         if (!(await map.locator('.vl-live-map-status').getByText('Standard map',{exact:true}).isVisible())) result.failures.push('Default India weather map is not the standard map');
         if (await map.getByRole('group',{name:'Weather map layer',exact:true}).count()) result.failures.push('Unsupported weather layer selector appeared in India');
@@ -683,6 +731,12 @@ try {
       }
       stage = 'accessibility';
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      if (route.path === '/atmos/nano-climate/') {
+        // These Lighthouse findings also need axe best-practice checks, beyond the WCAG tag set.
+        const focused = await new AxeBuilder({ page }).withRules(['heading-order', 'label-content-name-mismatch']).analyze();
+        for (const violation of focused.violations) if (!axe.violations.some(item => item.id === violation.id)) axe.violations.push(violation);
+        for (const item of focused.incomplete) if (!axe.incomplete.some(existing => existing.id === item.id)) axe.incomplete.push(item);
+      }
       result.axe = {
         // Record selector targets, not HTML, inputs or customer data. The
         // anonymous context and blocked writes remain mandatory.

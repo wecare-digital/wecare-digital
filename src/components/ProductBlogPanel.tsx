@@ -84,8 +84,27 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
   const [ allCards, setAllCards ] = useState<BlogCard[] | null>( null );
   const [ failed, setFailed ] = useState( false );
   const [ attempt, setAttempt ] = useState( 0 );
+  const [ indexRequested, setIndexRequested ] = useState( false );
+  const panelRef = useRef<HTMLElement | null>( null );
+  // Keep the static editorial seed; only fetch and render the full corpus near the actual rail.
   useEffect( () => {
-    if ( !initialCategories ) return;
+    if ( !initialCategories || indexRequested ) return;
+    const target = panelRef.current;
+    if ( !target || typeof IntersectionObserver === 'undefined' ) {
+      setIndexRequested( true );
+      return;
+    }
+    const observer = new IntersectionObserver( entries => {
+      if ( entries.some( entry => entry.isIntersecting ) ) {
+        setIndexRequested( true );
+        observer.disconnect();
+      }
+    }, { rootMargin: '120px 0px', threshold: 0.01 } );
+    observer.observe( target );
+    return () => observer.disconnect();
+  }, [ initialCategories, indexRequested ] );
+  useEffect( () => {
+    if ( !initialCategories || !indexRequested ) return;
     let active = true;
     loadBlogCardIndex().then( cards => {
       // The generator emits an empty index when its API source is unavailable. Keep the
@@ -94,7 +113,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       if ( active ) { setAllCards( cards ); setFailed( false ); }
     } ).catch( () => { if ( active ) setFailed( true ); } );
     return () => { active = false; };
-  }, [ initialCategories, attempt ] );
+  }, [ initialCategories, attempt, indexRequested ] );
   const cards = allCards ?? initialCards;
   // The real categories present in the data, sorted. No "All" - owner instruction.
   const categories = useMemo<string[]>( () => {
@@ -183,7 +202,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
   const showPager = filtered.length > 0 && pageCount > 1;
 
   return (
-    <aside className="pbp" aria-label={ heading }>
+    <aside className="pbp" ref={ panelRef } aria-label={ heading } onFocusCapture={ () => setIndexRequested( true ) } onPointerDownCapture={ () => setIndexRequested( true ) }>
       {/* HEADER ROW: the heading on the left, the pager arrows pinned top-right (owner choice).
           Paging lives at the top so it is reachable without scrolling past the cards; the slim
           progress bar sits directly under this row as the position indicator. */}
@@ -227,7 +246,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       </div>
 
       { query.trim() && filtered.length > 0 && <p className="pbp-sr" role="status">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' } found{ !allCards && initialCategories ? ' in the currently loaded posts' : '' }</p> }
-      { initialCategories && !allCards && (
+      { initialCategories && indexRequested && !allCards && (
         <div className={ failed ? 'pbp-load is-error' : 'pbp-load pbp-sr' } data-public-state={ failed ? 'error' : undefined } data-public-state-density={ failed ? 'compact' : undefined } role="status">
           { failed
             ? <>{ publicActionText( 'failure' ) } <button type="button" onClick={ () => setAttempt( value => value + 1 ) }>Try again</button></>

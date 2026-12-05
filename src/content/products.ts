@@ -155,7 +155,7 @@ export const PRODUCTS: ProductDef[] = [
     blurb: 'A second look at a decision that matters.',
     title: buildPageTitle( 'Anew — a second look at a decision' ),
     description:
-      'Share a decision you’re weighing and receive a written reflection — what matters most, what’s driving it, what deserves another look. No calls; read in your own time.',
+      'Share a decision and receive a written reflection on what matters, what drives it and what deserves another look. No calls; read in your own time.',
     frame: 'Reflection into',
     words: cycle( 'clarity', 'action', 'direction', 'focus' ),
     sub: 'Share what you’re considering. Receive a written reflection on your situation that you can read and revisit in your own time — no calls.',

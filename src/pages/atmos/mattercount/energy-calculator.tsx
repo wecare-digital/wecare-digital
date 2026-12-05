@@ -31,7 +31,7 @@ const WORDS = [
 ];
 
 const TITLE = `${ PRODUCT_NAME } energy saving calculator | WECARE.DIGITAL`;
-const DESCRIPTION = `Free energy saving estimate for a plant measure. Enter before and after energy use and price to see yearly saving, payback and NPV with every step shown. Runs in your browser, no login.`;
+const DESCRIPTION = `Estimate yearly energy savings, payback and NPV from before-and-after plant energy use and price. Free, browser-based, no login.`;
 
 const jsonLd = (): Record<string, unknown>[] => [
   {

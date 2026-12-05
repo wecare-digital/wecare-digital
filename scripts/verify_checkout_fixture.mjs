@@ -521,6 +521,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     let activeKey = requestKey, activeOptions = options;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
       ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
+      ...(phase === 'saving' ? { amountPaise: amount } : {}),
       ...(phase === 'received' ? { canSubmitAnother: true, amountPaise: amount } : {}) });
     try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
@@ -558,7 +559,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         }
         if (url.pathname === '/api/ecommerce/verify-callback' && method === 'POST') {
           assert.equal(req.postDataJSON().razorpay_order_id, activeOptions.orderId);
-          verifies++; phase = 'received';
+          verifies++; phase = verifies === 1 ? 'saving' : 'received';
           return json(route, { status: 'VERIFIED_PAID' });
         }
         if (url.pathname === '/api/ecommerce/checkout' && method === 'POST') {
@@ -719,12 +720,30 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(prepares, 1);
       assert.equal(resumes, 1);
       await page.evaluate(() => window.fixtureCapture());
+      await page.getByRole('heading', { name: 'Saving request', exact: true }).waitFor();
+      assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes(amendment ? '286.87' : '74.68'));
+      assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).count(), 0);
+      phase = 'received';
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
       assert.equal(new URL(page.url()).pathname, '/checkout/');
       await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
       await page.getByText('Amount paid', { exact: true }).waitFor();
       assert.ok((await page.locator('.receipt-total').innerText()).includes(amendment ? '286.87' : '74.68'));
-      // A durable paid request unlocks a fresh draft even while the staff request remains open.
+      // Reopening the same checkout after a durable capture must show the stored
+      // paid amount, not silently open a new payable draft. No live provider call.
+      const receiptPage = await context.newPage();
+      try {
+        await receiptPage.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+        await receiptPage.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
+        const reopened = receiptPage.locator('.sr-recovery');
+        assert.match(await reopened.innerText(), /Amount paid/);
+        assert.ok((await reopened.innerText()).includes(amendment ? '286.87' : '74.68'));
+        assert.equal(await receiptPage.getByRole('button', { name: payLabel, exact: true }).count(), 0);
+        assert.equal(await receiptPage.getByRole('button', { name: anotherLabel, exact: true }).count(), 1);
+        assert.equal(prepares, 1);
+      } finally { await receiptPage.close(); }
+      // A durable paid request unlocks an explicit fresh draft even while the staff request remains open.
       await page.getByRole('button', { name: anotherLabel, exact: true }).click();
       await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
@@ -770,6 +789,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       for (const row of await paidRows.all()) {
         assert.equal(await row.getByText(number, { exact: true }).count(), 1);
         assert.equal(await row.getByText('Paid', { exact: true }).count(), 1);
+        assert.ok((await row.innerText()).includes(amendment ? '286.87' : '74.68'));
       }
       await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Choose order or request invoice' }).click();
       const chooser = page.getByRole('region', { name: 'Choose invoice' });
@@ -786,6 +806,10 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(invoiceReads, 2);
       await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
+      await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
+      assert.match(await page.locator('.sr-recovery').innerText(), /Amount paid/);
+      assert.ok((await page.locator('.sr-recovery').innerText()).includes(amendment ? '286.87' : '74.68'));
+      await page.getByRole('button', { name: anotherLabel, exact: true }).click();
       await page.getByRole('heading', { name: draftHeading, exact: true }).waitFor();
       assert.equal(await page.getByRole('textbox', { name: noteLabel }).inputValue(), '');
       assert.equal(prepares, 2);

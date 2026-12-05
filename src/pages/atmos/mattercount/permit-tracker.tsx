@@ -28,7 +28,7 @@ const WORDS = [
 ];
 
 const TITLE = `${ PRODUCT_NAME } Permit tracker | WECARE.DIGITAL`;
-const DESCRIPTION = `Free register for your permits, limits and renewal dates. Enter the dates and limits from your own permits and see what is due or unknown. Runs in your browser, no login, no limits supplied.`;
+const DESCRIPTION = `Track permits, limits and renewal dates from your own records. See what is due or unknown. Free, browser-based, no login or supplied limits.`;
 
 const jsonLd = (): Record<string, unknown>[] => [
   {
