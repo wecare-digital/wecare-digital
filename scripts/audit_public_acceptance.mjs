@@ -424,28 +424,37 @@ try {
           };
           const rows = [...windowEl.querySelectorAll('.wt-step')];
           const area = space?.getBoundingClientRect();
+          const foot = windowEl.querySelector('.wt-foot')?.getBoundingClientRect();
           const visibleRows = area ? rows.filter(row => {
             const rect = row.getBoundingClientRect();
             return rect.height > 0 && rect.width > 0 && rect.bottom > area.top
               && rect.top < area.bottom && !hidden(row);
           }).length : 0;
           return {width:bounds.width,height:bounds.height,usableHeight,rows:rows.length,visibleRows,
-            hidden:!space || hidden(space),left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
+            hidden:!space || hidden(space),footerContained:!!(area && foot && area.bottom <= foot.top + 2 && foot.bottom <= bounds.bottom + 2),
+            left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
         });
         const check = (metrics, label) => {
-          if (metrics.hidden || metrics.width <= 0 || metrics.height < 240 || metrics.usableHeight < 120
+          if (metrics.hidden || !metrics.footerContained || metrics.width <= 0 || metrics.height < 240 || metrics.usableHeight < 120
             || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
             result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
         };
         await page.waitForTimeout(400); // allow the static row entrance animation to settle
         result.runtime = {normal:await measure()};
         check(result.runtime.normal, 'normal viewport');
-        if (snapshot && profile.width <= 767) {
+        // Exercise the deployed layout too, not only the immutable export.
+        // The wrapped completion footer must never consume the readable trace.
+        if (profile.width <= 767) {
           const original = page.viewportSize();
           try {
-            await page.setViewportSize({width:320,height:180});
-            result.runtime.compact = await measure();
-            check(result.runtime.compact, 'short embedded viewport');
+            for (const [key, width, height] of [
+              ['compact', 320, 180], ['compactFold', 280, 180],
+              ['compactStress', 160, 180], ['compactStressTall', 160, 480],
+            ]) {
+              await page.setViewportSize({width,height});
+              result.runtime[key] = await measure();
+              check(result.runtime[key], 'short embedded viewport ' + width + 'x' + height);
+            }
           } finally { if (original) await page.setViewportSize(original); }
         }
       }
