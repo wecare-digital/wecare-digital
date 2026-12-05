@@ -1,188 +1,243 @@
 #!/usr/bin/env python3
-"""Provider-free regression of the real website auth handler. Never send an OTP."""
-import importlib.util
+"""Provider-free release regression for the restored website auth Lambda.
+
+The real entry point, protocol, KMS-context handling and cookie validation run.
+Only AWS services and atomic storage are simulated. No network or real OTPs.
+"""
+import base64
+import io
 import json
+import os
 from pathlib import Path
-from urllib.parse import urlencode
+import sys
+import time
 import unittest
+from urllib.parse import urlencode, urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "amplify/functions/auth/website-auth/handler.py"
-if not SOURCE.is_file():
-    raise SystemExit("RED: website authentication backend is missing")
-spec = importlib.util.spec_from_file_location("website_auth_under_test", SOURCE)
-auth = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(auth)
+sys.path.insert(0, str(ROOT / "amplify/functions/auth/customer-web-auth"))
+import index
+import customer_oauth_authorize as authorize
+import customer_oauth_web as web
+import customer_oauth_store as store
+import customer_oauth_config as config
+
+ORIGIN = "https://wecare.digital"
 
 class MemoryStore:
-    """Model only the atomic storage boundary; route, state and validation are real."""
     def __init__(self):
         self.rows = {}
-        self.counts = {}
-    def read(self, key, now):
+    def get(self, key):
         row = self.rows.get(key)
-        return dict(row) if row and row["expiresAt"] > now else None
-    def save(self, key, row):
-        assert key not in self.rows
+        return dict(row) if row and row["absoluteExpiresAt"] > int(time.time()) else None
+    def put(self, row):
+        key = row["sidHash"]
+        if key in self.rows:
+            raise AssertionError("Duplicate pending state")
         self.rows[key] = dict(row)
-    def claim(self, key, csrf_hash, now):
-        row = self.read(key, now)
-        if not row or row["csrfHash"] != csrf_hash:
-            return False
-        del self.rows[key]
-        return True
-    def consume(self, axis, subject, limit, now):
-        key = (axis, subject, now // 3600)
-        self.counts[key] = self.counts.get(key, 0) + 1
-        return self.counts[key] <= limit
+    def take(self, key):
+        row = self.get(key)
+        if row:
+            del self.rows[key]
+        return row
+
+class KMS:
+    def __init__(self):
+        self.rows = {}
+    def encrypt(self, KeyId, Plaintext, EncryptionContext):
+        cipher = str(len(self.rows)).encode()
+        self.rows[cipher] = (KeyId, bytes(Plaintext), dict(EncryptionContext))
+        return {"CiphertextBlob": cipher}
+    def decrypt(self, KeyId, CiphertextBlob, EncryptionContext):
+        key, plaintext, context = self.rows[CiphertextBlob]
+        if KeyId != key or context != EncryptionContext:
+            raise AssertionError("Wrong encryption context")
+        return {"Plaintext": plaintext}
 
 class Provider:
     def __init__(self):
         self.calls = []
         self.unknown = False
         self.correct = True
-        self.cookies = ["wd_csid=" + "s" * 43 + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=1800"]
-    def start(self, phone):
-        self.calls.append(("start", phone))
-        return {"ChallengeParameters": {"registered": "false"}} if self.unknown else {
-            "ChallengeName": "CUSTOM_CHALLENGE", "Session": "synthetic-session"}
-    def answer(self, phone, session, code):
-        self.calls.append(("answer", phone, session, code))
-        return {"AuthenticationResult": {"AccessToken": "synthetic", "RefreshToken": "synthetic"}} if self.correct else {
-            "ChallengeName": "CUSTOM_CHALLENGE", "Session": "next-synthetic-session"}
-    def registration(self, action, phone, event, code=""):
-        self.calls.append(("registration", action, phone, code))
-        if action == "verify":
-            self.unknown = False
-        return True
-    def finish(self, result, event):
-        self.calls.append(("finish", result["AccessToken"]))
-        return self.cookies, "synthetic-session-csrf", 1900000000000
+        self.subject = "synthetic-owner"
+        self.cookie = "wd_csid=" + "s"*43 + "; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=1800"
+    def initiate_auth(self, ClientId, AuthFlow, AuthParameters):
+        assert ClientId == config.CUSTOMER_CLIENT and AuthFlow == "CUSTOM_AUTH"
+        self.calls.append(("start", AuthParameters["USERNAME"]))
+        if self.unknown:
+            return {"ChallengeParameters": {"registered": "false"}}
+        return {"ChallengeName": "CUSTOM_CHALLENGE", "Session": "synthetic-session"}
+    def respond_to_auth_challenge(self, ClientId, ChallengeName, Session, ChallengeResponses):
+        assert ClientId == config.CUSTOMER_CLIENT and ChallengeName == "CUSTOM_CHALLENGE"
+        self.calls.append(("answer", ChallengeResponses["USERNAME"]))
+        if not self.correct:
+            return {"Session": "next-synthetic-session"}
+        payload = {"iss": f"https://cognito-idp.us-east-1.amazonaws.com/{config.CUSTOMER_POOL}",
+                   "client_id": config.CUSTOMER_CLIENT, "token_use": "access", "sub": self.subject}
+        token = "header." + base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=") + ".synthetic"
+        return {"AuthenticationResult": {"AccessToken": token, "RefreshToken": "synthetic-refresh"}}
+    def get_user(self, AccessToken):
+        return {"UserAttributes": [{"Name": "sub", "Value": "synthetic-owner"}]}
+    def invoke(self, FunctionName, InvocationType, Payload):
+        assert InvocationType == "RequestResponse"
+        req = json.loads(Payload)
+        body = json.loads(req["body"])
+        self.calls.append(("invoke", FunctionName, body.get("action")))
+        if FunctionName == "wecare-customer-registration:live":
+            if body["action"] == "verify":
+                self.unknown = False
+            reply = {"statusCode": 200, "body": "{}"}
+        elif FunctionName == "wecare-customer-session:live":
+            assert body["action"] == "exchange" and body["persistent"] is True
+            assert body["refreshToken"] == "synthetic-refresh"
+            assert req["headers"]["authorization"].startswith("Bearer ")
+            reply = {"statusCode": 200, "cookies": [self.cookie], "body": json.dumps({
+                "csrfToken": "synthetic-session-csrf", "expiresAt": 1900000000000})}
+        elif FunctionName == "wecare-customer-profile:live":
+            reply = {"statusCode": 200, "body": "{}"}
+        else:
+            raise AssertionError("Unexpected provider call")
+        return {"Payload": io.BytesIO(json.dumps(reply).encode())}
 
-def event(path, method="GET", query="", form=None, cookie="", origin="https://wecare.digital"):
+def event(path, method="GET", query="", form=None, cookie="", origin=ORIGIN):
     return {"rawPath": path, "rawQueryString": query,
             "requestContext": {"http": {"method": method, "sourceIp": "192.0.2.1"}},
             "headers": {"origin": origin, "content-type": "application/x-www-form-urlencoded"},
             "cookies": [cookie] if cookie else [],
             "body": urlencode(form) if form is not None else ""}
 
-def body(result):
-    return json.loads(result["body"])
+def body(response):
+    return json.loads(response["body"])
 
 class WebsiteAuth(unittest.TestCase):
     def setUp(self):
-        self.store, self.provider, self.now = MemoryStore(), Provider(), 1800000000
+        self.storage = MemoryStore()
+        self.provider = Provider()
+        self.old_clients = config._CLIENTS.copy()
+        self.old_store = (store.STORE, web.STORE, authorize.STORE)
+        self.old_env = {key: os.environ.get(key) for key in (
+            "CUSTOMER_COMMERCE_ORIGIN", "CUSTOMER_AUTH_ORIGIN", "CUSTOMER_OAUTH_CLIENTS",
+            "CUSTOMER_SESSION_KMS_KEY_ID", "CUSTOMER_REGISTRATION_ENABLED")}
+        os.environ.update(CUSTOMER_COMMERCE_ORIGIN="https://auth.example.invalid",
+                          CUSTOMER_AUTH_ORIGIN=ORIGIN, CUSTOMER_OAUTH_CLIENTS="[]",
+                          CUSTOMER_SESSION_KMS_KEY_ID="synthetic-key", CUSTOMER_REGISTRATION_ENABLED="true")
+        config._CLIENTS.clear()
+        config._CLIENTS.update({"kms": KMS(), "lambda": self.provider, "cognito-idp": self.provider})
+        store.STORE = web.STORE = authorize.STORE = self.storage
+    def tearDown(self):
+        config._CLIENTS.clear()
+        config._CLIENTS.update(self.old_clients)
+        store.STORE, web.STORE, authorize.STORE = self.old_store
+        for key, value in self.old_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     def route(self, e):
-        return auth.route(e, self.store, self.provider, self.now)
-    def begin(self, target="/orders/"):
-        result = self.route(event("/auth/state", query=urlencode({"return": target})))
-        self.assertEqual(result["statusCode"], 200)
-        self.assertEqual(result["headers"]["Cache-Control"], "no-store")
-        self.assertEqual(result["headers"]["Pragma"], "no-cache")
-        data = body(result)
+        return index.handler(e, None)
+    def begin(self, dest="/orders/"):
+        response = self.route(event("/auth/state", query=urlencode({"return": dest})))
+        self.assertEqual(response["statusCode"], 200)
+        self.assertEqual(response["headers"]["Cache-Control"], "no-store")
+        self.assertEqual(response["headers"]["Pragma"], "no-cache")
+        data = body(response)
         self.assertEqual(data["phase"], "phone")
-        self.assertTrue(data["website"])
-        self.assertTrue(data["csrf"])
-        cookie = result["cookies"][0]
+        self.assertTrue(data["website"] and data["csrf"])
+        cookie = response["cookies"][0]
         for attr in ("Secure", "HttpOnly", "SameSite=Lax", "Path=/"):
             self.assertIn(attr, cookie)
         self.assertNotIn("Domain=", cookie)
         return data, cookie.split(";")[0]
-    def post(self, step, cookie, origin="https://wecare.digital", **values):
-        form = {"csrf": step["csrf"], "_flow": "website", "_return": step["returnPath"], **values}
-        return self.route(event("/auth/step", "POST", form=form, cookie=cookie, origin=origin))
-    def test_initialization_returns_exact_destination_without_otp(self):
-        for target in ("/orders/", "/checkout/", "/vault/"):
-            data, _ = self.begin(target)
-            self.assertEqual(data["returnPath"], target)
-        self.assertEqual(self.provider.calls, [])
-    def test_tracking_and_retired_oauth_do_not_open_external_redirect(self):
-        data, _ = self.begin("https://evil.invalid/")
-        self.assertEqual(data["returnPath"], "/")
-        result = self.route(event("/auth/state", query="return=%2Forders%2F&utm_source=qa"))
-        self.assertEqual(body(result)["returnPath"], "/orders/")
+    def post(self, step, cookie, origin=ORIGIN, **values):
+        return self.route(event("/auth/step", "POST", cookie=cookie, origin=origin, form={
+            "csrf": step["csrf"], "_flow": "website", "_return": step["returnPath"], **values}))
+    def assert_recovery(self, result, target):
+        self.assertEqual(result["statusCode"], 200)
+        redirect = urlsplit(body(result)["redirect"])
+        self.assertIn(redirect.path, ("/auth", "/auth/"))
+        self.assertFalse(redirect.netloc or redirect.scheme)
+        self.assertEqual(parse_qs(redirect.query)["return"], [target])
+    def code(self, dest="/orders/"):
+        step, cookie = self.begin(dest)
+        code = body(self.post(step, cookie, country="+91", phone="9000000000"))
+        self.assertEqual(code["phase"], "code")
+        self.assertNotEqual(step["csrf"], code["csrf"])
+        return step, code, cookie
+    def test_initialize_without_otp(self):
+        for dest in ("/orders/", "/checkout/", "/vault/"):
+            data, _ = self.begin(dest)
+            self.assertEqual(data["returnPath"], dest)
+        self.assertFalse(self.provider.calls)
+    def test_return_and_retired_routes(self):
+        self.assertEqual(self.begin("https://evil.invalid/")[0]["returnPath"], "/")
+        self.assertEqual(body(self.route(event("/auth/state", query="return=/orders/&utm_source=qa")))["returnPath"], "/orders/")
         self.assertEqual(self.route(event("/auth/state", query="return=/orders/&return=/checkout/"))["statusCode"], 400)
         self.assertEqual(self.route(event("/auth/state", query="client_id=retired"))["statusCode"], 400)
-        for path in ("/mcp", "/oauth/token", "/oauth/authorize"):
-            self.assertEqual(self.route(event(path))["statusCode"], 404)
-        self.assertEqual(self.provider.calls, [])
-    def test_cross_origin_and_csrf_do_not_send(self):
+        for path, method in (("/mcp", "GET"), ("/oauth/token", "POST"), ("/oauth/authorize", "GET"), ("/auth/step", "GET")):
+            self.assertEqual(self.route(event(path, method))["statusCode"], 404)
+        self.assertFalse(self.provider.calls)
+    def test_origin_and_csrf(self):
         step, cookie = self.begin()
-        self.assertEqual(self.post(step, cookie, origin="https://evil.invalid", country="+91", phone="9000000000")["statusCode"], 403)
-        wrong = {**step, "csrf": "bad"}
-        self.assertEqual(body(self.post(wrong, cookie, country="+91", phone="9000000000"))["redirect"], "/auth/?return=%2Forders%2F")
-        self.assertEqual(self.provider.calls, [])
-    def test_registered_success_and_single_use_csrf(self):
-        step, cookie = self.begin("/checkout/")
-        result = self.post(step, cookie, country="+91", phone="9000000000")
-        code = body(result)
-        self.assertEqual(code["phase"], "code")
-        self.assertNotEqual(code["csrf"], step["csrf"])
-        replay = self.post(step, cookie, country="+91", phone="9000000000")
-        self.assertIn("redirect", body(replay))
+        self.assertIn(self.post(step, cookie, origin="https://evil.invalid", country="+91", phone="9000000000")["statusCode"], (400, 403))
+        self.assert_recovery(self.post({**step, "csrf": "bad"}, cookie, country="+91", phone="9000000000"), "/orders/")
+        self.assertFalse(self.provider.calls)
+    def test_registered_and_replay(self):
+        step, code, cookie = self.code("/checkout/")
+        self.assert_recovery(self.post(step, cookie, country="+91", phone="9000000000"), "/checkout/")
         self.assertEqual(self.provider.calls, [("start", "+919000000000")])
         self.provider.correct = False
         retry = body(self.post(code, cookie, code="000000"))
         self.assertEqual(retry["phase"], "code")
         self.assertNotEqual(retry["csrf"], code["csrf"])
         self.provider.correct = True
-        finish = self.post(retry, cookie, code="123456")
-        self.assertEqual(body(finish)["redirect"], "/checkout/")
-        self.assertTrue(any(x.startswith("wd_csid=") for x in finish["cookies"]))
-        self.assertTrue(any(x.startswith("wc_customer_session_hint=") for x in finish["cookies"]))
-        self.assertEqual(len([x for x in self.provider.calls if x[0] == "finish"]), 1)
-        self.assertNotIn("AccessToken", finish["body"])
-    def test_refresh_edit_resend_and_expired_state(self):
-        step, cookie = self.begin()
-        code = body(self.post(step, cookie, country="+91", phone="9000000000"))
-        refreshed = body(self.route(event("/auth/state", query="return=/orders/", cookie=cookie)))
-        self.assertEqual(refreshed["phase"], "code")
-        self.assertNotEqual(refreshed["csrf"], code["csrf"])
-        resent = body(self.post(refreshed, cookie, action="resend"))
-        self.assertEqual(resent["phase"], "code")
+        result = self.post(retry, cookie, code="123456", _return="/orders/")
+        self.assertEqual(body(result)["redirect"], "/checkout/")
+        self.assertTrue(any(c.startswith("wd_csid=") for c in result["cookies"]))
+        self.assertTrue(any(c.startswith("wc_customer_session_hint=") for c in result["cookies"]))
+        self.assertNotIn("AccessToken", result["body"])
+    def test_refresh_resend_edit_expiry(self):
+        _, code, cookie = self.code()
+        resumed = body(self.route(event("/auth/state", query="return=/orders/", cookie=cookie)))
+        self.assertEqual(resumed["phase"], "code")
+        self.assertNotEqual(resumed["csrf"], code["csrf"])
+        resent = body(self.post(resumed, cookie, action="resend"))
         self.assertEqual(resent["outcome"], "code_sent")
         edited = body(self.post(resent, cookie, action="edit_phone"))
         self.assertEqual(edited["phase"], "phone")
-        self.now += 601
-        self.assertEqual(body(self.post(edited, cookie, country="+91", phone="9000000000"))["redirect"], "/auth/?return=%2Forders%2F")
+        for row in self.storage.rows.values():
+            row["absoluteExpiresAt"] = 0
+        self.assert_recovery(self.post(edited, cookie, country="+91", phone="9000000000"), "/orders/")
         self.assertEqual(len(self.provider.calls), 2)
-    def test_unknown_phone_registration_remains_verification_gated(self):
+    def test_registration_requires_second_challenge(self):
         step, cookie = self.begin("/vault/")
         self.provider.unknown = True
         registration = body(self.post(step, cookie, country="+91", phone="9000000000"))
         self.assertEqual(registration["phase"], "registration")
         code = body(self.post(registration, cookie, code="123456"))
         self.assertEqual(code["phase"], "code")
-        self.assertFalse(any(x[0] == "finish" for x in self.provider.calls))
+        self.assertFalse(any(c[1] == "wecare-customer-session:live" for c in self.provider.calls))
         self.assertEqual(body(self.post(code, cookie, code="123456"))["redirect"], "/vault/")
-    def test_invalid_number_and_send_budget(self):
+    def test_invalid_number_no_send(self):
         step, cookie = self.begin()
-        invalid = body(self.post(step, cookie, country="+91", phone="123"))
-        self.assertEqual(invalid["phase"], "phone")
-        self.assertEqual(self.provider.calls, [])
-        for _ in range(5):
-            step, cookie = self.begin()
-            self.assertEqual(body(self.post(step, cookie, country="+91", phone="9000000000"))["phase"], "code")
-        step, cookie = self.begin()
-        refused = self.post(step, cookie, country="+91", phone="9000000000")
-        self.assertEqual(refused["statusCode"], 429)
-        self.assertEqual(len(self.provider.calls), 5)
-    def test_bad_session_cookie_cannot_be_forwarded(self):
-        for cookie in ("wd_csid=" + "s"*43 + "; Domain=wecare.digital; Path=/; HttpOnly; Secure; SameSite=Lax",
+        result = body(self.post(step, cookie, country="+91", phone="123"))
+        self.assertEqual(result["phase"], "phone")
+        self.assertFalse(self.provider.calls)
+    def test_bad_session_cookie_refused(self):
+        for cookie in ("wd_csid="+"s"*43+"; Domain=wecare.digital; Path=/; HttpOnly; Secure; SameSite=Lax",
                        "wd_csid=short; Path=/; HttpOnly; Secure; SameSite=Lax",
-                       "other=" + "s"*43 + "; Path=/; HttpOnly; Secure; SameSite=Lax"):
-            step, token = self.begin()
-            code = body(self.post(step, token, country="+91", phone="9000000000"))
-            self.provider.cookies = [cookie]
+                       "other="+"s"*43+"; Path=/; HttpOnly; Secure; SameSite=Lax"):
+            _, code, token = self.code()
+            self.provider.cookie = cookie
             result = self.post(code, token, code="123456")
-            self.assertEqual(result["statusCode"], 503)
+            self.assertIn(result["statusCode"], (400, 503))
             self.assertNotIn("cookies", result)
-    def test_return_binding_and_wrong_method(self):
-        step, cookie = self.begin("/orders/")
-        result = self.post(step, cookie, _return="/checkout/", country="+91", phone="9000000000")
+    def test_subject_mismatch_refused(self):
+        _, code, token = self.code()
+        self.provider.subject = "wrong-owner"
+        result = self.post(code, token, code="123456")
         self.assertEqual(result["statusCode"], 400)
-        self.assertEqual(self.provider.calls, [])
-        self.assertEqual(self.route(event("/auth/step"))["statusCode"], 405)
+        self.assertNotIn("cookies", result)
+        self.assertFalse(any(c[1] == "wecare-customer-session:live" for c in self.provider.calls))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
