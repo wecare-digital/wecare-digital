@@ -141,7 +141,12 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('--public-hero-size:40px;--public-mobile-hero-size:36px;--public-section-size:22px;'));
  assert.ok(source.includes('formatDisplayTime={ selectedDay ? timelineHour : timelineCompact }'));
  assert.ok(source.includes('useState<AirHeatmapType | null>( null )'));
- assert.ok(source.includes('mapViewRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
+ assert.ok(source.includes('mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
+ assert.ok(source.includes('const target = sideMapRegionRef.current'));
+ assert.ok(source.includes('if ( !MAPS_KEY || !mapCanvasRequested || typeof window'));
+ assert.ok(source.includes('if ( !MAPS_KEY || !mapViewRequested || !hasSelection'));
+ assert.ok(source.includes('<h2 id="nc-v13-current-title">'));
+ assert.ok(source.includes('<h3>Time difference</h3>'));
  assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
  assert.ok(source.includes("weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));

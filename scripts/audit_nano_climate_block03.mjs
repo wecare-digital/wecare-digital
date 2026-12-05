@@ -362,9 +362,9 @@ try{
       check(['Snowfall · past hour','Snowfall · past 24h','Precipitation · past hour','Precipitation · past 24h','Temperature change · 24h'].every(label=>extraText.includes(label))&&extraText.includes('0 mm'),'Optional snowfall, precipitation periods and zero change visible');
       check(!(await page.getByText('Weather notifications',{exact:true}).count()),'No session notification settings in the climate page');
       await screenshot('weather');await accessibility('weather');
-      await current.getByRole('button',{name:'Imperial units (Fahrenheit)',exact:true}).click();
+      await current.getByRole('button',{name:'°F — Imperial units (Fahrenheit)',exact:true}).click();
       await reading('73.4°');await rangeText("Today's forecast range",'64.4°F','77°F');
-      await current.getByRole('button',{name:'Metric units (Celsius)',exact:true}).click();
+      await current.getByRole('button',{name:'°C — Metric units (Celsius)',exact:true}).click();
       await reading('23°');
       check(true,'Actual displayed temperature and endpoints convert between Celsius and Fahrenheit');
       if(name==='desktop'){

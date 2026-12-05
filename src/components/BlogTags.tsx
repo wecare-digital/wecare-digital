@@ -96,9 +96,9 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
           href={ `/blog/?q=${encodeURIComponent( tag )}` }
           prefetch={ false }
           className={ `tag-h${tagHue( tag )}` }
-          aria-label={ `Search posts tagged ${tag}` }
+          aria-label={ tag.toLowerCase() === 'information' ? `Information articles — search posts tagged ${tag}` : `Search posts tagged ${tag}` }
           tabIndex={ tabIndex }
-        >{ tag }</Link>
+        >{ tag.toLowerCase() === 'information' ? 'Information articles' : tag }</Link>
       ) ) }
 
       <style jsx>{`
