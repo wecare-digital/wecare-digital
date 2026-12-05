@@ -109,12 +109,16 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     const rects = controls.map(node => {const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};});
     const style = getComputedStyle(el);
     return {box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},rects,hasFeedback:!!feedback,marked:parent.hasAttribute('data-public-search-field'),
+      hasLeadingIcon:parent.hasAttribute('data-public-search-icon') || !!parent.querySelector('.public-search-icon'),
+      startPadding:parseFloat(style.paddingInlineStart),
       nonHome:!!document.querySelector('[data-public-auth-button-theme="active"]'),
       focused:el === document.activeElement, forcedColors:matchMedia('(forced-colors: active)').matches,
       outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow, underlineColor:style.borderBottomColor, radius:style.borderTopLeftRadius};
   }, withFeedback);
   if (withFeedback) assert.ok(geometry.hasFeedback, name + ': failure did not render a visible status row');
   assert.ok(geometry.marked, name + ': missing shared search layout');
+  assert.ok(!geometry.hasLeadingIcon, name + ': leading search icon must be absent');
+  assert.ok(geometry.startPadding <= 12, name + ': reserved magnifier padding remains');
   assert.equal(geometry.radius, geometry.nonHome ? '6px' : '13px', name + ': shared search corner radius');
   if (geometry.focused && !geometry.forcedColors) {
     assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': extra rectangular search focus box');

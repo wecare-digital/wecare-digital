@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import BrandLockup from './BrandLockup';
 import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { PLAY_STORE } from '../config/analytics';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
@@ -650,8 +650,7 @@ const Header: React.FC = () => {
                   searching is the only way to use it, but this menu is readable at a
                   glance - popping the on-screen keyboard over the whole catalogue on a
                   phone would cost more than it saves. */}
-              <div className="nav-search-field" data-public-search-field="compact" data-public-search-icon="">
-                <PublicSearchIcon />
+              <div className="nav-search-field" data-public-search-field="compact">
                 <input
                   className="nav-search"
                   type="search"

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import { CONTENTS_ICON, CONTENTS_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX } from '../lib/publicNavigationIcons';
 
 /**
@@ -207,8 +207,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           <label className="lgd-search-icon" htmlFor={ searchId }>
             <svg className="lgd-contents-icon" viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
           </label>
-          <div className="lgd-search-field" data-public-search-field="compact" data-public-search-icon="">
-            <PublicSearchIcon />
+          <div className="lgd-search-field" data-public-search-field="compact">
             <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Find a legal clause"
               onFocus={ () => { if ( tocRef.current ) tocRef.current.open = true; } }
               onChange={ event => applySectionQuery( event.target.value ) }

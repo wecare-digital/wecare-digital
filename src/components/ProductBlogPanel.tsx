@@ -6,7 +6,7 @@ import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
 import BlogTags from './BlogTags';
 import RssIcon from './RssIcon';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import { publicActionText } from '../lib/publicActionNotices';
 
 /**
@@ -229,8 +229,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       </div>
 
       {/* Borderless live search with the shared site voice mic. */}
-      <div className="pbp-search" data-public-search-field="standard" data-public-search-icon="">
-        <PublicSearchIcon />
+      <div className="pbp-search" data-public-search-field="standard">
         <label className="pbp-sr" htmlFor="pbp-q">Search the blog</label>
         <input
           id="pbp-q"

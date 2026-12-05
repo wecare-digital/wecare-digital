@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import Image from 'next/image';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -2646,8 +2646,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       <div className="vl-live-map-search">
         <label className="vl-live-sr-only" htmlFor="vl-live-search">Search a city or place</label>
         <div className="vl-live-search">
-          <div className="vl-live-search-field" data-public-search-field="compact" data-public-search-icon="">
-            <PublicSearchIcon />
+          <div className="vl-live-search-field" data-public-search-field="compact">
             <input
               id="vl-live-search"
               type="search"
@@ -3420,8 +3419,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <div className="nc-v10-utility-pane">
                       <span className="nc-v10-field-label">From</span>
                       
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact" data-public-search-icon="">
-                        <PublicSearchIcon />
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
                           id="vl-live-world-from"
                           type="search"
@@ -3475,8 +3473,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <div className="nc-v10-utility-pane">
                       <span className="nc-v10-field-label">To</span>
                       
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact" data-public-search-icon="">
-                        <PublicSearchIcon />
+                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
                         <input
                           id="vl-live-world-to"
                           type="search"

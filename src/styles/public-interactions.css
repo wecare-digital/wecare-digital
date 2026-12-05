@@ -69,12 +69,6 @@
  * search, selection, progress and feedback geometry. */
 
 /* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
-.public-search-icon { width:18px;height:18px;flex:0 0 18px;color:var(--public-brand-green);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none }
-[data-public-search-field][data-public-search-icon] {position:relative;--public-field-icon-top:17px}
-[data-public-search-field="compact"][data-public-search-icon] {--public-field-icon-top:14px}
-[data-public-search-field][data-public-search-icon]>.public-search-icon {position:absolute;inset-inline-start:10px;inset-block-start:var(--public-field-icon-top);z-index:1}
-[data-public-search-field][data-public-search-icon]>input[type="search"] {padding-inline-start:36px}
-@media(max-width:280px){[data-public-search-field][data-public-search-icon]>.public-search-icon{display:none}[data-public-search-field][data-public-search-icon]>input[type="search"]{padding-inline-start:10px}}
 [data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
 [data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-picker-option-radius) var(--public-picker-option-radius) 0 0;background:transparent;box-shadow:none}
 [data-public-picker-search]:focus-within {border-bottom-color:var(--public-brand-green)}

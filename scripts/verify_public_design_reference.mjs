@@ -144,6 +144,8 @@ try {
       };
       await audit('resting');
       const search = gallery.getByRole('searchbox', { name: 'Search sample measurements' });
+      assert.equal(await gallery.locator('[data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free public search');
+      assert.ok(await search.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart) <= 12), 'No reserved magnifier space');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
@@ -154,6 +156,7 @@ try {
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
+      assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
       await audit('open filtered picker');

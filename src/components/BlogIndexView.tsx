@@ -9,7 +9,7 @@ import RotatingHero, { CycleWord } from './RotatingHero';
 import Breadcrumbs from './Breadcrumbs';
 import Pager from './Pager';
 import RssIcon from './RssIcon';
-import { PublicSearchAccessories, PublicSearchIcon } from './PublicSearchControls';
+import { PublicSearchAccessories } from './PublicSearchControls';
 
 /**
  * The blog index, one page of it.
@@ -268,8 +268,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             count went on owner instruction and the RSS affordance moved to an icon at the bottom.
             It filters the full corpus (scoped to this category) and seeds from ?q= on first
             render, so the global tag links land here and narrow the list. */}
-        <div className="blog-search" data-public-search-field="standard" data-public-search-icon="">
-          <PublicSearchIcon />
+        <div className="blog-search" data-public-search-field="standard">
           <label className="blog-search-sr" htmlFor="blog-q">Search the blog</label>
           <input
             id="blog-q"

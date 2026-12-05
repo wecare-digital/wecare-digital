@@ -4,7 +4,7 @@ import Modal from '../../ui/Modal';
 import InfoTooltip from '../../ui/InfoTooltip';
 import Table from '../../ui/Table';
 import PublicSearchDropdown from '../../PublicSearchDropdown';
-import { PublicSearchAccessories, PublicSearchIcon } from '../../PublicSearchControls';
+import { PublicSearchAccessories } from '../../PublicSearchControls';
 import { PublicSegmentedControl, PublicSwitch } from '../../PublicSelectionControls';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
@@ -146,8 +146,7 @@ export default function PublicDesignReference() {
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>
           <label htmlFor="reference-search">Search sample measurements</label>
-          <div className="reference-search" data-public-search-field="standard" data-public-search-icon="">
-            <PublicSearchIcon />
+          <div className="reference-search" data-public-search-field="standard">
             <input id="reference-search" type="search" autoComplete="off" placeholder="Search measurements" value={ query } onChange={ e => setQuery( e.currentTarget.value ) } onKeyDown={ e => { if ( e.key === 'Escape' && !e.nativeEvent.isComposing ) setQuery( '' ); } } />
             <PublicSearchAccessories query={ query } onClear={ () => setQuery( '' ) } previewVoice />
           </div>
