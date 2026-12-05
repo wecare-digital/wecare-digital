@@ -14,6 +14,8 @@ on:
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
       - 'scripts/verify_public_design_reference.mjs'
+      - 'src/components/VayuLokUiPrimitives.tsx'
+      - 'src/components/workspace/platform/PublicDesignReference.tsx'
       - 'src/styles/tokens.css'
       - 'src/components/orders/OrdersPage.tsx'
   workflow_dispatch:
