@@ -73,6 +73,57 @@ class AuditTest(unittest.TestCase):
             file.symlink_to(outside.name)
             self.assertTrue(self.report()['issues'])
 
+    def test_exact_routed_images_are_recorded_not_measured(self):
+        paths = ['/get/o/stream/media/m/wecaredigital-192-v1.svg',
+                 '/get/o/stream/media/m/wecaredigital.png']
+        preloads = ''.join(f'<link rel="preload" as="image" href="{p}">' for p in paths)
+        self.put('index.html', HTML.replace('</head>', preloads + preloads + '</head>'))
+        r = self.report()
+        self.assertFalse(r['issues'])
+        self.assertEqual(r['routes'][0]['routedImages'], paths)
+        self.assertEqual(r['routes'][0]['initialAssets']['image']['count'], 0)
+        self.assertEqual(len(r['assets']), 2)
+        self.assertFalse(r['routes'][1]['routedImages'])
+
+    def test_unknown_or_noncanonical_media_still_fails(self):
+        for kind, path in [
+            ('image', '/get/o/stream/media/m/unknown.png'),
+            ('script', '/get/o/stream/media/m/wecaredigital.png'),
+            ('image', '/get/o/stream/media/m/wecaredigital.png?token=example'),
+            ('image', '/get/o/stream/media/m/%77ecaredigital.png'),
+        ]:
+            with self.subTest(kind=kind, path=path):
+                self.put('index.html', HTML.replace('</head>', f'<link rel="preload" as="{kind}" href="{path}"></head>'))
+                r = self.report()
+                self.assertTrue(r['issues'])
+                self.assertFalse(r['routes'][0]['routedImages'])
+
+    def test_routed_path_local_collision_is_measured(self):
+        path = '/get/o/stream/media/m/wecaredigital.png'
+        self.put(path.lstrip('/'), 'local image fixture')
+        self.put('index.html', HTML.replace('</head>', f'<link rel="preload" as="image" href="{path}"></head>'))
+        r = self.report()
+        self.assertFalse(r['issues'])
+        self.assertFalse(r['routes'][0]['routedImages'])
+        self.assertIn(path, r['assets'])
+
+    def test_routed_path_symlink_escape_still_fails(self):
+        path = '/get/o/stream/media/m/wecaredigital.png'
+        file = self.root / path.lstrip('/')
+        file.parent.mkdir(parents=True)
+        with tempfile.NamedTemporaryFile() as outside:
+            file.symlink_to(outside.name)
+            self.put('index.html', HTML.replace('</head>', f'<link rel="preload" as="image" href="{path}"></head>'))
+            r = self.report()
+            self.assertTrue(r['issues'])
+            self.assertFalse(r['routes'][0]['routedImages'])
+
+    def test_old_schema_baseline_refused(self):
+        a = self.report()
+        a['schema'] = 1
+        with self.assertRaisesRegex(ValueError, 'compatible complete inventories'):
+            compare(a, self.report())
+
     def test_incomplete_baseline_refused(self):
         a = self.report()
         a['issues'].append('missing asset')
