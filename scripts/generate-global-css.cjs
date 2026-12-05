@@ -6,6 +6,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { validateWorkspaceScope } = require('./workspace-css-scope.cjs');
 const EARLY = ['amplify-base.css', 'Pages.css', 'Layout.css', 'Dashboard.css',
   'inner-pages.css', 'inner-ux.css', 'flex-layout.css', 'button.css'];
 const WORKSPACE = ['workspace.css', 'workspace-shell.css'];
@@ -33,6 +34,7 @@ function assembleGlobalStyles(root) {
       css = css.replace(importLine, () => tokens);
     }
     validateStandalone(css, name);
+    if (WORKSPACE.includes(name)) validateWorkspaceScope(css, name);
     return [name, css];
   }));
   const join = names => names.map(name => '/* source: ' + name + ' */\n' + sources.get(name)).join('\n');
