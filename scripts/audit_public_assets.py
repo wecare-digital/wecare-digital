@@ -19,7 +19,13 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 
 ORIGIN = 'https://wecare.digital'
-SCHEMA = 1
+SCHEMA = 2
+# Exact, public brand-image paths served by the existing Amplify /get/ rewrite.
+# Confirmed in the media origin; this offline audit does not test delivery.
+ROUTED_IMAGES = frozenset({
+    '/get/o/stream/media/m/wecaredigital-192-v1.svg',
+    '/get/o/stream/media/m/wecaredigital.png',
+})
 EXTRA_ROUTES = ('/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/',
                 '/checkout/status/', '/checkout/success/')
 KINDS = ('javascript', 'css', 'font', 'image', 'other')
@@ -121,7 +127,7 @@ def audit(root, config, expected):
         parser.close()
         if parser.next_count != 1:
             issues.append(f'{route}: expected one __NEXT_DATA__ block, found {parser.next_count}')
-        refs, external, skipped = {}, set(), 0
+        refs, external, routed, skipped = {}, set(), set(), 0
         for kind, ref in parser.refs:
             u = urlsplit(urljoin(ORIGIN + route, ref))
             if u.scheme not in ('http', 'https'):
@@ -130,6 +136,14 @@ def audit(root, config, expected):
             if (u.scheme, u.netloc) != ('https', 'wecare.digital'):
                 # Deliberately omit URLs, paths, queries and credentials from evidence.
                 external.add((kind, u.scheme + '://' + (u.hostname or '') + (':' + str(u.port) if u.port else '')))
+                continue
+            # Only exact canonical image paths, never a broad /get/ exemption.
+            # A local collision (including a symlink) still needs static validation.
+            local = root / u.path.lstrip('/')
+            if (kind == 'image' and u.path in ROUTED_IMAGES and not u.query and not u.fragment
+                    and not local.exists() and not local.is_symlink()
+                    and local.resolve().is_relative_to(root)):
+                routed.add(u.path)
                 continue
             try:
                 file = within(root, u.path)
@@ -155,7 +169,7 @@ def audit(root, config, expected):
                         'nextDataBytes': len(''.join(parser.next_data).encode('utf-8')),
                         'initialAssets': totals, 'references': sorted(refs),
                         'externalOrigins': [{'kind': k, 'origin': o} for k, o in sorted(external)],
-                        'nonHttpReferences': skipped})
+                        'routedImages': sorted(routed), 'nonHttpReferences': skipped})
     if revision_file.read_text(encoding='utf-8').strip() != revision:
         raise ValueError('Export revision changed during measurement')
     return {'schema': SCHEMA, 'revision': revision, 'routes': results, 'sitemapSamples': samples,
@@ -163,7 +177,8 @@ def audit(root, config, expected):
             'assets': {p: {**a, 'routeCount': usage[p]} for p, a in sorted(assets.items())},
             'issues': issues, 'limitations': ['HTML-declared script, stylesheet and preload references only; no runtime chunk, lazy image or font download inventory.',
                 'Gzip estimates use each file separately; not CDN transfer, browser cache or network timing.',
-                'External origins are listed but never requested. Public routes and representative sitemap templates only.']}
+                'External origins are listed but never requested. Public routes and representative sitemap templates only.',
+                'Known routed images are listed separately; availability, headers and transfer sizes require live verification.']}
 
 
 def compare(before, after):
