@@ -56,8 +56,8 @@ export function ReferenceForecast( { daily = false, period, metrics, metricKey, 
       <div className="nc-v13-forecast-layout">
         <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ chosen?.value }</strong><p>{ detailTitle }</p>{ condition && <span className="nc-v13-forecast-category">{ condition }</span> }{ detailActions }</article>
         <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
-        <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } aria-label={ [ card.date, card.heading, card.value, card.note ].filter( Boolean ).join( ', ' ) } onClick={ () => onSelect( i ) }>
-          <span className="nc-v13-forecast-date">{ card.date ? <>{ card.date }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</span>
+        <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } onClick={ () => onSelect( i ) }>
+          <span className="nc-v13-forecast-date">{ card.date ? <>{ card.date }{ ' ' }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</span>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
           <strong data-wc-no-translate="true">{ card.value }</strong>
           <small className="nc-v13-forecast-note">{ card.note || '\u00a0' }</small>
