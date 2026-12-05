@@ -274,7 +274,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       slug: 'ritual-guru-ritva',
       name: 'Panchang',
       blurb: 'Astrology, Vastu, Panchang and ritual-calendar guidance.',
-      title: 'Panchang — astrology, Vastu & ritual calendar | WECARE.DIGITAL',
+      title: 'Panchang — astrology, Vastu & calendar | WECARE.DIGITAL',
       description: 'Panchang by Aastha — Astrology, Vastu, Panchang and ritual-calendar guidance for timing, space and traditional observances.',
       frame: 'Guidance for your',
       words: cycle( 'time', 'space', 'traditions', 'observances' ),

@@ -194,13 +194,14 @@ export default function SubmitRequestForm ( {
             : 'Request expired.' }</p> }
       </> }
       { pending && <p className="sr-copy">Check the existing payment before paying again. Closing the payment window does not cancel a payment.</p> }
+      { saving && <p className="sr-copy" role="status">Payment received. We are saving your request. Do not pay again.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
         <h3 className="sr-price-title">Price breakdown</h3>
         <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary paid />
       </section> }
       { ( waiting || received ) && <div className="sr-recovery">
-        { attemptAmount > 0 && !( received && receipt && receipt.charges.totalPaise === attemptAmount ) && <p>{ received ? 'Amount paid' : 'Payment amount' } <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
+        { attemptAmount > 0 && !( received && receipt && receipt.charges.totalPaise === attemptAmount ) && <p>{ ( received || saving ) ? 'Amount paid' : 'Payment amount' } <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
         { supportReference && <p>Support reference <strong data-wc-no-translate="true">{ supportReference }</strong> <Link href="/contact/" className="sr-support">Contact support</Link></p> }
       </div> }
       <div className="sr-actions">
