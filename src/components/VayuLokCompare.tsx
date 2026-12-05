@@ -191,7 +191,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-v13-compare-value{display:block;font-size:var(--public-measure-large-size);line-height:1.2;font-weight:720;letter-spacing:-.02em;color:#101d20;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-top:6px}
         .nc-v13-compare-label{font-size:14px;line-height:1.5;color:#25302d;margin:0}
         .nc-compare-label{font-size:15px;font-weight:600;line-height:1.45;color:#293731;margin:0 0 6px}
-        .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding:0 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
+        .nc-compare-search-field input[type=search]{flex:1 1 96px;width:auto;min-height:var(--public-search-compact-height);padding-block:0;padding-inline:var(--public-search-icon-padding,10px) 10px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;font-size:16px;font-weight:400;outline:none}
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
         .nc-compare-search-field input::-webkit-search-cancel-button{appearance:none;display:none}
