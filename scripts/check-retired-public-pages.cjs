@@ -252,7 +252,8 @@ if (!vaultView.includes("if ( stage === 'loading' && !error ) return null;")) {
 const handoffSource = shell.split('// Redirect-only and private handoff routes must never render public chrome,')[1]
   ?.split('// Public page')[0] || '';
 const handoffBranch = handoffSource.match(
-  /if\s*\(([^)]*)\)\s*\{\s*return\s*\(\s*<ErrorBoundary>\s*<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>/
+  // Allows only the Vault-only <Head> that loads the public stylesheet (#2828) before the page.
+  /if\s*\(([^)]*)\)\s*\{\s*return\s*\(\s*<ErrorBoundary>\s*(?:\{\s*router\.pathname === '\/vault' && \(\s*<Head>(?:(?!<\/Head>)[\s\S])*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_STYLESHEET \}[^>]*\/>\s*<\/Head>\s*\)\s*\}\s*)?<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>/
 );
 const handoffCondition = handoffBranch?.[1]?.trim() || '';
 const singleRoute = "router\\.pathname\\s*===\\s*'([^']+)'";
