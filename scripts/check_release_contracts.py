@@ -18,6 +18,7 @@ CHECKS = (
     "check_public_components_contract.cjs",
     "check_global_css_development.cjs",
     "check_checkout_fixture_static.mjs",
+    "check_public_acceptance_contracts.mjs",
     "check_cart_badge.mjs",
     "check_production_data_safety.cjs",
     "check_payflow_release_safety.cjs",
