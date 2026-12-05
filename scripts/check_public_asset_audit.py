@@ -33,9 +33,9 @@ class AuditTest(unittest.TestCase):
     def test_unique_declared_assets_and_safe_external_metadata(self):
         r = self.report()
         self.assertFalse(r['issues'])
-        self.assertEqual(len(r['routes']), 9)
+        self.assertEqual(len(r['routes']), 11)
         self.assertEqual(len(r['assets']), 2)
-        self.assertEqual(r['assets']['/_next/static/common.css']['routeCount'], 9)
+        self.assertEqual(r['assets']['/_next/static/common.css']['routeCount'], 11)
         self.assertEqual(r['routes'][0]['initialAssets']['javascript']['count'], 1)
         self.assertEqual(r['routes'][0]['initialAssets']['css']['count'], 1)
         self.assertEqual(r['routes'][0]['nextDataBytes'], len('{"page":"/"}'))
@@ -65,6 +65,23 @@ class AuditTest(unittest.TestCase):
         (self.root / 'contact/index.html').unlink()
         with self.assertRaises(FileNotFoundError):
             self.report()
+
+    def test_nonindexable_customer_entry_points_are_included(self):
+        routes = {route['path']: route for route in self.report()['routes']}
+        for path in ('/orders/request/', '/vault/'):
+            with self.subTest(path=path):
+                self.assertEqual(routes[path]['initialAssets']['css']['count'], 1)
+                self.assertEqual(routes[path]['initialAssets']['javascript']['count'], 1)
+
+    def test_missing_nonindexable_customer_entry_point_fails(self):
+        for route in ('orders/request/index.html', 'vault/index.html'):
+            with self.subTest(route=route):
+                (self.root / route).unlink()
+                try:
+                    with self.assertRaises(FileNotFoundError):
+                        self.report()
+                finally:
+                    self.put(route, HTML)
 
     def test_symlink_escape_is_not_read(self):
         with tempfile.NamedTemporaryFile() as outside:
