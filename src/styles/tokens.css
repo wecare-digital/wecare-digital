@@ -100,7 +100,8 @@
   --public-brand-green: var(--accent);
   --public-brand-lime: var(--lime);
   --public-hairline: var(--border);
-  --public-muted: var(--text-secondary);
+  /* Keep normal-size metadata at AA contrast on tinted public cards. */
+  --public-muted: rgba(0, 0, 0, 0.60);
   --public-lime-tint: var(--lime-tint);
   /*
    * One small, mobile-safe action-toast design shared by public and Workspace.

@@ -14,6 +14,8 @@ on:
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
       - 'scripts/verify_public_design_reference.mjs'
+      - 'src/styles/tokens.css'
+      - 'src/components/orders/OrdersPage.tsx'
   workflow_dispatch:
     inputs:
       production_revision:
@@ -136,6 +138,7 @@ jobs:
           name: exact-public-export
           path: ${{ runner.temp }}/public-export
       - name: Start TLS loopback snapshot
+        id: snapshot
         if: ${{ !inputs.live_observation }}
         run: |
           cd "$RUNNER_TEMP/public-export"
@@ -263,7 +266,21 @@ jobs:
         with:
           node-version-file: '.nvmrc'
       - name: Confirm the live production revision
-        run: node --input-type=module -e "import {verifyQaRevision,canonicalOrigin} from './scripts/public_qa_origin.mjs'; await verifyQaRevision(canonicalOrigin)"
+        # Amplify may still be deploying the PR base. Wait only for that exact
+        # revision, never substitute another build or relax the final pin.
+        run: |
+          node --input-type=module <<'NODE'
+          import {verifyQaRevision,canonicalOrigin} from './scripts/public_qa_origin.mjs';
+          import {setTimeout as delay} from 'node:timers/promises';
+          for(let attempt=0;attempt<16;attempt++){
+            try { await verifyQaRevision(canonicalOrigin); console.log('Exact deployed revision verified'); break; }
+            catch(error){
+              if(attempt===15 || !String(error.message).startsWith('QA revision mismatch:')) throw error;
+              console.log(error.message);
+              await delay(20000);
+            }
+          }
+          NODE
       - name: Install isolated audit tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/public-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.14.1

@@ -282,7 +282,7 @@ async function runScenario(browser,width,mode) {
       const s=getComputedStyle(el);
       return {radius:s.borderRadius,background:s.backgroundColor,borders:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor],widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};
     });
-    assert.equal(tableFrame.radius,'14px');
+    assert.equal(tableFrame.radius,'16px','Orders follows the approved shared card radius at every viewport');
     assert.equal(tableFrame.background,'rgb(255, 255, 255)');
     assert.ok(tableFrame.borders.every(color=>color==='rgb(209, 244, 112)'),'Orders outer border is lime');
     assert.ok(tableFrame.widths.every(width=>width==='1px'),'Orders outer border is a thin outline');
