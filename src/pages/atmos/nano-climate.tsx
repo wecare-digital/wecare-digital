@@ -122,7 +122,7 @@ const VayuLokPage: React.FC = () => {
         value={ 99 }
       />
       <PageMeta
-        title="Nano Climate — Bharat air and weather insights | WECARE.DIGITAL"
+        title="Nano Climate — Bharat air and weather | WECARE.DIGITAL"
         description="Nano Climate by WECARE.DIGITAL — live air quality, weather, forecasts, history and daylight for a chosen location."
         path="/atmos/nano-climate/"
         jsonLd={ vayulokJsonLd() }

@@ -28,7 +28,7 @@ const WORDS = [
 ];
 
 const TITLE = `${ PRODUCT_NAME } Scope 1 and 2 inventory | WECARE.DIGITAL`;
-const DESCRIPTION = `Free inventory of your fuel and purchased energy data. See what is missing and which days are not covered. Emission figures show UNKNOWN until a reviewed factor is registered. Runs in your browser, no login.`;
+const DESCRIPTION = `Inventory fuel and purchased energy, check missing data and dates. Emissions stay UNKNOWN without reviewed factors. Free, browser-based, no login.`;
 
 const jsonLd = (): Record<string, unknown>[] => [
   {

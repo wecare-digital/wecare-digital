@@ -113,8 +113,8 @@ assert.ok(block03.includes("detailTab === 'air' || precipitationAvailable"));
 assert.ok(block03.includes("setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation )"));
 assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:16px'));
 assert.ok(source.includes('LEGACY_MAP_ENABLED && extraWeatherRows.length > 0'));
-assert.ok(source.includes('aria-label="Metric units (Celsius)"'));
-assert.ok(source.includes('aria-label="Imperial units (Fahrenheit)"'));
+assert.ok(source.includes('aria-label="°C — Metric units (Celsius)"'));
+assert.ok(source.includes('aria-label="°F — Imperial units (Fahrenheit)"'));
 assert.ok(source.includes('Number.isFinite( weather.stormProb ) ?'));
 assert.ok(!source.includes('setWeatherMapLayer'));
 

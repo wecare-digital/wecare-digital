@@ -28,7 +28,7 @@ const WORDS = [
 ];
 
 const TITLE = `${ PRODUCT_NAME } CBAM supplier pack | WECARE.DIGITAL`;
-const DESCRIPTION = `Free draft data list for exporters to EU buyers. Enter installation, product, energy and precursor data and see what is still missing. Runs in your browser, no login, no emission figures.`;
+const DESCRIPTION = `Draft a CBAM data list for EU buyers: installation, product, energy and precursors. Identify missing fields. Free, no login or emission figures.`;
 
 const jsonLd = (): Record<string, unknown>[] => [
   {
