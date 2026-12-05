@@ -61,7 +61,8 @@ jobs:
             exit 0
           fi
           # A PR cannot authorize changes to its own merge/validation workflows.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --jq '.[].filename' > /tmp/files.txt
+          # Renames out of this directory also remove an active workflow.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
           if grep -q '^\.github/workflows/' /tmp/files.txt; then
             echo "::notice::Workflow changes require manual review."
             exit 0
