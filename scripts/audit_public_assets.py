@@ -27,7 +27,8 @@ ROUTED_IMAGES = frozenset({
     '/get/o/stream/media/m/wecaredigital.png',
 })
 EXTRA_ROUTES = ('/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/',
-                '/checkout/status/', '/checkout/success/')
+                '/checkout/status/', '/checkout/success/',
+                '/orders/request/', '/vault/')
 KINDS = ('javascript', 'css', 'font', 'image', 'other')
 SHA = re.compile(r'[0-9a-f]{40}\Z')
 
