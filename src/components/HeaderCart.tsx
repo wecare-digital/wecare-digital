@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { cartCount, CART_CHANGED_EVENT } from '../lib/cart';
+import { CART_KEY, CART_CHANGED_EVENT, createCartBadgeSync } from '../lib/cartStorage';
 import { NAV_ICON_PATHS, navIconViewBox } from '../lib/publicNavigationIcons';
 
 /**
@@ -42,13 +42,18 @@ const HeaderCart: React.FC = () => {
   const [ count, setCount ] = useState<number | null>( null );
 
   useEffect( () => {
-    const sync = (): void => setCount( cartCount() );
+    const { sync, dispose } = createCartBadgeSync(
+      () => window.localStorage.getItem( CART_KEY ),
+      async () => ( await import( '../lib/cart' ) ).cartCount(),
+      setCount,
+    );
     sync();
     // `storage` covers another tab; the custom event covers this one, where a write made by
     // /shop/<slug>/'s add-to-cart button does not fire `storage` on its own window.
     window.addEventListener( 'storage', sync );
     window.addEventListener( CART_CHANGED_EVENT, sync );
     return () => {
+      dispose();
       window.removeEventListener( 'storage', sync );
       window.removeEventListener( CART_CHANGED_EVENT, sync );
     };
