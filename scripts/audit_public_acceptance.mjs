@@ -13,6 +13,7 @@ import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
+import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
 import { legacyRecoveryMatches, climateReadingFixture } from './public_acceptance_contracts.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
@@ -118,7 +119,7 @@ const report = {
     'Axe automated rules do not certify WCAG; keyboard, native devices and screen readers require manual evidence.',
     'Initial metrics are observed after load and font readiness, before scripted interaction; later observations are reported separately.',
     'Lab LCP and CLS are not field p75. Scripted event timing is not INP; field data is required for Core Web Vitals acceptance.',
-    'Resource timing sums known sizes; zero transfer entries may be cached or restricted by Timing-Allow-Origin. Not a full wire-byte inventory.',
+    'Resource timing sums known sizes; zero transfer entries may be cached or restricted by Timing-Allow-Origin. Not a full wire-byte inventory. Resource types use browser initiator, exposed MIME and recognizable URL suffixes; unknown entries remain other, and font/media totals are observed lower bounds.',
     'Immutable export mode blocks external resources; it does not measure production latency or verify live integrations.',
     'Dynamic URLs are representative sitemap samples, not an exhaustive article crawl.'],
 };
@@ -271,26 +272,7 @@ try {
       stage = 'initial-performance-metrics';
       // Capture before hero rotation, scrolling, clicks, keyboard and axe.
       // This is a cold-context lab observation, not field Core Web Vitals.
-      result.metrics = await page.evaluate(() => {
-        const nav = performance.getEntriesByType('navigation')[0];
-        const resources = {sameOrigin:{count:0,knownTransferBytes:0,encodedBodyBytes:0,zeroTransferEntries:0},crossOrigin:{count:0,knownTransferBytes:0,encodedBodyBytes:0,zeroTransferEntries:0}};
-        const initiators = {};
-        for (const entry of performance.getEntriesByType('resource')) {
-          const side = new URL(entry.name, location.href).origin === location.origin ? 'sameOrigin' : 'crossOrigin';
-          const group = resources[side];
-          group.count++;
-          group.knownTransferBytes += Math.max(0, entry.transferSize || 0);
-          group.encodedBodyBytes += Math.max(0, entry.encodedBodySize || 0);
-          if (!entry.transferSize) group.zeroTransferEntries++;
-          const type = entry.initiatorType || 'other';
-          initiators[type] = (initiators[type] || 0) + 1;
-        }
-        return {...window.__wcPublicAuditMetrics, observationMs:performance.now(),
-          ttfbMs:nav?.responseStart || null, domContentLoadedMs:nav?.domContentLoadedEventEnd || null,
-          loadEventEndMs:nav?.loadEventEnd || null,
-          fcpMs:performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
-          navigationTransferBytes:nav?.transferSize || null, resources, initiators};
-      });
+      result.metrics = await page.evaluate(capturePublicInitialMetrics);
       stage = 'metadata-and-overflow';
       const metadata = await page.evaluate(() => ({
         title: document.title, descriptions: [...document.querySelectorAll('meta[name="description"]')].map(el => el.content),
