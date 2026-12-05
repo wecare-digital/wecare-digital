@@ -44,7 +44,7 @@ function validateWorkspaceScope(css, name) {
       else {
         for (const selector of [...members, header]) {
           const s = selector.trim();
-          if (!/^\.workspace-shell(?=$|[\s.:#\[>+~])/.test(s))
+          if (!/^\.workspace-shell(?=$|[ \t\r\n\f.:#\[>+~])/.test(s))
             fail('unscoped or unsupported selector: ' + s.slice(0, 160));
           selectors++;
         }
