@@ -462,6 +462,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const focusCheckoutAfterSave = useRef( false );
   const checkoutButton = useRef<HTMLButtonElement>( null );
   const [ quoteFor, setQuoteFor ] = useState( '' );
+  const [ quoteToken, setQuoteToken ] = useState( '' );
+  const [ checkingSavedDetails, setCheckingSavedDetails ] = useState( false );
   const [ quoteLoading, setQuoteLoading ] = useState( false );
   const [ quoteNotice, setQuoteNotice ] = useState( '' );
   const [ quoteSignInRequired, setQuoteSignInRequired ] = useState( false );
@@ -626,6 +628,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   useEffect( () => {
     let live = true;
     setPreviewQuote( null );
+    setQuoteToken( '' );
     setQuoteSignInRequired( false );
     if ( !WEBSITE_FULL_CART_QUOTE_ENABLED ) {
       setQuote( null );
@@ -740,6 +743,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( basketFingerprint( toLineItems( readCart() ) ) !== fingerprint ) return;
         setQuote( parsed );
         setQuoteFor( fingerprint );
+        setQuoteToken( session.accessToken );
         setPreviewQuote( null );
         setQuoteNotice( '' );
       } catch {
@@ -755,7 +759,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         }
       } finally {
         if ( timeout !== undefined ) window.clearTimeout( timeout );
-        if ( live ) setQuoteLoading( false );
+        if ( live ) { setQuoteLoading( false ); setCheckingSavedDetails( false ); }
       }
     } )();
     return () => {
@@ -1935,7 +1939,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const editorQuote = editorActive && !editorBlocked
     && previewQuote?.basket === reviewedBasketFingerprint && previewQuote.token === checkoutAccessToken
     && ( !contributionOnly || previewQuote.quote.charges.totalPaise === CONTRIBUTION_CHOICES[0]?.paise )
-    ? previewQuote.quote : editorActive && !editorBlocked && quoteFor === reviewedBasketFingerprint ? quote : null;
+    ? previewQuote.quote : editorActive && !editorBlocked && quoteFor === reviewedBasketFingerprint && quoteToken === checkoutAccessToken ? quote : null;
 
   // Consume consent from the actual Checkout click, not from a profile-save
   // success or ordinary quote refresh. A changed total requires a new click.
@@ -2124,6 +2128,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       savedConsentReady.current = Boolean( savePayConsent.current );
                       quoteRetryAfterSave.current = true;
                       focusCheckoutAfterSave.current = true;
+                      setCheckingSavedDetails( true );
                       setQuote( null );
                       setQuoteFor( '' );
                       setQuoteLoading( true );
@@ -2288,7 +2293,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <div ref={ setProfileActionsTarget } className="cart-profile-payment-actions" />
                 </section>
               ) }
-              { ( railTerminal || ( !editorActive && ( quoteReady || busy || modalOpen || pendingAttempt ) ) ) && <div className="cart-actions" role="group" aria-label="Payment">
+              { ( railTerminal || ( !editorActive && ( quoteReady || checkingSavedDetails || busy || modalOpen || pendingAttempt ) ) ) && <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
                   : <>
@@ -2298,7 +2303,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       type="button"
                       onClick={ () => { void proceed( 'website' ); } }
                       disabled={ busy || modalOpen || !quoteReady }
-                      aria-busy={ busy || modalOpen ? 'true' : undefined }
+                      aria-busy={ busy || modalOpen || checkingSavedDetails ? 'true' : undefined }
                     >
                       { pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : 'Checkout' }
                     </button>
