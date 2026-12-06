@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation,mapProviderHost,mapProviderErrorCodes,climateMapRequestClass} from './public_acceptance_contracts.mjs';
+import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation,mapProviderHost,mapProviderErrorCodes,climateMapRequestClass,isClimateViewportRead} from './public_acceptance_contracts.mjs';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle as transition } from '../src/components/VayuLokMapLifecycle.ts';
 const origin = new URL('https://wecare.digital/');
 for (const path of ['/checkout/?active=1','/checkout?active=1']) assert.ok(legacyRecoveryMatches(new URL(path,origin),origin),path);
@@ -57,6 +57,22 @@ assert.equal(climateMapRequestClass('https://maps.googleapis.com/$rpc/private-pa
 assert.equal(climateMapRequestClass('https://maps.googleapis.com.evil.invalid/maps/api/js?key=fixture-only'),null);
 assert.equal(climateMapRequestClass('https://mt3.google.com/vt?key=fixture-only'),'maps-tiles');
 assert.equal(climateMapRequestClass('https://wecare.digital/api/ecommerce/prepare-checkout'),null);
+const viewportRead={liveClimate:true,url:'https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo',method:'POST',resourceType:'xhr',frameUrl:'https://wecare.digital/atmos/nano-climate/',bodyBytes:120};
+assert.ok(isClimateViewportRead(viewportRead));
+assert.ok(isClimateViewportRead({...viewportRead,resourceType:'fetch',url:viewportRead.url+'?key=fixture-only'}));
+for (const patch of [
+  {liveClimate:false},{method:'PUT'},{method:'GET'},{resourceType:'document'},
+  {bodyBytes:0},{bodyBytes:131073},{frameUrl:'https://wecare.digital/checkout/'},
+  {frameUrl:'https://127.0.0.1:4173/atmos/nano-climate/'},
+  {url:'https://wecare.digital/api/ecommerce/prepare-checkout'},
+  {url:'https://maps.googleapis.com.evil.invalid'+new URL(viewportRead.url).pathname},
+  {url:viewportRead.url.replace('https:','http:')},
+  {url:viewportRead.url.replace('maps.googleapis.com','maps.googleapis.com:444')},
+  {url:viewportRead.url.replace('maps.googleapis.com','someone@maps.googleapis.com')},
+  {url:viewportRead.url.replace('GetViewportInfo','GetMap')},
+  {url:viewportRead.url.replace('MapsJsInternalService','OtherService')},
+  {url:viewportRead.url+'/extra'},
+]) assert.equal(isClimateViewportRead({...viewportRead,...patch}),false,JSON.stringify(patch));
 const map={phase:null,canvasVisible:false,toolbarVisible:false,fallbackText:'',retryVisible:false};
 const observed=(overrides,expected)=>assert.equal(classifyClimateMapObservation({...map,...overrides}),expected);
 observed({canvasVisible:true},'pending');
@@ -85,6 +101,11 @@ const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));
 assert.ok(auditSource.includes("recordMapNetwork(req, 'blocked-by-read-only-audit')"));
+assert.ok(auditSource.includes('viewportReads < 8') && auditSource.includes('maxRedirects:0,maxRetries:0') && auditSource.includes('isClimateViewportRead({liveClimate:true'),'Bounded viewport-only exception; all other writes remain blocked');
+const acceptanceWorkflow=readFileSync('.github/workflows/public-acceptance.yml','utf8');
+assert.ok(acceptanceWorkflow.includes('push:\n    branches: [wecare.digital]'));
+assert.ok(acceptanceWorkflow.includes('PUBLIC_QA_REVISION: ${{ github.sha }}'));
+assert.ok(acceptanceWorkflow.includes('group: public-live-production-${{ matrix.profile }}') && acceptanceWorkflow.includes('cancel-in-progress: true'));
 const climateAudit=readFileSync('scripts/audit_nano_climate.mjs','utf8');
 assert.ok(climateAudit.includes('evidence.mapRetried=true'));
 assert.ok(climateAudit.includes('if(climateFixture) result.failures.push(\'Live provider tile readiness remains unverified'));
