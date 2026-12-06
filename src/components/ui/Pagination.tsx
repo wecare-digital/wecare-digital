@@ -1,14 +1,15 @@
 /**
- * Reusable Pagination Component
+ * Controlled pagination for staff data views. No implicit page loads or form submits.
  */
-
 import React from 'react';
+import { workspacePagination } from '../../lib/workspaceDataNavigation';
 
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
   showInfo?: boolean;
+  ariaLabel?: string;
 }
 
 const Pagination: React.FC<PaginationProps> = ({
@@ -16,29 +17,36 @@ const Pagination: React.FC<PaginationProps> = ({
   totalPages,
   onPageChange,
   showInfo = true,
+  ariaLabel = 'Pagination',
 }) => {
-  const pages = Math.max(1, totalPages);
-
+  const model = workspacePagination(currentPage, totalPages);
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     width: '44px', height: '44px', minWidth: '44px', minHeight: '44px',
-    background: disabled ? '#f9fafb' : '#f5f5f5',
-    border: `1px solid ${disabled ? '#e5e7eb' : '#e5e5e5'}`,
-    borderRadius: '6px', fontSize: '12px',
-    color: disabled ? '#9ca3af' : '#000',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.4 : 1,
-    transition: 'all 0.15s ease',
+    background: 'var(--public-control-surface)', border: '1px solid var(--public-hairline)',
+    borderRadius: 'var(--public-control-radius)', fontSize: 'var(--public-meta-size)',
+    color: 'var(--public-text)', cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? 0.55 : 1,
   });
-
+  const button = (label: string, glyph: string, target: number | null) => (
+    <button type="button" data-workspace-page-action="" aria-label={label}
+      onClick={() => { if (target !== null) onPageChange(target); }}
+      disabled={target === null} style={btnStyle(target === null)}>
+      <span aria-hidden="true">{glyph}</span>
+    </button>
+  );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
-      <button aria-label="First page" onClick={() => onPageChange(1)} disabled={currentPage === 1} style={btnStyle(currentPage === 1)}>««</button>
-      <button aria-label="Previous page" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1} style={btnStyle(currentPage === 1)}>‹</button>
-      {showInfo && <span style={{ fontSize: '12px', color: '#374151', padding: '0 8px', fontWeight: 500 }}>Page {currentPage} of {pages}</span>}
-      <button aria-label="Next page" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage >= pages} style={btnStyle(currentPage >= pages)}>›</button>
-      <button aria-label="Last page" onClick={() => onPageChange(pages)} disabled={currentPage >= pages} style={btnStyle(currentPage >= pages)}>»»</button>
-    </div>
+    <nav data-workspace-pagination="" aria-label={ariaLabel}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      {button('First page', '««', model.first)}
+      {button('Previous page', '‹', model.previous)}
+      {showInfo && <span data-workspace-page-info="" role="status" aria-live="polite" aria-atomic="true"
+        style={{ fontSize: 'var(--public-meta-size)', color: 'var(--public-text)', fontWeight: 500 }}>
+        {model.page === null ? 'Page unavailable' : 'Page ' + model.page + ' of ' + model.pages}
+      </span>}
+      {button('Next page', '›', model.next)}
+      {button('Last page', '»»', model.last)}
+    </nav>
   );
 };
 

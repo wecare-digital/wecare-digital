@@ -355,24 +355,24 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
           </div>
         ) }
 
-        <div className="table-container">
-          <table className="logs-table">
+        <div className="table-container" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Message logs" tabIndex={ 0 }>
+          <table className="logs-table" data-workspace-table="" aria-label="Message logs" aria-busy={ loading }>
             <thead>
               <tr>
-                { !lockedChannel && <th>Channel</th> }
-                <th>Dir</th>
-                <th>Contact</th>
-                <th>Content</th>
-                <th>Status</th>
-                <th>When</th>
-                <th aria-label="Actions" />
+                { !lockedChannel && <th scope="col">Channel</th> }
+                <th scope="col">Dir</th>
+                <th scope="col">Contact</th>
+                <th scope="col">Content</th>
+                <th scope="col">Status</th>
+                <th scope="col">When</th>
+                <th scope="col" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               { loading ? (
-                <tr><td colSpan={ 7 } className="state-cell">Loading…</td></tr>
+                <tr><td colSpan={ lockedChannel ? 6 : 7 } className="state-cell">Loading…</td></tr>
               ) : pageRows.length === 0 ? (
-                <tr><td colSpan={ 7 } className="state-cell">No messages found</td></tr>
+                <tr><td colSpan={ lockedChannel ? 6 : 7 } className="state-cell">No messages found</td></tr>
               ) : pageRows.map( ( row ) => {
                 const cb = chBadge( row.channel );
                 const sb = stBadge( row.status );
@@ -418,7 +418,7 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
         </div>
 
         { totalPages > 1 && (
-          <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
+          <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } ariaLabel="Message logs pagination" />
         ) }
       </div>
 

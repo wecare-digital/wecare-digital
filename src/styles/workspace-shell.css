@@ -341,3 +341,102 @@
   .workspace-shell .workspace-main .ps-tab[aria-selected=true]{outline:2px solid Highlight!important;outline-offset:-2px!important}
   .workspace-shell .workspace-main .ps-tab:focus-visible,.workspace-shell .workspace-main .ps-content[role=tabpanel]:focus-visible{outline:2px dashed Highlight!important;outline-offset:-3px!important}
 }
+
+/* Phase 8.4: opt-in staff tables, pagers and metric definition grids.
+   Do not select public tables, modal evidence tables, or arbitrary status cards. */
+.workspace-shell .workspace-main [data-workspace-table-frame]{
+  max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
+  border:1px solid var(--public-hairline)!important;border-radius:var(--public-card-radius)!important;
+  background:var(--public-bg)!important;box-shadow:none!important;
+}
+.workspace-shell .workspace-main [data-workspace-table-region]{
+  max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
+  overflow-x:auto!important;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;
+}
+.workspace-shell .workspace-main [data-workspace-table-region]:not([data-public-table-region]):focus-visible{
+  outline:2px solid var(--public-brand-green)!important;outline-offset:-3px;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table]{
+  inline-size:100%;min-inline-size:600px;border-collapse:collapse;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > thead > tr > th,
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > td{
+  padding:var(--space-3) var(--space-4)!important;
+  font-size:var(--public-meta-size)!important;line-height:1.4;
+  text-align:start;border-bottom:1px solid var(--public-hairline)!important;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > thead > tr > th{
+  background:var(--public-control-surface)!important;color:var(--public-text)!important;
+  text-transform:none;letter-spacing:normal;font-weight:var(--font-semibold);
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr:last-child > td{
+  border-bottom:0!important;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > thead > tr > th[data-workspace-align=end],
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > td[data-workspace-align=end]{
+  text-align:end!important;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > td[colspan]{
+  white-space:normal;overflow-wrap:anywhere;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] input[type=checkbox]{
+  inline-size:24px;block-size:24px;accent-color:var(--public-brand-green)!important;
+}
+.workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] input[type=checkbox]:focus-visible{
+  outline:2px solid var(--public-brand-green)!important;outline-offset:2px;
+}
+.workspace-shell .workspace-main [data-workspace-metric-grid]{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--space-4);
+  max-inline-size:100%;min-inline-size:0;margin:0 0 var(--space-5);padding:0;
+}
+.workspace-shell .workspace-main [data-workspace-metric-card]{
+  display:flex;flex-direction:column;gap:var(--space-1);min-inline-size:0;
+  box-sizing:border-box;border:1px solid var(--public-hairline);
+  border-radius:var(--public-card-radius);background:var(--public-bg);
+  padding:var(--space-4);overflow-wrap:anywhere;box-shadow:none;
+}
+.workspace-shell .workspace-main [data-workspace-metric-value]{
+  order:-1;margin:0;color:var(--public-text);font-size:var(--public-card-size);
+  font-weight:var(--public-card-weight);line-height:var(--public-card-leading);
+  letter-spacing:var(--public-card-tracking);font-variant-numeric:tabular-nums;
+}
+.workspace-shell .workspace-main [data-workspace-metric-label]{
+  color:var(--public-muted);font-size:var(--public-meta-size);line-height:1.4;
+}
+.workspace-shell .workspace-main [data-workspace-pagination]{
+  max-inline-size:100%;min-inline-size:0;gap:var(--space-2)!important;
+}
+.workspace-shell .workspace-main [data-workspace-page-info]{font-variant-numeric:tabular-nums;text-align:center}
+ /* The legacy global button rule is important at specificity 0,8,1.
+    Use the actual pager hierarchy, not a public-theme marker or a global reset. */
+.workspace-shell.layout .workspace-main.main-content [data-workspace-pagination][aria-label] > button[data-workspace-page-action][type=button][aria-label]{
+  min-inline-size:44px!important;min-block-size:44px!important;box-sizing:border-box;
+  padding:0!important;border:1px solid var(--public-hairline)!important;
+  border-radius:var(--public-control-radius)!important;background:var(--public-bg)!important;
+  color:var(--public-text)!important;box-shadow:none!important;transition:none!important;
+}
+.workspace-shell.layout .workspace-main.main-content [data-workspace-pagination][aria-label] > button[data-workspace-page-action][type=button][aria-label]:not(:disabled):hover{
+  background:var(--public-hover-surface)!important;
+}
+.workspace-shell.layout .workspace-main.main-content [data-workspace-pagination][aria-label] > button[data-workspace-page-action][type=button][aria-label]:disabled{
+  cursor:not-allowed!important;opacity:.55!important;
+}
+.workspace-shell.layout .workspace-main.main-content [data-workspace-pagination][aria-label] > button[data-workspace-page-action][type=button][aria-label]:focus-visible{
+  outline:2px solid var(--public-brand-green)!important;outline-offset:-3px;
+}
+.workspace-shell .workspace-main [data-workspace-page-action]:dir(rtl) > span{transform:scaleX(-1)}
+@media(max-width:480px){
+  .workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > thead > tr > th,
+  .workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > td{
+    padding:var(--space-2) var(--space-3)!important;
+  }
+  .workspace-shell .workspace-main [data-workspace-pagination] [data-workspace-page-info]{flex:0 0 100%;order:1}
+  .workspace-shell .workspace-main [data-workspace-metric-grid]{gap:var(--space-2)}
+  .workspace-shell .workspace-main [data-workspace-metric-card]{padding:var(--space-3)}
+}
+@media(forced-colors:active){
+  .workspace-shell .workspace-main [data-workspace-table-region]:focus-visible,
+  .workspace-shell.layout .workspace-main.main-content [data-workspace-pagination][aria-label] > button[data-workspace-page-action][type=button][aria-label]:focus-visible{
+    outline-color:Highlight!important;
+  }
+}

@@ -33,6 +33,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
+import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useToastContext } from '../../../contexts/ToastContext';
 import * as api from '../../../api/client';
@@ -258,24 +259,12 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         ) : (
         <>
         { Object.entries( totals ).map( ( [ currency, group ] ) => (
-        <div className="ir-cards" key={ currency } aria-label={ `${currency} invoice totals` }>
-          <div className="ir-card">
-            <span className="ir-n">{ group.count }</span>
-            <span className="ir-l">Invoices</span>
-          </div>
-          <div className="ir-card">
-            <span className="ir-n">{ money( group.billed, currency ) }</span>
-            <span className="ir-l">Billed</span>
-          </div>
-          <div className="ir-card">
-            <span className="ir-n">{ money( group.collected, currency ) }</span>
-            <span className="ir-l">Collected</span>
-          </div>
-          <div className="ir-card">
-            <span className="ir-n">{ money( group.tax, currency ) }</span>
-            <span className="ir-l">Tax</span>
-          </div>
-        </div>
+        <WorkspaceMetricGrid key={ currency } ariaLabel={ `${currency} invoice totals` } metrics={ [
+          { label: 'Invoices', value: group.count },
+          { label: 'Billed', value: money( group.billed, currency ) },
+          { label: 'Collected', value: money( group.collected, currency ) },
+          { label: 'Tax', value: money( group.tax, currency ) },
+        ] } />
         ) ) }
 
         <div className="ir-filters">
@@ -304,17 +293,17 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           </div>
         </div>
 
-        <div className="ir-table-wrap">
-          <table className="ir-table">
+        <div className="ir-table-wrap" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Invoice records" tabIndex={ 0 }>
+          <table className="ir-table" data-workspace-table="" aria-label="Invoice records" aria-busy={ loading }>
             <thead>
               <tr>
-                <th>Invoice</th>
-                <th>Customer</th>
-                <th>Total</th>
-                <th>Payment</th>
-                <th>Raised</th>
-                <th>Paid</th>
-                <th aria-label="Delivery" />
+                <th scope="col">Invoice</th>
+                <th scope="col">Customer</th>
+                <th scope="col" data-workspace-align="end">Total</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Raised</th>
+                <th scope="col">Paid</th>
+                <th scope="col" aria-label="Delivery" />
               </tr>
             </thead>
             <tbody>
@@ -353,7 +342,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
                             title="Customer ID">{ inv.customerUuid }</div>
                         ) }
                       </td>
-                      <td className="ir-total">{ money( inv.total, inv.currency ) }</td>
+                      <td className="ir-total" data-workspace-align="end">{ money( inv.total, inv.currency ) }</td>
                       <td>
                         <span className="ir-badge"
                           style={ { background: p.bg, color: p.fg } }>
@@ -435,7 +424,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
 
         { totalPages > 1 && (
           <Pagination currentPage={ page } totalPages={ totalPages }
-            onPageChange={ setPage } />
+            onPageChange={ setPage } ariaLabel="Invoice records pagination" />
         ) }
 
         <p className="ir-note">
@@ -464,14 +453,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           color:rgba(0,0,0,.898);margin:0;max-width:640px;
         }
 
-        .ir-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 22px}
-        /* 1px static: these are figures, not controls. */
-        .ir-card{
-          display:flex;flex-direction:column;gap:2px;background:#fff;
-          border:1px solid var(--border);border-radius:13px;padding:16px 18px;
-        }
-        .ir-n{font-size:22px;font-weight:700;color:#000;line-height:1.27;letter-spacing:-.25px}
-        .ir-l{font-size:var(--text-md);color:rgba(0,0,0,.54)}
+
 
         .ir-filters{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:0 0 20px}
         .ir-fg{display:flex;flex-direction:column;gap:6px}
@@ -539,7 +521,6 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         }
 
         @media(max-width:900px){
-          .ir-cards{grid-template-columns:repeat(2,1fr)}
           .ir-table-wrap{overflow-x:auto}
           .ir-fg input{width:100%}
           .ir-sub{font-size:var(--h4)}
