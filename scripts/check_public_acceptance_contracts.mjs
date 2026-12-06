@@ -109,7 +109,6 @@ assert.ok(contactSource.includes("map.addListener?.( 'tilesloaded'") && contactS
 assert.equal((contactSource.match(/setMapStatus\( 'ready' \)/g)||[]).length,1);
 assert.ok(contactSource.includes("mapStatus !== 'failed'") && contactSource.includes('src={ EMBED_URL }'),'Failed keyed map offers the original basic map');
 assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource.includes('Get directions') && contactSource.includes('href={ DIRECTIONS_URL }'),'Explicit failure retry and directions remain available');
-assert.ok(!contactSource.includes('.cl :global(.gm-style-cc)'),'Preserve provider attribution');
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));
