@@ -174,6 +174,11 @@ try {
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
       await assertSquareSearch('idle');
       await search.focus();
+      // Focus and the browser's computed container style can settle on
+      // separate frames after the accessibility scan. Require both, with
+      // the same exact approved colour; a real styling regression still fails.
+      await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(242, 249, 222)', await search.elementHandle());
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(242, 249, 222)','Shared active tint');
