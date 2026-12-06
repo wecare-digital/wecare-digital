@@ -1628,7 +1628,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
         .btn-remove-card {
           background: var(--bg-secondary);
-          color: #0f2a1d;
+          color: #1a1a1a;
           border: 1px solid var(--border);
           width: 28px;
           height: 28px;
@@ -1948,12 +1948,12 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
         .rate-badge.good {
           background: var(--bg-secondary);
-          color: #0f2a1d;
+          color: #1a1a1a;
         }
 
         .rate-badge.ok {
           background: #f3f4f6;
-          color: #0f2a1d;
+          color: #1a1a1a;
         }
 
         .rate-badge.bad {
@@ -2026,12 +2026,12 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
         .scheduled-status .status-badge.pending {
           background: #f3f4f6;
-          color: #0f2a1d;
+          color: #1a1a1a;
         }
 
         .scheduled-status .status-badge.sent {
           background: var(--bg-secondary);
-          color: #0f2a1d;
+          color: #1a1a1a;
         }
 
         .scheduled-status .status-badge.failed {

@@ -159,7 +159,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
         .cp-form label{display:flex;flex-direction:column;gap:3px;font-size:var(--text-xs);color:var(--text-muted,#6b7280)}
         .cp-form select,.cp-form input{min-height:44px;border:1px solid var(--border,#d1d5db);border-radius:8px;padding:0 8px;font-size:var(--text-sm);background:#fff;color:var(--text,#111)}
         .cp-ref{grid-column:1/-1}
-        .cp-btn{min-height:44px;border:1px solid var(--accent,#1a3a2a);border-radius:10px;background:var(--accent,#1a3a2a);color:#fff;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer}
+        .cp-btn{min-height:44px;border:1px solid var(--accent,#1a1a1a);border-radius:10px;background:var(--accent,#1a1a1a);color:#fff;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer}
         .cp-btn:disabled{opacity:.5;cursor:not-allowed}
         @media(forced-colors:active){.cp-channel,.cp-record,.cp-form select,.cp-form input{border-color:CanvasText}}
       `}</style>

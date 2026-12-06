@@ -79,14 +79,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>1. Color Palette</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Lime + Dark Green on white. Minimal, professional, high contrast.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Lime + black ink on white. Minimal, professional, high contrast.</p>
 
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 } }>
                             { [
-                                { name: 'Primary', hex: '#1a3a2a', fg: '#fff' },
-                                { name: 'Primary Hover', hex: '#0f2a1d', fg: '#fff' },
-                                { name: 'Lime', hex: '#d1f470', fg: '#1a3a2a' },
-                                { name: 'Lime Hover', hex: '#c5e866', fg: '#1a3a2a' },
+                                { name: 'Primary', hex: '#1a1a1a', fg: '#fff' },
+                                { name: 'Primary Hover', hex: '#1a1a1a', fg: '#fff' },
+                                { name: 'Lime', hex: '#d1f470', fg: '#1a1a1a' },
+                                { name: 'Lime Hover', hex: '#c5e866', fg: '#1a1a1a' },
                                 { name: 'White', hex: '#ffffff', fg: '#1a1a1a' },
                                 { name: 'BG Secondary', hex: '#f9fafb', fg: '#1a1a1a' },
                                 { name: 'BG Hover', hex: '#f5f5f5', fg: '#1a1a1a' },
@@ -232,7 +232,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { label: 'Default', bg: '#fff', border: C.primary, color: C.text },
                                 { label: 'Hover', bg: C.bg2, border: C.primaryHover, color: C.text },
                                 { label: 'Active/Pressed', bg: '#e5e7eb', border: C.primary, color: C.text },
-                                { label: 'Focus', bg: '#fff', border: C.primary, color: C.text, shadow: `0 0 0 3px rgba(26,58,42,0.3)` },
+                                { label: 'Focus', bg: '#fff', border: C.primary, color: C.text, shadow: `0 0 0 3px rgba(26,26,26,0.3)` },
                                 { label: 'Disabled', bg: '#fff', border: C.primary, color: C.text, opacity: 0.4 },
                                 { label: 'Loading', bg: C.lime, border: C.primary, color: C.primary },
                             ].map( ( s, i ) => (
@@ -251,7 +251,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>5. Form Inputs</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>44px height, lime border, dark green focus. 16px font on mobile.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>44px height, lime border, black ink focus. 16px font on mobile.</p>
 
                         <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 } }>
                             <div className="form-group">
@@ -427,7 +427,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { label: 'Draft', bg: '#f9fafb', color: '#9ca3af' },
                                 { label: 'Published', bg: C.lime, color: C.primary },
                                 { label: 'Archived', bg: '#e5e7eb', color: '#6b7280' },
-                                { label: 'Online', bg: '#d1f470', color: '#1a3a2a' },
+                                { label: 'Online', bg: '#d1f470', color: '#1a1a1a' },
                                 { label: 'Offline', bg: '#f5f5f5', color: '#374151' },
                             ].map( ( b, i ) => (
                                 <span key={ i } style={ { display: 'inline-block', padding: '4px 12px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: b.bg, color: b.color, border: '1px solid ' + ( b.bg === '#fff' ? '#e5e7eb' : 'transparent' ) } }>{ b.label }</span>
@@ -515,7 +515,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 140 } }>
                                 <h4 style={ { fontSize: 14, fontWeight: 600, marginBottom: 12 } }>Button Loading</h4>
                                 <button className="btn btn-primary btn-md btn-loading" disabled>
-                                    <span className="spinner" style={ { width: 16, height: 16, border: '2px solid rgba(26,58,42,0.3)', borderTop: `2px solid ${C.primary}`, borderRadius: '50%', display: 'inline-block' } } />
+                                    <span className="spinner" style={ { width: 16, height: 16, border: '2px solid rgba(26,26,26,0.3)', borderTop: `2px solid ${C.primary}`, borderRadius: '50%', display: 'inline-block' } } />
                                     <span className="btn-text-loading">Sending...</span>
                                 </button>
                             </div>
@@ -626,8 +626,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12, color: C.primary } }>✅ Implemented</h3>
                                 <ul style={ { margin: 0, padding: '0 0 0 18px', fontSize: 13, lineHeight: 2.2, color: '#374151' } }>
                                     <li>Min 44px touch targets on all buttons/links</li>
-                                    <li>Focus-visible ring: 3px rgba(26,58,42,0.3)</li>
-                                    <li>Color contrast: #1a3a2a on #fff = 12.6:1 ✓</li>
+                                    <li>Focus-visible ring: 3px rgba(26,26,26,0.3)</li>
+                                    <li>Color contrast: #1a1a1a on #fff = 17.4:1 ✓</li>
                                     <li>Color contrast: #6b7280 on #fff = 5.0:1 ✓</li>
                                     <li>Semantic HTML headings (h1→h4)</li>
                                     <li>Keyboard navigation (Tab, Enter, Escape)</li>
@@ -747,7 +747,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>21. Login / Auth Page (Cognito Authenticator)</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>AWS Amplify Authenticator with custom lime + dark green theme. Shown at /access and any protected route when unauthenticated.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>AWS Amplify Authenticator with custom lime + black ink theme. Shown at /access and any protected route when unauthenticated.</p>
 
                         <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 } }>
                             <div className="inner-card">
@@ -777,12 +777,12 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <thead><tr style={ { background: C.lime } }><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Token</th><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Value</th></tr></thead>
                                         <tbody>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>brand.primary.40</td><td style={ { padding: '8px 12px' } }>#d1f470 (lime)</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>brand.primary.80</td><td style={ { padding: '8px 12px' } }>#1a3a2a (dark green)</td></tr>
+                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>brand.primary.80</td><td style={ { padding: '8px 12px' } }>#1a1a1a (black ink)</td></tr>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>button.primary.bg</td><td style={ { padding: '8px 12px' } }>#d1f470</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>button.primary.color</td><td style={ { padding: '8px 12px' } }>#1a3a2a</td></tr>
+                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>button.primary.color</td><td style={ { padding: '8px 12px' } }>#1a1a1a</td></tr>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol.borderRadius</td><td style={ { padding: '8px 12px' } }>13px</td></tr>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol.borderColor</td><td style={ { padding: '8px 12px' } }>#d1f470</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol._focus.border</td><td style={ { padding: '8px 12px' } }>#1a3a2a</td></tr>
+                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol._focus.border</td><td style={ { padding: '8px 12px' } }>#1a1a1a</td></tr>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol._focus.shadow</td><td style={ { padding: '8px 12px' } }>0 0 0 3px rgba(209,244,112,0.3)</td></tr>
                                             <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>router.borderWidth</td><td style={ { padding: '8px 12px' } }>0 (no border)</td></tr>
                                             <tr><td style={ { padding: '8px 12px' } }>router.boxShadow</td><td style={ { padding: '8px 12px' } }>0 4px 24px rgba(0,0,0,0.08)</td></tr>
@@ -809,7 +809,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div style={ { width: 56, height: 56, borderRadius: '50%', background: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', cursor: 'pointer' } }>
                                         <span style={ { fontSize: 24 } }>🤖</span>
                                     </div>
-                                    <div style={ { fontSize: 13, color: C.text2 } }>56px circle, dark green bg, bottom-right fixed, z-index 9999. Hover: scale(1.05).</div>
+                                    <div style={ { fontSize: 13, color: C.text2 } }>56px circle, black ink bg, bottom-right fixed, z-index 9999. Hover: scale(1.05).</div>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -819,7 +819,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div>Position: fixed bottom-right</div>
                                     <div>Border: 2px solid #d1f470</div>
                                     <div>Radius: 16px</div>
-                                    <div>Header: dark green bg, white text</div>
+                                    <div>Header: black ink bg, white text</div>
                                     <div>Messages: user (lime bg) / assistant (white bg)</div>
                                     <div>Input: lime border, send button</div>
                                     <div>Voice: microphone icon, Web Speech API</div>
@@ -995,7 +995,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 </thead>
                                 <tbody>
                                     <tr><td>Service Worker</td><td>Offline support, push notifications, notification click → /dashboard</td><td>public/sw.js</td></tr>
-                                    <tr><td>Web App Manifest</td><td>Standalone display, theme #1a3a2a, shortcuts (Dashboard, Messages, Contacts)</td><td>public/manifest.json</td></tr>
+                                    <tr><td>Web App Manifest</td><td>Standalone display, theme #1a1a1a, shortcuts (Dashboard, Messages, Contacts)</td><td>public/manifest.json</td></tr>
                                     <tr><td>Capacitor Native</td><td>iOS/Android WebView, push, haptics, splash screen, status bar</td><td>capacitor.config.ts</td></tr>
                                     <tr><td>Safe Area Insets</td><td>padding-top/bottom: env(safe-area-inset-*) for notch devices</td><td>tokens.css</td></tr>
                                     <tr><td>Overscroll Prevention</td><td>overscroll-behavior: none (native app feel)</td><td>tokens.css</td></tr>
@@ -1211,14 +1211,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <tbody>
                                     <tr><td>1</td><td>Layout wrapper</td><td>Every page uses { '<Layout>' } component</td><td>✅</td></tr>
                                     <tr><td>2</td><td>SEO component</td><td>Every page includes { '<SEO title="" />' }</td><td>✅</td></tr>
-                                    <tr><td>3</td><td>Page title</td><td>h1, 28px, weight 700, color #1a3a2a</td><td>✅</td></tr>
+                                    <tr><td>3</td><td>Page title</td><td>h1, 28px, weight 700, color #1a1a1a</td><td>✅</td></tr>
                                     <tr><td>4</td><td>Button radius</td><td>All buttons: border-radius 13px</td><td>✅</td></tr>
                                     <tr><td>5</td><td>Button height</td><td>Min-height 44px (touch target)</td><td>✅</td></tr>
-                                    <tr><td>6</td><td>Input borders</td><td>1.5px solid #d1f470, focus: #1a3a2a</td><td>✅</td></tr>
+                                    <tr><td>6</td><td>Input borders</td><td>1.5px solid #d1f470, focus: #1a1a1a</td><td>✅</td></tr>
                                     <tr><td>7</td><td>Input radius</td><td>border-radius: 13px</td><td>✅</td></tr>
                                     <tr><td>8</td><td>Card borders</td><td>1.5px solid #d1f470, radius 16px</td><td>✅</td></tr>
                                     <tr><td>9</td><td>Table headers</td><td>Lime bg (#d1f470), uppercase, 12px</td><td>✅</td></tr>
-                                    <tr><td>10</td><td>Active tabs</td><td>Lime fill (#d1f470), dark text (#1a3a2a)</td><td>✅</td></tr>
+                                    <tr><td>10</td><td>Active tabs</td><td>Lime fill (#d1f470), dark text (#1a1a1a)</td><td>✅</td></tr>
                                     <tr><td>11</td><td>Sidebar active</td><td>Lime left-border 3px + rgba bg</td><td>✅</td></tr>
                                     <tr><td>12</td><td>Toast position</td><td>Top-right, max 3 visible</td><td>✅</td></tr>
                                     <tr><td>13</td><td>Empty states</td><td>Icon 80px + title + desc + CTA button</td><td>✅</td></tr>
@@ -1228,8 +1228,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <tr><td>17</td><td>Font family</td><td>Inter (system fallback)</td><td>✅</td></tr>
                                     <tr><td>18</td><td>Monospace data</td><td>Phone numbers, IDs, ARNs use monospace</td><td>✅</td></tr>
                                     <tr><td>19</td><td>Mobile inputs</td><td>font-size: 16px (prevent iOS zoom)</td><td>✅</td></tr>
-                                    <tr><td>20</td><td>Focus rings</td><td>0 0 0 3px rgba(26,58,42,0.3)</td><td>✅</td></tr>
-                                    <tr><td>21</td><td>Hover states</td><td>border-color → #1a3a2a, bg → #f9fafb</td><td>✅</td></tr>
+                                    <tr><td>20</td><td>Focus rings</td><td>0 0 0 3px rgba(26,26,26,0.3)</td><td>✅</td></tr>
+                                    <tr><td>21</td><td>Hover states</td><td>border-color → #1a1a1a, bg → #f9fafb</td><td>✅</td></tr>
                                     <tr><td>22</td><td>Danger actions</td><td>Charcoal border/text, neutral error surfaces</td><td>✅</td></tr>
                                     <tr><td>23</td><td>One primary CTA</td><td>Max 1 lime-filled button per section</td><td>✅</td></tr>
                                     <tr><td>24</td><td>Responsive grid</td><td>auto-fill minmax, stack on mobile</td><td>✅</td></tr>
@@ -1267,7 +1267,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div style={ { width: 34, height: 18, borderRadius: 9, background: '#d1d5db', position: 'relative', cursor: 'pointer' } }><div style={ { position: 'absolute', top: 2, left: 2, width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' } } /></div>
                                     <span style={ { fontSize: 13 } }>Disabled</span>
                                 </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>34×18px, radius 9px. ON: #1a3a2a. OFF: #d1d5db. Dot: 14px white circle.</div>
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>34×18px, radius 9px. ON: #1a1a1a. OFF: #d1d5db. Dot: 14px white circle.</div>
                             </div>
 
                             {/* Pagination */ }
@@ -1386,7 +1386,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         </div>
                                     ) ) }
                                 </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Card grid with emoji icon + title + description. Lime border, 12px radius. Hover: border → dark green.</div>
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Card grid with emoji icon + title + description. Lime border, 12px radius. Hover: border → black ink.</div>
                             </div>
 
                             {/* Inline Edit */ }
@@ -1410,9 +1410,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <h4 style={ { margin: '0 0 12px', fontSize: 15, fontWeight: 600 } }>Tag System</h4>
                                 <div style={ { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 } }>
                                     { [
-                                        { label: 'VIP', color: '#0f2a1d' },
-                                        { label: 'Customer', color: '#1a3a2a' },
-                                        { label: 'Lead', color: '#0f2a1d' },
+                                        { label: 'VIP', color: '#1a1a1a' },
+                                        { label: 'Customer', color: '#1a1a1a' },
+                                        { label: 'Lead', color: '#1a1a1a' },
                                         { label: 'Partner', color: '#34d399' },
                                     ].map( ( tag, i ) => (
                                         <span key={ i } style={ { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: tag.color, color: '#fff' } }>
@@ -1565,7 +1565,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div>
                                 <strong style={ { fontSize: 13, display: 'block', marginBottom: 8 } }>Colors</strong>
                                 <div style={ { fontSize: 12, lineHeight: 2, color: '#374151' } }>
-                                    Primary: #1a3a2a<br />
+                                    Primary: #1a1a1a<br />
                                     Lime: #d1f470<br />
                                     Danger: #374151<br />
                                     BG: #fff / #f9fafb

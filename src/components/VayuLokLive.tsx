@@ -674,7 +674,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       map.data.setStyle?.( {
         fillColor: '#d1f470',
         fillOpacity: .2,
-        strokeColor: '#1a3a2a',
+        strokeColor: '#1a1a1a',
         strokeOpacity: .9,
         strokeWeight: 2,
       } );
@@ -2950,7 +2950,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 { 'detail' in item && typeof item.detail === 'string' && item.detail && <div className="nc-v10-measure-desc">{ item.detail }</div> }
                 { item.k === 'Humidity' && humidityLevel !== null && <span className="nc-v14-humidity-track"><PublicProgressIndicator value={ humidityLevel } /></span> }
                 { item.k === 'UV index' && ultraviolet && <div className="nc-v14-uv"><span>{ ultraviolet.label }</span><span className="nc-v14-uv-track" aria-hidden="true"><i style={ { insetInlineStart: ultraviolet.position + '%' } } /></span><span className="nc-v14-uv-labels"><small>Low</small><small>Extreme</small></span></div> }
-                { item.k === 'Wind' && windBearing !== null && <div className="nc-v14-wind-compass" role="img" aria-label={ 'Wind from ' + windBearing + ' degrees' }><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9d9e6" strokeWidth="1.5"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="50" y="11">N</text><text x="50" y="96">S</text><text x="9" y="53">W</text><text x="91" y="53">E</text></g><g transform={ 'rotate(' + windBearing + ' 50 50)' }><path d="M50 23L41 53L50 48L59 53Z" fill="#1a3a2a"/><path d="M50 77L41 53L50 48L59 53Z" fill="#a7c8da"/></g><circle cx="50" cy="50" r="2" fill="#1a3a2a"/></svg><small>From { windBearing }°</small></div> }
+                { item.k === 'Wind' && windBearing !== null && <div className="nc-v14-wind-compass" role="img" aria-label={ 'Wind from ' + windBearing + ' degrees' }><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9d9e6" strokeWidth="1.5"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="50" y="11">N</text><text x="50" y="96">S</text><text x="9" y="53">W</text><text x="91" y="53">E</text></g><g transform={ 'rotate(' + windBearing + ' 50 50)' }><path d="M50 23L41 53L50 48L59 53Z" fill="#1a1a1a"/><path d="M50 77L41 53L50 48L59 53Z" fill="#a7c8da"/></g><circle cx="50" cy="50" r="2" fill="#1a1a1a"/></svg><small>From { windBearing }°</small></div> }
               </li> ) }</ul>
             </section> ) }
           </div> }
@@ -3749,9 +3749,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-tools-head h2{margin:0;color:var(--heading);font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
         .vl-live-tools-head p{max-width:520px;margin:0;color:var(--body);font-size:var(--vl-body-size);font-weight:var(--vl-body-weight);line-height:var(--vl-body-lh);letter-spacing:var(--vl-body-track)}
         .vl-live-tool-card{position:relative;min-width:0;flex:1;padding:24px;border:1px solid var(--hair);border-radius:var(--panel-r);background:#fff;filter:none}
-        .vl-live-tool-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;box-shadow:0 6px 18px rgba(26,58,42,.08)}
+        .vl-live-tool-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;box-shadow:0 6px 18px rgba(26,26,26,.08)}
         .vl-live-tool-toggle-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap-min);border:0;border-radius:var(--pill-r);background:transparent;color:var(--green);font-size:var(--vl-subtext-size);font-weight:700;line-height:1;letter-spacing:0}
-        .vl-live-tool-toggle-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(26,58,42,.3)}
+        .vl-live-tool-toggle-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.3)}
         .vl-live-tool-toggle-btn.is-active{background:var(--lime);color:var(--green)}
         .vl-live-tool-toggle-btn.is-active .vl-live-tool-toggle-dot{background:var(--green)}
         .vl-live-tool-panel{margin-top:var(--vl-section-gap)}
@@ -3825,9 +3825,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-air-context-item small{color:var(--muted);font-size:var(--vl-meta-size);font-weight:600}
 
         /* Air/Weather toggle - same pale tint + saturated same-hue dot as the hero pill. */
-        .vl-live-air-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;box-shadow:0 6px 18px rgba(26,58,42,.08)}
+        .vl-live-air-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;box-shadow:0 6px 18px rgba(26,26,26,.08)}
         .vl-live-air-toggle-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap-min);border:0;border-radius:var(--pill-r);background:transparent;color:var(--green);font-size:var(--vl-subtext-size);font-weight:700;line-height:1;letter-spacing:0}
-        .vl-live-air-toggle-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(26,58,42,.3)}
+        .vl-live-air-toggle-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.3)}
         .vl-live-air-toggle-btn:hover:not(.is-active){background:transparent;color:var(--green);box-shadow:none}
         .vl-live-air-toggle-btn.is-active{background:var(--lime);color:var(--green)}
         .vl-live-air-toggle-btn.is-active .vl-live-air-toggle-dot{background:var(--green)}
@@ -4066,11 +4066,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-air-history-line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-air-history-area{fill:currentColor;opacity:.12;stroke:none}
         .vl-live-air-history-dot{stroke:#fff;stroke-width:2}
-        .vl-live-air-history-inspect-line{stroke:rgba(26,58,42,.42);stroke-width:1;stroke-dasharray:2 2}
+        .vl-live-air-history-inspect-line{stroke:rgba(26,26,26,.42);stroke-width:1;stroke-dasharray:2 2}
         .vl-live-air-history-inspect-dot{fill:var(--lime);stroke:var(--green);stroke-width:2}
         /* The chart colour walks the no-red ramp from the current point's severity. */
-        .vl-live-air-sev-good .vl-live-air-history-line,.vl-live-air-sev-good .vl-live-air-history-dot{stroke:#1a3a2a}
-        .vl-live-air-sev-good .vl-live-air-history-area{color:#1a3a2a}
+        .vl-live-air-sev-good .vl-live-air-history-line,.vl-live-air-sev-good .vl-live-air-history-dot{stroke:#1a1a1a}
+        .vl-live-air-sev-good .vl-live-air-history-area{color:#1a1a1a}
         .vl-live-air-sev-sat .vl-live-air-history-line,.vl-live-air-sev-sat .vl-live-air-history-dot{stroke:#3da35a}
         .vl-live-air-sev-sat .vl-live-air-history-area{color:#3da35a}
         .vl-live-air-sev-mod .vl-live-air-history-line,.vl-live-air-sev-mod .vl-live-air-history-dot{stroke:#d1f470}
@@ -4126,7 +4126,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-map-retry{margin-top:10px;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight);cursor:pointer;transition:background-color .2s,transform .16s ease}
         .vl-live-map-retry:hover{background:var(--lime);box-shadow:var(--vl-hover-shadow);transform:translateY(-1px)}
         .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
-        .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,58,42,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
+        .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
         @keyframes vl-live-map-pulse{to{opacity:.35;transform:scale(.72)}}
         .vl-live-map-fallback button{min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px}
         /* DESTINATION SEARCH is a separate page section ABOVE the map shell. Its outer
@@ -4217,7 +4217,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             display:block;position:absolute;z-index:13;inset-inline:20px;top:94px;
             padding:14px;border:1px solid var(--hair);border-radius:var(--panel-r);
             background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
-            box-shadow:0 8px 20px rgba(26,58,42,.08)
+            box-shadow:0 8px 20px rgba(26,26,26,.08)
           }
           .vl-live-mobile-snapshot-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
           .vl-live-mobile-snapshot-head>span{display:flex;min-width:0;flex-direction:column;gap:2px}
@@ -4230,12 +4230,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           .vl-live-mobile-mode{
             position:relative;display:grid;flex:0 0 auto;grid-template-columns:1fr 1fr;gap:3px;
             width:116px;padding:3px;border:1px solid var(--hair);border-radius:var(--pill-r);
-            background:rgba(255,255,255,.96);box-shadow:0 1px 3px rgba(26,58,42,.08)
+            background:rgba(255,255,255,.96);box-shadow:0 1px 3px rgba(26,26,26,.08)
           }
           .vl-live-mobile-mode-indicator{
             position:absolute;z-index:0;inset-block:3px;inset-inline-start:3px;width:calc(50% - 5px);
-            border:1px solid rgba(26,58,42,.32);border-radius:var(--pill-r);background:var(--lime);
-            box-shadow:0 1px 4px rgba(26,58,42,.12);pointer-events:none;box-sizing:border-box;
+            border:1px solid rgba(26,26,26,.32);border-radius:var(--pill-r);background:var(--lime);
+            box-shadow:0 1px 4px rgba(26,26,26,.12);pointer-events:none;box-sizing:border-box;
             transform:translateX(0);
             transition:transform .22s cubic-bezier(.16,1,.3,1),background-color .18s ease,border-color .18s ease
           }
@@ -4247,7 +4247,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             min-width:var(--tap-min);min-height:var(--tap-min);padding:0;border:0;border-radius:var(--pill-r);
             background:transparent;color:#728079;cursor:pointer
           }
-          .vl-live-mobile-mode button:hover{background:rgba(26,58,42,.035)}
+          .vl-live-mobile-mode button:hover{background:rgba(26,26,26,.035)}
           .vl-live-mobile-mode .is-air[aria-pressed='true']{color:var(--green)}
           .vl-live-mobile-mode .is-weather[aria-pressed='true']{color:#416f84}
           .vl-live-mobile-mode button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
@@ -4659,7 +4659,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-integrated-utilities .vl-live-time-input{margin:0 0 16px;font-size:var(--public-meta-size);font-weight:400;color:var(--muted)}
         .vl-live-amount-line{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--lime);min-width:0}
         .vl-live-amount-line:focus-within{border-bottom-color:var(--green)}
-        .vl-live-amount-line small{font-size:var(--public-supporting-size);color:var(--green,#1a3a2a)}
+        .vl-live-amount-line small{font-size:var(--public-supporting-size);color:var(--green,#1a1a1a)}
         .vl-live-integrated-utilities .vl-live-time-input input{min-height:var(--tap-min);width:100%;max-width:none;min-width:0;border:0;border-radius:0;padding:6px 0;box-shadow:none;background:transparent;font:inherit;font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);line-height:var(--public-section-leading);color:var(--green);font-variant-numeric:tabular-nums}
         .vl-live-health-options{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
         .vl-live-health-options button{min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3}
@@ -5547,7 +5547,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v14-reading-change{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#536259;font-size:12px;line-height:1.4}.nc-v14-reading-change strong{color:var(--nc-ink);font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
         .nc-v14-humidity-track{display:block;width:100%;max-width:210px;margin:6px 0 0}.nc-v14-uv-track{display:block;position:relative;width:100%;height:8px;border-radius:99px;max-width:210px;margin:6px 0 0}
         .nc-v14-uv{display:flex;flex-direction:column;gap:4px;width:100%;max-width:210px;font-size:13px;color:#536259}.nc-v14-uv-track{background:linear-gradient(to right,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%);margin:9px 0 0}.nc-v14-uv-track:dir(rtl){background:linear-gradient(to left,#6ba557 0 20%,#d4cc48 20% 40%,#e9a743 40% 60%,#d46a51 60% 80%,#9464aa 80% 100%)}
-        .nc-v14-uv-track i{position:absolute;top:-5px;width:3px;height:17px;background:#1a3a2a;border-radius:2px;transform:translateX(-50%)}.nc-v14-uv-track:dir(rtl) i{transform:translateX(50%)}.nc-v14-uv-labels{display:flex;justify-content:space-between}
+        .nc-v14-uv-track i{position:absolute;top:-5px;width:3px;height:17px;background:#1a1a1a;border-radius:2px;transform:translateX(-50%)}.nc-v14-uv-track:dir(rtl) i{transform:translateX(50%)}.nc-v14-uv-labels{display:flex;justify-content:space-between}
         .nc-v14-wind-compass{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#40584a}.nc-v14-wind-compass svg{width:82px;height:82px;max-width:100%;flex:none}.nc-v14-wind-compass small{font-size:12px;color:#536259}
         @media(forced-colors:active){.nc-v14-uv-track{border:1px solid CanvasText}.nc-v14-uv-track i{background:Highlight}}
         .nc-v13-weather-group-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);margin:8px 0 12px}

@@ -292,7 +292,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); }
         .input-row { display: flex; gap: 6px; }
         .input-row input { flex: 1; }
-        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #0f2a1d; font-size: var(--text-xs); cursor: pointer; }
+        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
         .pick-btn:hover { background: var(--bg-secondary); }
         .pick-btn.full-w { width: 100%; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }

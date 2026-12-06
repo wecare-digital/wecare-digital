@@ -261,7 +261,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
           <button key={ tab } onClick={ () => setActiveTab( tab ) }
             style={ {
               padding: '0.5rem 1rem', border: 'none', borderRadius: '0.375rem 0.375rem 0 0', cursor: 'pointer',
-              background: activeTab === tab ? '#0f2a1d' : '#f3f4f6', color: activeTab === tab ? '#fff' : '#374151',
+              background: activeTab === tab ? '#1a1a1a' : '#f3f4f6', color: activeTab === tab ? '#fff' : '#374151',
               fontWeight: activeTab === tab ? 600 : 400, fontSize: '0.85rem',
             } }>
             { tab === 'registry' ? 'Registry' : tab === 'submissions' ? 'Submissions' : tab === 'payments' ? 'Payments' : tab === 'stats' ? 'Analytics' : 'Journey' }
@@ -672,7 +672,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.25rem', width: '250px' } }
               onKeyDown={ e => e.key === 'Enter' && loadJourney() } />
             <button onClick={ loadJourney } disabled={ journeyLoading }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', background: '#0f2a1d', color: '#fff' } }>
+              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', background: '#1a1a1a', color: '#fff' } }>
               { journeyLoading ? 'Loading...' : 'View Journey' }
             </button>
           </div>

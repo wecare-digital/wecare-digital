@@ -123,7 +123,7 @@ export async function requestPushPermission(
 }
 
 /* ── Status Bar ── */
-async function configureStatusBar(dark = true, backgroundColor = '#1a3a2a') {
+async function configureStatusBar(dark = true, backgroundColor = '#1a1a1a') {
   if (!isNative()) return;
   await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
   if (isAndroid()) {
@@ -233,7 +233,7 @@ interface InitCapacitorOptions {
 export async function initCapacitor(opts: InitCapacitorOptions) {
   if (!isNative()) return;
 
-  await configureStatusBar(true, opts.statusBarBackground || '#1a3a2a');
+  await configureStatusBar(true, opts.statusBarBackground || '#1a1a1a');
   await hideSplash();
   initDeepLinks((path) => opts.push(path));
   initBackButton(() => opts.back());
