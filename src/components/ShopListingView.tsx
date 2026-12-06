@@ -1,6 +1,12 @@
 import { SHOP_LISTING_DESCRIPTION } from './ShopListingHead';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
+import CheckoutAction from './CheckoutAction';
+import { addProductLine } from './ProductBuyBox';
+import { quickCheckoutLine } from '../config/productCheckout';
+import { rupeesFromFormattedPrice, trackMetaAddToCart } from '../lib/metaPixel';
+import PublicNotice from './public/PublicNotice';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
@@ -11,7 +17,7 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
  * authoritative for full catalogue descriptions, search terms, prices and routes.
  * Keep material limitations in full service details and do not invent benefits. */
 const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
-  "grahak-os": "Customer journeys and workflow consultation.",
+  "grahak-os": "One workflow consultation. Deployment, integrations and third-party charges are separate unless agreed.",
   "vayulok": "Local air-quality and weather insights; data may be delayed.",
   "sehat": "Medical travel and appointment planning.",
   "elsewhere-visa": "Visa preparation, paperwork and tracking.",
@@ -24,12 +30,12 @@ const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   "guided-resolution": "Guided resolution and next-step coordination.",
   "file-assist": "Organise and submit case materials.",
   "paperwork": "Document preparation for active matters.",
-  "ritual-guru-puja-guidance": "Step-by-step guidance for your puja.",
+  "ritual-guru-puja-guidance": "Self-led puja guidance; practice varies by family, region and tradition.",
   "ritual-guru-diy-puja-kit": "Puja essentials with a simple checklist.",
   "ritual-guru-ritva": "Traditional Panchang, astrology and Vastu guidance.",
-  "anew": "Written reflection for a decision you are weighing.",
-  "hunar-kaushal": "Focused learning and skills development.",
-  "hunar-prastuti": "CV, professional profile and pitch deck support.",
+  "anew": "Written reflection for a decision you are weighing. No calls.",
+  "hunar-kaushal": "Focused learning and skills development. No accredited qualification or job guarantee.",
+  "hunar-prastuti": "CV, profile and pitch deck support. No invented claims or guaranteed outcomes.",
   "merchandise": "WECARE.DIGITAL partner merchandise.",
   "kiosk": "Kiosk setup for supported locations."
 };
@@ -64,6 +70,27 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     return raw === null ? '' : String( raw ).slice( 0, MAX_QUERY ).trim();
   } );
 
+  const router = useRouter();
+  const [ selecting, setSelecting ] = useState( '' );
+  const selectingRef = React.useRef( false );
+  const [ selectionError, setSelectionError ] = useState( '' );
+  const selectForCheckout = async ( listing: ShopListing ) => {
+    const line = quickCheckoutLine( listing );
+    if ( !line || selectingRef.current ) return;
+    selectingRef.current = true;
+    setSelecting( listing.slug );
+    setSelectionError( '' );
+    try {
+      addProductLine( line );
+      trackMetaAddToCart( { productId: line.productId, variantId: line.variantId, name: line.name, value: rupeesFromFormattedPrice( line.formattedPrice ), currency: 'INR' } );
+      await router.push( '/checkout/' );
+    } catch {
+      setSelectionError( 'Could not update your cart. Try again.' );
+    } finally {
+      selectingRef.current = false;
+      setSelecting( '' );
+    }
+  };
   const filtering = Boolean( query.trim() );
 
   const shelfListings = useMemo(
@@ -110,6 +137,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           noun="products"
         />
 
+        { selectionError && <PublicNotice mode="inline" tone="error" message={ selectionError } /> }
         { visible.length > 0 ? (
           <section
             className="shop-grid"
@@ -127,7 +155,11 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 ) }
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
-                <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>Open</Link>
+                <div className="shop-card-actions">
+                  <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>Open</Link>
+                  { quickCheckoutLine( listing ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
+                    disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
+                </div>
               </article>
             ) ) }
           </section>
@@ -154,6 +186,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-foot{display:flex;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
           .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
+          .shop-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+          .shop-card-actions :global(.checkout-action){max-width:100%;white-space:normal}
           .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}
           .shop-in :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
           .shop-in :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
