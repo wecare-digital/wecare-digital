@@ -1984,7 +1984,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           + sub via the shared RotatingHero. The rotation has a visible pause control and
           respects reduced motion. The global action dock is mounted once by _app. */}
       <RotatingHero
-        badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
         frame="Checkout"
         words={ [] }
@@ -2020,13 +2019,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               {/* A returning customer's stored identity must remain visible when the
                   shipping address is missing. Non-shipping baskets omit the Deliver row;
                   physical baskets explicitly label an unsaved address. */}
-              { profile && Boolean( profile.name ) && ( profileStatus === 'ready' || profileStatus === 'required' ) && (
+              { profile && Boolean( profile.name ) && ( !showProfile || profileMode === 'address' ) && ( profileStatus === 'ready' || profileStatus === 'required' ) && (
                 <CheckoutIdentityCard compact
                   identity={ { ...profile, customerId: profile.contactId } }
                   showAddress={ cartRequiresDelivery( items ) }
                   emptyAddressLabel="Not saved yet"
                   editorOpen={ showProfile || busy || modalOpen || railTerminal }
-                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'profile' ); setShowProfile( true ); } }
+                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( cartRequiresDelivery( items ) ? 'create' : 'name' ); setShowProfile( true ); } }
                   onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'address' ); setShowProfile( true ); } }
                 />
               ) }
@@ -2037,6 +2036,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                      affordance that changes the mode gets a FRESH editor prefilled from the
                      current profile rather than a stale one that ignored the new prop. */
                   key={ profileMode }
+                  essentialOnly
                   accessToken={ checkoutAccessToken }
                   saveLabel="Checkout"
                   actionsTarget={ profileActionsTarget }
