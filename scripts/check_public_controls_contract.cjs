@@ -32,6 +32,8 @@ assert.ok(read('src/components/VayuLokReferenceTimeline.tsx').includes('<PublicS
 const blog=read('src/components/BlogIndexView.tsx');
 assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="pill"') && blog.includes('aria-current="page"'));
 const css=read('src/styles/public-interactions.css');
+assert.match(read('src/styles/tokens.css'),/--public-search-field-radius:\s*0px\s*;/,'Shared search inputs have square corners');
+assert.ok(css.includes('--public-hover-radius: var(--public-search-field-radius)'),'Search focus and hover share input-specific radius');
 assert.ok(!/public-search-icon|public-field-icon-top/.test(css),'Remove the magnifier and its reserved padding');
 for(const token of ['--public-picker-radius','--public-picker-option-height','--public-picker-panel-shadow','--public-choice-radius','--public-control-surface']) assert.ok(css.includes(token),token);
 assert.ok(css.includes('forced-colors:active') && css.includes('.public-switch:focus-visible'));

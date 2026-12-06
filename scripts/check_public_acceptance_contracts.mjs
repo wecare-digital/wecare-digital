@@ -97,6 +97,15 @@ assert.ok(climateSource.includes("setMapLifecycle( state => transitionMapLifecyc
 assert.ok(climateSource.includes("script.dataset.wcMapsBootstrap = 'failed'"));
 assert.ok(climateSource.includes("if ( action === 'replace' ) existing?.remove()"));
 assert.ok(climateSource.includes('&callback=${CALLBACK}'));
+const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
+assert.ok(contactSource.includes("const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map stays request-only');
+assert.ok(contactSource.includes("mapScriptAction( Boolean( w.google?.maps )"),'Contact shares SDK recovery decision');
+assert.ok(contactSource.includes("load( 'maps' ), load( 'marker' ), load( 'core' )"),'Import required SDK libraries explicitly');
+assert.ok(contactSource.includes("map.addListener?.( 'tilesloaded'") && contactSource.includes("setMapStatus( 'ready' )"),'Only actual tile event confirms keyed map');
+assert.equal((contactSource.match(/setMapStatus\( 'ready' \)/g)||[]).length,1);
+assert.ok(contactSource.includes("mapStatus !== 'failed'") && contactSource.includes('src={ EMBED_URL }'),'Failed keyed map offers the original basic map');
+assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource.includes('Open in Google Maps'),'Explicit retry and directions remain available');
+assert.ok(!contactSource.includes('.cl :global(.gm-style-cc)'),'Preserve provider attribution');
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));

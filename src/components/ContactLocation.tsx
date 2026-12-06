@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { mapScriptAction } from './VayuLokMapLifecycle';
 
 /**
  * The map and address block on /contact/.
@@ -159,9 +160,10 @@ const EMBED_URL = `https://maps.google.com/maps?q=${LAT},${LNG}&z=18&output=embe
  * JS or URL parameter of ours can reach them - an overlay could stop them working
  * but could never hide them.
  *
- * Without a key it falls back to the keyless iframe plus the interaction overlay.
- * That matters: a missing key must degrade to a working map, never to a blank panel
- * or a link out to Google, which is what an unkeyed Embed API url renders.
+ * Without a key, or if the requested JS map fails to initialize or confirm tiles,
+ * it falls back to the existing keyless iframe plus the interaction overlay.
+ * That matters: an unavailable SDK must offer the basic map and an explicit external
+ * link, not leave an empty keyed canvas. The legacy iframe itself is not a tile-health proof.
  *
  * ON THE KEY BEING PUBLIC. It ships in the page, and that is correct - a Maps
  * browser key is public by design and Google's own model is to restrict it by HTTP
@@ -241,33 +243,97 @@ const ContactLocation: React.FC = () => {
   // billed map load and a 5.5 s throttled-mobile LCP on every view of /contact/, for a map
   // nobody can pan. Until the visitor asks for it the frame shows our own pin and card.
   const [ mapRequested, setMapRequested ] = useState( false );
+  const [ mapStatus, setMapStatus ] = useState<'loading' | 'ready' | 'failed'>( 'loading' );
+  const [ mapAttempt, setMapAttempt ] = useState( 0 );
   const mapFrame = useRef<HTMLDivElement | null>( null );
   const mapHost = useRef<HTMLDivElement | null>( null );
 
-  // Maps JS API, only when a key is configured. Everything in the options block is
-  // the point of taking this path at all:
-  //   mapTypeId 'roadmap'     show the normal map by default
-  //   mapTypeControl true     keep Roadmap/Satellite available as an explicit user choice
-  //   disableDefaultUI true   remove the rest of the default controls; mapTypeControl is re-enabled below
-  //   gestureHandling 'none'  no drag, no scroll-zoom, natively rather than via an overlay
-  //   keyboardShortcuts false no focus-then-arrow-keys route back into panning
-  //   clickableIcons false    no POI click opening Google's own info card over ours
+  // Only load a map on request (WEB-6). Share the gmaps-js bootstrap with Nano
+  // Climate across client-side routes; a callback from another route must never
+  // be the only way this component initializes. Only actual tiles confirm ready.
   useEffect( () => {
     if ( !mapRequested || !MAPS_KEY || typeof window === 'undefined' ) return;
+    type SDK = Record<string, unknown> & { importLibrary?: ( name: string ) => Promise<Record<string, unknown>> };
+    type Listener = { remove?: () => void };
+    type MapCtors = {
+      Map: new ( el: HTMLElement, opts: Record<string, unknown> ) => { addListener?: ( name: string, fn: () => void ) => Listener };
+      Marker: new ( opts: Record<string, unknown> ) => { setMap?: ( map: null ) => void };
+      Size: new ( w: number, h: number ) => unknown;
+      Point: new ( x: number, y: number ) => unknown;
+    };
     const w = window as unknown as {
-      google?: { maps?: Record<string, unknown> };
+      google?: { maps?: SDK };
       __wecareContactMapReady?: () => void;
     };
+    let cancelled = false;
+    let settled = false;
+    let observedScript: HTMLScriptElement | null = null;
+    let tileListener: Listener | undefined;
+    let marker: { setMap?: ( map: null ) => void } | undefined;
+    let watchdog = 0;
+    const fail = () => {
+      if ( cancelled || settled ) return;
+      settled = true;
+      window.clearTimeout( watchdog );
+      tileListener?.remove?.();
+      marker?.setMap?.( null );
+      setMapStatus( 'failed' );
+    };
+    const onScriptError = () => {
+      if ( observedScript ) observedScript.dataset.wcMapsBootstrap = 'failed';
+      fail();
+    };
 
-    const init = () => {
-      const maps = w.google?.maps as undefined | {
-        Map: new ( el: HTMLElement, opts: Record<string, unknown> ) => unknown;
-        Marker: new ( opts: Record<string, unknown> ) => unknown;
-        Size: new ( w: number, h: number ) => unknown;
-        Point: new ( x: number, y: number ) => unknown;
+    const existing = document.getElementById( 'gmaps-js' ) as HTMLScriptElement | null;
+    const action = mapScriptAction( Boolean( w.google?.maps ), Boolean( existing ), existing?.dataset.wcMapsBootstrap === 'failed' );
+    if ( action === 'insert' || action === 'replace' ) {
+      // Replace only a confirmed dead bootstrap with no installed namespace.
+      if ( action === 'replace' ) existing?.remove();
+      const script = document.createElement( 'script' );
+      script.id = 'gmaps-js';
+      script.async = true;
+      script.dataset.wcMapsBootstrap = 'loading';
+      const CALLBACK = '__wecareContactMapReady';
+      const ready = () => { script.dataset.wcMapsBootstrap = 'ready'; };
+      w.__wecareContactMapReady = ready;
+      // Persist the script state after route unmount; no React callback is retained.
+      script.addEventListener( 'error', () => {
+        script.dataset.wcMapsBootstrap = 'failed';
+        if ( w.__wecareContactMapReady === ready ) delete w.__wecareContactMapReady;
+      }, { once: true } );
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent( MAPS_KEY )}&loading=async&callback=${CALLBACK}`;
+      observedScript = script;
+      observedScript.addEventListener( 'error', onScriptError );
+      document.head.appendChild( script );
+    } else if ( existing?.dataset.wcMapsBootstrap !== 'failed' ) {
+      observedScript = existing;
+      observedScript?.addEventListener( 'error', onScriptError );
+    }
+
+    watchdog = window.setTimeout( fail, 20_000 );
+    const init = async () => {
+      let sdk: SDK | undefined;
+      for ( let i = 0; i < 200; i++ ) {
+        if ( cancelled || settled ) return;
+        if ( observedScript?.dataset.wcMapsBootstrap === 'failed' ) { fail(); return; }
+        const g = w.google?.maps;
+        if ( g && observedScript?.dataset.wcMapsBootstrap !== 'loading' &&
+          ( typeof g.importLibrary === 'function' || typeof g.Map === 'function' ) ) { sdk = g; break; }
+        await new Promise( resolve => window.setTimeout( resolve, 100 ) );
+      }
+      if ( cancelled || settled ) return;
+      const host = mapHost.current;
+      if ( !sdk || !host ) { fail(); return; }
+      const g = sdk;
+      const load = async ( name: string ) => {
+        try { return typeof g.importLibrary === 'function' ? await g.importLibrary( name ) : {}; }
+        catch { return {}; }
       };
-      if ( !mapHost.current || !maps ) return;
-      const map = new maps.Map( mapHost.current, {
+      const [ maps, markers, core ] = await Promise.all( [ load( 'maps' ), load( 'marker' ), load( 'core' ) ] );
+      if ( cancelled || settled ) return;
+      const { Map, Marker, Size, Point } = { ...g, ...maps, ...markers, ...core } as unknown as Partial<MapCtors>;
+      if ( !Map || !Marker || !Size || !Point ) { fail(); return; }
+      const map = new Map( host, {
         center: { lat: LAT, lng: LNG },
         zoom: 18,
         mapTypeId: 'roadmap',
@@ -278,47 +344,34 @@ const ContactLocation: React.FC = () => {
         keyboardShortcuts: false,
         clickableIcons: false,
       } );
-
-      // The pin artwork is PIN, above.
-      new maps.Marker( {
+      tileListener = map.addListener?.( 'tilesloaded', () => {
+        if ( cancelled || settled ) return;
+        settled = true;
+        window.clearTimeout( watchdog );
+        tileListener?.remove?.();
+        setMapStatus( 'ready' );
+      } );
+      marker = new Marker( {
         position: { lat: LAT, lng: LNG },
         map,
         title: 'WECARE.DIGITAL',
-        icon: {
-          url: PIN_URL,
-          scaledSize: new maps.Size( 40, 52 ),
-          // Anchor at the point of the pin, not its centre, so the tip sits on the
-          // premises rather than the artwork being centred on them.
-          anchor: new maps.Point( 20, 52 ),
-        },
+        icon: { url: PIN_URL, scaledSize: new Size( 40, 52 ), anchor: new Point( 20, 52 ) },
       } );
     };
+    void init().catch( fail );
+    return () => {
+      cancelled = true;
+      window.clearTimeout( watchdog );
+      observedScript?.removeEventListener( 'error', onScriptError );
+      tileListener?.remove?.();
+      marker?.setMap?.( null );
+    };
+  }, [ mapRequested, mapAttempt ] );
 
-    if ( w.google?.maps ) { init(); return; }
-
-    // One script tag per document, reused across remounts. Appending a second copy makes
-    // the API log a duplicate-loader warning and can re-run callbacks.
-    const ID = 'gmaps-js';
-    const CALLBACK = '__wecareContactMapReady';
-    // Google explicitly documents that loading=async does not use the script element's
-    // load event for application readiness. Register the supported global callback before
-    // inserting (or reusing) the loader so initial loads and client-side remounts converge.
-    w.__wecareContactMapReady = init;
-
-    const existing = document.getElementById( ID );
-    if ( existing ) return;
-
-    const script = document.createElement( 'script' );
-    script.id = ID;
-    script.async = true;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent( MAPS_KEY )}&loading=async&callback=${CALLBACK}`;
-    document.head.appendChild( script );
-  }, [ mapRequested ] );
-
-  // The Show map button unmounts once pressed; keep keyboard focus on the map frame.
+  // Keep keyboard focus on the map frame after an explicit show/retry action.
   useEffect( () => {
     if ( mapRequested ) mapFrame.current?.focus();
-  }, [ mapRequested ] );
+  }, [ mapRequested, mapAttempt ] );
 
   useEffect( () => {
     const format = () => new Intl.DateTimeFormat( 'en-IN', {
@@ -372,22 +425,24 @@ const ContactLocation: React.FC = () => {
             about whether one appears - the earlier keyed version degraded to a link out
             to Google when the key was absent, and that is the one outcome ruled out. */}
         <div className="cl-mapcol">
-        <div className="cl-map" ref={ mapFrame } tabIndex={ -1 }>
+        <div className="cl-map" ref={ mapFrame } tabIndex={ -1 } data-contact-map-phase={ !mapRequested ? 'deferred' : !MAPS_KEY ? 'basic' : mapStatus }>
           { !mapRequested ? (
             <svg className="cl-pin" width="40" height="52" viewBox="0 0 40 52" aria-hidden="true" focusable="false">
               <path d={ PIN_PATH } fill="#d1f470" stroke="#1a3a2a" strokeWidth="3" />
               <circle cx="20" cy="20" r="6.5" fill="#1a3a2a" />
             </svg>
-          ) : MAPS_KEY ? (
+          ) : MAPS_KEY && mapStatus !== 'failed' ? (
             /* KEYED PATH. A plain div the JS API draws into. No overlay is needed here -
                gestureHandling:'none' and disableDefaultUI do natively what the overlay
                below has to fake, and there are no controls left to block. */
             <>
               <div
+                key={ mapAttempt }
                 ref={ mapHost }
                 className="cl-frame"
-                role="img"
-                aria-label="Satellite map showing the WECARE.DIGITAL office on Phears Lane, Kolkata"
+                role="region"
+                aria-busy={ mapStatus === 'loading' }
+                aria-label="Map showing the WECARE.DIGITAL office on Phears Lane, Kolkata"
               />
               {/* THE NAME AT THE PIN, and it is OUR element rather than a Google label.
                   Google's own options for this are an InfoWindow or Marker.label. The
@@ -522,14 +577,15 @@ const ContactLocation: React.FC = () => {
             ) }
           </div>
         </div>
-        { !mapRequested && (
-          <p className="cl-map-actions">
-            <button type="button" className="cl-cta cl-map-show" onClick={ () => setMapRequested( true ) }>
-              Show map
-            </button>
-            <a className="cl-link" href={ PLACE_URL } target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-          </p>
-        ) }
+        <div className="cl-map-actions">
+          { !mapRequested && <button type="button" className="cl-cta cl-map-show" onClick={ () => setMapRequested( true ) }>Show map</button> }
+          { mapRequested && MAPS_KEY && mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
+          { mapRequested && MAPS_KEY && mapStatus === 'failed' && <>
+            <p className="cl-map-status" role="status">Interactive map could not load. Trying the basic map.</p>
+            <button type="button" className="cl-cta cl-map-show" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</button>
+          </> }
+          <a className="cl-link" href={ PLACE_URL } target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        </div>
         </div>
 
         <div className="cl-copy">
@@ -613,10 +669,8 @@ const ContactLocation: React.FC = () => {
         .cl-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
         .cl-map-actions .cl-map-show{margin-top:0;cursor:pointer;font-family:inherit}
-        /* Narrow hide: remove only Google attribution/branding nodes; keep map controls intact. */
-        .cl :global(.gm-style-cc),
-        .cl :global(a[aria-label="Google Maps"]),
-        .cl :global(img[alt="Google"]){display:none!important}
+        .cl-map-status{flex-basis:100%;margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
+        /* Google Maps attribution and legal links must remain visible. */
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
