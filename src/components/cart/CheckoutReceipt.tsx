@@ -9,14 +9,16 @@ interface CheckoutReceiptProps {
   itemSku?: string;
   paid?: boolean;
   requestSummary?: boolean;
+  /** Invoice-aligned totals; the cart already displays its items. */
+  invoiceSummary?: boolean;
 }
 
-export default function CheckoutReceipt ( { quote, consolidateGst = false, itemSku, paid = false, requestSummary = false }: CheckoutReceiptProps ): React.ReactElement {
+export default function CheckoutReceipt ( { quote, consolidateGst = false, itemSku, paid = false, requestSummary = false, invoiceSummary = false }: CheckoutReceiptProps ): React.ReactElement {
   const { charges, items } = quote;
   const money = ( paise: number ) => formatPaiseINR( paise, quote.currency );
   return (
     <div className={ requestSummary ? "receipt receipt--request" : "receipt" }>
-      <ul className="receipt-items" aria-label="Order items">
+      { !invoiceSummary && <ul className="receipt-items" aria-label="Order items">
         { items.map( ( item, index ) => (
           <li key={ `${index}-${item.name}` }>
             <div>
@@ -29,8 +31,15 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
             <span data-wc-no-translate="true">{ money( item.totalPaise ) }</span>
           </li>
         ) ) }
-      </ul>
-      <dl className="receipt-charges">
+      </ul> }
+      { invoiceSummary ? <dl className="receipt-charges">
+        <div><dt>Items Subtotal</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div>
+        { charges.discountPaise > 0 && <div><dt>{ charges.discountLabel && charges.discountLabel !== 'Delight' ? 'Discount' : 'Delight' }</dt><dd data-wc-no-translate="true">−{ money( charges.discountPaise ) }</dd></div> }
+        { charges.deliveryPaise > 0 && <div><dt>Express</dt><dd data-wc-no-translate="true">{ money( charges.deliveryPaise ) }</dd></div> }
+        { charges.convenienceFeePaise > 0 && <div><dt>Convenience Fee</dt><dd data-wc-no-translate="true">{ money( charges.convenienceFeePaise ) }</dd></div> }
+        { charges.supplyGstPaise + charges.convenienceGstPaise > 0 && <div><dt>GST</dt><dd data-wc-no-translate="true">{ money( charges.supplyGstPaise + charges.convenienceGstPaise ) }</dd></div> }
+        <div className="receipt-total"><dt>{ paid ? 'Amount paid' : 'Amount payable' }</dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
+      </dl> : <dl className="receipt-charges">
         { !requestSummary && <div><dt>{ items.length === 1 ? 'Base price' : 'Base price subtotal' }</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div> }
         { !consolidateGst && <div><dt>Supply GST (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise ) }</dd></div> }
         <div><dt>{ !requestSummary && charges.discountLabel === 'Delight' ? 'Delight (0.5%)' : ( charges.discountLabel || 'Delight' ) }</dt><dd data-wc-no-translate="true">−{ money( charges.discountPaise ) }</dd></div>
@@ -40,8 +49,8 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
           ? <div><dt>GST</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise + charges.convenienceGstPaise ) }</dd></div>
           : <div><dt>GST on convenience fee (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.convenienceGstPaise ) }</dd></div> }
         <div className="receipt-total"><dt>{ requestSummary ? ( paid ? 'Amount paid' : 'Total payable' ) : <>Final total<small>{ paid ? 'Amount paid' : 'Amount payable' }</small></> }</dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
-      </dl>
-      
+      </dl> }
+
       <style jsx>{`
         .receipt{min-width:0;color:var(--public-text);font-family:var(--font-sans)}
         .receipt-items{list-style:none;margin:0 0 12px;padding:0;background:var(--public-lime-tint);border-radius:var(--public-card-radius)}

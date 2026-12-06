@@ -20,6 +20,7 @@ CHECKS = (
     "check_public_components_contract.cjs",
     "check_global_css_development.cjs",
     "check_checkout_fixture_static.mjs",
+    "check_checkout_invoice_summary.cjs",
     "check_public_acceptance_contracts.mjs",
     "check_public_hero_trace.mjs",
     "check_nano_climate_build_flags.mjs",

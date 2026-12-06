@@ -196,7 +196,7 @@ async function runScenario(browser,width,mode) {
     await page.getByRole('button',{name:'Review contribution',exact:true}).click();
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
-    assert.equal(await page.locator('.cart-pay-website').isDisabled(),true);
+    assert.equal(await page.locator('.cart-pay-website').count(),0,'No Pay action without a verified quote');
     await captureSnapshot('signed-out');
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).click();
     await page.locator('#auth-code').waitFor({state:'visible'});
@@ -222,12 +222,26 @@ async function runScenario(browser,width,mode) {
       // not a transient disabled button before hydration has sent a quote.
       await page.getByText('Contributions cannot be taken right now. Nothing has been charged.',{exact:true}).waitFor({state:'visible'});
       assert.ok(events.includes('quote'),'A mismatched quote must actually have been requested');
-      assert.ok(await pay.isDisabled(),'Wrong total must disable payment');
+      assert.equal(await pay.count(),0,'Wrong total must not offer payment');
       assert.equal(prepare,0);
       await captureSnapshot('wrong-quote');
       return;
     }
     await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
+    const compactTotals = page.locator('.cart-payment-panel .receipt-charges');
+    const invoiceLabels = await compactTotals.locator('dt').allTextContents();
+    assert.equal(invoiceLabels[0], 'Items Subtotal');
+    assert.equal(invoiceLabels.at(-1), 'Amount payable');
+    assert.ok(invoiceLabels.every(label=>['Items Subtotal','Delight','Discount','Express','Convenience Fee','GST','Amount payable'].includes(label)));
+    assert.equal(await page.locator('.cart-payment-panel .receipt-items').count(),0,'Cart already lists items');
+    assert.equal(await page.getByRole('button',{name:'Refresh prices',exact:true}).count(),0);
+    assert.equal(await page.getByRole('link',{name:'Check existing payment',exact:true}).count(),0);
+    assert.equal(await page.locator('.cart-assurance,footer.ft-footer,.public-share,details.wc-policy,.wc-langbar').count(),0);
+    assert.ok(await page.evaluate(()=>{
+      const total=document.querySelector('.cart-payment-panel .receipt-total');
+      const pay=document.querySelector('.cart-pay-website');
+      return !!total&&!!pay&&total.getBoundingClientRect().bottom<=pay.getBoundingClientRect().top+1;
+    }),'Verified total is directly above Pay');
     await captureSnapshot('quoted');
     assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
