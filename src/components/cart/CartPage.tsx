@@ -27,7 +27,7 @@ import Select from '../ui/Select';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
 import type { CustomerSession } from '../../lib/customerAuth';
 import {
-  readCart, addItem, refreshCartLineDisplay, removeItem, setQuantity, clearCart, toLineItems, availableVariantsForItem,
+  readCart, addItem, refreshCartLineDisplay, removeItem, selectSingleCartItem, isSingleCartItem, clearCart, toLineItems, availableVariantsForItem,
   needsVariantSelection, setVariant, setContribution, isContributionItem,
   basketFingerprint, cartRequiresDelivery,
   serviceIntentFor, mergeClaimedLines, rememberServiceIntent,
@@ -128,7 +128,8 @@ function cartFromDirectTestLink (): CartItem[] {
 
   const present = existing.some( item =>
     item.productId === product.id && item.variantId === variantId );
-  const items = present ? refreshCartLineDisplay( product, variantId ) : addItem( product, 1, variantId );
+  const items = present ? refreshCartLineDisplay( product, variantId )
+    : existing.length ? existing : addItem( product, 1, variantId );
 
   // The link is consumed once. A reload must never add a second unit.
   query.delete( 'test' );
@@ -645,11 +646,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuoteLoading( false );
       return () => { live = false; };
     }
-    if ( items.some( isContributionItem ) && ( items.length !== 1 || items[0].quantity !== 1 ) ) {
+    if ( !isSingleCartItem( items ) ) {
+      savePayConsent.current = null;
+      savedConsentReady.current = false;
       setQuote( null );
       setQuoteFor( '' );
       setQuoteLoading( false );
-      setQuoteNotice( 'Review one ₹300 contribution separately. Remove other items or return to contribution review.' );
+      setQuoteNotice( '' );
       return () => { live = false; };
     }
     if ( items.some( needsVariantSelection ) ) {
@@ -733,7 +736,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             try { clearSession(); } catch { /* sign-in remains available */ }
           }
           setQuoteNotice( response.status === 401 ? 'Your session has expired. Sign in again to continue.'
-            : error === 'PROFILE_REQUIRED' ? 'Complete customer details.'
+            : error === 'SHORT_CHECKOUT_ONE_ITEM' ? 'Choose one item to continue.'
+              : error === 'PROFILE_REQUIRED' ? 'Complete customer details.'
               : error === 'DELIVERY_DETAILS_REQUIRED' ? 'Complete delivery address.'
                 : error === 'SERVICE_INTENT_REQUIRED' || error === 'VAULT_PAYMENT_REQUIRED'
                   ? 'Start this request from Orders so it is linked to the correct request or file.'
@@ -829,6 +833,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         window.location.assign( SIGN_IN_PATH );
         return;
       }
+      if ( readCart().length ) {
+        setBasketClaim( 'Complete or remove your current item before opening the WhatsApp cart.' );
+        return;
+      }
       let outcome = await claimBasket( session.accessToken, token );
       if ( !live ) return;
       if ( outcome.kind === 'CART_IN_USE' && readCart().length === 0 )
@@ -869,15 +877,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     }
   }, [] );
 
-  const changeQuantity = useCallback( ( ref: string, quantity: number ): void => {
+  const keepSingleItem = useCallback( ( ref: string ): void => {
     if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return;
     savePayConsent.current = null;
     savedConsentReady.current = false;
     setPreviewQuote( null );
     try {
-      const item = readCart().find( line => line.ref === ref );
-      if ( item && isContributionItem( item ) && quantity !== 1 ) return;
-      setItems( setQuantity( ref, quantity ) );
+      setItems( selectSingleCartItem( ref ) );
       setQuote( null );
       setNotice( { kind: 'none' } );
       setPaymentBlocked( false );
@@ -885,16 +891,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setNotice( { kind: 'quiet', message: publicActionText( 'failure' ) } );
     }
   }, [] );
-
-  /*
-   * `keepOnlyContribution` WAS HERE, and it went with the rule it served.
-   *
-   * It emptied every non-contribution line in one press, as the offered exit from the
-   * mixed-basket refusal. With a mix now payable there is nothing to exit from, and a button that
-   * silently discards a customer's products to "fix" a basket that is not broken would be a
-   * destructive write nobody asked for. The per-row Remove buttons are unchanged and remain the
-   * only way a line leaves the cart.
-   */
 
   const chooseVariant = useCallback( ( ref: string, variantId: string ): void => {
     if ( !variantId || modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return;
@@ -1229,7 +1225,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       {
         return { kind: 'SERVICE_REFUSED', message: SERVICE_REFUSAL_MESSAGES[ status ] };
       }
-      // Optional Part 1 server preflight: this 409 is before payment initiation.
+      // Single-item server preflight: this 409 is before payment initiation.
       if ( status === 'SHORT_CHECKOUT_ONE_ITEM' ) return { kind: 'SHORT_CHECKOUT_ONE_ITEM' };
       // The Cart V2 arms, in the vocabulary `_create` already speaks.
       if ( status === 'CART_RESET_REQUIRED' ) return { kind: 'CART_RESET_REQUIRED' };
@@ -1443,7 +1439,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setPaymentBlocked( true );
       setNotice( {
         kind: 'quiet',
-        message: 'Choose one product, quantity one. Remove extra cart lines to continue. Nothing has been charged.',
+        message: 'Choose one item to continue. Nothing has been charged.',
       } );
       return;
     }
@@ -1725,12 +1721,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
     setPaymentBlocked( false );
     const currentItems = readCart();
-    if ( currentItems.some( isContributionItem ) && ( currentItems.length !== 1 || currentItems[0].quantity !== 1 ) ) {
+    if ( !isSingleCartItem( currentItems ) ) {
       setItems( currentItems );
-      setNotice( { kind: 'quiet', message: 'Review one ₹300 contribution separately from other products.' } );
+      setNotice( { kind: 'quiet', message: 'Choose one item to continue.' } );
       return;
     }
-    // A full website basket is allowed; the server checks every line/quantity.
+    // New website checkout is one item, one unit. The server independently enforces it.
     const unresolved = currentItems.find( needsVariantSelection );
     if ( unresolved )
     {
@@ -1924,6 +1920,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const hasContribution = items.some( isContributionItem );
   const contributionOnly = items.length === 1 && hasContribution;
   const contributionNeedsReview = hasContribution && ( !contributionOnly || items[0].quantity !== 1 );
+  const needsSingleItem = items.length > 0 && !isSingleCartItem( items );
   const contributionQuoteMismatch = Boolean( contributionOnly && quote && quote.charges.totalPaise !== CONTRIBUTION_CHOICES[0]?.paise );
   const reviewedBasketFingerprint = ( (): string => {
     try { return basketFingerprint( toLineItems( items ) ); }
@@ -1931,11 +1928,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   } )();
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
-    && !basketClaimBusy && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+    && !basketClaimBusy && !contributionReview && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   // Display the ready amount, or a server preview during the required editor.
   const editorActive = Boolean( showProfile && checkoutAccessToken && !railTerminal );
   const editorBlocked = busy || modalOpen || quoteLoading || basketClaimBusy || contributionReview
-    || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
+    || needsSingleItem || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
   const editorQuote = editorActive && !editorBlocked
     && previewQuote?.basket === reviewedBasketFingerprint && previewQuote.token === checkoutAccessToken
@@ -2148,19 +2145,14 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 </section>
               <section className="cart-order-summary" aria-labelledby="cart-order-heading">
               <h2 className="cart-panel-heading" id="cart-order-heading">{ contributionOnly ? 'Contribution summary' : 'Order summary' }</h2>
-              { contributionNeedsReview && (
-                <div className="cart-status">
-                  Review a single contribution separately. You can remove other items or explicitly replace the current cart.
-                  <div className="cart-actions"><button className="cart-auth-action" type="button" onClick={ () => { setContributionReviewError( '' ); setContributionReview( true ); } }>Review contribution</button></div>
-                </div>
-              ) }
+              { needsSingleItem && <p className="cart-status" role="status">Choose one item to continue.</p> }
               <ul className="cart-list">
                 { items.map( item => (
                   <li className="cart-row" key={ item.ref }>
                     <div className="cart-row-main">
                       <p className="cart-name">{ item.name }</p>
                       {/* DISPLAY ONLY. This catalogue passthrough price never reaches the server. */}
-                      <p className="cart-price" data-wc-no-translate="true">{ item.productId === CONTRIBUTION_PRODUCT_ID ? `${formatPaiseINR( CONTRIBUTION_BASE_PAISE, 'INR' )} base · ₹300 final` : `${item.formattedPrice} base each` }</p>
+                      <p className="cart-price" data-wc-no-translate="true">{ item.productId === CONTRIBUTION_PRODUCT_ID ? `${formatPaiseINR( CONTRIBUTION_BASE_PAISE, 'INR' )} base · ₹300 final` : `${item.formattedPrice} base` }</p>
                       { needsVariantSelection( item ) && (
                         /*
                          * BOTH LABELLING SOURCES, AND THAT IS THE POINT. The visible text is the
@@ -2198,20 +2190,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       ) }
                     </div>
                     <div className="cart-row-controls">
-                      { isContributionItem( item ) ? (
-                        <div className="cart-qty">
-                          <span>Qty { item.quantity }</span>
-                          { item.quantity !== 1 && <button className="cart-quantity-repair" type="button" disabled={ busy || modalOpen || railTerminal } onClick={ () => changeQuantity( item.ref, 1 ) }>Set to 1</button> }
-                        </div>
-                      ) : (
-                        <div className="cart-qty" role="group" aria-label={ `Quantity for ${item.name}` }>
-                          <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity - 1 ) }
-                            disabled={ busy || modalOpen || railTerminal || item.quantity <= 1 } aria-label={ `Decrease ${item.name} quantity` }>−</button>
-                          <span data-wc-no-translate="true" aria-live="polite">{ item.quantity }</span>
-                          <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity + 1 ) }
-                            disabled={ busy || modalOpen || railTerminal || item.quantity >= 99 } aria-label={ `Increase ${item.name} quantity` }>+</button>
-                        </div>
-                      ) }
+                      { needsSingleItem && <button className="cart-auth-action cart-select-single" type="button"
+                        disabled={ busy || modalOpen || railTerminal || Boolean( pendingAttempt ) }
+                        aria-label={ `Keep one ${item.name}` } onClick={ () => keepSingleItem( item.ref ) }>
+                        { items.length === 1 ? 'Use one' : 'Keep item' }
+                      </button> }
                       <button
                         className="cart-remove"
                         type="button"
@@ -2234,7 +2217,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               </div>
 
               <div className="cart-payment-panel" aria-busy={ quoteLoading || undefined }>
-              { quoteNotice && !showProfile && !quoteSignInRequired && (
+              { quoteNotice && !needsSingleItem && !showProfile && !quoteSignInRequired && (
                 <div>
                   <p className="cart-status" role="status">{ quoteNotice }</p>
                   { !quoteLoading && !busy && !modalOpen && !railTerminal && !contributionNeedsReview && !items.some( needsVariantSelection ) && (
@@ -2282,10 +2265,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <CheckoutReceipt quote={ quote } invoiceSummary />
                 </section>
               ) }
-              { editorActive && (
+              { editorActive && !needsSingleItem && (
                 <section className="cart-quote" aria-label="Payment review">
                   { editorQuote ? <CheckoutReceipt quote={ editorQuote } invoiceSummary /> :
-                    <p className="cart-profile-amount"><strong>Amount payable</strong><span>After details are verified</span></p> }
+                    <p className="cart-profile-amount"><strong>Amount payable</strong><span>Unavailable</span></p> }
                   <div ref={ setProfileActionsTarget } className="cart-profile-payment-actions" />
                 </section>
               ) }
