@@ -809,8 +809,8 @@ const ContactLocation: React.FC = () => {
         }
 
         @media(max-width:899px){
-          /* One column, and the map goes shorter and wider - 16/9 rather than 4/3 - so it
-             does not eat the whole screen above the address on a phone. */
+          /* One column below 900px. Keep the existing 16:9 tablet treatment;
+             portrait phones receive their own taller map viewport below. */
           .cl-grid{grid-template-columns:1fr;gap:24px}
           .cl-map{aspect-ratio:16/9}
           /* NO .cl-card OR .cl-pinlabel OVERRIDE HERE ANY MORE, and both removals are the
@@ -829,6 +829,9 @@ const ContactLocation: React.FC = () => {
            768px the header is still 108px tall, so the desktop offset must still apply. */
         @media(max-width:767px){
           .cl,.cl-h2,.cl-map{scroll-margin-top:112px}
+          /* A taller map leaves usable space below the address/weather overlay.
+             Reserve the same geometry for the deferred pin, keyed map and iframe. */
+          .cl-map{aspect-ratio:auto;height:clamp(360px,110vw,460px);box-sizing:border-box}
         }
       `}</style>
     </section>
