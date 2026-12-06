@@ -118,6 +118,7 @@ async function runScenario(browser,width,mode) {
         if(!Object.keys(body).length&&!profileSaved){profileBootstrap=true;return json(route,{...profile,name:'',profileComplete:false});}
         if(body.fullName){
           assert.ok(!('address' in body),'Contribution does not require delivery');
+          assert.ok(!('username' in body)&&!('companyName' in body)&&!('designation' in body),'Optional profile fields must not be overwritten by checkout');
           assert.deepEqual([body.firstName,body.lastName,body.fullName],['Synthetic','Customer','Synthetic Customer'],'Split fields preserve canonical profile payload');
           profileSaved=true;events.push('profile:saved');
         }
@@ -279,14 +280,13 @@ async function runScenario(browser,width,mode) {
       const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
         const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
         return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-          fullWidthUsername:Math.abs(cells[2].width-grid.getBoundingClientRect().width)<2,
+          count:cells.length,
           nameSameRow:Math.abs(cells[0].top-cells[1].top)<2,
-          workSameRow:Math.abs(cells[3].top-cells[4].top)<2,
           contained:cells.every(cell=>cell.left>=grid.getBoundingClientRect().left-1&&cell.right<=grid.getBoundingClientRect().right+1)};
       });
       assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
-      assert.ok(layout.fullWidthUsername&&layout.contained,'Full-width username; no overflow');
-      if(width>=768)assert.ok(layout.nameSameRow&&layout.workSameRow,'Balanced desktop name and work rows');
+      assert.ok(layout.count===2&&layout.contained,'Only necessary name fields; no overflow');
+      if(width>=768)assert.ok(layout.nameSameRow,'Balanced desktop name row');
       await captureSnapshot('name-only-profile');
       const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
       assert.equal(await action.count(),1,'The profile action is below the order');
@@ -489,13 +489,9 @@ async function runScenario(browser,width,mode) {
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
     // Exercise the signed-link client contract with an intercepted attachment.
     // The file is a fixture marker, not a generated invoice or real bearer URL.
-    await invoice.click();
-    const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
-    await chooser.getByRole('radio',{name:/Order invoice/}).waitFor();
-    assert.equal(await chooser.getByRole('radio',{name:/Order invoice/}).isChecked(),true);
-    assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
     const downloaded=invoicePage.waitForEvent('download',{timeout:15000});
-    await chooser.getByRole('button',{name:'Download invoice',exact:true}).click();
+    await invoice.click();
+    assert.equal(await invoicePage.getByRole('region',{name:'Choose invoice'}).count(),0,'A selected invoice downloads directly');
     const attachment=await downloaded;
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
     assert.equal(events.filter(event=>event==='invoice:mock').length,1);
@@ -916,20 +912,18 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.equal(await row.getByText('Paid', { exact: true }).count(), 1);
         assert.ok((await row.innerText()).includes(amendment ? '286.87' : '74.68'));
       }
-      await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Choose order or request invoice' }).click();
-      const chooser = page.getByRole('region', { name: 'Choose invoice' });
-      await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 1') }).waitFor();
-      assert.equal(await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 1') }).isChecked(), true);
-      await chooser.getByRole('button', { name: 'Download invoice', exact: true }).click();
-      await chooser.getByText('This invoice is not available yet. Check again later.', { exact: true }).waitFor();
+      await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Download request invoice' }).click();
+      await page.waitForFunction(()=>!!document.querySelector('.ord-inline-rail'));
       assert.equal(invoiceReads, 1);
-      await chooser.getByRole('radio', { name: new RegExp(serviceTitle+' invoice 2') }).check();
+      assert.equal(await page.getByRole('region',{name:'Choose invoice'}).count(),0);
       const downloaded = page.waitForEvent('download', { timeout: 20000 });
-      await chooser.getByRole('button', { name: 'Download invoice', exact: true }).click();
+      await paidRows.filter({hasText:reference2}).getByRole('button',{name:'Download request invoice'}).click();
       const attachment = await downloaded;
       assert.equal(attachment.suggestedFilename(), 'synthetic-checkout-fixture.txt');
       assert.equal(invoiceReads, 2);
       // One action: original and both owner-scoped service invoices, never a partial archive.
+      await page.getByRole('button',{name:'All invoices for '+number,exact:true}).click();
+      const chooser = page.getByRole('region',{name:'Choose invoice'});
       const archiveButton = chooser.getByRole('button', {name:'Download all invoices (ZIP)',exact:true});
       archiveMode = 'missing';
       let unexpectedDownloads = 0;
