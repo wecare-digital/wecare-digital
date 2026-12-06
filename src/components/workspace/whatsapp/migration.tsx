@@ -298,7 +298,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
       </div>
 
       <style jsx>{`
-        input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(26,58,42,0.1); }
+        input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(26,26,26,0.1); }
         button:hover:not(:disabled) { opacity: 0.9; }
         @media (max-width: 640px) {
           div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }

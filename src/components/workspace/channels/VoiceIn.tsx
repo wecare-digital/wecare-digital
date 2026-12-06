@@ -168,7 +168,7 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
       <style jsx>{`
         .history-page { padding: 20px; }
         .history-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:16px; }
-        h2 { margin:0; color:#0f2a1d; }
+        h2 { margin:0; color:#1a1a1a; }
         p { margin:4px 0 0; color:var(--text-muted); font-size:var(--text-sm); }
         .actions,.filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
         .filters { margin-bottom:14px; }

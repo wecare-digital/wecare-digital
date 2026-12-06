@@ -726,7 +726,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     // onPushToken arms push registration (SNS endpoint via POST /push/register); the API client it
     // needs is imported only when a token actually arrives, so it never joins the shared bundle.
     if ( !isNativeShell() ) return;
-    const statusBarBackground = isPublic ? '#ffffff' : '#1a3a2a';
+    const statusBarBackground = isPublic ? '#ffffff' : '#1a1a1a';
     void ( async () => {
       const { initCapacitor } = await import( '../lib/capacitor' );
       await initCapacitor( {
@@ -1122,7 +1122,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#1a3a2a" />
+        <meta name="theme-color" content="#1a1a1a" />
         {/* The Workspace's OWN manifest. /manifest.json is the public site's identity
             (WECARE.DIGITAL, white theme) now that every public page links it; installing from
             here should still give the team app its own name, colour and /workspace/ start. */}

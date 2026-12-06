@@ -979,7 +979,7 @@ export default function OrdersPage (): React.ReactElement {
             width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:18px;
             padding:clamp(24px,3.2vw,32px);border:1px solid var(--public-hairline);
             border-top:4px solid var(--public-brand-lime);border-radius:24px;background:var(--public-bg);
-            box-shadow:0 14px 38px rgba(26,58,42,.08);
+            box-shadow:0 14px 38px rgba(26,26,26,.08);
           }
           .ord-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
           .ord-account-action{

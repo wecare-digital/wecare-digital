@@ -116,7 +116,7 @@
 .layout .sidebar .nav-subitem-expandable.nav-subitem-active {
   background: #d1f470 !important;
   border: none !important;
-  color: #0f2a1d !important;
+  color: #1a1a1a !important;
   font-weight: 700 !important;
 }
 
@@ -129,7 +129,7 @@
 .layout .nav-subitem-active .nav-label,
 .layout .nav-subitem-active .nav-icon,
 .layout .nav-subitem-active .nav-arrow {
-  color: #0f2a1d !important;
+  color: #1a1a1a !important;
 }
 
 /* Hover must not erase the active fill. Without this, moving the mouse over the current
@@ -176,13 +176,13 @@
 .layout .main-content button:active:not([class*="ct-"]),
 .layout .main-content .btn:active {
   background: #e5e7eb !important;
-  border-color: #1a3a2a !important;
+  border-color: #1a1a1a !important;
 }
 
 .layout .main-content button:focus-visible:not([class*="ct-"]),
 .layout .main-content .btn:focus-visible {
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(26, 58, 42, 0.3) !important;
+  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.3) !important;
 }
 
 .layout .main-content button.active,
@@ -191,7 +191,7 @@
 .layout .main-content .tab.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
 }
 
@@ -222,7 +222,7 @@
 .layout .main-content .tabs button.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
 }
 
@@ -330,7 +330,7 @@
 .layout .main-content .badge.success,
 .layout .main-content .status-badge.free {
   background: #f9fafb !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 /* ========================================
@@ -488,15 +488,15 @@
 }
 /* Refresh button icon color - match border */
 .layout .main-content .refresh-btn {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .refresh-btn svg {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .refresh-btn:hover svg {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 /* ========================================
@@ -639,7 +639,7 @@
 .layout .main-content .sub-tab.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
   box-shadow: none;
 }
@@ -721,16 +721,16 @@
 }
 
 .layout .main-content .health-status-card h3 {
-  color: #1a3a2a;
+  color: #1a1a1a;
   margin: 0 0 0.5rem;
 }
 
 .layout .main-content .health-status-card.warning h3 {
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .health-status-card.error h3 {
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .health-status-card p {
@@ -754,7 +754,7 @@
 
 .layout .main-content .info-banner-blue a {
   margin-inline-start: 8px;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 /* Issue Card */
@@ -793,11 +793,11 @@
 }
 
 .layout .main-content .issue-badge.error {
-  background: #1a3a2a;
+  background: #1a1a1a;
 }
 
 .layout .main-content .issue-badge.warning {
-  background: #1a3a2a;
+  background: #1a1a1a;
 }
 
 .layout .main-content .issue-card p {
@@ -815,7 +815,7 @@
   display: inline-block;
   margin-top: 12px;
   padding: 8px 16px;
-  background: #1a3a2a;
+  background: #1a1a1a;
   color: white;
   border-radius: 6px;
   font-size: 13px;
@@ -825,7 +825,7 @@
 }
 
 .layout .main-content .resolve-btn:hover {
-  background: #1a3a2a;
+  background: #1a1a1a;
 }
 
 /* Category Cards for Advisor */
@@ -870,17 +870,17 @@
 
 .layout .main-content .count-badge.error {
   background: #f9fafb;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .count-badge.warning {
   background: #f9fafb;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .count-badge.ok {
   background: #f9fafb;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 /* ========================================
@@ -996,7 +996,7 @@
 .layout .main-content .campaign-page .sub-tab.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
   box-shadow: none;
 }
@@ -1045,7 +1045,7 @@
 .layout .main-content .campaign-page .form-group textarea:focus {
   outline: none;
   border-color: #d1f470;
-  box-shadow: 0 0 0 3px rgba(26, 58, 42, 0.15);
+  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.15);
 }
 
 /* Campaign Contacts Section */
@@ -1131,13 +1131,13 @@
 
 .layout .main-content .campaign-page .contact-item.selected {
   background: #f9fafb;
-  border-color: #1a3a2a;
+  border-color: #1a1a1a;
 }
 
 .layout .main-content .campaign-page .contact-item input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: #1a3a2a;
+  accent-color: #1a1a1a;
 }
 
 .layout .main-content .campaign-page .contact-name {
@@ -1161,7 +1161,7 @@
 .layout .main-content .campaign-page .send-btn {
   padding: 14px 32px;
   background: #d1f470;
-  color: #1a3a2a;
+  color: #1a1a1a;
   border: none;
   border-radius: 13px;
   font-size: 16px;
@@ -1173,7 +1173,7 @@
 
 .layout .main-content .campaign-page .send-btn:hover {
   background: #c5e866;
-  box-shadow: 0 4px 12px rgba(26, 58, 42, 0.15);
+  box-shadow: 0 4px 12px rgba(26, 26, 26, 0.15);
 }
 
 .layout .main-content .campaign-page .send-btn:disabled {
@@ -1196,7 +1196,7 @@
 
 .layout .main-content .campaign-page .msg-bar.success {
   background: #fff;
-  color: #1a3a2a;
+  color: #1a1a1a;
   border: 1.5px solid #d1f470;
 }
 
@@ -1248,7 +1248,7 @@
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .campaign-page .logs-table tbody tr:hover {
@@ -1256,12 +1256,12 @@
 }
 
 .layout .main-content .campaign-page .logs-table .success {
-  color: #1a3a2a;
+  color: #1a1a1a;
   font-weight: 600;
 }
 
 .layout .main-content .campaign-page .logs-table .error {
-  color: #1a3a2a;
+  color: #1a1a1a;
   font-weight: 600;
 }
 
@@ -1351,7 +1351,7 @@
 .layout .main-content .store-page .tab-btn.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
   box-shadow: none;
 }
@@ -1378,13 +1378,13 @@
 }
 
 .layout .main-content .store-page .docs-link {
-  color: #1a3a2a;
+  color: #1a1a1a;
   font-weight: 500;
   text-decoration: none;
 }
 
 .layout .main-content .store-page .docs-link:hover {
-  color: #1a3a2a;
+  color: #1a1a1a;
   text-decoration: underline;
 }
 
@@ -1404,7 +1404,7 @@
 
 .layout .main-content .store-page .feature-card:hover {
   border-color: #d1f470;
-  box-shadow: 0 4px 12px rgba(26, 58, 42, 0.1);
+  box-shadow: 0 4px 12px rgba(26, 26, 26, 0.1);
 }
 
 .layout .main-content .store-page .feature-icon {
@@ -1416,7 +1416,7 @@
   background: #f9fafb;
   border-radius: 12px;
   margin-bottom: 16px;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .store-page .feature-card h4 {
@@ -1541,12 +1541,12 @@
 
 .layout .main-content .store-page .stock.in {
   background: #e5e7eb;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .store-page .stock.out {
   background: #f9fafb;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .store-page .empty-state {
@@ -1596,33 +1596,33 @@
    ======================================== */
 .layout .main-content .stat-card.error {
   background: #f9fafb !important;
-  border-inline-start: 4px solid #1a3a2a !important;
+  border-inline-start: 4px solid #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.error .stat-value {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.warning {
   background: #f9fafb !important;
-  border-inline-start: 4px solid #1a3a2a !important;
+  border-inline-start: 4px solid #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.warning .stat-value {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.success .stat-value {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.accent .stat-value {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .stat-card.accent {
   background: #f9fafb !important;
-  border-inline-start: 4px solid #1a3a2a !important;
+  border-inline-start: 4px solid #1a1a1a !important;
 }
 
 .layout .main-content .stat-card .status-icon {
@@ -1639,7 +1639,7 @@
 }
 
 .layout .main-content .health-status-card.info h3 {
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .health-status-card .status-icon {
@@ -1647,15 +1647,15 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 1rem;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .health-status-card.info .status-icon {
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 .layout .main-content .health-status-card.healthy .status-icon {
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 /* Issues Section */
@@ -1675,7 +1675,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a3a2a;
+  color: #1a1a1a;
 }
 
 /* Resolve Button - Lime + Dark Green theme */
@@ -1683,7 +1683,7 @@
   display: inline-block;
   margin-top: 12px;
   padding: 10px 18px;
-  background: #1a3a2a !important;
+  background: #1a1a1a !important;
   color: white !important;
   border-radius: 13px;
   font-size: 14px;
@@ -1695,8 +1695,8 @@
 }
 
 .layout .main-content .resolve-btn:hover {
-  background: #1a3a2a !important;
-  box-shadow: 0 4px 12px rgba(26, 58, 42, 0.25);
+  background: #1a1a1a !important;
+  box-shadow: 0 4px 12px rgba(26, 26, 26, 0.25);
 }
 
 
@@ -1744,12 +1744,12 @@
    ======================================== */
 .layout .main-content .issue-badge.warning {
   background: #f9fafb !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 /* Keep error badges lime + dark green for unified theme */
 .layout .main-content .issue-badge.error {
-  background: #1a3a2a !important;
+  background: #1a1a1a !important;
   color: white !important;
 }
 
@@ -1872,7 +1872,7 @@
 .layout .main-content .contact-row.active,
 .layout .main-content .contact-item.active {
   background: #e5e7eb !important;
-  border-inline-start: 3px solid #1a3a2a !important;
+  border-inline-start: 3px solid #1a1a1a !important;
 }
 
 .layout .main-content .contact-row:hover,
@@ -1883,18 +1883,18 @@
 /* Message bubbles - lime + dark green outbound */
 .layout .main-content .message.outbound .message-bubble {
   background: #e5e7eb !important;
-  border-color: #1a3a2a !important;
+  border-color: #1a1a1a !important;
 }
 
 /* Info panel links - lime + dark green */
 .layout .main-content .info-panel a,
 .layout .main-content .info-section a {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .info-panel a:hover,
 .layout .main-content .info-section a:hover {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 /* ========================================
@@ -1967,7 +1967,7 @@
 }
 
 .layout .main-content .sender-badge {
-  background: #1a3a2a !important;
+  background: #1a1a1a !important;
 }
 
 /* Pay page preview card - lime + dark green */
@@ -1976,7 +1976,7 @@
 }
 
 .layout .main-content .preview-total {
-  background: #1a3a2a !important;
+  background: #1a1a1a !important;
 }
 
 /* Pay page coming soon banner - lime + dark green */
@@ -2058,12 +2058,12 @@
    ======================================== */
 .layout .main-content a.docs-link,
 .layout .main-content .docs-link {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content a.docs-link:hover,
 .layout .main-content .docs-link:hover {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 
@@ -2155,15 +2155,15 @@
 }
 
 .layout .main-content .coming-soon .feature-list li::before {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .coming-soon a {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .coming-soon a:hover {
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 /* ========================================
@@ -2171,23 +2171,23 @@
    ======================================== */
 .layout .main-content .badge-active {
   background: #e5e7eb !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .badge-pending {
   background: #f9fafb !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
 }
 
 .layout .main-content .btn-primary {
   background: #d1f470 !important;
-  color: #1a3a2a !important;
-  border: 1.5px solid #1a3a2a !important;
+  color: #1a1a1a !important;
+  border: 1.5px solid #1a1a1a !important;
 }
 
 .layout .main-content .btn-primary:hover {
   background: #c5e866 !important;
-  border-color: #0f2a1d !important;
+  border-color: #1a1a1a !important;
 }
 
 .layout .main-content .btn-secondary {
@@ -2215,7 +2215,7 @@
 .layout .main-content .success-banner,
 .layout .main-content .message-bar.success {
   background: #fff !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   border: 1.5px solid #d1f470 !important;
   border-radius: 13px !important;
 }
@@ -2229,8 +2229,8 @@
 
 .layout .main-content .modal .btn-primary {
   background: #d1f470 !important;
-  color: #1a3a2a !important;
-  border: 1.5px solid #1a3a2a !important;
+  color: #1a1a1a !important;
+  border: 1.5px solid #1a1a1a !important;
 }
 
 .layout .main-content .modal .btn-primary:hover {
@@ -2291,7 +2291,7 @@
 .layout .main-content .wa-tab-btn.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
 }
 
@@ -2337,7 +2337,7 @@
 
 .layout .main-content .waba-dashboard .tab {
   background: #fff !important;
-  border: 1px solid #1a3a2a !important;
+  border: 1px solid #1a1a1a !important;
   padding: 10px 20px !important;
   cursor: pointer !important;
   border-radius: 13px !important;
@@ -2356,7 +2356,7 @@
 .layout .main-content .waba-dashboard .tab.active {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   font-weight: 600 !important;
 }
 
@@ -2396,7 +2396,7 @@
 .board-tab.active {
   background: #d1f470;
   border-color: #d1f470;
-  color: #1a3a2a;
+  color: #1a1a1a;
   font-weight: 600;
 }
 
@@ -2434,7 +2434,7 @@
 .layout .main-content .board-tab.active,
 .layout .main-content .ps-tab.active {
   background: #d1f470 !important;
-  color: #1a3a2a !important;
+  color: #1a1a1a !important;
   border-color: #d1f470 !important;
   border-radius: 13px !important;
 }
@@ -2530,17 +2530,17 @@
 .layout .inner-content-container .btn-primary:not([data-public-ui]),
 .layout .inner-content-container button.btn-primary:not([data-public-ui]) {
   background: #d1f470 !important;
-  color: #1a3a2a !important;
-  border: 2px solid #1a3a2a !important;
+  color: #1a1a1a !important;
+  border: 2px solid #1a1a1a !important;
 }
 
 .layout .main-content .btn-primary:hover:not(:disabled):not([data-public-ui]),
 .layout .main-content button.btn-primary:hover:not(:disabled):not([data-public-ui]),
 .layout .inner-content-container .btn-primary:hover:not(:disabled):not([data-public-ui]) {
   background: #ffffff !important;
-  border-color: #1a3a2a !important;
+  border-color: #1a1a1a !important;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(26,58,42,.12) !important;
+  box-shadow: 0 4px 12px rgba(26,26,26,.12) !important;
 }
 
 .layout .main-content .btn-secondary:not([data-public-ui]),
@@ -2548,15 +2548,15 @@
 .layout .inner-content-container .btn-secondary:not([data-public-ui]),
 .layout .inner-content-container .btn-outline:not([data-public-ui]) {
   background: #ffffff !important;
-  color: #1a3a2a !important;
-  border: 2px solid #1a3a2a !important;
+  color: #1a1a1a !important;
+  border: 2px solid #1a1a1a !important;
 }
 
 .layout .main-content button:focus-visible:not([data-public-ui]),
 .layout .main-content .btn:focus-visible:not([data-public-ui]),
 .layout .inner-content-container button:focus-visible:not([data-public-ui]),
 .layout .inner-content-container .btn:focus-visible:not([data-public-ui]) {
-  outline: 3px solid #1a3a2a !important;
+  outline: 3px solid #1a1a1a !important;
   outline-offset: 3px !important;
   box-shadow: none !important;
 }

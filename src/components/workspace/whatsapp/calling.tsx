@@ -1063,13 +1063,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
   const tab = ( active: boolean ): React.CSSProperties => ( {
     padding: '8px 20px', border: 'none', borderRadius: '8px', cursor: 'pointer',
     fontSize: 'var(--text-sm)', fontWeight: active ? 600 : 500,
-    background: active ? 'var(--accent)' : 'transparent', color: active ? '#fff' : '#0f2a1d',
+    background: active ? 'var(--accent)' : 'transparent', color: active ? '#fff' : '#1a1a1a',
   } );
 
   const badge = ( status: string ): React.CSSProperties => ( {
     display: 'inline-block', padding: '2px 10px', borderRadius: '12px', fontSize: 'var(--text-xs)', fontWeight: 600,
     background: status === 'active' || status === 'available' ? 'var(--bg-secondary)' : status === 'planned' ? 'var(--bg-secondary)' : '#f3f4f6',
-    color: status === 'active' || status === 'available' ? '#0f2a1d' : status === 'planned' ? '#0f2a1d' : 'var(--text-muted)',
+    color: status === 'active' || status === 'available' ? '#1a1a1a' : status === 'planned' ? '#1a1a1a' : 'var(--text-muted)',
     border: `1px solid ${status === 'active' || status === 'available' ? 'var(--border)' : status === 'planned' ? 'var(--border)' : 'var(--border)'}`,
   } );
 
@@ -1083,8 +1083,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         {/* Header */ }
         <div style={ s.header }>
           <div>
-            <h2 style={ { margin: 0, fontSize: '20px', color: '#0f2a1d' } }>WhatsApp Business Calling</h2>
-            <p style={ { margin: '6px 0 0', fontSize: 'var(--text-sm)', color: '#0f2a1d' } }>
+            <h2 style={ { margin: 0, fontSize: '20px', color: '#1a1a1a' } }>WhatsApp Business Calling</h2>
+            <p style={ { margin: '6px 0 0', fontSize: 'var(--text-sm)', color: '#1a1a1a' } }>
               VoIP calls in WhatsApp threads — Graph API/SIP signaling + WebRTC media (OPUS) + Amazon Polly IVR
             </p>
           </div>
@@ -1107,8 +1107,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             {/* Auto-pickup toggle */ }
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' } }>
               <div>
-                <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Live Call Dashboard</h3>
-                <p style={ { margin: '4px 0 0', fontSize: 'var(--text-xs)', color: '#0f2a1d' } }>
+                <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Live Call Dashboard</h3>
+                <p style={ { margin: '4px 0 0', fontSize: 'var(--text-xs)', color: '#1a1a1a' } }>
                   Auto-pickup is ON by default. Incoming calls are answered, IVR plays, then disconnects.
                 </p>
               </div>
@@ -1116,7 +1116,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <button onClick={ loadActiveCalls } style={ { padding: '6px 14px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
                   Refresh
                 </button>
-                <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#0f2a1d', cursor: 'pointer' } }>
+                <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
                   <input type="checkbox" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
                     style={ { width: '16px', height: '16px', accentColor: 'var(--accent)' } } />
                   Auto-pickup
@@ -1128,7 +1128,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             { autoPickup && (
               <div style={ { ...s.card, marginTop: '12px', border: '1px solid var(--border)', background: 'var(--bg-secondary)' } }>
                 <div style={ { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } }>
-                  <label style={ { fontSize: 'var(--text-sm)', fontWeight: 600, color: '#0f2a1d' } }>Auto-pickup Mode:</label>
+                  <label style={ { fontSize: 'var(--text-sm)', fontWeight: 600, color: '#1a1a1a' } }>Auto-pickup Mode:</label>
                   { ( [
                     { value: 'manual' as const, label: 'Manual', desc: 'Connect call, human answers' },
                     { value: 'ivr' as const, label: 'IVR', desc: 'Play audio greeting, then hang up' },
@@ -1147,7 +1147,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600,
                       border: autoPickupMode === m.value ? '2px solid var(--accent)' : '1px solid #d1d5db',
                       background: autoPickupMode === m.value ? 'var(--bg-secondary)' : '#fff',
-                      color: autoPickupMode === m.value ? '#0f2a1d' : '#374151',
+                      color: autoPickupMode === m.value ? '#1a1a1a' : '#374151',
                     } } title={ m.desc }>
                       { m.label }
                     </button>
@@ -1204,7 +1204,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             {/* IVR SMS Configuration + Test */ }
             <div style={ { ...s.card, marginTop: '12px', border: '1px solid var(--border)', background: 'var(--bg-secondary)' } }>
               <div style={ { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' } }>
-                <h4 style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d' } }>IVR SMS (requires verified sender registration)</h4>
+                <h4 style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a' } }>IVR SMS (requires verified sender registration)</h4>
               </div>
               <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: 'var(--text-xs)' } }>
                 <div style={ { background: '#fff', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)' } }>
@@ -1309,7 +1309,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
             {/* Outbound Call — Business-Initiated */ }
             <div style={ { ...s.card, marginTop: '12px', border: '1px solid var(--border)', background: outboundStep === 'connected' ? 'var(--bg-secondary)' : outboundStep === 'calling' ? 'var(--bg-secondary)' : 'var(--bg-secondary)' } }>
-              <h4 style={ { margin: '0 0 12px', fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Outbound Call (Business-Initiated)</h4>
+              <h4 style={ { margin: '0 0 12px', fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Outbound Call (Business-Initiated)</h4>
 
               { outboundStep === 'idle' && (
                 <div>
@@ -1352,7 +1352,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' } }>
                     <span style={ { fontSize: '20px' } }>-</span>
                     <div>
-                      <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Permission request sent to { outboundPhone }</div>
+                      <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Permission request sent to { outboundPhone }</div>
                       <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: '2px' } }>
                         Waiting for user to tap &quot;Allow&quot; in WhatsApp. Once granted, click &quot;Call Now&quot; to initiate.
                       </div>
@@ -1385,7 +1385,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <div style={ { display: 'flex', alignItems: 'center', gap: '12px' } }>
                   <span style={ { fontSize: 'var(--text-3xl)' } }>-</span>
                   <div style={ { flex: 1 } }>
-                    <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Calling { outboundPhone }...</div>
+                    <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Calling { outboundPhone }...</div>
                     <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>Ringing — waiting for user to pick up</div>
                   </div>
                   <button onClick={ hangupOutbound }
@@ -1400,12 +1400,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' } }>
                     <span style={ { fontSize: 'var(--text-3xl)' } }>-</span>
                     <div style={ { flex: 1 } }>
-                      <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Connected to { outboundPhone }</div>
+                      <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Connected to { outboundPhone }</div>
                       <div style={ { fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' } }>{ fmtDuration( outboundCallDuration ) }</div>
                     </div>
                     <div style={ { display: 'flex', gap: '8px' } }>
                       <button onClick={ toggleOutboundMute }
-                        style={ { padding: '8px 14px', background: outboundMuted ? 'var(--bg-secondary)' : '#f3f4f6', color: outboundMuted ? '#0f2a1d' : '#374151', border: `1px solid ${outboundMuted ? 'var(--border)' : 'var(--border)'}`, borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                        style={ { padding: '8px 14px', background: outboundMuted ? 'var(--bg-secondary)' : '#f3f4f6', color: outboundMuted ? '#1a1a1a' : '#374151', border: `1px solid ${outboundMuted ? 'var(--border)' : 'var(--border)'}`, borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
                         { outboundMuted ? 'Unmute' : 'Mute' }
                       </button>
                       <button onClick={ hangupOutbound }
@@ -1421,7 +1421,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <div style={ { display: 'flex', alignItems: 'center', gap: '12px' } }>
                   <span style={ { fontSize: '20px' } }>{ outboundStep === 'ended' ? 'Done' : 'Failed' }</span>
                   <div style={ { flex: 1 } }>
-                    <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: outboundStep === 'ended' ? '#0f2a1d' : '#0f2a1d' } }>
+                    <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: outboundStep === 'ended' ? '#1a1a1a' : '#1a1a1a' } }>
                       { outboundStep === 'ended' ? 'Call ended' : 'Call failed' }
                     </div>
                     { outboundError && <div style={ { fontSize: 'var(--text-xs)', color: 'var(--accent)', marginTop: '2px', wordBreak: 'break-all' } }>{ outboundError }</div> }
@@ -1435,7 +1435,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
               ) }
 
               { outboundError && outboundStep !== 'ended' && outboundStep !== 'failed' && (
-                <div style={ { marginTop: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '8px', fontSize: 'var(--text-xs)', color: '#0f2a1d', wordBreak: 'break-all' } }>
+                <div style={ { marginTop: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '8px', fontSize: 'var(--text-xs)', color: '#1a1a1a', wordBreak: 'break-all' } }>
                   { outboundError }
                 </div>
               ) }
@@ -1515,8 +1515,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         { activeTab === 'overview' && (
           <div>
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)' } }>
-              <h3 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)', color: '#0f2a1d' } }>How it works</h3>
-              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d', lineHeight: 1.6 } }>
+              <h3 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)', color: '#1a1a1a' } }>How it works</h3>
+              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a', lineHeight: 1.6 } }>
                 The WhatsApp Business Calling API (launched July 2025) enables bidirectional VoIP calls
                 within WhatsApp conversation threads. Default signaling uses Graph APIs + HTTPS webhooks.
                 SIP signaling is available with explicit enablement. Media uses WebRTC with OPUS codec
@@ -1598,14 +1598,14 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
               <h4 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)', color: 'var(--text)' } }>Availability</h4>
               <div style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.6 } }>
                 <p style={ { margin: '0 0 8px' } }>
-                  <span style={ { fontWeight: 500, color: '#0f2a1d' } }>User-initiated calling:</span> Available everywhere Cloud API is available.
+                  <span style={ { fontWeight: 500, color: '#1a1a1a' } }>User-initiated calling:</span> Available everywhere Cloud API is available.
                 </p>
                 <p style={ { margin: '0 0 8px' } }>
-                  <span style={ { fontWeight: 500, color: '#0f2a1d' } }>Business-initiated calling:</span> Available everywhere Cloud API is available, except:
+                  <span style={ { fontWeight: 500, color: '#1a1a1a' } }>Business-initiated calling:</span> Available everywhere Cloud API is available, except:
                 </p>
                 <div style={ { display: 'flex', gap: '6px', flexWrap: 'wrap' } }>
                   { BLOCKED_COUNTRIES.map( ( c, i ) => (
-                    <span key={ i } style={ { padding: '2px 10px', background: 'var(--bg-secondary)', color: '#0f2a1d', borderRadius: '12px', fontSize: 'var(--text-xs)', fontWeight: 500, border: '1px solid var(--border)' } }>{ c }</span>
+                    <span key={ i } style={ { padding: '2px 10px', background: 'var(--bg-secondary)', color: '#1a1a1a', borderRadius: '12px', fontSize: 'var(--text-xs)', fontWeight: 500, border: '1px solid var(--border)' } }>{ c }</span>
                   ) ) }
                 </div>
                 <p style={ { margin: '8px 0 0', fontSize: 'var(--text-xs)', color: '#9ca3af' } }>
@@ -1688,10 +1688,10 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)', marginBottom: '16px' } }>
               <div style={ { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' } }>
                 <span style={ { fontSize: 'var(--h4)' } }>-</span>
-                <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Webhook Endpoint — Deployed & Verified</h3>
+                <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Webhook Endpoint — Deployed & Verified</h3>
                 <span style={ badge( 'active' ) }>live</span>
               </div>
-              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d', lineHeight: 1.6 } }>
+              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a', lineHeight: 1.6 } }>
                 Lambda <code style={ { background: '#f3f4f6', padding: '1px 6px', borderRadius: '4px', fontSize: 'var(--text-xs)' } }>wecare-whatsapp-calling</code> handles
                 webhook verification (GET hub.challenge) and call events (POST connect/terminate/permission).
                 Logs stored in DynamoDB <code style={ { background: '#f3f4f6', padding: '1px 6px', borderRadius: '4px', fontSize: 'var(--text-xs)' } }>WhatsAppCallingTable</code>.
@@ -1716,7 +1716,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <span key={ i } style={ {
                         padding: '4px 12px', borderRadius: '6px', fontSize: 'var(--text-xs)', fontWeight: 500,
                         background: field === 'calls' ? 'var(--bg-secondary)' : '#f3f4f6',
-                        color: field === 'calls' ? '#0f2a1d' : 'var(--text-muted)',
+                        color: field === 'calls' ? '#1a1a1a' : 'var(--text-muted)',
                         border: `1px solid ${field === 'calls' ? 'var(--border)' : 'var(--border)'}`,
                       } }>
                         { field } { field === 'calls' && '← required for calling' }
@@ -1809,7 +1809,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         { activeTab === 'setup' && (
           <div>
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)', marginBottom: '20px' } }>
-              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d' } }>
+              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a' } }>
                 Follow these steps to enable WhatsApp Business Calling. Default: Graph API + Webhooks (HTTPS) signaling with WebRTC media. SIP available with explicit enablement.
               </p>
             </div>
@@ -1867,8 +1867,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
             {/* Sandbox Testing Info */ }
             <div style={ { ...s.card, marginTop: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--border)' } }>
-              <h4 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Sandbox Testing</h4>
-              <p style={ { margin: '0 0 8px', fontSize: 'var(--text-sm)', color: '#0f2a1d', lineHeight: 1.5 } }>
+              <h4 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Sandbox Testing</h4>
+              <p style={ { margin: '0 0 8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', lineHeight: 1.5 } }>
                 Sandbox accounts (Tech Partners only) and public test numbers have relaxed limits for integration testing.
                 No 2,000 messaging limit requirement for test numbers.
               </p>
@@ -1876,15 +1876,15 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' } }>
                   <tbody>
                     <tr style={ { borderBottom: '1px solid var(--border)' } }>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#0f2a1d' } }>Permission requests</td>
+                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Permission requests</td>
                       <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>25/day, 100/week (vs 1/day, 2/week prod)</td>
                     </tr>
                     <tr style={ { borderBottom: '1px solid var(--border)' } }>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#0f2a1d' } }>Unanswered → warning</td>
+                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Unanswered → warning</td>
                       <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>5 consecutive (vs 2 prod)</td>
                     </tr>
                     <tr>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#0f2a1d' } }>Unanswered → revoke</td>
+                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Unanswered → revoke</td>
                       <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>10 consecutive (vs 4 prod)</td>
                     </tr>
                   </tbody>
@@ -1898,7 +1898,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         { activeTab === 'resources' && (
           <div>
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)', marginBottom: '20px' } }>
-              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d' } }>
+              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a' } }>
                 AWS resources for WhatsApp Calling + TTS integration. Region: us-east-1.
               </p>
             </div>
@@ -1931,8 +1931,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         { activeTab === 'settings' && (
           <div>
             <div style={ { ...s.card, background: 'var(--bg-secondary)', border: '1px solid var(--border)', marginBottom: '16px' } }>
-              <h3 style={ { margin: '0 0 6px', fontSize: 'var(--text-md)', color: '#0f2a1d' } }>Enable & Configure Calling</h3>
-              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#0f2a1d' } }>
+              <h3 style={ { margin: '0 0 6px', fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Enable & Configure Calling</h3>
+              <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#1a1a1a' } }>
                 Use this to enable the call icon on your WhatsApp number, set business hours, and restrict calling to specific countries.
                 This sends a POST to <code style={ { background: '#f3f4f6', padding: '1px 4px', borderRadius: 3, fontSize: 'var(--text-xs)' } }>/{ '{phone-number-id}' }/settings</code> with the calling configuration.
               </p>

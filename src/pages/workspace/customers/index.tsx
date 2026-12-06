@@ -43,7 +43,7 @@ const SortHeader = ({ label, sKey, sortKey, sortDir, onSort, style }: { label: s
 
 const PAGE_SIZE = 25;
 const TAG_OPTIONS = ['VIP', 'Lead', 'Customer', 'Prospect', 'Partner', 'Vendor'] as const;
-const TAG_COLORS: Record<string, string> = { VIP: '#0f2a1d', Lead: '#0f2a1d', Customer: 'var(--accent)', Prospect: 'var(--accent)', Partner: '#34d399', Vendor: '#d1d5db', 'blog-subscriber': '#1a3a2a' };
+const TAG_COLORS: Record<string, string> = { VIP: '#1a1a1a', Lead: '#1a1a1a', Customer: 'var(--accent)', Prospect: 'var(--accent)', Partner: '#34d399', Vendor: '#d1d5db', 'blog-subscriber': '#1a1a1a' };
 const tagLabel = ( tag: string ) => tag.toLowerCase() === 'blog-subscriber' ? 'Blog Subscriber' : tag;
 
 /*
@@ -1206,7 +1206,7 @@ const Customers: React.FC<PageProps> = () => {
       letterSpacing: 'var(--public-body-tracking)',
     },
   };
-  const focusStyle = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { e.target.style.borderBottomColor = '#1a3a2a'; e.target.style.boxShadow = '0 1px 0 0 #d1f470'; };
+  const focusStyle = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { e.target.style.borderBottomColor = '#1a1a1a'; e.target.style.boxShadow = '0 1px 0 0 #d1f470'; };
   const blurStyle = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { e.target.style.borderBottomColor = '#dfe4df'; e.target.style.boxShadow = 'none'; };
 
   const renderContactForm = (_isEdit: boolean) => (
@@ -1918,7 +1918,7 @@ const Customers: React.FC<PageProps> = () => {
         max(8px,env(safe-area-inset-left,0px));
       z-index:1100;width:auto !important;max-width:none !important;max-height:none !important;
       margin:0 !important;border:1px solid var(--border) !important;border-radius:16px !important;
-      box-shadow:0 20px 60px rgba(15,42,29,.2);overscroll-behavior:contain;
+      box-shadow:0 20px 60px rgba(26,26,26,.2);overscroll-behavior:contain;
     }
     .workspace-shell .customer-modal-overlay{
       align-items:flex-end !important;

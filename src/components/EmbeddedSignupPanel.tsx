@@ -15,7 +15,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../config/constants';
 
-const GREEN = '#1a3a2a';
+const GREEN = '#1a1a1a';
 const LIME = '#d1f470';
 
 const ENABLED = process.env.NEXT_PUBLIC_ENABLE_PARTNER_SIGNUP === 'true';

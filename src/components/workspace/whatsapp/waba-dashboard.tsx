@@ -972,7 +972,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
         .sns-field input:focus {
           outline: none;
           border-color: var(--accent);
-          box-shadow: 0 0 0 2px rgba(26, 58, 42, 0.1);
+          box-shadow: 0 0 0 2px rgba(26, 26, 26, 0.1);
         }
 
         .field-hint {

@@ -391,7 +391,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           align-items:flex-start;
           justify-content:center;
           padding:clamp(76px,10vh,120px) 20px 24px;
-          background:rgba(15,42,29,.18);
+          background:rgba(26,26,26,.18);
 
           overflow:auto;
         }
@@ -567,7 +567,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
               max(10px,env(safe-area-inset-right,0px))
               calc(84px + env(safe-area-inset-bottom,0px))
               max(10px,env(safe-area-inset-left,0px));
-            background:rgba(15,42,29,.12);
+            background:rgba(26,26,26,.12);
           }
           .search-overlay .search-modal{
             max-height:calc(100vh - 160px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));

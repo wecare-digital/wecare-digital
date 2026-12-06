@@ -143,7 +143,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           }
           .ws-settings-signout:disabled{opacity:.55;cursor:not-allowed}
           .ws-settings-signout:focus-visible{
-            outline:2px solid var(--accent,#1a3a2a);
+            outline:2px solid var(--accent,#1a1a1a);
             outline-offset:2px;
           }
           /* Desktop uses the persistent sidebar Sign out, so don't duplicate it. */

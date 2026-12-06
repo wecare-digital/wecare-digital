@@ -1358,7 +1358,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .manual-recipient > label {
           font-size: 13px;
           font-weight: 600;
-          color: #1a3a2a;
+          color: #1a1a1a;
         }
         .manual-phone-input {
           padding: 10px 12px;
@@ -1366,7 +1366,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border-radius: 8px;
           font-size: 14px;
         }
-        .manual-phone-input:focus { outline: none; border-color: #1a3a2a; }
+        .manual-phone-input:focus { outline: none; border-color: #1a1a1a; }
         .manual-hint { font-size: 11px; color: #6b7280; line-height: 1.4; }
         .recip-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
         .mode-pill {
@@ -1377,18 +1377,18 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border: 1px solid #cbd5d0;
           border-radius: 8px;
           background: #fff;
-          color: #1a3a2a;
+          color: #1a1a1a;
           cursor: pointer;
         }
-        .mode-pill.active { background: #1a3a2a; color: #fff; border-color: #1a3a2a; }
+        .mode-pill.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
         .csv-upload-btn {
           display: inline-block;
           padding: 9px 12px;
-          border: 1px dashed #1a3a2a;
+          border: 1px dashed #1a1a1a;
           border-radius: 8px;
           font-size: 13px;
           font-weight: 600;
-          color: #1a3a2a;
+          color: #1a1a1a;
           background: #fff;
           cursor: pointer;
           text-align: center;
@@ -1402,7 +1402,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           color: #166534;
           font-weight: 600;
         }
-        .bulk-progress { font-size: 12px; color: #1a3a2a; font-weight: 600; }
+        .bulk-progress { font-size: 12px; color: #1a1a1a; font-weight: 600; }
         .bulk-pers { font-size: 11px; color: rgba(0, 0, 0, 0.54); font-weight: 500; }
         .bulk-failed { font-size: 11px; color: #1f2937; margin-top: 4px; word-break: break-word; }
         .loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1490,14 +1490,14 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border-radius: 10px;
           color: white;
         }
-        .category-badge.utility { background: #1a3a2a; }
-        .category-badge.marketing { background: #1a3a2a; }
-        .category-badge.authentication { background: #0f2a1d; }
+        .category-badge.utility { background: #1a1a1a; }
+        .category-badge.marketing { background: #1a1a1a; }
+        .category-badge.authentication { background: #1a1a1a; }
         .carousel-badge {
           font-size: 10px;
           padding: 2px 8px;
           background: #f9fafb;
-          color: #0f2a1d;
+          color: #1a1a1a;
           border-radius: 10px;
         }
         .template-preview {
@@ -1513,7 +1513,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .back-btn {
           background: none;
           border: none;
-          color: #1a3a2a;
+          color: #1a1a1a;
           cursor: pointer;
           font-size: 13px;
           padding: 0;
@@ -1557,7 +1557,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           font-size: 13px;
           font-weight: 600;
           margin-bottom: 10px;
-          color: #1a3a2a;
+          color: #1a1a1a;
         }
         .required-tag {
           font-size: 10px;
@@ -1574,7 +1574,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .upload-btn {
           padding: 8px 12px;
-          border: 1px solid #1a3a2a;
+          border: 1px solid #1a1a1a;
           border-radius: 6px;
           font-size: 13px;
           cursor: pointer;
@@ -1673,7 +1673,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .carousel-indicator {
           margin-top: 8px;
           font-size: 12px;
-          color: #0f2a1d;
+          color: #1a1a1a;
           background: #f9fafb;
           padding: 6px 10px;
           border-radius: 6px;
