@@ -544,7 +544,58 @@ try{
         const a=getComputedStyle(layout),b=getComputedStyle(head),c=getComputedStyle(sub);
         return {layout:[a.paddingTop,a.paddingBottom,a.paddingLeft,a.paddingRight,a.rowGap,a.maxWidth],headline:[b.fontFamily,b.fontSize,b.fontWeight,b.lineHeight,b.letterSpacing,b.color],description:[c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing,c.color,c.marginTop]};
       });
-      const homeHeroStyle=await heroStyle();
+      // Home is temporarily a route-local typography pilot. Preserve the exact
+      // shared reference for Checkout/requests by sampling Home with only the
+      // pilot's hero declarations removed, then immediately restoring them.
+      // Do not compare transactions to the enlarged, unapproved Home sizes.
+      const homePilotStyle=await heroStyle();
+      assert.equal(await page.locator('main.home-shell[data-home-mobile-pilot="v1"]').count(),1);
+      const homeHeroStyle=await page.evaluate(()=>{
+        const layout=document.querySelector('.home-layout'),head=document.querySelector('h1.home-head'),sub=document.querySelector('.home-sub');
+        const read=()=>{
+          const a=getComputedStyle(layout),b=getComputedStyle(head),c=getComputedStyle(sub);
+          return {layout:[a.paddingTop,a.paddingBottom,a.paddingLeft,a.paddingRight,a.rowGap,a.maxWidth],headline:[b.fontFamily,b.fontSize,b.fontWeight,b.lineHeight,b.letterSpacing,b.color],description:[c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing,c.color,c.marginTop]};
+        };
+        const saved=[];
+        const remove=(rule,property)=>{
+          const value=rule.style.getPropertyValue(property);
+          if(!value)throw new Error('Missing Home pilot declaration: '+property);
+          saved.push({style:rule.style,property,value,priority:rule.style.getPropertyPriority(property)});
+          rule.style.removeProperty(property);
+        };
+        try{
+          let groups=0;
+          for(const sheet of document.styleSheets){
+            let rules;
+            try{rules=sheet.cssRules;}catch(e){if(e.name==='SecurityError')continue;throw e;}
+            for(const rule of rules){
+              if(!rule.cssRules)continue;
+              const children=Array.from(rule.cssRules);
+              const root=children.find(r=>r.selectorText==='main.home-shell'&&r.style.getPropertyValue('--home-pilot-section-size'));
+              if(!root)continue;
+              const hero=children.find(r=>r.selectorText==='main.home-shell .home-head');
+              if(!hero)throw new Error('Missing Home pilot hero rule');
+              groups++;
+              if(root.style.getPropertyValue('--public-body-size'))remove(root,'--public-body-size');
+              remove(hero,'font-size');
+              if(hero.style.getPropertyValue('line-height'))remove(hero,'line-height');
+            }
+          }
+          if(groups!==2||saved.length!==4)throw new Error('Unexpected Home pilot CSS boundary: '+groups+'/'+saved.length);
+          return read();
+        }finally{
+          for(const {style,property,value,priority} of saved.reverse())style.setProperty(property,value,priority);
+        }
+      });
+      assert.deepEqual(await heroStyle(),homePilotStyle,'Home pilot styles restored after sampling the shared reference');
+      assert.equal(homePilotStyle.description[1],'22px','Home pilot narrative remains enlarged');
+      const pilotHeadline=Number.parseFloat(homePilotStyle.headline[1]);
+      assert.ok(hinge?pilotHeadline===34:pilotHeadline>=30&&pilotHeadline<=44,'Home pilot headline retains the approved size');
+      assert.notDeepEqual(homePilotStyle,homeHeroStyle,'Home pilot must actually differ from the shared reference');
+      const assertSharedHero=async()=>{
+        assert.equal(await page.locator('main.home-shell[data-home-mobile-pilot="v1"]').count(),0,'Home pilot marker must not leak to transactions');
+        assert.deepEqual(await heroStyle(),homeHeroStyle,'Transaction headline, description and shell match the exact pre-pilot Home reference');
+      };
       const checkPanel=async selector=>{
         const panel=page.locator(selector);
         await panel.waitFor();
@@ -607,7 +658,7 @@ try{
       await page.locator('.receipt-total dd').waitFor();
       await check('Checkout Home surface, one item and responsive form',async()=>{
         await checkPanel('.cart-in.public-auth-task-container');
-        assert.deepEqual(await heroStyle(),homeHeroStyle,'Checkout headline, description and shell match actual Home computed styles');
+        await assertSharedHero();
         const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');
         const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
         const idle=await idleColors();
@@ -647,7 +698,7 @@ try{
         await form.locator('.receipt-total').waitFor();
         await check(service+' matches Checkout on '+name,async()=>{
           await checkPanel('.sr-form');
-          assert.deepEqual(await heroStyle(),homeHeroStyle,'Home rhythm and typography');
+          await assertSharedHero();
           assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
           assert.equal(new URL(page.url()).hash,selection,'Canonical request selection must survive navigation');
           const statusAction=service==='submit-request'?'request-service-web-status':service==='request-amendment'?'request-amendment-web-status':'request-pickup-web-status';
