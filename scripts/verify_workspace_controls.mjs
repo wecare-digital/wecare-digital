@@ -1,6 +1,6 @@
 /** Provider-free browser check: production components, fake records and router only. */
 import assert from 'node:assert/strict';
-import { buildSync } from 'esbuild';
+import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -8,7 +8,7 @@ const require=createRequire(import.meta.url);
 
 export async function verifyWorkspaceControls({browser,root,output,AxeBuilder}) {
   const {workspace:css}=require('./generate-global-css.cjs').compileGlobalStyles(root);
-  const code=buildSync({absWorkingDir:root,stdin:{contents:`
+  const code=(await build({absWorkingDir:root,stdin:{contents:`
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import SearchModal from './src/components/SearchModal';
@@ -29,8 +29,7 @@ function Fixture(){
   <TimeField name="time" label="Time" value={time} onChange={setTime}/>
   <DateTimeField name="scheduled" label="Schedule" value={scheduled} onChange={setScheduled}/>
  </form>
- <SearchModal isOpen={open} onClose={()=>setOpen(false)}/>
- </div></main></div>
+ </div></main><SearchModal isOpen={open} onClose={()=>setOpen(false)}/></div>
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
@@ -52,7 +51,7 @@ export async function listInvoicesEngine(){return {invoices:[]};}
 export async function listFlowSubmissions(){return [];}
 `}));
     }
-  }]}).outputFiles[0].text;
+  }]})).outputFiles[0].text;
   const evidence=[];
   for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold-rtl',width:280,height:653,rtl:true}]){
     const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',serviceWorkers:'block'});
