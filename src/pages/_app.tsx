@@ -1029,9 +1029,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
           @media(max-width:767px){h1,h2,h3{text-wrap:balance}}
         `}</style>
         <Header />
-        {/* The focused checkout omits the promotional tail, not its shared
-            action/form theme. Keep the selector active before every route
-            mode hydrates, without adding a visible control or landmark. */}
+        {/* The shared form/button theme must not depend on mounting promotional chrome. */}
         { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }
         <Component { ...pageProps } />
         {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
