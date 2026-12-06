@@ -7,6 +7,7 @@ import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
 import { useToastContext } from '../../../contexts/ToastContext';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
@@ -83,8 +84,9 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <button className="sc-refresh" onClick={ load }>Refresh</button>
                 </div>
                 <div className="sc-table-wrap">
+                    <WorkspaceDataRegion label="Scheduled messages">
                     <table className="sc-table">
-                        <thead><tr><th>Scheduled for</th><th>Template</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th scope="col">Scheduled for</th><th scope="col">Template</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col" aria-label="Actions"></th></tr></thead>
                         <tbody>
                             { loading ? <tr><td colSpan={ 5 } className="sc-empty">Loading…</td></tr> :
                                 rows.length === 0 ? <tr><td colSpan={ 5 } className="sc-empty">{ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' }</td></tr> :
@@ -104,21 +106,22 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                     } ) }
                         </tbody>
                     </table>
+                    </WorkspaceDataRegion>
                 </div>
             </div>
 
             <style jsx>{ `
                 .sc-wrap { padding: 20px; max-width: 1000px; margin: 0 auto; }
-                .sc-toolbar { display: flex; gap: 10px; margin: 12px 0; }
+                .sc-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
                 .sc-filter { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); background: #fff; }
                 .sc-refresh { padding: 9px 16px; border: 1px solid ${colors.border}; border-radius: 10px; background: #fff; font-size: var(--text-sm); cursor: pointer; }
-                .sc-table-wrap { border: 1px solid ${colors.border}; border-radius: 12px; overflow: hidden; background: #fff; }
-                .sc-table { width: 100%; border-collapse: collapse; }
+                .sc-table-wrap { border: 1px solid ${colors.border}; border-radius: 16px; overflow: hidden; background: #fff; min-width: 0; max-width: 100%; }
+                .sc-table { width: 100%; min-width: 560px; border-collapse: collapse; }
                 .sc-table th { background: ${colors.bgSecondary}; padding: 10px 14px; text-align: left; font-size: var(--text-xs); font-weight: 700; color: ${colors.textMuted}; text-transform: uppercase; }
                 .sc-table td { padding: 11px 14px; border-top: 1px solid ${colors.borderLight}; font-size: var(--text-sm); color: ${colors.text}; }
-                .sc-when { white-space: nowrap; }
-                .sc-tpl { font-weight: 600; }
-                .sc-contact { font-family: monospace; font-size: var(--text-xs); color: ${colors.textSecondary}; }
+                .sc-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+                .sc-tpl { font-weight: 600; overflow-wrap: anywhere; }
+                .sc-contact { font-family: monospace; font-size: var(--text-xs); color: ${colors.textSecondary}; overflow-wrap: anywhere; }
                 .sc-status { font-size: var(--text-xs); font-weight: 700; padding: 3px 9px; border-radius: 9999px; text-transform: capitalize; }
                 .sc-cancel { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 8px; font-size: var(--text-xs); cursor: pointer; }
                 .sc-cancel:disabled { opacity: 0.5; cursor: not-allowed; }
