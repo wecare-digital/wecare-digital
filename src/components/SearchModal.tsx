@@ -3,11 +3,13 @@
  * Universal workspace search across operational records and navigation
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/router';
 import { getAllNavItems } from '../config/navigation';
 import * as api from '../api/client';
 import { lockScroll, unlockScroll } from '../lib/scrollLock';
+import SearchClearButton from './SearchClearButton';
+import { workspaceResultIndex, workspaceSearchIsCurrent } from '../lib/workspaceControlContracts';
 
 interface SearchResult {
   id: string;
@@ -83,29 +85,62 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   const [ results, setResults ] = useState<SearchResult[]>( DEFAULT_RESULTS );
   const [ selectedIndex, setSelectedIndex ] = useState( 0 );
   const inputRef = useRef<HTMLInputElement>( null );
+  const modalRef = useRef<HTMLDivElement>( null );
+  const searchId = useId();
+  const listId = searchId + '-results';
+  const resultId = ( index: number ) => listId + '-' + index;
+  const [ searching, setSearching ] = useState( false );
+  const [ partial, setPartial ] = useState( false );
+  const requestEpoch = useRef( 0 );
+  const closingRef = useRef( false );
+  const changeQuery = ( next: string ) => {
+    requestEpoch.current += 1;
+    setResults( next.trim() ? [] : DEFAULT_RESULTS );
+    setSelectedIndex( 0 );
+    setSearching( Boolean( next.trim() ) );
+    setPartial( false );
+    setQuery( next );
+  };
+  const dismiss = useCallback( () => {
+    closingRef.current = true;
+    requestEpoch.current += 1;
+    onClose();
+  }, [ onClose ] );
 
   // Focus input and lock the document while the palette is open. The lock is shared
   // with the reusable Modal so iOS/Android WebViews do not scroll the page behind it.
   useEffect( () => {
     if ( !isOpen ) return undefined;
+    closingRef.current = false;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lockScroll();
+    setSearching( false );
+    setPartial( false );
     setQuery( '' );
     setSelectedIndex( 0 );
     setResults( DEFAULT_RESULTS );
     const timer = window.setTimeout( () => inputRef.current?.focus(), 100 );
     return () => {
       window.clearTimeout( timer );
+      closingRef.current = true;
+      requestEpoch.current += 1;
       unlockScroll();
+      if ( previous?.isConnected ) previous.focus( { preventScroll: true } );
     };
   }, [ isOpen ] );
 
   // Universal record search. Navigation matches are immediate; operational records are
   // loaded after a short debounce so Ctrl+K does not turn every keystroke into six API calls.
   useEffect( () => {
+    if ( !isOpen || closingRef.current ) return;
+    const epoch = requestEpoch.current;
     const trimmed = query.trim();
     if ( !trimmed )
     {
       setResults( DEFAULT_RESULTS );
+      setSelectedIndex( 0 );
+      setSearching( false );
+      setPartial( false );
       return;
     }
 
@@ -137,6 +172,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       }
     } );
     setResults( local.slice( 0, 10 ) );
+    setSelectedIndex( 0 );
+    setSearching( true );
+    setPartial( false );
 
     let cancelled = false;
     const timer = window.setTimeout( () => {
@@ -146,9 +184,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           api.listOrders( { search: trimmed, limit: 25 } ),
           api.listInvoicesEngine( { limit: 500 } ),
           api.listFlowSubmissions( { limit: 250 } ),
-          fetch( '/api/links' ).then( response => response.ok ? response.json() : { links: [] } ),
+          fetch( '/api/links' ).then( response => { if ( !response.ok ) throw new Error( 'Link search unavailable' ); return response.json(); } ),
         ] );
-        if ( cancelled ) return;
+        if ( cancelled || !workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current ) ) return;
 
         const records: SearchResult[] = [];
 
@@ -228,6 +266,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         } );
         setResults( merged.slice( 0, 12 ) );
         setSelectedIndex( 0 );
+        setSearching( false );
+        setPartial( [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ].some( item => item.status === 'rejected' ) );
       } )();
     }, 250 );
 
@@ -235,87 +275,86 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       cancelled = true;
       window.clearTimeout( timer );
     };
-  }, [ query, contacts, messages ] );
+  }, [ isOpen, query, contacts, messages ] );
 
-  // Keyboard navigation
-  const handleKeyDown = useCallback( ( e: React.KeyboardEvent ) => {
-    if ( e.key === 'ArrowDown' )
-    {
-      e.preventDefault();
-      setSelectedIndex( prev => Math.min( prev + 1, results.length - 1 ) );
-    } else if ( e.key === 'ArrowUp' )
-    {
-      e.preventDefault();
-      setSelectedIndex( prev => Math.max( prev - 1, 0 ) );
-    } else if ( e.key === 'Enter' && results[ selectedIndex ] )
-    {
-      e.preventDefault();
-      const result = results[ selectedIndex ];
-      if ( result.path )
-      {
-        router.push( result.path );
-        onClose();
-      } else if ( result.action )
-      {
-        result.action();
-        onClose();
-      }
-    } else if ( e.key === 'Escape' )
-    {
-      onClose();
+  const activate = useCallback( ( result: SearchResult ) => {
+    if ( closingRef.current ) return;
+    if ( result.path ) {
+      void router.push( result.path );
+      dismiss();
+    } else if ( result.action ) {
+      result.action();
+      dismiss();
     }
-  }, [ results, selectedIndex, router, onClose ] );
+  }, [ router, dismiss ] );
+
+  const handleKeyDown = ( event: React.KeyboardEvent<HTMLInputElement> ) => {
+    if ( event.nativeEvent.isComposing ) return;
+    const next = workspaceResultIndex( event.key, selectedIndex, results.length );
+    if ( next !== null ) {
+      event.preventDefault();
+      setSelectedIndex( next );
+    } else if ( event.key === 'Enter' ) {
+      event.preventDefault();
+      if ( results[ selectedIndex ] ) activate( results[ selectedIndex ] );
+    }
+  };
+
+  useEffect( () => {
+    if ( isOpen && selectedIndex >= 0 && results[ selectedIndex ] ) {
+      modalRef.current?.querySelectorAll<HTMLElement>( '[role="option"]' )[ selectedIndex ]?.scrollIntoView?.( { block: 'nearest' } );
+    }
+  }, [ isOpen, selectedIndex, results ] );
+
+  const handleDialogKey = ( event: React.KeyboardEvent<HTMLDivElement> ) => {
+    if ( event.nativeEvent.isComposing ) return;
+    if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); dismiss(); return; }
+    if ( event.key !== 'Tab' ) return;
+    const stops = Array.from( modalRef.current?.querySelectorAll<HTMLElement>( 'input:not([disabled]),button:not([disabled])' ) || [] );
+    const first = stops[ 0 ], last = stops[ stops.length - 1 ];
+    if ( event.shiftKey && document.activeElement === first ) { event.preventDefault(); last?.focus(); }
+    else if ( !event.shiftKey && document.activeElement === last ) { event.preventDefault(); first?.focus(); }
+  };
 
   if ( !isOpen ) return null;
 
   return (
-    <div className="search-overlay" onClick={ onClose }>
-      <div className="search-modal" role="dialog" aria-modal="true" aria-label="Search workspace"
-        onClick={ e => e.stopPropagation() }>
+    <div className="search-overlay" onClick={ dismiss }>
+      <div ref={ modalRef } className="search-modal" role="dialog" aria-modal="true" aria-label="Search workspace"
+        onKeyDown={ handleDialogKey } onClick={ e => e.stopPropagation() }>
         <div className="search-input-wrapper">
-          <span className="search-icon">Search</span>
+
           {/* Universal search is backed by the operational APIs below; the optional
               contacts/messages props are only an immediate local fast-path. */}
           <input
             ref={ inputRef }
             type="text"
             value={ query }
-            onChange={ e => setQuery( e.target.value ) }
+            onChange={ e => changeQuery( e.target.value ) }
+            autoComplete="off" spellCheck={ false }
             onKeyDown={ handleKeyDown }
             placeholder="Search customer, order, invoice, payment, service or link…"
             role="combobox"
             aria-expanded={ results.length > 0 }
-            aria-controls="search-results-list"
-            aria-activedescendant={ results[ selectedIndex ] ? `search-result-${results[ selectedIndex ].id}` : undefined }
+            aria-autocomplete="list"
+            aria-controls={ listId }
+            aria-activedescendant={ results[ selectedIndex ] ? resultId( selectedIndex ) : undefined }
             aria-label="Search workspace records and pages"
           />
-          <span className="search-hint">ESC to close</span>
+          <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
+          <button type="button" className="search-close" aria-label="Close search" onClick={ dismiss }>Close</button>
         </div>
 
-        <div className="search-results" id="search-results-list" role="listbox">
-          { results.length === 0 ? (
-            <div className="search-empty">
-              <span>No results found</span>
-            </div>
-          ) : (
-            results.map( ( result, index ) => (
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
+        <div className="search-results" id={ listId } role="listbox" aria-label="Search results" aria-busy={ searching } hidden={ results.length === 0 }>
+          { results.map( ( result, index ) => (
               <div
-                key={ result.id }
-                id={ `search-result-${result.id}` }
+                key={ `${result.type}:${result.id}:${index}` }
+                id={ resultId( index ) }
                 role="option"
                 aria-selected={ index === selectedIndex }
                 className={ `search-result-item ${index === selectedIndex ? 'selected' : ''}` }
-                onClick={ () => {
-                  if ( result.path )
-                  {
-                    router.push( result.path );
-                    onClose();
-                  } else if ( result.action )
-                  {
-                    result.action();
-                    onClose();
-                  }
-                } }
+                onClick={ () => activate( result ) }
                 onMouseEnter={ () => setSelectedIndex( index ) }
               >
                 <div className="search-result-icon">{ result.icon }</div>
@@ -327,8 +366,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
                 </div>
                 <div className="search-result-type">{ result.type }</div>
               </div>
-            ) )
-          ) }
+            ) ) }
         </div>
 
         <div className="search-footer">
@@ -354,8 +392,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           justify-content:center;
           padding:clamp(76px,10vh,120px) 20px 24px;
           background:rgba(15,42,29,.18);
-          backdrop-filter:blur(5px);
-          -webkit-backdrop-filter:blur(5px);
+
           overflow:auto;
         }
 
@@ -367,29 +404,25 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           flex-direction:column;
           overflow:hidden;
           border:1px solid var(--border);
-          border-radius:20px;
+          border-radius:var(--public-card-radius,16px);
           background:#fff;
-          box-shadow:0 24px 80px rgba(15,42,29,.22);
         }
 
         .search-overlay .search-input-wrapper{
           min-height:66px;
           padding:11px 14px 11px 18px;
           display:grid;
-          grid-template-columns:auto minmax(0,1fr) auto;
+          grid-template-columns:minmax(0,1fr) auto auto;
           align-items:center;
           gap:12px;
           border-bottom:1px solid var(--border);
           background:#fff;
         }
 
-        .search-overlay .search-icon{
-          color:var(--accent);
-          font-size:var(--text-xs);
-          font-weight:800;
-          letter-spacing:.06em;
-          text-transform:uppercase;
-        }
+        .search-overlay .search-close{grid-column:3;min-height:44px;min-width:44px;padding:8px;border:0;border-radius:var(--public-control-radius);background:transparent;color:var(--public-brand-green);font:inherit;font-weight:600;cursor:pointer}
+        .search-overlay .search-close:hover{background:var(--public-hover-surface)}
+        .search-overlay .search-close:focus-visible,.search-overlay .search-input-wrapper input:focus-visible{outline:2px solid var(--public-brand-green)!important;outline-offset:-2px}
+        .search-overlay .search-status{margin:0;padding:10px 18px;font-size:var(--text-sm);color:var(--public-muted);overflow-wrap:anywhere}
 
         .search-overlay .search-input-wrapper input{
           width:100%;
@@ -416,20 +449,13 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         }
 
         .search-overlay .search-input-wrapper input::placeholder{
-          color:var(--text-light);
+          color:var(--public-muted);
           opacity:1;
         }
 
-        .search-overlay .search-hint{
-          font-size:var(--text-xs);
-          color:var(--text-muted);
-          padding:5px 8px;
-          background:var(--bg-secondary);
-          border:1px solid var(--border);
-          border-radius:7px;
-          white-space:nowrap;
-        }
 
+
+        .search-overlay .search-results[hidden]{display:none}
         .search-overlay .search-results{
           flex:1;
           min-height:0;
@@ -454,8 +480,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-overlay .search-result-item:hover,
         .search-overlay .search-result-item.selected{
-          background:var(--lime-tint);
-          border-color:var(--lime);
+          background:var(--public-brand-lime);
+          border-color:transparent;
         }
 
         .search-overlay .search-result-icon{
@@ -549,12 +575,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             border-radius:16px;
           }
           .search-overlay .search-input-wrapper{
-            grid-template-columns:minmax(0,1fr) auto;
+            grid-template-columns:minmax(0,1fr) auto auto;
             min-height:60px;
             padding:9px 10px 9px 14px;
-          }
-          .search-overlay .search-icon{
-            display:none;
           }
           .search-overlay .search-input-wrapper input{
             font-size:var(--public-mobile-form-font-size);
@@ -574,12 +597,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         }
 
         @media(max-width:340px){
-          .search-overlay .search-hint{
-            display:none;
-          }
-          .search-overlay .search-input-wrapper{
-            grid-template-columns:1fr;
-          }
+          .search-overlay .search-input-wrapper{gap:4px;padding-inline:8px}
+          .search-overlay .search-close{font-size:12px}
         }
 
         @media(prefers-reduced-motion:reduce){
@@ -594,6 +613,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           .search-overlay .search-result-item{
             border-color:CanvasText;
           }
+          .search-overlay .search-result-item.selected{outline:2px solid Highlight;outline-offset:-2px}
+          .search-overlay .search-close:focus-visible,.search-overlay .search-input-wrapper input:focus-visible{outline-color:Highlight!important}
         }
       `}</style>
     </div>

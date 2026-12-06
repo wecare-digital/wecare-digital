@@ -45,6 +45,7 @@ import { createPortal } from 'react-dom';
 import Router from 'next/router';
 
 import { zIndex } from '../../lib/design-tokens';
+import { workspacePopoverGeometry } from '../../lib/workspaceControlContracts';
 
 export type PopoverLayer = 'default' | 'overlay';
 
@@ -75,6 +76,7 @@ interface Position {
     left: number;
     width: number;
     placement: 'top' | 'bottom';
+    workspace?: 'workspace' | 'ws';
 }
 
 const Popover: React.FC<PopoverProps> = ( {
@@ -99,6 +101,18 @@ const Popover: React.FC<PopoverProps> = ( {
         const r = anchor.getBoundingClientRect();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const staffShell = anchor.closest( '.workspace-shell, .ws-shell' );
+        // The public gallery and checkout keep their explicit existing theme.
+        const workspace = staffShell && !anchor.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
+            ? ( staffShell.classList.contains( 'ws-shell' ) ? 'ws' as const : 'workspace' as const ) : undefined;
+        if ( workspace ) {
+            const measured = panelRef.current?.getBoundingClientRect();
+            const next = { ...workspacePopoverGeometry( r, vw, vh, measured?.width || r.width, measured?.height || 0,
+                matchAnchorWidth, maxHeight, getComputedStyle( anchor ).direction === 'rtl' ), workspace };
+            setPos( prev => prev.top === next.top && prev.left === next.left && prev.width === next.width
+                && prev.placement === next.placement && prev.workspace === next.workspace ? prev : next );
+            return;
+        }
         const width = matchAnchorWidth ? r.width : 0;
 
         // The MEASURED height once the panel is in the DOM, the ceiling before that. A flip
@@ -126,7 +140,7 @@ const Popover: React.FC<PopoverProps> = ( {
         // scroll listener on every frame of a scroll, and returning the SAME state object is
         // what stops each of those frames re-rendering the consumer's whole menu.
         setPos( prev => (
-            prev.top === top && prev.left === left && prev.width === width && prev.placement === placement
+            prev.top === top && prev.left === left && prev.width === width && prev.placement === placement && !prev.workspace
                 ? prev
                 : { top, left, width, placement }
         ) );
@@ -150,8 +164,15 @@ const Popover: React.FC<PopoverProps> = ( {
         const raf = typeof window.requestAnimationFrame === 'function'
             ? window.requestAnimationFrame( () => reposition() )
             : null;
-        return () => { if ( raf !== null ) window.cancelAnimationFrame( raf ); };
-    }, [ open, reposition ] );
+        // Staff picker dimensions can change after a month navigation or filtered
+        // option update. Observe actual geometry without adding work to public menus.
+        const observer = typeof ResizeObserver !== 'undefined' && anchorRef.current?.closest( '.workspace-shell, .ws-shell' )
+            && !anchorRef.current?.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
+            ? new ResizeObserver( reposition ) : null;
+        if ( observer && panelRef.current ) observer.observe( panelRef.current );
+        if ( observer && anchorRef.current ) observer.observe( anchorRef.current );
+        return () => { if ( raf !== null ) window.cancelAnimationFrame( raf ); observer?.disconnect(); };
+    }, [ open, reposition, anchorRef ] );
 
     /**
      * The listeners, added on open and REMOVED on close - which is the cost the portal
@@ -234,6 +255,7 @@ const Popover: React.FC<PopoverProps> = ( {
         <div
             ref={ panelRef }
             data-ui-popover=""
+            data-workspace-popover={ pos.workspace }
             data-placement={ pos.placement }
             className={ [ 'ui-popover', className ].filter( Boolean ).join( ' ' ) }
             style={ {

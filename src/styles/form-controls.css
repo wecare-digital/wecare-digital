@@ -1235,3 +1235,18 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    reads the same way in Arabic as in English, the way a check mark on a paper form does.
    Everything else is logical, so the select block's single chevron override above remains the
    file's only direction-specific rule. */
+
+/* Protected Workspace portals cannot inherit an ancestor selector after being
+   moved to body. The anchor's explicit scope marker is required for every rule. */
+.ui-popover[data-workspace-popover]{max-inline-size:calc(100vw - 16px);max-block-size:min(var(--ui-popover-max-h,320px),calc(100dvh - 16px));overflow-x:auto;border:1px solid var(--public-hairline);border-radius:var(--public-picker-radius);box-shadow:none}
+.ui-popover[data-workspace-popover] .ui-select-option{display:flex;align-items:center;min-height:44px;box-sizing:border-box;border-radius:var(--public-picker-option-radius);overflow-wrap:anywhere}
+.ui-popover[data-workspace-popover] .ui-select-option[data-active=true]:not([aria-disabled=true]){outline:2px solid var(--public-brand-green);outline-offset:-2px}
+.ui-popover[data-workspace-popover=workspace] .ui-select-option[aria-selected=true]:not([aria-disabled=true]){background:var(--public-brand-lime);color:var(--public-brand-green);font-weight:var(--font-semibold)}
+.ui-popover[data-workspace-popover] .ui-select-option[aria-disabled=true]{background:transparent;opacity:.65}
+.ui-popover[data-workspace-popover] .ui-date-week{grid-template-columns:repeat(7,minmax(0,1fr))}
+.ui-popover[data-workspace-popover] .ui-date-day:focus-visible,.ui-popover[data-workspace-popover] .ui-date-nav:focus-visible,.ui-popover[data-workspace-popover] .ui-color-swatch:focus-visible,.ui-popover[data-workspace-popover] .ui-color-hex-input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+@media(forced-colors:active){
+  .ui-popover[data-workspace-popover]{border-color:CanvasText}
+  .ui-popover[data-workspace-popover] .ui-select-option[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+  .ui-popover[data-workspace-popover] .ui-select-option[data-active=true]{outline:2px dashed Highlight;outline-offset:-3px}
+}

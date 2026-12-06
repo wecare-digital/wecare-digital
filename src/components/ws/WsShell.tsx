@@ -18,6 +18,7 @@ import React, { ReactNode, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
+import SearchClearButton from '../SearchClearButton';
 
 type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
 
@@ -186,7 +187,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         </div>
 
         {/* Text-only, borderless, editable sidebar filter. No search glyph. */}
-        <div className="ws-sidebar-search" aria-hidden={ collapsed ? 'true' : 'false' }>
+        <div className="ws-sidebar-search" data-has-query={ !collapsed && Boolean( navQuery ) ? 'true' : undefined } aria-hidden={ collapsed ? 'true' : 'false' }>
           <input
             id="ws-sidebar-section-search"
             className="ws-sidebar-search-input"
@@ -206,6 +207,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
               if (event.key === 'Escape') setNavQuery('');
             } }
           />
+          { !collapsed && <SearchClearButton query={ navQuery } placement="end" onClear={ () => setNavQuery( '' ) } /> }
         </div>
 
         <nav id="ws-sidebar-navigation" className="ws-nav" aria-label="Workspace sections">
@@ -357,7 +359,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         .ws-sidebar{display:none}
         /* Defensive mobile fallback: an unstyled or unmounted sidebar should
            never expose a hidden text field to keyboard/AT navigation. */
-        .ws-sidebar-search{visibility:hidden}
+        .ws-sidebar-search{visibility:hidden;position:relative}
+        .ws-sidebar-search[data-has-query=true] .ws-sidebar-search-input{padding-inline-end:44px}
         .ws-main{
           display:block;
           min-width:0;
