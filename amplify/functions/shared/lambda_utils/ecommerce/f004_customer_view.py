@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import re
+import logging
 
 from lambda_utils import track_shipping_response
 from lambda_utils.ecommerce import order_keys, website_submit_request, f004_paid_activities
+
+logger = logging.getLogger(__name__)
 
 MAX_ORDERS = 20
 MAX_REQUESTS_PER_ORDER = 12
@@ -97,7 +100,7 @@ def _track_rows(submissions, owner, order_id, number):
                   ExpressionAttributeNames={"#channel": "channel"},
                   ExpressionAttributeValues={":order": order_id, ":website": "website",
                                              ":track": "shipments-track"},
-                  ProjectionExpression="submissionId", Limit=MAX_TRACK_PAGE_SIZE)
+                  ProjectionExpression="submissionId", Select="SPECIFIC_ATTRIBUTES", Limit=MAX_TRACK_PAGE_SIZE)
     found = {}
     for _ in range(MAX_TRACK_PAGES):
         page = submissions.query(**kwargs)
@@ -128,7 +131,7 @@ def _public_request(row, reference):
             "updates": _public_updates(row.get(UPDATE_FIELD))}
 
 
-def history(keys, orders, submissions, owner, numbers):
+def history(keys, orders, submissions, owner, numbers, *, track_unavailable=None):
     """Recent shared replies plus verified paid activities on the exact owned order."""
     result = {}
     paid = {}
@@ -164,8 +167,16 @@ def history(keys, orders, submissions, owner, numbers):
                     or saved.get("paymentAttemptId") != references[reference][0]):
                 continue
             requests.append(_public_request(saved, reference))
-        requests.extend(_public_request(row, row["submissionId"])
-                        for row in _track_rows(submissions, owner, order_id, number))
+        try:
+            requests.extend(_public_request(row, row["submissionId"])
+                            for row in _track_rows(submissions, owner, order_id, number))
+        except Exception as exc:
+            # Keep paid request and invoice projections usable on a separate
+            # tracking read failure. The caller must explicitly report it.
+            if track_unavailable is None:
+                raise
+            track_unavailable.add(number)
+            logger.warning("website_track_history_unavailable: %s", type(exc).__name__)
         requests.sort(key=lambda row: (row["createdAt"] or 0, row["reference"]), reverse=True)
         result[number] = requests
     return result, paid
