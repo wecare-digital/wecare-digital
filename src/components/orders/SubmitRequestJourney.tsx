@@ -69,6 +69,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const [ canSubmitAnother, setCanSubmitAnother ] = useState( false );
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
   const [ resumeBusy, setResumeBusy ] = useState( false );
+  const [ automaticReadExpired, setAutomaticReadExpired ] = useState( false );
   const [ modalOpen, setModalOpen ] = useState( false );
   const modalRef = useRef( false );
   const verifyingRef = useRef( false );
@@ -203,6 +204,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   }, [ checkStatus ] );
 
   useEffect( () => {
+    setAutomaticReadExpired( false );
     if ( paymentState !== 'pending' && paymentState !== 'saving'
       && !( paymentState === 'received' && !canSubmitAnother ) ) return undefined;
     // Read durable state every four seconds while visible. Request a bounded
@@ -220,7 +222,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     };
     const first = window.setTimeout( refresh, 0 );
     const interval = window.setInterval( refresh, 4000 );
-    const timeout = window.setTimeout( () => window.clearInterval( interval ), 5 * 60 * 1000 );
+    const timeout = window.setTimeout( () => { window.clearInterval( interval ); setAutomaticReadExpired( true ); }, 5 * 60 * 1000 );
     window.addEventListener( 'focus', refresh );
     document.addEventListener( 'visibilitychange', refresh );
     return () => {
@@ -453,7 +455,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           attemptAmount={ attemptAmount } supportReference={ supportReference }
           paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable }
           recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
-          onCheckPayment={ () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } } />
+          onCheckPayment={ automaticReadExpired ? () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } : undefined } />
       </> : <section className="sr-journey-loading unified-checkout-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>

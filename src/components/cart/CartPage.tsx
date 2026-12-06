@@ -2285,10 +2285,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       ref={ checkoutButton }
                       type="button"
                       onClick={ () => { void proceed( 'website' ); } }
-                      disabled={ busy || modalOpen || !quoteReady }
+                      disabled={ busy || modalOpen || !quoteReady || Boolean( pendingAttempt ) }
                       aria-busy={ busy || modalOpen || checkingSavedDetails ? 'true' : undefined }
                     >
-                      { pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : 'Checkout' }
+                      { pendingAttempt ? 'Confirming payment' : paymentBlocked ? 'Try again' : 'Checkout' }
                     </button>
                   </> }
               </div> }

@@ -357,8 +357,7 @@ export default function CheckoutStatus (): React.ReactElement {
           ) }
 
           { view === 'confirming' && !stalled && <div className="co-actions">
-            <button className="co-auth-action" type="button" disabled>Payment in progress</button>
-            <button className="co-auth-action" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
+            <Link className="co-auth-action" href="/orders/">View orders</Link>
           </div> }
 
           { view === 'failed' && (
