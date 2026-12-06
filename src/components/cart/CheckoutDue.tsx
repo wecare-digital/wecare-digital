@@ -5,7 +5,7 @@ import { getSession, restoreSession, restoreRejectedSession } from '../../lib/cu
 import { formatPaiseINR } from '../../lib/money';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
 import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
 import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
@@ -45,6 +45,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   const [ progress, setProgress ] = useState<Progress | null>( null );
   const [ note, setNote ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
+  const [ windowExpired, setWindowExpired ] = useState( false );
   const [ revision, setRevision ] = useState( 0 );
   const mounted = useRef( false );
   const operation = useRef( false );
@@ -79,6 +80,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
       setProgress( { amountPaise: data.amountPaise, resumeAvailable: false, invoiceNumber: data.invoiceNumber,
         receiptAvailable: data.receiptAvailable === true, slotReleased: data.slotReleased === true } );
       setState( 'paid' );
+      setWindowExpired( false );
       setNote( '' );
       return true;
     }
@@ -173,6 +175,8 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         await checkStatus( amount );
         return;
       }
+      let failureReadStarted = false;
+      setWindowExpired( false );
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId, amount, currency: 'INR',
@@ -195,14 +199,19 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
           finally { callback.current = false; release(); }
         },
         modal: { ondismiss: () => {
-          if ( !callback.current ) {
+          if ( !callback.current && !failureReadStarted ) {
             // Hold the local operation until the status read completes. A
             // dismissed modal has not made a fresh retry safe.
             void checkStatus( amount ).finally( release );
           }
         } },
       } );
-      gateway.on( 'payment.failed', () => { if ( mounted.current ) setNote( 'Payment not confirmed. Check the existing order before trying again.' ); } );
+      expireOnPaymentFailure( gateway, () => {
+        if ( !mounted.current || callback.current || settled.current ) return;
+        failureReadStarted = true;
+        setWindowExpired( true );
+        void checkStatus( amount ).finally( release );
+      } );
       gateway.open();
       opened = true;
     } catch { await checkStatus( amount ); }
@@ -247,9 +256,9 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
           { review.paymentAvailable ? <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</button>
             : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
         </> }
-        { state === 'pending' && <><h2>Confirming payment</h2><p>We are verifying the payment outcome automatically. Do not pay twice.</p>
+        { state === 'pending' && <><h2>{ windowExpired ? 'Payment window expired' : 'Confirming payment' }</h2><p>{ windowExpired ? 'Payment failed. Your original outstanding invoice remains payable. We are checking the payment outcome.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
           { progress && <p>Payment amount <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
-          { progress?.resumeAvailable && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>Continue existing payment</button> }
+          { progress?.resumeAvailable && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
           { automaticReadExpired && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</button> }
         </> }
         { state === 'paid' && progress && <><h2>Original invoice paid</h2><p>Invoice <strong data-wc-no-translate>{ progress.invoiceNumber }</strong></p>
