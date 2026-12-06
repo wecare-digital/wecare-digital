@@ -40,10 +40,13 @@ class Page(HTMLParser):
         self.links = []
         self.stylesheets = []
         self.checkout_loading_shells = 0
+        self.public_button_theme_markers = 0
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
         attributes = dict(attrs)
+        if attributes.get('data-public-auth-button-theme') == 'active':
+            self.public_button_theme_markers += 1
         if 'data-checkout-route-loading' in attributes and attributes.get('aria-busy') == 'true':
             self.checkout_loading_shells += 1
         if tag == 'a':
@@ -67,10 +70,18 @@ def check_html(path, html, export_dir=None):
         if export_dir is not None and not (export_dir / stylesheet.lstrip('/')).is_file():
             failures.append(f'{path}: missing exported public stylesheet')
         return failures
-    failures = [f'{path}: missing {tag}' for tag in ('header', 'footer', 'h1', 'main')
-                if tag not in page.tags]
-    if path == '/checkout/' and page.checkout_loading_shells != 1:
-        failures.append(f'{path}: expected one static busy checkout shell')
+    # The canonical transaction route deliberately omits the promotional footer
+    # and floating dock; it must still have the exact shared form theme marker.
+    focused_checkout = path == '/checkout/'
+    required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
+    failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
+    if focused_checkout:
+        if page.checkout_loading_shells != 1:
+            failures.append(f'{path}: expected one static busy checkout shell')
+        if page.public_button_theme_markers != 1:
+            failures.append(f'{path}: expected one shared checkout button theme marker')
+        if 'footer' in page.tags:
+            failures.append(f'{path}: unexpected promotional footer')
     for href in page.links:
         parsed = urlsplit(href)
         if parsed.hostname in RETIRED_HOSTS:
@@ -99,7 +110,7 @@ def check_html(path, html, export_dir=None):
             elif not (target.is_file() or (target / 'index.html').is_file()
                       or target.with_suffix('.html').is_file()):
                 failures.append(f'{path}: missing exported destination {href}')
-    if 'https://wa.me/message/APDM5HUWH26SG1' not in page.links:
+    if not focused_checkout and 'https://wa.me/message/APDM5HUWH26SG1' not in page.links:
         failures.append(f'{path}: default WhatsApp widget missing')
     return failures
 

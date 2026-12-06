@@ -5,11 +5,11 @@ import React, { useEffect, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { paidOrderCheckoutHref, dueCheckoutHref } from '../../lib/orderRequestSelection';
-import { checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import { CHECKOUT_PATH, checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import RotatingHero from '../RotatingHero';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
-type State = 'loading' | 'signed-out' | 'idle' | 'review' | 'error';
+type State = 'loading' | 'signed-out' | 'review' | 'error';
 type Active = { state?: unknown; paymentAttemptId?: unknown; orderNumber?: unknown; serviceCode?: unknown; dueInvoiceId?: unknown };
 
 /** Account recovery does not read, replace, or clear the local shopping basket. */
@@ -56,7 +56,14 @@ export default function CheckoutActive (): React.ReactElement {
           } else setState( 'review' );
           return;
         }
-        setState( data.state === 'idle' ? 'idle' : 'review' );
+        // Only the authenticated server's exact idle result may leave recovery.
+        // Ambiguous, malformed or failed lookups must never invite a new payment.
+        if ( data.state === 'idle' && Object.keys( data ).length === 1 ) {
+          const redirected = await Router.replace( CHECKOUT_PATH );
+          if ( live && !redirected ) setState( 'error' );
+          return;
+        }
+        setState( 'review' );
       } catch { if ( live ) setState( 'error' ); }
     };
     void run();
@@ -70,12 +77,9 @@ export default function CheckoutActive (): React.ReactElement {
       <section className="co-card unified-checkout-container" aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Sign in to check your payments.'
-        : state === 'idle' ? 'No active payment was found. You can review your orders or return to checkout.'
         : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>
       { state === 'signed-out' && <Link className="checkout-action" href="/auth?return=/checkout/#active=1">Sign in</Link> }
       { ( state === 'review' || state === 'error' ) && <button className="checkout-action" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
-      { state !== 'loading' && <Link className="checkout-action" href="/orders/">View orders</Link> }
-      { state === 'idle' && <Link className="checkout-action" href="/checkout/">Review checkout</Link> }
       </section>
     </RotatingHero>
     <style jsx>{`section{border:1px solid var(--public-border, #e5e7eb);border-radius:14px;box-shadow:none;padding:16px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}section p{margin:0}`}</style>
