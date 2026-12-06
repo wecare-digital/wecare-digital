@@ -2,9 +2,12 @@
 
 Home is the reference. Audit one route at a time; preserve approved content, design
 tokens, security, authentication, payments, policy ownership and navigation. Home is
-the public content-page exception. Canonical `/checkout/` is a focused transaction
-surface without the promotional footer, policy tail or floating dock; legal and
-support navigation remains accessible through the shared header.
+the public content-page exception. Canonical `/checkout/` and `/orders/` are focused transaction
+surfaces without the promotional footer, policy tail or floating dock; legal and
+support navigation remains accessible through the shared header. Checkout has no
+step indicator or routine quote-loading text. Orders retains one real table even
+when empty; only authenticated, validated unpaid invoice rows link to the existing
+exact invoice review. Genuine errors and unresolved payments retain recovery.
 
 ## Shared responsive baseline
 

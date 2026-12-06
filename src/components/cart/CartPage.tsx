@@ -1924,14 +1924,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         mobileFoundation
         compact
       >
-        <div className="cart-in unified-checkout-container">
-          <nav className="cart-progress" aria-label="Checkout progress">
-            <span aria-current={ !ready || contributionReview || isEmpty || cartUnavailable ? 'step' : undefined }><b aria-hidden="true">1</b> Review</span>
-            <span aria-current={ ready && !contributionReview && !isEmpty && !cartUnavailable && !quoteReady ? 'step' : undefined }><b aria-hidden="true">2</b> Details</span>
-            <span aria-current={ quoteReady ? 'step' : undefined }><b aria-hidden="true">3</b> Payment</span>
-          </nav>
-          <h2 className="cart-heading">{ contributionReview || contributionOnly ? 'Your contribution' : 'Review your checkout' }</h2>
-          {!ready && <p className="cart-body" role="status">Loading your cart…</p>}
+        <div className="cart-in unified-checkout-container" aria-busy={ !ready || undefined }>
+          { ( contributionReview || contributionOnly ) && <h2 className="cart-heading">Your contribution</h2> }
           { cartUnavailable && <PublicNotice mode="inline" tone="error" message="Your browser is blocking cart storage. Allow site storage and reload to continue." /> }
           { ready && contributionReview && (
             <section className="cart-contribution-review" aria-labelledby="contribution-review-title">
@@ -1955,7 +1949,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           {isEmpty && (
             <div className="cart-empty">
               <p className="cart-body">Your cart is empty.</p>
-              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Explore Shop</Link><Link className="cart-auth-action" href="/checkout/?active=1">Check existing payment</Link></div>
+              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Shop</Link><Link className="cart-auth-action" href="/checkout/?active=1">Payment status</Link></div>
               { basketClaimLine }
             </div>
           )}
@@ -1966,7 +1960,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               <div className="cart-details-panel">
                 <section className="cart-customer-summary" aria-labelledby="cart-customer-heading">
                   <h2 className="cart-panel-heading" id="cart-customer-heading">Customer summary</h2>
-                  { !profile?.name && !showProfile && <p className="cart-body">Confirm your name and verified phone number before payment.</p> }
                   { quoteSignInRequired && (
                     <div className="cart-signin">
                       <p className="cart-price-note">Sign in with your WhatsApp verification code. Your payment stays on the website.</p>
@@ -1997,6 +1990,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                      current profile rather than a stale one that ignored the new prop. */
                   key={ profileMode }
                   accessToken={ checkoutAccessToken }
+                  saveLabel="Save details"
                   mode={ profileMode }
                   allowIdentityBootstrap={ !cartRequiresDelivery( items ) }
                   initial={ {
@@ -2140,8 +2134,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               </section>
               </div>
 
-              <div className="cart-payment-panel">
-              { quoteLoading && !showProfile && !quoteSignInRequired && <p className="cart-body" role="status">Checking price…</p> }
+              <div className="cart-payment-panel" aria-busy={ quoteLoading || undefined }>
               { quoteNotice && !showProfile && !quoteSignInRequired && (
                 <div>
                   <p className="cart-status" role="status">{ quoteNotice }</p>
@@ -2223,10 +2216,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              already applied the 108px/96px header clearance, the 1300px measure and the gutter.
              820px is the reading measure for a list of lines plus a paragraph of terms - the band
              above it is wider, which is the same relationship .rh-sub has to .rh-head. */
-          .cart-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 0 20px;margin-bottom:22px;border-bottom:2px solid var(--public-brand-lime);font-size:var(--public-supporting-size);color:var(--public-brand-green)}
-          .cart-progress span{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.cart-progress b{display:grid;place-items:center;flex:0 0 28px;min-width:28px;height:28px;border-radius:50%;border:1px solid var(--public-hairline);font-weight:700}.cart-progress [aria-current=step]{color:var(--public-heading);font-weight:700}.cart-progress [aria-current=step] b{background:var(--public-brand-lime);border-color:var(--public-brand-lime);color:#111}
           .cart-review-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}.cart-details-panel,.cart-payment-panel{min-width:0;display:grid;gap:16px;align-content:start}.cart-customer-summary,.cart-order-summary{min-width:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}.cart-panel-heading{margin:0 0 16px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);text-wrap:balance}.cart-customer-summary :global(.identity-card){margin-top:0}
-          @media(max-width:800px){.cart-review-grid{grid-template-columns:minmax(0,1fr)}.cart-progress{font-size:12px;gap:8px}.cart-progress span{gap:5px}}
+          @media(max-width:800px){.cart-review-grid{grid-template-columns:minmax(0,1fr)}}
           .cart-contribution-review{min-width:0;overflow-wrap:anywhere;padding:clamp(12px,4vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius)}
           .cart-contribution-review .cart-actions{display:flex;flex-wrap:wrap;gap:10px}
           .cart-heading{margin:0 0 12px;color:var(--public-heading);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
@@ -2353,7 +2344,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           }
           @media(max-width:279px){
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-reflow)}
-            .cart-progress{display:grid;grid-template-columns:minmax(0,1fr)}
             .cart-row-main,.cart-order-summary,.cart-quote,.cart-customer-summary{overflow-wrap:anywhere}
             .cart-row-controls,.cart-qty{max-width:100%;justify-content:flex-start;gap:4px}
             .cart-qty{gap:4px}
