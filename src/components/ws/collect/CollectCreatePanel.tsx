@@ -337,8 +337,8 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
         }
         .cc-btn:disabled{ opacity:.45; cursor:default; }
-        .cc-primary{ background:var(--accent,#1a3a2a); color:#fff; border-color:var(--accent,#1a3a2a); flex:1 1 auto; }
-        .cc-primary:not(:disabled):hover{ background:var(--accent-hover,#0f2a1d); }
+        .cc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
+        .cc-primary:not(:disabled):hover{ background:var(--accent-hover,#1a1a1a); }
         .cc-done{ margin-top:14px; display:grid; gap:10px; }
         .cc-done p{ font-size:13px; line-height:1.6; margin:0; color:var(--text,#1a1a1a); }
         .cc-notice{ margin-top:14px; font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); background:var(--bg-secondary,#f9fafb); border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); padding:12px; }
