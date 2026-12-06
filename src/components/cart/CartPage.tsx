@@ -454,6 +454,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ contributionReviewError, setContributionReviewError ] = useState( '' );
   const [ quote, setQuote ] = useState<CheckoutQuote | null>( null );
   const [ quoteFor, setQuoteFor ] = useState( '' );
+  // A profile-required preview can be reviewed, but never passed to prepare.
+  const [ profilePreview, setProfilePreview ] = useState<{ quote: CheckoutQuote; basket: string } | null>( null );
+  const [ profileActionsTarget, setProfileActionsTarget ] = useState<HTMLDivElement | null>( null );
+  const savePayConsent = useRef<{ basket: string; quote: string; token: string; startedAt: number } | null>( null );
+  const quoteRetryAfterSave = useRef( false );
+  const focusPayAfterSave = useRef( false );
+  const payButton = useRef<HTMLButtonElement>( null );
   const [ quoteLoading, setQuoteLoading ] = useState( false );
   const [ quoteNotice, setQuoteNotice ] = useState( '' );
   const [ quoteSignInRequired, setQuoteSignInRequired ] = useState( false );
@@ -617,6 +624,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   // No payment attempt or provider order is created by this effect.
   useEffect( () => {
     let live = true;
+    setProfilePreview( null );
     setQuoteSignInRequired( false );
     if ( !WEBSITE_FULL_CART_QUOTE_ENABLED ) {
       setQuote( null );
@@ -674,22 +682,39 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Try again.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
         timeout = window.setTimeout( () => controller.abort(), 15000 );
-        const response = await fetch( PREPARE_CHECKOUT_URL, {
+        const requestQuote = () => fetch( PREPARE_CHECKOUT_URL, {
           method: 'POST',
           signal: controller.signal,
           headers: { 'Content-Type': 'application/json',
             Authorization: `Bearer ${ session.accessToken }` },
-          body: JSON.stringify( { action: 'quote', lineItems: lines,
+          body: JSON.stringify( { action: 'quote', lineItems: lines, includeProfilePreview: true,
             ...( serviceIntent ? { serviceIntentId: serviceIntent } : {} ) } ),
         } );
-        const body = await response.json().catch( () => ( {} ) ) as Record<string, unknown>;
+        let response = await requestQuote();
+        let body = await response.json().catch( () => ( {} ) ) as Record<string, unknown>;
         if ( !live ) return;
+        // The profile save writes before the phone GSI necessarily catches up.
+        // Retry readiness once, with the same authenticated basket, not a payment.
+        if ( quoteRetryAfterSave.current && ( body.error === 'PROFILE_REQUIRED' || body.error === 'DELIVERY_DETAILS_REQUIRED' ) ) {
+          quoteRetryAfterSave.current = false;
+          await sleep( POST_SAVE_RETRY_MS );
+          if ( !live || controller.signal.aborted || basketFingerprint() !== fingerprint ) return;
+          response = await requestQuote();
+          body = await response.json().catch( () => ( {} ) ) as Record<string, unknown>;
+          if ( !live ) return;
+        }
+        quoteRetryAfterSave.current = false;
         const parsed = response.ok ? parseCheckoutQuote( body ) : null;
         if ( !parsed ) {
+          savePayConsent.current = null;
           const error = String( body.error || '' );
           if ( error === 'PROFILE_REQUIRED' || error === 'DELIVERY_DETAILS_REQUIRED' ) {
-            // The price cannot be computed for a missing identity/address.
-            // The checkout editor must be usable WITHOUT a payable button.
+            // A preview is a read-only catalogue amount on a readiness refusal.
+            // It is never the ready quote used by proceed/prepare.
+            const preview = response.status === 409 ? parseCheckoutQuote( body.preview ) : null;
+            if ( preview && basketFingerprint() === fingerprint ) {
+              setProfilePreview( { quote: preview, basket: fingerprint } );
+            }
             setCheckoutAccessToken( session.accessToken );
             setProfileMode( error === 'DELIVERY_DETAILS_REQUIRED' ? 'address' : ( cartRequiresDelivery( items ) ? 'create' : 'name' ) );
             setProfileStatus( 'required' );
@@ -719,9 +744,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       } catch {
         // Cleanup flips live before aborting; obsolete quotes must never render a failure.
         // A timeout on the *current* request still needs a visible retry action.
-        if ( live ) setQuoteNotice( controller.signal.aborted
-          ? 'Price check timed out. Nothing has been charged.'
-          : 'Connection unavailable. Nothing has been charged.' );
+        if ( live ) {
+          savePayConsent.current = null;
+          quoteRetryAfterSave.current = false;
+          setQuoteNotice( controller.signal.aborted
+            ? 'Price check timed out. Nothing has been charged.'
+            : 'Connection unavailable. Nothing has been charged.' );
+        }
       } finally {
         if ( timeout !== undefined ) window.clearTimeout( timeout );
         if ( live ) setQuoteLoading( false );
@@ -1526,7 +1555,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     setNotice( { kind: 'error', message: publicActionText( 'blocked' ) } );
   }, [] );
 
-  const runCheckout = useCallback( async ( channel?: CheckoutChannel ): Promise<void> => {
+  const runCheckout = useCallback( async ( channel?: CheckoutChannel, reviewedSession?: string ): Promise<void> => {
     // One website checkout screen. Payment is always an explicit Razorpay action.
     if ( !WEBSITE_FULL_CART_QUOTE_ENABLED ) {
       setNotice( { kind: 'quiet', message:
@@ -1602,6 +1631,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // Keep the website checkout context across WhatsApp OTP. A fresh click is required after sign-in.
       stashPendingAction( { kind: 'checkout', channel: chosenChannel } );
       window.location.assign( SIGN_IN_PATH );
+      return;
+    }
+
+    if ( reviewedSession && session.accessToken !== reviewedSession ) {
+      setNotice( { kind: 'quiet', message: 'Your sign-in changed. Review the amount and choose Pay again.' } );
       return;
     }
 
@@ -1830,7 +1864,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * "Preparing…" on the CTA, and "please wait" on top of that explains nothing the customer cannot
    * already see.
    */
-  const proceed = useCallback( async ( channel?: CheckoutChannel ): Promise<void> => {
+  const proceed = useCallback( async ( channel?: CheckoutChannel, reviewedSession?: string ): Promise<void> => {
     if ( proceedInFlightRef.current || modalOpenRef.current || railTerminalRef.current )
     {
       resetCartRef.current = false;
@@ -1839,7 +1873,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     proceedInFlightRef.current = true;
     try
     {
-      await runCheckout( channel );
+      await runCheckout( channel, reviewedSession );
     }
     finally
     {
@@ -1882,6 +1916,29 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
     && !basketClaimBusy && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+  const editorQuote = showProfile && !quoteLoading && !basketClaimBusy && !contributionReview && !contributionNeedsReview
+    && !items.some( needsVariantSelection ) && profilePreview?.basket === reviewedBasketFingerprint
+    && ( !contributionOnly || profilePreview.quote.charges.totalPaise === CONTRIBUTION_CHOICES[0]?.paise )
+    ? profilePreview.quote : null;
+  const combinedPay = Boolean( editorQuote && !busy && !modalOpen && !railTerminal && !pendingAttempt && !cartResetOffered );
+
+  // One explicit Save & Pay click may continue ONLY after the owned profile save,
+  // a new READY quote identical to the reviewed preview, and the same session/cart.
+  // A normal save, OTP, price change, timeout or lost response cannot start payment.
+  useEffect( () => {
+    if ( !quoteReady || !quote ) return;
+    const consent = savePayConsent.current;
+    savePayConsent.current = null;
+    if ( focusPayAfterSave.current ) {
+      focusPayAfterSave.current = false;
+      payButton.current?.focus();
+    }
+    if ( !consent || busy || modalOpen || railTerminal || pendingAttempt || cartResetOffered
+      || Date.now() - consent.startedAt > 120000 || consent.basket !== quoteFor
+      || consent.basket !== basketFingerprint() || consent.quote !== JSON.stringify( quote )
+      || getSession()?.accessToken !== consent.token ) return;
+    void proceed( 'website', consent.token );
+  }, [ quoteReady, quote, quoteFor, busy, modalOpen, railTerminal, pendingAttempt, cartResetOffered, proceed ] );
   /**
    * THE WHATSAPP CLAIM SENTENCE, when the claim did not simply work. One line, no amount, no retry
    * button: every outcome's own sentence already names the action that helps, and a button here
@@ -1990,7 +2047,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                      current profile rather than a stale one that ignored the new prop. */
                   key={ profileMode }
                   accessToken={ checkoutAccessToken }
-                  saveLabel="Save details"
+                  actionsTarget={ profileActionsTarget }
+                  saveLabel={ combinedPay && editorQuote ? 'Save details & Pay ' + formatPaiseINR( editorQuote.charges.totalPaise, editorQuote.currency ) : 'Save details & review payment' }
                   mode={ profileMode }
                   allowIdentityBootstrap={ !cartRequiresDelivery( items ) }
                   initial={ {
@@ -2003,6 +2061,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     address: profile?.address || null,
                   } }
                   onSessionExpired={ () => {
+                    savePayConsent.current = null;
+                    setProfilePreview( null );
                     try { clearSession(); } catch { /* sign-in remains available */ }
                     setCheckoutAccessToken( '' );
                     setProfile( null );
@@ -2013,8 +2073,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     setQuoteSignInRequired( true );
                     setQuoteNotice( 'Your session has expired. Sign in again to continue.' );
                   } }
-                  onCancel={ profile?.name && ( !cartRequiresDelivery( items ) || profile.addressComplete ) ? () => setShowProfile( false ) : undefined }
-                  onReady={ next => {
+                  onCancel={ profile?.name && ( !cartRequiresDelivery( items ) || profile.addressComplete ) ? () => { savePayConsent.current = null; setShowProfile( false ); } : undefined }
+                  onReady={ ( next, startedAt ) => {
                     // THE STATUS DECIDES THE EDITOR, NOT THE SAVE EVENT. A save that lands
                     // without a usable address must leave the address form MOUNTED: closing it
                     // and then asking for an address is a dead end, and it is reachable - a
@@ -2033,11 +2093,23 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     // address editor after a successful name-only save.
                     if ( nextStatus === 'ready' || ( next.name.trim() && !cartRequiresDelivery() ) )
                     {
+                      // Capture the exact preview from the render that owned the
+                      // clicked label. Never carry an old quote across a save.
+                      savePayConsent.current = combinedPay && editorQuote && Date.now() - startedAt <= 120000
+                        && basketFingerprint() === reviewedBasketFingerprint && getSession()?.accessToken === checkoutAccessToken
+                        ? { basket: reviewedBasketFingerprint, quote: JSON.stringify( editorQuote ), token: checkoutAccessToken, startedAt } : null;
+                      quoteRetryAfterSave.current = true;
+                      focusPayAfterSave.current = true;
+                      setQuote( null );
+                      setQuoteFor( '' );
+                      setQuoteLoading( true );
+                      setProfilePreview( null );
                       setShowProfile( false );
                       setNotice( { kind: 'none' } );
                     }
                     else
                     {
+                      savePayConsent.current = null;
                       setProfileMode( next.name.trim() ? 'address' : 'name' );
                       setShowProfile( true );
                       setNotice( { kind: 'none' } );
@@ -2178,6 +2250,13 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 </p>
               ) }
 
+              { showProfile && checkoutAccessToken && !railTerminal && (
+                <section className="cart-quote" aria-label="Payment review">
+                  { editorQuote ? <CheckoutReceipt quote={ editorQuote } invoiceSummary /> :
+                    <p className="cart-profile-amount"><strong>Amount payable</strong><span>After details are verified</span></p> }
+                  <div ref={ setProfileActionsTarget } className="cart-profile-payment-actions" />
+                </section>
+              ) }
               { quoteReady && quote && (
                 <section className="cart-quote" aria-label="Price breakdown">
                   <CheckoutReceipt quote={ quote } invoiceSummary />
@@ -2189,6 +2268,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   : <>
                     <button
                       className="cart-auth-action cart-auth-primary cart-pay-website"
+                      ref={ payButton }
                       type="button"
                       onClick={ () => { void proceed( 'website' ); } }
                       disabled={ busy || modalOpen || !quoteReady }
@@ -2330,6 +2410,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
           .cart-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px}
           .cart-pay-website{flex:1 1 190px}
+          .cart-profile-amount{margin:0;display:grid;gap:4px;font-size:var(--public-body-size)}
+          .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
+          .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 190px;min-height:52px}
+          .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px}
           .cart-signin{margin-top:16px}
           .cart-payment-panel .cart-actions{margin-top:0}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}
