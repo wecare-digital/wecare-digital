@@ -1925,7 +1925,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   // Display the ready amount, or a server preview during the required editor.
   const editorActive = Boolean( showProfile && checkoutAccessToken && !railTerminal );
-  const editorBlocked = busy || modalOpen || quoteLoading || basketClaimBusy || contributionSelectionError
+  const editorBlocked: boolean = busy || modalOpen || quoteLoading || basketClaimBusy || Boolean( contributionSelectionError )
     || needsSingleItem || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
   const editorQuote = editorActive && !editorBlocked
