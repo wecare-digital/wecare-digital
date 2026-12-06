@@ -26,7 +26,7 @@ const routes = [
   '/atmos/nano-climate/',
   '/checkout/',
   '/checkout/?test=WCTEST2R26', // allowlisted local cart prefill, no payment initiation
-  '/checkout/?contribute=1', // opens review without selecting or paying
+  '/checkout/?contribute=1', // selects one contribution without initiating payment
 ];
 
 const browser = await chromium.launch({headless: true});
@@ -62,7 +62,7 @@ try {
           assert.ok(response?.ok(), `${name}: non-success page response`);
           assert.equal(new URL(page.url()).pathname, target.pathname, `${name}: wrong route`);
           const content = target.searchParams.has('test') ? '.cart-row'
-            : target.searchParams.has('contribute') ? '.cart-contribution-review'
+            : target.searchParams.has('contribute') ? '.cart-row'
             : target.pathname === '/atmos/nano-climate/' ? '.vl-live-air-context'
             : productRoutes.includes(path) ? '.pbb .checkout-action' : '.cart-in';
           await page.locator(content).first().waitFor({state: 'visible'});
