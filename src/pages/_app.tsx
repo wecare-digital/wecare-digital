@@ -210,8 +210,10 @@ export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''
  * one. A hash would mean a generated filename and a generated module to hold it.
  */
 const AMPLIFY_UI_STYLESHEET = '/vendor/amplify-ui.css';
-const GLOBAL_PUBLIC_STYLESHEET = '/vendor/global-public.css';
-const GLOBAL_WORKSPACE_STYLESHEET = '/vendor/global-workspace.css';
+// Next config pins the generated production variants to their content hashes.
+// Development uses the stable aliases so the existing CSS watcher still works.
+const GLOBAL_PUBLIC_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_PUBLIC_CSS || '/vendor/global-public.css';
+const GLOBAL_WORKSPACE_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_WORKSPACE_CSS || '/vendor/global-workspace.css';
 
 /* `authTheme` MOVED TO src/components/AuthShell.tsx, together with AuthGate and the
    Authenticator tree, and the move is a performance fix rather than tidying.

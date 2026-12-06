@@ -57,7 +57,7 @@ Reuse RotatingPill and publicHeroRotation; use RotatingHero for appropriate shel
 
 ## 3. Typography
 
-Keep Inter and its existing fallback chain, light-only product styling, weights and system text scaling. The document currently loads Inter 400/500/600/700/800 via the established font stylesheet with swap. Do not add another typeface or change font hosting merely to unify styles. Code/terminal monospace, tabular scientific readings, dense tables and native widgets retain their functional roles.
+Keep Inter and its existing fallback chain, light-only product styling, weights and system text scaling. The document serves the unmodified Inter v4.1 variable WOFF2 locally with swap and the original SIL OFL licence, using the existing Inter family and weights. This hosting change addresses inconsistent external font delivery on phones, not a typography redesign. Preserve the fallback chain for unsupported glyphs and older WebViews. Do not add another typeface. Code/terminal monospace, tabular scientific readings, dense tables and native widgets retain their functional roles.
 
 | Public role | Home value | Weight | Line-height | Tracking |
 | --- | --- | --- | --- | --- |

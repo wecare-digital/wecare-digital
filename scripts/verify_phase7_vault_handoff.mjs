@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
+import {isPublicStyleAsset} from './checkout_fixture_static.mjs';
 import {qaOrigin,verifyQaRevision,authGateMatches} from './public_qa_origin.mjs';
 const {origin,snapshot}=qaOrigin();
 assert.ok(snapshot && process.env.PUBLIC_QA_REVISION,'Require an exact immutable QA export');
@@ -32,7 +33,7 @@ try {
         if(url.origin===origin.origin&&req.method()==='GET'&&url.pathname==='/auth/state')
           return route.fulfill({json:{phase:'phone',csrf:'qa-only',message:'',website:true,returnPath:'/vault/',clientName:'WECARE.DIGITAL',destination:''}});
         if(url.origin===origin.origin&&['GET','HEAD'].includes(req.method())&&
-          (['/','/vault/','/auth','/auth/','/vendor/global-public.css','/favicon.ico','/manifest.json'].includes(url.pathname)||
+          (isPublicStyleAsset(url.pathname)||['/','/vault/','/auth','/auth/','/favicon.ico','/manifest.json'].includes(url.pathname)||
            url.pathname.startsWith('/_next/static/')||url.pathname.startsWith('/_next/data/'))) return route.continue();
         return route.abort();
       });
@@ -53,7 +54,7 @@ try {
         await page.locator('h1').first().waitFor({state:'attached'});
         assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null,'Invalid link must not set a file hint');
       }
-      assert.equal(await page.locator('link[rel="stylesheet"][href="/vendor/global-workspace.css"]').count(),0);
+      assert.equal(await page.locator('link[rel="stylesheet"][href^="/vendor/global-workspace"]').count(),0);
       await page.screenshot({path:join(out,'vault-'+width+'-'+scenario.name+'.png'),animations:'disabled'});
       result.status='pass';
     }catch(e){result.error=String(e.message||e).slice(0,500);}

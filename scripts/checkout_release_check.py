@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import hashlib
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -63,14 +64,16 @@ def check_html(path, html, export_dir=None):
     # The exact-file Vault route is a private, intentionally blank static shell.
     # A path-only export serves its authenticated ?file= handoff as well.
     if path == '/vault/':
-        stylesheet = '/vendor/global-public.css'
+        sheets = [href for href in page.stylesheets if re.fullmatch(r'/vendor/global-public\.[a-f0-9]{64}\.css', href)]
         failures = []
-        if page.stylesheets.count(stylesheet) != 1:
-            failures.append(f'{path}: expected exactly one public stylesheet')
-        if '/vendor/global-workspace.css' in page.stylesheets:
+        if len(sheets) != 1 or '/vendor/global-public.css' in page.stylesheets:
+            failures.append(f'{path}: expected exactly one content-versioned public stylesheet')
+        if any(href.startswith('/vendor/global-workspace') for href in page.stylesheets):
             failures.append(f'{path}: must not load the staff stylesheet')
-        if export_dir is not None and not (export_dir / stylesheet.lstrip('/')).is_file():
-            failures.append(f'{path}: missing exported public stylesheet')
+        if export_dir is not None and len(sheets) == 1:
+            file = export_dir / sheets[0].lstrip('/')
+            if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != sheets[0].split('.')[1]:
+                failures.append(f'{path}: missing or mismatched exported public stylesheet')
         return failures
     # Only canonical Checkout and Orders omit promotional chrome.
     # Legacy routes and other public pages retain their existing contracts.

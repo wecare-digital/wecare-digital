@@ -30,7 +30,7 @@ if (require.main === module) {
   const { ORDER, writeGlobalStyles } = require('./generate-global-css.cjs');
   // npm predev has already created all vendor assets. Register watches before
   // Next starts and refresh both variants on subsequent source changes.
-  const stop = watchGlobalCss(root, [...ORDER, 'tokens.css'], writeGlobalStyles);
+  const stop = watchGlobalCss(root, [...ORDER, 'tokens.css'], root => writeGlobalStyles(root, undefined, {versioned:false}));
   const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', ...process.argv.slice(2)], {
     cwd: root, stdio: 'inherit',
   });

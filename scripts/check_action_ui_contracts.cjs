@@ -157,7 +157,7 @@ assert.ok(app.indexOf(vaultEarlyExit[0]) < app.indexOf('<PublicToastProvider>'),
 const vaultHead = /\{\s*router\.pathname === '\/vault'\s*&&\s*\(\s*<Head>\s*(?:\{\/\*[^]*?\*\/\}\s*)?<link\s+rel="stylesheet"\s+href=\{\s*GLOBAL_PUBLIC_STYLESHEET\s*\}\s+key="global-css"\s*\/>\s*<\/Head>\s*\)\s*\}/;
 assert.match(vaultEarlyExit[0], vaultHead,
   'Vault must load exactly the public stylesheet, only on the exact-file route');
-assert.match(app, /const GLOBAL_PUBLIC_STYLESHEET = '\/vendor\/global-public\.css';/);
+assert.match(app, /const GLOBAL_PUBLIC_STYLESHEET = process\.env\.NEXT_PUBLIC_GLOBAL_PUBLIC_CSS \|\| '\/vendor\/global-public\.css';/);
 assert.match(vaultEarlyExit[0].replace(vaultHead, ''),
   /return\s*\(\s*<ErrorBoundary>\s*<Component\s*\{\s*\.\.\.pageProps\s*\}\s*\/>\s*<\/ErrorBoundary>\s*\)/,
   'Vault must mount directly without any toast-provider wrapper');

@@ -233,10 +233,13 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
         {/* Public product is intentionally light-only. Make that explicit so browsers and
             WebViews do not infer a dark control palette against the fixed light UI. */}
         <meta name="color-scheme" content="light" />
-        {/* Inter font for better readability and modern look */ }
+        {/* Pinned, same-origin Inter v4.1; keep the established family and fallback chain.
+            Local font delivery works in isolated snapshots and native WebViews. */ }
+        <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link href="/fonts/inter-4.1.css" rel="stylesheet" />
+        {/* Material Symbols still uses its separate provider stylesheet. */ }
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         {/* Subset to the ligatures the site renders: 15.8 KB instead of the 3.1 MB full family.
             The list, and the type that keeps it complete, live in config/materialSymbols.ts. */}
         <link href={ MATERIAL_SYMBOLS_STYLESHEET } rel="stylesheet" />
