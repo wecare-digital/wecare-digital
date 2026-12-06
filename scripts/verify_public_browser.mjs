@@ -64,7 +64,7 @@ const specialEyebrows = {
   '/blog': 'Blog',
   '/shop': null,
   // Signed-out visitors are redirected to /auth?return=/orders/ (F004, #2577).
-  '/orders': 'Account access',
+  '/orders': null,
   '/terms': 'Terms of Service — WECARE.DIGITAL',
   '/privacy': 'Privacy Policy — WECARE.DIGITAL',
 };
@@ -74,8 +74,8 @@ const expected = new Map(publicPages.map(({ path, name }) => [
 for (const [path, eyebrow] of [
   ['/get-kosh', 'GetKosh by WECARE.DIGITAL'],
   ['/udyam-bids', 'UdyamBids by WECARE.DIGITAL'],
-  ['/auth', 'Account access'],
-  ['/checkout', 'Checkout'],
+  ['/auth', null],
+  ['/checkout', null],
 ]) expected.set(path, eyebrow);
 for (const [path, eyebrow] of expected) {
   const url = path === '/' ? '/' : path + '/';
@@ -455,6 +455,8 @@ try {
             assert.equal(await page.locator('.shop-pager').count(),0,name+': redundant catalogue controls');
             assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
             assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
+            assert.equal(await grid.getByRole('button',{name:'Checkout Anew',exact:true}).count(),1,name+': reviewed service quick checkout');
+            assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const first=cards[0];
             const search=page.locator('#shop-q');
             await search.fill(first.sku.slice(5));
