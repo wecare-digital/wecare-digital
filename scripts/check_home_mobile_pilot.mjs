@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { publicMenuGeometry } from '../src/lib/publicMenuGeometry.ts';
+const base={viewport:{left:0,top:0,width:720,height:900},anchor:{left:180,right:226,bottom:72},headerBottom:96,direction:'ltr',safeLeft:16,safeRight:16,safeBottom:0};
+const segments=[{left:0,width:350},{left:370,width:350}];
+const left=publicMenuGeometry({...base,horizontalSegments:segments});
+assert.equal(left.columns,1);assert.equal(left.left,16);assert.equal(left.left+left.width,334,'Menu must end inside left fold pane');
+const right=publicMenuGeometry({...base,direction:'rtl',anchor:{left:494,right:540,bottom:72},horizontalSegments:segments});
+assert.equal(right.left,386);assert.equal(right.left+right.width,704);
+const zoom=publicMenuGeometry({...base,viewport:{left:400,top:0,width:200,height:400},horizontalSegments:segments});
+assert.equal(zoom.left,416);assert.equal(zoom.left+zoom.width,584);
+const normal=publicMenuGeometry(base);assert.equal(normal.width,688);
+const invalid=publicMenuGeometry({...base,horizontalSegments:[{left:0,width:0},{left:NaN,width:350}]});
+assert.deepEqual(invalid,normal);
+console.log('Fold-pane menu geometry: five scenarios passed');

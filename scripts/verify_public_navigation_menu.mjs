@@ -99,8 +99,8 @@ async function verifyCartCount(page,cart){
 }
 
 try{
-  for(const width of [1440,768,390,360,280,160]){
-    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1',serviceWorkers:'block'});
+  for(const width of [1440,900,844,768,720,430,390,360,344,320,280,160]){
+    const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<=1024,reducedMotion:'reduce',ignoreHTTPSErrors:process.env.PUBLIC_QA_SNAPSHOT==='1',serviceWorkers:'block'});
     await context.route('**/*',route=>{
       const req=route.request(), url=new URL(req.url());
       if(!['GET','HEAD'].includes(req.method())||url.origin!==origin.origin)return route.abort();
@@ -192,6 +192,20 @@ try{
           await cue.click();
           await page.waitForFunction(previous=>document.querySelector('.nav-products-scroll').scrollTop>previous,before);
           cueChecks++;
+          if(route==='/'&&width<=1024){
+            await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+            const hidden=nav.locator('.nav-products-cue-row.is-hidden');
+            await hidden.waitFor({state:'attached',timeout:5000});
+            assert.equal(await hidden.evaluate(el=>el.getBoundingClientRect().height),0,'Hidden cue must not reserve a blank row on Home');
+            assert.equal(await nav.locator('.nav-cols').evaluate(el=>getComputedStyle(el).rowGap),'4px');
+            await scroll.evaluate(el=>{el.scrollTop=0;});
+            await cue.waitFor({state:'visible',timeout:5000});
+          }
+        }
+        if(width>=280&&width<=1024){
+          const size=await nav.locator('.nav-item:not(.active):visible').first().evaluate(el=>getComputedStyle(el).fontSize);
+          const expected=route==='/'?(width<=340?'20px':'22px'):(width<=340?'18px':width<=767?'20px':'19px');
+          assert.equal(size,expected,'Home pilot typography must not leak to Shop');
         }
         // Contact is a section toggle, just like Legal Stuff.
         const contact=nav.getByRole('button',{name:'Contact',exact:true});

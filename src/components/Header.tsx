@@ -385,8 +385,15 @@ const Header: React.FC = () => {
     if ( viewport.width <= 0 || viewport.height <= 0 ) return;
     const innerStyle = window.getComputedStyle( inner );
     const number = ( value: string ) => Number.parseFloat( value ) || 0;
+    // Home pilot: position the popup in the actual visible fold pane, not across the hinge.
+    // CSS env values are resolved by the browser; invalid or unavailable values fall back safely.
+    const horizontalSegments = router.pathname === '/' && window.matchMedia( '(horizontal-viewport-segments: 2)' ).matches
+      ? [ 0, 1 ].map( i => ( {
+        left: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-left-' + i ) ),
+        width: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-width-' + i ) ),
+      } ) ) : undefined;
     const geometry = publicMenuGeometry( {
-      viewport, anchor: trigger.getBoundingClientRect(), headerBottom: header.getBoundingClientRect().bottom,
+      viewport, horizontalSegments, anchor: trigger.getBoundingClientRect(), headerBottom: header.getBoundingClientRect().bottom,
       direction: innerStyle.direction,
       safeLeft: number( innerStyle.paddingLeft ), safeRight: number( innerStyle.paddingRight ),
       safeBottom: number( innerStyle.getPropertyValue( '--safe-bottom' ) ),
@@ -397,7 +404,7 @@ const Header: React.FC = () => {
     root.style.setProperty( '--nav-panel-max-height', `${geometry.maxHeight}px` );
     root.style.setProperty( '--nav-columns', String( geometry.columns ) );
     root.dataset.navTight = String( geometry.tight );
-  }, [] );
+  }, [ router.pathname ] );
 
   useEffect( () => {
     if ( !open || typeof window === 'undefined' ) return undefined;
@@ -406,6 +413,8 @@ const Header: React.FC = () => {
     window.addEventListener( 'resize', syncMenuGeometry );
     visual?.addEventListener( 'resize', syncMenuGeometry );
     visual?.addEventListener( 'scroll', syncMenuGeometry );
+    const foldQuery = window.matchMedia( '(horizontal-viewport-segments: 2)' );
+    foldQuery.addEventListener?.( 'change', syncMenuGeometry );
     const observed = rootRef.current?.closest<HTMLElement>( '.hdr-in' ) || rootRef.current;
     const observer = typeof ResizeObserver !== 'undefined' && observed
       ? new ResizeObserver( syncMenuGeometry ) : null;
@@ -417,6 +426,7 @@ const Header: React.FC = () => {
       window.removeEventListener( 'resize', syncMenuGeometry );
       visual?.removeEventListener( 'resize', syncMenuGeometry );
       visual?.removeEventListener( 'scroll', syncMenuGeometry );
+      foldQuery.removeEventListener?.( 'change', syncMenuGeometry );
       observer?.disconnect();
       directionObserver?.disconnect();
     };
@@ -1274,6 +1284,14 @@ const Header: React.FC = () => {
            "Request Amendment" on one line. Measured rather than guessed: at 19px/17px
            the widest label needs ~210px of row, so three columns stop fitting inside
            the 1252px measure once the viewport is under ~820px. */
+        @media(horizontal-viewport-segments:2){
+          .hdr-in{
+            --home-menu-pane-left-0:env(viewport-segment-left 0 0);
+            --home-menu-pane-width-0:env(viewport-segment-width 0 0);
+            --home-menu-pane-left-1:env(viewport-segment-left 1 0);
+            --home-menu-pane-width-1:env(viewport-segment-width 1 0);
+          }
+        }
         @media(max-width:1024px){.nav-cols,.nav-results{grid-template-columns:repeat(var(--nav-columns,2),minmax(0,1fr))}}
         /* NOTE: .hdr-in must stay the first rule inside this media query - Header.test
            asserts the literal string "@media(max-width:767px){.hdr-in{height:96px".

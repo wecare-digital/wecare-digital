@@ -1,4 +1,5 @@
 import ClosingBand from '../components/public/ClosingBand';
+import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
 /**
  * Home — the company page.
  *
@@ -233,7 +234,7 @@ const HomePage: React.FC = () => {
           main landmark - and a landmark whose name repeats a link is no use for navigating,
           which is the only reason to name a landmark at all. A page with a single <main>
           and an <h1> needs no accessible name; the h1 already describes it. */}
-      <main className="home-shell">
+      <main className="home-shell" data-home-mobile-pilot="v1">
         <div className={ `home-layout ${phase === 'shown' ? 'show' : ''}`.trim() }>
           <div className="home-hero">
             {/* THE LIME BRAND BADGE WAS HERE AND IT REPEATED THE HEADER.
@@ -862,6 +863,7 @@ const HomePage: React.FC = () => {
           :global(.cb.home-close .home-close-cta){padding:8px clamp(6px,4vw,14px)}
         }
       `}</style>
+      <HomeMobilePilotStyles />
     </>
   );
 };

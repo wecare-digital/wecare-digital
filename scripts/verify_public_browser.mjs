@@ -508,7 +508,7 @@ try {
                 insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
                 tagline: getComputedStyle(document.querySelector('.ft-tagline')).fontSize,
               }));
-              assert.equal(chrome.tagline, width < 768 ? '18px' : '16px', name + ': footer typography');
+              assert.equal(chrome.tagline, route.path === '/' && width>=280 && (width<768 || (touch && width<=1024)) ? '20px' : width < 768 ? '18px' : '16px', name + ': footer typography');
               assert.ok(chrome.insets.length >= 2, name + ': missing shared gutter');
               for (const [left,right] of chrome.insets) assert.ok(parseFloat(left) >= (width < 768 ? 16 : 24) && parseFloat(right) >= (width < 768 ? 16 : 24), name + ': shared gutter');
             } else {
@@ -671,7 +671,7 @@ try {
                   && el.scrollWidth <= el.clientWidth + 1,
               };
             });
-            assert.equal(footerType.fontSize, width < 768 ? '18px' : '16px', name + ': footer tagline size');
+            assert.equal(footerType.fontSize, route.path === '/' && width>=280 && (width<768 || (touch && width<=1024)) ? '20px' : width < 768 ? '18px' : '16px', name + ': footer tagline size');
             assert.ok(footerType.fits, name + ': footer tagline overflow');
             if (route.path === '/anew/' && [390, 1440].includes(width) && reducedMotion === 'no-preference') {
               await verifyFooterReveal(page, name);
