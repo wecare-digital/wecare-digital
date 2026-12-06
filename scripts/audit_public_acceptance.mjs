@@ -258,6 +258,15 @@ try {
           recordMapNetwork(req, 'blocked-by-read-only-audit');
           return route.abort();
         }
+        // The language chip needs its catalogue to mount. Supply only the exact
+        // read-only Home catalogue in immutable snapshots; no translation writes.
+        if (snapshot && result.path === '/' && req.method() === 'GET'
+          && (url.origin === origin.origin || url.origin === canonicalOrigin.origin)
+          && url.pathname === '/api/site-language/languages' && !url.search) {
+          return route.fulfill({status:200,contentType:'application/json',
+            headers:{'access-control-allow-origin':origin.origin,'cache-control':'no-store'},
+            body:JSON.stringify({languages:[{code:'en',name:'English'},{code:'hi',name:'Hindi'},{code:'ar',name:'Arabic'}]})});
+        }
         if (snapshot && url.origin !== origin.origin) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -735,6 +744,10 @@ try {
         const larger = pilot && profile.width >= 280;
         if (snapshot && !pilot) result.failures.push('Home mobile pilot marker missing');
         if (larger) {
+          // Wait for the actual catalogue-dependent chip, not a pre-hydration
+          // snapshot. Live observations continue to use real read-only data.
+          const languageChip=page.locator('.wc-langbar .wc-chip');
+          await languageChip.waitFor({state:'visible',timeout:15000});
           result.homePilotType = await page.evaluate(() => {
             const size = selector => { const node = document.querySelector(selector); return node ? parseFloat(getComputedStyle(node).fontSize) : null; };
             return {hero:size('.home-head'),section:size('.home-flow-title'),feature:size('.home-flow-list strong'),
@@ -746,6 +759,25 @@ try {
           if (!(t.hero>=30&&t.hero<=44&&t.section>=30&&t.section<=36&&t.closing===t.section&&t.feature>=24&&t.feature<=26
               &&t.body===22&&t.flowBody===22&&t.closingBody===22&&t.cta===20&&t.runtime===18&&t.footer===20&&t.stayConnected===19&&t.language===18))
             result.failures.push('Home pilot typography mismatch: '+JSON.stringify(t));
+          await languageChip.click();
+          const languagePanel=page.locator('.wc-langbar .wc-panel');
+          try {
+            const search=languagePanel.locator('.wc-search input');
+            await search.waitFor({state:'visible',timeout:10000});
+            await languagePanel.locator('.wc-row').first().waitFor({state:'visible',timeout:10000});
+            result.homeLanguageType=await languagePanel.evaluate(el=>({
+              search:getComputedStyle(el.querySelector('.wc-search input')).fontSize,
+              row:getComputedStyle(el.querySelector('.wc-row')).fontSize
+            }));
+            if(result.homeLanguageType.search!=='18px'||result.homeLanguageType.row!=='18px')
+              result.failures.push('Home language panel typography mismatch: '+JSON.stringify(result.homeLanguageType));
+            await page.screenshot({path:join(out,'home-mobile-language.png'),timeout:10000});
+          } finally {
+            if(await languagePanel.isVisible()) {
+              await languagePanel.locator('.wc-search input').press('Escape');
+              await languagePanel.waitFor({state:'hidden',timeout:10000});
+            }
+          }
         }
         const trigger = page.locator('.nav-trigger');
         await trigger.click();

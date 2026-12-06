@@ -25,10 +25,13 @@ export default function HomeMobilePilotStyles() {
   main.home-shell .wt-wrap .wt-line-text,main.home-shell .wt-wrap .wt-ai-text,main.home-shell .wt-wrap .wt-lane-name,main.home-shell .wt-wrap .wt-rollup-item{font-size:17px}
   main.home-shell .wt-wrap .wt-time,main.home-shell .wt-wrap .wt-ai-tag,main.home-shell .wt-wrap .wt-lane-detail,main.home-shell .wt-wrap .wt-foot{font-size:16px}
   main.home-shell .wt-wrap .wt-bar-title{font-size:clamp(16px,4.5vw,18px)}
-  .public-action-tail .ps-kicker{font-size:19px;line-height:1.25;white-space:normal}
+  .public-action-tail .public-share .ps-kicker{font-size:19px;line-height:1.25;white-space:normal}
   footer.ft-footer .ft-tagline{font-size:20px;line-height:1.5}
   .wc-langbar{--public-mobile-form-font-size:18px}
-  .wc-langbar .wc-chip,.wc-langbar .wc-search input,.wc-langbar .wc-row{font-size:18px}
+  /* Outrank component-local styled-jsx rules regardless of mount order. */
+  .wc-langbar[data-wc-no-translate="true"] .wc-pill .wc-chip,
+  .wc-langbar[data-wc-no-translate="true"] .wc-panel .wc-search input,
+  .wc-langbar[data-wc-no-translate="true"] .wc-panel .wc-row{font-size:18px}
 }
 @media (min-width:280px) and (max-width:340px){
   header.hdr .nav-menu .nav-item,header.hdr .nav-menu .nav-child{font-size:20px}
