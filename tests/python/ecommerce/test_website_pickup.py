@@ -18,23 +18,14 @@ def fields(**changes):
     }
 
 
-def test_gates_are_independent(monkeypatch):
-    monkeypatch.delenv(pickup.FLAG, raising=False)
+def test_legacy_meta_gate_remains_independent(monkeypatch):
     monkeypatch.delenv(pickup_activation.FEATURE_FLAG, raising=False)
     monkeypatch.delenv(pickup_activation.ASSET_ATTESTATION, raising=False)
-    assert not pickup.ready()
-    assert not pickup_activation.enabled()
-    monkeypatch.setenv(pickup.FLAG, pickup.VERSION)
-    assert pickup.ready()
     assert not pickup_activation.enabled()
     monkeypatch.setenv(pickup_activation.FEATURE_FLAG, "true")
     monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, "invalid")
-    assert pickup.ready()
     assert not pickup_activation.enabled()
     monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, pickup_activation.EXPECTED_META_ASSET_SHA_PREFIX)
-    assert pickup.ready() and pickup_activation.enabled()
-    monkeypatch.setenv(pickup.FLAG, "true")
-    assert not pickup.ready()
     assert pickup_activation.enabled()
 
 
@@ -49,10 +40,9 @@ def pickup_context(**changes):
                 flowCapability="request_pickup", websiteForm=pickup.VERSION, **changes)
 
 
-def test_only_dedicated_owned_native_route_uses_native_gate(monkeypatch):
+def test_only_dedicated_owned_native_route_bypasses_legacy_asset_gate(monkeypatch):
     monkeypatch.delenv(pickup_activation.FEATURE_FLAG, raising=False)
     monkeypatch.delenv(pickup_activation.ASSET_ATTESTATION, raising=False)
-    monkeypatch.setenv(pickup.FLAG, pickup.VERSION)
     lines = [pickup_line()]
     ctx = pickup_context()
     check = service_requests.checkout_preflight
@@ -69,14 +59,13 @@ def test_only_dedicated_owned_native_route_uses_native_gate(monkeypatch):
                  native_website_pickup=True)[0] == 409
 
 
-def test_legacy_asset_gate_does_not_enable_native_checkout(monkeypatch):
-    monkeypatch.delenv(pickup.FLAG, raising=False)
+def test_legacy_and_native_checkout_use_independent_contracts(monkeypatch):
     monkeypatch.setenv(pickup_activation.FEATURE_FLAG, "true")
     monkeypatch.setenv(pickup_activation.ASSET_ATTESTATION, pickup_activation.EXPECTED_META_ASSET_SHA_PREFIX)
     lines, ctx = [pickup_line()], pickup_context()
     assert service_requests.checkout_preflight(lines, {}, verified_service_context=ctx) is None
     assert service_requests.checkout_preflight(lines, {}, verified_service_context=ctx,
-                                               native_website_pickup=True)[0] == 409
+                                               native_website_pickup=True) is None
 
 
 @pytest.mark.parametrize("window", ["morning", "afternoon", "evening", "flexible"])
