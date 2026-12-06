@@ -642,7 +642,7 @@ async function runAppointmentGate(browser){
     assert.equal(await dropdown.getByRole('option').count(),1);
     assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
     assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
-    const row=await dropdown.getByRole('option').evaluate(el=>{const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
+    const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
     assert.ok(row.height>=48,'Result remains a full-size touch target');
     assert.equal(row.bg,'rgb(242, 249, 222)','Keyboard-highlighted match uses soft lime');
     await search.press('Enter');
