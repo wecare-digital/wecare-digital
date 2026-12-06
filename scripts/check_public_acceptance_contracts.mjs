@@ -97,6 +97,14 @@ assert.ok(climateSource.includes("setMapLifecycle( state => transitionMapLifecyc
 assert.ok(climateSource.includes("script.dataset.wcMapsBootstrap = 'failed'"));
 assert.ok(climateSource.includes("if ( action === 'replace' ) existing?.remove()"));
 assert.ok(climateSource.includes('&callback=${CALLBACK}'));
+// Keep the selected Climate presentation consistent across both modes and comparison.
+// Official weather warning publishers must remain available.
+const climateCompareSource=readFileSync('src/components/VayuLokCompare.tsx','utf8');
+const climateAlertSource=readFileSync('src/components/VayuLokSessionAlerts.tsx','utf8');
+assert.ok(!climateSource.includes('<VayuLokAttribution') && !climateCompareSource.includes('<VayuLokAttribution'),'Air, Weather and comparison source-credit rows are not rendered');
+assert.ok(!climateSource.includes('>Google Maps</span>') && !climateCompareSource.includes('>Google Maps</span>'),'Search results retain counts without provider labels');
+assert.ok(!climateAlertSource.includes('Weather data from Google Maps.'),'No duplicate provider remark in session notifications');
+assert.ok(climateSource.includes('{ alert.source }') && climateSource.includes('alert.sourcePublisher') && climateAlertSource.includes('first.sourcePublisher || first.source'),'Preserve official warning issuers');
 const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
 assert.ok(contactSource.includes("const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map remains deferred in static markup');
 assert.ok(contactSource.includes('new IntersectionObserver(') && contactSource.includes('entry.isIntersecting') && contactSource.includes('observer.observe( frame )'),'Contact map loads automatically on viewport entry');
