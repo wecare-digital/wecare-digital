@@ -644,6 +644,7 @@ export default function OrdersPage (): React.ReactElement {
                   payments={ servicePayments[ invoiceChoice.order.orderNumber ] || [] }
                   paymentsReady={ Object.prototype.hasOwnProperty.call( servicePayments, invoiceChoice.order.orderNumber ) }
                   initialRef={ invoiceChoice.initialRef } busy={ invoiceState }
+                  token={ token } summariesEndpoint={ REQUEST_SUMMARIES_URL } onExpired={ expire }
                   onRefresh={ () => setRequestRevision( value => value + 1 ) }
                   onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
                   onClose={ () => setInvoiceChoice( null ) } /> }
