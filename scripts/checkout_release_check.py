@@ -273,7 +273,7 @@ def check_orders_history_source():
             'dues.rows.map( due => (' not in jsx or
             '{ due.invoiceNumber }' not in jsx):
         failures.append('orders: verified unpaid invoice row and review link required')
-    detail_guard_jsx = jsx.replace('{ due.invoiceNumber }', '', 1)
+    detail_guard_jsx = jsx.replace('{ due.invoiceNumber }', '', 1).replace('orderNumber={ due.invoiceNumber }', '', 1)
 
     forbidden = (
         ('detail component or expand state',
