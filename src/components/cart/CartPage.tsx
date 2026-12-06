@@ -14,7 +14,6 @@ import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../RotatingHero';
-import { homeHeroWords } from '../../lib/publicHeroRotation';
 import CheckoutProfile from '../CheckoutProfile';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
@@ -1997,9 +1996,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       <RotatingHero
         badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
-        frame="Checkout: review and"
-        words={ homeHeroWords( ['confirm', 'verify', 'pay', 'continue'] ) }
-        sub="Review your order and pay securely."
+        frame="Checkout"
+        words={ [] }
         mobileFoundation
         compact
       >
@@ -2041,7 +2039,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <h2 className="cart-panel-heading" id="cart-customer-heading">Customer details</h2>
                   { quoteSignInRequired && (
                     <div className="cart-signin">
-                      <p className="cart-price-note">Sign in with your WhatsApp verification code. Your payment stays on the website.</p>
                       {/* A full page load: /auth is rendered without the analytics tags, which a client-side
                           navigation would carry over from this page. */}
                       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
