@@ -422,7 +422,7 @@ try {
       const hero = page.locator('h1.home-head, h1.rh-head');
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
       const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
-      const simpleRoute = /^(?:\/auth|\/checkout|\/shop(?:\/page\/\d+)?)(?:\/)?$/.test(new URL(page.url()).pathname);
+      const simpleRoute = /^(?:\/auth|\/orders|\/checkout(?:\/(?:status|success))?|\/shop(?:\/page\/\d+)?)(?:\/)?$/.test(new URL(page.url()).pathname);
       const staticHeading = (await hero.getAttribute('data-public-static-heading')) === 'true';
       if (staticHeading && !simpleRoute) throw new Error('Unexpected static public heading');
       if (await pill.count() !== (staticHeading ? 0 : 1)) throw new Error('Missing or duplicated shared hero pill');
