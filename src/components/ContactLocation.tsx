@@ -684,7 +684,6 @@ const ContactLocation: React.FC = () => {
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
         .cl-map-actions .cl-map-retry{margin-top:0;cursor:pointer;font-family:inherit}
         .cl-map-status{flex-basis:100%;margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
-        /* Google Maps attribution and legal links must remain visible. */
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
