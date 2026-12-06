@@ -108,7 +108,7 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-form-title">
           <h3 id="ref-form-title">Submit Request form foundation</h3>
-          <p>Public forms use the approved soft-lime, borderless fields and underlined labelled actions. Home buttons and specialized controls remain unchanged.</p>
+          <p>Public forms use transparent fields with a light resting underline and a brand-lime active underline. Home buttons and specialized controls remain unchanged.</p>
           <div className="reference-form">
             <label htmlFor="reference-name">Sample name</label>
             <input id="reference-name" data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />

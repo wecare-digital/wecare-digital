@@ -601,16 +601,17 @@ async function runAppointmentGate(browser){
     assert.equal(await page.locator('a[href*="apollohospitals.com/book-doctor-appointment"]').count(),0);
     const picker=page.locator('#ay-hospitalChoice');
     const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
-    assert.deepEqual(fieldStyle.border,['0px','0px','0px','0px']);
-    assert.equal(fieldStyle.bg,'rgb(232, 238, 215)');
+    assert.deepEqual(fieldStyle.border,['0px','0px','2px','0px']);
+    assert.equal(fieldStyle.bg,'rgba(0, 0, 0, 0)');
     assert.equal(fieldStyle.font,'16px');
     for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
       const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
-      assert.deepEqual(style.border,['0px','0px','0px','0px']);
-      assert.equal(style.bg,'rgb(232, 238, 215)');
+      assert.deepEqual(style.border,['0px','0px','2px','0px']);
+      assert.equal(style.bg,'rgba(0, 0, 0, 0)');
       assert.equal(style.font,'16px');
     }
-    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
+    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
+    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
     await picker.click();
     const dropdown=page.locator('.ui-popover.public-checkout-select');
     const search=dropdown.locator('input');
@@ -861,34 +862,31 @@ async function verifyPaidRequestJourney(amendment = false) {
       const fields = [form.getByRole('textbox', { name: noteLabel })];
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
       for (const field of fields) {
-        // Match docs/unify: the ordinary field stays borderless at rest.
-        // Focus paints the brand-lime inset border without reflow.
+        // Match Checkout: light resting underline, lime active underline, no box.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgb(209, 244, 112)', await field.elementHandle());
         const style = await field.evaluate(el => {
           const s = getComputedStyle(el), r = el.getBoundingClientRect();
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
         });
-        assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
+        assert.deepEqual(style.widths, ['0px','0px','2px','0px']);
         assert.equal(style.font, '16px');
         assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'solid');
-        assert.equal(style.outlineWidth, '2px');
-        assert.equal(style.outlineColor, 'rgb(209, 244, 112)');
-        assert.equal(style.outlineOffset, '-2px');
-        assert.equal(style.bg, 'rgb(232, 238, 215)');
+        assert.equal(style.outline, 'none');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
+        assert.equal(style.bg, 'rgba(0, 0, 0, 0)');
         assert.equal(style.image, 'none');
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgb(229, 231, 235)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage, outline:s.outlineStyle };
         });
         assert.equal(resting.outline, 'none', 'Normal focus border clears on blur');
-        assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
-        assert.equal(resting.bg, 'rgb(232, 238, 215)');
+        assert.deepEqual(resting.widths, ['0px','0px','2px','0px']);
+        assert.equal(resting.bg, 'rgba(0, 0, 0, 0)');
         assert.equal(resting.shadow, 'none');
         assert.equal(resting.image, 'none', 'Focus mark clears on blur');
       }
