@@ -7,7 +7,7 @@ All website payment journeys enter or return to `/checkout/`. A URL is a selecti
 | Entry | Canonical path | Screen / handling |
 | --- | --- | --- |
 | Shop and catalog service (including Vault) | `/checkout/` | Shared server-priced cart review |
-| Contribution | `/checkout/?contribute=1` | Explicit contribution review; existing cart replacement needs consent |
+| Contribution | `/checkout/?contribute=1` | Select one contribution, replace unpaid local cart, consume selector; ordinary reviewed checkout |
 | Catalog handoff | `/checkout/?basket=<token>` | Existing owner-bound basket claim, then server-priced review |
 | Submit Request | `/checkout/#order=<number>` | Owner-checked existing-order service |
 | Request Amendment | `/checkout/#order=<number>&service=request-amendment` | Owner-checked existing-order amendment |
