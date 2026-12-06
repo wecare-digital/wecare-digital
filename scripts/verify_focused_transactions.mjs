@@ -9,9 +9,9 @@ assert.ok(revision,'Exact source/export revision is required');
 const token='synthetic-focused-transactions';
 const profile={status:'PROFILE_READY',contactId:'qa-only',name:'Synthetic Customer',firstName:'Synthetic',lastName:'Customer',profileComplete:true,addressComplete:true,phone:'',email:'',address:{addressLine1:'Synthetic street',addressLine2:'',locality:'',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Kolkata'}};
 const quote={status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Commerce Test - Rs 1',quantity:1,unitPricePaise:99,totalPaise:99}],charges:{merchandisePaise:99,supplyGstPaise:0,deliveryPaise:0,discountPaise:1,convenienceFeePaise:2,convenienceGstPaise:0,totalPaise:100,discountLabel:'Delight'}}};
-const cors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
+const cors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json=(route,data,status=200)=>route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(data)});
-const allowedApi=new Set(['/api/ecommerce/customer-session','/api/customer/profile','/api/ecommerce/prepare-checkout','/api/ecommerce/my-orders','/api/ecommerce/checkout']);
+const allowedApi=new Set(['/api/ecommerce/customer-session','/api/customer/profile','/api/ecommerce/prepare-checkout','/api/ecommerce/my-orders','/api/ecommerce/checkout','/api/secure-files/mine']);
 const browser=await chromium.launch({headless:true});
 const failures=[];
 async function run(name,width,fn,settings={}) {
@@ -37,6 +37,11 @@ async function run(name,width,fn,settings={}) {
       });
       const api=(url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&allowedApi.has(url.pathname);
       if(api&&method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+      if(api&&method==='GET'&&settings.orderForms&&url.pathname==='/api/secure-files/mine'){
+        assert.equal(req.headers().authorization,'Bearer '+token);
+        calls.push({path:url.pathname,action:'vault-list',body:{}});
+        return json(route,{count:1,files:[{fileId:'fixture-private-doc',displayName:'Synthetic file',status:'active',accessState:'READY'}]});
+      }
       if(api&&method==='POST'){
         const body=req.postDataJSON()||{};
         calls.push({path:url.pathname,action:body.action||'',body});
@@ -50,7 +55,7 @@ async function run(name,width,fn,settings={}) {
             if(settings.needsDetails==='PROFILE_REQUIRED')assert.equal(body.fullName,'Synthetic Customer');
             profileSaved=true;
           }
-          return json(route,profile);
+          return json(route,settings.orderForms?{...profile,phone:'+12025550123',username:'',companyName:'',designation:''}:profile);
         }
         if(body.action==='profile')return json(route,profileSaved?profile:{status:'PROFILE_REQUIRED'});
         if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='quote'){
@@ -75,6 +80,21 @@ async function run(name,width,fn,settings={}) {
           return json(route,{invoices:settings.dues||[]},settings.duesError?503:200);
         }
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='request-service-web-summaries')return json(route,{requestsByOrder:{}});
+        if(url.pathname==='/api/ecommerce/checkout'&&settings.orderForms){
+          if(body.action==='website-nonpayment-readiness'){
+            assert.ok(['leave-review','shipments-track'].includes(body.service));
+            return json(route,{contract:body.service==='leave-review'?'F002-website-v1':'F006-website-v1',available:true});
+          }
+          if(body.action==='drop-docs-web-payment-status'){
+            assert.equal(body.orderNumber,'WD-ORD-QA0001');
+            return json(route,{contract:'F003-website-v1',orderNumber:body.orderNumber,state:'idle'});
+          }
+          if(body.action==='drop-docs-web-readiness')return json(route,{contract:'F003-website-v1',available:true,maxFiles:50,maxFileBytes:10485760,maxTotalBytes:262144000});
+          if(body.action==='drop-docs-web-history'){
+            assert.equal(body.orderNumber,'WD-ORD-QA0001');
+            return json(route,{contract:'F003-website-v1',orderNumber:body.orderNumber,documents:[],responses:[],cursor:''});
+          }
+        }
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='website-nonpayment-readiness'&&settings.referral!==undefined){
           assert.deepEqual(body,{action:'website-nonpayment-readiness',service:'referral'});
           return json(route,{contract:'F008-website-v1',available:settings.referral});
@@ -305,6 +325,55 @@ try{
     });
   },{ordersError:true});
  }
+ // Every attached Orders form uses the primary checkout task panel.
+ // Exercise actual row actions with intercepted read-only fixture data.
+ const orderPanelWidths=process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280];
+ const panelOrder={orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'};
+ for(const width of orderPanelWidths){
+   await run('order form surfaces',width,async({page,calls,check})=>{
+     const items=[
+       ['Drop Docs','Upload documents','Upload & review'],
+       ['Vault','Access your files','Open file'],
+       ['Track','Tracking details','Submit request'],
+       ['Leave Review',"What would you love us to make possible?",'Submit idea'],
+       ['Subscribe','Subscribe','Save details'],
+       ['View Response','Read your replies','Done'],
+     ];
+     for(const [item,heading,action] of items){
+       await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
+       const more=page.getByRole('button',{name:'More actions for WD-ORD-QA0001',exact:true});
+       await more.waitFor();
+       await more.click();
+       const menu=page.getByRole('dialog',{name:'Order actions'});
+       await menu.locator('.orm-item').filter({has:page.getByText(item,{exact:true})}).click();
+       const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:heading,exact:true})});
+       await frame.waitFor();
+       const primary=frame.getByRole(item==='Vault'?'link':'button',{name:action,exact:true});
+       await primary.waitFor();
+       await check(item+' uses the exact checkout panel',async()=>{
+         const geometry=await frame.evaluate(el=>{
+           const s=getComputedStyle(el),r=el.getBoundingClientRect();
+           const table=document.querySelector('.ord-list').getBoundingClientRect();
+           const controls=[...el.querySelectorAll('input:not([type="hidden"]),textarea,select,button,a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
+           const fields=controls.filter(n=>n.matches('textarea,input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),select,.public-form-select .ui-select-trigger')&&!n.matches(':focus'));
+           return {surface:[s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius],
+             below:r.top>=table.bottom-1,fit:r.width<=680&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
+             controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;}),
+             fields:fields.map(n=>getComputedStyle(n).backgroundColor),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
+         });
+         assert.deepEqual(geometry.surface,['rgba(209, 244, 112, 0.22)','rgb(209, 244, 112)','2px','14px']);
+         assert.ok(geometry.below&&geometry.fit&&geometry.controlsFit&&geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
+         assert.ok(await primary.evaluate(el=>el.getBoundingClientRect().height>=52));
+         // Only ordinary text inputs are asserted: native consent/file/choice controls retain their roles.
+         const inputs=frame.locator('.osf-field input[type="text"],.osf-field textarea,.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"])');
+         for(const field of await inputs.all()){
+           if(await field.isVisible()) assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)',item+' idle field tint');
+         }
+       });
+     }
+     assert.ok(!calls.some(c=>/prepare|submit|verify-callback|upload|resume/.test(c.action)),'Panel preview must never initiate a write or payment');
+   },{orderForms:true,orders:[panelOrder],touch:width<768,height:width===280?653:900});
+ }
  // F008 uses a route-intercepted synthetic session; no referral or personal data reaches production.
  for(const width of process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280]){
   for(const enabled of [false,true]){
@@ -323,6 +392,13 @@ try{
       });
       assert.ok(geometry&&geometry.follows&&geometry.separate&&geometry.panelTop>=geometry.tableBottom-1,JSON.stringify(geometry));
       assert.equal(await page.locator('.ord-request-action').count(),1);
+    });
+    await check('Referral uses the same checkout panel and idle field tint',async()=>{
+      assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','rgb(209, 244, 112)','2px','14px']);
+      await frame.getByLabel('Their name',{exact:true}).waitFor();
+      const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
+      assert.equal(await fields.count(),3);
+      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(232, 238, 215)'));
     });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
