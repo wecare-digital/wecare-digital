@@ -376,7 +376,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           border-bottom-color:var(--public-brand-green);
           box-shadow:0 1px 0 0 var(--public-brand-lime);
         }
-        .checkout-profile-grid input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .checkout-profile-grid input:focus-visible{outline:var(--public-form-focus-width) solid var(--public-form-focus-color);outline-offset:var(--public-form-focus-offset)}
         .checkout-profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px}
         @media(max-width:767px){
           .checkout-profile-grid{grid-template-columns:1fr;gap:18px}

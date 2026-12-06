@@ -353,7 +353,7 @@
   }
 }
 
-/* Public customer forms: one borderless field surface. Match the paid request
+/* Public customer forms: one borderless resting surface with an inset active border. Match the paid request
  * forms without overriding search controls, the language widget, provider
  * payment UI, native checkbox/radio/file affordances or staff workspaces. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-body-size); }
@@ -397,17 +397,17 @@
   border: 0;
   box-shadow: none;
   background-color: var(--public-task-field-surface);
-  outline: 2px solid var(--public-brand-green);
-  outline-offset: 2px;
+  outline: var(--public-form-focus-width) solid var(--public-form-focus-color);
+  outline-offset: var(--public-form-focus-offset);
 }
-/* The two paid request forms share a deterministic 2px focus ring. Never
+/* The paid request forms share a deterministic inset focus border. Never
  * animate the outline width between the generic focus state and form state. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input:not([type="hidden"]),textarea) {
   transition-property: background-color, color;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) {
-  outline: 2px solid var(--public-brand-green);
-  outline-offset: 2px;
+  outline: var(--public-form-focus-width) solid var(--public-form-focus-color);
+  outline-offset: var(--public-form-focus-offset);
   border: 0;
   box-shadow: none;
 }
@@ -455,7 +455,7 @@
   text-align: start;
 }
 :root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-placeholder { color: var(--public-muted); }
-:root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-trigger[aria-expanded="true"] { background: var(--public-task-field-surface); outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
+:root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-trigger[aria-expanded="true"] { background: var(--public-task-field-surface); outline: var(--public-form-focus-width) solid var(--public-form-focus-color); outline-offset: var(--public-form-focus-offset); }
 :root:has([data-public-auth-button-theme="active"]) .country-panel {
   border-block-start: 3px solid var(--public-brand-lime);
   border-radius: var(--public-popover-radius);
@@ -572,8 +572,8 @@
   --focus-ring: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-form-field], .sr-form select, .sr-form input[type="date"]):is(:focus,[aria-invalid="true"]) {
-  outline: var(--public-form-focus-width) solid var(--public-brand-green);
-  outline-offset: 2px; border: 0; box-shadow: none;
+  outline: var(--public-form-focus-width) solid var(--public-form-focus-color);
+  outline-offset: var(--public-form-focus-offset); border: 0; box-shadow: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field]::placeholder { color: var(--public-muted); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field]:disabled { opacity: .65; cursor: not-allowed; }
@@ -581,6 +581,7 @@
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field] { transition: none; }
 }
 @media (forced-colors: active) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-focus-color: Highlight; }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-form-field] { border: 1px solid ButtonText; }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"]) { --control-border-w: 1px; --control-border: ButtonText; }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-form-field], .sr-form select, .sr-form input[type="date"]):is(:focus,[aria-invalid="true"]) { outline-color: Highlight; }
