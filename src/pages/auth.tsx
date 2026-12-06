@@ -25,7 +25,6 @@ interface AuthStep {
   redirect?: string;
 }
 
-const AUTH_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
 
 
 const AuthPage: React.FC = () => {
@@ -273,7 +272,6 @@ const AuthPage: React.FC = () => {
       </Head>
 
       <RotatingHero
-        badgeLabel="Account access"
         ariaLabel="WECARE.DIGITAL sign in"
         frame="Sign in"
         words={ [] }
@@ -281,15 +279,10 @@ const AuthPage: React.FC = () => {
         compact
       >
         <section className="auth-card public-auth-task-container" aria-label="Sign in">
-          <div className="auth-eyebrow" aria-hidden="true">
-            <img className="auth-eyebrow-icon" src={ AUTH_LOGO_URL } alt="" width={ 1080 } height={ 1080 } decoding="async" />
-          </div>
-
-          <h2 className="auth-label">Secure sign-in</h2>
           <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
                         { step?.phase === 'phone' && (
               <>
-                <label className="sr-only" htmlFor="auth-phone">WhatsApp number</label>
+                <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
                   <div className="country-picker" ref={ countryRef }
                     onKeyDown={ onCountryKeyDown }
@@ -378,7 +371,7 @@ const AuthPage: React.FC = () => {
 
             { step && step.phase !== 'phone' && (
               <>
-                <label className="sr-only" htmlFor="auth-code">WhatsApp code</label>
+                <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
                   id="auth-code"
                   className="code-control"
@@ -427,8 +420,6 @@ const AuthPage: React.FC = () => {
         /* Geometry and Home panel surface are shared with Checkout. */
         .auth-card{color:var(--public-text);font-family:var(--font-sans)}
         /* Match the header navigation chip: soft neutral rounded square, not a circle. */
-        .auth-eyebrow{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 0 24px;border:0;border-radius:12px;background:var(--public-brand-lime);overflow:hidden;flex:0 0 auto;box-sizing:border-box}
-        .auth-eyebrow-icon{width:34px;height:34px;display:block;object-fit:contain}
         .auth-label{display:block;margin:0 0 12px;color:var(--public-text);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         /* Exact public-menu search treatment: no box, no side border, no fill; one bottom hairline. */
         .phone-control{position:relative;display:flex;align-items:stretch;width:100%;min-width:0;min-height:56px;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;background:transparent;box-shadow:none;transition:border-color .2s,box-shadow .2s}
@@ -467,8 +458,6 @@ const AuthPage: React.FC = () => {
         .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:22px;width:100%}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
          @media(max-width:767px){
-          .auth-eyebrow{width:46px;height:46px;margin-bottom:22px;border-radius:11px}
-          .auth-eyebrow-icon{width:32px;height:32px}
           .auth-label{font-size:var(--public-mobile-card-size)}
           .phone-control{min-height:54px}
           .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:16px}
@@ -497,10 +486,6 @@ const AuthPage: React.FC = () => {
         }
         @media(prefers-reduced-motion:reduce){
           .phone-control,.code-control{transition:none}
-        }
-        @media(max-height:600px) and (min-width:768px){
-          .auth-eyebrow{margin-bottom:24px}
-          /* Picker height follows the measured visual viewport. */
         }
       `}</style>
     </>
