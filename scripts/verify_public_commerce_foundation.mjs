@@ -50,7 +50,7 @@ try {
           assert.equal(style.shadow, 'none');
           assert.equal(style.outline, '2px');
           assert.deepEqual(style.border, ['0px','0px','0px','0px']);
-          assert.equal(style.background,'rgba(209, 244, 112, 0.22)');
+          assert.equal(style.background,'rgb(232, 238, 215)');
           assert.equal(await page.locator('.country-trigger').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
         }
         if (path.includes('test=')) {

@@ -56,6 +56,8 @@ interface Props {
   subscribeCopy?: boolean;
   /** Checkout asks only for necessary fields; profile/Subscribe retain optional metadata. */
   essentialOnly?: boolean;
+  optionalAddress?: boolean;
+  patchOptionalDetails?: boolean;
 }
 
 /** Prefer saved name parts only when they still match the canonical name.
@@ -81,7 +83,7 @@ function checkoutNameParts ( initial: Props['initial'] ) {
  * here. Email is deliberately not part of this checkout profile surface.
  */
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, optionalAddress = false, patchOptionalDetails = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -97,6 +99,7 @@ const CheckoutProfile: React.FC<Props> = ( {
   const [ address, setAddress ] = useState<AddressDraft>(
     () => initial?.address ? draftFromStored( initial.address ) : { ...EMPTY_ADDRESS_DRAFT }
   );
+  const [ addressEdited, setAddressEdited ] = useState( false );
   const [ saving, setSaving ] = useState( false );
   const saveInFlight = useRef( false );
   const [ message, setMessage ] = useState( '' );
@@ -104,12 +107,14 @@ const CheckoutProfile: React.FC<Props> = ( {
   const noticeId = useId();
 
   const showProfile = mode === 'create' || mode === 'profile' || mode === 'name';
-  const showAddress = mode === 'create' || mode === 'address';
+  const requireAddress = mode === 'create' || mode === 'address';
+  const showAddress = requireAddress || ( optionalAddress && mode === 'name' );
+  const includeAddress = requireAddress || ( showAddress && addressEdited && [ address.addressLine1, address.addressLine2, address.locality, address.city, address.state, address.postalCode ].some( value => value.trim() ) );
   const showEmail = mode === 'email';
   const profileValid = !showProfile || ( profileName.length > 0 && profileName.length <= 200 &&
     ( subscribeCopy || ( firstName.length > 0 && firstName.length <= 100 && lastName.length <= 100 ) ) );
   const emailValid = !showEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( email.trim() );
-  const canSave = profileValid && emailValid && ( !showAddress || addressDraftValid( address ) );
+  const canSave = profileValid && emailValid && ( !includeAddress || addressDraftValid( address ) );
 
   const saveProfile = async (): Promise<void> => {
     if ( !canSave || saveInFlight.current || actionDisabled ) return;
@@ -127,11 +132,13 @@ const CheckoutProfile: React.FC<Props> = ( {
         ...( !subscribeCopy && firstName && lastName ? { firstName, lastName } : {} ),
         // The authenticated API treats omitted keys as unchanged.
         ...( !essentialOnly || subscribeCopy ? {
-          username: username.trim(), companyName: companyName.trim(), designation: designation.trim(),
+          ...( !patchOptionalDetails || username.trim() !== ( initial?.username || '' ).trim() ? { username: username.trim() } : {} ),
+          ...( !patchOptionalDetails || companyName.trim() !== ( initial?.companyName || '' ).trim() ? { companyName: companyName.trim() } : {} ),
+          ...( !patchOptionalDetails || designation.trim() !== ( initial?.designation || '' ).trim() ? { designation: designation.trim() } : {} ),
         } : {} ),
       } : {} ),
       ...( showEmail ? { email: email.trim() } : {} ),
-      ...( showAddress ? { address: addressPayload( address ) } : {} ),
+      ...( includeAddress ? { address: addressPayload( address ) } : {} ),
     };
 
     try {
@@ -150,7 +157,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       // The server's existing authenticated phone-only bootstrap can establish
       // a first contact without inventing a shipping address. Retry only after
       // a definitive missing-address refusal, never an ambiguous save.
-      if ( allowIdentityBootstrap && mode === 'name' && !showAddress
+      if ( allowIdentityBootstrap && mode === 'name' && !includeAddress
         && response.status === 400 && reply.error === 'INVALID_ADDRESS' && reply.code === 'ADDRESS_REQUIRED' ) {
         const bootstrap = await save( {} );
         const result = await bootstrap.json().catch( () => ( {} ) );
@@ -328,7 +335,8 @@ const CheckoutProfile: React.FC<Props> = ( {
       { showAddress && (
         <AddressFields
           value={ address }
-          onChange={ setAddress }
+          onChange={ next => { setAddress( next ); setAddressEdited( true ); } }
+          required={ includeAddress }
           disabled={ saving }
           invalidField={ addressField }
           errorDescriptionId={ message ? noticeId : undefined }

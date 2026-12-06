@@ -285,8 +285,13 @@ async function runScenario(browser,width,mode) {
           contained:cells.every(cell=>cell.left>=grid.getBoundingClientRect().left-1&&cell.right<=grid.getBoundingClientRect().right+1)};
       });
       assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
-      assert.ok(layout.count===2&&layout.contained,'Only necessary name fields; no overflow');
+      assert.ok(layout.count===5&&layout.contained,'Full customer details; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow,'Balanced desktop name row');
+      const optionalStreet=page.getByLabel('Street address',{exact:true});
+      assert.ok(await optionalStreet.isVisible(),'Non-delivery checkout exposes the optional address');
+      assert.notEqual(await optionalStreet.getAttribute('aria-required'),'true','Blank non-delivery address is optional');
+      assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
+      assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
       await captureSnapshot('name-only-profile');
       const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
       assert.equal(await action.count(),1,'The profile action is below the order');
@@ -525,7 +530,7 @@ async function runScenario(browser,width,mode) {
     const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
     const originalInvoice=chooser.getByRole('radio',{name:/Order invoice/});
     await originalInvoice.waitFor({state:'visible'});
-    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','rgb(209, 244, 112)','2px','14px'],'Invoice chooser uses the same task panel');
+    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px'],'Invoice chooser uses the borderless task panel');
     assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
     assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
     assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
@@ -578,12 +583,12 @@ async function runAppointmentGate(browser){
     const picker=page.locator('#ay-hospitalChoice');
     const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
     assert.deepEqual(fieldStyle.border,['0px','0px','0px','0px']);
-    assert.equal(fieldStyle.bg,'rgba(209, 244, 112, 0.22)');
+    assert.equal(fieldStyle.bg,'rgb(232, 238, 215)');
     assert.equal(fieldStyle.font,'16px');
     for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
       const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
       assert.deepEqual(style.border,['0px','0px','0px','0px']);
-      assert.equal(style.bg,'rgba(209, 244, 112, 0.22)');
+      assert.equal(style.bg,'rgb(232, 238, 215)');
       assert.equal(style.font,'16px');
     }
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
@@ -804,11 +809,10 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
       const formStyle = await form.evaluate(el => {
         const s = getComputedStyle(el), title = getComputedStyle(el.querySelector('.sr-title'));
-        return { maxWidth:s.maxWidth, border:s.borderTopWidth, borderColor:s.borderTopColor, background:s.backgroundColor, radius:s.borderTopLeftRadius, shadow:s.boxShadow, font:s.fontFamily,
+        return { maxWidth:s.maxWidth, border:s.borderTopWidth, background:s.backgroundColor, radius:s.borderTopLeftRadius, shadow:s.boxShadow, font:s.fontFamily,
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
-      assert.equal(formStyle.border, '2px');
-      assert.equal(formStyle.borderColor, 'rgb(209, 244, 112)');
+      assert.equal(formStyle.border, '0px', 'Request task panel has no perimeter border');
       assert.equal(formStyle.background, 'rgba(209, 244, 112, 0.22)');
       assert.equal(formStyle.radius, '14px');
       assert.equal(formStyle.shadow, 'none');
@@ -832,7 +836,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         // the legacy ring assertion or allow a background-only focus state.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(209, 244, 112)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const style = await field.evaluate(el => {
           const s = getComputedStyle(el), r = el.getBoundingClientRect();
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
@@ -840,11 +844,10 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
         assert.equal(style.font, '16px');
         assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'none');
-        assert.equal(style.outlineWidth, '0px');
-        assert.equal(style.bg, 'rgb(209, 244, 112)');
-        assert.ok(style.image.includes('linear-gradient(rgb(26, 26, 26)'), 'Visible existing-black focus mark');
-        assert.equal(style.size, '3px 16px');
+        assert.equal(style.outline, 'solid');
+        assert.equal(style.outlineWidth, '2px');
+        assert.equal(style.bg, 'rgb(232, 238, 215)');
+        assert.equal(style.image, 'none');
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
@@ -863,7 +866,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       }));
       for (const widths of borderedParts) assert.deepEqual(widths, ['0px','0px','0px','0px']);
       const receiptBorders=await form.locator('.receipt-items,.receipt-total').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]}));
-      assert.deepEqual(receiptBorders,[['1px','0px','1px','0px'],['1px','0px','0px','0px']],'Only the reference receipt separators are added');
+      assert.deepEqual(receiptBorders,[['1px','0px','1px','0px'],['1px','0px','0px','0px']],'Only quiet receipt separators are added');
       await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);

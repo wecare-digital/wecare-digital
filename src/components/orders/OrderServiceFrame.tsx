@@ -42,8 +42,8 @@ export default function OrderServiceFrame ( { title, heading, description, order
       .osf-frame .osf-linked span{font-size:var(--public-meta-size);color:var(--public-muted)}.osf-frame .osf-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
       .osf-frame .osf-fields{display:grid;gap:16px;padding:0;border:0;margin:0;min-inline-size:0}
       .osf-frame .osf-field{display:grid;gap:8px;font-weight:600;min-width:0}
-      .osf-frame .osf-field input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.osf-frame .osf-field textarea{width:100%;max-width:100%;min-width:0;min-height:52px;box-sizing:border-box;padding:10px 12px;border:0;border-radius:var(--public-action-radius);font:inherit;font-weight:400;color:var(--public-text);background:var(--public-lime-tint)}
-      .osf-frame .osf-field textarea{resize:vertical;min-height:116px}.osf-frame .osf-field small{font-size:12px;color:var(--public-muted);text-align:right;font-weight:400}
+      .osf-frame .osf-field input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.osf-frame .osf-field textarea{width:100%;max-width:100%;min-width:0;min-height:52px;box-sizing:border-box;padding:10px 12px;border:0;border-radius:var(--public-action-radius);font:inherit;font-weight:400;color:var(--public-text);background:var(--public-task-field-surface)}
+      .osf-frame .osf-field textarea{resize:vertical;min-height:116px} .osf-frame .osf-field small{font-size:12px;color:var(--public-muted);text-align:right;font-weight:400}
       .osf-frame .osf-field :disabled{color:var(--public-muted);opacity:.65;cursor:not-allowed}
       .osf-frame .osf-actions{display:grid;gap:10px;margin-top:26px}
       .osf-frame .osf-action{width:100%}

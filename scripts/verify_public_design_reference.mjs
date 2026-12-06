@@ -168,11 +168,15 @@ try {
       assert.equal(idle.radius,'0px','Square unified surface');
       assert.equal(idle.underline,'2px','One continuous container underline');
       if (!scenario.forcedColors) {
-        assert.equal(idle.background,'rgb(241, 244, 235)','Shared idle tint');
+        assert.equal(idle.background,'rgb(242, 249, 222)','Selected light-lime idle surface');
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
       }
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
+      assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertSquareSearch('idle');
+      const placeholder = await search.getAttribute('placeholder');
+      assert.ok(placeholder,'Search retains its real placeholder');
+      assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Idle placeholder visible');
       await search.focus();
       // Focus and the browser's computed container style can settle on
       // separate frames after the accessibility scan. Require both, with
@@ -182,27 +186,47 @@ try {
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(242, 249, 222)','Shared active tint');
-        assert.notEqual(focused.underlineColor,idle.underlineColor,'Visible focus underline');
+        assert.equal(idle.underlineColor,'rgb(209, 244, 112)','Existing lime idle underline');
+        assert.equal(focused.underlineColor,'rgb(107, 114, 128)','Existing neutral-grey focus underline');
+        assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
       }
       await assertSquareSearch('focus');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused placeholder hidden');
+      assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute unchanged');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
+      assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
       assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius==='0px'),'Square accessories retain touch targets');
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
+      if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+        const clear=gallery.getByRole('button',{name:'Clear search',exact:true});
+        await clear.hover();
+        await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(209, 244, 112)',await clear.elementHandle());
+        assert.equal(await clear.evaluate(el=>getComputedStyle(el).borderRadius),'0px','Square lime accessory hover');
+      }
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
       await assertSquareSearch('cleared');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Cleared focused hint remains hidden');
+      await search.blur();
+      assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Empty placeholder restored on blur');
+      assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute remains unchanged');
       assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
       assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
+      await combo.focus();
+      assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
+      if (!scenario.forcedColors) await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderBottomColor==='rgb(107, 114, 128)',await combo.elementHandle());
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
+      const pickerRadii=await combo.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear')].map(node=>getComputedStyle(node).borderRadius));
+      assert.ok(pickerRadii.every(radius=>radius==='0px'),'Square picker search and clear control: '+pickerRadii.join(', '));
       await audit('open filtered picker');
       await combo.press('Enter');
       assert.match(await trigger.innerText(), /Humidity/);
@@ -248,7 +272,7 @@ try {
       await sampleName.focus();
       await page.keyboard.press('Tab');
       assert.ok(await sampleNote.evaluate(el => document.activeElement === el && el.matches(':focus-visible')), 'Keyboard reaches the existing note field');
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(209, 244, 112)', await sampleNote.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
       const fieldStyle = await sampleNote.evaluate(el => {
         const s = getComputedStyle(el);
         return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
@@ -259,17 +283,16 @@ try {
       if (scenario.forcedColors) {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
       } else {
-        assert.equal(fieldStyle.background, 'rgb(209, 244, 112)');
-        assert.equal(fieldStyle.outline, '0px');
-        assert.equal(fieldStyle.outlineStyle, 'none');
+        assert.equal(fieldStyle.background, 'rgb(232, 238, 215)');
+        assert.equal(fieldStyle.outline, '2px');
+        assert.equal(fieldStyle.outlineStyle, 'solid');
         assert.equal(fieldStyle.shadow, 'none');
         assert.deepEqual(fieldStyle.borders, ['0px','0px','0px','0px']);
-        assert.match(fieldStyle.image, /linear-gradient\(rgb\(26, 26, 26\)/, 'Visible existing-black focus mark');
-        assert.equal(fieldStyle.size, '3px 16px');
+        assert.equal(fieldStyle.image, 'none');
       }
       await sampleSubmit.focus();
       if (!scenario.forcedColors) {
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(209, 244, 112, 0.22)', await sampleNote.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
       }
       await sampleSubmit.click();

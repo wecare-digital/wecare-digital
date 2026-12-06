@@ -13,7 +13,7 @@ import { CONTRIBUTE_CTA_HREF, CONTRIBUTION_PRODUCT_ID } from '../../config/contr
 import Select from '../../components/ui/Select';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import CheckoutAction from '../../components/CheckoutAction';
-import { PRODUCT_SKU_BY_SLUG, productPolicyCopy } from '../../content/productCommerce';
+import { productDisplaySku, productPolicyCopy } from '../../content/productCommerce';
 import { shopHeroWords } from '../../content/shopHeroWords';
 import { productCheckoutLine } from '../../config/productCheckout';
 import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } from '../../lib/metaPixel';
@@ -48,7 +48,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
   const router = useRouter();
   const [ variantId, setVariantId ] = useState<string>( '' );
   const [ busy, setBusy ] = useState( false );
-  const sku = PRODUCT_SKU_BY_SLUG[ product.slug ];
+  const sku = productDisplaySku( product.slug );
   const policy = productPolicyCopy( product.slug, product.name );
   const checkoutLine = productCheckoutLine( product.slug );
   const analyticsVariant = checkoutLine?.variantId

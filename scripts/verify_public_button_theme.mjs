@@ -77,8 +77,11 @@ try {
           assert.ok(s.decoration.includes('underline'),route+' action label');
           assert.ok(s.height>=51,route+' action height');
         }
-        const search=page.locator('[data-public-search-field] input[type="search"]:visible').first();
-        if(await search.count())assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'999px',route+' search radius');
+        const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
+        for(const search of await searches.all()){
+          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>getComputedStyle(node).borderRadius));
+          assert.ok(radii.every(radius=>radius==='0px'),route+' square search shell/input/accessories: '+radii.join(', '));
+        }
         const pager=page.locator('.pager:visible').first();
         if(await pager.count()){
           assert.equal(await pager.locator('.pager-arrow').count(),0,route+' arrow-free pagination');

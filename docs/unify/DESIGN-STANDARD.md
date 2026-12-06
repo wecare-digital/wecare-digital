@@ -103,22 +103,6 @@ At <=340px the existing header-only fallback uses 10px inline gutter, 6px brand/
 
 Home layout uses 4px-based existing tokens with a two-column flow gap of 44px and 64px on phones, with existing tablet stacking. Keep product-specific visuals and grids but align their section boundaries and public gutters. Internal component spacing is not automatically a major-section gap. Public compact/checkout modes must not acquire unnecessary promotional whitespace, repeat headers, or extra sections. Workspace keeps its functional navigation layout and dense geometry while using the common visual roles. Do not place a second public header or hero inside private pages.
 
-### Customer task forms — shared checkout panel (6 December 2026)
-
-The owner's checkout screenshot is the surface reference for every Orders request and action form, not a new field schema. Reuse the existing `public-auth-task-container` treatment used by Auth and Checkout:
-
-| Role | Existing shared value |
-| --- | --- |
-| Panel | `--public-home-surface` (22% lime tint), 2px `--public-home-surface-border`, 14px `--public-home-surface-radius` |
-| Resting ordinary input | `--public-task-field-surface` (#E8EED7), including filled and invalid idle fields |
-| Focus and native controls | Existing ordinary-field internal focus mark; native checkbox/radio/file and forced-colour affordances retained |
-| Measure and spacing | Same 680px maximum task measure, responsive padding, fold-pane containment and grid reflow as Checkout |
-| Actions and prices | Existing borderless 6px labelled actions; full-width form primary actions; quiet receipt separators and unchanged authoritative amounts |
-
-Apply the single panel to the paid Submit Request / Amendment / Pickup journeys, all attached `OrderServiceFrame` forms (Drop Docs, Vault directory, Track, Review, Subscribe, Referral, View Response), and the invoice chooser. Contribute and Review & Pay already use the shared checkout surface. Keep the real Orders table first and render selected attached forms below it, never above or inside it. The Request and Actions menu groups remain distinct; eligible invoice downloads and all-invoices selection belong inside Actions. Preserve the existing per-row menu and all authenticated ownership, availability and payment rules.
-
-Do not copy unrelated customer-profile fields from the screenshot into other services, restore previously retired checkout fields, add a second panel or invent any prices. The exact-file Vault route retains its independent secure-access presentation. This scoped task-panel exception to ordinary white cards and translucent field tint does not change non-task pages.
-
 ### Existing bordered closing section
 
 Use ClosingBand for an already-present closing section. Never append one to a route merely for uniformity.
@@ -161,11 +145,15 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 
 Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using black/system indicators instead of forest ink. No new button, button label or click behavior.
 
-## 6. Ordinary fields — borderless in every normal state
+## 6. Public task forms and ordinary fields
 
-Submit Request is the existing reference. Preserve 6px radius; 52px ordinary field height, 116px multiline minimum, existing 10px 12px padding and responsive field font. Reuse the 22% lime tint at rest (empty and filled), existing hover surface on hover, and existing lime selection fill for active/focused treatment as appropriate. Maintain caret, selectable text, labels, existing icon/clear/voice functionality, native date/time/file/select affordances and password/OTP semantics.
+Auth, Checkout and Request task containers reuse Home's pale panel tint and 14px radius but have no perimeter border. Home's own ClosingBand border remains unchanged. Keep quiet internal section and total separators; checkout item rows show name and catalogue SKU, with monetary values only in the authoritative price breakdown.
 
-Normal pointer and keyboard focus: no rectangular border, no surrounding outline/glow, and no extra focus underline around the field. Do not hide focus; a separate perceptible, high-contrast indication is mandatory in empty and filled states. Prefer existing visible label treatment (e.g. an underlined label), or a clearly visible non-perimeter marker in the existing field structure where no visible label exists. This is a verification requirement, not a claim a particular focus implementation is already approved. Do not add a new button, invented label, new palette or leading search magnifier. Existing search role may retain its resting lime accent underline; remove the added dark focus stripe/perimeter from ordinary search fields, without suppressing keyboard visibility. Use a real keyboard and verify all native and portalled controls. Background changes alone are insufficient on light lime and white.
+Apply the same borderless task surface to every attached Orders action (`OrderServiceFrame`), paid Submit Request / Amendment / Pickup including loading and unavailable states, and the invoice chooser. Use the shared maximum 680px form measure, responsive/fold-pane padding, pale #E8EED7 resting ordinary fields and the current visible focus outline; preserve native control semantics. Subscribe uses the existing adaptive profile/address grid. Preserve table-first placement and the current Request/Actions grouping, original invoice eligibility, ZIP downloads, prices, provider and payment gates. Do not introduce additional fields, a perimeter outline or a second panel. The exact-file Vault route remains separate.
+
+Submit Request is the existing reference. Preserve 6px radius; 52px ordinary field height, 116px multiline minimum, existing 10px 12px padding and responsive field font. Use the shared opaque #E8EED7 field surface at rest (empty and filled) and while focused. Preserve the distinct existing selection and action roles. Maintain caret, selectable text, labels, existing icon/clear/voice functionality, native date/time/file/select affordances and password/OTP semantics.
+
+Normal pointer and keyboard focus: no field border or glow; retain the same pale fill and a visible 2px green focus outline without changing field geometry. The outline is a transient accessibility indicator, not a resting field or panel border. Do not add a new button, invented label, new palette or leading search magnifier. Existing search role may retain its resting lime accent underline; remove the added dark focus stripe/perimeter from ordinary search fields, without suppressing keyboard visibility. Use a real keyboard and verify all native and portalled controls. Background changes alone are insufficient on light lime and white.
 
 Keep validation messages, aria-invalid and announced feedback, input types, autocomplete, disable/busy semantics and focus recovery. Error/pending/success cannot be conflated. Do not remove native control boundaries needed for meaningful affordances (checkbox/radio, provider controls, file picker etc.). Forced-colours/high-contrast mode must retain a visible system focus treatment even if the normal theme has no perimeter. Measure actual contrast of indicator against surroundings, normal text >=4.5:1, large text >=3:1, required control state indicators >=3:1 where applicable. Keep 44px existing tap-target role. No blanket outline:none or !important reset.
 

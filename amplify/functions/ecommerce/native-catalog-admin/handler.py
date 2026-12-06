@@ -352,6 +352,10 @@ def _update_variant(table, product_id: str, sku: str,
                  f"AND #vs[{index}].#sku = :sku")
     if "priceMinor" in body:
         price = _minor(body["priceMinor"])
+        if product_id == "f45dec5c-5bcc-5fca-9c50-5f63b57554d2" and (sku != "SHT8M5P3" or price != 0):
+            return 400, {"error": "SHIPMENT_TRACK_FREE_NONPAYMENT_ONLY"}
+        if sku == "SHT8M5P3" and product_id != "f45dec5c-5bcc-5fca-9c50-5f63b57554d2":
+            return 400, {"error": "SHIPMENT_TRACK_VARIANT_POLICY_UNVERIFIED"}
         vals[":price"] = price
         names["#price"] = "priceMinor"
         setters.append(f"#vs[{index}].#price = :price")

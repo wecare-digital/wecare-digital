@@ -52,7 +52,7 @@ for (const [file, className] of [
   ['src/components/orders/OrderInvoiceChooser.tsx', 'oic public-auth-task-container'],
   ['src/components/cart/CheckoutDue.tsx', 'unified-checkout-container public-auth-task-container'],
   ['src/components/cart/CartPage.tsx', 'cart-in unified-checkout-container public-auth-task-container'],
-]) assert.ok(read(file).includes('className="' + className + '"'), file + ': use the existing checkout task panel');
+]) assert.ok(read(file).includes('className="' + className + '"'), file + ': use the existing borderless checkout task panel');
 const forbidden = [
   ['src/styles/public-interactions.css', '/* Canonical public labelled action,'],
   ['src/components/orders/OrdersPage.tsx', '#e7bc69'],

@@ -139,10 +139,10 @@ const SERVICE_OPERATIONS = {
   },
   'shipments-track': {
     label: 'Shipments · Track',
-    summary: 'Check the status and manual carrier details of an already-owned shipment in Orders. A separately priced Track Shipping catalog item exists; viewing an existing tracking record does not create a new purchase.',
+    summary: 'Check the status and manual carrier details of an already-owned shipment in Orders. Shipment Track is free and does not create a new purchase.',
     fulfilment: 'Read existing shipment status',
     actions: [ COMMON_ORDERS ],
-    warning: 'This is the separate Track Shipping catalog SKU price, not a charge for opening an existing order. No payment is initiated here.',
+    warning: 'Shipment Track is a free order action. No payment or Express charge is initiated here.',
   },
 } as const;
 

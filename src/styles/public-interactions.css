@@ -1,6 +1,7 @@
 /* Shared public search surface. Preserve native input/form ownership and
  * normal-flow accessories. The narrowest fields may wrap without clipping.
- * The container owns the tint and underline, not each separate control. */
+ * The selected December 4 light-lime treatment has square corners and no
+ * magnifier or accessory divider. The container owns the continuous surface. */
 [data-public-search-field] {
   --public-search-end-padding: 2px;
   display: flex;
@@ -17,7 +18,13 @@
 }
 [data-public-search-field]:focus-within {
   background-color: var(--public-hover-surface);
-  border-block-end-color: var(--public-brand-green);
+  border-block-end-color: var(--public-search-focus-underline);
+}
+/* Hide only the hint while editing. Keep the real placeholder attribute,
+ * accessible label, actual query and native input events intact. */
+[data-public-search-field] > input[type="search"]:focus::placeholder,
+[data-public-picker-search] > input:focus::placeholder {
+  opacity: 0;
 }
 [data-public-search-field] > input[type="search"] {
   --public-hover-radius: var(--public-search-field-radius);
@@ -28,7 +35,9 @@
   flex: 1 1 96px;
   min-width: 0;
   max-width: 100%;
-  border-radius: var(--public-hover-radius);
+  border-radius: var(--public-search-field-radius);
+  -webkit-appearance: none;
+  appearance: none;
   background-color: transparent;
   transition: background-color .18s, border-color .18s, box-shadow .18s;
 }
@@ -45,7 +54,7 @@
   background-color: transparent;
 }
 [data-public-search-field] > button.voice-search-mic {
-  border-inline-start: 1px solid var(--public-hairline);
+  border-inline-start: 0;
 }
 [data-public-search-field] > input[type="search"]:focus {
   outline: none;
@@ -63,7 +72,7 @@
   }
   [data-public-search-field] > button.public-search-clear:not(:disabled):hover,
   [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover {
-    background-color: var(--public-hover-surface);
+    background-color: var(--public-brand-lime);
     border-radius: var(--public-hover-radius);
     color: var(--public-brand-green);
   }
@@ -110,9 +119,6 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  [data-public-search-field] > button.voice-search-mic {
-    border-inline-start-color: ButtonText;
-  }
   [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
     background-color: Highlight;
     color: HighlightText;
@@ -126,8 +132,15 @@
 
 /* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
 [data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
-[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-picker-option-radius) var(--public-picker-option-radius) 0 0;background:transparent;box-shadow:none}
-[data-public-picker-search]:focus-within {border-bottom-color:var(--public-brand-green)}
+[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:transparent;box-shadow:none}
+[data-public-picker-search] > input,
+[data-public-picker-search] > button.public-search-clear {
+  --public-hover-radius: var(--public-search-field-radius);
+  border-radius: var(--public-search-field-radius);
+  -webkit-appearance: none;
+  appearance: none;
+}
+[data-public-picker-search]:focus-within {border-bottom-color:var(--public-search-focus-underline)}
 [data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
 [data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}
 [data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-hover-surface)}

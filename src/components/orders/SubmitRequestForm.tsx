@@ -233,7 +233,7 @@ export default function SubmitRequestForm ( {
         .sr-linked{display:flex;flex-direction:column;gap:2px;margin:0 0 24px}
         .sr-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         label{display:block;margin:0 0 10px;font-weight:600;font-size:var(--public-supporting-size)}
-        textarea,input,select{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-lime-tint);color:var(--public-text);font:inherit;box-shadow:none}
+        textarea,input,select{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-task-field-surface);color:var(--public-text);font:inherit;box-shadow:none}
         textarea{min-height:116px;resize:vertical}
         input,select{min-height:48px}
         textarea:focus,input:focus,select:focus{border:0;box-shadow:none;outline:2px solid var(--public-brand-green);outline-offset:2px}

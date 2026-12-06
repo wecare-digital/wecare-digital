@@ -282,10 +282,12 @@ def _native_variant_reader():
     """
     table = _products_table()
     index = {}
-    kwargs = {}
+    kwargs = {"ConsistentRead": True}
+    shop_rows = []
     while True:
         resp = table.scan(**kwargs)
         for p in resp.get("Items", []):
+            shop_rows.append(p)
             status = str(p.get("status") or "active")
             for v in p.get("variants", []) or []:
                 sku = str(v.get("sku") or v.get("id") or "")
@@ -301,6 +303,7 @@ def _native_variant_reader():
     def read(variant_id):
         return index.get(str(variant_id))
 
+    read.shop_prices = service_pricing_native.resolve_shop_rows(shop_rows)
     return read
 
 
@@ -710,7 +713,9 @@ def _service_prices(origin: str) -> Dict[str, Any]:
     Logs counts only. No credential, no provider message.
     """
     try:
-        payload = service_pricing_native.resolve_all(_native_variant_reader())
+        reader = _native_variant_reader()
+        payload = service_pricing_native.resolve_all(reader)
+        payload["shopPrices"] = getattr(reader, "shop_prices", {})
     except Exception as exc:  # noqa: BLE001 -- `type(exc).__name__` only, never provider text
         logger.error(json.dumps({"event": "service_prices_failed",
                                  "error": type(exc).__name__}))

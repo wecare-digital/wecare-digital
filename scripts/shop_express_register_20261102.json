@@ -181,8 +181,8 @@
       "productId": "f45dec5c-5bcc-5fca-9c50-5f63b57554d2",
       "variantId": "SHT8M5P3",
       "slug": "shipments-track",
-      "basePricePaise": 4900,
-      "expressPaise": 4500
+      "basePricePaise": 0,
+      "expressPaise": 0
     },
     {
       "productId": "f829697a-b1db-5c4e-bfce-51d1487278a7",
