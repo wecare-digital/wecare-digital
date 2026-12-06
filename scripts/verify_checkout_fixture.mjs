@@ -116,7 +116,11 @@ async function runScenario(browser,width,mode) {
         const body=req.postDataJSON()||{};
         if(!profileSaved&&body.fullName&&!profileBootstrap) return json(route,{error:'INVALID_ADDRESS',code:'ADDRESS_REQUIRED'},400);
         if(!Object.keys(body).length&&!profileSaved){profileBootstrap=true;return json(route,{...profile,name:'',profileComplete:false});}
-        if(body.fullName){assert.ok(!('address' in body),'Contribution does not require delivery');profileSaved=true;events.push('profile:saved');}
+        if(body.fullName){
+          assert.ok(!('address' in body),'Contribution does not require delivery');
+          assert.deepEqual([body.firstName,body.lastName,body.fullName],['Synthetic','Customer','Synthetic Customer'],'Split fields preserve canonical profile payload');
+          profileSaved=true;events.push('profile:saved');
+        }
         return json(route,profile);
       }
       if (url.pathname==='/api/ecommerce/verify-callback'&&method==='POST'){
@@ -210,7 +214,21 @@ async function runScenario(browser,width,mode) {
       phase='wait for required checkout profile';
       await page.getByRole('region',{name:'Checkout details'}).waitFor({state:'visible'});
       phase='enter synthetic profile name';
-      await page.getByLabel('Full name',{exact:true}).fill('Synthetic Customer');
+      const firstName=page.getByLabel('First name',{exact:true});
+      const lastName=page.getByLabel('Last name',{exact:true});
+      await firstName.fill('Synthetic');
+      await lastName.fill('Customer');
+      const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
+        const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
+        return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+          fullWidthUsername:Math.abs(cells[2].width-grid.getBoundingClientRect().width)<2,
+          nameSameRow:Math.abs(cells[0].top-cells[1].top)<2,
+          workSameRow:Math.abs(cells[3].top-cells[4].top)<2,
+          contained:cells.every(cell=>cell.left>=grid.getBoundingClientRect().left-1&&cell.right<=grid.getBoundingClientRect().right+1)};
+      });
+      assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
+      assert.ok(layout.fullWidthUsername&&layout.contained,'Full-width username; no overflow');
+      if(width>=768)assert.ok(layout.nameSameRow&&layout.workSameRow,'Balanced desktop name and work rows');
       await captureSnapshot('name-only-profile');
       await page.getByRole('button',{name:'Save & continue',exact:true}).click();
       await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
