@@ -77,8 +77,8 @@ export const FieldSelector: React.FC<{ options: string[]; selected: string[]; on
                 { options.map( f => (
                     <button key={ f } onClick={ () => toggle( f ) } style={ {
                         padding: '3px 10px', borderRadius: 999, fontSize: 12, cursor: 'pointer', fontWeight: 600,
-                        border: '1px solid ' + ( selected.includes( f ) ? '#1a3a2a' : '#d0d0d0' ),
-                        background: selected.includes( f ) ? '#1a3a2a' : '#fff',
+                        border: '1px solid ' + ( selected.includes( f ) ? 'var(--accent,#1a1a1a)' : '#d0d0d0' ),
+                        background: selected.includes( f ) ? 'var(--accent,#1a1a1a)' : '#fff',
                         color: selected.includes( f ) ? '#d1f470' : '#555',
                     } }>{ f }</button>
                 ) ) }
