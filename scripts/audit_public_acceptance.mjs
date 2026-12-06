@@ -361,6 +361,21 @@ try {
       const rotation = await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
       result.rotationTrace = rotation.trace;
       result.failures.push(...rotation.issues);
+      // Immutable candidate evidence must enforce the new Home standard.
+      // Live observation during a PR still observes its older deployed base.
+      if (snapshot && result.words.length > 1) {
+        const paint = [
+          ['rgb(254, 243, 199)', 'rgb(240, 168, 24)'],
+          ['rgb(237, 233, 254)', 'rgb(152, 73, 232)'],
+          ['rgb(224, 247, 200)', 'rgb(61, 163, 90)'],
+          ['rgb(229, 231, 235)', 'rgb(55, 65, 81)'],
+        ];
+        if (result.words.length !== 4) result.failures.push('Rotating hero must use four Home slots');
+        if (rotation.trace.some(entry => {
+          const expected = paint[result.words.indexOf(entry.word)];
+          return !expected || entry.tint !== expected[0] || entry.dot !== expected[1];
+        })) result.failures.push('Rotating hero does not use the Home colour sequence');
+      }
       // Every word shares one intrinsic grid cell, so even words no longer
       // active can be measured after fonts settle. Compensate for the inactive
       // word's decorative vertical transform without changing its styles.
