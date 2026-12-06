@@ -1,0 +1,158 @@
+# Design standard — Home is the reference
+
+## 1. General palette
+
+Use only existing Home values for general brand presentation. Reuse CSS roles and keep TypeScript tokens synchronized. Remove the two retired brand inks from active general UI declarations, local overrides, SVG encodings and RGBA equivalents. No new blue, navy, indigo, purple or grey general-interface palette.
+
+| Role | Target existing value |
+| --- | --- |
+| Page and ordinary card background | #FFFFFF |
+| Shared text, brand ink, navigation, icons, ordinary button labels | #1A1A1A |
+| Hero and section headings | rgba(0,0,0,0.95) |
+| Narrative body | rgba(0,0,0,0.898) |
+| Existing secondary text where needed | rgba(0,0,0,0.60), with verified contrast |
+| Home action fill and selected-state accent | #D1F470 |
+| Ordinary fields and non-Home labelled actions | rgba(209,244,112,0.22), visually #F5FDE0 on white |
+| Existing hover surface | #F2F9DE |
+| Existing bright-lime hover token | #C5E866, only for its existing appropriate role |
+| Closing panel rule/border | #D1F470 |
+| Existing subtle footer divider | #EEF0E6 |
+
+Retire #1A3A2A and #0F2A1D as general UI colours. Compatibility aliases may temporarily retain old names while resolving to existing black ink; do not keep the old values active. Do not treat the computed #F5FDE0 swatch as a new independent token. Keep the actual tint expression, compositing it only over appropriate surfaces.
+
+Ordinary cards and secondary surfaces should be white; use the existing soft lime selectively for interactive fields/actions, not for every container. Keep purposeful existing dividers and component geometry. Do not introduce a replacement grey palette. Existing secondary text opacity, the Home frontier-tech hero pair, branded assets, editorial accents, meaningful message/delivery status hues, scientific scales, maps, illustrations and third-party payment controls are role-specific exceptions, not general brand colours. Ordinary errors and warnings remain visibly distinct using existing explicit wording and icons; never paint an error as lime success. Preserve native/forced-colour behavior. Do not blindly replace semantic colours.
+
+## 2. Rotating heroes — exactly four
+
+All actual rotating public headline pills use the same four-slot Home colour sequence. The four literal Home keywords are exclusive to Home; other pages keep their relevant truthful vocabulary.
+
+| Slot | Home keyword | Fill | Dot |
+| --- | --- | --- | --- |
+| 1 | consumers | #FEF3C7 | #F0A818 |
+| 2 | enterprises | #EDE9FE | #9849E8 |
+| 3 | climate tech | #E0F7C8 | #3DA35A |
+| 4 | frontier tech | #E5E7EB | #374151 |
+
+This is a deliberate exception for Home's existing four hero colours, not permission to use them on ordinary fields or introduce new colour pairs. Share one palette definition with Home; do not invent a second rotation palette. Map other pages' four existing keywords to the four positions. Preserve their order where possible and retain selected-mode-first behavior in Nano Climate. Require four distinct nonempty, relevant words or phrases; no duplicates, empty strings, generic filler, invented claims, or silent truncation of a functional capability. When a page lacks four supported terms, reconcile against existing page/catalogue content; record the proposed wording for review if not unambiguously supported. Retain genuinely static transactional and unavailable-product headings as static, not a fake rotating product promise. Checkout recovery, not-launched states and mode selections must not change meaning.
+
+| Animation property | Existing Home contract |
+| --- | --- |
+| Keyword interval | 2400 ms |
+| Full four-word period | 9600 ms |
+| Text opacity/vertical transform transition | 420 ms, cubic-bezier(.16,1,.3,1) |
+| Pill background transition | 520 ms, cubic-bezier(.16,1,.3,1) |
+| Entrance white shutter | 780 ms, 180 ms delay, same easing; one-shot |
+| Dot entrance | 500 ms, 720 ms delay, existing spring easing |
+| Pill radius | 9999px / fully rounded |
+| Pill padding | .02em .3em .02em .22em |
+| Pill top margin | .08em |
+| Dot diameter / dot-to-word gap | .33em / .18em |
+| Pill text | Inherit heading font, weight and ink; internal line-height 1.1 |
+| Word cell | Reserve longest intrinsic word/height, allow wrapping and font/translation changes |
+| Hit target | Existing interactive pill, minimum 44px; no additional visible button |
+
+Reuse RotatingPill and publicHeroRotation; use RotatingHero for appropriate shells. Keep continuous rotation (1→2→3→4→1), no duplicate clocks, no catching up hidden-tab ticks. Existing native pill interaction pauses and resumes on pointer/keyboard, with correct accessible name and pressed state. Under reduced motion the first/current settled word stays readable without animation; suspend in hidden tabs, remove timers on unmount, preserve semantic screen-reader copy. No layout jump when word, colour, loaded font, locale or mode changes. Default to Home's separate frame line and pill line for comparable headlines; maintain semantic heading structure and wrapping for real content. Existing illustrations and non-hero animations are not subject to the four-keyword rule.
+
+## 3. Typography
+
+Keep Inter and its existing fallback chain, light-only product styling, weights and system text scaling. The document currently loads Inter 400/500/600/700/800 via the established font stylesheet with swap. Do not add another typeface or change font hosting merely to unify styles. Code/terminal monospace, tabular scientific readings, dense tables and native widgets retain their functional roles.
+
+| Public role | Home value | Weight | Line-height | Tracking |
+| --- | --- | --- | --- | --- |
+| Hero H1 | clamp(36px,4.3vw,60px) | 600 | 1.04 desktop; 1.1 mobile | -.04em |
+| Major section H2 | clamp(28px,3.2vw,40px) | 700 | 1.08 | -1.2px |
+| Home feature heading | 24px desktop; shared mobile card scale | 700 | 1.27 | -.25px |
+| Narrative body | 20px | 400 | 1.4 | -.125px |
+| Supporting UI | 16px | Existing role | Existing role | Existing role |
+| Compact data | 17px | Existing role | Existing role | Existing role |
+| Metadata | 14px | Existing role | Existing role | Existing role |
+| Home CTA | 18px | 600 | Existing component | Existing component |
+| Other labelled action | 17px desktop / 18px mobile | 700 | 1.35 | normal |
+| Ordinary public field | 20px desktop / 16px mobile | 400 | 1.4 | Existing role |
+| Navigation row | 19px desktop / 20px mobile | 600 | 1.25 label | Existing role |
+| Navigation group | 15px | 700 | 1.25 | .025em |
+| Header search | 16px | 400 | 1.3 | Existing role |
+| Public brand wordmark | 24px desktop / 22px phone / 21px narrow | 800 | 1.08 | -.5px |
+
+The generic public card token currently equals 22px, whereas Home explicitly uses max(22px,24px) for feature headings. Unify equivalent editorial/feature headings to the Home role; preserve deliberate compact data-card density instead of raising every table or measurement label to 24px. Record any non-equivalent roles. No arbitrary independent desktop or mobile font ladder.
+
+Home's exact responsive rules (CSS pixels):
+- At <=767px: hero = clamp(min(34px,calc((100vw - 2 * 16px)/6.75)),9.75vw,40px); section = clamp(28px,7.75vw,32px); card = clamp(22px,5.8vw,24px).
+- At 280–399px: Home hero = clamp(27px,9.4vw,32px); Home flow/closing section headings = 28px. At <=279px: Home flow/closing section headings = 26px, with existing extreme reflow rules.
+- Preserve a 900px maximum headline measure, 560px hero description measure and 700px existing reading role. Never clip translated text or reduce tap targets to force a screenshot match. Shared hero defaults should match Home; content-dependent narrow wrapping must be tested, not removed indiscriminately.
+- Existing normal prose, section/card and mobile rules remain coherent. Use semantic H1/H2 hierarchy, not heading levels chosen for visual size.
+
+## 4. Shared shell and geometry
+
+| Role | Desktop (>=768px) | Phone (<=767px) |
+| --- | --- | --- |
+| Fixed header height (before safe top) | 108px | 96px |
+| Header internal block padding | 18px | 14px |
+| Header horizontal padding / page gutter | 24px | 16px |
+| Public header logo | 64px | 58px |
+| Brand/nav cluster gap | 10px | 8px |
+| Space from reserved header to ordinary hero content | 80px | 48px |
+| Header reservation + hero start padding (before safe top) | 188px | 144px |
+| Headline → existing description | 24px | 24px |
+| Major sections / ordinary closing-band clearance | 96px | 64px |
+| Main content bottom padding | 48px | 40px |
+| Shared content width cap | 1300px | available width |
+| Header navigation row target | 46px | 52px |
+
+At <=340px the existing header-only fallback uses 10px inline gutter, 6px brand/nav gap, 54px logo and 21px wordmark. Preserve extreme zoom and safe-area/fold behavior. Header and page shell each account for their actual safe area exactly once; verify bounding rectangles rather than adding duplicate top inset. The logo is centered in the fixed row (nominal logo-edge gap 22px desktop, 19px phone; not the same as CSS padding). Keep the existing logo asset, stacked wordmark and its image fallback, not a new logo.
+
+Home layout uses 4px-based existing tokens with a two-column flow gap of 44px and 64px on phones, with existing tablet stacking. Keep product-specific visuals and grids but align their section boundaries and public gutters. Internal component spacing is not automatically a major-section gap. Public compact/checkout modes must not acquire unnecessary promotional whitespace, repeat headers, or extra sections. Workspace keeps its functional navigation layout and dense geometry while using the common visual roles. Do not place a second public header or hero inside private pages.
+
+### Existing bordered closing section
+
+Use ClosingBand for an already-present closing section. Never append one to a route merely for uniformity.
+
+| Role | Existing measurement |
+| --- | --- |
+| External gap above | 96px desktop / 64px phone (Home section rhythm) |
+| Panel fill | existing 22% lime tint |
+| Panel border | 2px solid #D1F470 |
+| Panel radius | 14px |
+| Panel inner padding | clamp(28px,4vw,56px); <=279px clamp(10px,5vw,28px) |
+| Eyebrow to title | 14px |
+| Title to existing lead | 16px |
+| Internal rule | 3px lime |
+| Space above / below internal rule | 30px / 30px |
+| Existing points | 12px gap; 26px start indent |
+| Existing action top margin | 32px |
+
+Home's existing panel title wrapping and responsive heading sizing apply to equivalent sections. Preserve existing copy/links and one-shot scroll reveal, including reduced motion. The panel border is an intentional design element, not a field border. Do not add a new CTA or remove the existing one. Following sections and footer use their existing flow: 48/40px main bottom padding, existing policy/share content where appropriate, not an invented fixed closing-panel-to-footer measurement.
+
+### Shared footer
+
+Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 1024px, 48px at 768–1024px, 40px at <=767px; bottom 40px plus safe bottom. Content cap and safe gutters match header. Public footer logo 50px/20px wordmark desktop and 46px/19px mobile; existing 800-weight stacked wordmark; footer tagline 16px desktop/18px mobile. Preserve existing links, content, translations, and compact checkout exceptions.
+
+## 5. Buttons — Home is the sole ordinary public style exception
+
+| Property | Home existing closing CTA | Ordinary labelled action on all other public pages |
+| --- | --- | --- |
+| Reference | Existing Home ClosingBand button | Existing Submit Request theme |
+| Actual Home label | Tell us what you need | Preserve each existing action label |
+| Surface | #D1F470 | rgba(209,244,112,.22) |
+| Ink after reset | #1A1A1A | #1A1A1A |
+| Minimum height | 52px | 52px |
+| Radius | 50px | 6px |
+| Font | Inter 18px/600 | Inter 17px desktop,18px phone/700,1.35 |
+| Border | Existing 2px perimeter, use existing black ink | 0 |
+| Text decoration | none | underline 1.5px, offset 4px |
+| Hover | existing Home hover surface and lift | #F2F9DE, underline becomes transparent, no lift/glow |
+| Disabled/busy | existing behavior | existing dim/disabled/busy semantics |
+
+Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using black/system indicators instead of forest ink. No new button, button label or click behavior.
+
+## 6. Ordinary fields — borderless in every normal state
+
+Submit Request is the existing reference. Preserve 6px radius; 52px ordinary field height, 116px multiline minimum, existing 10px 12px padding and responsive field font. Reuse the 22% lime tint at rest (empty and filled), existing hover surface on hover, and existing lime selection fill for active/focused treatment as appropriate. Maintain caret, selectable text, labels, existing icon/clear/voice functionality, native date/time/file/select affordances and password/OTP semantics.
+
+Normal pointer and keyboard focus: no rectangular border, no surrounding outline/glow, and no extra focus underline around the field. Do not hide focus; a separate perceptible, high-contrast indication is mandatory in empty and filled states. Prefer existing visible label treatment (e.g. an underlined label), or a clearly visible non-perimeter marker in the existing field structure where no visible label exists. This is a verification requirement, not a claim a particular focus implementation is already approved. Do not add a new button, invented label, new palette or leading search magnifier. Existing search role may retain its resting lime accent underline; remove the added dark focus stripe/perimeter from ordinary search fields, without suppressing keyboard visibility. Use a real keyboard and verify all native and portalled controls. Background changes alone are insufficient on light lime and white.
+
+Keep validation messages, aria-invalid and announced feedback, input types, autocomplete, disable/busy semantics and focus recovery. Error/pending/success cannot be conflated. Do not remove native control boundaries needed for meaningful affordances (checkbox/radio, provider controls, file picker etc.). Forced-colours/high-contrast mode must retain a visible system focus treatment even if the normal theme has no perimeter. Measure actual contrast of indicator against surroundings, normal text >=4.5:1, large text >=3:1, required control state indicators >=3:1 where applicable. Keep 44px existing tap-target role. No blanket outline:none or !important reset.
+
+## 7. Nonvisual invariants
+
+Do not change content, route URLs, link destinations, product availability, pricing, auth, permissions, API requests, cookies, payment or invoice behavior, translations, semantic status labels, scientific values/units/severity, provider attribution, SEO, support functions, or existing mobile/webview behavior. Do not add features, providers or decorative elements. Preserve keyboard operation, screen-reader names, focus return, reduced motion, forced colours and genuine loading/empty/error states. Design unification is complete only after verified release acceptance, not when tokens happen to match.
