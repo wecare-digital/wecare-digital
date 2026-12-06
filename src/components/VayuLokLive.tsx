@@ -4961,6 +4961,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
         .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
+        /* Owner-requested map presentation override matching ContactLocation.
+           Google requires its included attribution under standard licensing terms;
+           this unsupported CSS does not change that requirement.
+           Keep independent weather, air-quality and Places source credits intact. */
+        .vl-live-side-map-canvas :global(.gm-style-cc),
+        .vl-live-side-map-canvas :global(a[aria-label="Google Maps"]),
+        .vl-live-side-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
+        .vl-live-side-map-canvas :global(img[alt="Google"]),
+        .vl-live-map-canvas :global(.gm-style-cc),
+        .vl-live-map-canvas :global(a[aria-label="Google Maps"]),
+        .vl-live-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
+        .vl-live-map-canvas :global(img[alt="Google"]){
+          display:none!important;
+        }
         .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
         .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-live-side-map-placeholder>svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
