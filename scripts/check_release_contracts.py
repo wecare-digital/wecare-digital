@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run provider-free release checks shared by GitHub Verify and Amplify."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 
@@ -45,6 +46,13 @@ def main() -> int:
         if "__pycache__" not in path.parts:
             compile(path.read_bytes(), str(path.relative_to(ROOT)), "exec")
     print(f"Compiled {len(files)} Python sources without imports.", flush=True)
+    # ListBuildsForProject rejects SortOrder on a subsequent NextToken.
+    # The release runner only consumes the latest first-page build IDs.
+    template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+    release_spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+    build_list = [line for line in release_spec.splitlines() if "aws codebuild list-builds-for-project --project-name wecare-release-automation" in line]
+    assert len(build_list) == 1 and "--no-paginate" in build_list[0] and "--sort-order DESCENDING" in build_list[0], "Release build listing must not auto-paginate with SortOrder"
+    print("Release automation build-list pagination guard passed.", flush=True)
     for name in CHECKS:
         print(f"== {name} ==", flush=True)
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
