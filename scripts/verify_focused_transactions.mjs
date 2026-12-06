@@ -392,6 +392,18 @@ try{
         const phone=page.getByLabel('WhatsApp number',{exact:true});
         await phone.blur();
         assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth idle field uses approved tint');
+        assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
+        // An ordinary public request field outside the task card still uses
+        // the original translucent tint. No submit, provider call or record.
+        const ordinaryTint=await page.evaluate(()=>{
+          const fixture=document.createElement('div');
+          fixture.className='sr-form'; fixture.inert=true; fixture.setAttribute('aria-hidden','true');
+          fixture.style.cssText='position:absolute;left:-10000px;top:0';
+          const field=document.createElement('input'); field.type='text';
+          fixture.append(field); document.body.append(fixture);
+          try{return getComputedStyle(field).backgroundColor;}finally{fixture.remove();}
+        });
+        assert.equal(ordinaryTint,'rgba(209, 244, 112, 0.22)','Opaque task tint does not leak to ordinary public fields');
         await phone.fill('9000000000');
         await phone.blur();
         assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth filled field uses approved tint');

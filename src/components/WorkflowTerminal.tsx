@@ -1010,7 +1010,9 @@ const WorkflowTerminal: React.FC = () => {
         /* Wrap statements with hanging indents rather than clipping them. */
         .wt-code{position:relative;margin-top:1px;padding:3px 0 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
         .wt-line{display:flex;align-items:baseline;min-width:0;gap:9px;line-height:1.6;white-space:normal}
-        .wt-call-text,.wt-line-text,.wt-ai-text,.wt-lane-name,.wt-lane-detail{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+        /* Keep intentional spaces in the trace but wrap them at the edge too.
+           pre-wrap hangs trailing spaces outside a line box at compact widths. */
+        .wt-call-text,.wt-line-text,.wt-ai-text,.wt-lane-name,.wt-lane-detail{min-width:0;overflow-wrap:anywhere;white-space:break-spaces}
         /* The call line: a muted "$" prompt, the call text in solid white, the step time
            right-aligned. On desktop the time sits at the end of the row; at <=767px it stacks
            under the call (see the media block). 16px matches the request line's floor. */
