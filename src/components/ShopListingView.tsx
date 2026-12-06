@@ -1,62 +1,38 @@
 import { SHOP_LISTING_DESCRIPTION } from './ShopListingHead';
-import { PublicProgressSlider, PublicProgressIndicator } from './PublicProgress';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import RotatingHero, { type CycleWord } from './RotatingHero';
+import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
-import { cycle } from '../content/products';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 
-/**
- * The /shop/ listing, one page of it.
- *
- * WHY THIS IS A COMPONENT AND NOT src/pages/shop/index.tsx. Two routes render this exact page -
- * /shop/ for the first six listings and /shop/page/N/ for the rest - and they must not be two
- * copies of the markup and the styles. Both pages are thin: they slice and hand the slice here.
- * Same arrangement, and same reason, as components/BlogIndexView.tsx.
- *
- * WHAT CHANGED AND WHY. This listing was a PageTopBand heading over a three-up auto-fill grid of
- * the eight visible catalogue rows. It is now the home page's own animated headline (RotatingHero,
- * mounted directly under the header), the blog listing's exact search box, and the blog's card
- * look laid out in a SINGLE HORIZONTAL ROW THAT SCROLLS sideways - a rotating hue spine on each
- * card, over the whole shelf, every product the site sells, from src/content/shopProducts.ts.
- *
- * The shared progress slider scrolls the horizontal shelf directly. The whole shelf renders
- * in the row, and every product remains reachable without page navigation.
- *
- * NO "CATALOGUE READ ON ..." LINE. Owner instruction: the as-of date is removed from the page.
- * The catalogue is still frozen at build time by output: 'export'; the date is simply not printed.
- *
- * THE SERVER ROUTES ARE UNTOUCHED. /shop/ and /shop/page/N/ still prerender their own slices, so a
- * crawler with no JavaScript reaches every product through real links and the sitemap is unchanged
- * (SEO rule). The single-rail-of-everything is the rendered experience; the paginated HTML remains
- * the crawl surface. Moving off PageTopBand is free:
- * src/test/PublicPageHero.test.tsx lists src/pages/shop/[slug].tsx in BAND_PAGE_FILES and
- * never this listing.
- *
- * NO NEW COLOUR ENTERS THE SITE. The hero rotates the four cycle() pairs from
- * src/content/products.ts and the card spines rotate the three accent hues .home-flow-list
- * already uses. The home page's fifth pair (#fee2e2/#dc2626) is NOT used: red is retired from
- * these surfaces and PublicPageHero.test.tsx enforces its absence on the neighbouring shop
- * files.
- *
- * SEARCH FILTERS THE WHOLE SHELF, NOT THIS PAGE'S SIX, and it needs no fetched index to do it.
- * The blog lazily fetches a 301 kB search index because 864 posts cannot ship in the page; the
- * shop's whole list is roughly 2 kB of __NEXT_DATA__ against the 128 kB threshold blogcheck
- * enforces, so both routes pass it in as `allListings`. There is nothing here that can fail, so
- * there is no 'loading' state, no 'failed' state and no .blog-degraded recovery notice.
- */
-
-/**
- * The hero rotation. Four words held close in length - 8, 9, 8, 8 characters - because the pill
- * animates to each word's MEASURED width and the spread is how far the line's tail travels every
- * tick. Tints are the four cycle() pairs, reused verbatim.
- */
-const SHOP_HERO_WORDS: CycleWord[] = cycle( 'services', 'documents', 'products', 'journeys' );
-
-/** Bound on a String.prototype.includes over a 15-item list, not a security control. */
+/** Display-only summaries. The generated ProductsTable projection remains
+ * authoritative for full catalogue descriptions, search terms, prices and routes.
+ * Keep material limitations in full service details and do not invent benefits. */
+const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
+  "grahak-os": "Customer journeys and workflow consultation.",
+  "vayulok": "Free air-quality and weather insights; data may be delayed.",
+  "sehat": "Medical travel and appointment planning.",
+  "elsewhere-visa": "Visa preparation, paperwork and tracking.",
+  "elsewhere-trip": "Personalised trip and itinerary planning.",
+  "elsewhere-activities": "Activity planning around your itinerary.",
+  "expo-week": "Discover travel ideas at a virtual fair.",
+  "dastavez-drafting": "Business document drafting and review.",
+  "dastavez-registration": "Registration paperwork and filing support.",
+  "dastavez-legal-reference": "Legal research and official references; not legal advice.",
+  "guided-resolution": "Guided resolution and next-step coordination.",
+  "file-assist": "Organise and submit case materials.",
+  "paperwork": "Document preparation for active matters.",
+  "ritual-guru-puja-guidance": "Step-by-step guidance for your puja.",
+  "ritual-guru-diy-puja-kit": "Puja essentials with a simple checklist.",
+  "ritual-guru-ritva": "Traditional Panchang, astrology and Vastu guidance.",
+  "anew": "Written reflection for a decision you are weighing.",
+  "hunar-kaushal": "Focused learning and skills development.",
+  "hunar-prastuti": "CV, professional profile and pitch deck support.",
+  "merchandise": "WECARE.DIGITAL partner merchandise.",
+  "kiosk": "Kiosk setup for supported locations."
+};
 const MAX_QUERY = 120;
 
 interface ShopListingViewProps {
@@ -103,69 +79,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, ...( NAV_DISCOVERY[ leaf ] || [] ) ];
+      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
     } );
   }, [ filtering, query, shelfListings ] );
 
-  /**
-   * The shared slider drives the horizontal shelf. Progress (0..1) comes from scrollLeft,
-   * measured after mounting, scrolling and resizing.
-   */
-  const rowRef = useRef<HTMLDivElement | null>( null );
-  const [ progress, setProgress ] = useState( 0 );
-  const [ canScroll, setCanScroll ] = useState( false );
-
-  const measure = useCallback( (): void => {
-    const el = rowRef.current;
-    if ( !el ) return;
-    const max = el.scrollWidth - el.clientWidth;
-    // No overflow (every card fits) means a full read-only indicator.
-    setCanScroll( max > 1 );
-    if ( max <= 1 ) { setProgress( 1 ); return; }
-    // Modern browser RTL scroll origins are negative; measure logical distance.
-    const left = Math.abs( el.scrollLeft );
-    setProgress( Math.min( 1, Math.max( 0, left / max ) ) );
-
-  }, [] );
-
-  // Re-measure when the result set changes (a search narrows the row) and on mount. scrollTo is
-  // feature-detected: jsdom does not implement it, and some older in-app WebViews lack the
-  // options form, so fall back to setting scrollLeft directly rather than throwing.
-  useEffect( () => {
-    const el = rowRef.current;
-    if ( el ) {
-      if ( typeof el.scrollTo === 'function' ) el.scrollTo( { left: 0, behavior: 'auto' } );
-      else el.scrollLeft = 0;
-    }
-    measure();
-  }, [ visible, measure ] );
-
-  // Keep the bar honest when the viewport resizes (orientation change, foldable unfold, zoom).
-  useEffect( () => {
-    if ( typeof window === 'undefined' ) return;
-    window.addEventListener( 'resize', measure );
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver( measure ) : null;
-    if ( rowRef.current ) observer?.observe( rowRef.current );
-    const direction = typeof MutationObserver !== 'undefined' ? new MutationObserver( measure ) : null;
-    direction?.observe( document.documentElement, { attributes: true, attributeFilter: [ 'dir', 'lang' ] } );
-    return () => { window.removeEventListener( 'resize', measure ); observer?.disconnect(); direction?.disconnect(); };
-  }, [ measure ] );
-
-  const scrollToPosition = ( percent: number ) => {
-    const el = rowRef.current;
-    if ( !el ) return;
-    const sign = window.getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
-    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * percent / 100;
-    measure();
-  };
-  const showPager = visible.length > 0;
-
   return (
     <RotatingHero
-      badgeLabel="Shop"
-      frame="A shop for"
-      words={ SHOP_HERO_WORDS }
-      sub="Explore WECARE.DIGITAL products and services, each with its own page to open."
+      frame="Shop"
+      words={ [] }
       ariaLabel="WECARE.DIGITAL shop"
     >
       <div className="shop-in">
@@ -185,163 +106,59 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           action="/shop/"
           inputId="shop-q"
           label="Search the shop"
-          placeholder="Search products"
+          placeholder="Search services"
           noun="products"
         />
-
-        { showPager && <div className="shop-pager" aria-label="Catalogue pager">
-          { canScroll ? <PublicProgressSlider value={ Math.round( progress * 100 ) } onChange={ scrollToPosition } aria-label="Scroll catalogue" valueText={ Math.round( progress * 100 ) + '%' } /> : <PublicProgressIndicator value={ 100 } label="Position through the catalogue" /> }
-        </div> }
 
         { visible.length > 0 ? (
           <section
             className="shop-grid"
-            tabIndex={ 0 }
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
-            ref={ rowRef }
-            onScroll={ measure }
           >
             { visible.map( listing => (
               <article key={ listing.slug } className="shop-card">
-                <span className="shop-card-name">{ listing.name }</span>
-                { listing.sku && (
-                  <span className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.sku }</span>
-                ) }
-                <span className="shop-card-tag">{ listing.blurb }</span>
+                <h2 className="shop-card-name">{ listing.name }</h2>
+                <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
                 { listing.formattedPrice && (
                   <span className="shop-card-foot">
-                    { listing.formattedPrice && (
-                      <span className="shop-card-price" data-wc-no-translate="true">{ listing.formattedPrice } <small>base</small></span>
-                    ) }
+                    <span className="shop-card-price" data-wc-no-translate="true">{ listing.formattedPrice } <small>base</small></span>
                   </span>
                 ) }
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
-                <Link className="shop-card-action" href={ listing.href } prefetch={ false }>View details</Link>
+                <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>Open</Link>
               </article>
             ) ) }
           </section>
         ) : (
-          <div className="shop-empty" data-public-state="empty">No products match that search.</div>
+          <div className="shop-empty" data-public-state="empty">No matches.</div>
         ) }
 
         <style jsx>{`
-          /* NO TOP PADDING AND NO MAX-WIDTH: RotatingHero owns the header clearance, the 1300px
-             measure, the gutter and the typeface through .rh-shell / .rh-layout. This div sets
-             only the stack between the hero and the list, which is its own job. */
-          .shop-in{width:100%;display:flex;flex-direction:column;gap:28px}
-
-          .shop-pager{display:flex;flex-direction:column;justify-content:center;min-height:44px;margin:0;min-width:0}
-
-          /* ONE HORIZONTAL ROW THAT SCROLLS - the brief: blog-style cards, laid out in a single
-             row, the rest reached by scrolling sideways rather than wrapping down the page.
-             A flex row with overflow-x:auto is the whole mechanism: the cards never wrap
-             (flex-wrap:nowrap), each keeps a fixed width (set on .shop-card below) so it does not
-             squash as more are added, and the row scrolls horizontally past the viewport edge.
-             scroll-snap-type keeps a card aligned to the start edge after a flick on touch, and
-             -webkit-overflow-scrolling:touch gives momentum on iOS. The gap matches the blog
-             grid's. padding-bottom leaves room for the scrollbar so it does not sit on the cards,
-             and the small negative/positive inline padding lets the first and last card breathe
-             against the measure's gutter without clipping the hover lift. */
+          .shop-in{width:100%;min-width:0;display:flex;flex-direction:column;gap:24px}
+          .shop-in :global(.bs){margin:0}
           .shop-grid{
-            display:flex;flex-wrap:nowrap;gap:24px;margin:0;padding:4px 2px 16px;
-            overflow-x:auto;overflow-y:hidden;
-            scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
-            scrollbar-width:thin;
+            display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,calc((100% - 40px)/3))),1fr));
+            gap:20px;align-items:stretch;margin:0;padding:0;min-width:0;
           }
-          /* A visible but quiet scrollbar so a reader can tell the row scrolls. The HEIGHT is set
-             here (8px, a size, not a colour); the COLOUR is deliberately NOT declared locally -
-             the canonical block in src/styles/inner-ux.css colours every scroller from the
-             --scrollbar-* tokens, and ScrollbarDeclarations.test.ts forbids a second colour
-             declaration in a component because Gecko reads scrollbar-color while Blink reads
-             ::-webkit-scrollbar-thumb, so a local colour is invisible in one engine. */
-          .shop-grid::-webkit-scrollbar{height:8px}
-
-          /* The card is now a real article with one explicit View details link. This avoids a
-             nested-link trap when the card grows more actions later, while preserving a real
-             crawlable product link for every listing. */
-          /* THE SPINE IS THE ROTATING HUE, and three hues rather than four is a measured
-             constraint. Green, blue and purple are the site's only accent spine motif, taken from
-             .home-flow-list, and AMBER WAS MEASURED AT 2.04:1 AND REJECTED for a 3px stroke - see
-             the identical note in BlogIndexView. The four-pair cycle() set is used where it
-             belongs, in the hero pill, where the colour is a large tint behind dark type rather
-             than a hairline. The cards are the direct children of section.shop-grid, so
-             nth-child counts cards and nothing else. */
           .shop-card{
-            /* A FIXED-WIDTH FLEX CHILD so the cards sit side by side in the scrolling row and
-               keep their shape no matter how many there are. 320px is the blog card's natural
-               three-up width at the 1300px measure; flex:0 0 means never grow and never shrink,
-               which is what stops the row collapsing the cards to fit. scroll-snap-align:start
-               pairs with the row's scroll-snap-type so a card settles against the left edge. */
-            flex:0 0 320px;scroll-snap-align:start;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;
-            display:flex;flex-direction:column;gap:var(--space-3);
-            padding:var(--public-card-padding);background:var(--public-card-surface);
-            border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);
-            border-inline-start:3px solid #3da35a;
-            overflow:hidden;color:inherit;
-            box-shadow:none;
+            display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%;
+            box-sizing:border-box;padding:var(--public-card-padding);
+            background:var(--public-home-surface);border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);
+            overflow-wrap:anywhere;box-shadow:none;
           }
-          .shop-card:nth-child(3n+2){border-inline-start-color:#2563eb}
-          .shop-card:nth-child(3n+3){border-inline-start-color:#9849e8}
-          .shop-in :global(.shop-card-action){
-            display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;
-            min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;margin-top:auto;padding:var(--space-2) clamp(6px,4vw,18px);border:0;
-            border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;
-            text-decoration:underline;text-underline-offset:3px;
-          }
+          .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+          .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body)}
+          .shop-card-foot{display:flex;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-brand-lime);min-width:0}
+          .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+          .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
+          .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}
           .shop-in :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
           .shop-in :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-
-          /* The one card-heading rung, 22px/700/1.27/-.25px on solid black, and the one body
-             rung, 20px/400/1.4/-.125px at rgba(0,0,0,.898) - the same two the blog listing and
-             the home page's cards use. The blurb is clamped so a long tagline does not set the
-             height of its row. */
-          .shop-card-name{
-            font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);
-          }
-          .shop-card-sku{
-            font-size:var(--public-meta-size);font-weight:700;line-height:1.3;letter-spacing:.04em;
-            color:var(--public-muted);text-transform:uppercase;
-          }
-          .shop-card-tag{
-            font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
-            color:var(--public-body);
-            display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
-          }
-          .shop-card-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-top:4px;min-width:0}
-          /* Dark green, not lime: lime means actionable on this site and the actionable surface
-             is the button on the product page, not the price on a listing card. Tabular figures,
-             like the product page. Rendered only where a live catalogue row supplies the string -
-             a ProductDef entry carries no price, so this page never prints a number nobody
-             quoted. */
-          .shop-card-price{
-            font-size:18px;font-weight:700;line-height:1.3;color:var(--public-brand-green);
-            font-variant-numeric:tabular-nums;
-          }
-          .shop-card-oos{
-            font-size:14px;font-weight:700;line-height:1.3;color:var(--public-muted);
-          }
-
-          /* The honest miss, on the blog listing's own empty-state rung. */
-
-          /* 767px is the home page's narrow step, which RotatingHero above also breaks at. The
-             row still scrolls horizontally; the card just narrows so a reader sees most of one
-             card plus a hint of the next, which is the cue that the row scrolls. The body rung
-             steps down and the clamp opens, the same pair of moves the blog listing makes. */
-          @media(max-width:767px){
-            .shop-card{flex-basis:min(82vw,100%);padding:var(--public-card-padding-mobile)}
-            .shop-card-name{font-size:var(--public-mobile-card-size)}
-            .shop-card-tag{font-size:18px;-webkit-line-clamp:4}
-          }
-          @media(max-width:279px){.shop-card{flex-basis:100%;padding:var(--public-card-padding-reflow)}.shop-card-tag{-webkit-line-clamp:unset}}
-          @media(hover:none){.shop-card:hover,.shop-in :global(.shop-card-action:hover){transform:none;box-shadow:none}}
-          /* A shadow appearing under a card is the same "something moved" cue as the lift, and the
-             progress fill / arrow tints stop animating under reduced-motion too. */
-          @media(prefers-reduced-motion:reduce){
-            .shop-card,.shop-in :global(.shop-card-action){transition:none}
-            .shop-card:hover,.shop-in :global(.shop-card-action:hover){transform:none;box-shadow:none}
-            .shop-grid{scroll-behavior:auto}
-          }
+          @media(max-width:767px){.shop-card{padding:var(--public-card-padding-mobile)}.shop-card-name{font-size:var(--public-mobile-card-size)}}
+          @media(max-width:279px){.shop-card{padding:var(--public-card-padding-reflow)}}
+          @media(forced-colors:active){.shop-card{border:1px solid CanvasText}}
+          @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}}
         `}</style>
       </div>
     </RotatingHero>
