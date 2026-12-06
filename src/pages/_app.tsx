@@ -644,6 +644,9 @@ export default function App ( { Component, pageProps }: AppProps ) {
     || Object.prototype.hasOwnProperty.call( PUBLIC_PAGE_META, router.pathname )
     || isContentPublic;
 
+  // Keep transaction screens focused; legal/support navigation remains in Header.
+  const focusedCheckout = router.pathname === '/checkout';
+
   // trailingSlash is set in next.config.js, so the canonical form of every route except
   // the root carries a trailing slash. A canonical pointing at the slashless URL names
   // a location that 308-redirects, which is a contradictory signal.
@@ -1030,11 +1033,13 @@ export default function App ( { Component, pageProps }: AppProps ) {
         {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card
             replacing checkout or the article. */}
+        { !focusedCheckout && <>
         <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
           <ErrorBoundary fallback={ null }><PublicShare /></ErrorBoundary>
         </div>
         <Footer />
+        </> }
         <style jsx>{`
           .public-action-tail{
             width:100%;
@@ -1071,7 +1076,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             see the mount in the authenticated branch below for the one attribute that
             makes that safe. Three mounts total: here, AuthGate in AuthShell.tsx, and the
             authenticated branch. */}
-        <ErrorBoundary fallback={ null }><SupportWidget /></ErrorBoundary>
+        { !focusedCheckout && <ErrorBoundary fallback={ null }><SupportWidget /></ErrorBoundary> }
         </PublicToastProvider>
       </ErrorBoundary>
     );

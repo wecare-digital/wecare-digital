@@ -135,16 +135,17 @@ def check_checkout_basket_source():
         failures.append('checkout: native WhatsApp pricing, sender, or review guard missing')
     if ("deliveryLabel?: 'Delivery' | 'Express'" not in quote):
         failures.append('checkout: quote parser must retain server-owned Express label')
-    # The only checkout UI must show each approved GST-exclusive money component
-    # separately, never fold a 29-item taxable base into a fake gross catalog price.
+    # The cart uses the invoice-aligned compact view. The detailed receipt retains
+    # its itemised tax fields, and the rendered summary test verifies reconciliation.
     receipt_path = ROOT / 'src/components/cart/CheckoutReceipt.tsx'
     receipt = receipt_path.read_text(encoding='utf-8') if receipt_path.exists() else ''
     required_price_labels = (
         "Base price subtotal", "Supply GST (18%)", "Delight (0.5%)",
         "Convenience fee (2.5%)", "GST on convenience fee (18%)", "Amount payable",
     )
-    if ("<CheckoutReceipt quote={ quote }" not in body
-            or any(label not in receipt for label in required_price_labels)):
+    if ("<CheckoutReceipt quote={ quote } invoiceSummary />" not in body
+            or any(label not in receipt for label in required_price_labels)
+            or any(label not in receipt for label in ("Items Subtotal", "Convenience Fee", "GST", "Express"))):
         failures.append('checkout: complete server-quoted price breakdown missing')
     return failures
 

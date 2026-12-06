@@ -454,16 +454,21 @@ try {
             assert.match(viewport, /viewport-fit=cover/, name + ': missing safe-area viewport');
             assert.doesNotMatch(viewport, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:[.,\s]|$)/i, name + ': zoom disabled');
             assert.equal(await page.locator('header.hdr').count(), 1, name + ': shared header');
-            assert.equal(await page.locator('footer.ft-footer').count(), 1, name + ': shared footer');
-            assert.equal(await page.locator('.public-share').count(), 1, name + ': shared action rail');
-            assert.equal(await page.locator('details.wc-policy').count(), route.path === '/' ? 0 : 1, name + ': policy count');
-            const chrome = await page.evaluate(() => ({
-              insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
-              tagline: getComputedStyle(document.querySelector('.ft-tagline')).fontSize,
-            }));
-            assert.equal(chrome.tagline, width < 768 ? '18px' : '16px', name + ': footer typography');
-            assert.ok(chrome.insets.length >= 2, name + ': missing shared gutter');
-            for (const [left,right] of chrome.insets) assert.ok(parseFloat(left) >= (width < 768 ? 16 : 24) && parseFloat(right) >= (width < 768 ? 16 : 24), name + ': shared gutter');
+            const focusedCheckout = route.path.replace(/\/$/, '') === '/checkout';
+            assert.equal(await page.locator('footer.ft-footer').count(), focusedCheckout ? 0 : 1, name + ': shared footer');
+            assert.equal(await page.locator('.public-share').count(), focusedCheckout ? 0 : 1, name + ': shared action rail');
+            assert.equal(await page.locator('details.wc-policy').count(), route.path === '/' || focusedCheckout ? 0 : 1, name + ': policy count');
+            if (!focusedCheckout) {
+              const chrome = await page.evaluate(() => ({
+                insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
+                tagline: getComputedStyle(document.querySelector('.ft-tagline')).fontSize,
+              }));
+              assert.equal(chrome.tagline, width < 768 ? '18px' : '16px', name + ': footer typography');
+              assert.ok(chrome.insets.length >= 2, name + ': missing shared gutter');
+              for (const [left,right] of chrome.insets) assert.ok(parseFloat(left) >= (width < 768 ? 16 : 24) && parseFloat(right) >= (width < 768 ? 16 : 24), name + ': shared gutter');
+            } else {
+              assert.equal(await page.locator('.wc-langbar').count(),0,name + ': focused checkout dock');
+            }
             await page.screenshot({path: join(output, name + '-baseline.png')});
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
             continue;
@@ -598,30 +603,34 @@ try {
             }
           }
 
-          // Policy is present once on each content page, except Home.
-          const policies = page.locator('details.wc-policy');
-          assert.equal(await policies.count(), route.path === '/' ? 0 : 1,
-            name + ': missing or duplicate Policy details');
-          if (route.path !== '/') {
-            assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
-              name + ': incorrect policy summary');
-          }
-
-          const tagline = page.locator('.ft-tagline');
-          assert.equal(await tagline.count(), 1, name + ': missing or duplicated footer tagline');
-          const footerType = await tagline.evaluate(el => {
-            const style = getComputedStyle(el);
-            const box = el.getBoundingClientRect();
-            return {
-              fontSize: style.fontSize,
-              fits: box.left >= -1 && box.right <= document.documentElement.clientWidth + 1
-                && el.scrollWidth <= el.clientWidth + 1,
-            };
-          });
-          assert.equal(footerType.fontSize, width < 768 ? '18px' : '16px', name + ': footer tagline size');
-          assert.ok(footerType.fits, name + ': footer tagline overflow');
-          if (route.path === '/anew/' && [390, 1440].includes(width) && reducedMotion === 'no-preference') {
-            await verifyFooterReveal(page, name);
+          if (route.path.replace(/\/$/, '') === '/checkout') {
+            assert.equal(await page.locator('details.wc-policy,footer.ft-footer,.public-share,.wc-langbar').count(),0,name + ': focused checkout tail');
+          } else {
+            // Public content pages retain their shared policy and footer.
+            const policies = page.locator('details.wc-policy');
+            assert.equal(await policies.count(), route.path === '/' ? 0 : 1,
+              name + ': missing or duplicate Policy details');
+            if (route.path !== '/') {
+              assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
+                name + ': incorrect policy summary');
+            }
+  
+            const tagline = page.locator('.ft-tagline');
+            assert.equal(await tagline.count(), 1, name + ': missing or duplicated footer tagline');
+            const footerType = await tagline.evaluate(el => {
+              const style = getComputedStyle(el);
+              const box = el.getBoundingClientRect();
+              return {
+                fontSize: style.fontSize,
+                fits: box.left >= -1 && box.right <= document.documentElement.clientWidth + 1
+                  && el.scrollWidth <= el.clientWidth + 1,
+              };
+            });
+            assert.equal(footerType.fontSize, width < 768 ? '18px' : '16px', name + ': footer tagline size');
+            assert.ok(footerType.fits, name + ': footer tagline overflow');
+            if (route.path === '/anew/' && [390, 1440].includes(width) && reducedMotion === 'no-preference') {
+              await verifyFooterReveal(page, name);
+            }
           }
 
           if (route.name === 'terms' || route.name === 'privacy') {

@@ -2,7 +2,9 @@
 
 Home is the reference. Audit one route at a time; preserve approved content, design
 tokens, security, authentication, payments, policy ownership and navigation. Home is
-the only public content page without Policy details.
+the public content-page exception. Canonical `/checkout/` is a focused transaction
+surface without the promotional footer, policy tail or floating dock; legal and
+support navigation remains accessible through the shared header.
 
 ## Shared responsive baseline
 
