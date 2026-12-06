@@ -1,5 +1,4 @@
 import Router from 'next/router';
-import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 
 import PageMeta from '../PageMeta';
@@ -21,6 +20,7 @@ import { useCustomerDues } from './CustomerDues';
 import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import OrderInvoiceChooser from './OrderInvoiceChooser';
+import OrderDueChooser from './OrderDueChooser';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
@@ -234,6 +234,7 @@ export default function OrdersPage (): React.ReactElement {
   const [ requestRevision, setRequestRevision ] = useState( 0 );
   const [ invoiceChoice, setInvoiceChoice ] = useState<{ order: OrderRow; initialRef: string } | null>( null );
   const requestPanel = useRef<HTMLDivElement>( null );
+  const [ dueChoice, setDueChoice ] = useState( false );
   const selectedRequest = orderRequestById( requestSelection );
   const [ requestOrderNumber, setRequestOrderNumber ] = useState( '' );
   const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
@@ -360,6 +361,7 @@ export default function OrdersPage (): React.ReactElement {
     setOrders( [] );
     setCursor( '' );
     setInvoiceChoice( null );
+    setDueChoice( false );
     setAttachedAction( null );
     setRequestOrderNumber( '' );
     window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
@@ -367,6 +369,7 @@ export default function OrdersPage (): React.ReactElement {
 
   const closeAttached = () => {
     setInvoiceChoice( null );
+    setDueChoice( false );
     setAttachedAction( null );
     setRequestSelection( null );
     setRequestOrderNumber( '' );
@@ -766,6 +769,12 @@ export default function OrdersPage (): React.ReactElement {
                               <OrderActionsMenu orderNumber={ order.orderNumber }
                                  onInvoiceDownload={ invoiceCell !== 'absent' && invoiceCell !== 'ineligible' ? () => { void downloadInvoice( order ); } : undefined }
                                  invoiceBusy={ invoiceCell === 'busy' }
+                                 reviewPayHref={ dues.rows.length === 1 ? dueCheckoutHref( dues.rows[0].invoiceId ) || undefined : undefined }
+                                 onReviewPay={ dues.rows.length > 1 ? () => { closeAttached(); setDueChoice( true ); } : undefined }
+                                 serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
+                                   ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku ) + ' invoice',
+                                     subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
+                                     busy: invoiceState[ paid.referenceId ] === 'busy', download: () => { void downloadInvoice( order, paid.referenceId ); } } ) ) : [] }
                                  onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
                                    && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
                                    ? () => openInvoiceChoice( order ) : undefined }
@@ -813,7 +822,7 @@ export default function OrdersPage (): React.ReactElement {
                         <th scope="row" className="ord-td"><span className="ord-ordno" data-wc-no-translate>{ due.invoiceNumber }</span></th>
                         <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span></td>
                         <td className="ord-td"><span className="ord-status">Unpaid</span></td>
-                        <td className="ord-td ord-invoice-cell"><Link className="ord-quiet ord-due-action" href={ dueCheckoutHref( due.invoiceId )! }>Review &amp; Pay</Link></td>
+                        <td className="ord-td ord-invoice-cell"><OrderActionsMenu reviewOnly orderNumber={ due.invoiceNumber } reviewPayHref={ dueCheckoutHref( due.invoiceId ) || undefined } /></td>
                       </tr>
                     ) ) }
                   </tbody>
@@ -836,6 +845,7 @@ export default function OrdersPage (): React.ReactElement {
               ) }
             </section>
                 { /* Keep every explicitly opened action after the complete order table. */ }
+                { dueChoice && <OrderDueChooser dues={ dues.rows } onClose={ closeAttached } /> }
                 { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
                   orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
                   originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
@@ -973,7 +983,6 @@ export default function OrdersPage (): React.ReactElement {
           .ord-status-firm .ord-status-label{font-weight:700}
 
           .ord-quiet{align-self:flex-start}
-          .ord-due-action{display:inline-flex;align-items:center;min-block-size:44px;white-space:normal;text-align:start}
           .ord-due-error{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 14px;font-size:var(--public-supporting-size)}
           .ord-list{
             width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:18px;
@@ -1058,7 +1067,7 @@ export default function OrdersPage (): React.ReactElement {
             border-block-start:0;overflow-x:auto;background:transparent;
           }
           .ord-th{
-            padding:10px var(--public-table-cell-inline);background:var(--orders-heading-bg,var(--public-bg));
+            padding:10px var(--public-table-cell-inline);background:var(--public-brand-lime);
             border-block-end:1px solid var(--public-hairline);
             color:var(--public-brand-green);
             font-family:var(--font-sans);font-size:var(--public-meta-size);
@@ -1078,12 +1087,8 @@ export default function OrdersPage (): React.ReactElement {
             color:var(--public-heading);
           }
           .ord-tr{background:transparent}
-          /* Strong lime belongs to the TOP column heading strip only when
-             hovered, not the order data rows. The heading remains static
-             text, without a pointer cursor or an implied sort action. */
-          @media (hover:hover) and (pointer:fine){
-            .ord-table thead:hover{--orders-heading-bg:var(--public-brand-lime)}
-          }
+          /* The approved brand accent is the default heading surface at
+             every viewport; data rows remain neutral and the header is static. */
           /* Payment state stays readable as text, with one lime marker instead of
              tinted/grey pills. The firm state remains a weight step. */
           .ord-status,.ord-status-firm{
