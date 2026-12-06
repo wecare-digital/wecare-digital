@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { buildSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { staffReferralResponse } from '../src/lib/staffReferralResponse.ts';
 import { workspacePagination as model } from '../src/lib/workspaceDataNavigation.ts';
 
 assert.deepEqual(model(1,3),{pages:3,page:1,first:null,previous:null,next:2,last:3});
@@ -60,3 +61,22 @@ assert.equal((logs.match(/colSpan=\{ lockedChannel \? 6 : 7 \}/g)||[]).length,2)
 const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
 assert.ok(callsSrc.includes('data-workspace-align="end">{Math.round(Number(duration))}s'));
 console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');
+
+// Canonical response records, not transport messages, are the source of truth.
+const communications=read('src/pages/workspace/communications/index.tsx');
+assert.ok(communications.includes("id: 'flow-responses', label: 'Flow responses'"));
+assert.match(communications,/case 'flow-responses': return <FlowsPanel[^\n]*responsesOnly/);
+const hub=read('src/components/workspace/whatsapp/flow-hub.tsx');
+assert.ok(hub.includes("responsesOnly ? 'submissions' : 'registry'"));
+assert.ok(hub.includes('isOpen && internalStaff ? staffReferralResponse( s ) : null'));
+assert.ok(hub.includes("allowReveal={ role === 'Admin' }"));
+assert.ok(hub.includes('!responsesOnly && <button onClick={ handleExportCsv }'));
+assert.ok(hub.includes('!responsesOnly && <button onClick={ handleSlaCheck }'));
+const f008={referred_name:'Synthetic referral',referred_whatsapp:'+12025550123',referral_details:'Synthetic fixture only',permission_confirmed:true};
+const response=(fields,flowCode='WD-F008-REFERRAL')=>staffReferralResponse({flowCode,formData:JSON.stringify(fields)});
+assert.deepEqual(response(f008),{name:f008.referred_name,whatsapp:f008.referred_whatsapp,details:f008.referral_details,permissionConfirmed:true});
+assert.equal(response(f008,'WD-F001'),null);
+for(const fields of [null,[],{}, {...f008,permission_confirmed:false},{...f008,permission_confirmed:'true'},{...f008,referred_whatsapp:'invalid'},{...f008,referred_name:''},{...f008,referral_details:'x'.repeat(301)}])assert.equal(response(fields),null);
+assert.equal(staffReferralResponse({flowCode:'WD-F008-REFERRAL',formData:'{' }),null);
+assert.equal(staffReferralResponse({flowCode:'WD-F008-REFERRAL',formData:f008}),null);
+console.log('Canonical read-only Flow responses and explicit F008 consent projection passed.');
