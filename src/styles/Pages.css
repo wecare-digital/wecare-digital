@@ -31,14 +31,14 @@
   --transition-page: 0.25s ease-out;
   
   /* Colors - Clean Lime + Dark Green Theme (black text) */
-  --color-primary: #1a3a2a;
-  --color-secondary: #1a3a2a;
+  --color-primary: var(--accent);
+  --color-secondary: var(--accent-hover);
   --color-muted: #6b7280;
   --color-border: #e5e7eb;
   --color-bg: #fff;
-  --color-bg-secondary: #f9fafb;
-  --color-bg-hover: #f9fafb;
-  --color-bg-active: #e5e7eb;
+  --color-bg-secondary: var(--bg-secondary);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
   
   /* Semantic Colors - Clean Lime + Dark Green */
   --color-success: #1a3a2a;
