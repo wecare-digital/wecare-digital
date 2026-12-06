@@ -20,6 +20,7 @@ CHECKS = (
     "check_checkout_fixture_static.mjs",
     "check_public_acceptance_contracts.mjs",
     "check_nano_climate_build_flags.mjs",
+    "check_nano_climate_hero.mjs",
     "check_public_initial_metrics.mjs",
     "check_cart_badge.mjs",
     "check_production_data_safety.cjs",

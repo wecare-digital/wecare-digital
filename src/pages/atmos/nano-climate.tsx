@@ -38,6 +38,7 @@ import React from 'react';
 import PageMeta from '../../components/PageMeta';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import RotatingHero from '../../components/RotatingHero';
+import { nanoClimateHeroWords } from '../../lib/nanoClimateHeroWords';
 import VayuLokClimateClock from '../../components/VayuLokClimateClock';
 import type { ClimateClockSnapshot } from '../../components/VayuLokLive.types';
 import VayuLokLive from '../../components/VayuLokLive';
@@ -89,16 +90,8 @@ const VayuLokPage: React.FC = () => {
   const [ mode, setMode ] = React.useState<'air' | 'weather'>( 'air' );
   const [ clockData, setClockData ] = React.useState<ClimateClockSnapshot | null>( null );
 
-  const capabilityWords = {
-    air: { word: 'Air', tint: '#e0f7c8', dot: '#3da35a' },
-    weather: { word: 'Weather', tint: '#dbeafe', dot: '#2563eb' },
-    forecast: { word: 'Forecast', tint: '#ede9fe', dot: '#9849e8' },
-    conditions: { word: 'Conditions', tint: '#e0f7c8', dot: '#3da35a' },
-    history: { word: 'History', tint: '#fef9c3', dot: '#ca8a04' },
-    daylight: { word: 'Daylight', tint: '#fef9c3', dot: '#ca8a04' },
-  };
-  // The selected mode owns the headline; never rotate into the other mode.
-  const cycleWords = [ mode === 'weather' ? capabilityWords.weather : capabilityWords.air ];
+  // Keep the selected mode first; shared capabilities continue to rotate.
+  const cycleWords = nanoClimateHeroWords( mode );
 
   return (
     <>
