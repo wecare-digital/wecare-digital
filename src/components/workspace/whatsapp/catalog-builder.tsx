@@ -17,6 +17,7 @@ import { metaRetailerId } from '../../../lib/metaPixel';
 
 interface MasterProduct {
     id: string; title: string; status: string; metaEnabled?: boolean; currency?: string;
+    imageRefs?: string[]; canonicalPath?: string;
     variants: Array<{ sku?: string; id?: string; label?: string; priceMinor?: number }>;
 }
 const MASTER_API = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api').replace(/\/$/, '') + '/native-catalog/products';
@@ -141,7 +142,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
 
     useEffect( () => { void load(); return () => { ++loadRevision.current; }; }, [ load ] );
 
-    const masterVariants = new Map<string, { title: string; sku: string; status: string; intended: boolean; priceMinor?: number; currency?: string }>();
+    const masterVariants = new Map<string, { title: string; sku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
     const ambiguous = new Set<string>();
     let invalidMaster = 0;
     for ( const product of masters || [] ) {
@@ -150,7 +151,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
             const key = metaRetailerId( product.id, sku );
             if ( !key ) { invalidMaster += 1; continue; }
             if ( masterVariants.has( key ) ) ambiguous.add( key );
-            masterVariants.set( key, { title: product.title, sku, status: product.status, intended: product.metaEnabled === true, priceMinor: variant.priceMinor, currency: product.currency } );
+            masterVariants.set( key, { title: product.title, sku, label: variant.label, status: product.status, intended: product.metaEnabled === true, priceMinor: variant.priceMinor, currency: product.currency, imageUrl: product.imageRefs?.[0], canonicalPath: product.canonicalPath } );
         }
     }
     const providerCounts = new Map<string, number>();
@@ -160,12 +161,27 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const notIntended = linked.filter( p => !masterVariants.get( p.retailerId )?.intended || masterVariants.get( p.retailerId )?.status !== 'active' ).length;
     const missing = canCompare ? Array.from(masterVariants.entries()).filter( ([key, value]) => value.intended && value.status === 'active' && !providerCounts.has(key) && !ambiguous.has(key) ).length : 0;
 
+    const selectable = canCompare ? Array.from(masterVariants.entries()).filter(([key, item]) =>
+        item.intended && item.status === 'active' && item.currency === 'INR' && Number.isSafeInteger(item.priceMinor) && Number(item.priceMinor) > 0 && !ambiguous.has(key) && !providerCounts.has(key)) : [];
+    const selectMaster = ( key: string ) => {
+        const match = selectable.find(([id]) => id === key)?.[1];
+        if (!match) return;
+        setForm({ ...empty, retailerId: key, name: match.label && match.label !== 'Standard' ? match.title + ' - ' + match.label : match.title,
+            price: (Number(match.priceMinor) / 100).toFixed(2), imageUrl: match.imageUrl || '',
+            url: match.canonicalPath?.startsWith('/') && !match.canonicalPath.startsWith('//') ? 'https://wecare.digital' + match.canonicalPath : '' });
+    };
     const set = ( k: string, v: string ) => setForm( f => ( { ...f, [ k ]: v } ) );
 
     const handleCreate = async () => {
         if ( !form.retailerId.trim() || !form.name.trim() || !form.price )
         {
             toast.error( 'SKU (retailer id), name and price are required' ); return;
+        }
+        // New store items must join the authoritative product catalogue. Do not mass-publish
+        // or guess what an old, foreign retailer ID represents.
+        const match = selectable.find(([key]) => key === form.retailerId.trim())?.[1];
+        if ( !match || !/^\d+(?:\.\d{1,2})?$/.test(form.price.trim()) || Number(form.price) !== Number(match.priceMinor) / 100 || form.salePrice.trim() ) {
+            toast.error( 'Choose an active, WhatsApp-enabled master variant with its authoritative price; refresh if the catalogue changed. Sale prices are not independent checkout prices.' ); return;
         }
         setSaving( true );
         try
@@ -175,7 +191,6 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 retailerId: form.retailerId.trim(),
                 name: form.name.trim(),
                 price: Number( form.price ),
-                salePrice: form.salePrice ? Number( form.salePrice ) : undefined,
                 description: form.description || undefined,
                 imageUrl: form.imageUrl || undefined,
                 url: form.url || undefined,
@@ -299,6 +314,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         <div>
             <div style={ S.card }>
                 <h3 style={ { margin: '0 0 12px', fontSize: 'var(--text-md)', color: 'var(--accent)' } }>{ editId ? 'Edit product' : 'New product' }</h3>
+                { !editId && <div style={ { marginBottom: 12 } }>
+                    <Select label="Master variant for new WhatsApp item" value={ selectable.some(([key]) => key === form.retailerId) ? form.retailerId : '' }
+                        onChange={ selectMaster } disabled={ !canCompare || saving } options={ [ { value: '', label: 'Choose a master variant' }, ...selectable.map(([key, item]) => ({ value: key, label: item.title + ' · ' + item.sku })) ] } />
+                    { canCompare && !selectable.length && <p style={ { fontSize: 'var(--text-xs)' } }>No unpublished, WhatsApp-enabled master variants with verified identity and INR price. Set publication intent in Product Catalog first.</p> }
+                </div> }
                 <div style={ S.grid }>
                     { /* retailer_id is the SKU identity and the update payload cannot change it, so it is read-only while editing */ }
                     <div><label style={ S.label }>SKU / Retailer ID *</label><input style={ editId ? { ...S.input, background: '#f3f4f6', color: 'var(--text-muted)' } : S.input } value={ form.retailerId } disabled={ !!editId } onChange={ e => set( 'retailerId', e.target.value ) } placeholder="PMD9Q3P6" /></div>
@@ -306,7 +326,6 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                     <div><label style={ S.label }>{ editId ? 'Price (₹) — sent only if you change it' : 'Price (₹) *' }</label><input style={ S.input } type="number" value={ form.price } onChange={ e => set( 'price', e.target.value ) } placeholder="1999" /></div>
                     { /* sale_price and brand are create-only — the update payload has no branch for
                          either, so they are hidden while editing rather than reading as editable */ }
-                    { !editId && <div><label style={ S.label }>Sale price (₹)</label><input style={ S.input } type="number" value={ form.salePrice } onChange={ e => set( 'salePrice', e.target.value ) } placeholder="4599" /></div> }
                     { !editId && <div><label style={ S.label }>Brand</label><input style={ S.input } value={ form.brand } onChange={ e => set( 'brand', e.target.value ) } /></div> }
                     <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Image URL (public https)</label><input style={ S.input } value={ form.imageUrl } onChange={ e => set( 'imageUrl', e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/m/wecare-digital.png" /></div>
                     <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Product link</label><input style={ S.input } value={ form.url } onChange={ e => set( 'url', e.target.value ) } placeholder="https://wecare.digital/shop/merchandise/" /></div>
@@ -315,11 +334,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                     { editId
                         ? <Button variant="primary" onClick={ handleUpdate } loading={ saving }>Save changes</Button>
-                        : <Button variant="primary" onClick={ handleCreate } loading={ saving }>Create product</Button> }
+                        : <Button variant="primary" onClick={ handleCreate } loading={ saving } disabled={ !canCompare || !selectable.some(([key]) => key === form.retailerId.trim()) }>Create product</Button> }
                     { editId && <Button variant="secondary" onClick={ cancelEdit }>Cancel edit</Button> }
                 </div>
                 <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>
-                    Checkout joins on the exact master retailer ID, not a typed price or an arbitrary SKU. Use a verified master mapping; publication changes here do not change the website catalogue.
+                    New items must select a WhatsApp-enabled master variant and its authoritative price. Existing items are left unchanged for review. Publication changes here do not change the website catalogue.
                 </p>
                 <p style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 8 } }>
                     New products need Meta&apos;s automated WhatsApp commerce review (NO_REVIEW → APPROVED) before they appear in the catalog browse. Use a public https image or it will fail review.
