@@ -1022,10 +1022,29 @@ interface CatalogProductInput {
 }
 
 export async function listCatalogProductsAdmin ( catalogId: string, search?: string ): Promise<any[]> {
-  const qs = new URLSearchParams( { catalogId } );
-  if ( search ) qs.set( 'search', search );
-  const data = await apiCall<any>( `${WA_BIZ_BASE}/catalog-products?${qs.toString()}` );
-  return data?.products || [];
+  const products: any[] = [];
+  const seenIds = new Set<string>();
+  const seenCursors = new Set<string>();
+  let cursor: string | null = null;
+  for ( let page = 0; page < 50; page += 1 ) {
+    const qs = new URLSearchParams( { catalogId, limit: '100' } );
+    if ( search ) qs.set( 'search', search );
+    if ( cursor ) qs.set( 'after', cursor );
+    const result = await apiCallResult<{ products: any[]; paginationVersion: number; nextCursor: string | null }>( `${WA_BIZ_BASE}/catalog-products?${qs.toString()}` );
+    if ( !result.ok ) throw new Error( 'Meta catalogue could not be read completely: ' + result.failure.message );
+    const data = result.data;
+    if ( data?.paginationVersion !== 1 || !Array.isArray( data.products ) ) throw new Error( 'Catalogue pagination is unavailable; no complete listing can be verified.' );
+    for ( const product of data.products ) {
+      if ( !product?.id || seenIds.has( String( product.id ) ) ) throw new Error( 'Catalogue changed or repeated an item during pagination. Refresh and retry.' );
+      seenIds.add( String( product.id ) );
+      products.push( product );
+    }
+    if ( data.nextCursor === null ) return products;
+    if ( typeof data.nextCursor !== 'string' || !data.nextCursor || seenCursors.has( data.nextCursor ) ) throw new Error( 'Invalid or repeated Meta catalogue cursor.' );
+    seenCursors.add( data.nextCursor );
+    cursor = data.nextCursor;
+  }
+  throw new Error( 'Catalogue exceeds the bounded read limit; no complete listing can be verified.' );
 }
 
 export async function createCatalogProduct (
