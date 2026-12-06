@@ -278,6 +278,26 @@ class UnifiedShopPricingTests(unittest.TestCase):
         self.assertFalse(bad["prices"]["vault"]["available"])
         self.assertTrue(bad["prices"]["drop-docs"]["available"])
 
+    def test_public_shop_prices_exclude_private_and_free_cart_rows(self):
+        ordinary = {"id": "one", "slug": "anew", "status": "active", "currency": "INR",
+                    "websiteEnabled": True, "variants": [{"sku": "ANW7Q5K2", "priceMinor": 59900, "expressPaise": 4500}]}
+        disabled = {**ordinary, "id": "two", "slug": "hidden", "websiteEnabled": False}
+        qa = {**ordinary, "id": "native:commerce-test-2", "slug": "test"}
+        rows = service_pricing_native.resolve_shop_rows([ordinary, disabled, qa])
+        self.assertEqual(set(rows), {"anew"})
+        self.assertEqual(rows["anew"]["breakdown"]["totalPayablePaise"], 77037)
+        ordinary["variants"][0]["priceMinor"] = 89900
+        self.assertEqual(service_pricing_native.resolve_shop_rows([ordinary])["anew"]["paise"], 89900)
+        self.assertFalse(service_pricing_native.resolve_shop_rows([ordinary, ordinary])["anew"]["available"])
+
+    def test_free_track_cannot_enter_paid_cart(self):
+        with self.assertRaisesRegex(ValueError, "SHIPMENT_TRACK_FREE_NONPAYMENT_ONLY"):
+            express_policy.frozen_customer_cart_express_paise([{
+                "productId": express_policy.SHIPMENT_TRACK_PRODUCT_ID,
+                "variantId": express_policy.SHIPMENT_TRACK_VARIANT_ID,
+                "quantity": 1, "unitPricePaise": 4900, "expressPaise": 4500,
+            }])
+
     def test_invoice_preset_register_has_all_three_rate_tiers(self):
         path = (Path(__file__).resolve().parents[1] /
                 "src/content/invoicePresets.json")
