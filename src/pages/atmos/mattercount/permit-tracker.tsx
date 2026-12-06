@@ -17,15 +17,11 @@ import React from 'react';
 import PageMeta from '../../../components/PageMeta';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import RotatingHero from '../../../components/RotatingHero';
+import { homeHeroWords } from '../../../lib/publicHeroRotation';
 import PermitTracker from '../../../components/greenLedger/PermitTracker';
 import { PRODUCT_NAME } from '../../../lib/greenLedger/productName';
 
-const WORDS = [
-  { word: 'Permits', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'Renewals', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'Limits', tint: '#ede9fe', dot: '#9849e8' },
-  { word: 'Reminders', tint: '#fef9c3', dot: '#ca8a04' },
-];
+const WORDS = homeHeroWords( ['Permits', 'Renewals', 'Limits', 'Reminders'] );
 
 const TITLE = `${ PRODUCT_NAME } Permit tracker | WECARE.DIGITAL`;
 const DESCRIPTION = `Track permits, limits and renewal dates from your own records. See what is due or unknown. Free, browser-based, no login or supplied limits.`;

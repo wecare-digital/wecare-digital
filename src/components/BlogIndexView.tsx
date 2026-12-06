@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { BlogCard } from '../lib/public-blog';
 import { topicSlug } from '../lib/blog-index-props';
 import RotatingHero, { CycleWord } from './RotatingHero';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 import Breadcrumbs from './Breadcrumbs';
 import Pager from './Pager';
 import RssIcon from './RssIcon';
@@ -85,12 +86,7 @@ import { PublicSearchAccessories } from './PublicSearchControls';
  * prediction" - so the words name the subject matter rather than promising guides or product
  * updates, which is what the old sub-line implied and the posts do not deliver.
  */
-const HERO_WORDS: CycleWord[] = [
-  { word: 'clarity', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'practice', tint: '#fef3c7', dot: '#f0a818' },
-  { word: 'meaning', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'change', tint: '#ede9fe', dot: '#9849e8' },
-];
+const HERO_WORDS: CycleWord[] = homeHeroWords( ['clarity', 'practice', 'meaning', 'change'] );
 
 /** Where the full post list lives. Written post-build, beside the page it serves. Fetched once
  *  on mount now that "show every post" is the default rather than a search action. The name is

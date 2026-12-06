@@ -17,15 +17,11 @@ import React from 'react';
 import PageMeta from '../../../components/PageMeta';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import RotatingHero from '../../../components/RotatingHero';
+import { homeHeroWords } from '../../../lib/publicHeroRotation';
 import Scope12Inventory from '../../../components/greenLedger/Scope12Inventory';
 import { PRODUCT_NAME } from '../../../lib/greenLedger/productName';
 
-const WORDS = [
-  { word: 'Fuel', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'Electricity', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'Coverage', tint: '#ede9fe', dot: '#9849e8' },
-  { word: 'Gaps', tint: '#fef9c3', dot: '#ca8a04' },
-];
+const WORDS = homeHeroWords( ['Fuel', 'Electricity', 'Coverage', 'Gaps'] );
 
 const TITLE = `${ PRODUCT_NAME } Scope 1 and 2 inventory | WECARE.DIGITAL`;
 const DESCRIPTION = `Inventory fuel and purchased energy, check missing data and dates. Emissions stay UNKNOWN without reviewed factors. Free, browser-based, no login.`;

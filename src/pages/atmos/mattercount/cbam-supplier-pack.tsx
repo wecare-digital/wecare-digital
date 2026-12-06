@@ -17,15 +17,11 @@ import React from 'react';
 import PageMeta from '../../../components/PageMeta';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import RotatingHero from '../../../components/RotatingHero';
+import { homeHeroWords } from '../../../lib/publicHeroRotation';
 import CbamPack from '../../../components/greenLedger/CbamPack';
 import { PRODUCT_NAME } from '../../../lib/greenLedger/productName';
 
-const WORDS = [
-  { word: 'Installation', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'Products', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'Energy', tint: '#ede9fe', dot: '#9849e8' },
-  { word: 'Checklist', tint: '#fef9c3', dot: '#ca8a04' },
-];
+const WORDS = homeHeroWords( ['Installation', 'Products', 'Energy', 'Checklist'] );
 
 const TITLE = `${ PRODUCT_NAME } CBAM supplier pack | WECARE.DIGITAL`;
 const DESCRIPTION = `Draft a CBAM data list for EU buyers: installation, product, energy and precursors. Identify missing fields. Free, no login or emission figures.`;
