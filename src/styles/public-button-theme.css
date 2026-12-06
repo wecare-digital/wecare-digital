@@ -10,7 +10,7 @@
  */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) {
   --public-action-radius: var(--public-control-radius);
-  --public-search-radius: var(--public-control-radius);
+  --public-search-radius: var(--public-search-field-radius);
   --public-option-radius: var(--public-picker-option-radius);
   --public-popover-radius: var(--public-picker-radius);
 }

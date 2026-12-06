@@ -136,6 +136,41 @@ def _payment_templates(kind: str) -> Optional[Dict[str, Any]]:
         "itemThumbnail": template_media.DEFAULT_ORDER_ITEM_THUMBNAIL,
     }
 
+def resolve_shop_rows(rows) -> Dict[str, Any]:
+    """Live public prices for approved website listings, never internal or disabled items."""
+    result: Dict[str, Any] = {}
+    duplicates = set()
+    for product in rows:
+        if (not isinstance(product, Mapping) or product.get("status") != "active"
+                or product.get("websiteEnabled") is not True or product.get("currency") != "INR"
+                or str(product.get("id") or "").startswith("native:commerce-test-")):
+            continue
+        slug = product.get("slug")
+        variants = product.get("variants")
+        if (not isinstance(slug, str) or not slug or not isinstance(variants, list)
+                or len(variants) != 1 or not isinstance(variants[0], Mapping)):
+            continue
+        if slug in result:
+            duplicates.add(slug)
+            continue
+        variant = variants[0]
+        sku = str(variant.get("sku") or variant.get("id") or "")
+        try:
+            price = _variant_paise({"status": product["status"], "currency": product["currency"],
+                                    "priceMinor": variant.get("priceMinor")})
+            express = express_policy.expected_express_paise(product.get("id"), sku)
+            express_policy.verified_registered_fee(variant.get("expressPaise"), express)
+            if express == 0 or not sku:
+                continue
+            breakdown = (contribute_taxable.breakdown(price) if product.get("id") == express_policy.CONTRIBUTE_PRODUCT_ID
+                         else unified_pricing.price_components(price, express_paise=express))
+            result[slug] = {"available": True, "paise": price, "sku": sku, "breakdown": breakdown}
+        except Exception:
+            result[slug] = {"available": False}
+    for slug in duplicates:
+        result[slug] = {"available": False}
+    return result
+
 def resolve_all(product_reader: ProductReader) -> Dict[str, Any]:
     """Every public service slug's native price. No warm-sandbox cache here: a
     DynamoDB point read per slug is cheap and avoids serving a stale price across a
@@ -161,17 +196,24 @@ def resolve_all(product_reader: ProductReader) -> Dict[str, Any]:
             logger.warning(json.dumps({"event": "service_price_unavailable_native",
                                        "slug": slug, "error": type(error).__name__}))
             prices[slug] = {"available": False}
-    # Track Shipping is ordinary merchandise, not a sixth request service.
-    # Its public price preview still uses the SAME per-item checkout calculator.
+    # Shipment Track is a free, authenticated order action, never a payable cart.
     try:
         stored = product_reader(SHIPMENT_TRACK_SKU)
-        paise = _variant_paise(stored)
-        express_policy.verified_registered_fee(
-            stored.get("expressPaise") if isinstance(stored, Mapping) else None,
-            express_policy.STANDARD_EXPRESS_PAISE)
+        if (not isinstance(stored, Mapping)
+                or stored.get("status") != "active"
+                or stored.get("currency") != "INR"):
+            raise ValueError("free tracking SKU not available")
+        express_policy.verified_registered_fee(stored.get("priceMinor"), 0)
+        express_policy.verified_registered_fee(stored.get("expressPaise"), 0)
         prices["shipments-track"] = {
-            "available": True, "paise": paise,
-            "breakdown": unified_pricing.price_components(paise),
+            "available": True, "paise": 0, "free": True,
+            "breakdown": {
+                "itemSubtotalPaise": 0, "supplyGstPaise": 0, "supplyGstBps": 1800,
+                "delightPaise": 0, "expressPaise": 0,
+                "collectionBeforeConveniencePaise": 0, "convenienceFeePaise": 0,
+                "convenienceGstPaise": 0, "convenienceGstBps": 1800,
+                "totalPayablePaise": 0,
+            },
         }
     except Exception as error:  # noqa: BLE001 - one product must not blank other prices
         logger.warning(json.dumps({"event": "shipment_track_price_unavailable_native",
