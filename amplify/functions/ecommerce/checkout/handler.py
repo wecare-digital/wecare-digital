@@ -3345,6 +3345,8 @@ def _website_f003_payment(identity, body, origin, action):
             return adapter.public_payment(current_manifest, current, number)
 
         if action == "drop-docs-web-payment-status":
+            if a and _automatic_website_capture(identity, keys, attempts, a, origin, allow_f003=True):
+                return answer(200, state())
             return answer(200, adapter.public_payment(manifest, a, number))
 
         # A status read remains possible during rollback; no payable options
@@ -4501,6 +4503,42 @@ def _resume_binding(keys, slot_row, attempt, *, allow_f003=False):
     return binding
 
 
+def _automatic_website_capture(identity, keys, attempts, owned, origin, *, allow_f003=False):
+    """Provider readback for the same immutable active attempt; never reopen checkout."""
+    from lambda_utils.ecommerce import website_payment_recheck
+
+    if (owned.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
+            or owned.get("status") != payment_attempt.PAYMENT_PENDING
+            or (owned.get("singleOrderService") is True and not allow_f003)):
+        return False
+    try:
+        now = int(time.time())
+        row, current = customer_checkout_slot.active(
+            keys, attempts, customer_id=identity.customer_id, now=now)
+        if (current.get("paymentAttemptId") != owned.get("paymentAttemptId")
+                or current.get("providerOrderId") != owned.get("providerOrderId")):
+            return False
+        binding = _resume_binding(keys, row, current, allow_f003=allow_f003)
+        if not binding or (allow_f003 and binding.get("requestKey") != owned.get("websiteRequestKey")):
+            return False
+
+        def settle(attempt, result):
+            response = _settle_website_capture(identity, keys, attempt, result, origin)
+            return response["statusCode"] == 200
+
+        return website_payment_recheck.reconcile(
+            attempts=attempts, owner=identity.customer_id, attempt=current,
+            binding=binding, now=now, active_key=razorpay_orders.public_key_id,
+            account_mode=razorpay_orders.account_mode,
+            read_capture=razorpay_verify.website_order_recovery, settle=settle) == "captured"
+    except Exception as error:
+        # A readback outage is not a failed/expired payment. Preserve the
+        # active slot and the scheduled independent reconciliation path.
+        logger.warning(json.dumps({"event": "website_automatic_capture_unavailable",
+                                   "error": type(error).__name__}))
+        return False
+
+
 def _resume_checkout(identity, body, origin):
     """Explicit customer retry of an existing order, never a create path."""
     if (not isinstance(body, dict) or set(body) != {"action", "paymentAttemptId"}
@@ -4575,6 +4613,17 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
     owned = customer_auth.authorize_resource(identity, stored, owner_field="customerId")
     if owned.get("checkoutMode") == payment_attempt.WEBSITE_DUE_MODE:
         return _hardened(cors_response(409, {"error": "DUES_RECONCILIATION_REQUIRED"}, origin))
+    if (owned.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE
+            and owned.get("status") == payment_attempt.PAYMENT_PENDING
+            and owned.get("singleOrderService") is not True):
+        try:
+            if _automatic_website_capture(identity, _keys_table(), _attempts_table(), owned, origin):
+                refreshed = _attempts_table().get_item(
+                    Key={"paymentAttemptId": attempt_id}, ConsistentRead=True).get("Item")
+                owned = customer_auth.authorize_resource(identity, refreshed, owner_field="customerId")
+        except Exception as error:
+            logger.warning(json.dumps({"event": "website_status_refresh_unavailable",
+                                       "error": type(error).__name__}))
     if not owned.get("finalizationStage"):
         # Not yet finalized -- which is the closed-tab shape, where the webhook gave the attempt
         # order identity and nothing wrote the order record. `_finalize_from_claim` decides from
