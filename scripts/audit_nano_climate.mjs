@@ -159,9 +159,11 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   // Poll the actual terminal state, not Playwright's isVisible() on an
   // opacity:0 canvas (which is considered visible), nor progressive paint.
   // The 12-second app watchdog must get a chance to expose its retry UI.
-  const deadline=Date.now()+18000;
+  // A failed first attempt can recover; certify that only with real tiles.
   let observed, mapState='pending';
-  do {
+  const observeTerminal = async (duration, waitThroughFailure=false) => {
+    const deadline=Date.now()+duration;
+    do {
     observed=await map.evaluate(el=>{
       const visible=node=>{
         if(!node)return false;
@@ -173,9 +175,30 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
       return {phase:el.getAttribute('data-map-phase'),canvasVisible:visible(el.querySelector('.vl-live-side-map-canvas')),toolbarVisible:visible(toolbar),fallbackText:visible(fallback)?fallback.querySelector('p')?.textContent?.trim()||'': '',retryVisible:visible(fallback?.querySelector('button'))};
     });
     mapState=classifyClimateMapObservation(observed);
-    if(mapState!=='pending')break;
-    await page.waitForTimeout(150);
-  }while(Date.now()<deadline);
+      if(mapState==='ready'||mapState==='unavailable'||(mapState==='failed'&&!waitThroughFailure))break;
+      await page.waitForTimeout(150);
+    }while(Date.now()<deadline);
+  };
+  await observeTerminal(18000);
+  if(climateFixture && mapState==='failed'){
+    evidence.mapFirstAttempt=observed;
+    check(await map.locator('.vl-live-side-map-placeholder[role=status]').isVisible(),'First failed map attempt lacks an honest fallback');
+    check(!(await layers.count()),'First failed map attempt exposes provider controls');
+    // Give a late tile event a bounded chance to recover before a single
+    // explicit, read-only retry. A second failure remains a failed gate.
+    await observeTerminal(4000,true);
+    if(mapState==='failed'){
+      const retry=map.getByRole('button',{name:'Try again',exact:true});
+      try {
+        await retry.click({timeout:3000});
+        evidence.mapRetried=true;
+      } catch(error) {
+        await observeTerminal(1000);
+        if(mapState!=='ready')throw error;
+      }
+      await observeTerminal(25000,true);
+    }
+  }
   evidence.mapObservation=observed;
   if(mapState==='pending')throw new Error('Map lifecycle did not settle: '+JSON.stringify(observed));
   if(mapState==='ready'){
