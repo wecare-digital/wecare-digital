@@ -30,12 +30,13 @@ interface Props {
   editorOpen?: boolean;
   emptyAddressLabel?: string;
   showAddress?: boolean;
+  addressLabel?: string;
   onEditProfile: () => void;
   onEditAddress: () => void;
 }
 
 const CheckoutIdentityCard: React.FC<Props> = ( {
-  identity, editorOpen, emptyAddressLabel, showAddress = true, onEditProfile, onEditAddress, compact = false,
+  identity, editorOpen, emptyAddressLabel, showAddress = true, addressLabel = 'Deliver', onEditProfile, onEditAddress, compact = false,
 } ) => {
   const locked = !!editorOpen;
 
@@ -51,21 +52,21 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
           <dd><span className="identity-value">{ identity.name }</span></dd>
         </div>
 
-        { !compact && identity.username && (
+        { identity.username && (
           <div className="identity-row">
             <dt>WhatsApp username</dt>
             <dd><span className="identity-value">{ identity.username }</span></dd>
           </div>
         ) }
 
-        { !compact && identity.companyName && (
+        { identity.companyName && (
           <div className="identity-row">
             <dt>Organisation</dt>
             <dd><span className="identity-value">{ identity.companyName }</span></dd>
           </div>
         ) }
 
-        { !compact && identity.designation && (
+        { identity.designation && (
           <div className="identity-row">
             <dt>Job title</dt>
             <dd><span className="identity-value">{ identity.designation }</span></dd>
@@ -92,7 +93,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
         ) }
 
         { showAddress && <div className="identity-row identity-address-row">
-          <dt>Deliver</dt>
+          <dt>{ addressLabel }</dt>
           <dd>
             <span className="identity-value">
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }

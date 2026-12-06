@@ -23,7 +23,12 @@ const required = [
   [read('src/styles/tokens.css'), '--public-form-focus-width: 2px;'],
   [read('src/pages/_app.tsx'), "data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }"],
   [read('src/pages/_app.tsx'), 'focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" />'],
-  [read('src/components/orders/SubmitRequestForm.tsx'), 'background:var(--public-lime-tint)'],
+  [read('src/components/orders/SubmitRequestForm.tsx'), 'background:var(--public-task-field-surface)'],
+  [read('src/components/orders/SubmitRequestForm.tsx'), 'unified-checkout-container public-auth-task-container'],
+  [read('src/components/orders/OrderServiceFrame.tsx'), 'unified-checkout-container public-auth-task-container'],
+  [forms, 'background: var(--public-task-field-surface);'],
+  [forms, 'border:0; border-radius:var(--public-home-surface-radius);'],
+  [read('src/components/cart/CartPage.tsx'), 'className="cart-sku"'],
   [read('src/components/RotatingHero.tsx'), 'font-size:var(--public-hero-size)'],
   [read('src/pages/index.tsx'), 'font-size:var(--public-hero-size)'],
   [read('src/components/greenLedger/FormFields.tsx'), 'data-public-form-field=""'],
@@ -41,6 +46,7 @@ const required = [
   [forms, '.sr-form select, .sr-form input[type="date"]'],
 ];
 for (const [source, needle] of required) assert.ok(source.includes(needle), 'Public experience contract: ' + needle);
+assert.ok(!read('src/components/cart/CartPage.tsx').includes('<p className="cart-price"'), 'Cart rows must not repeat the price breakdown');
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {
   const source = read('src/components/greenLedger/' + name + '.tsx');
   assert.ok(source.includes('<GreenLedgerStyles />') && !source.includes('<style jsx global>'), name + ' duplicated calculator stylesheet');

@@ -56,9 +56,10 @@ async function run(name,width,fn,settings={}) {
         if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='quote'){
           assert.equal(body.lineItems.length,1);
           assert.equal(body.lineItems[0].quantity,1,'Only one unit may be quoted');
-          assert.equal(body.lineItems[0].catalogReference.options.variantId,'WCTEST1R26');
+          assert.equal(body.lineItems[0].catalogReference.options.variantId,settings.variantId||'WCTEST1R26');
           await quoteGate;
           if(!profileSaved)return json(route,{error:settings.needsDetails,quote:quote.quote},409);
+          if(settings.variantId==='GOS7K4M2')return json(route,{status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Relay OS',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,supplyGstPaise:0,deliveryPaise:0,discountPaise:0,convenienceFeePaise:0,convenienceGstPaise:0,totalPaise:89900}}});
           if(settings.changedPrice)return json(route,{...quote,quote:{...quote.quote,charges:{...quote.quote.charges,convenienceFeePaise:3,totalPaise:101}}});
           return json(route,quote);
         }
@@ -160,6 +161,26 @@ try{
       }finally{await auth.close();}
     });
   });
+  await run('Relay OS SKU without repeated price',width,async({page,calls,releaseQuote,check})=>{
+    await page.addInitScript(()=>localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId:'2d5dff1a-2542-5839-9c6e-e65d10fcc643',variantId:'GOS7K4M2',ref:'2d5dff1a-2542-5839-9c6e-e65d10fcc643:GOS7K4M2',slug:'grahak-os',name:'Relay OS',formattedPrice:'₹899.00',quantity:1}])));
+    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+    const row=page.locator('.cart-row');
+    await row.waitFor();
+    await check('exact item name and SKU, no duplicate price',async()=>{
+      assert.equal(await row.count(),1);
+      assert.equal(await row.locator('.cart-name').textContent(),'Relay OS');
+      assert.equal(await row.locator('.cart-sku').textContent(),'SKU: GOS7K4M2');
+      assert.equal(await row.locator('.cart-price').count(),0);
+      assert.doesNotMatch(await row.textContent(),/₹899|base/i);
+      assert.deepEqual(await page.locator('.cart-in.public-auth-task-container').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]}),['0px','0px','0px','0px']);
+    });
+    releaseQuote();
+    await page.locator('.receipt-total dd').waitFor();
+    await check('synthetic verified quote remains authoritative',async()=>{
+      assert.equal(await page.locator('.receipt-total dd').textContent(),'₹899.00');
+      assert.ok(calls.some(c=>c.action==='quote'&&c.body.lineItems[0].catalogReference.options.variantId==='GOS7K4M2'));
+    });
+  },{variantId:'GOS7K4M2'});
   for(const legacy of ['quantity','multiple']){
     await run('legacy '+legacy,width,async({page,calls,releaseQuote,check})=>{
       const first={ref:'native:commerce-test-1:WCTEST1R26',productId:'native:commerce-test-1',variantId:'WCTEST1R26',slug:'',name:'Commerce Test - Rs 1',formattedPrice:'₹0.99',quantity:legacy==='quantity'?2:1};
@@ -391,7 +412,9 @@ try{
             parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
             controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
         });
-        assert.deepEqual(geometry.surface,surface,'Panel surface matches Home');
+        assert.equal(geometry.surface[0],surface[0],'Panel tint matches Home');
+        assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
+        assert.equal(geometry.surface[3],surface[3],'Panel radius matches Home');
         assert.ok(geometry.width<=680&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
@@ -406,8 +429,7 @@ try{
         await phone.blur();
         assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth idle field uses approved tint');
         assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
-        // An ordinary public request field outside the task card still uses
-        // the original translucent tint. No submit, provider call or record.
+        // Public request fields use the same task field tint. No submit, provider call or record.
         const ordinaryTint=await page.evaluate(()=>{
           const fixture=document.createElement('div');
           fixture.className='sr-form'; fixture.inert=true; fixture.setAttribute('aria-hidden','true');
@@ -416,7 +438,7 @@ try{
           fixture.append(field); document.body.append(fixture);
           try{return getComputedStyle(field).backgroundColor;}finally{fixture.remove();}
         });
-        assert.equal(ordinaryTint,'rgba(209, 244, 112, 0.22)','Opaque task tint does not leak to ordinary public fields');
+        assert.equal(ordinaryTint,'rgb(232, 238, 215)','Ordinary public request fields match checkout');
         await phone.fill('9000000000');
         await phone.blur();
         assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth filled field uses approved tint');
@@ -442,9 +464,9 @@ try{
         const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
         const idle=await idleColors();
         assert.ok(idle.length>=9,'Required form controls are open and visible');
-        assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),0);
-        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),0);
-        assert.equal(await page.getByLabel('Job title',{exact:true}).count(),0);
+        assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
+        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),1);
+        assert.equal(await page.getByLabel('Job title',{exact:true}).count(),1);
         assert.ok(idle.every(f=>f.color==='rgb(232, 238, 215)'),JSON.stringify(idle));
         const first=page.getByLabel('First name',{exact:true});
         await first.fill('Synthetic');

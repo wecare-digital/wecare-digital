@@ -187,7 +187,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
                 <div className="shop-card-actions">
-                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>{REQUEST_SKUS[listing.slug] ? 'Open in Orders' : 'Open'}</Link> }
+                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( REQUEST_SKUS[listing.slug] ? 'Open in Orders: ' : 'Open ' ) + listing.name }>{REQUEST_SKUS[listing.slug] ? 'Open in Orders' : 'Open'}</Link> }
                   {listing.slug === 'request-pickup' && <small>Pickup availability is confirmed in Orders.</small>}
                   { quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
                     disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }

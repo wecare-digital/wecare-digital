@@ -15,7 +15,7 @@
   --control-border: transparent;
   --control-border-hover: transparent;
   --control-border-focus: transparent;
-  --control-bg: var(--public-lime-tint);
+  --control-bg: var(--public-task-field-surface);
   --control-fg: var(--public-text);
   --control-fg-muted: var(--public-muted);
   --focus-ring: none;
@@ -264,14 +264,14 @@
 @media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
 @media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
 @media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
-/* Home ClosingBand surface, applied only to the Auth and primary cart tasks.
- * Share its lime outline, tint and 14px corner, with a readable form measure.
- * Keep the existing public action theme and the service checkout routes intact. */
+/* Shared Home ClosingBand surface for public auth, checkout and requests.
+ * Share its tint and 14px corner, with a readable form measure; task panels have no perimeter border.
+ * Keep the existing public action theme and service-specific layouts intact. */
 .public-auth-task-container,
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
   width:min(100%,680px); max-width:100%; min-width:0; margin:0;
   padding:clamp(24px,4vw,40px);
-  border:var(--public-home-surface-border); border-radius:var(--public-home-surface-radius);
+  border:0; border-radius:var(--public-home-surface-radius);
   background:var(--public-home-surface); box-shadow:none;
   box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
 }
@@ -285,9 +285,6 @@
 @media(horizontal-viewport-segments:2){
   /* RotatingHero already keeps its layout within the active pane. */
   :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(12px,2vw,24px)}
-}
-@media(forced-colors:active){
-  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{border-color:CanvasText}
 }
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
@@ -374,7 +371,7 @@
   max-inline-size: 100%;
   border: 0;
   border-radius: var(--public-action-radius);
-  background: var(--public-form-rest-surface, var(--public-lime-tint));
+  background: var(--public-task-field-surface);
   color: var(--public-text);
   box-shadow: none;
 }
@@ -399,6 +396,7 @@
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control:focus-within {
   border: 0;
   box-shadow: none;
+  background-color: var(--public-task-field-surface);
   outline: 2px solid var(--public-brand-green);
   outline-offset: 2px;
 }
@@ -457,7 +455,7 @@
   text-align: start;
 }
 :root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-placeholder { color: var(--public-muted); }
-:root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-trigger[aria-expanded="true"] { background: var(--public-hover-surface); }
+:root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-trigger[aria-expanded="true"] { background: var(--public-task-field-surface); outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
 :root:has([data-public-auth-button-theme="active"]) .country-panel {
   border-block-start: 3px solid var(--public-brand-lime);
   border-radius: var(--public-popover-radius);
@@ -572,7 +570,7 @@
   --control-border: transparent;
   --control-border-hover: transparent;
   --control-border-focus: transparent;
-  --control-bg: var(--public-lime-tint);
+  --control-bg: var(--public-task-field-surface);
   --control-fg: var(--public-text);
   --control-fg-muted: var(--public-muted);
   --focus-ring: none;
@@ -660,52 +658,7 @@
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] { overflow: visible; }
 }
 
-/* Normal ordinary-field focus: a short high-contrast mark inside existing
- * inline padding, not a perimeter border, underline or glow. Leave native
- * and forced-colour controls under their existing contracts. */
-@media (forced-colors: none) {
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
-    .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
-    [data-public-form-field],
-    .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
-    .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
-    [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea
-  ):not(:where([type="search"],[type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="hidden"],[data-ui-raw],[data-public-ui],.amplify-input,.amplify-select,.amplify-field-group__control)):focus {
-    border: 0;
-    /* Set the width explicitly: the none shorthand alone retains a medium
-     * computed width in some browser engines. The internal mark is the cue. */
-    outline: 0 none;
-    outline-offset: 0;
-    box-shadow: none;
-    background-color: var(--public-brand-lime);
-    background-image: linear-gradient(var(--public-text), var(--public-text));
-    background-repeat: no-repeat;
-    background-position: left 4px center;
-    background-size: 3px 16px;
-  }
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
-    .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
-    [data-public-form-field],
-    .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
-    .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
-    [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea
-  ):not(:where([type="search"],[type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="hidden"],[data-ui-raw],[data-public-ui],.amplify-input,.amplify-select,.amplify-field-group__control)):dir(rtl):focus {
-    background-position: right 4px center;
-  }
-  /* Preserve the actual native-select arrow's existing size and end inset.
-   * Its normal background declarations are already important. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form select, select[data-public-form-field]):not(:where([data-ui-raw],[data-public-ui],.amplify-select,.amplify-field-group__control)):focus {
-    background-image: var(--control-arrow), linear-gradient(var(--public-text), var(--public-text)) !important;
-    background-repeat: no-repeat, no-repeat !important;
-    background-position: right var(--control-arrow-inset) center, left 4px center !important;
-    background-size: var(--control-arrow-size) var(--control-arrow-size), 3px 16px !important;
-  }
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form select, select[data-public-form-field]):not(:where([data-ui-raw],[data-public-ui],.amplify-select,.amplify-field-group__control)):dir(rtl):focus {
-    background-position: left var(--control-arrow-inset) center, right 4px center !important;
-  }
-}
-
-/* Auth and Checkout share an opaque tint, including empty, filled and
+/* Customer task forms share an opaque tint, including empty, filled and
  * invalid idle fields. Preserve the existing active focus mark and dropdown
  * interaction styling. The inner phone input uses its wrapper surface. */
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
