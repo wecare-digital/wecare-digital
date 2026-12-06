@@ -483,7 +483,7 @@ const TotpSetup: React.FC = () => {
           border-radius:9999px;font-size:14px;font-weight:600;
           letter-spacing:-.125px;line-height:1;white-space:nowrap;
         }
-        .ts-mark-on{background:#d1f470;color:#1a3a2a}
+        .ts-mark-on{background:#d1f470;color:var(--text,#1a1a1a)}
         /* Negative state is NOT a second lime tint: a static neutral hairline,
            because it is not one of our surfaces, it is the absence of one. */
         .ts-mark-off{background:#fff;border:1px solid #e5e7eb;color:rgba(0,0,0,.54)}
@@ -497,14 +497,14 @@ const TotpSetup: React.FC = () => {
           margin:0 0 4px;box-shadow:none;min-height:0;
         }
         .ts-pill:hover:not(:disabled){
-          border-color:#d1f470;color:#1a3a2a;transform:translateY(-2px);
-          box-shadow:0 4px 12px rgba(26,58,42,.12);
+          border-color:#d1f470;color:var(--text,#1a1a1a);transform:translateY(-2px);
+          box-shadow:0 4px 12px rgba(0,0,0,.12);
         }
-        .ts-pill:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px #1a3a2a}
+        .ts-pill:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--text,#1a1a1a)}
         .ts-pill:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 
         .ts-steps{margin-top:6px}
-        .ts-link{color:#1a3a2a;text-decoration:underline}
+        .ts-link{color:var(--text,#1a1a1a);text-decoration:underline}
 
         /* ===== .code-body, verbatim: #000 panel, 14px radius, white stroke ===== */
         .ts-key{
@@ -539,7 +539,7 @@ const TotpSetup: React.FC = () => {
           font-size:20px;font-weight:400;line-height:1.4;letter-spacing:-.125px;
           color:rgba(0,0,0,.898);
         }
-        .ts-choice input{accent-color:#1a3a2a;width:18px;height:18px;min-height:0}
+        .ts-choice input{accent-color:var(--text,#1a1a1a);width:18px;height:18px;min-height:0}
 
         /* Notes take the body rung. The warning uses the neutral --warning, not the
            dark green: a state that cannot be told from another state is not a
@@ -548,7 +548,7 @@ const TotpSetup: React.FC = () => {
           font-size:20px;font-weight:400;line-height:1.4;letter-spacing:-.125px;
           margin:22px 0 0;padding:14px 18px;border-radius:14px;max-width:560px;
         }
-        .ts-note-ok{background:#fafafa;border:1px solid #e5e7eb;color:#1a3a2a}
+        .ts-note-ok{background:#fafafa;border:1px solid #e5e7eb;color:var(--text,#1a1a1a)}
         .ts-note-warn{background:var(--warning-bg);border:1px solid var(--warning);color:var(--warning)}
 
         /* ===== factor chooser ===== */
