@@ -107,7 +107,15 @@ try{
       const button=page.getByRole('button',{name:'Checkout',exact:true});
       assert.equal(await button.count(),1);
       assert.ok(await button.isEnabled());
+      assert.equal(await page.getByRole('heading',{name:'Customer details',exact:true}).count(),1);
+      assert.equal(await page.getByText('Checkout saves your details and opens secure payment.',{exact:true}).count(),0);
+      assert.equal(await page.getByText('Checkout verifies your details before you review the total.',{exact:true}).count(),0);
       assert.ok(await page.evaluate(()=>document.querySelector('.receipt-total').getBoundingClientRect().bottom<=document.querySelector('.cart-pay-website').getBoundingClientRect().top+1));
+      assert.ok(await page.evaluate(()=>{
+        const total=document.querySelector('.receipt-total').getBoundingClientRect();
+        const action=document.querySelector('.cart-pay-website').getBoundingClientRect();
+        return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.height>=52;
+      }),'Total and Checkout share the same content edges');
       const container=page.locator('section.cart-in.public-auth-task-container');
       assert.equal(await container.count(),1);
       for(const part of ['.cart-customer-summary','.cart-order-summary','.cart-payment-panel','.receipt-total','.cart-pay-website']){
@@ -149,6 +157,13 @@ try{
       await page.waitForFunction(()=>{const b=document.querySelector('.cart-profile-payment-actions .checkout-profile-primary');return b&&!b.disabled;});
       await check('amount and single action below order',async()=>{
         assert.equal(await page.getByRole('button',{name:'Save details',exact:true}).count(),0);
+        assert.equal(await page.getByText('Checkout saves your details and opens secure payment.',{exact:true}).count(),0);
+        assert.equal(await page.getByText('Checkout verifies your details before you review the total.',{exact:true}).count(),0);
+        assert.ok(await page.evaluate(()=>{
+          const total=document.querySelector('.receipt-total').getBoundingClientRect();
+          const action=document.querySelector('.cart-profile-payment-actions .checkout-profile-primary').getBoundingClientRect();
+          return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.top>=total.bottom-1&&action.height>=52;
+        }),'Profile checkout action aligns with the amount');
         assert.equal(await page.locator('.cart-pay-website').count(),0);
         assert.equal(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true}).count(),1);
         assert.equal(await page.locator('.cart-payment-panel .receipt-total dd').textContent(),'₹1.00');
