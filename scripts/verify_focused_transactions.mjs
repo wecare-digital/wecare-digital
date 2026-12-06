@@ -294,11 +294,37 @@ try{
       await row.waitFor({timeout:9000});
       assert.equal(await row.locator('td').nth(0).innerText(),'₹123.45');
       assert.equal(await row.locator('td').nth(1).innerText(),'Unpaid');
-      const link=row.getByRole('link',{name:'Review & Pay',exact:true});
+      await row.locator('.orm-more').click();
+      const menu=page.getByRole('dialog',{name:'Order actions'});
+      const link=menu.getByRole('link',{name:'Review & Pay',exact:true});
       assert.equal(await link.getAttribute('href'),'/checkout/#due=qa-invoice');
       assert.equal(await page.getByRole('heading',{name:'Outstanding dues'}).count(),0);
     });
   },{dues:[{invoiceId:'qa-invoice',invoiceNumber:'INV-QA-001',amountPaise:12345,currency:'INR'}]});
+  await run('verified dues in continuous paid order menu',width,async({page,check,calls})=>{
+    await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
+    await check('Review & Pay before Contribute; multiple dues require an exact choice',async()=>{
+      await page.locator('.ord-due-row').filter({hasText:'INV-QA-002'}).waitFor();
+      await page.getByRole('button',{name:'More actions for WD-ORD-QA0001',exact:true}).click();
+      const menu=page.getByRole('dialog',{name:'Order actions'});
+      await menu.getByRole('button',{name:'Review & Pay',exact:true}).waitFor();
+      const labels=await menu.locator('.orm-title').allTextContents();
+      assert.equal(labels[labels.indexOf('Review & Pay')+1],'Contribute');
+      assert.equal(await menu.locator('.orm-section').count(),0);
+      await menu.getByRole('button',{name:'Review & Pay',exact:true}).click();
+      const chooser=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Choose invoice',exact:true})});
+      await chooser.waitFor();
+      const invoiceLinks=chooser.getByRole('link',{name:'Review & Pay',exact:true});
+      assert.deepEqual(await invoiceLinks.evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['/checkout/#due=qa-invoice-one','/checkout/#due=qa-invoice-two']);
+      assert.ok(await chooser.evaluate(el=>Boolean(document.querySelector('.ord-list').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)));
+      assert.ok(!calls.some(c=>/prepare|verify|resume/.test(c.action)));
+      await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
+      await chooser.waitFor({state:'detached'});
+    });
+  },{orders:[{orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'}],dues:[
+    {invoiceId:'qa-invoice-one',invoiceNumber:'INV-QA-001',amountPaise:12345,currency:'INR'},
+    {invoiceId:'qa-invoice-two',invoiceNumber:'INV-QA-002',amountPaise:23456,currency:'INR'}
+  ]});
   await run('dues failure',width,async({page,check})=>{
     await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
     await check('due error remains distinct from empty',async()=>{
