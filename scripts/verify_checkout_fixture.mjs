@@ -148,6 +148,10 @@ async function runScenario(browser,width,mode) {
         return route.fulfill({status:200,headers:{'content-type':'text/plain','content-disposition':'attachment; filename="synthetic-checkout-fixture.txt"'},body:'SYNTHETIC CHECKOUT QA ONLY - NOT AN INVOICE'});
       }
       if(url.pathname==='/api/ecommerce/checkout'&&method==='POST'){
+        if(req.postDataJSON()?.action==='customer-dues-list'){
+          assert.deepEqual(req.postDataJSON(),{action:'customer-dues-list'});
+          return json(route,{invoices:[]});
+        }
         if(req.postDataJSON()?.action==='request-service-web-summaries') return json(route,{requestsByOrder:{}});
         native++;return json(route,{error:'TEST_BLOCKED'},400);
       }
@@ -230,7 +234,7 @@ async function runScenario(browser,width,mode) {
       assert.ok(layout.fullWidthUsername&&layout.contained,'Full-width username; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow&&layout.workSameRow,'Balanced desktop name and work rows');
       await captureSnapshot('name-only-profile');
-      await page.getByRole('button',{name:'Save & continue',exact:true}).click();
+      await page.getByRole('button',{name:'Save details',exact:true}).click();
       await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
       assert.ok(profileBootstrap&&profileSaved);
     }
@@ -592,6 +596,10 @@ async function verifyPaidRequestJourney(amendment = false) {
         }
         if (url.pathname === '/api/ecommerce/checkout' && method === 'POST') {
           const body = req.postDataJSON();
+          if (body.action === 'customer-dues-list') {
+            assert.deepEqual(body,{action:'customer-dues-list'});
+            return json(route,{invoices:[]});
+          }
           if (body.action === 'request-service-web-summaries') {
             assert.deepEqual(body.orderNumbers, [number]);
             const saved = [ { reference, paidReference }, { reference: reference2, paidReference: paidReference2 } ].slice(0, verifies);
@@ -1089,3 +1097,6 @@ try {
 }
 console.log('Checkout fixture summary: '+JSON.stringify({engine,failures,scenes:evidence.length,syntheticOnly:true}));
 assert.equal(failures.length,0,failures.join('\n'));
+if (engine === 'chromium' && process.env.PUBLIC_QA_F004_ONLY !== '1' && (snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1')) {
+  await import('./verify_focused_transactions.mjs');
+}

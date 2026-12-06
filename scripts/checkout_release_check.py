@@ -72,13 +72,13 @@ def check_html(path, html, export_dir=None):
         if export_dir is not None and not (export_dir / stylesheet.lstrip('/')).is_file():
             failures.append(f'{path}: missing exported public stylesheet')
         return failures
-    # The owner-approved canonical checkout is the ONLY focused transaction
-    # route. Legacy checkout URLs and other public pages keep their old chrome.
-    focused_checkout = path == '/checkout/'
+    # Only canonical Checkout and Orders omit promotional chrome.
+    # Legacy routes and other public pages retain their existing contracts.
+    focused_checkout = path in ('/checkout/', '/orders/')
     required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
     failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
     if focused_checkout:
-        if page.checkout_loading_shells != 1:
+        if path == '/checkout/' and page.checkout_loading_shells != 1:
             failures.append(f'{path}: expected one static busy checkout shell')
         if page.public_theme_markers != 1:
             failures.append(f'{path}: expected exactly one active public theme marker')
@@ -138,10 +138,13 @@ def check_focused_checkout_contract():
         ('floating widget returned', '/checkout/', focused + '<a href="https://wa.me/message/APDM5HUWH26SG1">Support</a>', 'unexpected default WhatsApp widget'),
         ('missing terms', '/checkout/', focused.replace('href="/terms/"', 'href="/other/"'), 'required legal/support destination missing: /terms/'),
         ('missing busy state', '/checkout/', focused.replace('aria-busy="true"', 'aria-busy="false"'), 'expected one static busy checkout shell'),
-        ('normal public chrome', '/orders/', header + main + tail, None),
+        ('focused orders', '/orders/', header + marker + '<main><h1>Orders</h1></main>', None),
+        ('orders footer returned', '/orders/', focused + tail, 'unexpected promotional checkout chrome'),
+        ('orders missing theme', '/orders/', header + main, 'expected exactly one active public theme marker'),
+        ('normal public chrome', '/orders/request/', header + main + tail, None),
         ('legacy checkout keeps chrome', '/checkout/status/', header + main + tail, None),
         ('legacy missing footer', '/checkout/success/', focused, 'missing footer'),
-        ('normal missing widget', '/orders/', header + main + '<footer></footer>', 'default WhatsApp widget missing'),
+        ('normal missing widget', '/orders/request/', header + main + '<footer></footer>', 'default WhatsApp widget missing'),
     ]
     failures = []
     for label, path, html, expected in cases:
@@ -263,6 +266,15 @@ def check_orders_history_source():
     if '<OrderActionsMenu' not in jsx or 'fetchInvoiceUrl' not in jsx or 'MY_INVOICE_URL' not in source('src/lib/customerInvoice.ts'):
         failures.append('orders: invoice download and More actions must remain available')
 
+    # The only invoice number shown in history is the authenticated unpaid
+    # invoice projection, in its dedicated payable row. Other order-detail
+    # fields and invoice numbers remain forbidden in this component.
+    if ('dueCheckoutHref( due.invoiceId )' not in jsx or
+            'dues.rows.map( due => (' not in jsx or
+            '{ due.invoiceNumber }' not in jsx):
+        failures.append('orders: verified unpaid invoice row and review link required')
+    detail_guard_jsx = jsx.replace('{ due.invoiceNumber }', '', 1)
+
     forbidden = (
         ('detail component or expand state',
          r'\b(?:OrderDetail|OrderReceipt|expandedOrder|setExpandedOrder|selectedOrder|setSelectedOrder|setExpanded|openOrderDetails|toggleOrderDetails)\b'),
@@ -273,7 +285,7 @@ def check_orders_history_source():
         ('retired order-detail checkout action', r'\baction\s*:\s*[\'"]order[\'"]'),
     )
     for label, pattern in forbidden:
-        if re.search(pattern, jsx, flags=re.IGNORECASE if label == 'inline expandable receipt or dialog' else 0):
+        if re.search(pattern, detail_guard_jsx, flags=re.IGNORECASE if label == 'inline expandable receipt or dialog' else 0):
             failures.append('orders: forbidden ' + label)
 
     if ("params.has( 'o' )" not in jsx or

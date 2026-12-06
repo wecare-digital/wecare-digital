@@ -1,10 +1,10 @@
 import Router from 'next/router';
+import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 
 import PageMeta from '../PageMeta';
 import Breadcrumbs from '../Breadcrumbs';
 import RotatingHero from '../RotatingHero';
-import PillButton from '../PillButton';
 // The MODULE is the mockable seam, and the boolean is read as a property access INSIDE the
 // render body - never captured in a module-scope const. An ESM const cannot be spied and
 // vi.stubEnv runs strictly after module evaluation, which is exactly why API_BASE below is not
@@ -17,16 +17,14 @@ import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
-import CustomerDues from './CustomerDues';
+import { useCustomerDues } from './CustomerDues';
 import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import OrderInvoiceChooser from './OrderInvoiceChooser';
 import PublicNotice from '../public/PublicNotice';
-import PolicyDetails from '../public/PolicyDetails';
-import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedDropDocsOrderFromHash, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedDropDocsOrderFromHash, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, dueCheckoutHref, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -240,7 +238,7 @@ export default function OrdersPage (): React.ReactElement {
   const [ requestOrderNumber, setRequestOrderNumber ] = useState( '' );
   const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
-  const [ duesOpen, setDuesOpen ] = useState( false );
+  const [ linkSettled, setLinkSettled ] = useState( false );
   const { rows: requestSummaries, payments: servicePayments } = useCustomerOrderRequests(
     REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ), requestRevision,
   );
@@ -354,12 +352,12 @@ export default function OrdersPage (): React.ReactElement {
   const expire = () => {
     clearSession();
     setToken( '' );
+    setLinkSettled( false );
     setOrders( [] );
     setCursor( '' );
     setInvoiceChoice( null );
     setAttachedAction( null );
     setRequestOrderNumber( '' );
-    setDuesOpen( false );
     window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
   };
 
@@ -368,7 +366,6 @@ export default function OrdersPage (): React.ReactElement {
     setAttachedAction( null );
     setRequestSelection( null );
     setRequestOrderNumber( '' );
-    setDuesOpen( false );
     if ( selectedDropDocsOrderFromHash( window.location.hash ) || orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) || websiteFormFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
   };
   const openAttached = ( action: AttachedService, number = '' ) => {
@@ -387,12 +384,6 @@ export default function OrdersPage (): React.ReactElement {
     closeAttached();
     setInvoiceChoice( { order, initialRef } );
     setRequestRevision( value => value + 1 );
-  };
-
-  const openDues = () => {
-    closeAttached();
-    setDuesOpen( true );
-    setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
 
   const signOut = () => {
@@ -474,6 +465,7 @@ export default function OrdersPage (): React.ReactElement {
       const linkOutcome = await linkPromise;
       if ( !live ) return;
       if ( linkOutcome === 'expired' ) { expire(); return; }
+      setLinkSettled( true );
       if ( linkOutcome === 'ignored' && outcome.kind === 'ok' ) {
         setOrdersAlert( current => current?.source === 'service' ? current : {
           source: 'link', message: publicActionText( 'failure' ),
@@ -559,7 +551,6 @@ export default function OrdersPage (): React.ReactElement {
       const dropDocsOrder = selectedDropDocsOrderFromHash( window.location.hash );
       setAttachedAction( dropDocsOrder ? null : websiteFormFromHash( window.location.hash ) );
       setRequestOrderNumber( dropDocsOrder || '' );
-      setDuesOpen( false );
       setRequestSelection( dropDocsOrder ? 'drop-docs' : selected );
     };
     window.addEventListener( 'hashchange', onHashChange );
@@ -567,6 +558,8 @@ export default function OrdersPage (): React.ReactElement {
   }, [] );
 
   const signedIn = Boolean( token );
+  const dues = useCustomerDues( REQUEST_SUMMARIES_URL,
+    linkSettled && ( view === 'ready' || view === 'empty' ) ? token : '', expire );
   useEffect( () => {
     if ( signedIn && ( requestSelection || attachedAction ) && requestPanel.current ) {
       requestPanel.current.focus( { preventScroll: true } );
@@ -642,11 +635,8 @@ export default function OrdersPage (): React.ReactElement {
             <div className="ord-shell">
               { /* Account details stay private; Subscribe remains in the actions menu. */ }
 
-              { /* RIGHT: the order history. The list and the empty state are alternatives and
-                   never render together. */ }
+              { /* RIGHT: the order history. Keep the real table mounted even with zero verified rows. */ }
               <div className="ord-main">
-                { duesOpen && <CustomerDues key={ token } endpoint={ REQUEST_SUMMARIES_URL } token={ token }
-                  onClose={ closeAttached } onExpired={ expire } /> }
                 { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
                   orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
                   originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
@@ -670,8 +660,7 @@ export default function OrdersPage (): React.ReactElement {
                       requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire } />
                   </div>
                 ) }
-          { orders.length > 0 && (
-            <section className="ord-list" aria-labelledby="ord-history">
+            <section className="ord-list" aria-labelledby="ord-history" aria-busy={ view === 'loading' || checking || dues.state === 'loading' || undefined }>
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history">Orders</h2>
                 <button type="button" className="ord-account-action ord-signout"
@@ -826,7 +815,6 @@ export default function OrdersPage (): React.ReactElement {
                                 ) }
                               <OrderActionsMenu orderNumber={ order.orderNumber }
                                  onService={ action => openAttached( action ) }
-                                 onDue={ openDues }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
                                 if ( id === 'submit-request' || id === 'request-amendment' || id === 'request-pickup' ) {
@@ -864,10 +852,24 @@ export default function OrdersPage (): React.ReactElement {
                           </React.Fragment>
                       );
                     } ) }
+                    { dues.rows.map( due => (
+                      <tr key={ 'due:' + due.invoiceId } className="ord-tr ord-due-row">
+                        <th scope="row" className="ord-td"><span className="ord-ordno" data-wc-no-translate>{ due.invoiceNumber }</span></th>
+                        <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span></td>
+                        <td className="ord-td"><span className="ord-status">Unpaid</span></td>
+                        <td className="ord-td ord-invoice-cell"><Link className="ord-quiet ord-due-action" href={ dueCheckoutHref( due.invoiceId )! }>Review &amp; Pay</Link></td>
+                      </tr>
+                    ) ) }
                   </tbody>
                 </table>
               </div>
 
+              { dues.state === 'error' && (
+                <div className="ord-due-error" role="alert">
+                  <span>Could not verify invoices.</span>
+                  <button type="button" className="ord-quiet" onClick={ dues.retry }>Try again</button>
+                </div>
+              ) }
               { !!cursor && (
                 <div className="ord-pager">
                   <button type="button" className="ord-quiet"
@@ -877,63 +879,10 @@ export default function OrdersPage (): React.ReactElement {
                 </div>
               ) }
             </section>
-          ) }
-
-          { view === 'empty' && (
-            <section className="ord-empty" aria-labelledby="ord-empty-title">
-              <div className="ord-empty-head">
-                <h2 className="ord-h2" id="ord-empty-title">No orders yet</h2>
-                <button type="button" className="ord-account-action ord-signout"
-                  aria-label="Sign out" title="Sign out" onClick={ signOut }>
-                  <OrderActionIcon name="logout" />
-                </button>
-              </div>
-              { checking
-                ? (
-                  // A SUB-STATE, not a sixth state: only the body is replaced, and it resolves
-                  // on its own. The line is neutral because this endpoint cannot know whether a
-                  // payment exists - it only knows the first page was empty, and the common
-                  // visitor on that branch has never bought anything. "Your order is being
-                  // confirmed" would be a confident wrong statement to most of them.
-                  <p className="ord-p" role="status">{ publicActionText( 'processing' ) }</p>
-                )
-                : (
-                  <>
-                    <p className="ord-p">
-                      Anything you buy from us will show up here with its payment status.
-                    </p>
-                    <PillButton as="a" href="/shop/" action="Shop" />
-                    <button type="button" className="ord-quiet" onClick={ openDues }>Review &amp; Pay — Pay your dues</button>
-                    { /* WIDENED on purpose, and the second clause is the load-bearing half:
-                         finalization can stage PURCHASED_SNAPSHOT_MISSING and return BEFORE the
-                         order write, so a captured payment can leave no order row at all,
-                         permanently, with no later writer able to create one. This page must
-                         therefore not assert that nothing was bought. */ }
-                    <p className="ord-aside">
-                      Made a recent payment and don&apos;t see it here? Contact us and
-                      we will check.
-                    </p>
-                  </>
-                ) }
-            </section>
-          ) }
               </div>
             </div>
           ) }
 
-          { /* Policy belongs directly under the Orders history. Use the same
-               unboxed, lime-button disclosure as the other public pages. The
-               global policy tail excludes /orders to avoid a duplicate. */ }
-          <section className="ord-policy-section" aria-label="Order policies">
-            <PolicyDetails
-              shipping={ ORDERS_POLICY_DETAILS.shipping }
-              returns={ ORDERS_POLICY_DETAILS.returns }
-              refunds={ ORDERS_POLICY_DETAILS.refunds }
-              disclaimer={ ORDERS_POLICY_DETAILS.disclaimer }
-            />
-          </section>
-
-          {/* The global Contribute + Subscribe + Share dock is mounted once by _app after policy. */}
         </div>
 
         <style jsx>{`
@@ -1043,13 +992,15 @@ export default function OrdersPage (): React.ReactElement {
           .ord-status-firm .ord-status-label{font-weight:700}
 
           .ord-quiet{align-self:flex-start}
+          .ord-due-action{display:inline-flex;align-items:center;min-block-size:44px;white-space:normal;text-align:start}
+          .ord-due-error{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 14px;font-size:var(--public-supporting-size)}
           .ord-list{
             width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:18px;
             padding:clamp(24px,3.2vw,32px);border:1px solid var(--public-hairline);
             border-top:4px solid var(--public-brand-lime);border-radius:24px;background:var(--public-bg);
             box-shadow:0 14px 38px rgba(26,58,42,.08);
           }
-          .ord-list-head,.ord-empty-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+          .ord-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
           .ord-account-action{
             display:inline-flex;align-items:center;justify-content:center;min-height:44px;
             padding:8px 16px;border:2px solid var(--public-brand-green);border-radius:11px;
@@ -1060,9 +1011,7 @@ export default function OrdersPage (): React.ReactElement {
           .ord-account-action:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
           .ord-account-action:disabled{opacity:.55;cursor:default}
           .ord-account-action[aria-busy='true']{cursor:progress}
-          .ord-empty{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
-          .ord-empty-head{inline-size:100%}
-          .ord-list .ord-h2,.ord-empty .ord-h2{margin:0}
+          .ord-list .ord-h2{margin:0}
 
 
           /* The homepage is the source of truth: Inter, white, forest green and lime.
