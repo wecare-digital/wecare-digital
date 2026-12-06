@@ -1,6 +1,6 @@
 import React from 'react';
 
-const S: React.CSSProperties = { fontSize: 14, fontWeight: 700, marginBottom: 8, color: '#1a3a2a' };
+const S: React.CSSProperties = { fontSize: 14, fontWeight: 700, marginBottom: 8, color: 'var(--public-text,#1a1a1a)' };
 const pre: React.CSSProperties = { background: '#0f1117', color: '#a3e635', padding: 12, borderRadius: 8, fontSize: 10, lineHeight: 1.6, whiteSpace: 'pre-wrap', margin: 0, maxHeight: 280, overflowY: 'auto' };
 
 function Card ( { title, children }: { title: string; children: React.ReactNode } ) {
@@ -11,7 +11,7 @@ function JCard ( { n, title, desc, code }: { n: string; title: string; desc: str
   return (
     <div className="card" style={ { padding: 16, marginBottom: 12 } }>
       <div style={ { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 } }>
-        <span style={ { padding: '2px 8px', background: '#d1f470', color: '#1a3a2a', borderRadius: 6, fontSize: 11, fontWeight: 700 } }>#{ n }</span>
+        <span style={ { padding: '2px 8px', background: '#d1f470', color: 'var(--public-text,#1a1a1a)', borderRadius: 6, fontSize: 11, fontWeight: 700 } }>#{ n }</span>
         <span style={ { fontSize: 13, fontWeight: 600, color: '#1a1a1a' } }>{ title }</span>
       </div>
       <div style={ { fontSize: 11, color: '#6b7280', marginBottom: 8 } }>{ desc }</div>

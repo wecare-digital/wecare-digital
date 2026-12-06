@@ -505,13 +505,13 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-shell{
           width:min(940px,100%);margin:0 auto;min-width:0;overflow:hidden;
           border:1px solid var(--public-hairline);border-radius:24px;
-          background:#f4f6f0;box-shadow:0 18px 54px rgba(26,58,42,.08);
+          background:var(--public-bg);box-shadow:0 18px 54px rgba(0,0,0,.08);
           color:var(--public-text);font-family:var(--font-sans);
         }
         .eta-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
         .eta-tabs{
           display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
-          padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(26,58,42,.14);
+          padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);
         }
         .eta-tab{
           position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;
@@ -625,7 +625,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           background:var(--public-brand-lime);color:var(--public-brand-green);cursor:pointer;box-shadow:0 4px 18px rgba(209,244,112,.14);
           touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .14s ease,box-shadow .14s ease;
         }
-        .eta-send:not(:disabled):active{background:var(--lime-hover);box-shadow:inset 0 0 0 2px rgba(26,58,42,.10)}
+        .eta-send:not(:disabled):active{background:var(--lime-hover);box-shadow:inset 0 0 0 2px rgba(0,0,0,.10)}
         .eta-send:disabled{background:#e4e8dd;color:#8b9288;box-shadow:none;cursor:not-allowed}
         .eta-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
         .eta-chip{
