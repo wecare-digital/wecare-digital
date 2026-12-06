@@ -729,8 +729,24 @@ try {
         if (!snapshot && (!global||!delivery.hashMatches||!font||!delivery.interFaces.some(f=>f.status==='loaded')))
           result.notes.push('Live CSS/font delivery requires review; exact hash or loaded Inter face not confirmed.');
       }
-      if (route.path === '/' && profile.width <= 767) {
+      if (route.path === '/' && (profile.width <= 767 || (profile.hasTouch && profile.width <= 1024) || profile.hinge)) {
         stage = 'mobile-navigation-typography';
+        const pilot = await page.locator('main.home-shell[data-home-mobile-pilot="v1"]').count() === 1;
+        const larger = pilot && profile.width >= 280;
+        if (snapshot && !pilot) result.failures.push('Home mobile pilot marker missing');
+        if (larger) {
+          result.homePilotType = await page.evaluate(() => {
+            const size = selector => { const node = document.querySelector(selector); return node ? parseFloat(getComputedStyle(node).fontSize) : null; };
+            return {hero:size('.home-head'),section:size('.home-flow-title'),feature:size('.home-flow-list strong'),
+              body:size('.home-sub'),flowBody:size('.home-flow-list span'),closing:size('.home-close-title'),
+              closingBody:size('.home-close-lead'),cta:size('.home-close-cta'),runtime:size('.wt-call-text'),
+              footer:size('.ft-tagline'),stayConnected:size('.ps-kicker'),language:size('.wc-chip')};
+          });
+          const t=result.homePilotType;
+          if (!(t.hero>=30&&t.hero<=44&&t.section>=30&&t.section<=36&&t.closing===t.section&&t.feature>=24&&t.feature<=26
+              &&t.body===22&&t.flowBody===22&&t.closingBody===22&&t.cta===20&&t.runtime===18&&t.footer===20&&t.stayConnected===19&&t.language===18))
+            result.failures.push('Home pilot typography mismatch: '+JSON.stringify(t));
+        }
         const trigger = page.locator('.nav-trigger');
         await trigger.click();
         const menu = page.locator('.nav-menu.open');
@@ -757,12 +773,45 @@ try {
           });
           const nav=result.mobileNavigation;
           if (!nav.interLoaded) result.notes.push('Inter font download not verified; configured Inter may use a fallback.');
-          if (snapshot && (!nav.interLoaded || !nav.menu || !nav.active || !nav.group
+          if ((snapshot || pilot) && (!nav.interLoaded || !nav.menu || !nav.active || !nav.group
               || nav.menu.color!=='rgb(26, 58, 42)' || nav.group.color!=='rgb(26, 58, 42)'
               || nav.active.color!=='rgb(15, 42, 29)' || nav.brandDot?.color!=='rgb(26, 58, 42)'
-              || nav.menu.weight!=='600' || nav.menu.size!==(profile.width<=340?'18px':'20px')
+              || nav.menu.weight!=='600' || nav.menu.size!==(larger?(profile.width<=340?'20px':'22px'):(profile.width<=340?'18px':profile.width<=767?'20px':'19px'))
+               || (larger && (nav.group.size!=='17px' || nav.search?.size!=='18px'))
               || !nav.menu.font.includes('Inter') || nav.left < -2 || nav.right > nav.viewport+2))
             result.failures.push('Mobile navigation font, earlier forest ink or menu containment mismatch');
+          if (pilot) {
+            if (profile.hinge && !(nav.right<=profile.hinge.offset+2 || nav.left>=profile.hinge.offset+profile.hinge.maskLength-2))
+              result.failures.push('Home menu crosses the simulated fold hinge');
+            const scroll=menu.locator('.nav-products-scroll');
+            const hasOverflow=await scroll.evaluate(el=>el.scrollHeight>el.clientHeight+2);
+            if(hasOverflow){
+              const cue=menu.locator('.nav-products-more');
+              await cue.waitFor({state:'visible',timeout:5000});
+              const target=await cue.boundingBox();
+              if(!target||target.width<44||target.height<44)result.failures.push('Products continuation target below 44px');
+              await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+              await menu.locator('.nav-products-cue-row.is-hidden').waitFor({state:'attached',timeout:5000});
+            }
+            result.homeMenuSpacing=await menu.evaluate(el=>{
+              const columns=[...el.querySelectorAll('.nav-col')];
+              const row=el.querySelector('.nav-products-cue-row.is-hidden');
+              const gaps=[];
+              for(let i=1;i<columns.length;i++){
+                const a=columns[i-1].getBoundingClientRect(),b=columns[i].getBoundingClientRect();
+                if(Math.abs(a.left-b.left)<2&&b.top>=a.bottom-1)gaps.push(b.top-a.bottom);
+              }
+              return {hiddenCueHeight:row?.getBoundingClientRect().height||0,rowGap:parseFloat(getComputedStyle(el.querySelector('.nav-cols')).rowGap),
+                columnGaps:columns.map(c=>parseFloat(getComputedStyle(c).rowGap)),verticalGaps:gaps};
+            });
+            const gaps=result.homeMenuSpacing;
+            if(gaps.hiddenCueHeight!==0||gaps.rowGap!==4||gaps.columnGaps.some(g=>g!==4)||gaps.verticalGaps.some(g=>Math.abs(g-4)>1))
+              result.failures.push('Home menu retains dead Products/Request spacing: '+JSON.stringify(gaps));
+            if(hasOverflow){
+              await scroll.evaluate(el=>{el.scrollTop=0;});
+              await menu.locator('.nav-products-more').waitFor({state:'visible',timeout:5000});
+            }
+          }
           await page.screenshot({path:join(out,'home-mobile-menu.png'),timeout:10000});
         } finally {
           await trigger.click();

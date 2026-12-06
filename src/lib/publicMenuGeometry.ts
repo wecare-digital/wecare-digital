@@ -8,10 +8,19 @@ interface PublicMenuGeometryInput {
   safeLeft: number;
   safeRight: number;
   safeBottom: number;
+  horizontalSegments?: readonly { left: number; width: number }[];
 }
 
 /** Layout-viewport coordinates, constrained to the current visible viewport. */
-export function publicMenuGeometry( { viewport: v, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom }: PublicMenuGeometryInput ) {
+export function publicMenuGeometry( { viewport, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom, horizontalSegments }: PublicMenuGeometryInput ) {
+  let v = viewport;
+  const center = ( anchor.left + anchor.right ) / 2;
+  const panes = ( horizontalSegments || [] ).filter( pane => Number.isFinite( pane.left ) && Number.isFinite( pane.width ) && pane.width > 0 )
+    .map( pane => ( { left: Math.max( pane.left, viewport.left ), right: Math.min( pane.left + pane.width, viewport.left + viewport.width ) } ) )
+    .filter( pane => pane.right > pane.left );
+  const pane = panes.find( pane => center >= pane.left && center <= pane.right )
+    || panes.sort( ( a, b ) => ( b.right - b.left ) - ( a.right - a.left ) )[0];
+  if ( pane ) v = { ...viewport, left: pane.left, width: pane.right - pane.left };
   const compact = v.width < 768;
   const gutter = compact ? 16 : 24;
   const leftEdge = v.left + Math.min( Math.max( gutter, safeLeft ), v.width / 3 );
