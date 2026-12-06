@@ -331,6 +331,56 @@
   .workspace-shell .workspace-main{scroll-behavior:auto!important}
 }
 
+/* Phase 8.5b: shared staff picker field surfaces. Limit this increment to the
+   existing DateField input and Select trigger; raw, public, invalid, disabled
+   and other legacy staff fields retain their own contracts. */
+@media(forced-colors:none){
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]),
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]){
+    border:0!important;
+    border-radius:var(--public-control-radius)!important;
+    background-color:var(--public-control-surface)!important;
+    padding-inline-start:12px!important;
+    box-shadow:none!important;
+  }
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):hover,
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):hover{
+    background-color:var(--public-hover-surface)!important;
+  }
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):focus,
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
+    background-color:var(--public-brand-lime)!important;
+    outline:0 none!important;
+    box-shadow:none!important;
+    transition:none!important;
+  }
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):focus{
+    background-image:linear-gradient(var(--public-text),var(--public-text))!important;
+    background-repeat:no-repeat!important;
+    background-position:left 4px center!important;
+    background-size:3px 16px!important;
+  }
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):focus{
+    background-position:right 4px center!important;
+  }
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
+    background-image:var(--control-arrow),linear-gradient(var(--public-text),var(--public-text))!important;
+    background-repeat:no-repeat,no-repeat!important;
+    background-position:right var(--control-arrow-inset) center,left 4px center!important;
+    background-size:var(--control-arrow-size) var(--control-arrow-size),3px 16px!important;
+  }
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):is(:focus,[aria-expanded="true"]){
+    background-position:left var(--control-arrow-inset) center,right 4px center!important;
+  }
+}
+@media(forced-colors:active){
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):focus,
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):is(:focus,[aria-expanded="true"]){
+    outline:2px solid Highlight!important;
+    outline-offset:-2px!important;
+  }
+}
+
 /* Phase 8.2: PageShell's single tab stop and intentional horizontal rail. */
 .workspace-shell .workspace-main .ps-tab{min-height:44px!important;min-width:44px!important}
 .workspace-shell .workspace-main .ps-tab:focus-visible{outline-offset:-3px!important}
