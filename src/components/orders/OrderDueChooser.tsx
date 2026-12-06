@@ -1,0 +1,25 @@
+import React from 'react';
+import Link from 'next/link';
+import OrderServiceFrame from './OrderServiceFrame';
+import { type Due } from './CustomerDues';
+import { dueCheckoutHref } from '../../lib/orderRequestSelection';
+import { formatPaiseINR } from '../../lib/money';
+
+/** Multiple account dues require an explicit exact-invoice choice. Never bind
+ * an unrelated invoice to the order whose menu opened this panel. */
+export default function OrderDueChooser ( { dues, onClose }: { dues: readonly Due[]; onClose: () => void } ): React.ReactElement {
+  return <OrderServiceFrame title="Review &amp; Pay" heading="Choose invoice" description="Outstanding invoices for your account.">
+    <div className="osf-fields">
+      { dues.length === 0 && <p role="status">No outstanding invoices are available.</p> }
+      { dues.map( due => {
+        const href = dueCheckoutHref( due.invoiceId );
+        return href && <div className="osf-linked" key={ due.invoiceId }>
+          <strong data-wc-no-translate>{ due.invoiceNumber }</strong>
+          <span data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span>
+          <Link className="osf-action" href={ href }>Review &amp; Pay</Link>
+        </div>;
+      } ) }
+      <button className="osf-action" type="button" onClick={ onClose }>Cancel</button>
+    </div>
+  </OrderServiceFrame>;
+}

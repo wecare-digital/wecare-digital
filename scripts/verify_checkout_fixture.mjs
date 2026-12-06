@@ -364,12 +364,12 @@ async function runScenario(browser,width,mode) {
     await page.waitForURL('**/orders/**',{timeout:30000});
     // The prior receipt can still be visible while client navigation mounts Orders.
     await page.locator('.ord-tr').filter({hasText:order}).waitFor({state:'visible'});
-    // Resting table colours are neutral even on a paid-order fixture.
+    // Header is brand lime at rest; data rows remain neutral.
     await page.mouse.move(0,0);
     const headings = await page.locator('.ord-th').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor));
     assert.equal(headings.length,4,'Orders has exactly four columns at every width');
     assert.deepEqual(await page.locator('.ord-th').allTextContents(),['Order #','Amount','Status','Actions']);
-    assert.ok(headings.every(bg=>bg==='rgb(255, 255, 255)'), 'Orders column headings must be white');
+    assert.ok(headings.every(bg=>bg==='rgb(209, 244, 112)'), 'Orders column headings default to brand lime');
     const paidRow=page.locator('.ord-tr').first();
     assert.equal(await paidRow.locator('.ord-subdate').count(),1,'One date per order');
     assert.ok(await paidRow.locator('.ord-id-text .ord-subdate').isVisible(),'Date is below the order reference');
@@ -393,8 +393,7 @@ async function runScenario(browser,width,mode) {
     assert.ok(tableFrame.widths.every(width=>width==='1px'),'Orders outer border is a thin outline');
     assert.ok(await page.locator('.ord-tr').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'));
     await captureSnapshot('mock-paid-orders');
-    // Match the real header hover on desktop; touch contexts must remain
-    // neutral rather than simulating hover or triggering a real action.
+    // Keep brand lime on the headings through desktop hover, without tinting data rows.
     if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
       const lime='rgb(209, 244, 112)',neutral='rgba(0, 0, 0, 0)';
       const row=page.locator('.ord-tr').first();
@@ -413,11 +412,11 @@ async function runScenario(browser,width,mode) {
       }));
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on heading hover');
       await page.mouse.move(0,0);
-      await waitForHeadingColor('rgb(255, 255, 255)');
-      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings return to white');
+      await waitForHeadingColor(lime);
+      assert.ok((await headingColors()).every(bg=>bg===lime),'Orders headings retain brand lime after hover');
       await row.locator('.ord-td-num').hover();
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
-      assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during data row hover');
+      assert.ok((await headingColors()).every(bg=>bg===lime),'Orders headings retain brand lime during data row hover');
       await page.mouse.move(0,0);
       // Each visible order-row control must retain its hover affordance.
       // Do not use .first() to hide an ambiguous invoice selector.
@@ -453,9 +452,11 @@ async function runScenario(browser,width,mode) {
     const menu = page.getByRole('dialog', {name:'Order actions'});
     await menu.waitFor({state:'visible'});
     assert.equal(await page.locator('.ord-table .ord-inv').count(),0,'Invoices must not have separate table icons');
-    assert.ok(await menu.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
-    assert.ok(await menu.getByRole('button',{name:'All invoices',exact:true}).isEnabled());
-    assert.deepEqual(await menu.locator('.orm-section').allTextContents(),['Request','Actions']);
+    assert.ok(await menu.getByRole('group',{name:'Invoice',exact:true}).getByRole('button',{name:'Order invoice',exact:true}).isEnabled());
+    assert.ok(await menu.getByRole('group',{name:'Invoice',exact:true}).getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
+    assert.equal(await menu.locator('.orm-section').count(),0,'No separate Request/Actions labels');
+    assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Leave Review','Subscribe','Referral','View Response','Contribute','Order invoice','Download all invoices (ZIP)']);
+    assert.deepEqual(await menu.locator('.orm-family-title span').allTextContents(),['Shipments','Invoice']);
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
     // #2915 approved a square unified search surface, including compact
@@ -522,7 +523,7 @@ async function runScenario(browser,width,mode) {
     const invoiceMore=invoicePage.getByRole('button',{name:'More actions for '+order,exact:true});
     await invoiceMore.click();
     const invoiceMenu=invoicePage.getByRole('dialog',{name:'Order actions'});
-    const allInvoices=invoiceMenu.getByRole('button',{name:'All invoices',exact:true});
+    const allInvoices=invoiceMenu.getByRole('button',{name:'Download all invoices (ZIP)',exact:true});
     await allInvoices.waitFor();
     assert.equal(await allInvoices.count(),1,'Paid row menu exposes invoice chooser');
     assert.ok(await allInvoices.isEnabled());
@@ -539,7 +540,7 @@ async function runScenario(browser,width,mode) {
     await chooser.waitFor({state:'detached'});
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Cancel must not request a signed link');
     await invoiceMore.click();
-    const invoice=invoiceMenu.getByRole('button',{name:'Download invoice',exact:true});
+    const invoice=invoiceMenu.getByRole('button',{name:'Order invoice',exact:true});
     await invoice.waitFor();
     assert.equal(await invoice.count(),1,'Paid row menu must expose invoice action');
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
@@ -985,7 +986,11 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(invoiceReads, 2);
       // One action: original and both owner-scoped service invoices, never a partial archive.
       await page.getByRole('button',{name:'More actions for '+number,exact:true}).click();
-      await requestMenu.getByRole('button',{name:'All invoices',exact:true}).click();
+      const nestedInvoices=requestMenu.getByRole('group',{name:'Invoice',exact:true});
+      assert.equal(await nestedInvoices.locator('.orm-title').filter({hasText:serviceTitle+' invoice'}).count(),2,'Every paid request gets its own nested invoice item');
+      assert.equal(await nestedInvoices.getByText(reference2,{exact:false}).count(),1);
+      assert.equal(await nestedInvoices.getByText(reference,{exact:false}).count(),1);
+      await nestedInvoices.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).click();
       const chooser = page.getByRole('region',{name:'Choose invoice'});
       const archiveButton = chooser.getByRole('button', {name:'Download all invoices (ZIP)',exact:true});
       archiveMode = 'missing';

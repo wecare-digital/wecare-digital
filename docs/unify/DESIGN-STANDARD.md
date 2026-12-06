@@ -145,6 +145,12 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 
 Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using black/system indicators instead of forest ink. No new button, button label or click behavior.
 
+### Orders history and action menu (owner-approved 6 December 2026)
+
+Use the existing brand accent `--public-brand-lime` (#D1F470) as the **default** background for all four static Orders table headers (Order #, Amount, Status, Actions), including touch and narrow viewports. Keep it on hover, without implying sorting or tinting data rows.
+
+One continuous row-action menu, with the existing shared navigation glyphs and search: Submit Request, Request Amendment, Drop Docs, Vault, Shipments (Track, Pickup Request), Leave Review, Subscribe, Referral, View Response, Review & Pay, Contribute, Invoice. No separate Request/Actions section labels. Review & Pay appears only for verified genuine outstanding account invoices, with explicit selection if multiple exist; it must not associate another invoice with the selected order. Invoice children use the existing subnavigation glyph and represent the actual owned original/service invoices, including repeated service invoices distinguished by date and reference, and the existing complete ZIP download chooser. Ineligible invoice actions remain absent. The original history table stays before any attached form; no changes to payment initiation or owner checks.
+
 ## 6. Public task forms and ordinary fields
 
 Auth, Checkout and Request task containers reuse Home's pale panel tint and 14px radius but have no perimeter border. Home's own ClosingBand border remains unchanged. Keep quiet internal section and total separators; checkout item rows show name and catalogue SKU, with monetary values only in the authoritative price breakdown.

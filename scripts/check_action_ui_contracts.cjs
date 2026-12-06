@@ -122,7 +122,9 @@ for (const [name, pattern] of Object.entries({
 assert.match(orderActions, /\.orm-more\{[^}]*inline-size:44px;min-inline-size:44px;[\s\S]*?block-size:44px;min-block-size:44px/, 'Orders action menu preserves 44px target');
 assert.doesNotMatch(orders, /className="ord-inv"/, 'Invoice downloads belong inside Actions');
 assert.match(orders, /onInvoiceDownload=/, 'Order-owned invoice callback remains wired');
-assert.match(orderActions, /<span>Actions<\/span>/, 'Request and Actions must be separate groups');
+assert.doesNotMatch(orderActions, /<span>(?:Request|Actions)<\/span>/, 'One continuous order menu without section labels');
+assert.match(orderActions, /aria-label="Invoice"/, 'Invoice downloads use the nested invoice family');
+assert.match(orders, /background:var\(--public-brand-lime\);/, 'Default Orders header uses brand accent');
 for (const [name, token, expected] of [
   ['toast type size', '--wc-toast-type-size', '16px'],
   ['toast max width', '--wc-toast-max-width', '360px'],
