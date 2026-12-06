@@ -115,7 +115,7 @@ export default function SubmitRequestForm ( {
   const canPay = Boolean( price && noteValid && existingValid && pickupValid && !starting && !waiting && !received && !quoteUnavailable );
   const draft = !received && !starting && !waiting;
   const title = received ? ( isPickup ? 'Pickup request received' : isAmendment ? 'Amendment received' : 'Request received' )
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Payment pending' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Confirming payment' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -193,7 +193,7 @@ export default function SubmitRequestForm ( {
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
-      { pending && <p className="sr-copy">Check the existing payment before paying again. Closing the payment window does not cancel a payment.</p> }
+      { pending && <p className="sr-copy">We are verifying the payment outcome automatically. Do not pay twice.</p> }
       { saving && <p className="sr-copy" role="status">Payment received. We are saving your request. Do not pay again.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
