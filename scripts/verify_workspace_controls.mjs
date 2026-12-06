@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { verifyWorkspaceDataRegion } from './verify_workspace_data_region.mjs';
 const require=createRequire(import.meta.url);
 
 export async function verifyWorkspaceControls({browser,root,output,AxeBuilder}) {
@@ -141,4 +142,5 @@ export async function listFlowSubmissions(){return [];}
     finally{await context.close();}
   }
   await writeFile(join(output,'workspace-controls.json'),JSON.stringify(evidence,null,2));
+  await verifyWorkspaceDataRegion({browser,root,output,AxeBuilder});
 }
