@@ -58,3 +58,29 @@ export function classifyClimateMapObservation({phase,canvasVisible,toolbarVisibl
   if (!toolbarVisible && !canvasVisible && fallbackText === 'Map unavailable.' && !retryVisible && (!phase || phase === 'unavailable')) return 'unavailable';
   return 'pending';
 }
+
+/** Classify provider requests for diagnostic counts without recording URL
+ * queries, payloads, headers, credentials or unrestricted path text.
+ * This is evidence only; it never grants network permission. */
+export function climateMapRequestClass(rawUrl) {
+  let url;
+  try { url = new URL(rawUrl); } catch { return null; }
+  if (url.protocol !== 'https:') return null;
+  if (!['maps.googleapis.com','maps.gstatic.com','maps.google.com','mt0.google.com','mt1.google.com','mt2.google.com','mt3.google.com'].includes(url.hostname)) return null;
+  const p = url.pathname;
+  if (p === '/maps/api/js') return 'maps-bootstrap';
+  if (p.startsWith('/maps-api-v3/')) return 'maps-library';
+  if (p === '/maps/api/mapsjs/gen_204' || p === '/maps/gen_204') return 'maps-telemetry';
+  if (p.startsWith('/$rpc/')) {
+    const operation = p.split('/').at(-1);
+    if (['GetMap','GetViewportInfo','GetMetadata','GetMapTiles','GetFeature','GetTile','GetTileMetadata','GetMapFeature','GetMapFeatures'].includes(operation)) return 'maps-rpc-' + operation;
+    return 'maps-rpc-other';
+  }
+  if (p.startsWith('/maps/vt') || p === '/vt' || p.startsWith('/maps/tiles')) return 'maps-tiles';
+  return 'maps-other';
+}
+
+export function climateMapErrorCode(message) {
+  const codes = ['InvalidKeyMapError','MissingKeyMapError','RefererNotAllowedMapError','BillingNotEnabledMapError','ApiNotActivatedMapError','ApiTargetBlockedMapError','OverQuotaMapError','ExpiredKeyMapError','ProjectDeniedMapError','UnauthorizedURLForClientIdMapError','NotLoadingAPIFromGoogleMapsError'];
+  return codes.find(code => String(message).includes(code)) || null;
+}
