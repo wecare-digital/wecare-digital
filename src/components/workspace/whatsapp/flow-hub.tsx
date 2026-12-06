@@ -117,6 +117,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
           seen.add( legacy );
           options.push( { value: legacy, label: `${ legacy } — ${ contract.flowNumber } ${ contract.label } (earlier rows)` } );
         }
+    for ( const [ value, label ] of [ ['01.WD_SR', 'Submit Request'], ['WD_AMEND', 'Request Amendment'], ['WD-PU', 'Pickup Request'], ['shipments', 'Track'] ] ) {
+      if ( !seen.has( value ) ) { seen.add( value ); options.push( { value, label: value + ' — ' + label } ); }
+    }
     return options;
   }, [ registry ] );
 
