@@ -226,6 +226,11 @@ async function runScenario(browser,width,mode) {
     // Reload and explicitly reselect: same single line, no quantity increase.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    await page.locator('.cart-remove').click();
+    await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
