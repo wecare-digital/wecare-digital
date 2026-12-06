@@ -453,6 +453,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ contributionReview, setContributionReview ] = useState( false );
   const [ contributionReviewError, setContributionReviewError ] = useState( '' );
   const [ quote, setQuote ] = useState<CheckoutQuote | null>( null );
+  // Display-only breakdown the server returns with PROFILE_REQUIRED / DELIVERY_DETAILS_REQUIRED.
+  // It never enables Pay: `quoteReady` (below) still needs a quote priced after details save.
+  const [ previewQuote, setPreviewQuote ] = useState<{ quote: CheckoutQuote; basket: string } | null>( null );
   const [ quoteFor, setQuoteFor ] = useState( '' );
   const [ quoteLoading, setQuoteLoading ] = useState( false );
   const [ quoteNotice, setQuoteNotice ] = useState( '' );
@@ -688,6 +691,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( !parsed ) {
           const error = String( body.error || '' );
           if ( error === 'PROFILE_REQUIRED' || error === 'DELIVERY_DETAILS_REQUIRED' ) {
+            const preview = parseCheckoutQuote( { status: 'QUOTE_READY', quote: body.quote } );
+            setPreviewQuote( preview && basketFingerprint( toLineItems( readCart() ) ) === fingerprint
+              ? { quote: preview, basket: fingerprint } : null );
             // The price cannot be computed for a missing identity/address.
             // The checkout editor must be usable WITHOUT a payable button.
             setCheckoutAccessToken( session.accessToken );
@@ -715,6 +721,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( basketFingerprint( toLineItems( readCart() ) ) !== fingerprint ) return;
         setQuote( parsed );
         setQuoteFor( fingerprint );
+        setPreviewQuote( null );
         setQuoteNotice( '' );
       } catch {
         // Cleanup flips live before aborting; obsolete quotes must never render a failure.
@@ -1882,6 +1889,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
     && !basketClaimBusy && !contributionReview && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+  // The breakdown shown above Pay: the payable quote, or the server preview while the customer
+  // completes their details. Only `quoteReady` enables Pay.
+  const shownQuote = quoteReady && quote ? quote
+    : ( showProfile && previewQuote && previewQuote.basket === reviewedBasketFingerprint && !items.some( needsVariantSelection )
+      ? previewQuote.quote : null );
   /**
    * THE WHATSAPP CLAIM SENTENCE, when the claim did not simply work. One line, no amount, no retry
    * button: every outcome's own sentence already names the action that helps, and a button here
@@ -2183,7 +2195,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <CheckoutReceipt quote={ quote } invoiceSummary />
                 </section>
               ) }
-              { ( railTerminal || quoteReady || busy || modalOpen || pendingAttempt ) && <div className="cart-actions" role="group" aria-label="Payment">
+              { !quoteReady && shownQuote && (
+                <section className="cart-quote" aria-label="Price breakdown">
+                  <CheckoutReceipt quote={ shownQuote } invoiceSummary />
+                </section>
+              ) }
+              { ( railTerminal || quoteReady || shownQuote || busy || modalOpen || pendingAttempt ) && <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
                   : <>
@@ -2194,7 +2211,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       disabled={ busy || modalOpen || !quoteReady }
                       aria-busy={ busy ? 'true' : undefined }
                     >
-                      { modalOpen ? 'Payment in progress' : busy ? 'Preparing payment…' : ( pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : quoteReady && quote ? 'Pay ' + formatPaiseINR( quote.charges.totalPaise, quote.currency ) : 'Pay' ) }
+                      { modalOpen ? 'Payment in progress' : busy ? 'Preparing payment…' : ( pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : shownQuote ? 'Pay ' + formatPaiseINR( shownQuote.charges.totalPaise, shownQuote.currency ) : 'Pay' ) }
                     </button>
                   </> }
               </div> }
