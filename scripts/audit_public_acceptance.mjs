@@ -16,7 +16,7 @@ import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
-import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
+import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths, mapProviderHost, mapProviderErrorCodes } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
 // Map lifecycle acceptance remains revision-pinned and read-only.
@@ -180,6 +180,27 @@ try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       const climateFixture = !snapshot && route.path === '/atmos/nano-climate/';
       if (climateFixture) result.notes.push('Climate reading and forecast layouts use isolated test-only responses; not live measurement validation.');
+      // Distinguish read-only policy blocks from upstream HTTP/auth failures.
+      // No network policy is relaxed; keep diagnostics free of credentials.
+      const mapDiagnostics = climateFixture ? {blockedNonRead:{}, failedRequests:{}, httpErrors:{}, sdkErrorCodes:[]} : null;
+      if (mapDiagnostics) {
+        result.mapProviderDiagnostics = mapDiagnostics;
+        const count = (target, key) => { target[key] = (target[key] || 0) + 1; };
+        page.on('requestfailed', req => {
+          const host = mapProviderHost(req.url());
+          if (host) count(mapDiagnostics.failedRequests, host);
+        });
+        page.on('response', res => {
+          const host = mapProviderHost(res.url());
+          if (host && res.status() >= 400) count(mapDiagnostics.httpErrors, host + ':' + res.status());
+        });
+        page.on('console', msg => {
+          if (!['warning','error'].includes(msg.type())) return;
+          for (const code of mapProviderErrorCodes(msg.text())) {
+            if (!mapDiagnostics.sdkErrorCodes.includes(code)) mapDiagnostics.sdkErrorCodes.push(code);
+          }
+        });
+      }
       await context.route('**/*', route => {
         const req = route.request(), url = new URL(req.url());
         // Fulfill only known reading operations locally. All other POSTs are
@@ -191,7 +212,11 @@ try {
           if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
           return route.abort();
         }
-        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) {
+          const host = mapDiagnostics && mapProviderHost(req.url());
+          if (host) mapDiagnostics.blockedNonRead[host] = (mapDiagnostics.blockedNonRead[host] || 0) + 1;
+          return route.abort();
+        }
         if (snapshot && url.origin !== origin.origin) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -650,7 +675,7 @@ try {
       result.failures.push(String(error.message || error).slice(0, 500));
       result.status = 'fail';
     } finally {
-      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
+      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, mapProviderDiagnostics: result.mapProviderDiagnostics, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
       await context.close();
       await save();
     }
