@@ -72,8 +72,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   );
 
   /**
-   * THE PUBLIC SHELF IS THE ROW. Live purchase-only entries can stay in `allListings` for their
-   * direct route and checkout while opting out of this horizontal rail.
+   * Live purchase-only entries can stay in `allListings` for their
+   * direct route and checkout while opting out of the public catalogue grid.
    */
   const visible = useMemo( () => {
     if ( !filtering ) return shelfListings;
@@ -101,7 +101,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
         <BlogSearch
           value={ query }
           onChange={ value => setQuery( value.slice( 0, MAX_QUERY ) ) }
-          resultCount={ visible.length }
+          resultCount={ visible.length || undefined }
           totalCount={ shelfListings.length }
           action="/shop/"
           inputId="shop-q"
@@ -131,7 +131,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             ) ) }
           </section>
         ) : (
-          <div className="shop-empty" data-public-state="empty">No matches.</div>
+          <div className="shop-empty" role="status" data-public-state="empty">No matches.</div>
         ) }
 
         <style jsx>{`
