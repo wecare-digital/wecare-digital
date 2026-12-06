@@ -55,6 +55,8 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
   slug:item.id, name:REQUEST_NAMES[item.id], sku:REQUEST_SKUS[item.id],
   blurb:item.description, href:'/orders/#request=' + item.id, source:'catalogue',
 }));
+// Retain the master identity in the catalogue without reviving the retired public route.
+const UNAVAILABLE_LISTING: ShopListing = { slug:'niji-setu', name:'Niji Setu', sku:'NJS5K8Q3', blurb:'Currently unavailable for purchase.', href:'/shop/', source:'catalogue' };
 const money = (paise: number) => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(paise/100);
 
 interface ShopListingViewProps {
@@ -121,7 +123,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   const filtering = Boolean( query.trim() );
 
   const shelfListings = useMemo(
-    () => [...allListings, ...REQUEST_LISTINGS],
+    () => [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])],
     [ allListings ],
   );
 
@@ -179,13 +181,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.displaySku || listing.sku }</p> }
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
                 <span className="shop-card-foot">
-                  <span className="shop-card-price" data-wc-no-translate="true">{ available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
+                  <span className="shop-card-price" data-wc-no-translate="true">{ listing.slug === 'niji-setu' && !available ? 'Not currently offered' : available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
                   {available && price?.available && price.breakdown && price.paise > 0 && <small data-wc-no-translate="true"> · {money(price.breakdown.totalPayablePaise)} payable for one item</small>}
                 </span>
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
                 <div className="shop-card-actions">
-                  <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>Open</Link>
+                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>{REQUEST_SKUS[listing.slug] ? 'Open in Orders' : 'Open'}</Link> }
+                  {listing.slug === 'request-pickup' && <small>Pickup availability is confirmed in Orders.</small>}
                   { quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
                     disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
                 </div>
