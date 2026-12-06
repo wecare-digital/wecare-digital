@@ -661,7 +661,7 @@
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] { overflow: visible; }
 }
 
-/* Auth and Checkout share an opaque tint, including empty, filled and
+/* Customer task forms share an opaque tint, including empty, filled and
  * invalid idle fields. Preserve the existing active focus mark and dropdown
  * interaction styling. The inner phone input uses its wrapper surface. */
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {

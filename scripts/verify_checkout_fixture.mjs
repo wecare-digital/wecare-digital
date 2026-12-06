@@ -287,6 +287,11 @@ async function runScenario(browser,width,mode) {
       assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
       assert.ok(layout.count===5&&layout.contained,'Full customer details; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow,'Balanced desktop name row');
+      const optionalStreet=page.getByLabel('Street address',{exact:true});
+      assert.ok(await optionalStreet.isVisible(),'Non-delivery checkout exposes the optional address');
+      assert.notEqual(await optionalStreet.getAttribute('aria-required'),'true','Blank non-delivery address is optional');
+      assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
+      assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
       await captureSnapshot('name-only-profile');
       const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
       assert.equal(await action.count(),1,'The profile action is below the order');
