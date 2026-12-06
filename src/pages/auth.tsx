@@ -274,7 +274,7 @@ const AuthPage: React.FC = () => {
         mobileFoundation
         compact
       >
-        <section className="auth-card" aria-label="Sign in">
+        <section className="auth-card public-auth-task-container" aria-label="Sign in">
           <div className="auth-eyebrow" aria-hidden="true">
             <img className="auth-eyebrow-icon" src={ AUTH_LOGO_URL } alt="" width={ 1080 } height={ 1080 } decoding="async" />
           </div>

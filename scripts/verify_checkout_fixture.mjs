@@ -234,9 +234,12 @@ async function runScenario(browser,width,mode) {
       assert.ok(layout.fullWidthUsername&&layout.contained,'Full-width username; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow&&layout.workSameRow,'Balanced desktop name and work rows');
       await captureSnapshot('name-only-profile');
-      await page.getByRole('button',{name:'Save details',exact:true}).click();
+      const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
+      assert.equal(await action.count(),1,'The profile action is below the order');
+      await action.click();
       await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
       assert.ok(profileBootstrap&&profileSaved);
+      assert.equal(prepare,0,'Without a reviewed preview, saving details cannot initiate payment');
     }
     const pay=page.locator('.cart-pay-website');
     if(mode==='mismatch'){
