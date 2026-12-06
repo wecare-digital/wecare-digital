@@ -192,21 +192,32 @@ try{
           await cue.click();
           await page.waitForFunction(previous=>document.querySelector('.nav-products-scroll').scrollTop>previous,before);
           cueChecks++;
-          if(route==='/'&&width<=1024){
+          if(width<=1024){
             await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight;});
             const hidden=nav.locator('.nav-products-cue-row.is-hidden');
             await hidden.waitFor({state:'attached',timeout:5000});
-            assert.equal(await hidden.evaluate(el=>el.getBoundingClientRect().height),0,'Hidden cue must not reserve a blank row on Home');
+            assert.equal(await hidden.evaluate(el=>el.getBoundingClientRect().height),0,'Hidden cue must not reserve a blank row on any public route');
             assert.equal(await nav.locator('.nav-cols').evaluate(el=>getComputedStyle(el).rowGap),'4px');
             await scroll.evaluate(el=>{el.scrollTop=0;});
             await cue.waitFor({state:'visible',timeout:5000});
           }
         }
-        if(width>=280&&width<=1024){
-          const size=await nav.locator('.nav-item:not(.active):visible').first().evaluate(el=>getComputedStyle(el).fontSize);
-          const expected=route==='/'?(width<=340?'20px':'22px'):(width<=340?'18px':width<=767?'20px':'19px');
-          assert.equal(size,expected,'Home pilot typography must not leak to Shop');
-        }
+        // Compare the entire shared menu scale on both routes, not just the
+        // first link. Preserve the 160px reflow and desktop controls.
+        const menuType=await nav.evaluate(el=>{
+          const visible=selector=>[...el.querySelectorAll(selector)].filter(n=>n.getClientRects().length);
+          const sizes=selector=>[...new Set(visible(selector).map(n=>getComputedStyle(n).fontSize))];
+          const fonts=visible('.nav-item').map(n=>getComputedStyle(n).fontFamily);
+          return {rows:sizes('.nav-item'),groups:sizes('.nav-group-label'),
+            search:sizes('.nav-search'),fonts};
+        });
+        const normalMobile=width>=280&&width<=1024;
+        const expected=normalMobile?(width<=340?'20px':'22px'):(width<=340?'18px':'19px');
+        assert.deepEqual(menuType.rows,[expected],'All visible navigation rows use the shared scale: '+route);
+        assert.deepEqual(menuType.groups,[normalMobile?'17px':'15px'],'Navigation group scale: '+route);
+        assert.deepEqual(menuType.search,[normalMobile?'18px':'16px'],'Navigation search scale: '+route);
+        assert.ok(menuType.fonts.every(font=>font.includes('Inter')),'Navigation retains Inter');
+        if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':'-shop')+'.png')});
         // Contact is a section toggle, just like Legal Stuff.
         const contact=nav.getByRole('button',{name:'Contact',exact:true});
         const contactId=await contact.getAttribute('aria-controls');
@@ -219,6 +230,7 @@ try{
         assert.equal(await contact.getAttribute('aria-expanded'),'true');
         await contactLink.waitFor({state:'visible'});
         assert.equal(await contactLink.getAttribute('href'),'/contact/');
+        assert.equal(await contactLink.evaluate(el=>getComputedStyle(el).fontSize),expected,'Nested link uses the same scale as every menu row');
         await contact.press('Space');
         assert.equal(await contact.getAttribute('aria-expanded'),'false');
         await contactPanel.waitFor({state:'hidden'});

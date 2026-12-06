@@ -385,9 +385,9 @@ const Header: React.FC = () => {
     if ( viewport.width <= 0 || viewport.height <= 0 ) return;
     const innerStyle = window.getComputedStyle( inner );
     const number = ( value: string ) => Number.parseFloat( value ) || 0;
-    // Home pilot: position the popup in the actual visible fold pane, not across the hinge.
+    // Shared public menu: position the popup inside the actual visible fold pane.
     // CSS env values are resolved by the browser; invalid or unavailable values fall back safely.
-    const horizontalSegments = router.pathname === '/' && window.matchMedia( '(horizontal-viewport-segments: 2)' ).matches
+    const horizontalSegments = window.matchMedia( '(horizontal-viewport-segments: 2)' ).matches
       ? [ 0, 1 ].map( i => ( {
         left: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-left-' + i ) ),
         width: Number.parseFloat( innerStyle.getPropertyValue( '--home-menu-pane-width-' + i ) ),
@@ -655,7 +655,7 @@ const Header: React.FC = () => {
                 <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
               </svg>
             </button>
-            <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation">
+            <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation" data-public-nav-scale="unified-v1">
               {/* Not autofocused. The language panel autofocuses its search because
                   searching is the only way to use it, but this menu is readable at a
                   glance - popping the on-screen keyboard over the whole catalogue on a
@@ -1359,6 +1359,23 @@ const Header: React.FC = () => {
         .nav-suggestions button{max-width:100%;overflow-wrap:anywhere}
         .nav-item:focus-visible,.nav-group-link:focus-visible,.nav-section-toggle:focus-visible{scroll-margin-block:8px}
 
+        /* One public navigation scale: independent of the current page and route
+           style mount order. Keep desktop and extreme zoom typography intact. */
+        @media (max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2) {
+          .nav-menu .nav-products-cue-row.is-hidden{display:none}
+          .nav-menu .nav-cols{row-gap:4px}
+          .nav-menu .nav-col{gap:4px}
+        }
+        @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+          .nav-menu{--public-mobile-form-font-size:18px;--public-nav-heading-size:17px}
+          .nav-menu .nav-item,.nav-menu .nav-child{font-size:22px;min-height:var(--public-nav-row-mobile)}
+          .nav-menu .nav-search{font-size:18px}
+          .nav-menu .nav-result-description,.nav-menu .nav-empty{font-size:16px}
+          .nav-menu .nav-products-scroll{max-height:364px;overscroll-behavior:auto}
+        }
+        @media (min-width:280px) and (max-width:340px){
+          .nav-menu .nav-item,.nav-menu .nav-child{font-size:20px}
+        }
         @media(prefers-reduced-motion:reduce){
           .nav-menu{transition:none}
           .nav-trigger-icon{transition:none}
