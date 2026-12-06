@@ -313,12 +313,12 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         .vc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
         .vc-btn{ min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
         .vc-btn:disabled{ opacity:.45; cursor:default; }
-        .vc-primary{ background:var(--accent,#1a3a2a); color:#fff; border-color:var(--accent,#1a3a2a); flex:1 1 auto; }
+        .vc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
         .vc-recovery{ margin-top:12px; padding:12px; border:1px solid var(--border-dark); background:var(--warning-bg,#f3f5f0); border-radius:var(--radius-md,8px); display:grid; gap:8px; }
         .vc-recovery p{ margin:0; font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); overflow-wrap:anywhere; }
         .vc-files{ margin-top:14px; display:grid; gap:10px; }
         .vc-file{ display:grid; gap:4px; padding:12px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px); min-width:0; }
-        .vc-file.sel{ border-color:var(--accent,#1a3a2a); box-shadow:inset 0 0 0 1px var(--accent,#1a3a2a); }
+        .vc-file.sel{ border-color:var(--accent,#1a1a1a); box-shadow:inset 0 0 0 1px var(--accent,#1a1a1a); }
         .vc-file strong{ font-size:14px; overflow-wrap:anywhere; }
         .vc-file .vc-meta{ font-size:12px; color:var(--text-muted,#6b7280); }
         .vc-file code{ font-family:var(--font-mono,monospace); font-size:11px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
@@ -520,7 +520,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
         .vl-btn:disabled{ opacity:.45; cursor:default; }
         .vl-files{ margin-top:12px; display:grid; gap:10px; }
         .vl-file{ display:grid; gap:4px; padding:12px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px); min-width:0; }
-        .vl-file.sel{ border-color:var(--accent,#1a3a2a); box-shadow:inset 0 0 0 1px var(--accent,#1a3a2a); }
+        .vl-file.sel{ border-color:var(--accent,#1a1a1a); box-shadow:inset 0 0 0 1px var(--accent,#1a1a1a); }
         .vl-file strong{ font-size:14px; overflow-wrap:anywhere; }
         .vl-file p{ margin:0; font-size:12px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
         .vl-file code{ font-family:var(--font-mono,monospace); font-size:11px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }

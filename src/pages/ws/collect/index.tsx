@@ -125,10 +125,10 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
           }
           .wsc-tab:hover:not(.on){ color:var(--text,#1a1a1a); }
           .wsc-tab.on{
-            background:var(--surface,#fff); color:var(--accent,#1a3a2a); font-weight:700;
+            background:var(--surface,#fff); color:var(--accent,#1a1a1a); font-weight:700;
             box-shadow:var(--shadow-sm,0 1px 2px rgba(0,0,0,.04));
           }
-          .wsc-tab:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+          .wsc-tab:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
           .wsc-grid{ display:grid; gap:16px; grid-template-columns:minmax(0,1fr); min-width:0; }
           .wsc-panel{ min-width:0; }

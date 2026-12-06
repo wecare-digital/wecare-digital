@@ -290,7 +290,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
           text-decoration:none; cursor:pointer;
         }
         .cl-btn:disabled{ opacity:.45; cursor:default; }
-        .cl-primary{ background:var(--accent,#1a3a2a); color:#fff; border-color:var(--accent,#1a3a2a); }
+        .cl-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); }
         .cl-reconcile{ justify-self:start; margin-top:4px; }
         .cl-notice{ font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); background:var(--bg-secondary,#f9fafb); border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); padding:12px; margin:0; }
         .cl-empty{ font-size:13px; color:var(--text-muted,#6b7280); margin:0; }
@@ -302,7 +302,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         }
         .cl-record strong{ font-size:14px; }
         .cl-record span,.cl-record small{ font-size:12px; color:var(--text-muted,#6b7280); }
-        .cl-record.sel{ border-color:var(--accent,#1a3a2a); box-shadow:inset 0 0 0 1px var(--accent,#1a3a2a); }
+        .cl-record.sel{ border-color:var(--accent,#1a1a1a); box-shadow:inset 0 0 0 1px var(--accent,#1a1a1a); }
         /* Status chip — distinct status-* hues so payment state reads at a glance. */
         .cl-chip{
           justify-self:start; display:inline-flex; align-items:center;

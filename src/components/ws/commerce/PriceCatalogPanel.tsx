@@ -191,7 +191,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-head p:last-child{max-width:580px;margin:7px 0 0;color:var(--text-muted,#6b7280);font-size:13px;line-height:1.55}
         .pc-eyebrow{font-size:10px;letter-spacing:.11em;font-weight:750;color:var(--text-muted,#6b7280);margin:0 0 5px}
         .pc-updated{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted,#6b7280);padding-top:4px}
-        .pc-dot{width:7px;height:7px;background:var(--accent,#1a3a2a);border-radius:50%}
+        .pc-dot{width:7px;height:7px;background:var(--accent,#1a1a1a);border-radius:50%}
         .pc-counts{display:flex;flex-wrap:wrap;gap:9px;font-size:12px;color:var(--text-muted,#6b7280)}
         .pc-counts span{padding:5px 9px;background:#fff;border:1px solid var(--border,#e5e7eb);border-radius:7px}
         .pc-counts strong{color:var(--text,#1f2937)}
@@ -202,7 +202,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-toolbar input{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;background:#fff;border:1px solid var(--border,#e5e7eb);border-radius:7px;font:inherit;font-size:13px;color:var(--text,#1f2937)}
         .pc-toolbar button{min-height:40px;border:1px solid var(--border,#e5e7eb);border-radius:7px;padding:0 12px;background:#fff;color:var(--text,#1f2937);font-size:12px;font-weight:650;cursor:pointer}
         .pc-toolbar button:disabled{cursor:default;opacity:.6}
-        .pc-toolbar input:focus-visible,.pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a3a2a);outline-offset:-2px}
+        .pc-toolbar input:focus-visible,.pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px}
         .pc-columns,.pc-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.46fr) minmax(92px,.58fr);gap:8px;align-items:center}
         .pc-columns{background:var(--bg-secondary,#f9fafb);border-bottom:1px solid var(--border,#e5e7eb);padding:9px 13px;color:var(--text-muted,#6b7280);font-size:10px;font-weight:750}
         .pc-columns span:not(:first-child){text-align:right}
@@ -214,7 +214,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-name>span:last-child{display:grid;gap:3px;min-width:0}
         .pc-name strong{font-size:12px;overflow-wrap:anywhere}.pc-name small{font-size:10px;line-height:1.3;color:var(--text-muted,#6b7280)}
         .pc-amount{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-        .pc-emphasis{font-weight:800;color:var(--accent,#1a3a2a)}
+        .pc-emphasis{font-weight:800;color:var(--accent,#1a1a1a)}
         .pc-table-foot{padding:12px 13px;background:var(--bg-secondary,#f9fafb);color:var(--text-muted,#6b7280);font-size:11px;line-height:1.6}
         .pc-detail{padding:17px;display:grid;gap:17px}
         .pc-detail-heading{display:grid;gap:7px}
@@ -235,7 +235,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-bill dl>.pc-total{margin-top:10px;padding:14px 11px;border:0;border-radius:8px;background:var(--lime-tint,rgba(209,244,112,.22));align-items:center}
         .pc-bill dl>.pc-total dt{font-size:14px;font-weight:780;color:var(--text,#1f2937)}
         .pc-bill dl>.pc-total dt small{display:block;margin-top:3px;font-size:10px;font-weight:500;color:var(--text-muted,#6b7280)}
-        .pc-bill dl>.pc-total dd{font-size:24px;font-weight:800;color:var(--accent,#1a3a2a);letter-spacing:-.035em}
+        .pc-bill dl>.pc-total dd{font-size:24px;font-weight:800;color:var(--accent,#1a1a1a);letter-spacing:-.035em}
         .pc-legal{margin:13px 0 0;font-size:10px;line-height:1.5;color:var(--text-muted,#6b7280)}
         .pc-tip{border-left:3px solid var(--border,#e5e7eb);padding-left:12px}
         .pc-tip strong{font-size:12px}.pc-tip p{margin:5px 0 0;font-size:11px;line-height:1.55;color:var(--text-muted,#6b7280)}

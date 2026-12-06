@@ -140,7 +140,7 @@ const FreshStartPanel: React.FC = () => {
         .fs-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
         .fs-btn{ min-height:var(--tap-min,44px); padding:10px 16px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font-size:14px; font-weight:600; cursor:pointer; }
         .fs-btn:disabled{ opacity:.55; cursor:not-allowed; }
-        .fs-btn:focus-visible,.fs-input:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+        .fs-btn:focus-visible,.fs-input:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
         .fs-danger{ background:#b42318; border-color:#b42318; color:#fff; }
       `}</style>
     </section>
