@@ -5,7 +5,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import PageMeta from '../PageMeta';
 import Breadcrumbs from '../Breadcrumbs';
 import RotatingHero from '../RotatingHero';
-import { homeHeroWords } from '../../lib/publicHeroRotation';
 // The MODULE is the mockable seam, and the boolean is read as a property access INSIDE the
 // render body - never captured in a module-scope const. An ESM const cannot be spied and
 // vi.stubEnv runs strictly after module evaluation, which is exactly why API_BASE below is not
@@ -249,6 +248,7 @@ export default function OrdersPage (): React.ReactElement {
   const hasPaginatedRef = useRef( false );
   /** Keyed on `order.referenceId`, written by `downloadInvoice` and read in the row locals. */
   const [ invoiceState, setInvoiceState ] = useState<Record<string, InvoiceState>>( {} );
+  const invoiceFlight = useRef( new Set<string>() );
   const { showToast } = usePublicToast();
   const copyRequestId = useRef( 0 );
   // One actionable inline failure across invoices, Orders and copy fallback.
@@ -310,10 +310,13 @@ export default function OrdersPage (): React.ReactElement {
     // The map's key. SAME NAME and same expression as the row callback's local, deliberately:
     // this writes the map and the render reads it, so one grep finds both sides.
     const invoiceKey = serviceRef || order.referenceId;
-    if ( !token || !order.referenceId || !invoiceKey || !Number.isInteger( order.createdAt ) ) return;
+    if ( !token || !order.referenceId || !invoiceKey || !Number.isInteger( order.createdAt )
+      || ( order.createdAt as number ) <= 0 || invoiceFlight.current.has( invoiceKey ) ) return;
+    invoiceFlight.current.add( invoiceKey );
     dismissAlertFor( 'invoice', invoiceKey );
     setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'busy' } ) );
-    const outcome = await fetchInvoiceUrl( token, order.referenceId, order.createdAt as number, serviceRef );
+    const outcome = await fetchInvoiceUrl( token, order.referenceId, order.createdAt as number, serviceRef )
+      .finally( () => invoiceFlight.current.delete( invoiceKey ) );
     if ( !liveRef.current ) return;
     switch ( outcome.kind )
     {
@@ -579,11 +582,9 @@ export default function OrdersPage (): React.ReactElement {
       { /* Orders has one canonical URL. Historical incoming order selectors are
            consumed and removed before they can become new outgoing links. */ }
       <RotatingHero
-        badgeLabel="Orders"
         compact
-        frame="Your"
-        words={ homeHeroWords( ['orders', 'payments', 'invoices', 'purchases'] ) }
-        sub="Purchases, payments and invoices."
+        frame="Orders"
+        words={ [] }
         ariaLabel="Your orders"
       >
         { /* The band owns the h1, the <main>, both header clearances, the measure, the gutters
@@ -660,7 +661,7 @@ export default function OrdersPage (): React.ReactElement {
                 ) }
             <section className="ord-list" aria-labelledby="ord-history" aria-busy={ view === 'loading' || checking || dues.state === 'loading' || undefined }>
               <div className="ord-list-head">
-                <h2 className="ord-h2" id="ord-history">Orders</h2>
+                <h2 className="ord-h2" id="ord-history" style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Orders</h2>
                 <button type="button" className="ord-account-action ord-signout"
                   aria-label="Sign out" title="Sign out" onClick={ signOut }>
                   <OrderActionIcon name="logout" />
@@ -805,12 +806,19 @@ export default function OrdersPage (): React.ReactElement {
                                           ? 'Try invoice download again'
                                           : 'Download invoice' }
                                       title={ invoiceCell === 'failed' ? 'Try again' : 'Download invoice' }
-                                      onClick={ () => openInvoiceChoice( order ) }
+                                      onClick={ () => { void downloadInvoice( order ); } }
                                     >
                                       <OrderActionIcon name="download" />
                                     </button>
                                   </>
                                 ) }
+                              { featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
+                                && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 ) && (
+                                <button type="button" className="ord-inv" data-public-icon-action="quiet" title="All invoices"
+                                  aria-label={ 'All invoices for ' + order.orderNumber } onClick={ () => openInvoiceChoice( order ) }>
+                                  <OrderActionIcon name="copy_all" />
+                                </button>
+                              ) }
                               <OrderActionsMenu orderNumber={ order.orderNumber }
                                  onService={ action => openAttached( action ) }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
@@ -840,8 +848,10 @@ export default function OrdersPage (): React.ReactElement {
                               <td className="ord-td"><span className="ord-status ord-status-firm">Paid</span>
                                 { !paid.saved && <span className="ord-subdate">Saving request</span> }</td>
                               <td className="ord-td ord-invoice-cell">
-                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" data-public-icon-action="quiet" title="Choose invoice"
-                                  aria-label="Choose order or request invoice" onClick={ () => openInvoiceChoice( order, paid.referenceId ) }>
+                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" data-public-icon-action="quiet" title="Download request invoice"
+                                  disabled={ invoiceState[ paid.referenceId ] === 'busy' }
+                                  aria-busy={ invoiceState[ paid.referenceId ] === 'busy' || undefined }
+                                  aria-label="Download request invoice" onClick={ () => { void downloadInvoice( order, paid.referenceId ); } }>
                                   <OrderActionIcon name="download" />
                                 </button> }
                               </td>
