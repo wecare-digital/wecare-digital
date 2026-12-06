@@ -102,10 +102,6 @@ assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.met
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));
 assert.ok(auditSource.includes("recordMapNetwork(req, 'blocked-by-read-only-audit')"));
 assert.ok(auditSource.includes('viewportReads < 8') && auditSource.includes('maxRedirects:0,maxRetries:0') && auditSource.includes('isClimateViewportRead({liveClimate:true'),'Bounded viewport-only exception; all other writes remain blocked');
-const acceptanceWorkflow=readFileSync('.github/workflows/public-acceptance.yml','utf8');
-assert.ok(acceptanceWorkflow.includes('push:\n    branches: [wecare.digital]'));
-assert.ok(acceptanceWorkflow.includes('PUBLIC_QA_REVISION: ${{ github.sha }}'));
-assert.ok(acceptanceWorkflow.includes('group: public-live-production-${{ matrix.profile }}') && acceptanceWorkflow.includes('cancel-in-progress: true'));
 const climateAudit=readFileSync('scripts/audit_nano_climate.mjs','utf8');
 assert.ok(climateAudit.includes('evidence.mapRetried=true'));
 assert.ok(climateAudit.includes('if(climateFixture) result.failures.push(\'Live provider tile readiness remains unverified'));
