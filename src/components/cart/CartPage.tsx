@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
-import CheckoutProfile from '../CheckoutProfile';
+import CheckoutProfile, { checkoutDetailsComplete } from '../CheckoutProfile';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
@@ -615,8 +615,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setCheckoutAccessToken( session.accessToken );
       const reply = await loadProfileStatus( session.accessToken );
       if ( !live || !reply ) return;
-      setProfile( profileFrom( reply ) );
-      setProfileStatus( deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), reply.profileComplete ) );
+      const saved = profileFrom( reply );
+      setProfile( saved );
+      setProfileStatus( deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), checkoutDetailsComplete( saved ) && reply.profileComplete !== false ) );
     } )();
     return () => { live = false; };
   }, [] );
@@ -721,7 +722,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             // The profile editor can display a catalogue preview but cannot prepare
             // payment until its owned save and a new ready quote have succeeded.
             setCheckoutAccessToken( session.accessToken );
-            setProfileMode( error === 'DELIVERY_DETAILS_REQUIRED' ? 'address' : ( cartRequiresDelivery( items ) ? 'create' : 'name' ) );
+            setProfileMode( 'create' );
             setProfileStatus( 'required' );
             setShowProfile( true );
           }
@@ -1343,8 +1344,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     if ( outcome.kind === 'PROFILE_REQUIRED' )
     {
       setCheckoutAccessToken( session.accessToken );
-      setProfile( null );
-      setProfileMode( cartRequiresDelivery() ? 'create' : 'name' );
+      // Retain the owned profile so the customer can complete only missing answers.
+      setProfileMode( 'create' );
       setProfileStatus( 'required' );
       setShowProfile( true );
       setNotice( { kind: 'quiet', message: publicActionText( 'blocked' ) } );
@@ -1355,7 +1356,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     // open - not the whole creation flow the customer already completed.
     if ( outcome.kind === 'DELIVERY_DETAILS_REQUIRED' )
     {
-      setProfileMode( 'address' );
+      setProfileMode( 'create' );
       setProfileStatus( 'required' );
       setShowProfile( true );
       setNotice( { kind: 'quiet', message: publicActionText( 'blocked' ) } );
@@ -1666,58 +1667,25 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     // can branch on its RETURNED value; `setProfileStatus` is still called, as a cache for the
     // next render and the next click.
     let status = profileStatus;
-    // An owned phone-only bootstrap needs a name edit, not a new profile form.
-    let mode: CheckoutProfileMode = profile?.name ? 'address' : profile ? 'name' : 'create';
     if ( status === 'unknown' || status === 'checking' )
     {
       setProfileStatus( 'checking' );
       const reply = await loadProfileStatus( session.accessToken );
-      status = reply ? deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), reply.profileComplete ) : 'unknown';
-      if ( reply )
-      {
-        setProfile( profileFrom( reply ) );
-        // The REPLY decides the mode, not a guess: PROFILE_READY with no usable address needs the
-        // address form, PROFILE_REQUIRED needs the whole creation flow.
-        mode = String( reply.status || '' ) === 'PROFILE_READY'
-          ? ( reply.profileComplete === false ? 'name' : 'address' )
-          : 'create';
-      }
+      const saved = reply ? profileFrom( reply ) : null;
+      status = reply ? deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), checkoutDetailsComplete( saved ) && reply.profileComplete !== false ) : 'unknown';
+      if ( reply ) setProfile( saved );
       setProfileStatus( status );
     }
 
-    // THE DELIVERY GATE IS NOW CONDITIONAL ON THE BASKET, and on `mode` rather than on `profile`.
-    //
-    // `deriveStatus('PROFILE_READY', addressComplete=false)` returns 'required', which opens the
-    // address editor -- so a contribution-only cart would never reach the server's delivery skip.
-    // A missing ADDRESS blocks only a basket that needs delivery; a missing IDENTITY blocks every
-    // basket, and `mode === 'create'` is exactly "there is no identity yet".
-    //
-    // `mode`, NOT profile state: `profile` is a `useState` value captured in this closure and
-    // `setProfile(...)` does not change it for the remainder of this invocation, and `profileFrom`
-    // returns null for anything that is not PROFILE_READY. On a FIRST click `status` starts
-    // 'unknown' and `profile` is still undefined, so a stale profile read would be true and a
-    // contribution-only cart belonging to a fully provisioned customer would open the address
-    // editor anyway -- failing on the first click and working on the second. `mode` carries no
-    // stale read: it is reassigned from the reply inside the branch above.
-    //
-    // The server remains the authority. If this guesses wrong and lets a physical basket through,
-    // `prepare` answers 409 DELIVERY_DETAILS_REQUIRED and the arm below opens the editor.
-    const needsDelivery = cartRequiresDelivery();
-    if ( status === 'required' && ( needsDelivery || mode === 'create' || mode === 'name' ) )
+    // The same customer details are required for every new website purchase.
+    // The server independently checks the owned profile before payment.
+    if ( status === 'required' )
     {
-      setProfileMode( !needsDelivery && mode === 'create' ? 'name' : mode );
+      setProfileMode( 'create' );
       setShowProfile( true );
       setNotice( { kind: 'none' } );
       return;
     }
-
-    // 'ready' AND 'unknown' BOTH FALL THROUGH, and the 'unknown' half is the single most
-    // consequential line on this page. `deriveStatus` returns 'unknown' for a 500, a network
-    // failure, a parse failure or a status string this build does not recognise, and
-    // `loadProfileStatus` returns null rather than throwing. The server's 409 arms are the
-    // authority on readiness, so a transient DynamoDB blip costs ONE wasted `prepare` call and
-    // the customer still pays. Opening the editor or stopping with a notice here would hand a
-    // blip the power to block a payable customer.
 
     setPaymentBlocked( false );
     const currentItems = readCart();
@@ -2027,12 +1995,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               { profile && Boolean( profile.name ) && ( !showProfile || profileMode === 'address' ) && ( profileStatus === 'ready' || profileStatus === 'required' ) && (
                 <CheckoutIdentityCard compact
                   identity={ { ...profile, customerId: profile.contactId } }
-                  showAddress={ cartRequiresDelivery( items ) || Boolean( profile.address ) }
+                  showAddress={ true }
                   addressLabel={ cartRequiresDelivery( items ) ? 'Deliver' : 'Address' }
                   emptyAddressLabel="Not saved yet"
                   editorOpen={ showProfile || busy || modalOpen || railTerminal }
-                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( cartRequiresDelivery( items ) ? 'create' : 'name' ); setShowProfile( true ); } }
-                  onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'address' ); setShowProfile( true ); } }
+                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'create' ); setShowProfile( true ); } }
+                  onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'create' ); setShowProfile( true ); } }
                 />
               ) }
 
@@ -2043,7 +2011,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                      current profile rather than a stale one that ignored the new prop. */
                   key={ profileMode }
                   patchOptionalDetails
-                  optionalAddress={ !cartRequiresDelivery( items ) }
+                  requireAllDetails
                   accessToken={ checkoutAccessToken }
                   saveLabel="Checkout"
                   actionsTarget={ profileActionsTarget }
@@ -2056,7 +2024,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   } }
                   onSaveFailure={ () => { savePayConsent.current = null; savedConsentReady.current = false; } }
                   mode={ profileMode }
-                  allowIdentityBootstrap={ !cartRequiresDelivery( items ) }
                   initial={ {
                     name: profile?.name || '',
                     firstName: profile?.firstName || '',
@@ -2080,7 +2047,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     setQuoteSignInRequired( true );
                     setQuoteNotice( 'Your session has expired. Sign in again to continue.' );
                   } }
-                  onCancel={ profile?.name && ( !cartRequiresDelivery( items ) || profile.addressComplete ) ? () => { savePayConsent.current = null; savedConsentReady.current = false; setShowProfile( false ); } : undefined }
+                  onCancel={ checkoutDetailsComplete( profile ) && profile?.addressComplete ? () => { savePayConsent.current = null; savedConsentReady.current = false; setShowProfile( false ); } : undefined }
                   onReady={ next => {
                     // THE STATUS DECIDES THE EDITOR, NOT THE SAVE EVENT. A save that lands
                     // without a usable address must leave the address form MOUNTED: closing it
@@ -2090,15 +2057,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     const nextStatus = deriveStatus(
                       'PROFILE_READY',
                       next.addressComplete,
-                      Boolean( next.name ),
+                      checkoutDetailsComplete( next ),
                     );
                     setProfile( next );
                     justSavedRef.current = true;
                     setProfileStatus( nextStatus );
-                    // Digital-only carts need a name and a verified phone, not
-                    // a shipping address. Do not keep reopening an unnecessary
-                    // address editor after a successful name-only save.
-                    if ( nextStatus === 'ready' || ( next.name.trim() && !cartRequiresDelivery() ) )
+                    if ( nextStatus === 'ready' )
                     {
                       savedConsentReady.current = Boolean( savePayConsent.current );
                       quoteRetryAfterSave.current = true;
@@ -2115,7 +2079,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     {
                       savePayConsent.current = null;
                       savedConsentReady.current = false;
-                      setProfileMode( next.name.trim() ? 'address' : 'name' );
+                      setProfileMode( 'create' );
                       setShowProfile( true );
                       setNotice( { kind: 'none' } );
                     }

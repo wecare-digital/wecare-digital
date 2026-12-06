@@ -7,7 +7,7 @@ const {origin,snapshot}=qaOrigin();
 const revision=await verifyQaRevision(origin);
 assert.ok(revision,'Exact source/export revision is required');
 const token='synthetic-focused-transactions';
-const profile={status:'PROFILE_READY',contactId:'qa-only',name:'Synthetic Customer',firstName:'Synthetic',lastName:'Customer',profileComplete:true,addressComplete:true,phone:'',email:'',address:{addressLine1:'Synthetic street',addressLine2:'',locality:'',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Kolkata'}};
+const profile={status:'PROFILE_READY',contactId:'qa-only',name:'Synthetic Customer',firstName:'Synthetic',lastName:'Customer',profileComplete:true,companyName:'Synthetic organisation',designation:'Tester',addressComplete:true,phone:'',email:'',address:{addressLine1:'Synthetic street',addressLine2:'Synthetic unit',locality:'Synthetic area',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Kolkata'}};
 const quote={status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Commerce Test - Rs 1',quantity:1,unitPricePaise:99,totalPaise:99}],charges:{merchandisePaise:99,supplyGstPaise:0,deliveryPaise:0,discountPaise:1,convenienceFeePaise:2,convenienceGstPaise:0,totalPaise:100,discountLabel:'Delight'}}};
 const cors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json=(route,data,status=200)=>route.fulfill({status,headers:cors,contentType:'application/json',body:JSON.stringify(data)});
@@ -49,7 +49,11 @@ async function run(name,width,fn,settings={}) {
         assert.equal(req.headers().authorization,'Bearer '+token);
         if(url.pathname==='/api/customer/profile'){
           if(settings.needsDetails){
-            assert.ok(!('username' in body)&&!('companyName' in body)&&!('designation' in body),'Checkout must preserve optional profile metadata');
+            assert.ok(!('username' in body),'Blank optional username is preserved');
+            assert.equal(body.companyName,profile.companyName);
+            assert.equal(body.designation,profile.designation);
+            assert.equal(body.address.addressLine2,profile.address.addressLine2);
+            assert.equal(body.address.locality,profile.address.locality);
             assert.equal(body.address.addressLine1,'Synthetic street');
             assert.equal(body.address.postalCode,'700001');
             if(settings.needsDetails==='PROFILE_REQUIRED')assert.equal(body.fullName,'Synthetic Customer');
@@ -263,6 +267,10 @@ try{
       });
       await page.getByLabel('First name',{exact:true}).fill('Synthetic');
       await page.getByLabel('Last name',{exact:true}).fill('Customer');
+      await page.getByLabel('Organisation',{exact:true}).fill(profile.companyName);
+      await page.getByLabel('Job title',{exact:true}).fill(profile.designation);
+      await page.getByLabel('Apartment / suite / unit',{exact:true}).fill(profile.address.addressLine2);
+      await page.getByLabel('Landmark / neighborhood',{exact:true}).fill(profile.address.locality);
       await page.getByLabel('Street address',{exact:true}).fill('Synthetic street');
       await page.getByLabel('City',{exact:true}).fill('Kolkata');
       await page.getByRole('combobox',{name:'State / region',exact:true}).click();
@@ -591,11 +599,13 @@ try{
         assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
         assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),1);
         assert.equal(await page.getByLabel('Job title',{exact:true}).count(),1);
-        assert.ok(idle.every(f=>f.color==='rgb(232, 238, 215)'),JSON.stringify(idle));
+        assert.ok(idle.every(f=>f.color==='rgba(0, 0, 0, 0)'),JSON.stringify(idle));
+        assert.equal(await page.locator('[data-checkout-required] [aria-required="true"]').count(),11,'All eleven customer fields except username are required');
+        assert.notEqual(await page.getByLabel('WhatsApp username',{exact:true}).getAttribute('aria-required'),'true');
         const first=page.getByLabel('First name',{exact:true});
         await first.fill('Synthetic');
         await first.blur();
-        assert.ok((await idleColors()).every(f=>f.color==='rgb(232, 238, 215)'),'Filled fields retain the approved tint');
+        assert.ok((await idleColors()).every(f=>f.color==='rgba(0, 0, 0, 0)'),'Filled fields retain the continuous surface');
         await first.fill('');
         await first.blur();
         assert.equal(await page.locator('.cart-row').count(),1);

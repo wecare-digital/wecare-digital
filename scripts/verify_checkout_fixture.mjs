@@ -50,7 +50,7 @@ async function withIsolatedBrowser(run) {
   finally { await browser.close(); }
 }
 const failures=[], evidence=[];
-const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic Customer', firstName:'Synthetic', lastName:'Customer', profileComplete:true, addressComplete:false, address:null, phone:'', email:''};
+const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic Customer', firstName:'Synthetic', lastName:'Customer', profileComplete:true, companyName:'Synthetic organisation', designation:'Tester', addressComplete:true, address:{addressLine1:'Synthetic street',addressLine2:'Synthetic unit',locality:'Synthetic area',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Synthetic unit, Synthetic area, Kolkata'}, phone:'', email:''};
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
@@ -67,7 +67,7 @@ async function scenario(width,mode) {
 }
 async function runScenario(browser,width,mode) {
   const context=await browser.newContext({viewport:{width,height:width>=768?900:844},hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true,ignoreHTTPSErrors:snapshot});
-  const events=[];let prepare=0,verify=0,native=0,profileSaved=mode!=='profile',profileBootstrap=false,paid=false;
+  const events=[];let prepare=0,verify=0,native=0,profileSaved=mode!=='profile',paid=false;
   let statusRejected=false, statusRefreshed=false, resumed=0;
   try {
     if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*',socket=>socket.close());
@@ -114,11 +114,11 @@ async function runScenario(browser,width,mode) {
       }
       if (url.pathname==='/api/customer/profile' && method==='POST'){
         const body=req.postDataJSON()||{};
-        if(!profileSaved&&body.fullName&&!profileBootstrap) return json(route,{error:'INVALID_ADDRESS',code:'ADDRESS_REQUIRED'},400);
-        if(!Object.keys(body).length&&!profileSaved){profileBootstrap=true;return json(route,{...profile,name:'',profileComplete:false});}
         if(body.fullName){
-          assert.ok(!('address' in body),'Contribution does not require delivery');
-          assert.ok(!('username' in body)&&!('companyName' in body)&&!('designation' in body),'Optional profile fields must not be overwritten by checkout');
+          assert.ok(!('username' in body),'Blank optional username is not overwritten');
+          assert.equal(body.companyName,profile.companyName);
+          assert.equal(body.designation,profile.designation);
+          for(const key of ['addressLine1','addressLine2','locality','city','state','postalCode','country','countryCode'])assert.equal(body.address[key],profile.address[key],key+' is required');
           assert.deepEqual([body.firstName,body.lastName,body.fullName],['Synthetic','Customer','Synthetic Customer'],'Split fields preserve canonical profile payload');
           profileSaved=true;events.push('profile:saved');
         }
@@ -275,43 +275,47 @@ async function runScenario(browser,width,mode) {
       phase='enter synthetic profile name';
       const firstName=page.getByLabel('First name',{exact:true});
       const lastName=page.getByLabel('Last name',{exact:true});
-      const fieldState=field=>field.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {bg:s.backgroundColor,color:s.outlineColor,offset:s.outlineOffset,width:s.outlineWidth,style:s.outlineStyle,w:b.width,h:b.height};});
+      const fieldState=field=>field.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {bg:s.backgroundColor,color:s.borderBottomColor,width:s.borderBottomWidth,top:s.borderTopWidth,w:b.width,h:b.height};});
       await firstName.blur();
       const idleName=await fieldState(firstName);
-      assert.equal(idleName.bg,'rgb(232, 238, 215)');
-      assert.equal(idleName.style,'none');
+      assert.equal(idleName.bg,'rgba(0, 0, 0, 0)');
+      assert.equal(idleName.top,'0px');
       await firstName.fill('Synthetic');
+      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await firstName.elementHandle());
       const activeName=await fieldState(firstName);
       assert.equal(activeName.bg,idleName.bg,'Typing retains the resting fill');
       assert.equal(activeName.color,'rgb(209, 244, 112)');
-      assert.equal(activeName.offset,'-2px');
       assert.equal(activeName.width,'2px');
-      assert.equal(activeName.style,'solid');
+      assert.equal(activeName.top,'0px');
       assert.equal(activeName.w,idleName.w);
       assert.equal(activeName.h,idleName.h);
       await lastName.fill('Customer');
-      assert.equal((await fieldState(firstName)).style,'none','Filled field clears its border when focus leaves');
+      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(229, 231, 235)',await firstName.elementHandle());
       const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
         const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
-        return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        return {width:grid.getBoundingClientRect().width,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
           count:cells.length,
           nameSameRow:Math.abs(cells[0].top-cells[1].top)<2,
           contained:cells.every(cell=>cell.left>=grid.getBoundingClientRect().left-1&&cell.right<=grid.getBoundingClientRect().right+1)};
       });
-      assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
+      assert.equal(layout.columns,layout.width>=320?2:1,'Responsive profile columns follow available width');
       assert.ok(layout.count===5&&layout.contained,'Full customer details; no overflow');
-      if(width>=768)assert.ok(layout.nameSameRow,'Balanced desktop name row');
-      const optionalStreet=page.getByLabel('Street address',{exact:true});
-      assert.ok(await optionalStreet.isVisible(),'Non-delivery checkout exposes the optional address');
-      assert.notEqual(await optionalStreet.getAttribute('aria-required'),'true','Blank non-delivery address is optional');
+      if(layout.columns===2)assert.ok(layout.nameSameRow,'Balanced desktop name row');
+      assert.equal(await page.locator('[data-checkout-required] [aria-required="true"]').count(),11);
+      assert.notEqual(await page.getByLabel('WhatsApp username',{exact:true}).getAttribute('aria-required'),'true');
+      const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
+      assert.ok(await action.isDisabled(),'Name alone cannot pay');
+      for(const [label,value] of [['Organisation',profile.companyName],['Job title',profile.designation],['Street address',profile.address.addressLine1],['Apartment / suite / unit',profile.address.addressLine2],['Landmark / neighborhood',profile.address.locality],['City',profile.address.city],['Postal code',profile.address.postalCode]])await page.getByLabel(label,{exact:true}).fill(value);
+      await page.getByRole('combobox',{name:'State / region',exact:true}).click();
+      await page.getByRole('option',{name:'West Bengal',exact:true}).click();
+      assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).inputValue(),'');
       assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
       assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
-      await captureSnapshot('name-only-profile');
-      const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
+      await captureSnapshot('complete-required-profile');
       assert.equal(await action.count(),1,'The profile action is below the order');
       await action.click();
       await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
-      assert.ok(profileBootstrap&&profileSaved);
+      assert.ok(profileSaved);
       assert.equal(prepare,0,'Without a reviewed preview, saving details cannot initiate payment');
     }
     const pay=page.locator('.cart-pay-website');

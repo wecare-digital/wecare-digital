@@ -58,6 +58,8 @@ interface Props {
   essentialOnly?: boolean;
   optionalAddress?: boolean;
   patchOptionalDetails?: boolean;
+  /** Strict ordinary website checkout; other account editors retain their existing contract. */
+  requireAllDetails?: boolean;
 }
 
 /** Prefer saved name parts only when they still match the canonical name.
@@ -82,8 +84,13 @@ function checkoutNameParts ( initial: Props['initial'] ) {
  * The authenticated WhatsApp session owns the phone identity, so the number is never editable
  * here. Email is deliberately not part of this checkout profile surface.
  */
+export function checkoutDetailsComplete ( profile: Pick<CheckoutProfileValue, 'firstName' | 'lastName' | 'companyName' | 'designation' | 'address'> | null ): boolean {
+  return Boolean( profile && [profile.firstName, profile.lastName, profile.companyName, profile.designation].every( value => value.trim() )
+    && profile.address && addressDraftValid( draftFromStored( profile.address ), true ) );
+}
+
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, optionalAddress = false, patchOptionalDetails = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, optionalAddress = false, patchOptionalDetails = false, requireAllDetails = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -106,15 +113,16 @@ const CheckoutProfile: React.FC<Props> = ( {
   const [ addressField, setAddressField ] = useState( '' );
   const noticeId = useId();
 
-  const showProfile = mode === 'create' || mode === 'profile' || mode === 'name';
-  const requireAddress = mode === 'create' || mode === 'address';
+  const showProfile = requireAllDetails || mode === 'create' || mode === 'profile' || mode === 'name';
+  const requireAddress = requireAllDetails || mode === 'create' || mode === 'address';
   const showAddress = requireAddress || ( optionalAddress && mode === 'name' );
   const includeAddress = requireAddress || ( showAddress && addressEdited && [ address.addressLine1, address.addressLine2, address.locality, address.city, address.state, address.postalCode ].some( value => value.trim() ) );
   const showEmail = mode === 'email';
   const profileValid = !showProfile || ( profileName.length > 0 && profileName.length <= 200 &&
     ( subscribeCopy || ( firstName.length > 0 && firstName.length <= 100 && lastName.length <= 100 ) ) );
   const emailValid = !showEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( email.trim() );
-  const canSave = profileValid && emailValid && ( !includeAddress || addressDraftValid( address ) );
+  const allDetailsValid = !requireAllDetails || Boolean( firstName && lastName && companyName.trim() && designation.trim() );
+  const canSave = profileValid && emailValid && allDetailsValid && ( !includeAddress || addressDraftValid( address, requireAllDetails ) );
 
   const saveProfile = async (): Promise<void> => {
     if ( !canSave || saveInFlight.current || actionDisabled ) return;
@@ -234,7 +242,8 @@ const CheckoutProfile: React.FC<Props> = ( {
       </div>
   );
   return (
-    <section className="checkout-profile" aria-label="Checkout details" aria-busy={ saving }>
+    <section className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label="Checkout details" aria-busy={ saving }>
+      { requireAllDetails && <p className="checkout-required-note">All fields are required except WhatsApp username. Enter “Not applicable” for organisation, job title, apartment or landmark if none applies.</p> }
 
       { showProfile && (
         <div className="checkout-profile-grid">
@@ -258,6 +267,7 @@ const CheckoutProfile: React.FC<Props> = ( {
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ) }
                 autoComplete="given-name"
+                required
                 maxLength={ 100 }
                 aria-required="true"
               />
@@ -269,6 +279,8 @@ const CheckoutProfile: React.FC<Props> = ( {
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, lastName: event.target.value } ) ) }
                 autoComplete="family-name"
+                required={ requireAllDetails }
+                aria-required={ requireAllDetails || undefined }
                 maxLength={ 100 }
               />
             </label>
@@ -294,6 +306,8 @@ const CheckoutProfile: React.FC<Props> = ( {
               disabled={ saving }
               onChange={ event => setCompanyName( event.target.value ) }
               autoComplete="organization"
+              required={ requireAllDetails }
+              aria-required={ requireAllDetails || undefined }
               maxLength={ 200 }
             />
             { subscribeCopy && <small>Optional</small> }
@@ -306,6 +320,8 @@ const CheckoutProfile: React.FC<Props> = ( {
               disabled={ saving }
               onChange={ event => setDesignation( event.target.value ) }
               autoComplete="organization-title"
+              required={ requireAllDetails }
+              aria-required={ requireAllDetails || undefined }
               maxLength={ 200 }
             />
             { subscribeCopy && <small>Optional</small> }
@@ -337,6 +353,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           value={ address }
           onChange={ next => { setAddress( next ); setAddressEdited( true ); } }
           required={ includeAddress }
+          requireEveryField={ requireAllDetails }
           disabled={ saving }
           invalidField={ addressField }
           errorDescriptionId={ message ? noticeId : undefined }
