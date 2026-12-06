@@ -31,3 +31,35 @@ test('JavaScript and CSS ordinary surface and ink roles agree', () => {
     bg: '--bg', bgSecondary: '--bg-secondary', bgHover: '--bg-hover', bgActive: '--bg-active',
   })) assert.equal(colors[property], resolve(role), property);
 });
+
+
+// Scoped to the reviewed shared shell surfaces. Historical comments are not
+// active declarations, and scientific/provider/status colours are not covered.
+const sharedInkFiles = [
+  'src/components/Header.tsx',
+  'src/components/Footer.tsx',
+  'src/components/BrandLockup.tsx',
+  'src/components/BrandBadge.tsx',
+  'src/components/SearchClearButton.tsx',
+  'src/components/VoiceSearchMic.tsx',
+  'src/components/PublicProgress.tsx',
+  'src/components/PublicSearchDropdown.tsx',
+  'src/components/PublicShare.tsx',
+  'src/components/WorkspaceShell.tsx',
+  'src/components/ws/WsShell.tsx',
+  'src/lib/icons.tsx',
+  'src/pages/auth.tsx',
+];
+const retiredInk = /#(?:1a3a2a|0f2a1d|0a1f15)\b|rgba?\(\s*(?:26\s*,\s*58\s*,\s*42|15\s*,\s*42\s*,\s*29|10\s*,\s*31\s*,\s*21)\s*(?:[,)]|\/)/i;
+for (const path of sharedInkFiles) {
+  test('No retired brand ink in ' + path, () => {
+    const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(source, retiredInk, path);
+  });
+}
+test('Shared icon ink matches the CSS text role', () => {
+  assert.equal(colors.text, resolve('--public-text'));
+  const icons = readFileSync('src/lib/icons.tsx', 'utf8');
+  assert.match(icons, /color:\s*colors\.text/);
+  assert.match(icons, /color\s*=\s*colors\.text/);
+});

@@ -162,7 +162,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             color:var(--public-text,#111);
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
           }
-          .workspace-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a3a2a);color:#fff;font-weight:700}
+          .workspace-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a1a1a);color:#fff;font-weight:700}
           .workspace-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
           .workspace-action-band{
             width:100%;
@@ -196,18 +196,18 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             border:1px solid var(--public-hairline,#e5e7eb);
             border-radius:12px;
             background:#fff;
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
             font:700 13px/1.2 var(--font-sans,Inter,system-ui,sans-serif);
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
           }
-          .workspace-action[aria-current=page]{background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a3a2a)}
+          .workspace-action[aria-current=page]{background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a1a1a)}
           .workspace-action:hover,.workspace-action.active{
             border-color:var(--public-brand-lime,#d1f470);
             background:#f8faf3;
           }
           .workspace-action:focus-visible,.profile-signout:focus-visible{
-            outline:2px solid var(--public-brand-green,#1a3a2a);
+            outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:2px;
           }
           .workspace-search{min-width:min(280px,32vw);justify-content:flex-start}
@@ -236,7 +236,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             border:1px solid var(--public-hairline,#e5e7eb);
             border-radius:16px;
             background:#fff;
-            box-shadow:0 14px 38px rgba(26,58,42,.12);
+            box-shadow:0 14px 38px rgba(0,0,0,.12);
           }
           .profile-identity{display:flex;flex-direction:column;gap:4px;padding:16px;min-width:0}
           .profile-identity strong{font-size:14px;color:var(--public-text,#111)}

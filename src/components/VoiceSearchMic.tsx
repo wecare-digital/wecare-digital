@@ -214,7 +214,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         .voice-search-mic-glyph{fill:currentColor}
         @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-hover-surface);color:var(--public-brand-green)}}
         .voice-search-mic:not(:disabled):active{transform:scale(.94)}
-        .voice-search-mic:focus-visible{outline:2px solid #1a3a2a;outline-offset:2px}
+        .voice-search-mic:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px}
         .voice-search-mic.is-unavailable{color:#8a9288;opacity:.72;cursor:not-allowed}
         .voice-search-mic.is-listening{color:#3da35a;animation:voice-search-pulse 1.1s ease-in-out infinite}
         @keyframes voice-search-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
