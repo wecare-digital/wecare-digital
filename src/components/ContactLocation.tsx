@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { mapScriptAction } from './VayuLokMapLifecycle';
+import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
 /**
  * The map and address block on /contact/.
@@ -432,7 +433,7 @@ const ContactLocation: React.FC = () => {
   }, [] );
 
   return (
-    <section className="cl" aria-labelledby="cl-title">
+    <section className="cl" aria-labelledby="cl-title" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }>
       <h2 className="cl-h2" id="cl-title">Where to find us</h2>
 
       <div className="cl-grid">
@@ -687,7 +688,14 @@ const ContactLocation: React.FC = () => {
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
-        /* Leave SDK-provided attribution and legal controls visible. */
+        /* Scoped, opt-in logo presentation only. Keep map-data copyright, terms,
+           reporting controls and the cross-origin fallback untouched. */
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label="Google Maps"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label^="Open this area in Google Maps"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(img[alt="Google"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(img[alt="Google Maps"]){
+          display:none!important;
+        }
 
         /* .cl-pinlabel IS GONE. It was a lime WECARE.DIGITAL pill pinned to the top strip of
            the map frame, and .cl-card-name repeats that exact string ~40px below it beside the

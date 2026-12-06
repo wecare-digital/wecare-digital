@@ -1,12 +1,15 @@
 import React from 'react';
+import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
-/** Provider-required attribution only; keep it visible beside the relevant data. */
-export default function VayuLokAttribution( { type, regionCode }: { type: 'air' | 'weather'; regionCode?: string } ) {
+/** Standard Google credits are the default. An approved Google-only exception never removes regional third-party credits. */
+export default function VayuLokAttribution( { type, regionCode, omitGoogle = OMIT_GOOGLE_ATTRIBUTION }: { type: 'air' | 'weather'; regionCode?: string; omitGoogle?: boolean } ) {
   const region = regionCode?.toUpperCase();
+  const regionalWeatherCredit = type === 'weather' && ( region === 'JP' || region === 'KR' );
+  if ( omitGoogle && !regionalWeatherCredit ) return null;
   return (
     <div className="vl-credit" translate="no" data-wc-no-translate="true">
-      <span className="vl-credit-maps">Google Maps</span>
-      <span>{ type === 'air' ? 'Source: Includes air quality data from Google' : 'Source: Includes weather data from Google.' }</span>
+      { !omitGoogle && <><span className="vl-credit-maps">Google Maps</span>
+      <span>{ type === 'air' ? 'Source: Includes air quality data from Google' : 'Source: Includes weather data from Google.' }</span></> }
       { type === 'weather' && region === 'JP' && <span lang="ja">気象データ提供：株式会社ウェザーニューズ</span> }
       { type === 'weather' && region === 'KR' && <span lang="ko">날씨 정보 제공: 웨더뉴스</span> }
       <style jsx>{`

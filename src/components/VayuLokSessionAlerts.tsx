@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { WeatherAlertRow } from './VayuLokLive.types';
 import { apiTimestamp } from './VayuLokLive.helpers';
+import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
 /** Session-only notifications for official alerts already returned by the current page.
  * No service worker, subscription, background polling, new API or persistent alert storage.
@@ -43,7 +44,7 @@ export default function VayuLokSessionAlerts( { active, place, locationKey, aler
     try {
       const source = first.sourcePublisher || first.source || '';
       const notification = new Notification( 'Nano Climate · ' + place, {
-        body: first.title + ' — ' + source + ( unseen.length > 1 ? ' (+ ' + ( unseen.length - 1 ) + ' more; see the page)' : '' ) + '. Weather data from Google Maps.',
+        body: first.title + ' — ' + source + ( unseen.length > 1 ? ' (+ ' + ( unseen.length - 1 ) + ' more; see the page)' : '' ) + '.' + ( OMIT_GOOGLE_ATTRIBUTION ? '' : ' Weather data from Google Maps.' ),
         tag: 'nano-climate-weather-' + locationKey,
       } );
       notification.onclick = () => { window.focus(); notification.close(); };

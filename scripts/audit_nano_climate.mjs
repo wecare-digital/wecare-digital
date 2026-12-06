@@ -10,6 +10,7 @@ import { inspectMapProviderPresentation, inspectClimateSourceRemarks } from './p
 
 export async function auditNanoClimate({page,profile,climateFixture,result}) {
   const region=page.getByRole('region',{name:'Nano Climate conditions',exact:true});
+  const exemption=(await region.getAttribute('data-google-attribution-exemption'))==='true';
   const current=region.locator('#vl-live-current-readings');
   const map=region.getByRole('complementary',{name:'Location map',exact:true});
   const tabs=region.getByRole('tablist',{name:'Air or weather details',exact:true});
@@ -74,7 +75,8 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(geometry,'Air/Weather toggle overflows or has undersized targets');
     const credits=await region.evaluate(inspectClimateSourceRemarks);
     (evidence.providerRemarks ||= []).push({mode,...credits});
-    // Data may not have settled during mode selection; assert visible credit after actual readings below.
+    // Data may not have settled during mode selection; assert presentation after readings below.
+    if(exemption)check((await region.locator('.vl-live-place-credit,.vl-credit-maps').count())===0,'Unexpected Google credit in exempt Climate presentation');
     evidence.modes.push(mode);
   };
   const share=region.getByRole('button',{name:'Copy location link',exact:true});
@@ -88,7 +90,8 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   if(climateFixture){
     const number=current.locator('.nc-v13-reading-number');
     await number.waitFor({state:'visible',timeout:20000});
-    check(await current.locator('.vl-credit').isVisible(),'Visible Air Quality source attribution missing');
+    if(exemption)check((await current.locator('.vl-credit-maps').count())===0,'Exempt Air reading shows Google source credit');
+    else check(await current.locator('.vl-credit-maps').isVisible(),'Visible Air Quality source attribution missing');
     check((await number.innerText()).trim()==='321'||(await number.innerText()).trim()==='24','Synthetic air reading not displayed');
     check((await current.innerText()).includes('Dominant pollutant:')&&(await current.innerText()).includes('PM2.5 concentration'),'Dominant pollutant or concentration missing');
     check(await current.locator('.nc-v13-scale svg').count()===1,'AQI scale missing');
@@ -141,7 +144,8 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   if(climateFixture){
     const temperature=current.locator('.nc-v13-reading-number');
     await temperature.waitFor({state:'visible',timeout:20000});
-    check(await current.locator('.vl-credit').isVisible(),'Visible Weather source attribution missing');
+    if(exemption)check((await current.locator('.vl-credit-maps').count())===0,'Exempt Weather reading shows Google source credit');
+    else check(await current.locator('.vl-credit-maps').isVisible(),'Visible Weather source attribution missing');
     check((await temperature.innerText()).includes('23')&&(await temperature.innerText()).includes('°C'),'Synthetic Celsius temperature missing');
     const imperial=region.getByRole('button',{name:'°F — Imperial units (Fahrenheit)',exact:true});
     await imperial.click();
@@ -219,7 +223,11 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     await layers.getByRole('combobox').press('Escape');
     evidence.map='ready-default-off-picker-verified';
     evidence.providerPresentation=await map.evaluate(inspectMapProviderPresentation);
-    check(evidence.providerPresentation.visible>0,'Tile-ready Nano Climate map lacks recognized visible SDK attribution');
+    check(evidence.providerPresentation.exemption===exemption,'Map and reading presentation decisions differ');
+    if(exemption){
+      check(evidence.providerPresentation.logoRecognized>0&&!evidence.providerPresentation.logoVisible,'Exempt Nano Climate logo presentation not verified after tile readiness');
+      check(evidence.providerPresentation.legalVisible>0,'Nano Climate map-data copyright/legal controls missing');
+    }else check(evidence.providerPresentation.visible>0,'Tile-ready Nano Climate map lacks recognized visible SDK attribution');
     if(!evidence.providerPresentation.recognized)result.notes.push('Nano Climate SDK attribution markup not recognized; visual/provider presentation review remains required.');
   }else{
     const fallback=map.locator('.vl-live-side-map-placeholder[role=status]');
@@ -248,6 +256,9 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     evidence.comparison='local-search-keyboard-only';
   }
   evidence.comparisonProviderRemarks=await comparison.evaluate(inspectClimateSourceRemarks);
-  if(climateFixture)check(await comparison.locator('.nc-compare-attribution .vl-credit').first().isVisible(),'Comparison reading lacks visible provider attribution');
+  if(climateFixture){
+    if(exemption)check((await comparison.locator('.vl-credit-maps,.nc-compare-credit>span').count())===0,'Exempt comparison shows Google provider credit');
+    else check(await comparison.locator('.nc-compare-attribution .vl-credit-maps').first().isVisible(),'Comparison reading lacks visible provider attribution');
+  }
   await page.evaluate(()=>window.scrollTo(0,0));
 }

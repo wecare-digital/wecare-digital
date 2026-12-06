@@ -642,7 +642,12 @@ try {
         const phase=await frame.getAttribute('data-contact-map-phase');
         const observed=await frame.evaluate(inspectMapProviderPresentation);
         result.contactProviderPresentation={phase,...observed};
-        if(phase==='ready'&&!observed.visible)result.failures.push('Tile-ready Contact map lacks recognized visible SDK attribution; review provider standard');
+        if(phase==='ready'){
+          if(observed.exemption){
+            if(!observed.logoRecognized||observed.logoVisible)result.failures.push('Contact exempt logo presentation not verified after tile readiness');
+            if(!observed.legalVisible)result.failures.push('Contact map-data copyright/legal controls missing');
+          }else if(!observed.visible)result.failures.push('Tile-ready Contact map lacks recognized visible SDK attribution; review provider standard');
+        }
         if(phase!=='ready'||!observed.recognized||observed.crossOriginFrame)result.notes.push('Contact SDK/fallback provider presentation is not certified; inspect actual rendered map.');
         await page.evaluate(()=>window.scrollTo(0,0));
       }
