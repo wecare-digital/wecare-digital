@@ -774,6 +774,10 @@ async function verifyPaidRequestJourney(amendment = false) {
               paidAt: 1700000000+index, requestReference: row.reference, saved: true,
             })).reverse() } });
           }
+          if (body.action === 'drop-docs-web-history') {
+            assert.equal(body.orderNumber,number);
+            return json(route,{contract:'F003-website-v1',orderNumber:number,documents:[],responses:[],cursor:''});
+          }
           assert.equal(body.selectedOrderNumber, number);
           if (body.action === actionPrefix+'status') {
             if (body.reconcile && phase === 'pending') {
