@@ -525,6 +525,7 @@ async function runScenario(browser,width,mode) {
     const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
     const originalInvoice=chooser.getByRole('radio',{name:/Order invoice/});
     await originalInvoice.waitFor({state:'visible'});
+    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','rgb(209, 244, 112)','2px','14px'],'Invoice chooser uses the same task panel');
     assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
     assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
     assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
@@ -803,10 +804,13 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
       const formStyle = await form.evaluate(el => {
         const s = getComputedStyle(el), title = getComputedStyle(el.querySelector('.sr-title'));
-        return { maxWidth:s.maxWidth, border:s.borderTopWidth, shadow:s.boxShadow, font:s.fontFamily,
+        return { maxWidth:s.maxWidth, border:s.borderTopWidth, borderColor:s.borderTopColor, background:s.backgroundColor, radius:s.borderTopLeftRadius, shadow:s.boxShadow, font:s.fontFamily,
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
-      assert.equal(formStyle.border, '0px');
+      assert.equal(formStyle.border, '2px');
+      assert.equal(formStyle.borderColor, 'rgb(209, 244, 112)');
+      assert.equal(formStyle.background, 'rgba(209, 244, 112, 0.22)');
+      assert.equal(formStyle.radius, '14px');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '20px');
@@ -843,21 +847,23 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.equal(style.size, '3px 16px');
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(209, 244, 112, 0.22)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage };
         });
         assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
-        assert.equal(resting.bg, 'rgba(209, 244, 112, 0.22)');
+        assert.equal(resting.bg, 'rgb(232, 238, 215)');
         assert.equal(resting.shadow, 'none');
         assert.equal(resting.image, 'none', 'Focus mark clears on blur');
       }
-      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items,.receipt-items li,.receipt-charges > div,.sr-action').evaluateAll(els => els.map(el => {
+      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items li,.receipt-charges > div:not(.receipt-total),.sr-action').evaluateAll(els => els.map(el => {
         const s = getComputedStyle(el);
         return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];
       }));
       for (const widths of borderedParts) assert.deepEqual(widths, ['0px','0px','0px','0px']);
+      const receiptBorders=await form.locator('.receipt-items,.receipt-total').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]}));
+      assert.deepEqual(receiptBorders,[['1px','0px','1px','0px'],['1px','0px','0px','0px']],'Only the reference receipt separators are added');
       await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);
