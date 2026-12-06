@@ -36,6 +36,7 @@ const modal=read('src/components/ui/Modal.tsx');
 assert.ok(modal.includes('}, [isOpen]);'));
 assert.ok(modal.includes('optionsRef.current.onClose()'));
 assert.ok(modal.includes('trapDialogTab(event, panel)'));
+assert.ok(modal.includes('!openModals.includes(activeDialog as HTMLDivElement)'));
 assert.ok(modal.includes('aria-labelledby={titleId}'));
 assert.ok(modal.includes('data-public-overlay-panel={publicAppearance ? "dialog" : undefined}'));
 assert.ok(read('src/components/ui/KeyboardShortcuts.tsx').includes('if (!isOpen) return;\n    lockScroll();'));

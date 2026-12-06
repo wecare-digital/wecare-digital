@@ -74,7 +74,10 @@ const Modal: React.FC<ModalProps> = ({
     const timer = window.setTimeout(() => {
       if (openModals[openModals.length - 1] !== panel) return;
       const active = document.activeElement;
-      if (active instanceof Element && active.closest('[aria-modal="true"]') && !panel.contains(active)) return;
+      const activeDialog = active instanceof Element ? active.closest('[aria-modal="true"]') : null;
+      // A parent Modal is in this stack: moving into the newly opened child is
+      // correct. A separate confirmation/other dialog above us must keep focus.
+      if (activeDialog && activeDialog !== panel && !openModals.includes(activeDialog as HTMLDivElement)) return;
       if (!panel.contains(active)) (dialogTabStops(panel)[0] ?? panel).focus({ preventScroll: true });
     }, 50);
 

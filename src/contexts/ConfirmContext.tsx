@@ -124,6 +124,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
     const isDestructive = opts.danger || ['delete', 'remove', 'clear', 'cancel', 'reset'].some(k => msgStr.includes(k));
 
     captureOpener();
+    setInputValue('');
     setDialog({
       isOpen: true,
       title: opts.title || (isDestructive ? 'Are you sure?' : 'Confirm'),
