@@ -58,3 +58,23 @@ export function classifyClimateMapObservation({phase,canvasVisible,toolbarVisibl
   if (!toolbarVisible && !canvasVisible && fallbackText === 'Map unavailable.' && !retryVisible && (!phase || phase === 'unavailable')) return 'unavailable';
   return 'pending';
 }
+
+// Provider diagnostics contain only allowlisted host labels and error codes.
+// Never retain a URL, query string, key, console message, or request payload.
+const MAPS_HOSTS = new Set(['maps.googleapis.com','maps.gstatic.com','maps.google.com','khms0.google.com','khms1.google.com','mt0.google.com','mt1.google.com']);
+const MAPS_ERROR_CODES = [
+  'RefererNotAllowedMapError','ApiNotActivatedMapError','ApiTargetBlockedMapError',
+  'BillingNotEnabledMapError','InvalidKeyMapError','MissingKeyMapError',
+  'ExpiredKeyMapError','OverQuotaMapError','ProjectDeniedMapError',
+  'REQUEST_DENIED','NotLoadingAPIFromGoogleMapsError','TOSViolationMapError'
+];
+export function mapProviderHost(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && MAPS_HOSTS.has(u.hostname) ? u.hostname : null;
+  } catch { return null; }
+}
+export function mapProviderErrorCodes(message) {
+  if (typeof message !== 'string') return [];
+  return MAPS_ERROR_CODES.filter(code => new RegExp('\\b'+code+'\\b').test(message));
+}
