@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
+import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { LOGO_URL } from '../../lib/schema';
 import { colors } from '../../lib/design-tokens';
@@ -226,14 +227,15 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     if ( !signal || signal.aborted || running.current || modal.current || verifying.current ) return;
     if ( prepare && ( !draft.current || !receipt || !paymentAvailable || paymentStarted.current ) ) return;
     if ( resume && ( payment?.state !== 'pending' || !payment.paymentAttemptId ) ) return;
-    running.current = true; setBusy( true );
+    running.current = true;
+    if ( prepare || resume ) setBusy( true );
     if ( prepare ) {
       // Irreversible UI latch before the network call. Any uncertain result
       // goes to existing-checkout status, never another prepare.
       paymentStarted.current = true;
       setPaymentUncertain( true );
     }
-    setMessage( '' );
+    if ( prepare || resume ) setMessage( '' );
     try {
       const fields = prepare ? { action: 'drop-docs-web-prepare', clickKey: draft.current!.key,
         expectedTotalPaise: receipt!.charges.totalPaise } : resume
@@ -250,13 +252,14 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       const raw = await response.json();
       const p = paymentFrom( raw, orderNumber );
       if ( p.state === 'idle' && paymentStarted.current ) {
-        setMessage( 'Payment could not be confirmed. Check again or contact support; do not pay twice.' );
+        setMessage( 'Payment could not be confirmed yet. We will continue checking. Do not pay twice.' );
         return;
       }
       if ( payment?.paymentAttemptId && p.paymentAttemptId !== payment.paymentAttemptId ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
       const reviewed = prepare ? receipt?.charges.totalPaise : payment?.amountPaise;
       if ( reviewed !== undefined && p.state !== 'idle' && p.amountPaise !== reviewed ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
       setPayment( p ); setPaymentUncertain( false );
+      setMessage( '' );
       if ( p.state !== 'pending' || ( !prepare && !resume ) ) return;
       const options = optionsFrom( raw.options, p );
       if ( !options ) return;
@@ -281,7 +284,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           setPayment( prior => prior && prior.paymentAttemptId === current.paymentAttemptId
             && ( prior.state === 'received' || ( prior.state === 'saving' && current.state === 'pending' ) ) ? prior : current );
           setPaymentUncertain( false );
-          setMessage( current.state === 'received' ? '' : 'Check payment status to confirm document publication.' );
+          setMessage( current.state === 'received' ? '' : 'Document publication is being verified automatically.' );
         } catch {
           if ( !signal.aborted ) setMessage( 'Check the existing payment. Document publication has not been confirmed.' );
         }
@@ -332,13 +335,18 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     }
   }
 
+  const automaticReadExpired = useAutomaticPaymentRead(
+    paymentUncertain || payment?.state === 'pending' || payment?.state === 'saving', orderNumber,
+    () => checkPayment(),
+  );
+
   if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields">
-    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Payment pending' }</h3>
+    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Confirming payment' }</h3>
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
-    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : 'Do not start another payment while this one is unresolved.' }</p>
+    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
-      { payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
+      { automaticReadExpired && payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
       { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>Continue existing payment</button> }
       <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
     </div>
