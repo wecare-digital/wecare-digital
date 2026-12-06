@@ -234,9 +234,12 @@ async function runScenario(browser,width,mode) {
       assert.ok(layout.fullWidthUsername&&layout.contained,'Full-width username; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow&&layout.workSameRow,'Balanced desktop name and work rows');
       await captureSnapshot('name-only-profile');
-      await page.getByRole('button',{name:'Save details',exact:true}).click();
+      const save = page.getByRole('button',{name:'Save details & review payment',exact:true});
+      assert.ok(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Save details & review payment',exact:true}).count(),'Required profile action belongs below the order');
+      await save.click();
       await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
       assert.ok(profileBootstrap&&profileSaved);
+      assert.equal(prepare,0,'A save without a reviewed preview cannot initiate payment');
     }
     const pay=page.locator('.cart-pay-website');
     if(mode==='mismatch'){
