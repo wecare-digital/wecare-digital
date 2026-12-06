@@ -550,6 +550,9 @@ async function verifyPaidRequestJourney(amendment = false) {
         : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
           convenienceFeePaise: 181, convenienceGstPaise: 33 }) };
     let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, refusals = 0;
+    let archiveMode = '', archiveReads = [];
+    const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
+    const archivePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=', 'base64');
     let activeKey = requestKey, activeOptions = options;
     const state = () => ({ ...serviceContext, state: phase, orderNumber: number, ...(phase === 'idle' ? {} : { requestKey: activeKey }),
       ...(phase === 'pending' ? { amountPaise: amount, resumeAvailable: true, supportReference: 'WD-PAY-FIXTURE' } : {}),
@@ -579,11 +582,24 @@ async function verifyPaidRequestJourney(amendment = false) {
           amountPaise: 30000, currency: 'INR', currencyUnexpected: false, status: 'captured',
         }], cursor: '' });
         if (url.pathname === '/api/ecommerce/my-invoice' && method === 'POST') {
+          if (archiveMode) {
+            const expectedRef = ['', paidReference2, paidReference][archiveReads.length];
+            assert.notEqual(expectedRef, undefined);
+            assert.deepEqual(req.postDataJSON(), {referenceId:'qa-order-ref',createdAt:1700000000,format:'png',
+              ...(expectedRef ? {serviceReferenceId:expectedRef} : {})});
+            archiveReads.push(expectedRef);
+            return json(route, archiveMode === 'missing' && archiveReads.length === 3
+              ? {available:false} : {available:true,url:archiveUrl});
+          }
           const expectedRef = invoiceReads === 0 ? paidReference : paidReference2;
           assert.deepEqual(req.postDataJSON(), { referenceId: 'qa-order-ref', createdAt: 1700000000,
             format: 'png', serviceReferenceId: expectedRef });
           invoiceReads++;
           return json(route, invoiceReads === 1 ? { available: false } : { available: true, url: invoiceUrl });
+        }
+        if (url.href === archiveUrl && method === 'GET') {
+          assert.equal(req.headers().authorization, undefined);
+          return route.fulfill({status:200,contentType:'image/png',headers:{'cache-control':'no-store'},body:archivePng});
         }
         if (url.href === invoiceUrl && method === 'GET') {
           if (snapshot) return route.continue();
@@ -840,6 +856,40 @@ async function verifyPaidRequestJourney(amendment = false) {
       const attachment = await downloaded;
       assert.equal(attachment.suggestedFilename(), 'synthetic-checkout-fixture.txt');
       assert.equal(invoiceReads, 2);
+      // One action: original and both owner-scoped service invoices, never a partial archive.
+      const archiveButton = chooser.getByRole('button', {name:'Download all invoices (ZIP)',exact:true});
+      archiveMode = 'missing';
+      let unexpectedDownloads = 0;
+      const countDownload = () => { unexpectedDownloads++; };
+      page.on('download', countDownload);
+      await archiveButton.click();
+      await chooser.getByText('Not all invoices are available yet. Download available invoices individually.',{exact:true}).waitFor();
+      assert.deepEqual(archiveReads,['',paidReference2,paidReference]);
+      assert.equal(unexpectedDownloads,0);
+      page.off('download',countDownload);
+      archiveMode = 'complete';
+      archiveReads = [];
+      const bundleEvent = page.waitForEvent('download',{timeout:20000});
+      await archiveButton.click();
+      const bundle = await bundleEvent;
+      assert.equal(bundle.suggestedFilename(),'invoices-'+number+'.zip');
+      const zip = await readFile(await bundle.path());
+      let at = 0;
+      const entries = [];
+      while (zip.readUInt32LE(at) === 0x04034b50) {
+        assert.equal(zip.readUInt16LE(at+8),0);
+        const size = zip.readUInt32LE(at+18), nameSize = zip.readUInt16LE(at+26), extra = zip.readUInt16LE(at+28);
+        const dataAt = at+30+nameSize+extra;
+        entries.push(zip.subarray(at+30,at+30+nameSize).toString());
+        assert.deepEqual(zip.subarray(dataAt,dataAt+size),archivePng);
+        at = dataAt+size;
+      }
+      assert.deepEqual(entries,['invoice-'+number+'.png','invoice-'+number+'-'+paidReference2+'.png','invoice-'+number+'-'+paidReference+'.png']);
+      assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
+      assert.equal(zip.readUInt16LE(zip.length-12),3);
+      assert.equal(zip.readUInt32LE(zip.length-6),at);
+      assert.deepEqual(archiveReads,['',paidReference2,paidReference]);
+      archiveMode = '';
       await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
@@ -853,7 +903,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(refusals, 1);
       assert.ok(rechecks >= 1);
       await page.screenshot({ path: join(out, engine+'-'+service+'-paid-history.png') });
-      console.log(JSON.stringify({ engine, service, f004: !amendment, f005: amendment, prepares, verifies, refusals, rechecks, quotes, invoiceReads, syntheticInvoiceDownloaded: true, syntheticOnly: true }));
+      console.log(JSON.stringify({ engine, service, f004: !amendment, f005: amendment, prepares, verifies, refusals, rechecks, quotes, invoiceReads, syntheticInvoiceDownloaded: true, syntheticArchiveDownloaded: true, syntheticOnly: true }));
     } finally { await context.close(); }
   });
 }
