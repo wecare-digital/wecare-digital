@@ -19,6 +19,8 @@
  */
 
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, ReactNode } from 'react';
+import { isConfirmFieldEnter, trapDialogTab } from '../lib/dialogKeyboard';
+import { lockScroll, unlockScroll } from '../lib/scrollLock';
 
 interface ConfirmOptions {
   title?: string;
@@ -78,6 +80,7 @@ interface DialogState {
 
 const PROMPT_FIELD_ID = 'confirm-prompt-input';
 const PROMPT_HELPER_ID = 'confirm-prompt-helper';
+const CONFIRM_FIELD_ID = 'confirm-exact-input';
 
 export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [dialog, setDialog] = useState<DialogState>({
@@ -93,6 +96,13 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
    * no idea where they were. Fixing it here benefits all ~40 existing useConfirm sites too.
    */
   const openerRef = useRef<HTMLElement | null>(null);
+  const backdropPress = useRef(false);
+
+  useEffect(() => {
+    if (!dialog.isOpen) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [dialog.isOpen]);
 
   // Reset input when dialog closes
   useEffect(() => {
@@ -105,6 +115,8 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, []);
 
   const confirm: ConfirmFn = useCallback((messageOrOptions) => {
+    // Never replace an outstanding approval or authorize a concurrent request.
+    if (resolveRef.current) return Promise.resolve(false);
     const opts: ConfirmOptions = typeof messageOrOptions === 'string'
       ? { message: messageOrOptions } : messageOrOptions;
 
@@ -133,6 +145,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [captureOpener]);
 
   const prompt: PromptFn = useCallback((options) => {
+    if (resolveRef.current) return Promise.resolve(null);
     captureOpener();
     setInputValue(options.initialValue ?? '');
     setDialog({
@@ -152,13 +165,14 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [captureOpener]);
 
   const handleClose = useCallback((result: boolean) => {
-    setDialog(prev => ({ ...prev, isOpen: false }));
     const resolve = resolveRef.current;
+    if (!resolve) return;
     resolveRef.current = null;
+    setDialog(prev => ({ ...prev, isOpen: false }));
 
     const opener = openerRef.current;
     openerRef.current = null;
-    if (opener && document.contains(opener)) opener.focus();
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
 
     // handleClose keeps its boolean signature. A prompt resolves the TRIMMED value on
     // confirm and null on cancel; everything else resolves the boolean unchanged.
@@ -197,29 +211,43 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
         <div
           role="dialog" aria-modal="true"
           aria-labelledby="confirm-title" aria-describedby={hasMessage ? 'confirm-msg' : undefined}
+          tabIndex={-1} data-workspace-confirm-dialog=""
           onKeyDown={e => {
-            if (e.key === 'Escape') handleClose(false);
-            if (e.key === 'Enter' && canConfirm) {
-              // This handler sits on the backdrop, so it sees Enter from anywhere inside the
-              // dialog. With multiline: true that would turn the newline key into a submit.
-              const target = e.target as HTMLElement | null;
-              const inTextarea = (target?.tagName || '').toLowerCase() === 'textarea';
-              if (inTextarea || e.shiftKey) return;
+            if (e.defaultPrevented) return;
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.stopPropagation();
+              handleClose(false);
+              return;
+            }
+            if (e.key === 'Tab') {
+              trapDialogTab(e, e.currentTarget);
+              return;
+            }
+            // Enter on Cancel, Confirm or a link is its NATIVE activation, not a
+            // bubbling approval shortcut. Only a valid explicit text field may submit.
+            if (canConfirm && isConfirmFieldEnter(e.nativeEvent, e.target)) {
+              e.preventDefault();
+              e.stopPropagation();
               handleClose(true);
             }
           }}
-          onClick={() => handleClose(false)}
+          onPointerDown={e => { backdropPress.current = e.target === e.currentTarget; }}
+          onClick={e => {
+            if (backdropPress.current && e.target === e.currentTarget) handleClose(false);
+            backdropPress.current = false;
+          }}
           style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            zIndex: 10000, padding: '20px', backdropFilter: 'blur(2px)',
+            zIndex: 10000, padding: 'max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))', boxSizing: 'border-box',
           }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fff', borderRadius: '13px', width: '100%', maxWidth: '420px',
-              boxShadow: '0 8px 30px rgba(0,0,0,0.12)', overflow: 'hidden',
+              background: 'var(--public-bg, #fff)', borderRadius: 'var(--public-card-radius, 16px)', width: '100%', maxWidth: '420px', minWidth: 0,
+              boxSizing: 'border-box', maxHeight: 'calc(100dvh - 24px)', overflow: 'auto', overscrollBehavior: 'contain',
               animation: 'confirmIn 0.15s ease-out',
               border: '1.5px solid #d1f470',
             }}
@@ -283,6 +311,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                   ) : (
                     <input
                       id={PROMPT_FIELD_ID}
+                      data-confirm-single-line=""
                       type="text"
                       value={inputValue}
                       onChange={e => setInputValue(e.target.value)}
@@ -310,10 +339,11 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
               {/* Type-to-confirm input */}
               {dialog.confirmInput && (
                 <div style={{ paddingLeft: '42px', marginBottom: '16px' }}>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '6px', fontWeight: 500 }}>
+                  <label htmlFor={CONFIRM_FIELD_ID} style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '6px', fontWeight: 500 }}>
                     Type &quot;{dialog.confirmInput}&quot; to confirm:
                   </label>
                   <input
+                    id={CONFIRM_FIELD_ID} data-confirm-single-line=""
                     type="text"
                     value={inputValue}
                     onChange={e => setInputValue(e.target.value)}
@@ -332,27 +362,27 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
             </div>
 
             <div style={{
-              display: 'flex', justifyContent: 'flex-end', gap: '8px',
-              padding: '12px 20px', background: '#f9fafb', borderTop: '1px solid #f3f4f6',
+              display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap',
+              padding: '12px 20px', background: 'var(--public-bg, #fff)', borderTop: '1px solid var(--public-hairline)',
             }}>
-              <button
+              <button type="button" data-confirm-action=""
                 onClick={() => handleClose(false)}
                 autoFocus={!dialog.confirmInput && !promptOpts}
                 style={{
-                  padding: '7px 16px', border: '1.5px solid #d1f470', borderRadius: '13px',
-                  background: '#fff', color: '#374151', fontSize: '13px', fontWeight: 500,
+                  minHeight: '44px', minWidth: '44px', maxWidth: '100%', overflowWrap: 'anywhere', padding: '7px 16px', border: '1.5px solid var(--public-brand-lime)', borderRadius: 'var(--public-control-radius)',
+                  background: 'var(--public-bg, #fff)', color: 'var(--public-text)', fontSize: '13px', fontWeight: 500,
                   cursor: 'pointer',
                 }}
               >
                 {dialog.cancelText}
               </button>
-              <button
+              <button type="button" data-confirm-action=""
                 onClick={() => handleClose(true)}
                 disabled={!canConfirm}
                 style={{
-                  padding: '7px 16px', border: 'none', borderRadius: '13px',
-                  background: !canConfirm ? '#d1d5db' : (dialog.danger ? '#374151' : '#d1f470'),
-                  color: dialog.danger ? '#fff' : '#1a3a2a', fontSize: '13px', fontWeight: 500,
+                  minHeight: '44px', minWidth: '44px', maxWidth: '100%', overflowWrap: 'anywhere', padding: '7px 16px', border: 'none', borderRadius: 'var(--public-control-radius)',
+                  background: !canConfirm ? 'var(--public-control-surface)' : (dialog.danger ? '#374151' : 'var(--public-brand-lime)'),
+                  color: dialog.danger && canConfirm ? '#fff' : 'var(--public-text)', fontSize: '13px', fontWeight: 500,
                   cursor: canConfirm ? 'pointer' : 'not-allowed',
                   opacity: canConfirm ? 1 : 0.6,
                 }}
@@ -363,7 +393,11 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
           </div>
         </div>
       )}
-      <style>{`@keyframes confirmIn { from { opacity:0; transform:scale(.96) translateY(-8px); } to { opacity:1; transform:scale(1) translateY(0); } }`}</style>
+      <style>{`@keyframes confirmIn { from { opacity:0; transform:scale(.96) translateY(-8px); } to { opacity:1; transform:scale(1) translateY(0); } }
+        [data-workspace-confirm-dialog] [data-confirm-action]:focus-visible { outline:2px solid var(--public-brand-green, #1a1a1a); outline-offset:2px; }
+        @media (prefers-reduced-motion:reduce) { [data-workspace-confirm-dialog] > div { animation:none!important; } }
+        @media (forced-colors:active) { [data-workspace-confirm-dialog] [data-confirm-action]:focus-visible { outline-color:Highlight; } }
+      `}</style>
     </ConfirmContext.Provider>
   );
 };

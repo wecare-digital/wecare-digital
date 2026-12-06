@@ -440,3 +440,30 @@
     outline-color:Highlight!important;
   }
 }
+
+/* Phase 8.5a: explicit staff dialogs only; keep the public gallery panel contract. */
+.workspace-shell .ui-modal-panel[data-workspace-dialog]{
+  box-sizing:border-box;min-inline-size:0;max-inline-size:100%;background:var(--public-bg)!important;
+  border-radius:var(--public-card-radius)!important;box-shadow:none!important;
+}
+.workspace-shell [data-workspace-dialog] [data-workspace-dialog-header]{
+  min-inline-size:0;gap:var(--space-2);padding:var(--space-4);
+}
+.workspace-shell [data-workspace-dialog] .ui-modal-title{
+  min-inline-size:0;overflow-wrap:anywhere;color:var(--public-text);font-size:var(--public-card-size)!important;
+}
+.workspace-shell [data-workspace-dialog] [data-workspace-dialog-body]{
+  min-inline-size:0;min-block-size:0;overscroll-behavior:contain;overflow-wrap:anywhere;
+}
+.workspace-shell [data-workspace-dialog] [data-workspace-dialog-footer]{flex-wrap:wrap;min-inline-size:0}
+.workspace-shell [data-workspace-dialog] [data-workspace-dialog-footer] > button{max-inline-size:100%;min-block-size:44px}
+.workspace-shell [data-workspace-dialog] .ui-modal-close{flex:none}
+.workspace-shell [data-workspace-dialog]:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-3px}
+@media(max-width:480px){
+  .workspace-shell [data-workspace-dialog] [data-workspace-dialog-header],
+  .workspace-shell [data-workspace-dialog] [data-workspace-dialog-body],
+  .workspace-shell [data-workspace-dialog] [data-workspace-dialog-footer]{padding:var(--space-3)}
+}
+@media(forced-colors:active){
+  .workspace-shell [data-workspace-dialog]:focus-visible{outline-color:Highlight}
+}

@@ -48,11 +48,8 @@ const KeyboardShortcuts: React.FC<KeyboardShortcutsProps> = ({ isOpen, onClose }
   // `document.body.style.overflow` any more: the page scrolls inside the DOCUMENT, not
   // inside body, so locking body alone would fail silently.
   useEffect(() => {
-    if (isOpen) {
-      lockScroll();
-    } else {
-      unlockScroll();
-    }
+    if (!isOpen) return;
+    lockScroll();
     return () => { unlockScroll(); };
   }, [isOpen]);
   

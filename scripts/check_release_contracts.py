@@ -12,6 +12,7 @@ CHECKS = (
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
     "check_workspace_data_presentation.mjs",
+    "check_workspace_dialogs.mjs",
     "check_public_progress_contract.cjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",

@@ -28,29 +28,22 @@
  * the platforms where scrollbars are already overlaid.
  */
 
-type Styled = { style: { overflow: string } } | null;
+let depth = 0;
+let saved: { element: HTMLElement; overflow: string }[] = [];
 
-const targets = (): Styled[] =>
-  typeof document === 'undefined' ? [] : [ document.documentElement, document.body ];
-
-/** Freeze page scroll. Safe to call when already locked. */
+/** Each open overlay acquires one lock and releases exactly that lock on cleanup. */
 export function lockScroll (): void {
-  for ( const el of targets() ) {
-    if ( el ) el.style.overflow = 'hidden';
-  }
+  if (typeof document === 'undefined') return;
+  if (depth++ > 0) return;
+  saved = [document.documentElement, document.body].filter(Boolean).map(element => ({
+    element, overflow: element.style.overflow,
+  }));
+  for (const { element } of saved) element.style.overflow = 'hidden';
 }
 
-/**
- * Release page scroll.
- *
- * Clears the inline value rather than writing a literal back, so each element returns to
- * whatever the stylesheet says - html to `overflow-x: hidden` from Layout.css, body to
- * nothing. Writing `overflow = 'auto'` or `'visible'` instead would overwrite the
- * stylesheet permanently: on body, `overflow-x: visible` with the rest of the cascade is
- * how body became a second scroll container in the first place.
- */
+/** Nested overlays retain the lock; the last release restores the original inline state. */
 export function unlockScroll (): void {
-  for ( const el of targets() ) {
-    if ( el ) el.style.overflow = '';
-  }
+  if (!depth || --depth > 0) return;
+  for (const { element, overflow } of saved) element.style.overflow = overflow;
+  saved = [];
 }
