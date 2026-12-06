@@ -103,7 +103,7 @@ const Popover: React.FC<PopoverProps> = ( {
         const vh = window.innerHeight;
         const staffShell = anchor.closest( '.workspace-shell, .ws-shell' );
         // The public gallery and checkout keep their explicit existing theme.
-        const workspace = staffShell && !anchor.closest( '.public-form-select, [data-public-ui]' )
+        const workspace = staffShell && !anchor.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
             ? ( staffShell.classList.contains( 'ws-shell' ) ? 'ws' as const : 'workspace' as const ) : undefined;
         if ( workspace ) {
             const measured = panelRef.current?.getBoundingClientRect();
@@ -167,6 +167,7 @@ const Popover: React.FC<PopoverProps> = ( {
         // Staff picker dimensions can change after a month navigation or filtered
         // option update. Observe actual geometry without adding work to public menus.
         const observer = typeof ResizeObserver !== 'undefined' && anchorRef.current?.closest( '.workspace-shell, .ws-shell' )
+            && !anchorRef.current?.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
             ? new ResizeObserver( reposition ) : null;
         if ( observer && panelRef.current ) observer.observe( panelRef.current );
         if ( observer && anchorRef.current ) observer.observe( anchorRef.current );

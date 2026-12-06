@@ -36,7 +36,7 @@ assert.ok(search.includes('aria-label="Close search"'));
 assert.ok(search.includes('Some search sources are unavailable.'));
 for(const call of ['api.searchContacts( trimmed, 8 )','api.listOrders( { search: trimmed, limit: 25 } )','api.listInvoicesEngine( { limit: 500 } )','api.listFlowSubmissions( { limit: 250 } )']) assert.ok(search.includes(call));
 assert.ok(portal.includes('data-workspace-popover={ pos.workspace }'));
-assert.ok(portal.includes("!anchor.closest( '.public-form-select, [data-public-ui]' )"));
+assert.ok(portal.includes("!anchor.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )"));
 const added=css.slice(css.indexOf('/* Protected Workspace portals'));
 assert.ok(added.startsWith('/* Protected Workspace portals'));
 for(const line of added.split('\n').filter(l=>l.trim().startsWith('.'))) assert.ok(line.trim().startsWith('.ui-popover[data-workspace-popover'),line);

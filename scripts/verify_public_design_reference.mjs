@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { verifyWorkspacePageShell } from './verify_workspace_page_shell.mjs';
+import { verifyWorkspaceControls } from './verify_workspace_controls.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const mode = process.env.PUBLIC_DESIGN_MODE || 'check';
@@ -304,7 +305,10 @@ try {
     } finally { await context.close(); }
   }
   // Workspace evidence is independent of the approved public baseline.
-  if (mode === 'check') await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
+  if (mode === 'check') {
+    await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
+    await verifyWorkspaceControls({ browser, root, output, AxeBuilder });
+  }
   const manifest = { revision, environment, scenarios: evidence };
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
   if (mode === 'record') {

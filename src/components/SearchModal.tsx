@@ -335,7 +335,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             onKeyDown={ handleKeyDown }
             placeholder="Search customer, order, invoice, payment, service or link…"
             role="combobox"
-            aria-expanded={ true }
+            aria-expanded={ results.length > 0 }
             aria-autocomplete="list"
             aria-controls={ listId }
             aria-activedescendant={ results[ selectedIndex ] ? resultId( selectedIndex ) : undefined }
@@ -346,7 +346,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         </div>
 
         { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
-        <div className="search-results" id={ listId } role="listbox" aria-label="Search results" aria-busy={ searching }>
+        <div className="search-results" id={ listId } role="listbox" aria-label="Search results" aria-busy={ searching } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
                 key={ `${result.type}:${result.id}:${index}` }
@@ -455,6 +455,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
 
 
+        .search-overlay .search-results[hidden]{display:none}
         .search-overlay .search-results{
           flex:1;
           min-height:0;

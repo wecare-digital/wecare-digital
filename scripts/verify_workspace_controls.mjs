@@ -1,0 +1,145 @@
+/** Provider-free browser check: production components, fake records and router only. */
+import assert from 'node:assert/strict';
+import { buildSync } from 'esbuild';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+
+export async function verifyWorkspaceControls({browser,root,output,AxeBuilder}) {
+  const {workspace:css}=require('./generate-global-css.cjs').compileGlobalStyles(root);
+  const code=buildSync({absWorkingDir:root,stdin:{contents:`
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import SearchModal from './src/components/SearchModal';
+import Select from './src/components/ui/Select';
+import DateField from './src/components/ui/DateField';
+import TimeField from './src/components/ui/TimeField';
+import DateTimeField from './src/components/ui/DateTimeField';
+window.__fixture={queries:[],paths:[],releaseOld:null};
+window.fetch=async (url)=>{ if(url!=='/api/links')throw Error('Unexpected fixture fetch'); return {ok:true,json:async()=>({links:[]})}; };
+function Fixture(){
+ const [open,setOpen]=useState(false),[choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[scheduled,setScheduled]=useState('2026-12-05T10:07');
+ return <div className="layout workspace-shell"><main className="main-content workspace-main"><div className="inner-content-container">
+ <h1>Workspace controls</h1>
+ <button id="opener" type="button" onClick={()=>setOpen(true)}>Open search</button>
+ <form id="fixture-form" onSubmit={e=>e.preventDefault()} style={{display:'grid',gap:12,maxWidth:360,marginInlineStart:'auto'}}>
+  <Select name="filter" label="Filter" value={choice} onChange={setChoice} options={[{value:'a',label:'Alpha'},{value:'blocked',label:'Blocked',disabled:true},{value:'b',label:'Beta'}]}/>
+  <DateField name="date" label="Date" value={date} onChange={setDate} min="2026-12-01" max="2026-12-31"/>
+  <TimeField name="time" label="Time" value={time} onChange={setTime}/>
+  <DateTimeField name="scheduled" label="Schedule" value={scheduled} onChange={setScheduled}/>
+ </form>
+ <SearchModal isOpen={open} onClose={()=>setOpen(false)}/>
+ </div></main></div>
+}
+createRoot(document.getElementById('root')).render(<Fixture/>);
+`,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+    name:'workspace-fixture-boundary',
+    setup(build){
+      build.onResolve({filter:/^next\/router$/},()=>({path:'router',namespace:'fixture'}));
+      build.onResolve({filter:/^\.\.\/api\/client$/},args=>args.importer.endsWith('/SearchModal.tsx')?({path:'api',namespace:'fixture'}):undefined);
+      build.onLoad({filter:/^router$/,namespace:'fixture'},()=>({contents:'const router={push:async(path)=>{window.__fixture.paths.push(path);return true;},events:{on(){},off(){}}};export default router;export const useRouter=()=>router;'}));
+      build.onLoad({filter:/^api$/,namespace:'fixture'},()=>({contents:`
+export async function searchContacts(q){
+ window.__fixture.queries.push(q);
+ if(q==='older-fixture')return new Promise(resolve=>{window.__fixture.releaseOld=()=>resolve([{contactId:'old',name:'Old synthetic result'}]);});
+ if(q==='newer-fixture')return [{contactId:'new',name:'New synthetic result'}];
+ if(q==='offline-fixture')throw Error('Fixture source unavailable');
+ return [];
+}
+export async function listOrders(){return {orders:[]};}
+export async function listInvoicesEngine(){return {invoices:[]};}
+export async function listFlowSubmissions(){return [];}
+`}));
+    }
+  }]}).outputFiles[0].text;
+  const evidence=[];
+  for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold-rtl',width:280,height:653,rtl:true}]){
+    const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await context.newPage(),errors=[],requests=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await context.route('**/*',r=>{requests.push(r.request().method()+' '+new URL(r.request().url()).origin);return r.abort();});
+    if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',ws=>ws.close());
+    try{
+      await page.setContent('<!doctype html><html lang="en" dir="'+(scenario.rtl?'rtl':'ltr')+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workspace controls fixture</title></head><body><div id="root"></div></body></html>');
+      await page.addStyleTag({content:css});
+      await page.addStyleTag({content:'html,body{margin:0} .workspace-shell{display:block;min-width:0;width:100%} .workspace-shell .workspace-main{width:100%;margin:0;box-sizing:border-box;padding:12px;height:auto;min-width:0;max-width:none;overflow:visible}'});
+      await page.addScriptTag({content:code});
+      const opener=page.getByRole('button',{name:'Open search',exact:true});
+      await opener.click();
+      const dialog=page.getByRole('dialog',{name:'Search workspace',exact:true});
+      const search=dialog.getByRole('combobox',{name:'Search workspace records and pages'});
+      const close=dialog.getByRole('button',{name:'Close search'});
+      await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Search workspace records and pages');
+      const focused=async(el)=>assert.equal(await el.evaluate(n=>n===document.activeElement),true);
+      await search.press('Shift+Tab');await focused(close);
+      await close.press('Tab');await focused(search);
+      await search.fill('older-fixture');
+      await page.waitForFunction(()=>typeof window.__fixture.releaseOld==='function');
+      await search.fill('newer-fixture');
+      const newOption=dialog.getByRole('option',{name:/New synthetic result/});
+      await newOption.waitFor();
+      await page.evaluate(()=>window.__fixture.releaseOld());
+      await page.waitForFunction(()=>document.querySelector('[aria-activedescendant]')?.getAttribute('aria-activedescendant')===document.querySelector('.search-result-item[aria-selected=true]')?.id);
+      assert.equal(await dialog.getByRole('option',{name:/Old synthetic result/}).count(),0);
+      await search.press('Enter');
+      await dialog.waitFor({state:'hidden'});
+      await focused(opener);
+      assert.deepEqual(await page.evaluate(()=>window.__fixture.paths),['/workspace/customers?contact=new']);
+      await opener.click();await search.waitFor();
+      await search.fill('offline-fixture');
+      await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
+      assert.equal(await search.getAttribute('aria-expanded'),'false');
+      assert.equal(await search.getAttribute('aria-activedescendant'),null);
+      await search.press('ArrowDown');
+      await search.press('Enter');
+      assert.equal(await dialog.isVisible(),true);
+      await dialog.getByRole('button',{name:'Clear search'}).click();
+      assert.equal(await search.inputValue(),'');
+      await focused(search);
+      await search.press('Escape');await dialog.waitFor({state:'hidden'});await focused(opener);
+
+      const values=()=>page.locator('#fixture-form').evaluate(form=>Object.fromEntries(new FormData(form)));
+      assert.deepEqual(await values(),{filter:'a',date:'2026-12-04',time:'09:07',scheduled:'2026-12-05T10:07'});
+      const filter=page.getByRole('combobox',{name:'Filter',exact:true});
+      await filter.click();
+      const popup=page.locator('.ui-popover[data-workspace-popover=workspace]');
+      await popup.waitFor();
+      const geometry=async(el)=>{await page.waitForFunction(()=>{
+        const n=document.querySelector('.ui-popover[data-workspace-popover=workspace]');if(!n)return false;
+        const r=n.getBoundingClientRect();return r.left>=7&&r.right<=innerWidth-7&&r.top>=7&&r.bottom<=innerHeight-7;
+      });return el.evaluate(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};});};
+      const selectBounds=await geometry(popup);
+      assert.equal(await popup.getByRole('option',{name:'Blocked'}).getAttribute('aria-disabled'),'true');
+      await filter.press('ArrowDown');
+      assert.equal(await popup.getByRole('option',{name:'Beta'}).getAttribute('data-active'),'true');
+      await filter.press('Enter');await popup.waitFor({state:'hidden'});
+      assert.equal((await values()).filter,'b');
+      // Only the top-level date field (the datetime group has a second date).
+      const standalone=page.locator('#fixture-form > .ui-field').nth(1);
+      const dateText=standalone.locator('.ui-date-input');
+      await dateText.fill('06/12/2026');await dateText.press('Enter');
+      assert.equal((await values()).date,'2026-12-06');
+      const trigger=standalone.getByRole('button',{name:'Choose date'});
+      await trigger.click();await popup.waitFor();
+      const dateBounds=await geometry(popup);
+      await page.keyboard.press('Escape');await popup.waitFor({state:'hidden'});await focused(trigger);
+      assert.equal((await values()).date,'2026-12-06');
+      const time=page.getByRole('group',{name:'Time',exact:true}).first();
+      const hours=time.getByRole('combobox',{name:'Hours',exact:true});
+      await hours.click();await popup.waitFor();await hours.press('ArrowDown');await hours.press('Enter');
+      assert.equal((await values()).time,'10:07');
+      assert.equal((await values()).scheduled,'2026-12-05T10:07');
+      const axe=await new AxeBuilder({page}).include('#fixture-form').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+      const violations=axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));
+      await writeFile(join(output,'workspace-controls-'+scenario.name+'-accessibility.json'),JSON.stringify(violations,null,2));
+      assert.deepEqual(violations,[],scenario.name+' field accessibility');
+      assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+      await page.screenshot({path:join(output,'workspace-controls-'+scenario.name+'.png'),animations:'disabled'});
+      evidence.push({...scenario,selectBounds,dateBounds,violations,fixtureValues:await values()});
+      console.log('Workspace controls '+scenario.name+': stale-result, focus, keyboard, option selection, picker bounds, string values and accessibility passed');
+    }catch(error){await page.screenshot({path:join(output,'workspace-controls-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});throw error;}
+    finally{await context.close();}
+  }
+  await writeFile(join(output,'workspace-controls.json'),JSON.stringify(evidence,null,2));
+}
