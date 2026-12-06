@@ -275,7 +275,7 @@
   background:var(--public-home-surface); box-shadow:none;
   box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
 }
-:root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
+:root:has([data-public-auth-button-theme="active"]) .rh-shell:not(.uses-home-rhythm) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
 @media(max-width:767px){
   :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(14px,5vw,24px)}
 }

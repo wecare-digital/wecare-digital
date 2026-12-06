@@ -432,7 +432,7 @@ try {
       // Only the ordinary checkout review is promotional-free but rotating.
       // Recovery, invoice and request outcomes keep their own transactional headings.
       const checkoutReview = snapshot && /^\/checkout\/?$/.test(actual.pathname) && await page.locator('.cart-in').count() === 1;
-      if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['confirm','verify','pay','continue']))) result.failures.push('Checkout review must retain the approved four-word rotating hero');
+      if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['review','confirm','pay','continue']) || await hero.locator('.rh-head-line').first().textContent() !== 'Your order, ready to' || await page.locator('.rh-eyebrow').count() !== 0 || await page.locator('.rh-sub').textContent() !== 'Clear pricing, secure payments.')) result.failures.push('Checkout review must retain the concise Home-style rotating hero');
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
       if (!result.frame || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');
@@ -472,7 +472,7 @@ try {
         if (!close(g.headerHeight,mobile?96:108)) result.failures.push('Home header height mismatch');
         if (!close(g.topClearance,mobile?48:80)) result.failures.push('Home hero top clearance mismatch: '+g.topClearance);
         if (g.descriptionGap!==null&&!close(g.descriptionGap,24)) result.failures.push('Home hero description gap mismatch');
-        if (!g.compact&&!g.embeddedClimate) {
+        if ((!g.compact||checkoutReview)&&!g.embeddedClimate) {
           if (!close(g.sectionGap,mobile?64:96)) result.failures.push('Home hero section gap mismatch');
           if (g.actualNextGap!==null&&!close(g.actualNextGap,mobile?64:96)) result.failures.push('Home actual next section gap mismatch: '+g.actualNextGap);
           if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
