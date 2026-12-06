@@ -284,7 +284,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
         .rh-shell{
           min-height:100vh;
           min-height:100dvh;
-          padding-top:108px;
+          padding-top:var(--public-shell-header-height);
           box-sizing:border-box;
           background:var(--public-bg);
           font-family:var(--font-sans);
@@ -295,15 +295,15 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
         .rh-shell.is-compact .rh-layout{padding-bottom:32px}
         .rh-layout{
           width:100%;max-width:var(--public-content-max);margin:0 auto;
-          padding:80px var(--public-responsive-gutter) 48px;box-sizing:border-box;
+          padding:var(--public-hero-top) var(--public-responsive-gutter) var(--public-page-bottom);box-sizing:border-box;
           padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);
           min-width:0;
-          display:flex;flex-direction:column;gap:var(--public-section-gap);
+          display:flex;flex-direction:column;gap:var(--public-hero-section-gap);
         }
         /* align-items:flex-start replaces an align-self on the badge: without it the
            flex default stretches the pill to the full 1300px measure. */
         .rh-hero{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:100%}
-        .rh-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+        .rh-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
         @media(max-width:1024px){
           .rh-split{grid-template-columns:minmax(0,1fr);gap:40px}
         }
@@ -356,14 +356,14 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
            no @supports guard. */
         .rh-sub{
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
-          color:var(--public-body);margin:24px 0 0;max-width:min(var(--public-copy-max),100%);text-wrap:balance;overflow-wrap:anywhere;
+          color:var(--public-body);margin:var(--public-hero-description-gap) 0 0;max-width:min(var(--public-copy-max),100%);text-wrap:balance;overflow-wrap:anywhere;
         }
 
         @media(max-width:767px){
           .rh-split{gap:32px}
-          .rh-shell{min-height:100vh;min-height:100dvh;padding-top:96px}
+          .rh-shell{min-height:100vh;min-height:100dvh;padding-top:var(--public-shell-header-height)}
           .rh-shell.is-compact{min-height:0}
-          .rh-layout{padding-top:var(--public-mobile-hero-top);padding-bottom:40px;gap:var(--public-mobile-section-gap)}
+          .rh-layout{padding-top:var(--public-hero-top);padding-bottom:var(--public-page-bottom);gap:var(--public-hero-section-gap)}
           .rh-shell.is-compact .rh-layout{padding-bottom:24px;gap:48px}
           .rh-head{line-height:1.1}
           /* Shared mobile typography is default; compact spacing stays intact. */

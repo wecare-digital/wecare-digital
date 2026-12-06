@@ -82,8 +82,8 @@ test('Nano Climate uses the shared hero typography without local overrides', () 
   const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
   assert.doesNotMatch(page, /\.nc-v13-hero-copy \.rh-(?:head|sub|eyebrow)[\w-]*\s*\{/);
   assert.match(page, /<RotatingHero insideMain mobileFoundation compact pillAfterFrame/);
-  assert.match(page, /\.vl-live-clock-layout\{padding-top:188px;/);
-  assert.match(page, /padding-top:calc\(96px \+ var\(--public-mobile-hero-top\)\)/);
+  assert.match(page, /\.vl-live-clock-layout\{padding-top:calc\(var\(--public-shell-header-height\) \+ var\(--public-hero-top\)\)/);
+  assert.match(page, /padding-block-end:var\(--public-hero-section-gap\)/);
 });
 test('all rotating pills retain Home timing and the same paint boundary', () => {
   const pill = readFileSync('src/components/RotatingPill.tsx', 'utf8');
@@ -93,4 +93,30 @@ test('all rotating pills retain Home timing and the same paint boundary', () => 
   assert.match(pill, /transition:transform \.78s cubic-bezier\(\.16,1,\.3,1\) \.18s/);
   assert.match(pill, /width:\.33em;height:\.33em;flex:0 0 \.33em/);
   assert.match(pill, /heroWordAt\(/);
+});
+
+
+test('Home and standard heroes consume the same top, bottom and section spacing', () => {
+  const tokens = readFileSync('src/styles/tokens.css','utf8');
+  const home = readFileSync('src/pages/index.tsx','utf8');
+  const hero = readFileSync('src/components/RotatingHero.tsx','utf8');
+  for(const source of [home,hero]) {
+    assert.match(source,/padding-top:var\(--public-shell-header-height\)/);
+    assert.match(source,/padding:var\(--public-hero-top\)[^;]*var\(--public-page-bottom\)/);
+    assert.match(source,/gap:var\(--public-hero-section-gap\)/);
+    assert.match(source,/margin:var\(--public-hero-description-gap\) 0 0/);
+  }
+  for(const value of ['--public-shell-header-height: 108px;','--public-shell-header-height: 96px;',
+    '--public-hero-top: 80px;','--public-hero-top: var(--public-mobile-hero-top);',
+    '--public-page-bottom: 48px;','--public-page-bottom: 40px;',
+    '--public-hero-description-gap: 24px;']) assert.ok(tokens.includes(value),value);
+});
+test('acceptance includes portrait, landscape, unfolded and actual hinge emulation',()=>{
+  const audit=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
+  const workflow=readFileSync('.github/workflows/public-acceptance.yml','utf8');
+  for(const name of ['landscape','fold','fold-unfolded','fold-hinge']) assert.ok(workflow.includes(name),name);
+  assert.match(audit,/Emulation\.setDisplayFeaturesOverride/);
+  assert.match(audit,/Emulation\.setDevicePostureOverride/);
+  assert.match(audit,/Fold hinge emulation did not activate/);
+  assert.match(audit,/Home actual next section gap mismatch/);
 });

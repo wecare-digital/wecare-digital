@@ -113,7 +113,11 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           .cb-title{max-width:none;font-size:var(--public-mobile-section-size)}
           .cb-cta{font-size:var(--public-responsive-cta-size)}
         }
+        @media(min-width:280px) and (max-width:399px){
+          .cb-title{font-size:28px}
+        }
         @media(max-width:279px){
+          .cb-title{font-size:26px}
           .cb-panel{padding:clamp(10px,5vw,28px)}
           .cb-cta{padding:8px clamp(6px,4vw,14px)}
         }`}</style>

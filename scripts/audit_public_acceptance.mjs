@@ -30,6 +30,8 @@ const profiles = {
   phone: { width: 390, height: 844, hasTouch: true },
   tablet: { width: 768, height: 1024, hasTouch: true },
   fold: { width: 280, height: 653, hasTouch: true },
+  'fold-unfolded': { width: 720, height: 900, hasTouch: true },
+  'fold-hinge': { width: 720, height: 900, hasTouch: true, hinge: {offset:350, maskLength:20} },
   landscape: { width: 844, height: 390, hasTouch: true },
   stress: { width: 160, height: 640, hasTouch: true, reducedMotion: 'reduce' },
   wide: { width: 2560, height: 1440, hasTouch: false },
@@ -37,6 +39,7 @@ const profiles = {
 const profileName = process.env.PUBLIC_QA_PROFILE || 'desktop';
 const profile = profiles[profileName];
 if (!profile) throw new Error('Unknown viewport profile');
+if (profile.hinge && engine !== 'chromium') throw new Error('Hinge posture requires Chromium CDP');
 const out = process.env.PUBLIC_QA_OUTPUT || join(tmpdir(), 'wecare-public-acceptance');
 await mkdir(out, { recursive: true });
 const { pages } = JSON.parse(await readFile(new URL('../config/public-pages.json', import.meta.url), 'utf8'));
@@ -129,7 +132,8 @@ const report = {
     'Lab LCP and CLS are not field p75. Scripted event timing is not INP; field data is required for Core Web Vitals acceptance.',
     'Resource timing sums known sizes; zero transfer entries may be cached or restricted by Timing-Allow-Origin. Not a full wire-byte inventory. Resource types use browser initiator, exposed MIME and recognizable URL suffixes; unknown entries remain other, and font/media totals are observed lower bounds.',
     'Immutable export mode blocks external resources; it does not measure production latency or verify live integrations.',
-    'Dynamic URLs are representative sitemap samples, not an exhaustive article crawl.'],
+    'Dynamic URLs are representative sitemap samples, not an exhaustive article crawl.',
+    'Fold hinge and landscape profiles are Chromium emulations, not physical hardware or sensor-angle validation.'],
 };
 async function save() {
   await writeFile(join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
@@ -160,6 +164,11 @@ try {
     });
     report.results.push(result);
     try {
+      if (profile.hinge) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setDisplayFeaturesOverride', {features:[{orientation:'vertical', ...profile.hinge}]});
+        await cdp.send('Emulation.setDevicePostureOverride', {posture:{type:'folded'}});
+      }
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       const climateFixture = !snapshot && route.path === '/atmos/nano-climate/';
       if (climateFixture) result.notes.push('Climate reading and forecast layouts use isolated test-only responses; not live measurement validation.');
@@ -333,6 +342,10 @@ try {
         if (metadata.canonicals.length !== 1 || metadata.canonicals[0] !== new URL(route.path, canonicalOrigin).href) result.failures.push('Unexpected canonical');
       }
       stage = 'hero-layout';
+      if (profile.hinge) {
+        result.hinge = await page.evaluate(() => ({segments:matchMedia('(horizontal-viewport-segments: 2)').matches, width:innerWidth}));
+        if (!result.hinge.segments || result.hinge.width !== profile.width) throw new Error('Fold hinge emulation did not activate; no width-only substitute');
+      }
       const hero = page.locator('h1.home-head, h1.rh-head');
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
       const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
@@ -342,6 +355,44 @@ try {
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
       if (!result.frame || !result.words.length || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');
+      }
+      result.heroGeometry = await hero.evaluate(el => {
+        const root = el.closest('.home-shell,.rh-shell');
+        const layout = root?.querySelector('.home-layout,.rh-layout');
+        const copy = root?.querySelector('.home-hero,.rh-hero');
+        const sub = root?.querySelector('.home-sub,.rh-sub');
+        const header = document.querySelector('.hdr-in');
+        const h = getComputedStyle(el);
+        const l = layout && getComputedStyle(layout);
+        const box = copy?.getBoundingClientRect();
+        const hdr = header?.getBoundingClientRect();
+        const first = layout?.firstElementChild;
+        const second = first?.nextElementSibling;
+        const firstBox = first?.getBoundingClientRect(), secondBox = second?.getBoundingClientRect();
+        return {size:h.fontSize,weight:h.fontWeight,leading:h.lineHeight,tracking:h.letterSpacing,font:h.fontFamily,
+          headerHeight:hdr?.height,topClearance:box && hdr ? box.top+scrollY-hdr.bottom : null,
+          descriptionGap:sub ? parseFloat(getComputedStyle(sub).marginTop) : null,
+          sectionGap:l ? parseFloat(l.rowGap) : null,
+          actualNextGap:firstBox && secondBox && getComputedStyle(second).position !== 'absolute' ? secondBox.top-firstBox.bottom : null,
+          pageBottom:l ? parseFloat(l.paddingBottom) : null,
+          compact:root?.classList.contains('is-compact') || false,
+          embeddedClimate:!!root?.closest('.nc-v13-hero-copy'),
+          heroLeft:box?.left,heroRight:box?.right,
+        };
+      });
+      if (snapshot) {
+        const g=result.heroGeometry, mobile=profile.width<768;
+        const close=(actual,expected)=>Number.isFinite(actual)&&Math.abs(actual-expected)<=1.5;
+        if (!close(g.headerHeight,mobile?96:108)) result.failures.push('Home header height mismatch');
+        if (!close(g.topClearance,mobile?48:80)) result.failures.push('Home hero top clearance mismatch: '+g.topClearance);
+        if (g.descriptionGap!==null&&!close(g.descriptionGap,24)) result.failures.push('Home hero description gap mismatch');
+        if (!g.compact&&!g.embeddedClimate) {
+          if (!close(g.sectionGap,mobile?64:96)) result.failures.push('Home hero section gap mismatch');
+          if (g.actualNextGap!==null&&!close(g.actualNextGap,mobile?64:96)) result.failures.push('Home actual next section gap mismatch: '+g.actualNextGap);
+          if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
+        }
+        if (g.weight!=='600'||!g.font.toLowerCase().includes('inter')) result.failures.push('Home hero font role mismatch');
+        if (profile.hinge && !(g.heroRight<=profile.hinge.offset+2 || g.heroLeft>=profile.hinge.offset+profile.hinge.maskLength-2)) result.failures.push('Hero copy crosses the simulated hinge');
       }
       const frameFits = await hero.evaluate(el => {
         const bounds = el.getBoundingClientRect();
