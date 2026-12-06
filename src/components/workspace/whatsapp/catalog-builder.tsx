@@ -117,7 +117,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     // The values Edit loaded into the form, kept so handleUpdate can send a field only
     // when it actually moved off what was loaded. That is what keeps an edit from
     // re-sending a value we only ever read back from Graph.
-    const [ editBase, setEditBase ] = useState( { price: '', description: '' } );
+    const [ editBase, setEditBase ] = useState( { price: '', description: '', imageUrl: '', url: '', availability: '' } );
 
     const load = useCallback( async () => {
         const revision = ++loadRevision.current;
@@ -235,7 +235,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         const price = priceToRupees( p.price );
         const description = p.description || '';
         setEditId( p.id );
-        setEditBase( { price, description } );
+        setEditBase( { price, description, imageUrl: p.imageUrl || '', url: p.url || '', availability: p.availability || '' } );
         setForm( {
             ...empty,
             retailerId: p.retailerId || '',
@@ -244,11 +244,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
             description,
             imageUrl: p.imageUrl || '',
             url: p.url || '',
-            availability: 'in stock',
+            availability: p.availability || '',
         } );
     };
 
-    const cancelEdit = () => { setEditId( '' ); setEditBase( { price: '', description: '' } ); setForm( empty ); };
+    const cancelEdit = () => { setEditId( '' ); setEditBase( { price: '', description: '', imageUrl: '', url: '', availability: '' } ); setForm( empty ); };
 
     const handleUpdate = async () => {
         if ( !editId ) return;
@@ -276,10 +276,10 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 name: form.name.trim(),
                 price: priceChanged ? Number( form.price ) : undefined,
                 currency: priceChanged ? 'INR' : undefined,
-                availability: 'in stock',
+                availability: form.availability !== editBase.availability ? (form.availability || undefined) : undefined,
                 description: form.description !== editBase.description ? ( form.description || undefined ) : undefined,
-                imageUrl: form.imageUrl || undefined,
-                url: form.url || undefined,
+                imageUrl: form.imageUrl !== editBase.imageUrl ? (form.imageUrl || undefined) : undefined,
+                url: form.url !== editBase.url ? (form.url || undefined) : undefined,
             } );
             if ( done )
             {
@@ -327,6 +327,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                     { /* sale_price and brand are create-only — the update payload has no branch for
                          either, so they are hidden while editing rather than reading as editable */ }
                     { !editId && <div><label style={ S.label }>Brand</label><input style={ S.input } value={ form.brand } onChange={ e => set( 'brand', e.target.value ) } /></div> }
+                    { editId && <Select label="Availability" value={ form.availability } onChange={ v => set('availability', v) } options={ [ { value: '', label: 'Unspecified' }, { value: 'in stock', label: 'In stock' }, { value: 'out of stock', label: 'Out of stock' } ] } /> }
                     <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Image URL (public https)</label><input style={ S.input } value={ form.imageUrl } onChange={ e => set( 'imageUrl', e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/m/wecare-digital.png" /></div>
                     <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Product link</label><input style={ S.input } value={ form.url } onChange={ e => set( 'url', e.target.value ) } placeholder="https://wecare.digital/shop/merchandise/" /></div>
                     <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Description</label><input style={ S.input } value={ form.description } onChange={ e => set( 'description', e.target.value ) } placeholder="Short description" /></div>
@@ -338,7 +339,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                     { editId && <Button variant="secondary" onClick={ cancelEdit }>Cancel edit</Button> }
                 </div>
                 <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>
-                    New items must select a WhatsApp-enabled master variant and its authoritative price. Existing items are left unchanged for review. Publication changes here do not change the website catalogue.
+                    New items require a WhatsApp-enabled active master variant, its authoritative price and approved master artwork. Price changes must match the master; availability changes are explicit. Publication changes here do not change the website catalogue.
                 </p>
                 <p style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 8 } }>
                     New products need Meta&apos;s automated WhatsApp commerce review (NO_REVIEW → APPROVED) before they appear in the catalog browse. Use a public https image or it will fail review.
