@@ -312,7 +312,7 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
         }
         .cas-field:hover:not(:disabled){ border-color:var(--danger,#374151); color:var(--danger,#374151); }
         .cas-field:disabled{ opacity:0.5; cursor:not-allowed; }
-        .cas-field:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+        .cas-field:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
         .cas-field-label{ flex:0 0 auto; font-weight:600; font-size:14px; }
         .cas-field-value{
           flex:1 1 auto; min-width:0; text-align:right;
@@ -335,7 +335,7 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
         }
         .cas-btn:hover:not(:disabled){ background:var(--bg-hover,#f5f5f5); }
         .cas-btn:disabled{ opacity:0.5; cursor:not-allowed; }
-        .cas-btn:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+        .cas-btn:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
         .cas-danger{
           border-color:var(--danger,#374151); color:var(--danger,#374151);
         }
