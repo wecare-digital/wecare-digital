@@ -604,3 +604,46 @@
 @media print {
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] { overflow: visible; }
 }
+
+/* Normal ordinary-field focus: a short high-contrast mark inside existing
+ * inline padding, not a perimeter border, underline or glow. Leave native
+ * and forced-colour controls under their existing contracts. */
+@media (forced-colors: none) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+    .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
+    [data-public-form-field],
+    .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
+    .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
+    [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea
+  ):not(:where([type="search"],[type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="hidden"],[data-ui-raw],[data-public-ui],.amplify-input,.amplify-select,.amplify-field-group__control)):focus {
+    border: 0;
+    outline: none;
+    outline-offset: 0;
+    box-shadow: none;
+    background-color: var(--public-brand-lime);
+    background-image: linear-gradient(var(--public-text), var(--public-text));
+    background-repeat: no-repeat;
+    background-position: left 4px center;
+    background-size: 3px 16px;
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+    .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
+    [data-public-form-field],
+    .checkout-profile-grid input:not([type="hidden"]), .address-fields input:not([type="hidden"]),
+    .osf-field input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .osf-field textarea,
+    [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea
+  ):not(:where([type="search"],[type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="hidden"],[data-ui-raw],[data-public-ui],.amplify-input,.amplify-select,.amplify-field-group__control)):dir(rtl):focus {
+    background-position: right 4px center;
+  }
+  /* Preserve the actual native-select arrow's existing size and end inset.
+   * Its normal background declarations are already important. */
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form select, select[data-public-form-field]):not(:where([data-ui-raw],[data-public-ui],.amplify-select,.amplify-field-group__control)):focus {
+    background-image: var(--control-arrow), linear-gradient(var(--public-text), var(--public-text)) !important;
+    background-repeat: no-repeat, no-repeat !important;
+    background-position: right var(--control-arrow-inset) center, left 4px center !important;
+    background-size: var(--control-arrow-size) var(--control-arrow-size), 3px 16px !important;
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form select, select[data-public-form-field]):not(:where([data-ui-raw],[data-public-ui],.amplify-select,.amplify-field-group__control)):dir(rtl):focus {
+    background-position: left var(--control-arrow-inset) center, right 4px center !important;
+  }
+}
