@@ -18,13 +18,20 @@ import { META } from '../../../config/analytics';
 
 interface MasterProduct {
     id: string; title: string; status: string; metaEnabled?: boolean; currency?: string;
-    imageRefs?: string[]; canonicalPath?: string;
-    variants: Array<{ sku?: string; id?: string; label?: string; priceMinor?: number }>;
+    catalogImageKey?: string; canonicalPath?: string;
+    variants: Array<{ sku?: string; id?: string; displaySku?: string; label?: string; priceMinor?: number }>;
 }
 const MASTER_API = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api').replace(/\/$/, '') + '/native-catalog/products';
 
 /** The only public route for approved catalog artwork (see amplify/functions/ecommerce/catalog-media). */
 const CATALOG_MEDIA_EXAMPLE = 'https://wecare.digital/api/catalog-media/<name>-4096.png';
+const CATALOG_IMAGE_PREFIX = 'secure/d/public/catalog-deploy/catalog/products/';
+function approvedArtworkUrl ( key?: string ): string {
+    if ( typeof key !== 'string' || !key.startsWith( CATALOG_IMAGE_PREFIX ) ) return '';
+    const name = key.slice( CATALOG_IMAGE_PREFIX.length );
+    return /^[a-z0-9]+(?:-[a-z0-9]+)*-4096[.]png$/.test( name )
+        ? 'https://wecare.digital/api/catalog-media/' + name : '';
+}
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -114,6 +121,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const loadRevision = useRef( 0 );
     // Meta product id currently being edited; '' means the form is in create mode.
     const [ editId, setEditId ] = useState( '' );
+    const [ masterDraft, setMasterDraft ] = useState( false );
     // The values Edit loaded into the form, kept so handleUpdate can send a field only
     // when it actually moved off what was loaded. That is what keeps an edit from
     // re-sending a value we only ever read back from Graph.
@@ -142,7 +150,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
 
     useEffect( () => { void load(); return () => { ++loadRevision.current; }; }, [ load ] );
 
-    const masterVariants = new Map<string, { title: string; sku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
+    const masterVariants = new Map<string, { title: string; sku: string; displaySku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
     const ambiguous = new Set<string>();
     let invalidMaster = 0;
     for ( const product of masters || [] ) {
@@ -151,7 +159,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
             const key = metaRetailerId( product.id, sku );
             if ( !key ) { invalidMaster += 1; continue; }
             if ( masterVariants.has( key ) ) ambiguous.add( key );
-            masterVariants.set( key, { title: product.title, sku, label: variant.label, status: product.status, intended: product.metaEnabled === true, priceMinor: variant.priceMinor, currency: product.currency, imageUrl: product.imageRefs?.[0], canonicalPath: product.canonicalPath } );
+            masterVariants.set( key, { title: product.title, sku, displaySku: /^[A-Z0-9]{8}$/.test(variant.displaySku || '') ? variant.displaySku! : sku, label: variant.label, status: product.status, intended: product.metaEnabled === true, priceMinor: variant.priceMinor, currency: product.currency, imageUrl: approvedArtworkUrl(product.catalogImageKey), canonicalPath: product.canonicalPath } );
         }
     }
     const providerCounts = new Map<string, number>();
@@ -162,7 +170,17 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const missing = canCompare ? Array.from(masterVariants.entries()).filter( ([key, value]) => value.intended && value.status === 'active' && !providerCounts.has(key) && !ambiguous.has(key) ).length : 0;
 
     const selectable = canCompare ? Array.from(masterVariants.entries()).filter(([key, item]) =>
-        item.intended && item.status === 'active' && item.currency === 'INR' && Number.isSafeInteger(item.priceMinor) && Number(item.priceMinor) > 0 && !ambiguous.has(key) && !providerCounts.has(key)) : [];
+        item.intended && item.status === 'active' && item.currency === 'INR' && Number.isSafeInteger(item.priceMinor) && Number(item.priceMinor) > 0 && !!item.imageUrl && !ambiguous.has(key) && !providerCounts.has(key)) : [];
+    const editMaster = canCompare && editId && !ambiguous.has(form.retailerId) && providerCounts.get(form.retailerId) === 1
+        && products.some(p => p.id === editId && p.retailerId === form.retailerId)
+        ? masterVariants.get(form.retailerId) : undefined;
+    const canUseMaster = !!editMaster && editMaster.intended && editMaster.status === 'active'
+        && editMaster.currency === 'INR' && Number.isSafeInteger(editMaster.priceMinor) && Number(editMaster.priceMinor) > 0 && !!editMaster.imageUrl;
+    const loadMasterDraft = () => {
+        if (!canUseMaster || !editMaster || saving) return;
+        setForm(f => ({ ...f, price:(Number(editMaster.priceMinor)/100).toFixed(2), imageUrl:editMaster.imageUrl! }));
+        setMasterDraft(true);
+    };
     const selectMaster = ( key: string ) => {
         const match = selectable.find(([id]) => id === key)?.[1];
         if (!match) return;
@@ -210,7 +228,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                     toast.success( `Product created (${r.productId || 'ok'})` );
                 }
                 setForm( empty );
-                load();
+                void load();
             } else
             {
                 toast.error( r.error || 'Create failed' );
@@ -234,6 +252,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const startEdit = ( p: any ) => {
         const price = priceToRupees( p.price );
         const description = p.description || '';
+        setMasterDraft(false);
         setEditId( p.id );
         setEditBase( { price, description, imageUrl: p.imageUrl || '', url: p.url || '', availability: p.availability || '' } );
         setForm( {
@@ -248,7 +267,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         } );
     };
 
-    const cancelEdit = () => { setEditId( '' ); setEditBase( { price: '', description: '', imageUrl: '', url: '', availability: '' } ); setForm( empty ); };
+    const cancelEdit = () => { setMasterDraft(false); setEditId( '' ); setEditBase( { price: '', description: '', imageUrl: '', url: '', availability: '' } ); setForm( empty ); };
 
     const handleUpdate = async () => {
         if ( !editId ) return;
@@ -261,7 +280,12 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         // the stored amount, and the format of the list price string stops mattering. It is
         // also what lets an availability-only edit succeed on a product whose price string
         // did not parse — requiring price here would have blocked every edit to it.
-        const priceChanged = !!form.price && Number( form.price ) !== Number( editBase.price );
+        if ( masterDraft && (!canUseMaster || !editMaster || !/^\d+(?:\.\d{1,2})?$/.test(form.price.trim())
+            || Number(form.price) !== Number(editMaster.priceMinor)/100 || form.imageUrl !== editMaster.imageUrl) ) {
+            toast.error('Master price or artwork changed. Refresh and load the current master values before saving.');
+            return;
+        }
+        const priceChanged = masterDraft || (!!form.price && Number( form.price ) !== Number( editBase.price ));
         if ( priceChanged && !( Number( form.price ) > 0 ) )
         {
             toast.error( 'Price must be greater than 0' ); return;
@@ -278,12 +302,12 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 currency: priceChanged ? 'INR' : undefined,
                 availability: form.availability !== editBase.availability ? (form.availability || undefined) : undefined,
                 description: form.description !== editBase.description ? ( form.description || undefined ) : undefined,
-                imageUrl: form.imageUrl !== editBase.imageUrl ? (form.imageUrl || undefined) : undefined,
+                imageUrl: masterDraft || form.imageUrl !== editBase.imageUrl ? (form.imageUrl || undefined) : undefined,
                 url: form.url !== editBase.url ? (form.url || undefined) : undefined,
             } );
             if ( done )
             {
-                toast.success( 'Product updated' );
+                toast.success( 'Update accepted. Refreshing catalogue values for verification.' );
                 cancelEdit();
                 load();
             } else
@@ -316,8 +340,12 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 <h3 style={ { margin: '0 0 12px', fontSize: 'var(--text-md)', color: 'var(--accent)' } }>{ editId ? 'Edit product' : 'New product' }</h3>
                 { !editId && <div style={ { marginBottom: 12 } }>
                     <Select label="Master variant for new WhatsApp item" value={ selectable.some(([key]) => key === form.retailerId) ? form.retailerId : '' }
-                        onChange={ selectMaster } disabled={ !canCompare || saving } options={ [ { value: '', label: 'Choose a master variant' }, ...selectable.map(([key, item]) => ({ value: key, label: item.title + ' · ' + item.sku })) ] } />
+                        onChange={ selectMaster } disabled={ !canCompare || saving } options={ [ { value: '', label: 'Choose a master variant' }, ...selectable.map(([key, item]) => ({ value: key, label: item.title + ' · ' + item.displaySku })) ] } />
                     { canCompare && !selectable.length && <p style={ { fontSize: 'var(--text-xs)' } }>No unpublished, WhatsApp-enabled master variants with verified identity and INR price. Set publication intent in Product Catalog first.</p> }
+                </div> }
+                { editId && <div style={{marginBottom:12}}>
+                    <Button variant="secondary" size="sm" disabled={!canUseMaster || saving} onClick={loadMasterDraft}>Load master price &amp; artwork</Button>
+                    <p style={{fontSize:'var(--text-xs)',marginTop:6}}>{masterDraft ? 'Master values loaded as a draft. Save changes to apply them to this WhatsApp item.' : 'Edit the master product price first, refresh here and load its current price and approved image. Availability stays unchanged.'}</p>
                 </div> }
                 <div style={ S.grid }>
                     { /* retailer_id is the SKU identity and the update payload cannot change it, so it is read-only while editing */ }
@@ -354,9 +382,9 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                 { readError && <p role="alert">{ readError }</p> }
                 { masterError && <p role="alert">{ masterError }</p> }
                 { canCompare && <div style={ { marginBottom: 12, fontSize: 'var(--text-sm)' } }>
-                    <strong>Read-only master reconciliation</strong>
+                    <strong>Master reconciliation</strong>
                     <p>{ linked.length } linked Meta items · { products.length - linked.length } unmatched or ambiguous · { notIntended } linked but not enabled in active master intent · { missing } intended variants missing from Meta · { invalidMaster + ambiguous.size } invalid or ambiguous master identities.</p>
-                    <p>Prices below show the raw provider display and the authoritative master amount separately. No automatic price or publication changes are made.</p>
+                    <p>Compare the provider display and master amount. Edit, load master price and artwork, then explicitly save. No automatic price or publication changes are made.</p>
                 </div> }
                 { products.length === 0 && !loading && !readError && <p style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No products yet.</p> }
                 <div style={ S.grid }>
@@ -368,7 +396,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                             { canCompare && (() => {
                                 const match = masterVariants.get( p.retailerId );
                                 if ( !match || ambiguous.has(p.retailerId) || providerCounts.get(p.retailerId) !== 1 ) return <p>Master mapping unresolved</p>;
-                                return <p style={ { fontSize: 'var(--text-xs)' } }>Master: { match.title } · { match.sku } · { Number.isSafeInteger(match.priceMinor) ? (match.currency || 'INR') + ' ' + (Number(match.priceMinor) / 100).toFixed(2) : 'Price unavailable' } · { match.intended && match.status === 'active' ? 'Publication intended' : 'Not intended' }</p>;
+                                return <p style={ { fontSize: 'var(--text-xs)' } }>Master: { match.title } · { match.displaySku } · { Number.isSafeInteger(match.priceMinor) ? (match.currency || 'INR') + ' ' + (Number(match.priceMinor) / 100).toFixed(2) : 'Price unavailable' } · { match.intended && match.status === 'active' ? 'Publication intended' : 'Not intended' }</p>;
                             })() }
                             <div style={ { display: 'flex', gap: 6 } }>
                                 <Button variant="secondary" size="sm" onClick={ () => startEdit( p ) }>Edit</Button>
