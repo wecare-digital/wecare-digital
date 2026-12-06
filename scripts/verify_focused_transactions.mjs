@@ -17,6 +17,7 @@ const failures=[];
 async function run(name,width,fn,settings={}) {
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'reduce'});
   const calls=[];
+  let profileSaved=!settings.needsDetails;
   let releaseQuote=()=>{};
   const quoteGate=new Promise(resolve=>{releaseQuote=resolve;});
   const check=async(label,work)=>{
@@ -28,6 +29,10 @@ async function run(name,width,fn,settings={}) {
     await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),method=req.method();
+      if(settings.allowPrepare&&url.href==='https://checkout.razorpay.com/v1/checkout.js')return route.fulfill({
+        status:200,contentType:'application/javascript',
+        body:'window.Razorpay=class{constructor(o){this.o=o}on(){}open(){window.__focusedPaymentAmount=this.o.amount;window.__focusedPaymentOpens=(window.__focusedPaymentOpens||0)+1}};'
+      });
       const api=(url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&allowedApi.has(url.pathname);
       if(api&&method==='OPTIONS')return route.fulfill({status:204,headers:cors});
       if(api&&method==='POST'){
@@ -35,12 +40,30 @@ async function run(name,width,fn,settings={}) {
         calls.push({path:url.pathname,action:body.action||'',body});
         if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:token,expiresAt:Date.now()+3600000});
         assert.equal(req.headers().authorization,'Bearer '+token);
-        if(url.pathname==='/api/customer/profile'||body.action==='profile')return json(route,profile);
+        if(url.pathname==='/api/customer/profile'){
+          if(settings.needsDetails){
+            assert.equal(body.address.addressLine1,'Synthetic street');
+            assert.equal(body.address.postalCode,'700001');
+            if(settings.needsDetails==='PROFILE_REQUIRED')assert.equal(body.fullName,'Synthetic Customer');
+            profileSaved=true;
+          }
+          return json(route,profile);
+        }
+        if(body.action==='profile')return json(route,profileSaved?profile:{status:'PROFILE_REQUIRED'});
         if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='quote'){
           assert.equal(body.lineItems.length,1);
           assert.equal(body.lineItems[0].catalogReference.options.variantId,'WCTEST1R26');
           await quoteGate;
+          if(!profileSaved)return json(route,{error:settings.needsDetails,quote:quote.quote},409);
+          if(settings.changedPrice)return json(route,{...quote,quote:{...quote.quote,charges:{...quote.quote.charges,convenienceFeePaise:3,totalPaise:101}}});
           return json(route,quote);
+        }
+        if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='prepare'&&settings.allowPrepare){
+          assert.ok(profileSaved,'Profile must be saved before any prepare');
+          assert.equal(body.expectedTotalPaise,100,'Prepare must match the amount explicitly reviewed');
+          return json(route,{status:'CHECKOUT_OPTIONS_READY',paymentAttemptId:'qa-focused-attempt',options:{
+            keyId:'rzp_test_fixture',orderId:'order_focusedFixture',amountPaise:100,currency:'INR'
+          }});
         }
         if(url.pathname==='/api/ecommerce/my-orders')return json(route,{orders:[],cursor:''},settings.ordersError?503:200);
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='customer-dues-list'){
@@ -55,7 +78,8 @@ async function run(name,width,fn,settings={}) {
     });
     const page=await context.newPage();page.setDefaultTimeout(9000);
     await fn({page,calls,releaseQuote,check});
-    assert.ok(!calls.some(c=>/prepare|verify|resume|payment-complete/.test(c.action)),'No payment initiation, verification or provider operation');
+    assert.equal(calls.filter(c=>c.action==='prepare').length,settings.allowPrepare?1:0,'Only the explicit matching Save & Pay case may prepare once');
+    assert.ok(!calls.some(c=>/verify|resume|payment-complete/.test(c.action)),'No capture, verification or recovery writes');
   } catch(e){failures.push(name+' '+width+' harness: '+String(e.message).slice(0,400));console.log('FOCUSED_FAIL',name,width,String(e.message).slice(0,400));}
   finally {releaseQuote();await context.close();}
 }
@@ -79,13 +103,77 @@ try{
     releaseQuote();
     await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
     await check('exact invoice rows',async()=>assert.deepEqual(await page.locator('.cart-payment-panel .receipt-charges > div').evaluateAll(rows=>rows.map(row=>[row.querySelector('dt').textContent.trim(),row.querySelector('dd').textContent.trim()])),[['Items Subtotal','₹0.99'],['Delight','−₹0.01'],['Convenience Fee','₹0.02'],['Amount payable','₹1.00']]));
-    await check('one Pay action directly below total',async()=>{
-      const button=page.getByRole('button',{name:'Pay ₹1.00',exact:true});
+    await check('one Checkout action directly below total',async()=>{
+      const button=page.getByRole('button',{name:'Checkout',exact:true});
       assert.equal(await button.count(),1);
       assert.ok(await button.isEnabled());
       assert.ok(await page.evaluate(()=>document.querySelector('.receipt-total').getBoundingClientRect().bottom<=document.querySelector('.cart-pay-website').getBoundingClientRect().top+1));
+      const container=page.locator('section.cart-in.public-auth-task-container');
+      assert.equal(await container.count(),1);
+      for(const part of ['.cart-customer-summary','.cart-order-summary','.cart-payment-panel','.receipt-total','.cart-pay-website']){
+        assert.equal(await container.locator(part).count(),1,part+' must be inside the same container');
+      }
+      const geometry=await container.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],columns:getComputedStyle(el.querySelector('.cart-review-grid')).gridTemplateColumns.split(' ').length}});
+      assert.equal(geometry.columns,1);
+      assert.ok(geometry.width<=560&&geometry.width<=width);
+      const auth=await page.context().newPage();
+      try{
+        await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+        const authContainer=auth.locator('.auth-card.public-auth-task-container');
+        await authContainer.waitFor();
+        const authGeometry=await authContainer.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]}});
+        assert.ok(Math.abs(geometry.width-authGeometry.width)<2,'Checkout width matches Auth');
+        assert.deepEqual(geometry.padding,authGeometry.padding,'Checkout padding matches Auth');
+      }finally{await auth.close();}
     });
   });
+  for(const changedPrice of [false,true]){
+    await run(changedPrice?'profile price changed':'profile one action',width,async({page,calls,releaseQuote,check})=>{
+      await page.goto(new URL('/checkout/?test=WCTEST1R26',origin).href,{waitUntil:'domcontentloaded'});
+      await page.locator('.cart-order-summary').waitFor();
+      for(let i=0;i<80&&!calls.some(c=>c.action==='profile');i++)await new Promise(r=>setTimeout(r,50));
+      releaseQuote();
+      const button=page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
+      await button.waitFor();
+      await check('incomplete details disable Checkout',async()=>{
+        assert.ok(await button.isDisabled());
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+      });
+      await page.getByLabel('First name',{exact:true}).fill('Synthetic');
+      await page.getByLabel('Last name',{exact:true}).fill('Customer');
+      await page.getByLabel('Street address',{exact:true}).fill('Synthetic street');
+      await page.getByLabel('City',{exact:true}).fill('Kolkata');
+      await page.getByRole('combobox',{name:'State / region',exact:true}).click();
+      await page.getByRole('option',{name:'West Bengal',exact:true}).click();
+      await page.getByLabel('Postal code',{exact:true}).fill('700001');
+      await page.waitForFunction(()=>{const b=document.querySelector('.cart-profile-payment-actions .checkout-profile-primary');return b&&!b.disabled;});
+      await check('amount and single action below order',async()=>{
+        assert.equal(await page.getByRole('button',{name:'Save details',exact:true}).count(),0);
+        assert.equal(await page.locator('.cart-pay-website').count(),0);
+        assert.equal(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true}).count(),1);
+        assert.equal(await page.locator('.cart-payment-panel .receipt-total dd').textContent(),'₹1.00');
+        assert.ok(await button.isEnabled());
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+        assert.ok(await page.evaluate(()=>document.querySelector('.cart-order-summary').getBoundingClientRect().bottom<=document.querySelector('.cart-profile-payment-actions button').getBoundingClientRect().top));
+      });
+      await button.click();
+      if(changedPrice){
+        await page.getByText('The amount changed. Review the updated total before checkout.',{exact:true}).waitFor();
+        assert.equal(await page.locator('.cart-payment-panel .receipt-total dd').textContent(),'₹1.01');
+        assert.equal(await page.locator('.checkout-profile').count(),0);
+        assert.ok(await page.locator('.cart-pay-website').isEnabled());
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+      }else{
+        await page.waitForFunction(()=>window.__focusedPaymentOpens===1);
+        assert.equal(await page.evaluate(()=>window.__focusedPaymentAmount),100);
+        assert.equal(calls.filter(c=>c.action==='prepare').length,1);
+        const saveAt=calls.findIndex(c=>c.path==='/api/customer/profile');
+        const prepareAt=calls.findIndex(c=>c.action==='prepare');
+        assert.ok(saveAt>=0&&prepareAt>saveAt);
+        assert.ok(calls.slice(saveAt+1,prepareAt).some(c=>c.action==='quote'),'A new ready quote is mandatory after save');
+      }
+    },{needsDetails:'PROFILE_REQUIRED',changedPrice,allowPrepare:!changedPrice});
+  }
   await run('empty orders',width,async({page,calls,check})=>{
     await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
     await page.getByRole('button',{name:'Sign out'}).waitFor();
@@ -146,5 +234,5 @@ try{
  }
 }finally{await browser.close();}
 assert.equal(await verifyQaRevision(origin),revision);
-console.log('FOCUSED_TRANSACTIONS',JSON.stringify({revision,failures,syntheticOnly:true,paymentInitiated:false}));
+console.log('FOCUSED_TRANSACTIONS',JSON.stringify({revision,failures,syntheticOnly:true,paymentInitiated:false,syntheticPaymentPrepareChecked:true}));
 assert.equal(failures.length,0,failures.join('\n'));
