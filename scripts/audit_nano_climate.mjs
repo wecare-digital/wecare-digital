@@ -6,6 +6,7 @@
  * at all seven widths and RTL; here use the actual React-rendered controls.
  */
 import { classifyClimateMapObservation } from './public_acceptance_contracts.mjs';
+import { inspectMapProviderPresentation, inspectClimateSourceRemarks } from './public_provider_presentation_audit.mjs';
 
 export async function auditNanoClimate({page,profile,climateFixture,result}) {
   const region=page.getByRole('region',{name:'Nano Climate conditions',exact:true});
@@ -71,6 +72,9 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
       return buttons.length===2&&buttons.every(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44&&x.textContent.trim()===x.getAttribute('aria-label')&&!!x.querySelector('svg')&&!!x.title&&r.left>=b.left-1&&r.right<=b.right+1&&x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1;});
     });
     check(geometry,'Air/Weather toggle overflows or has undersized targets');
+    const credits=await region.evaluate(inspectClimateSourceRemarks);
+    (evidence.providerRemarks ||= []).push({mode,...credits});
+    check(!credits.creditRows&&!credits.remarks.length,'Unexpected Nano Climate source-credit presentation in '+mode+'; review provider standard');
     evidence.modes.push(mode);
   };
   const share=region.getByRole('button',{name:'Copy location link',exact:true});
@@ -212,6 +216,9 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(await choices.getByRole('option',{name:/^PM2\.5/}).count()===1,'PM2.5 selection missing');
     await layers.getByRole('combobox').press('Escape');
     evidence.map='ready-default-off-picker-verified';
+    evidence.providerPresentation=await map.evaluate(inspectMapProviderPresentation);
+    check(!evidence.providerPresentation.visible,'Unexpected visible Nano Climate map attribution; review provider standard');
+    if(!evidence.providerPresentation.recognized)result.notes.push('Nano Climate SDK attribution markup not recognized; visual/provider presentation review remains required.');
   }else{
     const fallback=map.locator('.vl-live-side-map-placeholder[role=status]');
     check(await fallback.isVisible(),'Missing map fallback state');
@@ -238,5 +245,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(!(await option.isVisible()),'Comparison popup did not close with Escape');
     evidence.comparison='local-search-keyboard-only';
   }
+  evidence.comparisonProviderRemarks=await region.evaluate(inspectClimateSourceRemarks);
+  check(!evidence.comparisonProviderRemarks.creditRows&&!evidence.comparisonProviderRemarks.remarks.length,'Unexpected Nano Climate comparison source-credit presentation');
   await page.evaluate(()=>window.scrollTo(0,0));
 }
