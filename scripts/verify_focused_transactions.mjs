@@ -69,7 +69,7 @@ async function run(name,width,fn,settings={}) {
             keyId:'rzp_test_fixture',orderId:'order_focusedFixture',amountPaise:100,currency:'INR'
           }});
         }
-        if(url.pathname==='/api/ecommerce/my-orders')return json(route,{orders:[],cursor:''},settings.ordersError?503:200);
+        if(url.pathname==='/api/ecommerce/my-orders')return json(route,{orders:settings.orders||[],cursor:''},settings.ordersError?503:200);
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='customer-dues-list'){
           assert.deepEqual(body,{action:'customer-dues-list'});
           return json(route,{invoices:settings.dues||[]},settings.duesError?503:200);
@@ -312,6 +312,18 @@ try{
     await page.goto(new URL('/orders/#service=referral',origin).href,{waitUntil:'domcontentloaded'});
     const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Share a referral',exact:true})});
     await frame.waitFor();
+    await page.locator('.ord-table tbody .ord-tr').filter({hasText:'WD-ORD-QA0001'}).waitFor();
+    await check('order table precedes the opened request form',async()=>{
+      const geometry=await page.evaluate(()=>{
+        const table=document.querySelector('.ord-list');
+        const panel=document.querySelector('.ord-request-action');
+        if(!table||!panel)return null;
+        return { follows:Boolean(table.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING),
+          separate:!table.contains(panel),tableBottom:table.getBoundingClientRect().bottom,panelTop:panel.getBoundingClientRect().top };
+      });
+      assert.ok(geometry&&geometry.follows&&geometry.separate&&geometry.panelTop>=geometry.tableBottom-1,JSON.stringify(geometry));
+      assert.equal(await page.locator('.ord-request-action').count(),1);
+    });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
     await check('consent is never preselected or bypassed',async()=>{
@@ -340,7 +352,7 @@ try{
       assert.ok(await frame.getByText('WD-REF-0123456789ABCDEF01234567',{exact:true}).isVisible());
       assert.equal(calls.filter(c=>c.action==='website-nonpayment-submit').length,2);
     });
-   },{referral:enabled,touch:width<768,height:width===280?653:900});
+   },{referral:enabled,orders:[{orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'}],touch:width<768,height:width===280?653:900});
   }
  }
  // Focused visual matrix; no login, provider payment or customer write.
