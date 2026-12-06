@@ -11,7 +11,7 @@ export default function FixedInvoiceItems (): React.ReactElement {
   const hrefFor = (item: typeof ITEMS[number]) => `/workspace/payments?view=collect&tab=create&item=${item.id}`;
   return (
     <section className="fixed-items" aria-labelledby="fixed-items-title">
-      <header><div><h2 id="fixed-items-title">Invoice items <span>29</span></h2><p>Choose an item to start its payment workflow. The server verifies the final price before payment.</p></div>
+      <header><div><h2 id="fixed-items-title">Invoice items <span>29</span></h2><p>Choose a paid item to start its payment workflow. Shipment Track is free.</p></div>
         <label>Find an item<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search all 29 items" /></label>
       </header>
       <div className="fixed-table" tabIndex={0} role="region" aria-label="All fixed invoice prices, scroll horizontally for more columns">
@@ -19,7 +19,7 @@ export default function FixedInvoiceItems (): React.ReactElement {
           <thead><tr><th scope="col">Item</th><th scope="col">Base</th><th scope="col">GST 18%</th><th scope="col">Delight −</th><th scope="col">Express +</th><th scope="col">Conv. +</th><th scope="col">Fee GST +</th><th scope="col">Final</th><th scope="col">Action</th></tr></thead>
           <tbody>{shown.map(item => <tr key={item.id}><th scope="row">{item.name}</th>
             {[item.basePaise,item.supplyGstPaise,item.delightPaise,item.expressPaise,item.convenienceFeePaise,item.convenienceGstPaise].map((amount,index)=><td key={index} data-wc-no-translate="true">{money(amount)}</td>)}
-            <td data-wc-no-translate="true"><strong>{money(item.totalPayablePaise)}</strong></td><td><Link href={hrefFor(item)} aria-label={`Use ${item.name}`}>Use item</Link></td>
+            <td data-wc-no-translate="true"><strong>{money(item.totalPayablePaise)}</strong></td><td>{item.id === "fixed-28" ? <span>Free · no invoice</span> : <Link href={hrefFor(item)} aria-label={`Use ${item.name}`}>Use item</Link>}</td>
           </tr>)}</tbody>
         </table>
       </div>
