@@ -159,9 +159,10 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
 
   return (
     <div className="ws-shell ws-notion" data-ws-collapsed={ collapsed ? 'true' : 'false' }>
+      <a className="ws-skip-link" href="#ws-main">Skip to workspace content</a>
       <WsNotionTheme />
       {/* Desktop: one responsive sidebar, with the exact public brand lockup. */}
-      <aside className="ws-sidebar" aria-label="Workspace sidebar">
+      <aside id="ws-sidebar" className="ws-sidebar" aria-label="Workspace sidebar">
         <div className="ws-sidebar-brand">
           <Link
             href="/ws"
@@ -177,7 +178,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             onClick={ toggleSidebar }
             aria-label={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
             aria-expanded={ !collapsed }
-            aria-controls="ws-sidebar-navigation"
+            aria-controls="ws-sidebar"
             title={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
           >
             <SidebarToggleGlyph />
@@ -254,7 +255,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
       </aside>
 
       {/* Only business-page content remains on the right; no extra header/footer. */}
-      <main id="ws-main" className="ws-main" data-wc-no-translate="true">
+      <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
         <div className="ws-content">{ children }</div>
       </main>
 
@@ -291,6 +292,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           overflow-x:hidden;
           overflow-x:clip;
         }
+        .ws-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a3a2a);color:#fff;font-weight:700}
+        .ws-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
         /* The canonical homepage BrandLockup owns the image and text.
            In the collapsed rail iconOnly removes the wordmark entirely:
            never crop a wide lockup and hope overflow clips it. */
@@ -328,9 +331,9 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           display:inline-flex;
           align-items:center;
           justify-content:center;
-          flex:0 0 40px;
-          width:40px;
-          height:40px;
+          flex:0 0 44px;
+          width:44px;
+          height:44px;
           padding:0;
           border:0;
           border-radius:13px;
