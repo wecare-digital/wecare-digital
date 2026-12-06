@@ -219,6 +219,7 @@
     },
     "TriggerRole": {
       "Type": "AWS::IAM::Role",
+      "DependsOn": "ReleaseProject",
       "Properties": {
         "RoleName": "wecare-release-automation-trigger",
         "AssumeRolePolicyDocument": {
@@ -254,12 +255,7 @@
                     "codebuild:ListBuildsForProject",
                     "codebuild:BatchGetBuilds"
                   ],
-                  "Resource": {
-                    "Fn::GetAtt": [
-                      "ReleaseProject",
-                      "Arn"
-                    ]
-                  }
+                  "Resource": "arn:aws:codebuild:us-east-1:775261844268:project/wecare-release-automation"
                 },
                 {
                   "Effect": "Allow",
