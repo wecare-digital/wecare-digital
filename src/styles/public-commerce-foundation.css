@@ -668,7 +668,7 @@
   .sr-form :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select):not(:focus),
   .osf-field :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea):not(:focus),
   .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"])
-) {
+):not(:where([data-checkout-required] *)) {
   /* Feed the shared field declaration instead of competing with the most
    * specific selector in its :is() list. Scope to resting task controls. */
   --public-form-rest-surface:var(--public-task-field-surface);
@@ -707,18 +707,19 @@
 :root:has([data-public-auth-button-theme="active"]) :is(.sr-form,.osf-frame).public-auth-task-container .receipt--request .receipt-total { margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent; }
 :root:has([data-public-auth-button-theme="active"]) :is(.sr-form,.osf-frame).public-auth-task-container .receipt--request .receipt-total dd { font-weight:700; }
 
-/* Continuous checkout detail editor: brand-lime underline, no dark or box border. */
+/* Continuous checkout detail editor: brand-lime underline, no dark or box border.
+ * Match the ordinary-control exclusions in the foundation selector so that its
+ * higher-specificity :is() arms cannot restore the boxed field on narrow screens. */
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] .checkout-required-note {
   margin:0 0 16px;color:var(--public-text);font-size:var(--public-supporting-size);line-height:1.4;overflow-wrap:anywhere;
 }
 @media(forced-colors:none) {
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input,.address-fields input,.public-form-select .ui-select-trigger) {
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.address-fields input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.public-form-select .ui-select-trigger) {
     border:0;border-block-end:2px solid var(--public-hairline);border-radius:0;
     background:transparent;box-shadow:none;outline:0;padding-inline:2px;
     min-block-size:var(--public-form-control-height);transition:border-color .18s;
   }
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] .public-form-select .ui-select-trigger,
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input,.address-fields input,.public-form-select .ui-select-trigger):is(:focus,[aria-expanded="true"]) {
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.address-fields input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.public-form-select .ui-select-trigger):is(.ui-select-trigger,:focus,[aria-expanded="true"]) {
     border-block-end-color:var(--public-brand-lime);
   }
   /* Label emphasis supplements low-contrast lime without a dark field border. */
@@ -729,5 +730,5 @@
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input,.address-fields input):focus {scroll-margin-block:16px;}
 }
 @media(prefers-reduced-motion:reduce) {
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input,.address-fields input,.public-form-select .ui-select-trigger) {transition:none}
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] :is(.checkout-profile-grid input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.address-fields input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.public-form-select .ui-select-trigger) {transition:none}
 }
