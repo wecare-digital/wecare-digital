@@ -64,7 +64,7 @@ try {
           const content = target.searchParams.has('test') ? '.cart-row'
             : target.searchParams.has('contribute') ? '.cart-contribution-review'
             : target.pathname === '/atmos/nano-climate/' ? '.vl-live-air-context'
-            : productRoutes.includes(path) ? '.pbb .checkout-action' : '.cart-progress';
+            : productRoutes.includes(path) ? '.pbb .checkout-action' : '.cart-in';
           await page.locator(content).first().waitFor({state: 'visible'});
           const metrics = await page.evaluate(() => {
             const inside = (node, parent = node.parentElement) => {
@@ -160,7 +160,7 @@ try {
                 const w = icon.getBoundingClientRect().width;
                 return icon.tagName.toLowerCase() === 'svg' && w >= 19 && w <= 21 && inside(icon);
               }),
-              cartSteps: [...document.querySelectorAll('.cart-progress > span')].map(step => inside(step)),
+              checkoutFits: [...document.querySelectorAll('.cart-in')].some(el => inside(el)) && !document.querySelector('.cart-progress'),
               cartControls: [...document.querySelectorAll('.cart-row-controls button')].map(control =>
                 inside(control, control.closest('.cart-row-controls'))),
               climate,
@@ -170,8 +170,8 @@ try {
           assert.ok(metrics.scrollWidth <= width + 2, `${name}: document is ${metrics.scrollWidth}px wide`);
           if (productRoutes.includes(path)) assert.ok(metrics.icons.length && metrics.icons.every(Boolean),
             `${name}: missing or out-of-bounds Checkout icon with fonts disabled`);
-          if (path.startsWith('/checkout/')) assert.ok(metrics.cartSteps.length === 3 && metrics.cartSteps.every(Boolean),
-            `${name}: checkout steps do not fit`);
+          if (path.startsWith('/checkout/')) assert.ok(metrics.checkoutFits,
+            `${name}: single-page checkout does not fit`);
           if (target.searchParams.has('test')) assert.ok(metrics.cartControls.length && metrics.cartControls.every(Boolean),
             `${name}: checkout item controls do not fit`);
           if (path === '/atmos/nano-climate/') {

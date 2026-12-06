@@ -11,6 +11,9 @@
 import React, { useState } from 'react';
 import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
+import Table from '../../ui/Table';
+import Pagination from '../../ui/Pagination';
+import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { C, status as STATUS } from '../../../lib/design-tokens';
@@ -22,6 +25,22 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
     const [ view, setView ] = useState<'public' | 'workspace'>( 'public' );
+    const [ examplePage, setExamplePage ] = useState( 1 );
+    const [ exampleSelection, setExampleSelection ] = useState<Set<string>>( new Set() );
+    const [ microPage, setMicroPage ] = useState( 1 );
+    // Clearly synthetic examples: never query or act on staff/customer records.
+    const exampleRows = [
+        { id: 'SAMPLE-01', name: 'Example A', status: 'Recorded', amount: '₹12,345.00' },
+        { id: 'SAMPLE-02', name: 'Example B', status: 'Pending', amount: '₹950.00' },
+        { id: 'SAMPLE-03', name: 'Example C', status: 'Recorded', amount: '₹1,000.00' },
+        { id: 'SAMPLE-04', name: 'Example D', status: 'Unavailable', amount: '—' },
+    ].slice( ( examplePage - 1 ) * 2, examplePage * 2 );
+    const toggleExample = ( id: string ) => setExampleSelection( old => {
+        const next = new Set( old ); if ( next.has( id ) ) next.delete( id ); else next.add( id ); return next;
+    } );
+    const selectExamplePage = ( checked: boolean ) => setExampleSelection( old => {
+        const next = new Set( old ); for ( const row of exampleRows ) { if ( checked ) next.add( row.id ); else next.delete( row.id ); } return next;
+    } );
     const body = (
             <div className="inner-page" style={ { padding: 0, overflow: 'auto', background: '#fff' } }>
                 <div style={ { maxWidth: 1400, margin: '0 auto', padding: '32px 24px' } }>
@@ -289,12 +308,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>6. Cards & Containers</h2>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '16px 0 12px' } }>6.1 Stat Cards</h3>
-                        <div className="stats-grid" style={ { gridTemplateColumns: 'repeat(4, 1fr)' } }>
-                            <div className="stat-card"><div className="stat-value">1,247</div><div className="stat-label">Messages Sent</div></div>
-                            <div className="stat-card accent"><div className="stat-value">98.5%</div><div className="stat-label">Delivery Rate</div></div>
-                            <div className="stat-card"><div className="stat-value">342</div><div className="stat-label">Contacts</div></div>
-                            <div className="stat-card"><div className="stat-value">₹12.4K</div><div className="stat-label">Revenue</div></div>
-                        </div>
+                        <WorkspaceMetricGrid ariaLabel="Synthetic invoice totals" metrics={ [
+                            { label: 'Invoices', value: '12' }, { label: 'Billed', value: '₹12,345.00' },
+                            { label: 'Collected', value: '₹10,000.00' }, { label: 'Tax', value: '₹1,234.00' },
+                        ] } />
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>6.2 Action Cards</h3>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 } }>
@@ -332,55 +349,15 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>7. Tables</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>2px lime border, lime header, hover rows, monospace for data.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Synthetic records in the shared table. Use the named scroll region, row selection and pagination. Amounts align to the logical end; no record operation is performed.</p>
 
-                        <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>Contact</th>
-                                        <th>Phone</th>
-                                        <th>Channel</th>
-                                        <th>Status</th>
-                                        <th>Last Message</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td><strong>Rahul Sharma</strong></td>
-                                        <td style={ { fontFamily: 'monospace' } }>+91 98765 43210</td>
-                                        <td>WhatsApp</td>
-                                        <td><span style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: C.lime, color: C.primary } }>Active</span></td>
-                                        <td>2 min ago</td>
-                                        <td><button className="btn btn-secondary btn-sm">View</button></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Priya Patel</strong></td>
-                                        <td style={ { fontFamily: 'monospace' } }>+91 87654 32109</td>
-                                        <td>SMS</td>
-                                        <td><span style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: C.dangerLight, color: C.danger } }>Failed</span></td>
-                                        <td>1 hour ago</td>
-                                        <td><button className="btn btn-secondary btn-sm">Retry</button></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Amit Kumar</strong></td>
-                                        <td style={ { fontFamily: 'monospace' } }>+91 76543 21098</td>
-                                        <td>RCS</td>
-                                        <td><span style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: C.bg2, color: C.primary } }>Delivered</span></td>
-                                        <td>5 min ago</td>
-                                        <td><button className="btn btn-secondary btn-sm">View</button></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Neha Singh</strong></td>
-                                        <td style={ { fontFamily: 'monospace' } }>+91 65432 10987</td>
-                                        <td>Email</td>
-                                        <td><span style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, fontWeight: 600, background: '#e5e7eb', color: '#374151' } }>Pending</span></td>
-                                        <td>10 min ago</td>
-                                        <td><button className="btn btn-secondary btn-sm">View</button></td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <Table ariaLabel="Synthetic workspace records" columns={ [
+                            { key: 'id', header: 'Record' }, { key: 'name', header: 'Name' },
+                            { key: 'status', header: 'Status' }, { key: 'amount', header: 'Amount', align: 'end' },
+                        ] } data={ exampleRows } keyField="id" selectable selectedIds={ exampleSelection }
+                            onSelect={ toggleExample } onSelectAll={ selectExamplePage } />
+                        <div style={ { marginTop: 12 } }>
+                            <Pagination currentPage={ examplePage } totalPages={ 2 } onPageChange={ setExamplePage } ariaLabel="Synthetic records pagination" />
                         </div>
                     </section>
 
@@ -1296,14 +1273,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Pagination */ }
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>Pagination</h4>
-                                <div style={ { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 } }>
-                                    { [ '««', '‹', null, '›', '»»' ].map( ( btn, i ) => btn ? (
-                                        <button key={ i } style={ { width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', border: '1px solid #e5e5e5', borderRadius: 6, fontSize: 12, cursor: 'pointer' } }>{ btn }</button>
-                                    ) : (
-                                        <span key={ i } style={ { fontSize: 12, color: '#374151', padding: '0 8px', fontWeight: 500 } }>Page 1 of 12</span>
-                                    ) ) }
-                                </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>28×28px buttons, 6px radius. Disabled: opacity 0.4. Center: page info text.</div>
+                                <Pagination currentPage={ microPage } totalPages={ 12 } onPageChange={ setMicroPage } ariaLabel="Pagination example" />
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>44px targets; native disabled buttons, visible focus and announced page changes.</div>
                             </div>
 
                             {/* Keyboard Shortcut Keys */ }

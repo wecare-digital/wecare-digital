@@ -454,7 +454,7 @@ try {
             assert.match(viewport, /viewport-fit=cover/, name + ': missing safe-area viewport');
             assert.doesNotMatch(viewport, /user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:[.,\s]|$)/i, name + ': zoom disabled');
             assert.equal(await page.locator('header.hdr').count(), 1, name + ': shared header');
-            const focusedCheckout = route.path.replace(/\/$/, '') === '/checkout';
+            const focusedCheckout = ['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''));
             assert.equal(await page.locator('footer.ft-footer').count(), focusedCheckout ? 0 : 1, name + ': shared footer');
             assert.equal(await page.locator('.public-share').count(), focusedCheckout ? 0 : 1, name + ': shared action rail');
             assert.equal(await page.locator('details.wc-policy').count(), route.path === '/' || focusedCheckout ? 0 : 1, name + ': policy count');
@@ -603,7 +603,7 @@ try {
             }
           }
 
-          if (route.path.replace(/\/$/, '') === '/checkout') {
+          if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
             assert.equal(await page.locator('details.wc-policy,footer.ft-footer,.public-share,.wc-langbar').count(),0,name + ': focused checkout tail');
           } else {
             // Public content pages retain their shared policy and footer.

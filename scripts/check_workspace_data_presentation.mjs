@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { buildSync } from 'esbuild';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { workspacePagination as model } from '../src/lib/workspaceDataNavigation.ts';
+
+assert.deepEqual(model(1,3),{pages:3,page:1,first:null,previous:null,next:2,last:3});
+assert.deepEqual(model(2,3),{pages:3,page:2,first:1,previous:1,next:3,last:3});
+assert.deepEqual(model(3,3),{pages:3,page:3,first:1,previous:2,next:null,last:null});
+assert.deepEqual(model(1,0),{pages:1,page:1,first:null,previous:null,next:null,last:null});
+for (const n of [NaN,Infinity,-1,0,4,1.5]){
+ const m=model(n,3);assert.equal(m.page,null);assert.equal(m.first,1);assert.equal(m.last,3);assert.equal(m.next,null);assert.equal(m.previous,null);
+}
+assert.equal(model(1,NaN).pages,1);
+assert.equal(model(1,2.9).pages,2);
+const require=createRequire(import.meta.url);
+function component(name){
+ const code=buildSync({entryPoints:['src/components/ui/'+name+'.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
+ const module={exports:{}};new Function('require','module','exports',code)(require,module,module.exports);return module.exports.default;
+}
+const Table=component('Table'), Pagination=component('Pagination'), Grid=component('WorkspaceMetricGrid');
+const data=[{id:'a',amount:'123.45'},{id:'b',amount:'—'}], columns=[{key:'id',header:'ID'},{key:'amount',header:'Amount',align:'end'}];
+const props={data,columns,keyField:'id',selectable:true,selectedIds:new Set(['a','outside']),onSelect(){},onSelectAll(){},ariaLabel:'Fixture records'};
+const render=(C,p)=>renderToStaticMarkup(React.createElement(C,p));
+const html=render(Table,props);
+assert.match(html,/data-workspace-table-region=""[^>]*role="region"[^>]*aria-label="Fixture records"[^>]*tabindex="0"/i);
+assert.match(html,/aria-checked="mixed"/);
+assert.equal((html.match(/data-workspace-align="end"/g)||[]).length,3);
+assert.match(html,/123\.45/);assert.match(html,/—/);
+assert.doesNotMatch(html,/data-public-table/);
+const pub=render(Table,{...props,appearance:'public'});
+assert.match(pub,/data-public-table="standard"/);assert.doesNotMatch(pub,/data-workspace-table|data-workspace-align|aria-checked="mixed"/);
+assert.match(render(Table,{...props,loading:true}),/aria-busy="true"/);
+assert.match(render(Table,{...props,data:[]}),/aria-label="Select all rows"[^>]*disabled/);
+let calls=0;const page=render(Pagination,{currentPage:1,totalPages:3,onPageChange(){calls++}});
+assert.equal(calls,0);assert.equal((page.match(/type="button"/g)||[]).length,4);assert.equal((page.match(/disabled=""/g)||[]).length,2);
+assert.match(page,/role="status"/);assert.match(page,/Page 1 of 3/);
+assert.match(render(Pagination,{currentPage:99,totalPages:3,onPageChange(){calls++}}),/Page unavailable/);assert.equal(calls,0);
+const metrics=render(Grid,{ariaLabel:'Synthetic totals',metrics:[{label:'Billed',value:'123,456.78'},{label:'Tax',value:'—'}]});
+assert.match(metrics,/<dl[^>]+aria-label="Synthetic totals"/);
+assert.match(metrics,/<dt[^>]*>Billed<\/dt><dd[^>]*>123,456\.78<\/dd>/);
+assert.match(metrics,/—/);
+const read=p=>readFileSync(p,'utf8');
+const css=read('src/styles/workspace-shell.css');
+assert.ok(css.includes('[data-workspace-metric-grid]'));
+assert.ok(css.includes('[data-workspace-table-region] > table[data-workspace-table]'));
+assert.ok(css.includes('button[data-workspace-page-action][type=button][aria-label]'));
+const {public:publicCss,workspace:staffCss}=require('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
+for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','data-workspace-page-action']){
+ assert.ok(!publicCss.includes(marker),'Workspace marker leaked into public CSS: '+marker);
+ assert.ok(staffCss.includes(marker),'Missing staff stylesheet marker: '+marker);
+}
+const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
+for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","data-workspace-table-region","ariaLabel=\"Invoice records pagination\""])assert.ok(invoices.includes(exact),exact);
+assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');
+const logs=read('src/pages/workspace/engage/logs/index.tsx');
+assert.equal((logs.match(/colSpan=\{ lockedChannel \? 6 : 7 \}/g)||[]).length,2);
+const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
+assert.ok(callsSrc.includes('data-workspace-align="end">{Math.round(Number(duration))}s'));
+console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');

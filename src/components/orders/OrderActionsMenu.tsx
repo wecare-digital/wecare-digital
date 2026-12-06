@@ -73,8 +73,6 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'referral', keywords: 'refer referral partner earn reward' },
   { label: 'View Response', subtitle: 'Read your replies', href: '/orders/',
     icon: 'response', keywords: 'submit request response reply shared updates history' },
-  { label: 'Review & Pay', subtitle: 'Pay your dues', href: '/orders/',
-    icon: 'rupee', keywords: 'due dues outstanding unpaid invoices balance pay payment' },
   { label: 'Contribute', subtitle: 'Give back', href: CUSTOMER_MENU_HREFS.contribute,
     icon: 'rupee', keywords: 'contribute give back voluntary payment' },
 ];
@@ -84,10 +82,9 @@ type Props = {
   onService: ( action: CustomerMenuAction ) => void;
   onRequest: ( id: OrderRequestId ) => void;
   onResponse: () => void;
-  onDue: () => void;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse, onDue }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -287,13 +284,12 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 ) ) }
               </div>
             ) }
-            { other.map( action => action.label === 'View Response' || action.label === 'Review & Pay' ? (
+            { other.map( action => action.label === 'View Response' ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
                   setSearch( '' );
-                  if ( action.label === 'View Response' ) onResponse();
-                  else onDue();
+                  onResponse();
                 } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox }
                   aria-hidden="true" focusable="false"><path d={ ICONS[ action.icon ].path } /></svg>

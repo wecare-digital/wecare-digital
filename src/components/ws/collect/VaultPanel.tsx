@@ -19,6 +19,7 @@ import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-
  * No new endpoints and no bare fetch() to the secure-files API are introduced.
  */
 import React from 'react';
+import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
 import Link from 'next/link';
 import * as api from '../../../api/client';
 import { startVaultUpload, VaultUploadRefused } from '../../../api/vault';
@@ -485,8 +486,9 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
           { delivery && <>
             <h3 className="vl-h3">Verified message evidence</h3>
             <div className="vl-table">
+              <WorkspaceDataRegion label="Verified message evidence">
               <table>
-                <thead><tr><th>Stage</th><th>Provider status</th><th>Observed (IST)</th><th>Observed gap</th></tr></thead>
+                <thead><tr><th scope="col">Stage</th><th scope="col">Provider status</th><th scope="col">Observed (IST)</th><th scope="col">Observed gap</th></tr></thead>
                 <tbody>
                   { stages.map( ( [ key, label ], i ) => {
                     const evidence = delivery.evidence[ key ];
@@ -496,6 +498,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
                   } ) }
                 </tbody>
               </table>
+              </WorkspaceDataRegion>
             </div>
             <p className="vl-help">Observed gaps compare recorded event times; they are not configured delays or proof of fulfilment. Missing provider evidence stays unverified.</p>
             <p className="vl-help">Invoice: { invoice?.invoiceNumber || 'No verified paid invoice linked' } · Order: { order?.orderNumber || 'No verified order link available' }</p>
@@ -523,9 +526,10 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
         .vl-file code{ font-family:var(--font-mono,monospace); font-size:11px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
         .vl-file .vl-btn{ justify-self:start; margin-top:4px; }
         .vl-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-        .vl-table{ overflow-x:auto; margin-top:8px; -webkit-overflow-scrolling:touch; }
+        .vl-table{ min-width:0; max-width:100%; margin-top:8px; }
         .vl-table table{ width:100%; border-collapse:collapse; font-size:12px; min-width:420px; }
-        .vl-table th,.vl-table td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--border-light,#f0f0f0); }
+        .vl-table th,.vl-table td{ text-align:start; padding:8px 10px; border-bottom:1px solid var(--border-light,#f0f0f0); overflow-wrap:anywhere; }
+        .vl-table td:nth-child(3),.vl-table td:nth-child(4){ font-variant-numeric:tabular-nums; }
         .vl-table th{ color:var(--text-muted,#6b7280); font-weight:600; }
         .vl-notice{ font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); background:var(--bg-secondary,#f9fafb); border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); padding:12px; margin:0; }
       ` }</style>

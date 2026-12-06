@@ -49,6 +49,23 @@ interface Props {
   subscribeCopy?: boolean;
 }
 
+/** Prefer saved name parts only when they still match the canonical name.
+ * Older WhatsApp profiles store only the full name; prefill without inventing
+ * a surname. The customer can correct the proposed split.
+ */
+function checkoutNameParts ( initial: Props['initial'] ) {
+  const first = initial?.firstName?.trim() || '';
+  const last = initial?.lastName?.trim() || '';
+  const canonical = initial?.name?.trim() || '';
+  const joined = [first, last].filter( Boolean ).join( ' ' );
+  const normalize = ( name: string ) => name.replace( /\s+/g, ' ' ).trim();
+  if ( !canonical || normalize( canonical ) === normalize( joined ) ) {
+    return { firstName: first, lastName: last };
+  }
+  const match = canonical.match( /^(\S+)(?:\s+([\s\S]+))?$/ );
+  return { firstName: match?.[1] || canonical, lastName: match?.[2] || '' };
+}
+
 /**
  * Website checkout uses the same customer-declared profile fields as F001 Subscribe.
  * The authenticated WhatsApp session owns the phone identity, so the number is never editable
@@ -60,6 +77,10 @@ const CheckoutProfile: React.FC<Props> = ( {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
   );
+  const [ nameParts, setNameParts ] = useState( () => checkoutNameParts( initial ) );
+  const firstName = nameParts.firstName.trim();
+  const lastName = nameParts.lastName.trim();
+  const profileName = subscribeCopy ? fullName.trim() : [firstName, lastName].filter( Boolean ).join( ' ' );
   const [ username, setUsername ] = useState( initial?.username || '' );
   const [ companyName, setCompanyName ] = useState( initial?.companyName || '' );
   const [ designation, setDesignation ] = useState( initial?.designation || '' );
@@ -76,7 +97,8 @@ const CheckoutProfile: React.FC<Props> = ( {
   const showProfile = mode === 'create' || mode === 'profile' || mode === 'name';
   const showAddress = mode === 'create' || mode === 'address';
   const showEmail = mode === 'email';
-  const profileValid = !showProfile || fullName.trim().length > 0;
+  const profileValid = !showProfile || ( profileName.length > 0 && profileName.length <= 200 &&
+    ( subscribeCopy || ( firstName.length > 0 && firstName.length <= 100 && lastName.length <= 100 ) ) );
   const emailValid = !showEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( email.trim() );
   const canSave = profileValid && emailValid && ( !showAddress || addressDraftValid( address ) );
 
@@ -89,7 +111,10 @@ const CheckoutProfile: React.FC<Props> = ( {
 
     const body = {
       ...( showProfile ? {
-        fullName: fullName.trim(),
+        fullName: profileName,
+        // Existing API accepts both split fields with fullName. Keep mononyms
+        // valid through the canonical name contract; never invent a surname.
+        ...( !subscribeCopy && firstName && lastName ? { firstName, lastName } : {} ),
         username: username.trim(),
         companyName: companyName.trim(),
         designation: designation.trim(),
@@ -153,8 +178,13 @@ const CheckoutProfile: React.FC<Props> = ( {
         address: reply.address && typeof reply.address === 'object'
           ? reply.address as StoredAddress
           : null,
-        firstName: String( reply.firstName || '' ),
-        lastName: String( reply.lastName || '' ),
+        // Older API replies can contain pre-save legacy parts even though
+        // the full name and supplied split were persisted. Use the submitted
+        // split only when the authenticated server confirms the same name.
+        firstName: !subscribeCopy && showProfile && reply.name === profileName
+          ? firstName : String( reply.firstName || '' ),
+        lastName: !subscribeCopy && showProfile && reply.name === profileName
+          ? lastName : String( reply.lastName || '' ),
         email: String( reply.email || '' ),
         emailVerified: reply.emailVerified === true,
       } );
@@ -172,19 +202,43 @@ const CheckoutProfile: React.FC<Props> = ( {
 
       { showProfile && (
         <div className="checkout-profile-grid">
-          <label className="span-2">
-            <span>Full name</span>
-            <input
-              value={ fullName }
-              disabled={ saving }
-              onChange={ event => setFullName( event.target.value ) }
-              autoComplete="name"
-              maxLength={ 200 }
-              aria-required="true"
-            />
-          </label>
+          { subscribeCopy ? (
+            <label className="span-2">
+              <span>Full name</span>
+              <input
+                value={ fullName }
+                disabled={ saving }
+                onChange={ event => setFullName( event.target.value ) }
+                autoComplete="name"
+                maxLength={ 200 }
+                aria-required="true"
+              />
+            </label>
+          ) : <>
+            <label>
+              <span>First name</span>
+              <input
+                value={ nameParts.firstName }
+                disabled={ saving }
+                onChange={ event => setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ) }
+                autoComplete="given-name"
+                maxLength={ 100 }
+                aria-required="true"
+              />
+            </label>
+            <label>
+              <span>Last name</span>
+              <input
+                value={ nameParts.lastName }
+                disabled={ saving }
+                onChange={ event => setNameParts( previous => ( { ...previous, lastName: event.target.value } ) ) }
+                autoComplete="family-name"
+                maxLength={ 100 }
+              />
+            </label>
+          </> }
 
-          <label>
+          <label className={ subscribeCopy ? undefined : 'span-2' }>
             <span>WhatsApp username</span>
             <input
               value={ username }
