@@ -530,6 +530,7 @@ async function runScenario(browser,width,mode) {
     const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
     const originalInvoice=chooser.getByRole('radio',{name:/Order invoice/});
     await originalInvoice.waitFor({state:'visible'});
+    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px'],'Invoice chooser uses the borderless task panel');
     assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
     assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
     assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
@@ -808,10 +809,12 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await form.getByText('A request is created only after confirmed payment.', { exact: false }).count(), 0);
       const formStyle = await form.evaluate(el => {
         const s = getComputedStyle(el), title = getComputedStyle(el.querySelector('.sr-title'));
-        return { maxWidth:s.maxWidth, border:s.borderTopWidth, shadow:s.boxShadow, font:s.fontFamily,
+        return { maxWidth:s.maxWidth, border:s.borderTopWidth, background:s.backgroundColor, radius:s.borderTopLeftRadius, shadow:s.boxShadow, font:s.fontFamily,
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
       assert.equal(formStyle.border, '0px', 'Request task panel has no perimeter border');
+      assert.equal(formStyle.background, 'rgba(209, 244, 112, 0.22)');
+      assert.equal(formStyle.radius, '14px');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '20px');
@@ -857,11 +860,13 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.equal(resting.shadow, 'none');
         assert.equal(resting.image, 'none', 'Focus mark clears on blur');
       }
-      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items,.receipt-items li,.receipt-charges > div,.sr-action').evaluateAll(els => els.map(el => {
+      const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items li,.receipt-charges > div:not(.receipt-total),.sr-action').evaluateAll(els => els.map(el => {
         const s = getComputedStyle(el);
         return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];
       }));
       for (const widths of borderedParts) assert.deepEqual(widths, ['0px','0px','0px','0px']);
+      const receiptBorders=await form.locator('.receipt-items,.receipt-total').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]}));
+      assert.deepEqual(receiptBorders,[['1px','0px','1px','0px'],['1px','0px','0px','0px']],'Only quiet receipt separators are added');
       await page.screenshot({ path: join(out, engine+'-'+service+'-single-screen.png') });
       await payButton.click();
       await page.waitForFunction(() => window.fixtureOpen === 1);

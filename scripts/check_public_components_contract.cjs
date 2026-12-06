@@ -45,6 +45,14 @@ for (const [path, needle] of required) assert.ok(read(path).includes(needle), pa
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {
   assert.ok(read('src/components/greenLedger/' + name + '.tsx').includes('data-public-file-field=""'), name + ' does not use shared native file style');
 }
+for (const [file, className] of [
+  ['src/components/orders/OrderServiceFrame.tsx', 'osf-frame unified-checkout-container public-auth-task-container'],
+  ['src/components/orders/SubmitRequestForm.tsx', 'sr-form unified-checkout-container public-auth-task-container'],
+  ['src/components/orders/SubmitRequestJourney.tsx', 'sr-journey-loading unified-checkout-container public-auth-task-container'],
+  ['src/components/orders/OrderInvoiceChooser.tsx', 'oic public-auth-task-container'],
+  ['src/components/cart/CheckoutDue.tsx', 'unified-checkout-container public-auth-task-container'],
+  ['src/components/cart/CartPage.tsx', 'cart-in unified-checkout-container public-auth-task-container'],
+]) assert.ok(read(file).includes('className="' + className + '"'), file + ': use the existing borderless checkout task panel');
 const forbidden = [
   ['src/styles/public-interactions.css', '/* Canonical public labelled action,'],
   ['src/components/orders/OrdersPage.tsx', '#e7bc69'],
