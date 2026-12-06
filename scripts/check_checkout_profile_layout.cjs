@@ -20,9 +20,9 @@ const root=path.resolve(__dirname,'..');
  m.filename=path.join(root,'profile-fixture.cjs');m.paths=Module._nodeModulePaths(root);
  m._compile(output.outputFiles[0].text,m.filename);
  const Profile=m.exports.default;
- function fields(initial,subscribeCopy=false){
-  const html=renderToStaticMarkup(React.createElement(Profile,{accessToken:'synthetic-only',mode:'name',initial:{companyName:'QA',designation:'Tester',address:null,...initial},onReady:()=>{},subscribeCopy}));
-  return [...html.matchAll(/<label(?: class="([^"]+)")?><span>([^<]+)<\/span><input([^>]*)\/>/g)].map(m=>({label:m[2],span:m[1]||'',value:m[3].match(/value="([^"]*)"/)?.[1]||''}));
+ function fields(initial,subscribeCopy=false,requireAllDetails=false){
+  const html=renderToStaticMarkup(React.createElement(Profile,{accessToken:'synthetic-only',mode:'name',initial:{companyName:'QA',designation:'Tester',address:null,...initial},onReady:()=>{},subscribeCopy,requireAllDetails}));
+  return [...html.matchAll(/<label(?: class="([^"]+)")?><span>([^<]+)<\/span><input([^>]*)\/>/g)].map(m=>({label:m[2],span:m[1]||'',value:m[3].match(/value="([^"]*)"/)?.[1]||'',required:m[3].includes('aria-required="true"')}));
  }
  const expected=[['First name','','Mary Ann'],['Last name','','Das'],['WhatsApp username','span-2','qa'],['Organisation','','QA'],['Job title','','Tester']];
  const names=fields({name:'Mary Ann Das',firstName:'Mary Ann',lastName:'Das',username:'qa'});
@@ -32,5 +32,7 @@ const root=path.resolve(__dirname,'..');
  assert.deepEqual(fields({firstName:'Asha',lastName:'Roy'}).slice(0,2).map(x=>x.value),['Asha','Roy'],'Legacy profile data is preserved');
  const subscribe=fields({name:'Asha Roy'},true);
  assert.equal(subscribe[0].label,'Full name','F001 Subscribe retains its canonical full-name field');
- console.log('CHECKOUT_PROFILE_LAYOUT_PASS 5 cases');
+ assert.deepEqual(fields({name:'Asha Roy'},false,true).map(x=>[x.label,x.required]),[['First name',true],['Last name',true],['WhatsApp username',false],['Organisation',true],['Job title',true]],'Only username is optional in new website checkout');
+ assert.equal(fields({name:'Asha Roy'},true).find(x=>x.label==='Job title').required,false,'Subscribe is not changed');
+ console.log('CHECKOUT_PROFILE_LAYOUT_PASS 7 cases');
 })().catch(e=>{console.error(e);process.exitCode=1});

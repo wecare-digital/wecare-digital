@@ -1202,6 +1202,21 @@ def _hardened(response: Dict[str, Any]) -> Dict[str, Any]:
         "headers": customer_session.harden_session_headers(response.get("headers") or {})}
 
 
+def _website_profile_complete(row: Optional[Dict[str, Any]]) -> bool:
+    """New website purchase requirements; username and email are not required."""
+    return bool(row and all(isinstance(row.get(field), str) and row[field].strip()
+                            for field in ("firstName", "lastName", "companyName", "designation")))
+
+
+def _website_address_complete(address: Optional[Dict[str, Any]]) -> bool:
+    """Require every displayed address answer without changing F001 storage."""
+    if not address or not all(isinstance(address.get(field), str) and address[field].strip()
+                              for field in ("addressLine1", "addressLine2", "locality", "city",
+                                            "state", "postalCode", "country", "countryCode")):
+        return False
+    return address["countryCode"].upper() != "IN" or bool(re.fullmatch(r"[1-9][0-9]{5}", address["postalCode"]))
+
+
 def _profile_status(identity: customer_auth.CustomerIdentity, origin: str) -> Dict[str, Any]:
     """`action:"profile"` -- can this customer pay without being asked for anything?
 
@@ -1246,11 +1261,9 @@ def _profile_status(identity: customer_auth.CustomerIdentity, origin: str) -> Di
         # spelling after an edit.
         "phone": str(row.get("phone") or identity.phone),
         "emailVerified": bool(row.get("emailVerifiedAt")),
-        # F001 requires the customer name; organisation, job title and username are optional.
-        # Delivery readiness is kept separate below so a saved profile with no address still
-        # opens the address editor instead of being treated as payable.
-        "profileComplete": bool(name),
-        "addressComplete": address is not None,
+        # Website checkout completeness is separate from F001 account storage.
+        "profileComplete": _website_profile_complete(row),
+        "addressComplete": _website_address_complete(address),
         "address": address,             # null when absent
     }, origin))
 
@@ -2403,11 +2416,10 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
         # `_website_snapshot` prices from ProductsTable and never reads the profile or address,
         # and `_website_prepare` re-applies the same gate before any gateway order exists.
         details_required = ""
-        if not profile or not str(profile.get("name") or
-                f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
+        address = contact_address.from_contact(profile)
+        if not _website_profile_complete(profile) or not _website_address_complete(address):
             details_required = "PROFILE_REQUIRED"
         elif _basket_requires_delivery(line_items):
-            address = contact_address.from_contact(profile)
             if address is None:
                 details_required = "DELIVERY_DETAILS_REQUIRED"
             else:
@@ -2477,33 +2489,18 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         return cors_response(503, {"error": "VAULT_VERIFICATION_UNAVAILABLE"}, origin)
 
     profile = _checkout_profile(identity)
-    if not profile:
+    customer_address = contact_address.from_contact(profile)
+    if not _website_profile_complete(profile) or not _website_address_complete(customer_address):
         return cors_response(409, {
             "error": "PROFILE_REQUIRED",
-            "message": "Sign in with your verified WhatsApp number and save your name first.",
-        }, origin)
-    # The minimal phone-only contact created during OTP bootstrap is an identity,
-    # not a completed checkout profile. Digital-service checkouts need a name,
-    # even when no shipping address or email is required.
-    if not str(profile.get("name") or
-               f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
-        return cors_response(409, {
-            "error": "PROFILE_REQUIRED",
-            "message": "Add your name to continue checkout.",
+            "message": "Complete your customer details to continue checkout.",
         }, origin)
 
-    # THE DELIVERY ADDRESS, enforced HERE for a basket that ships. The browser's readiness probe
-    # asks for it too, but a probe that could not answer still posts prepare (CartPage rule 2), so
-    # this is the authority. It is read off the session-owned contact row `_checkout_profile` just
-    # returned, never from the request, and asked the WEBSITE channel's payment rule: in India a
-    # six-digit PIN and a resolvable state, because the address is the place of supply. A
-    # contribution- or service-only basket ships nothing and is not asked.
-    #
-    # The address that passes is frozen on the attempt (`delivery_fields`), so the order this
-    # payment becomes ships where the customer confirmed, whatever the profile says later.
+    # Actual shipping retains the independent channel-specific delivery gate.
+    # Only shipping orders receive frozen delivery fields.
     delivery_fields: Dict[str, Any] = {}
     if _basket_requires_delivery(line_items):
-        delivery_address = contact_address.from_contact(profile)
+        delivery_address = customer_address
         if delivery_address is None:
             return cors_response(409, {
                 "error": "DELIVERY_DETAILS_REQUIRED",
