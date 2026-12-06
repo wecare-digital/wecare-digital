@@ -126,6 +126,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
   const [editCatalogImageKey, setEditCatalogImageKey] = useState('');
   const [editCanonicalPath, setEditCanonicalPath] = useState('');
   const [editWebsiteEnabled, setEditWebsiteEnabled] = useState(false);
+  const [editMetaEnabled, setEditMetaEnabled] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, VariantDraft>>({});
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
@@ -159,7 +160,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
     setEditStatus(p.status);
     setEditCatalogImageKey(p.catalogImageKey || '');
     setEditCanonicalPath(p.canonicalPath || ('/shop/' + p.slug + '/'));
-    setEditWebsiteEnabled(p.websiteEnabled !== false);
+    setEditWebsiteEnabled(p.websiteEnabled === true);
+    setEditMetaEnabled(p.metaEnabled === true);
     setDrafts(Object.fromEntries((p.variants || []).map(v => [v.sku, {
       label: v.label || 'Standard',
       price: (v.priceMinor / 100).toFixed(2),
@@ -184,11 +186,12 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           catalogImageKey: editCatalogImageKey,
           canonicalPath: editCanonicalPath,
           websiteEnabled: editWebsiteEnabled,
+          metaEnabled: editMetaEnabled,
         }),
       });
       showProduct(data.product);
       await reloadProducts();
-      setMessage('Saved to AWS ProductsTable. The public shop updates after the next catalog publish.');
+      setMessage('Saved to AWS ProductsTable. Website changes follow the snapshot/build. WhatsApp publication intent is saved separately; verify actual Meta items in the WhatsApp catalog builder.');
     });
   };
 
@@ -307,6 +310,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                     <span style={{ flex: 1 }}>
                       <strong style={{ display: 'block' }}>{p.title}</strong>
                       <span style={muted}>/shop/{p.slug}/ · {p.status} · {(p.variants || []).length} variant(s)</span>
+                      <span style={{ ...muted, display: 'block' }}>Website intent: {p.websiteEnabled === true ? 'Enabled' : 'Off'} · WhatsApp intent: {p.metaEnabled === true ? 'Enabled' : 'Off'}</span>
                     </span>
                     <strong>{formatINR(p.priceMinor ?? Math.min(...p.variants.map(v => v.priceMinor)))}</strong>
                   </button>
@@ -360,8 +364,13 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       onChange={e => setEditWebsiteEnabled(e.target.checked)} />
                     Publish on website after catalog snapshot/build
                   </label>
-                  <p style={muted}>Website publication requires Active status and approved artwork
-                    under secure/d/public/catalog-deploy/catalog/products/.</p>
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                    <input type="checkbox" checked={editMetaEnabled}
+                      onChange={e => setEditMetaEnabled(e.target.checked)} />
+                    Enable WhatsApp publication intent
+                  </label>
+                  <p style={muted}>Each storefront has its own publication intent. Both require Active status and approved artwork
+                    under secure/d/public/catalog-deploy/catalog/products/. The WhatsApp setting does not publish or remove Meta items automatically. Check the WhatsApp catalogue separately.</p>
                   <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
                     <button disabled={busy} onClick={updateProduct}>Save product</button>
                     <button disabled={busy} onClick={archive}>Archive</button>
