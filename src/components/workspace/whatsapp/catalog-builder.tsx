@@ -4,7 +4,7 @@
  * Styled with the app "subscribe" theme
  * (forest-green var(--accent) / lime var(--lime), mirrors forms/customerservice.tsx).
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
@@ -13,6 +13,13 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { publishedFlowById } from '../../../lib/canonicalFlows';
+import { metaRetailerId } from '../../../lib/metaPixel';
+
+interface MasterProduct {
+    id: string; title: string; status: string; metaEnabled?: boolean; currency?: string;
+    variants: Array<{ sku?: string; id?: string; label?: string; priceMinor?: number }>;
+}
+const MASTER_API = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api').replace(/\/$/, '') + '/native-catalog/products';
 
 /** The only public route for approved catalog artwork (see amplify/functions/ecommerce/catalog-media). */
 const CATALOG_MEDIA_EXAMPLE = 'https://wecare.digital/api/catalog-media/<name>-4096.png';
@@ -100,6 +107,10 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const [ saving, setSaving ] = useState( false );
     const [ products, setProducts ] = useState<any[]>( [] );
     const [ loading, setLoading ] = useState( false );
+    const [ readError, setReadError ] = useState( '' );
+    const [ masterError, setMasterError ] = useState( '' );
+    const [ masters, setMasters ] = useState<MasterProduct[] | null>( null );
+    const loadRevision = useRef( 0 );
     // Meta product id currently being edited; '' means the form is in create mode.
     const [ editId, setEditId ] = useState( '' );
     // The values Edit loaded into the form, kept so handleUpdate can send a field only
@@ -108,13 +119,46 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
     const [ editBase, setEditBase ] = useState( { price: '', description: '' } );
 
     const load = useCallback( async () => {
-        setLoading( true );
-        try { setProducts( await api.listCatalogProductsAdmin( acct.catalogId ) ); }
-        catch { toast.error( 'Failed to load products' ); }
-        finally { setLoading( false ); }
-    }, [ acct.catalogId, toast ] );
+        const revision = ++loadRevision.current;
+        setLoading( true ); setReadError( '' ); setMasterError( '' ); setMasters( null );
+        const [ provider, master ] = await Promise.allSettled([
+            api.listCatalogProductsAdmin( acct.catalogId ),
+            (async () => {
+                const response = await api.authFetch( MASTER_API );
+                if ( !response.ok ) throw new Error( 'Master catalogue unavailable' );
+                const data = await response.json();
+                if ( !Array.isArray( data?.products ) || data.source !== 'AWS_PRODUCTS_TABLE' || data.total !== data.products.length ) throw new Error( 'Incomplete master catalogue' );
+                return data.products as MasterProduct[];
+            })(),
+        ]);
+        if ( revision !== loadRevision.current ) return;
+        if ( provider.status === 'fulfilled' ) setProducts( provider.value );
+        else { setProducts( [] ); setReadError( 'Meta catalogue unavailable or incomplete. No product count can be verified.' ); }
+        if ( master.status === 'fulfilled' ) setMasters( master.value );
+        else setMasterError( 'Master catalogue unavailable. Identity comparison cannot be verified.' );
+        setLoading( false );
+    }, [ acct.catalogId ] );
 
-    useEffect( () => { load(); }, [ load ] );
+    useEffect( () => { void load(); return () => { ++loadRevision.current; }; }, [ load ] );
+
+    const masterVariants = new Map<string, { title: string; sku: string; status: string; intended: boolean; priceMinor?: number; currency?: string }>();
+    const ambiguous = new Set<string>();
+    let invalidMaster = 0;
+    for ( const product of masters || [] ) {
+        for ( const variant of product.variants || [] ) {
+            const sku = variant.sku || variant.id || '';
+            const key = metaRetailerId( product.id, sku );
+            if ( !key ) { invalidMaster += 1; continue; }
+            if ( masterVariants.has( key ) ) ambiguous.add( key );
+            masterVariants.set( key, { title: product.title, sku, status: product.status, intended: product.metaEnabled === true, priceMinor: variant.priceMinor, currency: product.currency } );
+        }
+    }
+    const providerCounts = new Map<string, number>();
+    for ( const item of products ) providerCounts.set( item.retailerId, (providerCounts.get( item.retailerId ) || 0) + 1 );
+    const canCompare = !loading && !readError && !masterError && masters !== null;
+    const linked = canCompare ? products.filter( p => masterVariants.has( p.retailerId ) && !ambiguous.has( p.retailerId ) && providerCounts.get( p.retailerId ) === 1 ) : [];
+    const notIntended = linked.filter( p => !masterVariants.get( p.retailerId )?.intended || masterVariants.get( p.retailerId )?.status !== 'active' ).length;
+    const missing = canCompare ? Array.from(masterVariants.entries()).filter( ([key, value]) => value.intended && value.status === 'active' && !providerCounts.has(key) && !ambiguous.has(key) ).length : 0;
 
     const set = ( k: string, v: string ) => setForm( f => ( { ...f, [ k ]: v } ) );
 
@@ -274,6 +318,9 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                         : <Button variant="primary" onClick={ handleCreate } loading={ saving }>Create product</Button> }
                     { editId && <Button variant="secondary" onClick={ cancelEdit }>Cancel edit</Button> }
                 </div>
+                <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>
+                    Checkout joins on the exact master retailer ID, not a typed price or an arbitrary SKU. Use a verified master mapping; publication changes here do not change the website catalogue.
+                </p>
                 <p style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 8 } }>
                     New products need Meta&apos;s automated WhatsApp commerce review (NO_REVIEW → APPROVED) before they appear in the catalog browse. Use a public https image or it will fail review.
                 </p>
@@ -281,16 +328,28 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
 
             <div style={ S.card }>
                 <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 } }>
-                    <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: 'var(--accent)' } }>Products in catalog { loading ? '' : `(${products.length})` }</h3>
+                    <h3 style={ { margin: 0, fontSize: 'var(--text-md)', color: 'var(--accent)' } }>Products in catalog { loading || readError ? '' : `(${products.length})` }</h3>
                     <Button variant="secondary" size="sm" onClick={ load } loading={ loading }>Refresh</Button>
                 </div>
-                { products.length === 0 && !loading && <p style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No products yet.</p> }
+                { readError && <p role="alert">{ readError }</p> }
+                { masterError && <p role="alert">{ masterError }</p> }
+                { canCompare && <div style={ { marginBottom: 12, fontSize: 'var(--text-sm)' } }>
+                    <strong>Read-only master reconciliation</strong>
+                    <p>{ linked.length } linked Meta items · { products.length - linked.length } unmatched or ambiguous · { notIntended } linked but not enabled in active master intent · { missing } intended variants missing from Meta · { invalidMaster + ambiguous.size } invalid or ambiguous master identities.</p>
+                    <p>Prices below show the raw provider display and the authoritative master amount separately. No automatic price or publication changes are made.</p>
+                </div> }
+                { products.length === 0 && !loading && !readError && <p style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No products yet.</p> }
                 <div style={ S.grid }>
                     { products.map( ( p, i ) => (
                         <div key={ p.id || i } style={ { border: '1px solid var(--border)', borderRadius: 8, padding: 12, outline: editId === p.id ? '2px solid var(--accent)' : 'none' } }>
                             <div style={ { fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--accent)' } }>{ p.name }</div>
                             <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: '2px 0' } }>{ p.retailerId }</div>
                             <div style={ { fontSize: 'var(--text-sm)', marginBottom: 8 } }>{ p.price } <span style={ S.pill( '#e0f2fe', '#0369a1' ) }>{ p.availability }</span></div>
+                            { canCompare && (() => {
+                                const match = masterVariants.get( p.retailerId );
+                                if ( !match || ambiguous.has(p.retailerId) || providerCounts.get(p.retailerId) !== 1 ) return <p>Master mapping unresolved</p>;
+                                return <p style={ { fontSize: 'var(--text-xs)' } }>Master: { match.title } · { match.sku } · { Number.isSafeInteger(match.priceMinor) ? (match.currency || 'INR') + ' ' + (Number(match.priceMinor) / 100).toFixed(2) : 'Price unavailable' } · { match.intended && match.status === 'active' ? 'Publication intended' : 'Not intended' }</p>;
+                            })() }
                             <div style={ { display: 'flex', gap: 6 } }>
                                 <Button variant="secondary" size="sm" onClick={ () => startEdit( p ) }>Edit</Button>
                                 <Button variant="danger" size="sm" onClick={ () => handleDelete( p ) }>Delete</Button>
