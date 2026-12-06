@@ -25,10 +25,9 @@ export const PLAY_STORE = {
  * asset set reads as one list, and for no other reason: it must never be handed to fbq()
  * or used as a browser target. Events for it are sent server-to-server.
  *
- * `catalogId` is the canonical WECARE.DIGITAL service catalogue and mirrors the
- * existing Meta asset configuration. Automatic catalog publishing is retired.
- * The older ids 1607047307067517 and 1088514403989109 are RETIRED - they name catalogues
- * this property no longer syncs, and they survive only in dated evidence under docs/.
+ * `catalogId` is the business-owned replacement Meta catalogue verified on 2026-12-06.
+ * WABA1 attachment is a separate provider readback; this identifier alone is not proof of it.
+ * Automatic catalogue publishing remains retired. Do not reuse older catalogue IDs.
  *
  * `catalogName` is the human-readable handle for the catalogue whose numeric id is
  * `catalogId` above; it is the WhatsApp/Meta catalogue name, not an alternate id.
@@ -38,8 +37,8 @@ export const PLAY_STORE = {
 export const META = {
   pixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '3411484995761247',
   datasetId: '4554612361454941',
-  catalogId: '1457045652952851',
-  catalogName: 'wecare_shop',
+  catalogId: '1352302853646323',
+  catalogName: 'WECARE.DIGITAL Catalog',
   appId: '2238810740192680',
 } as const;
 
