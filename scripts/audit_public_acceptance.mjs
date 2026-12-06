@@ -614,6 +614,9 @@ try {
         await page.waitForTimeout(400); // allow the static row entrance animation to settle
         result.runtime = {normal:await measure()};
         check(result.runtime.normal, 'normal viewport');
+        if (snapshot && profile.width <= 767 && profile.height > 480
+          && (result.runtime.normal.height < 518 || result.runtime.normal.height > 724))
+          result.failures.push('Portrait phone runtime does not use the taller 520-720px window');
         // Exercise the deployed layout too, not only the immutable export.
         // The wrapped completion footer must never consume the readable trace.
         if (profile.width <= 767) {
@@ -629,6 +632,20 @@ try {
             }
           } finally { if (original) await page.setViewportSize(original); }
         }
+      }
+      if (route.path === '/contact/' && snapshot && profile.width <= 767) {
+        stage = 'contact-phone-map-geometry';
+        const frame = page.locator('.cl-map[data-contact-map-phase]');
+        await frame.waitFor({state:'visible',timeout:10000});
+        const geometry = await frame.evaluate(el => {
+          const {height,width,left,right} = el.getBoundingClientRect();
+          return {height,width,left,right,viewport:document.documentElement.clientWidth,
+            expectedHeight:Math.max(360,Math.min(460,innerWidth*1.1))};
+        });
+        result.contactPhoneGeometry = geometry;
+        if (Math.abs(geometry.height-geometry.expectedHeight)>2 || geometry.width<=0
+          || geometry.left < -2 || geometry.right > geometry.viewport+2)
+          result.failures.push('Phone Contact map geometry is clipped or shorter than its responsive height');
       }
       if (route.path === '/contact/' && !snapshot) {
         stage = 'contact-provider-presentation';

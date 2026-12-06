@@ -1112,12 +1112,12 @@ const WorkflowTerminal: React.FC = () => {
         .wt-foot-fill{display:block;height:100%;background:#d1f470;border-radius:999px}
 
         @media(max-width:767px){
-          /* PHONE RUNTIME: readability wins over decorative chrome. Keep the machine panel
-             compact, but do not shrink the actual trace just to fit title-bar decoration. */
+          /* PHONE RUNTIME: give the wrapping trace more vertical room without reducing
+             type size or changing the desktop window. */
           /* A short embedded or landscape viewport must not collapse the trace
              between its fixed chrome and footer. The page can scroll past the
              panel; the trace keeps a usable minimum body even when dvh shrinks. */
-          .wt-window{height:clamp(340px,66vh,560px);height:clamp(340px,66svh,560px);min-height:340px;border-radius:12px}
+          .wt-window{height:clamp(520px,80vh,720px);height:clamp(520px,80svh,720px);min-height:520px;border-radius:12px}
           .wt-space{padding:20px 12px 20px}
 
           /* One stable chrome row on phones. The header itself never scrolls. Decorative
@@ -1205,9 +1205,10 @@ const WorkflowTerminal: React.FC = () => {
            with a 340px floor (73px usable at 320x180 on the deployed page).
            Let the outer panel grow with its chrome and reserve a scrollable
            240px border box for the trace; its mobile padding leaves 172px
-           readable. Keep normal portrait and desktop geometry unchanged. */
+           readable. Keep this compact-height escape hatch independent of the taller
+           portrait-phone window and leave desktop geometry unchanged. */
         @media(max-width:767px) and (max-height:480px){
-          .wt-window{height:auto}
+          .wt-window{height:auto;min-height:340px}
           .wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}
         }
         @media(max-width:319px){
