@@ -92,6 +92,12 @@ assert.deepEqual(staffWebsiteRequestDetail(amendment).fields.map(f=>f.value),['f
 assert.equal(staffWebsiteRequestDetail(pickup).fields.length,4);
 assert.deepEqual(staffWebsiteRequestDetail(track),{kind:'Track',fields:[{label:'Note',value:'Fixture tracking question'}]});
 for(const row of [{...amendment,flowToken:submit.flowToken},{...track,channel:'whatsapp'},{...track,paymentRequired:true},{...track,submissionId:'WD-TRK-'+'B'.repeat(24)},{...pickup,orderId:''}])assert.equal(staffWebsiteRequestKind(row),null);
-assert.match(read('src/components/workspace/commerce/Orders.tsx'),/canReply && staffWebsiteRequestKind\( sub \)/);
+const ordersSource=read('src/components/workspace/commerce/Orders.tsx');
+const detailSource=ordersSource.slice(ordersSource.indexOf('const OrderDetailPanel:'));
+assert.ok(detailSource.startsWith('const OrderDetailPanel:'));
+assert.match(detailSource,/const \{ role, loading: roleLoading \} = useUserRole\(\);/);
+assert.match(detailSource,/const canReply = !roleLoading && \( role === 'Admin' \|\| role === 'Operator' \);/);
+assert.match(detailSource,/canReply && staffWebsiteRequestKind\( sub \)/);
+assert.doesNotMatch(ordersSource.slice(0,ordersSource.indexOf('const OrderDetailPanel:')), /useUserRole\(\)/, 'Do not put role hook inside mapped order rows');
 assert.ok(hub.includes('staffWebsiteRequestDetail( s )'));
 console.log('Native paid and free website request details and posting controls validated.');

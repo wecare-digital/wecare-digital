@@ -738,7 +738,9 @@
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]).phone-control {padding-inline:8px;}
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form,.osf-field,[data-public-field-group="appointment"],[data-public-design-scope]) textarea {min-block-size:var(--public-form-textarea-height);}
+  /* Match the full shared field selector so its single-line size cannot
+   * override the multiline minimum, including inside the design gallery. */
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form textarea,.osf-field textarea,[data-public-field-group="appointment"] textarea,textarea[data-public-form-field]):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]) {min-block-size:var(--public-form-textarea-height);min-height:var(--public-form-textarea-height);}
   /* A readable existing label supplies a secondary keyboard-focus cue,
    * without a dark border or an extra status label. */
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(label:has(> :is(input,textarea,select):focus-visible),label:has(+ :is(input,textarea,select):focus-visible),.auth-label:has(+ .phone-control input:focus-visible)),

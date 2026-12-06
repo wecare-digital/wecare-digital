@@ -589,9 +589,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   { loading ? (
                     <tr><td colSpan={ 9 } style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>Loading orders...</td></tr>
                   ) : paged.map( order => {
-                    const { role, loading: roleLoading } = useUserRole();
-  const canReply = !roleLoading && ( role === 'Admin' || role === 'Operator' );
-  const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
+                    const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
                     return (
                       <tr key={ order.orderId } style={ { borderBottom: '1px solid #f3f4f6', cursor: 'pointer' } } onClick={ () => openDetail( order ) }>
                         <td style={ tdStyle }>
@@ -749,6 +747,8 @@ interface DetailProps {
 
 const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoading, documents, statusHistory, onStatusUpdate, onTrackingUpdate, onSubmissionStatusUpdate, onOrderCancel, onReturnStageUpdate, onRefundInitiation } ) => {
   const confirm = useConfirm();
+  const { role, loading: roleLoading } = useUserRole();
+  const canReply = !roleLoading && ( role === 'Admin' || role === 'Operator' );
   const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
   const [ trackingDraft, setTrackingDraft ] = useState<ManualTrackingPatch>( {
     carrierName: order.carrierName || '',
