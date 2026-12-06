@@ -266,18 +266,20 @@
   outline: none !important;
 }
 
-.layout .main-content input[type="text"]:not([data-public-ui]),
-.layout .main-content input[type="search"]:not([data-public-ui]),
-.layout .main-content .search-input:not([data-public-ui]),
-.layout .main-content textarea:not([data-public-ui]) {
+/* Shared public task and search surfaces own their field skin, even when
+ * embedded by a layout wrapper. Keep legacy workspace styling elsewhere. */
+.layout .main-content input[type="text"]:not([data-public-ui]):not(:where(.public-auth-task-container *,[data-public-search-field] *)),
+.layout .main-content input[type="search"]:not([data-public-ui]):not(:where(.public-auth-task-container *,[data-public-search-field] *)),
+.layout .main-content .search-input:not([data-public-ui]):not(:where(.public-auth-task-container *,[data-public-search-field] *)),
+.layout .main-content textarea:not([data-public-ui]):not(:where(.public-auth-task-container *,[data-public-search-field] *)) {
   background: #ffffff !important;
   color: rgba(0,0,0,.898) !important;
   border: 2px solid #e5e7eb !important;
   border-radius: 13px !important;
 }
 
-.layout .main-content input:focus,
-.layout .main-content textarea:focus {
+.layout .main-content input:focus:not(:where(.public-auth-task-container *,[data-public-search-field] *)),
+.layout .main-content textarea:focus:not(:where(.public-auth-task-container *,[data-public-search-field] *)) {
   border-color: #d1f470 !important;
   box-shadow: 0 0 0 3px rgba(209, 244, 112, 0.3) !important;
   outline: none !important;
