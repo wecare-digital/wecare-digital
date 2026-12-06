@@ -302,12 +302,14 @@ try{
         try{
           const cdp=await page.context().newCDPSession(page);
           await cdp.send('Emulation.setDisplayFeaturesOverride',{features:[{orientation:'vertical',offset:358,maskLength:24}]});
-          await cdp.send('Emulation.setDevicePostureOverride',{posture:'folded'});
-          hinge=await page.evaluate(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
+          await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
         }catch(e){console.log('FOCUSED_HINGE_UNAVAILABLE',String(e.message).slice(0,200));}
-        if(!hinge)console.log('FOCUSED_HINGE_UNAVAILABLE','Browser did not expose two viewport segments; width-only check follows.');
       }
       await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      if(name==='book-hinge'){
+        hinge=await page.evaluate(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
+        if(!hinge)console.log('FOCUSED_HINGE_UNAVAILABLE','Browser did not expose two viewport segments; width-only check follows.');
+      }
       const home=page.locator('.home-close-panel');
       await home.waitFor();
       const surface=await home.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];});
@@ -332,7 +334,7 @@ try{
       await page.getByLabel('WhatsApp number',{exact:true}).waitFor();
       await check('Auth Home surface and responsive form',async()=>{
         await checkPanel('.auth-card.public-auth-task-container');
-        const button=page.getByRole('button',{name:'Sign in',exact:true});
+        const button=page.locator('.auth-card').getByRole('button',{name:'Sign in',exact:true});
         assert.ok(await button.isVisible());
         assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
         if(hinge){
@@ -345,6 +347,7 @@ try{
       await page.goto(new URL('/checkout/?test=WCTEST1R26',origin).href,{waitUntil:'domcontentloaded'});
       releaseQuote();
       await page.locator('.cart-profile-payment-actions .checkout-profile-primary').waitFor();
+      await page.locator('.receipt-total dd').waitFor();
       await check('Checkout Home surface, one item and responsive form',async()=>{
         await checkPanel('.cart-in.public-auth-task-container');
         assert.equal(await page.locator('.cart-row').count(),1);
