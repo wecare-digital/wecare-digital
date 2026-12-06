@@ -249,7 +249,9 @@
   }
 }
 
-/* Unified checkout: Auth container */
+/* Shared Auth task container: one continuous form, independent of screen width.
+ * Existing service checkout routes keep the same dimensions. */
+.public-auth-task-container,
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container {
   width:min(100%,560px); max-width:100%; margin:0;
   padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
@@ -260,10 +262,16 @@
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.cart-contribution-review,.sr-pricing,.sr-linked) {border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt-total {background:transparent;border-radius:0;border-top:1px solid var(--public-hairline);padding-inline:4px}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:52px}
-@media(min-width:768px) and (max-width:1024px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:min(100%,540px)}}
-@media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
-@media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
-@media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
+@media(min-width:768px) and (max-width:1024px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:min(100%,540px)}}
+@media(max-width:767px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
+@media(max-width:359px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
+@media(max-width:279px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
+/* Compact, left-aligned task surface, keeping all checkout content inside the
+ * Auth-width container. Do not alter other public hero or form layouts. */
+:root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .cart-in.public-auth-task-container){gap:clamp(24px,3vw,40px)}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile{margin-top:16px}
 
 /* The F004/F005 compact variant keeps the shared receipt calculation and uses Home's
  * data/metadata/card typography, not an independent receipt font scale. */
