@@ -166,7 +166,15 @@ try {
     try {
       if (profile.hinge) {
         const cdp = await context.newCDPSession(page);
-        await cdp.send('Emulation.setDisplayFeaturesOverride', {features:[{orientation:'vertical', ...profile.hinge}]});
+        // Chromium 144 accepts setDisplayFeaturesOverride without exposing
+        // two CSS viewport segments in a headless context. Couple the display
+        // feature to the device metrics; the media-query check below must
+        // still prove the actual hinge, never a width-only approximation.
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width:profile.width, height:profile.height, deviceScaleFactor:1, mobile:false,
+          screenWidth:profile.width, screenHeight:profile.height,
+          displayFeature:{orientation:'vertical', ...profile.hinge}
+        });
         await cdp.send('Emulation.setDevicePostureOverride', {posture:{type:'folded'}});
       }
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
