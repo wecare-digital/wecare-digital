@@ -32,7 +32,7 @@ const VoicePanel = lazyTab<PageProps>( () => import( '../../../components/worksp
 const PushPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/channels/Push' ) );
 
 const TemplatesPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/messaging/Content' ) );
-const FlowsPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/whatsapp/flow-hub' ) );
+const FlowsPanel = lazyTab<PageProps & { responsesOnly?: boolean }>( () => import( '../../../components/workspace/whatsapp/flow-hub' ) );
 const AutomationPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/messaging/Automation' ) );
 const ScheduledPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/messaging/Scheduled' ) );
 const AnalyticsPanel = lazyTab<PageProps>( () => import( '../../../components/workspace/messaging/Analytics' ) );
@@ -191,6 +191,7 @@ const WHATSAPP_GROUPS: Array<{
       { id: 'template-builder', label: 'Create template', detail: 'Template creation workflow' },
       { id: 'flows', label: 'Flows', detail: 'Flow inventory and lifecycle' },
       { id: 'flow-publish', label: 'Flow publish', detail: 'Publication checks and actions' },
+      { id: 'flow-responses', label: 'Flow responses', detail: 'Customer submissions from website and WhatsApp' },
       { id: 'catalog-builder', label: 'Catalog & Flow mapping', detail: 'WhatsApp catalog and Flow mapping tools' },
     ],
   },
@@ -268,7 +269,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
       case 'template-builder': return <TemplateBuilderPanel signOut={ signOut } user={ user } embedded />;
       case 'flows': return <WhatsAppFlowsPanel signOut={ signOut } user={ user } embedded />;
       case 'flow-publish': return <FlowPublishPanel signOut={ signOut } user={ user } embedded />;
-      case 'flow-responses': return <UnifiedInbox signOut={ signOut } user={ user } embedded channel="whatsapp" />;
+      case 'flow-responses': return <FlowsPanel key="canonical-flow-responses" signOut={ signOut } user={ user } embedded responsesOnly />;
       case 'catalog-builder': return <CatalogBuilderPanel signOut={ signOut } user={ user } embedded />;
       case 'groups': return <GroupsPanel signOut={ signOut } user={ user } embedded />;
       case 'calling': return <CallingPanel signOut={ signOut } user={ user } embedded />;
@@ -289,7 +290,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
       case 'voice': return <VoicePanel signOut={ signOut } user={ user } embedded />;
       case 'push': return <PushPanel signOut={ signOut } user={ user } embedded />;
       case 'templates': return <TemplatesPanel signOut={ signOut } user={ user } embedded />;
-      case 'flows': return <FlowsPanel signOut={ signOut } user={ user } embedded />;
+      case 'flows': return <FlowsPanel key="full-flow-hub" signOut={ signOut } user={ user } embedded />;
       case 'automation': return <AutomationPanel signOut={ signOut } user={ user } embedded />;
       case 'scheduled': return <ScheduledPanel signOut={ signOut } user={ user } embedded />;
       case 'delivery': return <LogsPanel signOut={ signOut } user={ user } embedded />;

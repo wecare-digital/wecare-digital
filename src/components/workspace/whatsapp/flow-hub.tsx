@@ -8,11 +8,14 @@ import MaybeLayout from '../../../components/MaybeLayout';
 import FlowFunnel from './flow-funnel';
 import { CANONICAL_CONTRACTS, contractForFlowId, publishedFlowById } from '../../../lib/canonicalFlows';
 import { WHATSAPP_PHONES } from '../../../config/constants';
+import { useUserRole } from '../../../hooks/useUserRole';
+import { staffReferralResponse } from '../../../lib/staffReferralResponse';
 
 interface FlowHubProps {
   signOut?: () => void;
   user?: any;
   embedded?: boolean;
+  responsesOnly?: boolean;
 }
 
 const FLOW_TYPES = [ 'form_submit', 'order_management', 'interactive', 'data_collection', 'payment', 'booking', 'feedback' ];
@@ -47,10 +50,12 @@ const NEW_REGISTRY_ROW: Partial<api.FlowRegistryItem> = {
   entryMode: 'none', requiresPayment: false, paymentAmount: 0, submissionPrefix: 'WD',
 };
 
-function FlowHubPageBody ( { embedded }: FlowHubProps ) {
+function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   const toast = useToastContext();
+  const { role, loading: roleLoading } = useUserRole();
+  const internalStaff = !roleLoading && ( role === 'Admin' || role === 'Operator' || role === 'Viewer' );
   // Registry Meta status is populated only by a verified provider sync.
-  const [ activeTab, setActiveTab ] = useState<'registry' | 'submissions' | 'payments' | 'stats' | 'journey'>( 'registry' );
+  const [ activeTab, setActiveTab ] = useState<'registry' | 'submissions' | 'payments' | 'stats' | 'journey'>( responsesOnly ? 'submissions' : 'registry' );
 
   // Registry state
   const [ registry, setRegistry ] = useState<api.FlowRegistryItem[]>( [] );
@@ -94,6 +99,14 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
       if ( !f.flowCode || seen.has( f.flowCode ) ) continue;
       seen.add( f.flowCode );
       options.push( { value: f.flowCode, label: `${ f.flowCode } — ${ f.flowName }` } );
+    }
+    // Native submissions remain discoverable even without a synchronized Meta registry.
+    // These are record filters, not attestations that a provider asset is currently published.
+    for ( const contract of Object.values( CANONICAL_CONTRACTS ) ) {
+      if ( !seen.has( contract.flowCode ) ) {
+        seen.add( contract.flowCode );
+        options.push( { value: contract.flowCode, label: `${ contract.flowCode } — ${ contract.label }` } );
+      }
     }
     // Rows written before a Flow's canonical code stay filterable under their old code.
     for ( const contract of Object.values( CANONICAL_CONTRACTS ) )
@@ -151,7 +164,7 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
     finally { setStatsLoading( false ); }
   };
 
-  useEffect( () => { loadRegistry(); }, [] );
+  useEffect( () => { if ( !responsesOnly ) loadRegistry(); }, [ responsesOnly ] );
   useEffect( () => { if ( activeTab === 'submissions' ) loadSubmissions(); }, [ activeTab, subsFlowFilter, subsStatusFilter, subsPaymentFilter ] );
   useEffect( () => { if ( activeTab === 'stats' || activeTab === 'payments' ) loadStats(); }, [ activeTab, statsFlowFilter ] );
 
@@ -242,8 +255,8 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
     <div style={ { padding: embedded ? 0 : '1.5rem' } }>
       { !embedded && <h2 style={ { marginBottom: '1rem' } }>Flows Hub</h2> }
 
-      {/* Tabs */ }
-      <div style={ { display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' } }>
+      {/* The dedicated Responses route is read-only. Registry and operational actions stay in the existing full hub. */}
+      { !responsesOnly && <div style={ { display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' } }>
         { ( [ 'registry', 'submissions', 'payments', 'stats', 'journey' ] as const ).map( tab => (
           <button key={ tab } onClick={ () => setActiveTab( tab ) }
             style={ {
@@ -254,7 +267,7 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
             { tab === 'registry' ? 'Registry' : tab === 'submissions' ? 'Submissions' : tab === 'payments' ? 'Payments' : tab === 'stats' ? 'Analytics' : 'Journey' }
           </button>
         ) ) }
-      </div>
+      </div> }
 
       {/* Registry Tab */ }
       { activeTab === 'registry' && (
@@ -453,14 +466,14 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
               { subsLoading ? 'Loading...' : 'Refresh' }
             </button>
-            <button onClick={ handleExportCsv } disabled={ exporting }
+            { !responsesOnly && <button onClick={ handleExportCsv } disabled={ exporting }
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#f0fdf4', color: '#166534' } }>
               { exporting ? 'Exporting...' : '📥 CSV' }
-            </button>
-            <button onClick={ handleSlaCheck } disabled={ slaRunning }
+            </button> }
+            { !responsesOnly && <button onClick={ handleSlaCheck } disabled={ slaRunning }
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: 'var(--warning-bg)', color: 'var(--warning)' } }>
               { slaRunning ? 'Running...' : '⏰ SLA Check' }
-            </button>
+            </button> }
             { slaResult && (
               <span style={ { fontSize: '0.75rem', color: 'var(--text-muted)', alignSelf: 'center' } }>
                 Auto-assigned: { slaResult?.actions?.auto_assigned || 0 }, Escalated: { slaResult?.actions?.escalated || 0 }, Overdue: { slaResult?.actions?.overdue_payments || 0 }
@@ -495,6 +508,7 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
                     const wabaColor = ft.includes( '-waba-2-' ) ? '#7c3aed' : ft.includes( '-waba-1-' ) ? '#2563eb' : '#9ca3af';
                     const d = s as any;
                     const isOpen = expandedSub === s.submissionId;
+                    const referral = isOpen && internalStaff ? staffReferralResponse( s ) : null;
                     const attachments: any[] = Array.isArray( d.attachments ) ? d.attachments : [];
                     const addrParts = [ d.shippingAddress || d.addressLine1, d.landmark, d.city, d.state, d.postalCode || d.pin ]
                       .filter( Boolean );
@@ -528,11 +542,19 @@ function FlowHubPageBody ( { embedded }: FlowHubProps ) {
                               <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 24px', fontSize: '0.78rem' } }>
                                 <div><b>Request ID:</b> { d.requestId || s.submissionNumber || '—' }</div>
                                 <div><b>Customer:</b> { d.customerName || '—' }</div>
+                                <div><b>Channel:</b> { s.channel === 'website' ? 'Website' : s.channel === 'whatsapp' ? 'WhatsApp' : s.channel === 'staff' ? 'Staff' : '—' }</div>
                                 <div style={ { gridColumn: '1 / -1' } }><b>Address:</b> { addrParts.length ? addrParts.join( ', ' ) : '—' }</div>
                                 <div style={ { gridColumn: '1 / -1' } }><b>Description:</b> { d.description || '—' }</div>
                                 <div><b>Preferred time:</b> { d.preferredTime || '—' }</div>
                                 <div><b>Order #:</b> { d.orderNumber || d.referenceId || '—' }</div>
                               </div>
+                              { referral && <div style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
+                                <div><b>Their name:</b> { referral.name }</div>
+                                <div><b>WhatsApp number:</b> <MaskedPhone value={ referral.whatsapp } allowReveal={ role === 'Admin' } /></div>
+                                <div><b>Tell us more:</b> { referral.details }</div>
+                                <div><b>Permission to share their number:</b> Confirmed</div>
+                                <div>Sharing permission is not marketing or messaging consent.</div>
+                              </div> }
                               <div style={ { marginTop: 10 } }>
                                 <b style={ { fontSize: '0.78rem' } }>Attachments { attachments.length ? `(${attachments.length})` : '' }:</b>
                                 { attachments.length === 0 && <span style={ { color: '#9ca3af', fontSize: '0.75rem', marginLeft: 6 } }>none</span> }
