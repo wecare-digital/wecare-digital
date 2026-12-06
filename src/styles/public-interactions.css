@@ -28,7 +28,9 @@
   flex: 1 1 96px;
   min-width: 0;
   max-width: 100%;
-  border-radius: var(--public-hover-radius);
+  border-radius: var(--public-search-field-radius);
+  -webkit-appearance: none;
+  appearance: none;
   background-color: transparent;
   transition: background-color .18s, border-color .18s, box-shadow .18s;
 }
@@ -126,7 +128,14 @@
 
 /* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
 [data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
-[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-picker-option-radius) var(--public-picker-option-radius) 0 0;background:transparent;box-shadow:none}
+[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:transparent;box-shadow:none}
+[data-public-picker-search] > input,
+[data-public-picker-search] > button.public-search-clear {
+  --public-hover-radius: var(--public-search-field-radius);
+  border-radius: var(--public-search-field-radius);
+  -webkit-appearance: none;
+  appearance: none;
+}
 [data-public-picker-search]:focus-within {border-bottom-color:var(--public-brand-green)}
 [data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
 [data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}

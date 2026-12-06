@@ -43,6 +43,11 @@ const mic=read('src/components/VoiceSearchMic.tsx');
 assert.ok(mic.includes('listening || starting') && mic.includes('<rect className="voice-search-mic-glyph"') && mic.includes("' is-active'"),'Actual voice lifecycle owns the stop icon and status');
 assert.ok(read('src/styles/public-button-theme.css').includes(':not(:where([data-public-search-field] > *))'),'Legacy accessory radius does not override unified controls');
 assert.ok(!/public-search-icon|public-field-icon-top/.test(css),'Remove the magnifier and its reserved padding');
+assert.ok(css.includes('-webkit-appearance: none;') && css.includes('appearance: none;'),'Suppress browser-native pill search styling');
+assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*border-radius:var\(--public-search-field-radius\)/,'Picker search stays square without changing panel corners');
+assert.match(css,/\[data-public-picker-search\] > button\.public-search-clear\s*\{[^}]*border-radius: var\(--public-search-field-radius\)/,'Picker clear action stays square');
+assert.ok(read('src/styles/public-button-theme.css').includes('--public-search-radius: var(--public-search-field-radius);'),'No separate legacy search radius');
+assert.ok(!/search[^\n]*radius[^\n]*'999px'|geometry\.radius, '999px'/.test(read('scripts/verify_public_browser.mjs')+'\n'+read('scripts/verify_public_button_theme.mjs')),'Browser acceptance must not require the retired pill radius');
 for(const token of ['--public-picker-radius','--public-picker-option-height','--public-picker-panel-shadow','--public-choice-radius','--public-control-surface']) assert.ok(css.includes(token),token);
 assert.ok(css.includes('forced-colors:active') && css.includes('.public-switch:focus-visible'));
 // Protect the base layout (not just responsive column overrides) and the

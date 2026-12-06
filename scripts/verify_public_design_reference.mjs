@@ -203,6 +203,8 @@ try {
       assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
+      const pickerRadii=await combo.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear')].map(node=>getComputedStyle(node).borderRadius));
+      assert.ok(pickerRadii.every(radius=>radius==='0px'),'Square picker search and clear control: '+pickerRadii.join(', '));
       await audit('open filtered picker');
       await combo.press('Enter');
       assert.match(await trigger.innerText(), /Humidity/);

@@ -111,6 +111,8 @@ function check(frame, scenario) {
     const pad = parseFloat(win.getComputedStyle(input).paddingInlineStart);
     if (pad !== 10)
       fail(input.getAttribute('aria-label') + ': unexpected leading padding (' + pad + ')');
+    const radii = [parent,input,...parent.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>win.getComputedStyle(node).borderRadius);
+    if (radii.some(radius=>radius!=='0px')) fail(input.getAttribute('aria-label') + ': search corners must remain square (' + radii.join(', ') + ')');
     fields++;
   }
   if (fields !== 8 || grids !== 2) fail('fixture did not exercise both modes and all searches');
