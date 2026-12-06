@@ -21,3 +21,13 @@ The website is an independent native form surface. It never starts the defective
 4. No live provider charge, courier booking, customer message, security change or Meta mutation is implied by this policy. Keep Dues, F003, F002 and F006 live gates unchanged.
 
 Sources: [PR 2765](https://github.com/wecare-digital/wecare-digital/pull/2765), [PR 2766](https://github.com/wecare-digital/wecare-digital/pull/2766), [readback logs](https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#logsV2:log-groups/log-group/$252Faws$252Fcodebuild$252Fwecare-payflow-source-gate-20261102/log-events/f9ede6e0-e1a5-44a9-8039-474cdc5e271e).
+
+## F008 native website activation (2026-12-06)
+
+Following the explicit deployment instruction after presentation of the exact v2 disclosure, activate only native website Referral on the existing production package. The disclosure is: "I confirm this person agreed to share their details with WECARE.DIGITAL for this referral." The deployment approval is not the referred person's consent; each submitter must actively attest permission. No marketing opt-in, automatic message, third-party contact creation, or payment is authorized.
+
+- Website: Amplify production build #1088, source `42bea566e35b90b7977ca7f1fa0e247b2dd6e705`, SUCCEED; release automation build `wecare-release-automation:06e88b37-a593-4be7-9b8d-f503b6d3bf8c` SUCCEEDED.
+- Configuration-only release, package SHA-256 (Lambda base64) `jquPVllU+Y4kTFpX8coFonWf0SmOtfvmV3I9DbYi6/Q=`. Both functions retain the exact previous live package and all prior environment variables.
+- `wecare-commerce:live` 250 -> 251; `wecare-checkout:live` 367 -> 368. Both live aliases and published configuration were independently read back as Active with exactly two added flags: `WEBSITE_F008_ENABLED=F008-website-v1` and `WEBSITE_F008_CONSENT_APPROVED=F008-website-sharing-consent-v2`.
+- Updates used Lambda configuration and alias revision preconditions; both new versions were staged before alias changes. No payment, Pickup, Dues, Drop Docs, F002 or F006 settings changed. No Meta asset was modified. Authenticated customer submission/browser acceptance is not yet recorded; no synthetic referral containing third-party data or customer message was sent.
+- Rollback: remove both F008 flags from the current mutable configuration using fresh revision preconditions and publish/verify matching configuration-only versions. If immediate rollback is necessary and the aliases still point to the above versions, restore the prior live aliases (commerce 250, checkout 367) with fresh revision preconditions; avoid rolling back any unrelated later code or settings. Reconcile both functions' mutable configuration so future automatic releases cannot re-enable the flags accidentally.
