@@ -839,7 +839,7 @@ const HomePage: React.FC = () => {
            safe-area-adjusted measure must be allowed to wrap, not clipped by nowrap.
            The rotating pill still owns its separate line. */
         @media(min-width:280px) and (max-width:399px){
-          .home-head{font-size:clamp(27px,9.4vw,32px)}
+          .home-head{font-size:var(--public-narrow-hero-size)}
           .home-head-line{max-width:100%;white-space:normal;text-wrap:wrap}
           .home-flow-title{font-size:28px;max-width:min(288px,100%);text-wrap:balance}
           /* The closing section title shares the flow title's size here. Pinning only the flow

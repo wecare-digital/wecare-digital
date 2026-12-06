@@ -256,6 +256,7 @@
    * body=20px via --public-body-size, tap target=44px via --tap-min, safe areas via --safe-*.
    */
   --public-mobile-hero-size: 40px;
+  --public-narrow-hero-size: clamp(27px,9.4vw,32px);
   --public-mobile-section-size: 32px;
   --public-mobile-card-size: 24px;
   --public-mobile-cta-font-size: 18px;

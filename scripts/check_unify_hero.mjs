@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import * as rotation from '../src/lib/publicHeroRotation.ts';
 import { nanoClimateHeroWords } from '../src/lib/nanoClimateHeroWords.ts';
 import { shopHeroWords } from '../src/content/shopHeroWords.ts';
@@ -63,4 +64,33 @@ test('unmapped catalogue product uses truthful existing purchase-stage cues',()=
   const words=shopHeroWords('unknown');
   assert.deepEqual(words.map(w=>w.word),['Details','Price','Checkout','Review']);
   assert.deepEqual(colours(words),paint);
+});
+
+
+test('Home and shared heroes use the identical physical-phone headline scale', () => {
+  const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+  const home = readFileSync('src/pages/index.tsx', 'utf8');
+  const hero = readFileSync('src/components/RotatingHero.tsx', 'utf8');
+  assert.match(tokens, /--public-narrow-hero-size:\s*clamp\(27px,9\.4vw,32px\);/);
+  assert.match(home, /\.home-head\{font-size:var\(--public-narrow-hero-size\)\}/);
+  assert.match(hero, /\.rh-shell\.uses-mobile-foundation \.rh-head\{font-size:var\(--public-narrow-hero-size\)\}/);
+  assert.match(home, /@media\(min-width:280px\) and \(max-width:399px\)/);
+  assert.match(hero, /@media\(min-width:280px\) and \(max-width:399px\)/);
+  assert.match(hero, /@media\(max-width:279px\)/);
+});
+test('Nano Climate uses the shared hero typography without local overrides', () => {
+  const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
+  assert.doesNotMatch(page, /\.nc-v13-hero-copy \.rh-(?:head|sub|eyebrow)[\w-]*\s*\{/);
+  assert.match(page, /<RotatingHero insideMain mobileFoundation compact pillAfterFrame/);
+  assert.match(page, /\.vl-live-clock-layout\{padding-top:188px;/);
+  assert.match(page, /padding-top:calc\(96px \+ var\(--public-mobile-hero-top\)\)/);
+});
+test('all rotating pills retain Home timing and the same paint boundary', () => {
+  const pill = readFileSync('src/components/RotatingPill.tsx', 'utf8');
+  assert.equal(rotation.HERO_ROTATION_INTERVAL_MS, 2400);
+  assert.match(pill, /transition:background-color \.52s cubic-bezier\(\.16,1,\.3,1\)/);
+  assert.match(pill, /transition:opacity \.42s cubic-bezier\(\.16,1,\.3,1\),transform \.42s/);
+  assert.match(pill, /transition:transform \.78s cubic-bezier\(\.16,1,\.3,1\) \.18s/);
+  assert.match(pill, /width:\.33em;height:\.33em;flex:0 0 \.33em/);
+  assert.match(pill, /heroWordAt\(/);
 });

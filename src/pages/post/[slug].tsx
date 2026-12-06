@@ -615,7 +615,7 @@ export default function BlogPostPage ( {
         .post-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:52px;padding-top:24px;border-top:1px solid var(--public-hairline)}
         .post-nav :global(.post-nav-step){
           display:flex;flex-direction:column;gap:5px;min-height:44px;padding:14px 16px;
-          border:2px solid rgba(26,58,42,.22);border-radius:12px;
+          border:2px solid rgba(0,0,0,.22);border-radius:12px;
           color:var(--public-brand-green);text-decoration:none;
         }
         /* .22, not .28 - hover is transient state, which is precisely the role the .22 tint

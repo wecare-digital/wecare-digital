@@ -671,7 +671,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 .sf-card{
                   width:100%;max-width:560px;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
                   border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);
-                  border-radius:24px;background:var(--public-bg);box-shadow:0 14px 38px rgba(26,58,42,.08);
+                  border-radius:24px;background:var(--public-bg);box-shadow:0 14px 38px rgba(0,0,0,.08);
                   box-sizing:border-box;margin-top:-16px;
                 }
                 .sf-card-overview{display:flex;align-items:center;gap:14px;padding-bottom:20px;margin-bottom:24px;

@@ -136,14 +136,11 @@ const VayuLokPage: React.FC = () => {
 
       <style jsx global>{`
         main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans);--nc-card-radius:var(--public-card-radius);--nc-card-border:var(--public-card-hairline);--nc-air-card:#f3f7e2;--nc-weather-soft:#f4f8ff;--nc-weather-badge:#dceaff;--nc-air-surface:var(--public-hover-surface);--nc-weather-surface:var(--public-weather-surface);--nc-weather-line:#d6e3f5;--nc-health-surface:var(--public-hover-surface);--nc-health-line:#e8eed9}
-        main.vl-page .vl-live-clock-layout{padding-top:72px;background:transparent}
+        main.vl-page .vl-live-clock-layout{padding-top:188px;background:transparent}
+        main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true]{padding-top:0}
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
         main.vl-page .nc-v13-hero-copy .rh-hero{width:100%}
-        main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking);max-width:none;color:var(--public-heading);overflow-wrap:normal}
-        main.vl-page .nc-v13-hero-copy .rh-head-line{overflow-wrap:normal;text-wrap:wrap}
-        main.vl-page .nc-v13-hero-copy .rh-sub{font-size:clamp(17px,1.75vw,23px);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin:17px 0 0;max-width:570px;color:var(--public-body)}
-        main.vl-page .nc-v13-hero-copy .rh-eyebrow{margin:0 0 17px}
         main.vl-page .nc-v13-hero-copy nav[aria-label="Breadcrumb"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-hero-clock .vl-hero-visual{height:100%}
         main.vl-page .vl-live-connected-workspace{--public-picker-z:100}
@@ -153,7 +150,7 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .nc-v13-health .vl-health-picker{width:100%}
         main.vl-page .nc-v13-health .vl-health-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-health .vl-health-recommendation p{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body)}
-        @media(max-width:640px){main.vl-page .vl-live-clock-layout{padding-top:88px}main.vl-page .nc-v13-hero-copy .rh-head{font-size:var(--public-mobile-hero-size)}main.vl-page .nc-v13-hero-copy .rh-sub{font-size:var(--public-body-size)}}
+        @media(max-width:767px){main.vl-page .vl-live-clock-layout{padding-top:calc(96px + var(--public-mobile-hero-top))}}
         @media(forced-colors:active){main.vl-page *{scrollbar-color:auto!important}}
       `}</style>
       <style jsx>{`
