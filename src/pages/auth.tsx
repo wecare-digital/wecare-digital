@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import RotatingHero from '../components/RotatingHero';
-import { homeHeroWords } from '../lib/publicHeroRotation';
 import PublicNotice from '../components/public/PublicNotice';
 import { DEFAULT_DIAL_CODE, DIAL_CODES, isValidNationalLength } from '../lib/dialCodes';
 import { rankNavigation } from '../lib/navigationSearch';
@@ -28,7 +27,6 @@ interface AuthStep {
 
 const AUTH_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
 
-const WORDS = homeHeroWords( ['securely', 'simply', 'anywhere', 'sign in'] );
 
 const AuthPage: React.FC = () => {
   const [ step, setStep ] = useState<AuthStep | null>( null );
@@ -277,9 +275,8 @@ const AuthPage: React.FC = () => {
       <RotatingHero
         badgeLabel="Account access"
         ariaLabel="WECARE.DIGITAL sign in"
-        frame="One account."
-        words={ WORDS }
-        sub="Pick up where you left off."
+        frame="Sign in"
+        words={ [] }
         mobileFoundation
         compact
       >
