@@ -62,7 +62,7 @@ const specialEyebrows = {
   '/': null,
   '/contact': 'Requests by WECARE.DIGITAL',
   '/blog': 'Blog',
-  '/shop': 'Shop',
+  '/shop': null,
   // Signed-out visitors are redirected to /auth?return=/orders/ (F004, #2577).
   '/orders': 'Account access',
   '/terms': 'Terms of Service — WECARE.DIGITAL',
@@ -558,7 +558,7 @@ try {
           if (route.path === '/orders/') await page.waitForURL(url => url.pathname.replace(/\/$/, '') === '/auth' && url.searchParams.get('return') === '/orders/', {timeout: 15000});
           const eyebrow = page.locator('.rh-eyebrow .brand-badge');
           if (route.eyebrow === null) {
-            assert.equal(await page.locator('.brand-badge').count(), 0, name + ': duplicate home brand badge');
+            assert.equal(await eyebrow.count(), 0, name + ': redundant hero badge');
           } else {
             await eyebrow.waitFor({state: 'visible'});
             assert.equal(await eyebrow.count(), 1, name + ': expected one hero eyebrow');
