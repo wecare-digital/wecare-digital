@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Exercise the real quote/prepare entry-point gates without importing AWS clients."""
+import ast
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+HANDLER = ROOT / "amplify/functions/ecommerce/checkout/handler.py"
+SHORT = ROOT / "amplify/functions/shared/lambda_utils/ecommerce/short_purchase.py"
+
+class ReachedPreflight(Exception):
+    pass
+
+def preflight(*args, **kwargs):
+    raise ReachedPreflight()
+
+def response(status, body, origin):
+    return status, body
+
+def main():
+    policy = SimpleNamespace(one_unit_lines=runpy.run_path(str(SHORT))["one_unit_lines"])
+    tree = ast.parse(HANDLER.read_text(encoding="utf-8"))
+    nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+             and n.name in ("_website_quote", "_website_prepare")]
+    assert len(nodes) == 2
+    isolated = ast.Module(body=[ast.ImportFrom(module="__future__", names=[
+        ast.alias(name="annotations")], level=0), *nodes], type_ignores=[])
+    ns = {"short_purchase": policy, "cors_response": response,
+          "_hardened": lambda value: value,
+          "service_requests": SimpleNamespace(checkout_preflight=preflight)}
+    exec(compile(ast.fix_missing_locations(isolated), str(HANDLER), "exec"), ns)
+    valid = {"catalogReference": {"catalogItemId": "synthetic",
+                                  "options": {"variantId": "synthetic"}}, "quantity": 1}
+    for name in ("_website_quote", "_website_prepare"):
+        fn = ns[name]
+        for lines in ([dict(valid, quantity=2)], [valid, valid], [dict(valid, quantity=True)],
+                      [dict(valid, quantity="1")], [dict(valid, quantity=1.0)],
+                      [dict(valid, quantity=0)], [{}]):
+            status, body = fn(None, {"lineItems": lines, "requestKey": "synthetic"}, "")
+            assert status == 409 and body["error"] == "SHORT_CHECKOUT_ONE_ITEM", (name, lines)
+        status, body = fn(None, {"lineItems": [], "requestKey": "synthetic"}, "")
+        assert status == 400 and body["error"] == "LINE_ITEMS_REQUIRED"
+        try:
+            fn(None, {"lineItems": [valid], "requestKey": "synthetic"}, "")
+        except ReachedPreflight:
+            pass
+        else:
+            raise AssertionError(name + " did not reach existing service preflight")
+    print("PASS: website quote and prepare reject invalid basket shapes before existing preflight")
+
+if __name__ == "__main__":
+    main()
