@@ -268,7 +268,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                       <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
                     </svg>
                   ) : (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a3a2a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
                     </svg>
                   )}
@@ -306,7 +306,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                         borderRadius: '13px', fontSize: '13px', outline: 'none',
                         boxSizing: 'border-box', fontFamily: 'inherit', resize: 'vertical',
                       }}
-                      onFocus={e => { e.target.style.borderColor = '#1a3a2a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
+                      onFocus={e => { e.target.style.borderColor = '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
                       onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
                     />
                   ) : (
@@ -325,7 +325,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                         borderRadius: '13px', fontSize: '13px', outline: 'none',
                         boxSizing: 'border-box',
                       }}
-                      onFocus={e => { e.target.style.borderColor = '#1a3a2a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
+                      onFocus={e => { e.target.style.borderColor = '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
                       onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
                     />
                   )}
@@ -355,7 +355,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                       borderRadius: '13px', fontSize: '13px', outline: 'none',
                       boxSizing: 'border-box',
                     }}
-                    onFocus={e => { e.target.style.borderColor = dialog.danger ? '#374151' : '#1a3a2a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
+                    onFocus={e => { e.target.style.borderColor = dialog.danger ? '#374151' : '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
                     onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
                   />
                 </div>

@@ -57,7 +57,7 @@ function Table<T extends Record<string, any>>({
                   <input type="checkbox" aria-label="Select all rows" checked={allSelected}
                     disabled={selectionDisabled || undefined} aria-checked={mixed ? 'mixed' : undefined}
                     ref={element => { if (element) element.indeterminate = mixed; }}
-                    onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: '#1a3a2a' }} />
+                    onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
                 </th>
               )}
               {columns.map(col => (
@@ -75,7 +75,7 @@ function Table<T extends Record<string, any>>({
                 <tr key={String(item[keyField])} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb' }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle}>
-                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!publicAppearance && !onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: '#1a3a2a' }} />
+                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!publicAppearance && !onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
                     </td>
                   )}
                   {columns.map(col => (

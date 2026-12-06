@@ -49,6 +49,16 @@ const sharedInkFiles = [
   'src/components/ws/WsShell.tsx',
   'src/lib/icons.tsx',
   'src/pages/auth.tsx',
+  'src/components/ErrorState.tsx',
+  'src/components/ErrorBoundary.tsx',
+  'src/components/SettingsGear.tsx',
+  'src/components/ui/Table.tsx',
+  'src/contexts/ConfirmContext.tsx',
+  'src/components/BlogTags.tsx',
+  'src/components/AuthShell.tsx',
+  'src/components/ws/WsAuthShell.tsx',
+  'src/components/ws/WsNotionTheme.tsx',
+  'src/components/SupportWidget.tsx',
 ];
 const retiredInk = /#(?:1a3a2a|0f2a1d|0a1f15)\b|rgba?\(\s*(?:26\s*,\s*58\s*,\s*42|15\s*,\s*42\s*,\s*29|10\s*,\s*31\s*,\s*21)\s*(?:[,)]|\/)/i;
 for (const path of sharedInkFiles) {

@@ -56,7 +56,7 @@ const WsNotionTheme: React.FC = () => (
   /* The same Inter supporting-text scale and tracking used by /auth;
      navigation is not a second uncoordinated typography system. */
   .ws-shell.ws-notion .ws-nav-link {
-    color:var(--public-brand-green,#1a3a2a);
+    color:var(--public-brand-green,#1a1a1a);
     font-family:var(--font-sans,Inter,system-ui,sans-serif);
     font-size:var(--public-supporting-size,16px);
     font-weight:600;
@@ -66,15 +66,15 @@ const WsNotionTheme: React.FC = () => (
   }
   .ws-shell.ws-notion .ws-nav-link:hover {
     background:var(--public-lime-tint,rgba(209,244,112,.22));
-    color:var(--public-brand-green,#1a3a2a);
+    color:var(--public-brand-green,#1a1a1a);
   }
   .ws-shell.ws-notion .ws-nav-link.active {
     background:var(--public-lime-tint,rgba(209,244,112,.22));
-    color:var(--public-brand-green,#1a3a2a);
+    color:var(--public-brand-green,#1a1a1a);
     font-weight:700;
   }
   .ws-shell.ws-notion .ws-nav-link.active .ws-nav-icon {
-    color:var(--public-brand-green,#1a3a2a);
+    color:var(--public-brand-green,#1a1a1a);
     background:var(--public-brand-lime,#d1f470);
   }
   .ws-shell.ws-notion .ws-main {
@@ -86,7 +86,7 @@ const WsNotionTheme: React.FC = () => (
     background:var(--ws-paper);
   }
   .ws-shell.ws-notion .ws-bottom-link.active {
-    color:var(--public-brand-green,#1a3a2a);
+    color:var(--public-brand-green,#1a1a1a);
     background:var(--public-lime-tint,rgba(209,244,112,.22));
   }
   /* Windows high-contrast mode must use a system line instead of lime. */
@@ -223,7 +223,7 @@ const WsNotionTheme: React.FC = () => (
   .wsauth-shell.ws-notion-auth {
     --ws-login-lime:var(--public-brand-lime,#d1f470);
     --ws-login-lime-hover:var(--lime-hover,#c5e866);
-    --ws-login-deep:var(--public-brand-green,#1a3a2a);
+    --ws-login-deep:var(--public-brand-green,#1a1a1a);
     --ws-login-ink:var(--public-body,#1a1a1a);
     --ws-login-field:var(--public-lime-tint,rgba(209,244,112,.22));
     --ws-login-muted:var(--public-muted,rgba(0,0,0,.54));
@@ -266,7 +266,7 @@ const WsNotionTheme: React.FC = () => (
     border:1px solid var(--public-hairline,#e5e7eb);
     border-top:4px solid var(--ws-login-lime);
     border-radius:13px;
-    box-shadow:0 14px 38px rgba(26,58,42,.08);
+    box-shadow:0 14px 38px rgba(0,0,0,.08);
   }
   .wsauth-shell.ws-notion-auth .wsauth-public-share {
     width:100%;
@@ -473,7 +473,7 @@ const WsNotionTheme: React.FC = () => (
   .wsauth-shell.ws-notion-auth .amplify-button[data-variation='primary']:hover:not(:disabled) {
     background-color:var(--public-brand-lime,var(--ws-login-lime));
     transform:translateY(-1px);
-    box-shadow:var(--public-lift-shadow,0 4px 12px rgba(26,58,42,.12))!important;
+    box-shadow:var(--public-lift-shadow,0 4px 12px rgba(0,0,0,.12))!important;
     text-decoration-color:transparent;
   }
   .wsauth-shell.ws-notion-auth .amplify-button[data-variation='primary']:focus-visible {
@@ -522,7 +522,7 @@ const WsNotionTheme: React.FC = () => (
   .wsauth-shell.ws-notion-auth .amplify-button[data-variation='link']:hover:not(:disabled) {
     background:var(--public-brand-lime,var(--ws-login-lime));
     transform:translateY(-1px);
-    box-shadow:var(--public-lift-shadow,0 4px 12px rgba(26,58,42,.12));
+    box-shadow:var(--public-lift-shadow,0 4px 12px rgba(0,0,0,.12));
     text-decoration-color:transparent;
   }
   .wsauth-shell.ws-notion-auth .amplify-button[data-variation='link']:disabled {

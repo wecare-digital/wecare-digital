@@ -51,7 +51,7 @@ import PublicToastProvider from './public/PublicToastProvider';
 import SupportWidget from './SupportWidget';
 import ErrorBoundary from './ErrorBoundary';
 
-// Custom Amplify UI Theme - Lime + Dark Green matching site design
+// Custom Amplify UI Theme - existing Home lime and black ink
 const authTheme: Theme = {
   name: 'stack-crm-theme',
   tokens: {
@@ -62,13 +62,13 @@ const authTheme: Theme = {
           20: { value: '#f3f4f6' },
           40: { value: '#d1f470' },
           60: { value: '#d1f470' },
-          80: { value: '#1a3a2a' },
-          90: { value: '#0f2a1d' },
-          100: { value: '#0a1f15' },
+          80: { value: '#1a1a1a' },
+          90: { value: '#1a1a1a' },
+          100: { value: '#1a1a1a' },
         },
       },
       font: {
-        interactive: { value: '#1a3a2a' },
+        interactive: { value: '#1a1a1a' },
       },
       background: {
         primary: { value: '#ffffff' },
@@ -85,7 +85,7 @@ const authTheme: Theme = {
       button: {
         primary: {
           backgroundColor: { value: '#d1f470' },
-          color: { value: '#1a3a2a' },
+          color: { value: '#1a1a1a' },
           _hover: {
             backgroundColor: { value: '#c5e866' },
           },
@@ -94,9 +94,9 @@ const authTheme: Theme = {
           },
         },
         link: {
-          color: { value: '#1a3a2a' },
+          color: { value: '#1a1a1a' },
           _hover: {
-            color: { value: '#0f2a1d' },
+            color: { value: '#1a1a1a' },
             backgroundColor: { value: 'transparent' },
           },
         },
@@ -110,7 +110,7 @@ const authTheme: Theme = {
         // below, in the focus ring, which is where the contract puts it.
         borderColor: { value: '#e5e7eb' },
         _focus: {
-          borderColor: { value: '#1a3a2a' },
+          borderColor: { value: '#1a1a1a' },
           boxShadow: { value: '0 0 0 3px rgba(209, 244, 112, 0.3)' },
         },
       },
@@ -128,12 +128,12 @@ const authTheme: Theme = {
         item: {
           color: { value: 'rgba(0, 0, 0, 0.54)' },
           _active: {
-            color: { value: '#1a3a2a' },
+            color: { value: '#1a1a1a' },
             backgroundColor: { value: '#d1f470' },
             borderColor: { value: '#d1f470' },
           },
           _hover: {
-            color: { value: '#1a3a2a' },
+            color: { value: '#1a1a1a' },
           },
         },
       },
@@ -311,7 +311,7 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
            label, so a rule on the row itself would never match. */
         .ag-shell [data-amplify-authenticator-select-mfa-type] .amplify-radio:focus-within{
           border-color:#d1f470;
-          box-shadow:0 0 0 3px rgba(26,58,42,.3);
+          box-shadow:0 0 0 3px rgba(0,0,0,.3);
         }
         .ag-shell [data-amplify-authenticator-select-mfa-type] .amplify-radio__label{
           font-size:17px;
@@ -322,7 +322,7 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
           cursor:pointer;
         }
         .ag-shell [data-amplify-authenticator-select-mfa-type] .amplify-radio__button{
-          --amplify-components-radio-button-color:#1a3a2a;
+          --amplify-components-radio-button-color:#1a1a1a;
           --amplify-components-radio-button-border-color:#e5e7eb;
         }
         @media(prefers-reduced-motion:reduce){

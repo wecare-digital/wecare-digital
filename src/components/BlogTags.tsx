@@ -177,10 +177,10 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
            Anchored on :hover AND :focus-visible so a keyboard user gets the same feedback a
            mouse user does. */
         .tags :global(a:hover),.tags :global(a:focus-visible){
-          border-color:#d1f470;background:rgba(209,244,112,.22);color:#1a3a2a;
-          transform:translateY(-2px);box-shadow:0 4px 12px rgba(26,58,42,.12);
+          border-color:#d1f470;background:rgba(209,244,112,.22);color:var(--public-text,#1a1a1a);
+          transform:translateY(-2px);box-shadow:var(--public-lift-shadow,0 4px 12px rgba(0,0,0,.12));
         }
-        .tags :global(a:focus-visible){outline:3px solid #1a3a2a;outline-offset:2px}
+        .tags :global(a:focus-visible){outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
         @media(prefers-reduced-motion:reduce){
           /* The tag pills lose the lift, not the feedback. transform is the part a reader who
              asked for less motion should not get; the lime border, the tint and the darkened

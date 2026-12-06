@@ -206,10 +206,10 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           cursor:pointer;transition:all .2s ease;
         }
         .sg-btn:hover{border-color:#d1f470;background:#fafafa}
-        .sg-btn:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px #1a3a2a}
+        .sg-btn:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         /* Open is one of our own states, so it takes the lime fill with dark-green
            type — contract treatment 1, the same pair as an active tab. */
-        .sg-btn-open{background:#d1f470;border-color:#d1f470;color:#1a3a2a}
+        .sg-btn-open{background:#d1f470;border-color:#d1f470;color:var(--public-text,#1a1a1a)}
         .sg-btn-label{white-space:nowrap}
 
         .sg-panel{
@@ -255,7 +255,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
            and cannot serve as a ring against white, the same finding BrandLockup records for
            the brand dot. Dark green instead, which is the pair this design language already
            uses for type on lime. The tint stays as the state fill. */
-        .sg-link:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px #1a3a2a}
+        .sg-link:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         .sg-empty{font-size:15px;color:rgba(0,0,0,.54);margin:14px 0}
 
         /* FEAT-003: the in-panel Sign-in & MFA view. Back control uses the same lime-tint
@@ -267,7 +267,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           transition:background .15s ease;
         }
         .sg-back:hover{background:rgba(209,244,112,.22)}
-        .sg-back:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px #1a3a2a}
+        .sg-back:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         .sg-mfa-body{padding:6px 18px 18px}
         .sg-mfa-head{margin:8px 0 18px}
         .sg-mfa-h1{font-size:22px;font-weight:600;line-height:1.27;letter-spacing:-.25px;color:#000;margin:0 0 8px}
