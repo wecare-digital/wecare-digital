@@ -26,8 +26,6 @@ on:
       - 'src/components/workspace/platform/PublicDesignReference.tsx'
       - 'src/styles/tokens.css'
       - 'src/components/orders/OrdersPage.tsx'
-  push:
-    branches: [wecare.digital]
   workflow_dispatch:
     inputs:
       production_revision:
@@ -185,7 +183,7 @@ jobs:
 
   static-seo:
     name: Exhaustive static export SEO
-    if: ${{ github.event_name != 'push' && !inputs.live_observation }}
+    if: ${{ !inputs.live_observation }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -253,26 +251,22 @@ jobs:
           retention-days: 7
 
   live-observation:
-    # Amplify automatically builds the production branch. Wait for the exact
-    # deployed merge revision; a newer push cancels only superseded live evidence.
-    # PRs keep their immutable candidate checks. Manual live dispatch is unchanged.
+    # Initial acceptance PR: observe the exact deployed base, never the unmerged candidate.
+    # Subsequent operator-triggered live observations use the manual input above.
     name: Live public observation (${{ matrix.profile }})
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/wecare.digital' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         profile: [desktop, phone]
-    concurrency:
-      group: public-live-production-${{ matrix.profile }}
-      cancel-in-progress: true
     env:
       PUBLIC_QA_BASE: https://wecare.digital/
       PUBLIC_QA_SNAPSHOT: '0'
       PUBLIC_QA_ENGINE: chromium
       PUBLIC_QA_PROFILE: ${{ matrix.profile }}
-      PUBLIC_QA_REVISION: ${{ github.sha }}
+      PUBLIC_QA_REVISION: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -282,16 +276,16 @@ jobs:
         with:
           node-version-file: '.nvmrc'
       - name: Confirm the live production revision
-        # Amplify may still be building this push. Never substitute another
-        # deployed build or relax the final pin.
+        # Amplify may still be deploying the PR base. Wait only for that exact
+        # revision, never substitute another build or relax the final pin.
         run: |
           node --input-type=module <<'NODE'
           import {verifyQaRevision,canonicalOrigin} from './scripts/public_qa_origin.mjs';
           import {setTimeout as delay} from 'node:timers/promises';
-          for(let attempt=0;attempt<45;attempt++){
+          for(let attempt=0;attempt<16;attempt++){
             try { await verifyQaRevision(canonicalOrigin); console.log('Exact deployed revision verified'); break; }
             catch(error){
-              if(attempt===44 || !String(error.message).startsWith('QA revision mismatch:')) throw error;
+              if(attempt===15 || !String(error.message).startsWith('QA revision mismatch:')) throw error;
               console.log(error.message);
               await delay(20000);
             }
@@ -316,7 +310,7 @@ jobs:
 
   design-reference:
     name: Approved public component gallery
-    if: ${{ github.event_name != 'push' && !inputs.live_observation }}
+    if: ${{ !inputs.live_observation }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
