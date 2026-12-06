@@ -50,7 +50,7 @@ APPROVED_PAIRS = [
     ("Request · Amendment", 19900, 3582, 117, 4500, 697, 125, 28687),
     ("Request · Drop Docs", 19900, 3582, 117, 4500, 697, 125, 28687),
     ("Request · Vault", 4900, 882, 28, 2500, 206, 37, 8497),
-    ("Shipment · Track", 4900, 882, 28, 4500, 256, 46, 10556),
+    ("Shipment · Track", 0, 0, 0, 0, 0, 0, 0),
     ("Shipment · Pickup", 65000, 11700, 383, 4500, 2020, 364, 83201),
 ]
 
@@ -63,6 +63,8 @@ class UnifiedShopPricingTests(unittest.TestCase):
             with self.subTest(item=name):
                 if name == "Contribute":
                     terms = contribute_taxable.breakdown(30_000)
+                elif name == "Shipment · Track":
+                    terms = service_pricing_native.resolve_all(lambda sku: {"priceMinor": 0, "expressPaise": 0, "currency": "INR", "status": "active"} if sku == service_pricing_native.SHIPMENT_TRACK_SKU else None)["prices"]["shipments-track"]["breakdown"]
                 else:
                     terms = unified_pricing.price_components(base, express_paise=express)
                 self.assertEqual(terms["itemSubtotalPaise"], base)
@@ -236,7 +238,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
         self.assertEqual(len({x["variantId"] for x in records}), 29)
         self.assertNotIn("native:commerce-test-2", {x["productId"] for x in records})
         self.assertEqual(Counter(x["expressPaise"] for x in records),
-                         Counter({1500: 2, 2500: 1, 4500: 26}))
+                         Counter({1500: 2, 2500: 1, 4500: 25, 0: 1}))
         vault = next(x for x in records if x["slug"] == "vault")
         self.assertEqual((vault["productId"], vault["variantId"], vault["basePricePaise"]),
                          (express_policy.VAULT_PRODUCT_ID, express_policy.VAULT_VARIANT_ID, 4900))
@@ -258,12 +260,14 @@ class UnifiedShopPricingTests(unittest.TestCase):
                            "expressPaise": (2500 if kind == service_requests.VAULT else 1500 if kind == service_requests.SUBMIT_REQUEST else 4500),
                            "currency": "INR", "status": "active"}
         lookup[service_pricing_native.SHIPMENT_TRACK_SKU] = {
-            "priceMinor": 4900, "expressPaise": 4500, "currency": "INR",
+            "priceMinor": 0, "expressPaise": 0, "currency": "INR",
             "status": "active"}
         for variant in blog_contribution.CONTRIBUTION_VARIANT_IDS:
             lookup[variant] = {"priceMinor": 30000, "expressPaise": 1500,
                                "currency": "INR", "status": "active"}
         priced = service_pricing_native.resolve_all(lambda sku: lookup.get(sku))
+        self.assertTrue(priced["prices"]["shipments-track"]["free"])
+        self.assertEqual(priced["prices"]["shipments-track"]["breakdown"]["totalPayablePaise"], 0)
         self.assertTrue(priced["prices"]["vault"]["available"])
         self.assertEqual(priced["prices"]["vault"]["breakdown"]["totalPayablePaise"], 8497)
         self.assertEqual(priced["prices"]["vault"]["breakdown"]["expressPaise"], 2500)
@@ -286,7 +290,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
         self.assertEqual(fees["Request · Vault"], 2500)
         self.assertEqual(fees["Contribute"], 1500)
         self.assertEqual(fees["Request · Submit Request"], 1500)
-        self.assertEqual(sum(v == 4500 for v in fees.values()), 26)
+        self.assertEqual(sum(v == 4500 for v in fees.values()), 25)
         self.assertEqual(
             next(r for r in rows if r["name"] == "Request · Vault")["totalPayablePaise"],
             8497)
