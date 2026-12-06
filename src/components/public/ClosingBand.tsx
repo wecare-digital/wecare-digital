@@ -43,8 +43,8 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
     </div>
     <style jsx>{`        .cb-panel{
           padding:clamp(28px,4vw,56px);min-width:0;overflow-wrap:anywhere;
-          border:2px solid var(--public-brand-lime);border-radius:14px;
-          background:var(--public-lime-tint);
+          border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);
+          background:var(--public-home-surface);
         }
         .cb-eyebrow{
           margin:0 0 14px;font-size:14px;font-weight:700;

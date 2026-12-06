@@ -379,7 +379,7 @@ async function runScenario(browser,width,mode) {
     await menu.waitFor({state:'visible'});
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
-    assert.equal(await searchActions.evaluate(el=>getComputedStyle(el).borderRadius),'6px','Orders menu search radius');
+    assert.equal(await searchActions.evaluate(el=>getComputedStyle(el).borderRadius),'999px','Orders menu search radius');
     await searchActions.fill('Submit Request');
     const submitRequest = menu.getByRole('link',{name:/Submit Request/});
     assert.ok(await submitRequest.isVisible());

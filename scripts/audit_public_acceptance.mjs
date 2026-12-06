@@ -349,11 +349,14 @@ try {
       const hero = page.locator('h1.home-head, h1.rh-head');
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
       const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
-      if (await pill.count() !== 1) throw new Error('Missing or duplicated shared hero pill');
+      const simpleRoute = /^(?:\/auth|\/checkout|\/shop(?:\/page\/\d+)?)(?:\/)?$/.test(new URL(page.url()).pathname);
+      const staticHeading = (await hero.getAttribute('data-public-static-heading')) === 'true';
+      if (staticHeading && !simpleRoute) throw new Error('Unexpected static public heading');
+      if (await pill.count() !== (staticHeading ? 0 : 1)) throw new Error('Missing or duplicated shared hero pill');
       const words = pill.locator('.rp-cyc-word');
-      result.words = (await words.allTextContents()).map(value => value.trim());
+      result.words = staticHeading ? [] : (await words.allTextContents()).map(value => value.trim());
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
-      if (!result.frame || !result.words.length || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
+      if (!result.frame || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');
       }
       result.heroGeometry = await hero.evaluate(el => {
@@ -409,7 +412,7 @@ try {
       });
       if (!frameFits) result.failures.push('Clipped fixed hero headline');
       stage = 'hero-rotation';
-      const rotation = await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
+      const rotation = staticHeading ? {trace:[],issues:[]} : await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
       result.rotationTrace = rotation.trace;
       result.failures.push(...rotation.issues);
       // Immutable candidate evidence must enforce the new Home standard.
@@ -431,7 +434,7 @@ try {
       // active can be measured after fonts settle. Compensate for the inactive
       // word's decorative vertical transform without changing its styles.
       stage = 'hero-word-geometry';
-      result.samples = await pill.evaluate(mark => {
+      result.samples = staticHeading ? [] : await pill.evaluate(mark => {
         const cycle = mark.querySelector('.rp-cycle');
         const bounds = cycle.getBoundingClientRect(), markBounds = mark.getBoundingClientRect();
         return [...cycle.querySelectorAll('.rp-cyc-word')].map(word => {

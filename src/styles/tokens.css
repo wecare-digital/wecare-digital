@@ -212,6 +212,12 @@
   --public-search-height: 52px;
   --public-search-compact-height: 46px;
   --public-search-gap: 4px;
+  --public-search-field-radius: 999px;
+  --public-search-field-surface: #f1f4eb;
+  --public-home-surface: var(--public-lime-tint);
+  --public-home-surface-border: 2px solid var(--public-brand-lime);
+  --public-home-surface-radius: 14px;
+  --public-task-field-surface: #e8eed7;
   --public-control-surface: var(--public-lime-tint);
   --public-status-neutral-surface: var(--public-bg);
   --public-status-neutral-ink: var(--danger);

@@ -231,7 +231,9 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
             </div>
           ) }
 
-          { decorativeRotation ? (
+          { words.length === 0 ? (
+            <Head className="rh-head rh-title" data-public-static-heading="true">{ frame }</Head>
+          ) : decorativeRotation ? (
             <>
               <Head className="rh-head rh-title">{ frame }</Head>
               <div className="rh-head rh-head-rotate rh-decoration">

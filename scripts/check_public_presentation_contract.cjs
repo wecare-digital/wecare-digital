@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const required = [
   ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
   ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}"],
-  ["src/components/ShopListingView.tsx", "color:var(--public-muted);text-transform:uppercase;"],
+  ["src/components/ShopListingView.tsx", "aria-label={ 'Open ' + listing.name }"],
 
   ["src/styles/tokens.css", "--public-muted: rgba(0, 0, 0, 0.60);"],
   ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:var(--public-card-radius)}"],
@@ -84,7 +84,7 @@ const required = [
   ],
   [
     "src/components/ShopListingView.tsx",
-    "background:var(--public-card-surface)"
+    "background:var(--public-home-surface)"
   ],
   [
     "src/components/ShopListingView.tsx",
