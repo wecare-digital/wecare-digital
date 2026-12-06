@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
 import { LOGO_URL } from '../../lib/schema';
 import { colors } from '../../lib/design-tokens';
 import { formatPaiseINR } from '../../lib/money';
@@ -71,6 +71,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   const [ paymentAvailable, setPaymentAvailable ] = useState( false );
   const [ payment, setPayment ] = useState<Payment>();
   const [ paymentUncertain, setPaymentUncertain ] = useState( false );
+  const [ windowExpired, setWindowExpired ] = useState( false );
   const paymentStarted = useRef( false );
   const modal = useRef( false );
   const [ gatewayBusy, setGatewayBusy ] = useState( false );
@@ -291,6 +292,8 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       };
       modal.current = true;
       setGatewayBusy( true );
+      setWindowExpired( false );
+      let failureReadStarted = false;
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId, amount: options.amountPaise, currency: options.currency,
@@ -315,7 +318,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           }
         },
         modal: { ondismiss: () => {
-          if ( verifying.current ) return;
+          if ( verifying.current || failureReadStarted ) return;
           // Keep controls blocked until the same attempt has been re-read.
           void refreshExisting().finally( () => {
             modal.current = false;
@@ -323,7 +326,15 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           } );
         } },
       } );
-      gateway.on( 'payment.failed', () => { if ( !signal.aborted ) setMessage( 'Check the existing payment. A failed callback does not authorize another payment.' ); } );
+      expireOnPaymentFailure( gateway, () => {
+        if ( signal.aborted || verifying.current ) return;
+        failureReadStarted = true;
+        setWindowExpired( true );
+        void refreshExisting().finally( () => {
+          modal.current = false;
+          if ( !signal.aborted ) setGatewayBusy( false );
+        } );
+      } );
       gateway.open();
     } catch {
       modal.current = false;
@@ -341,13 +352,13 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   );
 
   if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields">
-    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Confirming payment' }</h3>
+    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : windowExpired ? 'Payment window expired' : 'Confirming payment' }</h3>
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
-    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
+    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : windowExpired && payment?.state !== 'saving' ? 'Payment failed. Documents are not published until payment is verified.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
       { automaticReadExpired && payment?.state !== 'received' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
-      { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>Continue existing payment</button> }
+      { payment?.state === 'pending' && <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
       <button type="button" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
     </div>
   </div>;
