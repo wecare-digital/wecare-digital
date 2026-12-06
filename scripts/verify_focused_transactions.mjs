@@ -74,6 +74,22 @@ async function run(name,width,fn,settings={}) {
           return json(route,{invoices:settings.dues||[]},settings.duesError?503:200);
         }
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='request-service-web-summaries')return json(route,{requestsByOrder:{}});
+        if(url.pathname==='/api/ecommerce/checkout'&&body.action==='website-nonpayment-readiness'&&settings.referral!==undefined){
+          assert.deepEqual(body,{action:'website-nonpayment-readiness',service:'referral'});
+          return json(route,{contract:'F008-website-v1',available:settings.referral});
+        }
+        if(url.pathname==='/api/ecommerce/checkout'&&body.action==='website-nonpayment-submit'&&settings.referral===true){
+          assert.equal(body.service,'referral');
+          assert.match(body.clickKey,/^[a-f0-9]{32}$/);
+          assert.deepEqual(body,{action:'website-nonpayment-submit',service:'referral',clickKey:body.clickKey,
+            referred_name:'Synthetic referral',referred_whatsapp:'+12025550123',referral_details:'Synthetic fixture only',
+            permission_confirmed:true,consentVersion:'F008-website-sharing-consent-v2'});
+          const attempts=calls.filter(c=>c.action==='website-nonpayment-submit');
+          if(attempts.length===1)return json(route,{error:'SERVICE_UNAVAILABLE'},503);
+          assert.equal(attempts.length,2);
+          assert.deepEqual(attempts[0].body,body,'Retry must retain the exact click key and immutable payload');
+          return json(route,{contract:'F008-website-v1',status:'SUBMITTED',reference:'WD-REF-0123456789ABCDEF01234567'});
+        }
         throw Error('Unexpected fixture API action '+url.pathname+' '+body.action);
       }
       if(method==='GET'&&allowedCheckoutStatic(url,origin)&&(!['fetch','xhr'].includes(req.resourceType())||url.pathname.startsWith('/_next/data/')))return route.continue();
@@ -287,6 +303,44 @@ try{
       assert.ok(await page.getByRole('button',{name:'Try again',exact:true}).isVisible());
     });
   },{ordersError:true});
+ }
+ // F008 uses a route-intercepted synthetic session; no referral or personal data reaches production.
+ for(const width of process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280]){
+  for(const enabled of [false,true]){
+   await run('referral '+(enabled?'enabled':'disabled'),width,async({page,calls,check})=>{
+    await page.goto(new URL('/orders/#service=referral',origin).href,{waitUntil:'domcontentloaded'});
+    const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Share a referral',exact:true})});
+    await frame.waitFor();
+    const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
+    await submit.waitFor();
+    await check('consent is never preselected or bypassed',async()=>{
+      const consent=frame.getByRole('checkbox');
+      assert.equal(await consent.isChecked(),false);
+      assert.equal(await submit.isEnabled(),false);
+      if(!enabled){
+        assert.ok(await frame.getByText('Referral is not available on the website yet. No details have been collected.',{exact:true}).isVisible());
+        assert.ok(await frame.getByLabel('Their name',{exact:true}).isDisabled());
+        assert.equal(calls.filter(c=>c.action==='website-nonpayment-submit').length,0);
+        return;
+      }
+      await frame.getByLabel('Their name',{exact:true}).fill('Synthetic referral');
+      await frame.getByLabel('WhatsApp number',{exact:true}).fill('+12025550123');
+      await frame.locator('textarea').fill('Synthetic fixture only');
+      assert.equal(await submit.isEnabled(),false);
+      await consent.check();
+      assert.ok(await submit.isEnabled());
+      await submit.click();
+      const retry=frame.getByRole('button',{name:'Retry same submission',exact:true});
+      await retry.waitFor();
+      assert.ok(await frame.locator('textarea').isDisabled());
+      assert.ok(await consent.isDisabled());
+      await retry.click();
+      await frame.getByText('Your referral has been shared privately with our team.',{exact:true}).waitFor();
+      assert.ok(await frame.getByText('WD-REF-0123456789ABCDEF01234567',{exact:true}).isVisible());
+      assert.equal(calls.filter(c=>c.action==='website-nonpayment-submit').length,2);
+    });
+   },{referral:enabled,touch:width<768,height:width===280?653:900});
+  }
  }
  // Focused visual matrix; no login, provider payment or customer write.
  if(process.env.FOCUSED_QA_WIDTHS!=='desktop-only'){
