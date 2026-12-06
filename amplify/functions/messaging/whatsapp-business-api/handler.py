@@ -834,17 +834,39 @@ def _list_catalog_products(catalog_id: str, params: Dict) -> Dict:
     user could not see."""
     if not catalog_id:
         return _resp(400, {'error': 'catalogId is required'})
-    limit = str(params.get('limit', '100'))
+    try:
+        limit = int(params.get('limit', '100'))
+    except (TypeError, ValueError):
+        return _resp(400, {'error': 'Invalid catalog page size'})
+    if not 1 <= limit <= 100:
+        return _resp(400, {'error': 'Invalid catalog page size'})
+    after = params.get('after')
+    if after is not None and (not isinstance(after, str) or not after or len(after) > 2048):
+        return _resp(400, {'error': 'Invalid catalog cursor'})
     fields = 'id,name,retailer_id,price,currency,availability,description,image_url,url'
-    gp: Dict = {'fields': fields, 'limit': limit}
+    gp: Dict = {'fields': fields, 'limit': str(limit)}
+    if after:
+        gp['after'] = after
     search = params.get('search')
     if search:
         gp['filter'] = json.dumps({'name': {'i_contains': search}})
     result = _graph_api(f'{catalog_id}/products', params=gp)
-    if 'error' in result:
-        return _resp(400, result)
+    if not isinstance(result, dict) or 'error' in result or not isinstance(result.get('data'), list):
+        return _resp(502, {'error': 'META_CATALOG_READ_FAILED'})
+    paging = result.get('paging') or {}
+    if not isinstance(paging, dict):
+        return _resp(502, {'error': 'META_CATALOG_PAGING_INVALID'})
+    cursor = None
+    if paging.get('next'):
+        cursors = paging.get('cursors') or {}
+        cursor = cursors.get('after') if isinstance(cursors, dict) else None
+        if (not isinstance(cursor, str) or not cursor or len(cursor) > 2048
+                or cursor == after or not result['data']):
+            return _resp(502, {'error': 'META_CATALOG_PAGING_INVALID'})
     products = []
-    for it in result.get('data', []):
+    for it in result['data']:
+        if not isinstance(it, dict) or not it.get('id'):
+            return _resp(502, {'error': 'META_CATALOG_ITEM_INVALID'})
         products.append({
             'id': it.get('id', ''),
             'retailerId': it.get('retailer_id', ''),
@@ -856,7 +878,8 @@ def _list_catalog_products(catalog_id: str, params: Dict) -> Dict:
             'imageUrl': it.get('image_url', ''),
             'url': it.get('url', ''),
         })
-    return _resp(200, {'products': products, 'count': len(products)})
+    return _resp(200, {'products': products, 'count': len(products),
+                       'paginationVersion': 1, 'nextCursor': cursor})
 
 
 def _create_catalog_product(body: Dict) -> Dict:
