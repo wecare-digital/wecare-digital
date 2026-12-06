@@ -40,10 +40,15 @@ class Page(HTMLParser):
         self.links = []
         self.stylesheets = []
         self.checkout_loading_shells = 0
+        self.public_theme_markers = 0
+        self.classes = set()
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
         attributes = dict(attrs)
+        self.classes.update((attributes.get('class') or '').split())
+        if attributes.get('data-public-auth-button-theme') == 'active':
+            self.public_theme_markers += 1
         if 'data-checkout-route-loading' in attributes and attributes.get('aria-busy') == 'true':
             self.checkout_loading_shells += 1
         if tag == 'a':
@@ -67,10 +72,21 @@ def check_html(path, html, export_dir=None):
         if export_dir is not None and not (export_dir / stylesheet.lstrip('/')).is_file():
             failures.append(f'{path}: missing exported public stylesheet')
         return failures
-    failures = [f'{path}: missing {tag}' for tag in ('header', 'footer', 'h1', 'main')
-                if tag not in page.tags]
-    if path == '/checkout/' and page.checkout_loading_shells != 1:
-        failures.append(f'{path}: expected one static busy checkout shell')
+    # The owner-approved canonical checkout is the ONLY focused transaction
+    # route. Legacy checkout URLs and other public pages keep their old chrome.
+    focused_checkout = path == '/checkout/'
+    required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
+    failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
+    if focused_checkout:
+        if page.checkout_loading_shells != 1:
+            failures.append(f'{path}: expected one static busy checkout shell')
+        if page.public_theme_markers != 1:
+            failures.append(f'{path}: expected exactly one active public theme marker')
+        if 'footer' in page.tags or page.classes.intersection({'ft-footer', 'public-action-tail', 'public-share', 'wc-policy', 'wc-langbar'}):
+            failures.append(f'{path}: unexpected promotional checkout chrome')
+        for href in ('/contact/', '/terms/', '/privacy/'):
+            if href not in page.links:
+                failures.append(f'{path}: required legal/support destination missing: {href}')
     for href in page.links:
         parsed = urlsplit(href)
         if parsed.hostname in RETIRED_HOSTS:
@@ -99,8 +115,39 @@ def check_html(path, html, export_dir=None):
             elif not (target.is_file() or (target / 'index.html').is_file()
                       or target.with_suffix('.html').is_file()):
                 failures.append(f'{path}: missing exported destination {href}')
-    if 'https://wa.me/message/APDM5HUWH26SG1' not in page.links:
+    widget_present = 'https://wa.me/message/APDM5HUWH26SG1' in page.links
+    if focused_checkout and widget_present:
+        failures.append(f'{path}: unexpected default WhatsApp widget')
+    if not focused_checkout and not widget_present:
         failures.append(f'{path}: default WhatsApp widget missing')
+    return failures
+
+
+def check_focused_checkout_contract():
+    """Positive and negative fixtures exercise the actual exported-HTML parser."""
+    header = '<header><a href="/checkout/">Checkout</a><a href="/contact/">Contact</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a></header>'
+    marker = '<span hidden data-public-auth-button-theme="active"></span>'
+    main = '<main data-checkout-route-loading="" aria-busy="true"><h1>Checkout</h1></main>'
+    tail = '<footer><a href="https://wa.me/message/APDM5HUWH26SG1">Support</a></footer>'
+    focused = header + marker + main
+    cases = [
+        ('focused checkout', '/checkout/', focused, None),
+        ('missing theme', '/checkout/', header + main, 'expected exactly one active public theme marker'),
+        ('duplicate theme', '/checkout/', focused + marker, 'expected exactly one active public theme marker'),
+        ('footer returned', '/checkout/', focused + tail, 'unexpected promotional checkout chrome'),
+        ('floating widget returned', '/checkout/', focused + '<a href="https://wa.me/message/APDM5HUWH26SG1">Support</a>', 'unexpected default WhatsApp widget'),
+        ('missing terms', '/checkout/', focused.replace('href="/terms/"', 'href="/other/"'), 'required legal/support destination missing: /terms/'),
+        ('missing busy state', '/checkout/', focused.replace('aria-busy="true"', 'aria-busy="false"'), 'expected one static busy checkout shell'),
+        ('normal public chrome', '/orders/', header + main + tail, None),
+        ('legacy checkout keeps chrome', '/checkout/status/', header + main + tail, None),
+        ('legacy missing footer', '/checkout/success/', focused, 'missing footer'),
+        ('normal missing widget', '/orders/', header + main + '<footer></footer>', 'default WhatsApp widget missing'),
+    ]
+    failures = []
+    for label, path, html, expected in cases:
+        actual = check_html(path, html)
+        if (expected is None and actual) or (expected is not None and not any(expected in item for item in actual)):
+            failures.append(f'focused checkout fixture {label}: {actual}')
     return failures
 
 
@@ -294,7 +341,7 @@ def main():
 
     # Run the same source checks in GitHub Verify and before Amplify deploy.
     # --live validates public HTML only and cannot attest an authenticated UI.
-    failures = [] if args.live else check_orders_history_source() + check_checkout_basket_source()
+    failures = [] if args.live else check_focused_checkout_contract() + check_orders_history_source() + check_checkout_basket_source()
     checked_paths = [] if args.source_only else paths()
     if checked_paths:
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:

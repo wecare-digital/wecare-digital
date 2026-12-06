@@ -22,6 +22,7 @@ const required = [
   [read('src/styles/tokens.css'), '--public-form-textarea-height: 116px;'],
   [read('src/styles/tokens.css'), '--public-form-focus-width: 2px;'],
   [read('src/pages/_app.tsx'), "data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }"],
+  [read('src/pages/_app.tsx'), 'focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" />'],
   [read('src/components/orders/SubmitRequestForm.tsx'), 'background:var(--public-lime-tint)'],
   [read('src/components/RotatingHero.tsx'), 'font-size:var(--public-hero-size)'],
   [read('src/pages/index.tsx'), 'font-size:var(--public-hero-size)'],
