@@ -637,7 +637,11 @@ try{
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       });
       for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change Requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
-        await page.goto(new URL('/checkout/#order=WD-ORD-QA0001&service='+service,origin).href,{waitUntil:'domcontentloaded'});
+        // Default Submit Request has only the order selector; the two alternate
+        // services append the explicit service. Keep the production parser strict.
+        const selection='#order=WD-ORD-QA0001'+(service==='submit-request'?'':'&service='+service);
+        const firstCall=calls.length;
+        await page.goto(new URL('/checkout/'+selection,origin).href,{waitUntil:'domcontentloaded'});
         const form=page.locator('.sr-form');
         await form.getByRole('textbox',{name:note,exact:true}).waitFor();
         await form.locator('.receipt-total').waitFor();
@@ -645,7 +649,11 @@ try{
           await checkPanel('.sr-form');
           assert.deepEqual(await heroStyle(),homeHeroStyle,'Home rhythm and typography');
           assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
+          assert.equal(new URL(page.url()).hash,selection,'Canonical request selection must survive navigation');
+          const statusAction=service==='submit-request'?'request-service-web-status':service==='request-amendment'?'request-amendment-web-status':'request-pickup-web-status';
+          assert.ok(calls.slice(firstCall).some(c=>c.action===statusAction&&c.body.selectedOrderNumber==='WD-ORD-QA0001'),'Exact synthetic service status was requested');
           const field=form.getByRole('textbox',{name:note,exact:true});
+          assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
           await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
           assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','0px','0px','2px','0px','none']);

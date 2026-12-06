@@ -555,7 +555,8 @@
   transition: background-color .18s, color .18s;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(textarea[data-public-form-field], .sr-form textarea, .osf-field textarea, [data-public-field-group="appointment"] textarea) {
-  min-height: var(--public-form-textarea-height); resize: vertical;
+  --public-ordinary-field-min-block-size: var(--public-form-textarea-height);
+  min-height: var(--public-form-textarea-height); min-block-size: var(--public-form-textarea-height); resize: vertical;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"]) {
   --control-h: var(--public-form-control-height);
@@ -696,7 +697,7 @@
     background-color:transparent;
     outline:0;
     box-shadow:none;
-    min-block-size:var(--public-form-control-height);
+    min-block-size:var(--public-ordinary-field-min-block-size,var(--public-form-control-height));
     padding-inline:2px;
     transition:border-color .18s;
   }
@@ -738,9 +739,6 @@
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]).phone-control {padding-inline:8px;}
-  /* Match the full shared field selector so its single-line size cannot
-   * override the multiline minimum, including inside the design gallery. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form textarea,.osf-field textarea,[data-public-field-group="appointment"] textarea,textarea[data-public-form-field]):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]) {min-block-size:var(--public-form-textarea-height);min-height:var(--public-form-textarea-height);}
   /* A readable existing label supplies a secondary keyboard-focus cue,
    * without a dark border or an extra status label. */
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(label:has(> :is(input,textarea,select):focus-visible),label:has(+ :is(input,textarea,select):focus-visible),.auth-label:has(+ .phone-control input:focus-visible)),
