@@ -911,14 +911,14 @@ const SupportWidget: React.FC = () => {
            NOTE for future edits in this block: no backticks in these comments. This file
            is a template literal, so a backtick ends the CSS early and the build fails with
            "Expected '</', got 'ident'" pointing at the comment rather than the cause. */
-        .wc-wa{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#d1f470;color:#1a3a2a;display:grid;place-items:center;text-decoration:none;transition:background-color .2s}
+        .wc-wa{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#d1f470;color:var(--public-text,#1a1a1a);display:grid;place-items:center;text-decoration:none;transition:background-color .2s}
         .wc-wa:hover{background:#c5e866}
         /* OPAQUE #1a3a2a. This was rgba(26,58,42,.22), which over the lime pill behind it
            composites to rgb(169,203,97) and measures 1.48:1 - under the 3:1 WCAG 1.4.11
            asks of a focus indicator. Opaque dark green on lime #d1f470 is 10.04:1, and it
            is the pair this design language already uses for type on lime, so the focused
            state looks like the rest of the system rather than like a new treatment. */
-        .wc-wa:focus-visible{outline:3px solid #1a3a2a;outline-offset:2px}
+        .wc-wa:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
         .wc-wa svg{width:23px;height:23px;display:block}
         .wc-sep{width:1px;height:24px;background:var(--public-brand-lime);flex:0 0 auto}
 
@@ -935,7 +935,7 @@ const SupportWidget: React.FC = () => {
            same tint marks the ACTIVE ROW inside the panel, so using it on the trigger as well
            meant one colour saying two different things a few pixels apart. The chip now
            signals only real state - focus, and busy. */
-        .wc-chip{position:relative;display:inline-flex;align-items:center;height:44px;min-width:56px;justify-content:center;padding:0 9px 0 11px;border:0;border-radius:9999px;background:transparent;color:#1a3a2a;font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
+        .wc-chip{position:relative;display:inline-flex;align-items:center;height:44px;min-width:56px;justify-content:center;padding:0 9px 0 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
         .wc-chip[aria-disabled='true']{cursor:progress}
         /* FOCUS IS A RING, NEVER A FILL, and that is a cross-browser correctness fix rather
            than a preference.
@@ -952,7 +952,7 @@ const SupportWidget: React.FC = () => {
            Two changes make it robust rather than dependent on that resolution: the fill is
            gone, so the worst case is a legible focus ring instead of a state that reads as
            "selected", and focus is only returned when the panel was closed by keyboard. */
-        .wc-chip:focus-visible{outline:3px solid #1a3a2a;outline-offset:2px}
+        .wc-chip:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
         /* margin-inline-start, so the chevron sits after the label in either direction. The
            two borders are NOT logical on purpose: rotated 45deg they form a chevron pointing
            DOWN, which is an orientation rather than a side, and mirroring it would point it
@@ -997,7 +997,7 @@ const SupportWidget: React.FC = () => {
            font-size:16px stays for iOS Safari, which zooms the viewport when a focused form
            control is under 16px and does not zoom back out on blur. Layout.css happens to
            force 16px on every input anyway, but this must not depend on that. */
-        .wc-search input{flex:1 1 68px;width:auto;min-width:0;min-height:42px;height:auto;border:0;border-radius:0;outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a}
+        .wc-search input{flex:1 1 68px;width:auto;min-width:0;min-height:42px;height:auto;border:0;border-radius:0;outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a)}
         .wc-search > :global(.public-search-clear){margin-inline-start:auto}
         .wc-search input:focus{border:0;box-shadow:none;outline:0}
         .wc-search input::placeholder{color:var(--public-muted);font-weight:400}
@@ -1025,13 +1025,13 @@ const SupportWidget: React.FC = () => {
            which also makes the panel's height predictable at 5 rows plus the search field. */
         /* text-align:start, not left: a language row holds a native name, and in Arabic or
            Urdu that name has to begin at the reader's starting edge. */
-        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:#1a3a2a;text-align:start;cursor:pointer;transition:background-color .12s}
+        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a);text-align:start;cursor:pointer;transition:background-color .12s}
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
         .wc-row.is-active{background:var(--public-nav-hover)}
         .wc-row.is-on{background:var(--public-brand-lime)}
-        .wc-row:focus-visible{outline:3px solid #1a3a2a;outline-offset:-3px}
+        .wc-row:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:-3px}
         .wc-row-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .wc-row-code{flex:0 0 auto;font-size:var(--public-meta-size);font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
         .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1}

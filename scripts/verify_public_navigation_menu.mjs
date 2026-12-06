@@ -62,7 +62,7 @@ async function verifyCartCount(page,cart){
       assert.ok(geometry.fits&&geometry.handleClear&&geometry.inViewport&&geometry.textFits&&geometry.clickable,
         'Readable badge inside hit target and viewport, clear of handle: '+JSON.stringify({label,dir,geometry}));
       assert.equal(geometry.fontSize,'12px');
-      assert.equal(geometry.color,'rgb(26, 58, 42)');
+      assert.equal(geometry.color,'rgb(26, 26, 26)');
       assert.equal(geometry.background,'rgb(209, 244, 112)');
       assert.equal(geometry.direction,'ltr');
       assert.equal(geometry.height,18);
@@ -130,7 +130,7 @@ try{
         // 160px is an extreme zoom stress case for navigation, not a supported device width.
         if(width>=280)await verifyCartCount(page,cart);
         const readHeader=el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,radius:s.borderRadius,color:s.color,border:s.borderTopWidth};};
-        assert.deepEqual(await cart.evaluate(readHeader),{background:'rgba(0, 0, 0, 0)',radius:'10px',color:'rgb(26, 58, 42)',border:'0px'},'Cart idle: no fill or border');
+        assert.deepEqual(await cart.evaluate(readHeader),{background:'rgba(0, 0, 0, 0)',radius:'10px',color:'rgb(26, 26, 26)',border:'0px'},'Cart idle: no fill or border');
         if(width===1440){
           await trigger.hover();
           await waitForBackground(page,'.nav-trigger','rgb(209, 244, 112)');
@@ -142,7 +142,7 @@ try{
           const cartHover=await cart.evaluate(readHeader);
           assert.equal(cartHover.background,menuHover.background,'Cart and menu hover surfaces match');
           assert.equal(cartHover.radius,menuHover.radius,'Cart and menu hover radii match');
-          assert.equal(cartHover.color,'rgb(26, 58, 42)');
+          assert.equal(cartHover.color,'rgb(26, 26, 26)');
           await page.mouse.move(0,0);
           await waitForBackground(page,'.hdr-cart','rgba(0, 0, 0, 0)');
           assert.equal(await cart.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Cart returns to transparent');
