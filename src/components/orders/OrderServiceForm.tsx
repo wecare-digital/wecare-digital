@@ -181,7 +181,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     const rows = linked ? requestsByOrder[ linked ] || [] : [];
     return <OrderServiceFrame title="View Response" heading="Read your replies" orderNumber={ linked } description="Responses shared by our team for this order.">
       { loaded ? rows.length ? <CustomerOrderRequests id="attached-response-history" requests={ rows } initiallyOpen />
-        : <p role="status">No response has been shared for this order yet.</p>
+        : <p role="status">{ trackUnavailable?.[ linked ] ? "No paid-service response has been shared for this order yet." : "No response has been shared for this order yet." }</p>
         : <p role="status">Responses are not available. Refresh My Orders and try again.</p> }
       { linked && trackUnavailable?.[ linked ] && <p role="alert">Tracking replies are temporarily unavailable. Refresh Orders to try again.</p> }
       { linked && <DropDocsOrderHistory key={ linked } token={ token } orderNumber={ linked } /> }
