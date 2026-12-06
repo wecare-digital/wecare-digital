@@ -275,7 +275,7 @@ try {
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
       const fieldStyle = await sampleNote.evaluate(el => {
         const s = getComputedStyle(el);
-        return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
+        return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
       });
       assert.equal(fieldStyle.radius, '6px');
       assert.ok(fieldStyle.height >= 116);
@@ -286,6 +286,8 @@ try {
         assert.equal(fieldStyle.background, 'rgb(232, 238, 215)');
         assert.equal(fieldStyle.outline, '2px');
         assert.equal(fieldStyle.outlineStyle, 'solid');
+        assert.equal(fieldStyle.outlineColor, 'rgb(107, 114, 128)');
+        assert.equal(fieldStyle.outlineOffset, '-2px');
         assert.equal(fieldStyle.shadow, 'none');
         assert.deepEqual(fieldStyle.borders, ['0px','0px','0px','0px']);
         assert.equal(fieldStyle.image, 'none');
@@ -294,6 +296,7 @@ try {
       if (!scenario.forcedColors) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
+        assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to borderless on blur');
       }
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();

@@ -275,8 +275,22 @@ async function runScenario(browser,width,mode) {
       phase='enter synthetic profile name';
       const firstName=page.getByLabel('First name',{exact:true});
       const lastName=page.getByLabel('Last name',{exact:true});
+      const fieldState=field=>field.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {bg:s.backgroundColor,color:s.outlineColor,offset:s.outlineOffset,width:s.outlineWidth,style:s.outlineStyle,w:b.width,h:b.height};});
+      await firstName.blur();
+      const idleName=await fieldState(firstName);
+      assert.equal(idleName.bg,'rgb(232, 238, 215)');
+      assert.equal(idleName.style,'none');
       await firstName.fill('Synthetic');
+      const activeName=await fieldState(firstName);
+      assert.equal(activeName.bg,idleName.bg,'Typing retains the resting fill');
+      assert.equal(activeName.color,'rgb(107, 114, 128)');
+      assert.equal(activeName.offset,'-2px');
+      assert.equal(activeName.width,'2px');
+      assert.equal(activeName.style,'solid');
+      assert.equal(activeName.w,idleName.w);
+      assert.equal(activeName.h,idleName.h);
       await lastName.fill('Customer');
+      assert.equal((await fieldState(firstName)).style,'none','Filled field clears its border when focus leaves');
       const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
         const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
         return {columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
@@ -832,21 +846,22 @@ async function verifyPaidRequestJourney(amendment = false) {
       const fields = [form.getByRole('textbox', { name: noteLabel })];
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
       for (const field of fields) {
-        // Match docs/unify: borderless ordinary fields, including focus.
-        // The black internal mark must remain visible; do not merely remove
-        // the legacy ring assertion or allow a background-only focus state.
+        // Match docs/unify: the ordinary field stays borderless at rest.
+        // Focus paints a visible neutral-grey inset border without reflow.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const style = await field.evaluate(el => {
           const s = getComputedStyle(el), r = el.getBoundingClientRect();
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
         });
         assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
         assert.equal(style.font, '16px');
         assert.equal(style.shadow, 'none');
         assert.equal(style.outline, 'solid');
         assert.equal(style.outlineWidth, '2px');
+        assert.equal(style.outlineColor, 'rgb(107, 114, 128)');
+        assert.equal(style.outlineOffset, '-2px');
         assert.equal(style.bg, 'rgb(232, 238, 215)');
         assert.equal(style.image, 'none');
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
@@ -854,8 +869,9 @@ async function verifyPaidRequestJourney(amendment = false) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage };
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage, outline:s.outlineStyle };
         });
+        assert.equal(resting.outline, 'none', 'Normal focus border clears on blur');
         assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
         assert.equal(resting.bg, 'rgb(232, 238, 215)');
         assert.equal(resting.shadow, 'none');

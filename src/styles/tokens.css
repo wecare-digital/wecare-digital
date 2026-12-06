@@ -241,6 +241,8 @@
   --public-form-control-height: 52px;
   --public-form-textarea-height: 116px;
   --public-form-focus-width: 2px;
+  --public-form-focus-color: var(--text-muted);
+  --public-form-focus-offset: calc(-1 * var(--public-form-focus-width));
   --public-card-radius: 16px;
   --public-feature-radius: 20px;
   --public-card-surface: var(--public-bg);

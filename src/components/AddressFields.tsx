@@ -265,7 +265,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           border-bottom-color:var(--public-brand-green);
           box-shadow:0 2px 0 0 var(--public-brand-green);
         }
-        input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        input:focus-visible{outline:var(--public-form-focus-width) solid var(--public-form-focus-color);outline-offset:var(--public-form-focus-offset)}
         input[aria-invalid='true']{
           border-bottom-color:var(--public-brand-green);
           box-shadow:0 2px 0 0 var(--public-brand-green);
