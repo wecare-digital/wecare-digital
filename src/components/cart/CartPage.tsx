@@ -14,6 +14,7 @@ import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../RotatingHero';
+import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutProfile from '../CheckoutProfile';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
@@ -1990,8 +1991,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           respects reduced motion. The global action dock is mounted once by _app. */}
       <RotatingHero
         ariaLabel="WECARE.DIGITAL customer"
-        frame="Checkout"
-        words={ [] }
+        { ...CHECKOUT_REVIEW_HERO }
         mobileFoundation
         compact
       >

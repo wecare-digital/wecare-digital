@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import CartPage from '../../components/cart/CartPage';
 import RotatingHero from '../../components/RotatingHero';
+import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutStatus from './status';
 import CheckoutRequest from '../../components/cart/CheckoutRequest';
 import CheckoutActive from '../../components/cart/CheckoutActive';
@@ -54,8 +55,7 @@ export default function CheckoutPage (): React.ReactElement {
       <div data-checkout-route-loading="" aria-busy="true">
         <RotatingHero
           ariaLabel="WECARE.DIGITAL customer"
-          frame="Checkout"
-          words={ [] }
+          { ...CHECKOUT_REVIEW_HERO }
           mobileFoundation
           compact
         >

@@ -429,6 +429,10 @@ try {
       if (await pill.count() !== (staticHeading ? 0 : 1)) throw new Error('Missing or duplicated shared hero pill');
       const words = pill.locator('.rp-cyc-word');
       result.words = staticHeading ? [] : (await words.allTextContents()).map(value => value.trim());
+      // Only the ordinary checkout review is promotional-free but rotating.
+      // Recovery, invoice and request outcomes keep their own transactional headings.
+      const checkoutReview = snapshot && /^\/checkout\/?$/.test(actual.pathname) && await page.locator('.cart-in').count() === 1;
+      if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['confirm','verify','pay','continue']))) result.failures.push('Checkout review must retain the approved four-word rotating hero');
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
       if (!result.frame || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');

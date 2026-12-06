@@ -56,6 +56,10 @@ assert.ok(!read('src/components/ElsewhereTravelAssistant.tsx').includes('var(--p
 // The static route shell must remain presentation-only: all actual customer
 // journeys mount after the existing URL/storage ownership and recovery logic.
 const checkoutRoute = read('src/pages/checkout/index.tsx');
+const checkoutReview = read('src/components/cart/CartPage.tsx');
+const checkoutHero = read('src/content/checkoutHero.ts');
+assert.ok(checkoutReview.includes('{ ...CHECKOUT_REVIEW_HERO }') && checkoutRoute.includes('{ ...CHECKOUT_REVIEW_HERO }'), 'Checkout review and its initial shell must share the rotating hero');
+assert.ok(checkoutHero.includes("homeHeroWords( ['confirm', 'verify', 'pay', 'continue'] )") && checkoutHero.includes("frame: 'Checkout: review and'"), 'Restore the approved four-word checkout hero');
 const pending = checkoutRoute.slice(checkoutRoute.indexOf('  if ( screen === null ) return'), checkoutRoute.indexOf("  if ( screen.kind === 'active' ) return"));
 assert.ok(pending.includes('<RotatingHero') && pending.includes('mobileFoundation') && pending.includes('compact'), 'Pending checkout needs shared compact hero geometry');
 assert.ok(pending.includes('data-checkout-route-loading="" aria-busy="true"') && pending.includes('role="status"'), 'Pending checkout must remain an identifiable busy state');

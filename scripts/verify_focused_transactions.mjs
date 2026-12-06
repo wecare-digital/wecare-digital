@@ -116,6 +116,15 @@ try{
     // Let the pending request render once; keep the quote unresolved until
     // these checks establish that nothing payable or verbose is shown.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await check('shared Checkout review hero',async()=>{
+      const hero=page.locator('h1.rh-head');
+      assert.equal(await hero.count(),1);
+      assert.notEqual(await hero.getAttribute('data-public-static-heading'),'true');
+      assert.equal(await hero.locator('.rp-mark').count(),1);
+      assert.deepEqual((await hero.locator('.rp-cyc-word').allTextContents()).map(word=>word.trim()),['confirm','verify','pay','continue']);
+      assert.match(await hero.textContent(),/Checkout: review and/);
+      assert.equal(await page.locator('.rh-sub').textContent(),'Review your order and pay securely.');
+    });
     await check('no wizard',async()=>assert.equal(await page.getByRole('navigation',{name:'Checkout progress'}).count(),0));
     await check('single item without quantity controls',async()=>{
       assert.equal(await page.locator('.cart-row').count(),1);
