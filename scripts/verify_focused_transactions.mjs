@@ -334,6 +334,14 @@ try{
       await page.getByLabel('WhatsApp number',{exact:true}).waitFor();
       await check('Auth Home surface and responsive form',async()=>{
         await checkPanel('.auth-card.public-auth-task-container');
+        const phone=page.getByLabel('WhatsApp number',{exact:true});
+        await phone.blur();
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth idle field uses approved tint');
+        await phone.fill('9000000000');
+        await phone.blur();
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth filled field uses approved tint');
+        await phone.fill('');
+        await phone.blur();
         const button=page.locator('.auth-card').getByRole('button',{name:'Sign in',exact:true});
         assert.ok(await button.isVisible());
         assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
@@ -350,6 +358,17 @@ try{
       await page.locator('.receipt-total dd').waitFor();
       await check('Checkout Home surface, one item and responsive form',async()=>{
         await checkPanel('.cart-in.public-auth-task-container');
+        const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');
+        const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
+        const idle=await idleColors();
+        assert.ok(idle.length>=10,'Required form controls are open and visible');
+        assert.ok(idle.every(f=>f.color==='rgb(232, 238, 215)'),JSON.stringify(idle));
+        const first=page.getByLabel('First name',{exact:true});
+        await first.fill('Synthetic');
+        await first.blur();
+        assert.ok((await idleColors()).every(f=>f.color==='rgb(232, 238, 215)'),'Filled fields retain the approved tint');
+        await first.fill('');
+        await first.blur();
         assert.equal(await page.locator('.cart-row').count(),1);
         assert.equal(await page.locator('.cart-qty').count(),0);
         assert.equal(await page.locator('.receipt-total dd').textContent(),'₹1.00');
