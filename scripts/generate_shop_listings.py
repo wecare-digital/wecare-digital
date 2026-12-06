@@ -309,6 +309,14 @@ def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[s
         raise ProjectionError("a product slugged 'page' would collide with /shop/page/N/")
     listed.sort(key=lambda r: SHELF_ORDER.index(str(r.get("slug"))))
     listings = [listing_for(row, projection) for row in listed]
+    # Public SKUs are literal variant SKUs, not a derived or truncated display alias.
+    for row, listing in zip(listed, listings):
+        sku = row["variants"][0].get("sku")
+        if not isinstance(sku, str) or not sku or sku != sku.strip() or sku != listing["sku"]:
+            raise ProjectionError(f"{listing['slug']}: missing or inconsistent ProductsTable SKU")
+    skus = [x["sku"].casefold() for x in listings]
+    if len(set(skus)) != len(skus):
+        raise ProjectionError("duplicate SKU among published product variants")
     return render(listings), listings, skipped
 
 

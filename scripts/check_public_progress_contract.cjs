@@ -21,10 +21,10 @@ for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['Va
   assert.ok(source.includes('<PublicProgressSlider'),name);
   assert.ok(!source.includes(forbidden),name+' redundant control');
 }
-// Shop now uses the approved responsive catalogue grid rather than a scroll rail.
-// Keep its search, catalogue semantics and crawlable detail links under regression coverage.
+// The approved responsive catalogue replaces the old scroll rail; retain grid, search and real detail-link checks.
 const shop=read('src/components/ShopListingView.tsx');
 for (const fragment of ['<BlogSearch','className="shop-grid"','display:grid;grid-template-columns:repeat(auto-fit','visible.map( listing =>','className="shop-card-action" href={ listing.href }','aria-label={ filtering ? \'Matching products\' : \'Catalogue\' }']) assert.ok(shop.includes(fragment),'Shop catalogue: '+fragment);
-for (const retired of ['<PublicProgressSlider','className="shop-arrow"']) assert.ok(!shop.includes(retired),'Shop retired rail: '+retired);
+assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:grid;grid-template-columns:repeat\(auto-fit/.test(shop),'Shop uses an adaptive catalogue grid');
+assert.ok(!/PublicProgressSlider|shop-pager|shop-arrow|overflow-x:\s*auto/.test(shop),'Shop has no redundant horizontal catalogue controls');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 console.log('Shared public progress contract passed.');

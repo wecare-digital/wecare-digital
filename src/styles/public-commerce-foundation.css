@@ -705,14 +705,31 @@
   }
 }
 
-/* Soft tinted field surfaces distinguish editable controls from the Home-style tint.
- * Do not override focus/invalid/disabled handling or action-button styling. */
+/* Auth and Checkout share an opaque tint, including empty, filled and
+ * invalid idle fields. Preserve the existing active focus mark and dropdown
+ * interaction styling. The inner phone input uses its wrapper surface. */
+:root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
+  --control-bg:var(--public-task-field-surface);
+}
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container :is(
-  .phone-control:not(:focus-within), .code-control:not(:focus):not([aria-invalid="true"]),
-  .checkout-profile-grid input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
-  .address-fields input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
-  .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"]):not([aria-invalid="true"])
+  .phone-control:not(:focus-within), .code-control:not(:focus),
+  .checkout-profile-grid input:not([type="hidden"]):not(:focus),
+  .address-fields input:not([type="hidden"]):not(:focus),
+  .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"])
 ) { background-color:var(--public-task-field-surface); }
+:root:has([data-public-auth-button-theme="active"]) .public-auth-task-container .phone-control>input {
+  background-color:transparent;
+}
+@media(forced-colors:none) {
+  /* Browser autofill uses an internal important background. Paint the same
+   * field surface with an inset layer only while unfocused. */
+  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container :is(
+    .checkout-profile-grid input,.address-fields input,.code-control,.phone-control>input
+  ):-webkit-autofill:not(:focus) {
+    -webkit-box-shadow:0 0 0 1000px var(--public-task-field-surface) inset;
+    -webkit-text-fill-color:var(--public-text);
+  }
+}
 
 /* Keep section names available to assistive technology without adding visual
  * subdivisions to the continuous primary checkout form. */

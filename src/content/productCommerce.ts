@@ -1,20 +1,12 @@
-export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
-  'grahak-os': 'GOS7K4M2',
-  'sehat': 'BRX5N8Q3',
-  'elsewhere-visa': 'EVS9P4L7',
-  'elsewhere-trip': 'ETR6M3K8',
-  'expo-week': 'EXP4Q7N5',
-  'dastavez-drafting': 'DDF8K5P2',
-  'dastavez-registration': 'DRG7M4Q9',
-  'dastavez-legal-reference': 'DLR5P8K3',
-  'guided-resolution': 'CGR9N6M4',
-  'file-assist': 'CCS7K3P8',
-  'paperwork': 'CPW5M9Q2',
-  'ritual-guru-puja-guidance': 'RPG8N4K6',
-  'ritual-guru-diy-puja-kit': 'RDK6P3M9',
-  'anew': 'ANW7Q5K2',
-  'hunar-kaushal': 'KSL9M2Q4',
-  'hunar-prastuti': 'PST7K4N2',
+import { SHOP_LISTINGS } from './shopProducts';
+
+/** Published product SKUs come from the generated ProductsTable snapshot.
+ * Order-only services retain their existing identifiers; no checkout identity
+ * is truncated or recoded merely for presentation. */
+const PUBLIC_SKUS: Readonly<Record<string, string>> = Object.fromEntries(
+  SHOP_LISTINGS.flatMap( listing => listing.sku ? [ [ listing.slug, listing.sku ] ] : [] ),
+);
+const ORDER_ONLY_SKUS: Readonly<Record<string, string>> = {
   'niji-setu': 'NJS5K8Q3',
   'submit-request': 'RSR7M2P9',
   'request-amendment': 'RAM5Q8K4',
@@ -22,10 +14,16 @@ export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
   'vault': 'RVT6K4Q8',
   'shipments-track': 'SHT8M5P3',
   'request-pickup': 'SHP7Q4N9',
-  'merchandise': 'PMD9Q3P6',
-  'kiosk': 'PKS7K5M4',
-  'contribute': 'CNT5Q2M8',
 };
+/** Keep the existing commerce-policy ownership for specialist tools; showing
+ * their SKU must not turn on a different purchase or policy flow. */
+const SPECIALIST_ROUTES = new Set( [ 'vayulok', 'elsewhere-activities', 'ritual-guru-ritva' ] );
+export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
+  ...ORDER_ONLY_SKUS,
+  ...Object.fromEntries( Object.entries( PUBLIC_SKUS ).filter( ( [ slug ] ) => !SPECIALIST_ROUTES.has( slug ) ) ),
+};
+export const productDisplaySku = ( slug: string ): string | undefined =>
+  PUBLIC_SKUS[ slug ] ?? ORDER_ONLY_SKUS[ slug ];
 
 export const PRODUCT_REFUNDS =
   'Cancellation eligibility depends on work performed and the disclosed terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.';

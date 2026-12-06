@@ -12,7 +12,7 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
  * Keep material limitations in full service details and do not invent benefits. */
 const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   "grahak-os": "Customer journeys and workflow consultation.",
-  "vayulok": "Free air-quality and weather insights; data may be delayed.",
+  "vayulok": "Local air-quality and weather insights; data may be delayed.",
   "sehat": "Medical travel and appointment planning.",
   "elsewhere-visa": "Visa preparation, paperwork and tracking.",
   "elsewhere-trip": "Personalised trip and itinerary planning.",
@@ -118,6 +118,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             { visible.map( listing => (
               <article key={ listing.slug } className="shop-card">
                 <h2 className="shop-card-name">{ listing.name }</h2>
+                { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.sku }</p> }
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
                 { listing.formattedPrice && (
                   <span className="shop-card-foot">
@@ -148,8 +149,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             overflow-wrap:anywhere;box-shadow:none;
           }
           .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+          .shop-card-sku{margin:-4px 0 0;color:var(--public-muted);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body)}
-          .shop-card-foot{display:flex;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-brand-lime);min-width:0}
+          .shop-card-foot{display:flex;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
           .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
           .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}

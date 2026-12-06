@@ -7,7 +7,7 @@ import { type Crumb } from './Breadcrumbs';
 import type { ProductDef } from '../content/products';
 import type { BlogCard } from '../lib/public-blog';
 import PolicyDetails from './public/PolicyDetails';
-import { PRODUCT_SKU_BY_SLUG, productPolicyCopy } from '../content/productCommerce';
+import { PRODUCT_SKU_BY_SLUG, productDisplaySku, productPolicyCopy } from '../content/productCommerce';
 
 /**
  * One layout for every product page. Copy comes from src/content/products.ts.
@@ -91,8 +91,8 @@ const ProductPage: React.FC<ProductPageProps> = ( {
   mobileFoundation = true,
 } ) => {
   const hasAside = Array.isArray( blogCards ) && blogCards.length > 0;
-  const sku = PRODUCT_SKU_BY_SLUG[ product.slug ];
-  const policy = sku ? productPolicyCopy( product.slug, product.name, product.note ) : null;
+  const sku = productDisplaySku( product.slug );
+  const policy = PRODUCT_SKU_BY_SLUG[ product.slug ] ? productPolicyCopy( product.slug, product.name, product.note ) : null;
   const checkoutOwnedByBuyBox = Boolean( belowCta );
   return (
   <>
@@ -173,15 +173,15 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             route-specific conversation CTA above. */}
         { belowCta }
 
-        { sku && policy && (
+        { sku && (
           <div className="pdp-commerce">
             <p className="pdp-sku" data-wc-no-translate="true"><strong>SKU:</strong> <span className="pdp-sku-value">{ sku }</span></p>
-            <PolicyDetails
+            { policy && <PolicyDetails
               shipping={ policy.shipping }
               returns={ policy.returns }
               refunds={ policy.refunds }
               disclaimer={ policy.disclaimer }
-            />
+            /> }
           </div>
         ) }
 

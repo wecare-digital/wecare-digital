@@ -446,12 +446,21 @@ try {
             const cards=await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>({
               left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,
               text:el.querySelector('.shop-card-tag')?.textContent,
+              sku:el.querySelector('.shop-card-sku')?.textContent,
               label:el.querySelector('.shop-card-action')?.textContent,
               href:el.querySelector('.shop-card-action')?.getAttribute('href'),
               radius:getComputedStyle(el).borderTopLeftRadius
             })));
             assert.ok(cards.length>0&&cards.every(c=>c.left>=-2&&c.right<=dimensions.width+2&&c.text&&c.label==='Open'&&c.href&&c.radius==='14px'),name+': responsive card surface and real Open link');
-            assert.equal(await page.locator('.shop-pager,.shop-card-sku').count(),0,name+': redundant catalogue controls');
+            assert.equal(await page.locator('.shop-pager').count(),0,name+': redundant catalogue controls');
+            assert.ok(cards.every(c=>c.sku&&c.sku.startsWith('SKU: ')&&c.sku.length>5),name+': every card has its catalogue SKU');
+            assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
+            const first=cards[0];
+            const search=page.locator('#shop-q');
+            await search.fill(first.sku.slice(5));
+            await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-sku')?.textContent===sku,first.sku);
+            await search.fill('');
+            await page.waitForFunction(n=>document.querySelectorAll('.shop-card').length===n,cards.length);
           }
           if (interactionsOnly) {
             await verifyVoiceFallback(page, route, name);
