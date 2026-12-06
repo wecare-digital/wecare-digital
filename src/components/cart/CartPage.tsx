@@ -37,14 +37,14 @@ import type { CartItem, CheckoutLineItem } from '../../lib/cart';
 import type { ShopProduct } from '../../content/shop';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { formatPaiseINR } from '../../lib/money';
-import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY } from '../../lib/checkoutRoute';
+import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY, resolveCheckoutRoute } from '../../lib/checkoutRoute';
 // The WhatsApp catalogue hand-off. The page owns WHEN to claim; the module owns HOW, so the
 // request shape has one definition. See `src/lib/whatsappBasket.ts`.
 import {
   basketTokenFromUrl, claimBasket, claimMessage, rememberBasketToken, stripBasketParam,
   CLAIM_NOT_SHOWN_MESSAGE,
 } from '../../lib/whatsappBasket';
-import { CONTRIBUTION_AMOUNT_LABEL, CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
+import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
 import { colors } from '../../lib/design-tokens';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 /**
@@ -140,6 +140,29 @@ function cartFromDirectTestLink (): CartItem[] {
   window.history?.replaceState?.( null, '', window.location.pathname
     + ( remaining ? '?' + remaining : '' ) + window.location.hash );
   return items;
+}
+
+/** The explicit contribution entry is a cart selection, not payment consent.
+ * Replace the current local basket through the same one-item writer as Shop.
+ * Consume the selector only after successful storage; reload/OTP return must
+ * not re-add a removed or already paid contribution. Recovery/other selectors
+ * are never interpreted as a new contribution selection. */
+function cartFromContributionLink (): CartItem[] | null {
+  if ( typeof window === 'undefined' ) return null;
+  const query = new URLSearchParams( window.location.search );
+  const route = resolveCheckoutRoute( window.location.search, window.location.hash );
+  if ( route.kind !== 'review' || !route.explicit || query.get( 'contribute' ) !== '1' ) return null;
+  const choice = CONTRIBUTION_CHOICES[0];
+  if ( !choice || choice.paise !== 30000 ) throw new Error( 'CONTRIBUTION_UNAVAILABLE' );
+  const next = setContribution( choice.variantId );
+  if ( next.length !== 1 || !isContributionItem( next[0] ) || next[0].variantId !== choice.variantId || next[0].quantity !== 1 ) {
+    throw new Error( 'CONTRIBUTION_SELECTION_FAILED' );
+  }
+  query.delete( 'contribute' );
+  const remaining = query.toString();
+  window.history.replaceState( window.history.state, '', window.location.pathname
+    + ( remaining ? '?' + remaining : '' ) + window.location.hash );
+  return next;
 }
 
 /**
@@ -455,8 +478,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ items, setItems ] = useState<CartItem[]>( [] );
   const [ ready, setReady ] = useState<boolean>( false );
   const [ cartUnavailable, setCartUnavailable ] = useState( false );
-  const [ contributionReview, setContributionReview ] = useState( false );
-  const [ contributionReviewError, setContributionReviewError ] = useState( '' );
+  const [ contributionSelectionError, setContributionSelectionError ] = useState( '' );
   const [ quote, setQuote ] = useState<CheckoutQuote | null>( null );
   // Display-only server preview. It never enters payment prepare.
   const [ previewQuote, setPreviewQuote ] = useState<{ quote: CheckoutQuote; basket: string; token: string } | null>( null );
@@ -562,14 +584,15 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
   useEffect( () => {
     try {
-      setItems( cartFromDirectTestLink() );
-    } catch {
-      setCartUnavailable( true );
+      setItems( cartFromContributionLink() ?? cartFromDirectTestLink() );
+    } catch ( error ) {
+      if ( new URLSearchParams( window.location.search ).get( 'contribute' ) === '1' ) {
+        setContributionSelectionError( error instanceof Error && error.message === 'CONTRIBUTION_UNAVAILABLE'
+          ? CONTRIBUTION_UNAVAILABLE_MESSAGE : 'Could not update your cart. Check browser storage and reload.' );
+      } else setCartUnavailable( true );
       setReady( true );
       return undefined;
     }
-    const query = new URLSearchParams( window.location.search );
-    setContributionReview( query.get( 'contribute' ) === '1' && !query.has( 'basket' ) && !query.has( 'test' ) );
     setReady( true );
 
     // ASK THE READINESS QUESTION ONCE, ON ARRIVAL, so a returning customer is shown what we
@@ -592,41 +615,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     return () => { live = false; };
   }, [] );
 
-  // A deliberate review choice uses the existing single-contribution cart writer.
-  // Navigation alone never replaces an existing cart or initiates payment.
-  const finishContributionReview = ( select: boolean ): void => {
-    if ( proceedInFlightRef.current || busy || railTerminalRef.current || modalOpenRef.current ) return;
-    try {
-      if ( select ) {
-        const choice = CONTRIBUTION_CHOICES[0];
-        if ( !choice || choice.paise !== 30000 ) {
-          setContributionReviewError( 'Contributions are not available right now.' );
-          return;
-        }
-        const next = setContribution( choice.variantId );
-        if ( next.length !== 1 || !isContributionItem( next[0] ) || next[0].variantId !== choice.variantId ) {
-          setContributionReviewError( 'Could not prepare your contribution. Try again.' );
-          return;
-        }
-        setItems( next );
-        setQuote( null );
-        setQuoteFor( '' );
-        setQuoteRevision( previous => previous + 1 );
-        setNotice( { kind: 'none' } );
-        setPaymentBlocked( false );
-        setCartResetOffered( false );
-      }
-      const query = new URLSearchParams( window.location.search );
-      query.delete( 'contribute' );
-      const remaining = query.toString();
-      window.history?.replaceState?.( null, '', window.location.pathname + ( remaining ? '?' + remaining : '' ) + window.location.hash );
-      setContributionReview( false );
-      setContributionReviewError( '' );
-    } catch {
-      setContributionReviewError( 'Could not update your cart. Check browser storage and try again.' );
-    }
-  };
-
   // A read-only ProductsTable quote is mandatory before the website can start
   // Razorpay. Profile, delivery or cart edits trigger an independent fresh quote.
   // No payment attempt or provider order is created by this effect.
@@ -642,7 +630,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuoteNotice( 'Checkout is temporarily unavailable. Please try again later. Nothing has been charged.' );
       return () => { live = false; };
     }
-    if ( !ready || contributionReview || items.length === 0 || cartUnavailable ) {
+    if ( !ready || contributionSelectionError || items.length === 0 || cartUnavailable ) {
       setQuote( null );
       setQuoteFor( '' );
       setQuoteNotice( '' );
@@ -776,7 +764,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       if ( timeout !== undefined ) window.clearTimeout( timeout );
       controller.abort();
     };
-  }, [ items, ready, profile, profileStatus, quoteRevision, contributionReview, cartUnavailable ] );
+  }, [ items, ready, profile, profileStatus, quoteRevision, contributionSelectionError, cartUnavailable ] );
 
   /**
    * THE WHATSAPP BASKET CLAIM. Runs only when `?basket=` is present, and at most once.
@@ -1580,7 +1568,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         publicActionText( 'blocked' ) } );
       return;
     }
-    if ( contributionReview || modalOpenRef.current || basketClaimBusyRef.current ) return;
+    if ( contributionSelectionError || modalOpenRef.current || basketClaimBusyRef.current ) return;
     // Legacy channel hints must never start a WhatsApp payment from the site.
     if ( channel === 'whatsapp' ) {
       setNotice( { kind: 'quiet', message: 'Choose Pay to continue.' } );
@@ -1852,7 +1840,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     // `postPrepare` and `applyOutcome` are `useCallback(..., [])`, so they are referentially
     // stable for the life of this component and cannot go stale. The only live dependencies are
     // the two pieces of state read above.
-  }, [ profile, profileStatus, checkoutChannel, quote, quoteFor, quoteLoading, contributionReview, applyOutcome, postPrepare ] );
+  }, [ profile, profileStatus, checkoutChannel, quote, quoteFor, quoteLoading, contributionSelectionError, applyOutcome, postPrepare ] );
 
   /**
    * THE ONLY WAY INTO A CHECKOUT RUN, and it is a latch and nothing else.
@@ -1922,7 +1910,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     takePendingAction();
   }, [] );
 
-  const isEmpty = ready && !cartUnavailable && !contributionReview && items.length === 0;
+  const isEmpty = ready && !cartUnavailable && !contributionSelectionError && items.length === 0;
   const hasContribution = items.some( isContributionItem );
   const contributionOnly = items.length === 1 && hasContribution;
   const contributionNeedsReview = hasContribution && ( !contributionOnly || items[0].quantity !== 1 );
@@ -1934,10 +1922,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   } )();
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
-    && !basketClaimBusy && !contributionReview && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+    && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   // Display the ready amount, or a server preview during the required editor.
   const editorActive = Boolean( showProfile && checkoutAccessToken && !railTerminal );
-  const editorBlocked = busy || modalOpen || quoteLoading || basketClaimBusy || contributionReview
+  const editorBlocked = busy || modalOpen || quoteLoading || basketClaimBusy || contributionSelectionError
     || needsSingleItem || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
   const editorQuote = editorActive && !editorBlocked
@@ -2004,26 +1992,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         compact
       >
         <section className="cart-in unified-checkout-container public-auth-task-container" aria-label="Checkout" aria-busy={ !ready || undefined }>
-          { ( contributionReview || contributionOnly ) && <h2 className="cart-heading">Your contribution</h2> }
           { cartUnavailable && <PublicNotice mode="inline" tone="error" message="Your browser is blocking cart storage. Allow site storage and reload to continue." /> }
-          { ready && contributionReview && (
-            <section className="cart-contribution-review" aria-labelledby="contribution-review-title">
-              <h3 className="cart-subheading" id="contribution-review-title">Contribute { CONTRIBUTION_AMOUNT_LABEL }</h3>
-              <p className="cart-body">Review your total before paying. Nothing is charged until you choose to pay.</p>
-              { items.some( item => !isContributionItem( item ) ) && (
-                <p className="cart-status">Your current cart contains other items. Choosing this contribution replaces those items in the current cart. You can keep your current cart instead.</p>
-              ) }
-              { contributionReviewError && <PublicNotice mode="inline" tone="error" message={ contributionReviewError } /> }
-              <div className="cart-actions">
-                <button type="button" className="cart-auth-action cart-auth-primary" onClick={ () => finishContributionReview( true ) }>
-                  { items.some( item => !isContributionItem( item ) ) ? 'Replace cart and review contribution' : 'Review contribution' }
-                </button>
-                <button type="button" className="cart-auth-action" onClick={ () => finishContributionReview( false ) }>
-                  { items.length ? 'Keep current cart' : 'Cancel' }
-                </button>
-              </div>
-            </section>
-          ) }
+          { contributionSelectionError && <PublicNotice mode="inline" tone="error" message={ contributionSelectionError } /> }
 
           {isEmpty && (
             <div className="cart-empty">
@@ -2033,7 +2003,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             </div>
           )}
 
-          {ready && !contributionReview && items.length > 0 && (
+          {ready && !contributionSelectionError && items.length > 0 && (
             <>
               <div className="cart-review-grid">
               <div className="cart-details-panel">
@@ -2312,9 +2282,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              above it is wider, which is the same relationship .rh-sub has to .rh-head. */
           .cart-review-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}.cart-details-panel,.cart-payment-panel{min-width:0;display:grid;gap:16px;align-content:start}.cart-customer-summary,.cart-order-summary{min-width:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}.cart-panel-heading{margin:0 0 16px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);text-wrap:balance}.cart-customer-summary :global(.identity-card){margin-top:0}
           @media(max-width:800px){.cart-review-grid{grid-template-columns:minmax(0,1fr)}}
-          .cart-contribution-review{min-width:0;overflow-wrap:anywhere;padding:clamp(12px,4vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius)}
-          .cart-contribution-review .cart-actions{display:flex;flex-wrap:wrap;gap:10px}
-          .cart-heading{margin:0 0 12px;color:var(--public-heading);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
           .cart-subheading{margin:0;font-size:var(--public-card-size);line-height:var(--public-card-leading);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
 
 

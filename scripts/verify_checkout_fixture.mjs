@@ -205,12 +205,37 @@ async function runScenario(browser,width,mode) {
       if(geom.scroll>geom.width+2) failures.push(label+' horizontal overflow at '+width);
       if(result.violations.length) failures.push(label+' axe '+result.violations.map(v=>v.id).join(',')+' at '+width);
     }
+    // Seed an unrelated unpaid item in this isolated browser. The explicit
+    // contribution link replaces it immediately, before sign-in or prepare.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('qa-contribution-seeded')) return;
+      sessionStorage.setItem('qa-contribution-seeded','1');
+      localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId:'native:commerce-test-1',variantId:'WCTEST1R26',ref:'native:commerce-test-1:WCTEST1R26',slug:'',name:'Commerce Test - Rs 1',formattedPrice:'₹0.99',quantity:1}]));
+    });
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-    await page.locator('.cart-contribution-review').waitFor({state:'visible'});
-    await captureSnapshot('review');
-    assert.equal(prepare,0);
-    await page.getByRole('button',{name:'Review contribution',exact:true}).click();
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
+    assert.deepEqual(selectedBasket.map(({productId,variantId,quantity})=>({productId,variantId,quantity})),[{productId,variantId,quantity:1}]);
+    assert.equal(new URL(page.url()).searchParams.has('contribute'),false,'Contribution selector consumed');
+    assert.equal(await page.locator('.cart-row').count(),1);
+    assert.equal(await page.locator('.cart-contribution-review').count(),0);
+    assert.equal(await page.getByRole('button',{name:/Review contribution|Keep current cart/i}).count(),0);
+    assert.equal(await page.getByText('Your contribution',{exact:true}).count(),0);
+    assert.equal(prepare,0,'Selection must never prepare payment');
+    assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0,'Selection must never open payment');
+    // Reload and explicitly reselect: same single line, no quantity increase.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    await page.locator('.cart-remove').click();
+    await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
+    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
+    assert.equal(prepare,0);
+    await captureSnapshot('direct-contribution');
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
     assert.equal(await page.locator('.cart-pay-website').count(),0,'No Pay action without a verified quote');
     await captureSnapshot('signed-out');
@@ -1003,7 +1028,6 @@ async function verifyAccountRecovery() {
       const a=await first.newPage(),b=await second.newPage();
       for(const page of [a,b])page.setDefaultTimeout(20000);
       await a.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-      await a.getByRole('button',{name:'Review contribution',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       // A confirmed idle account returns to the existing basket, not an empty
       // recovery screen. A review hold remains on recovery and cannot offer Pay.
@@ -1038,7 +1062,6 @@ async function verifyAccountRecovery() {
       assert.equal(prepares,1);
       // The second isolated browser has no attempt handoff from the first.
       await b.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-      await b.getByRole('button',{name:'Review contribution',exact:true}).click();
       await b.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       const basket=await b.evaluate(()=>localStorage.getItem('wecare.cart.v1'));
       assert.ok(basket);

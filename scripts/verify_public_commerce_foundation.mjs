@@ -14,7 +14,7 @@ const scenarios = [
   ['/', '.home-close-cta'],
   ['/auth/', '.phone-control'],
   ['/checkout/?test=WCTEST2R26', '.cart-row'],
-  ['/checkout/?contribute=1', '.cart-contribution-review'],
+  ['/checkout/?contribute=1', '.cart-row'],
   ['/checkout/status/', '.co-card'],
   ['/orders/', '.phone-control'], // guest Orders must hand off to Auth
 ];
