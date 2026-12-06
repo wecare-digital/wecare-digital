@@ -5,7 +5,8 @@
  * Does NOT break existing pages — just wraps them.
  */
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { workspaceTabTarget } from '../lib/workspaceTabNavigation';
 
 export interface ShellTab {
   id: string;
@@ -45,6 +46,26 @@ const PageShell: React.FC<PageShellProps> = ({
 }) => {
   const [internalTab, setActiveTab] = useState(defaultTab || tabs[0]?.id || '');
   const activeTab = controlledTab ?? internalTab;
+  const id = useId();
+  const panelId = id + '-panel';
+  const tabId = (index: number) => id + '-tab-' + index;
+  const selectedIndex = tabs.findIndex(tab => tab.id === activeTab);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const focusedIndex = tabs.findIndex(tab => tab.id === focusedId);
+  const entryIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex);
+  const hasTabs = showChrome && tabs.length > 0;
+
+  // Manual activation: browsing tabs must not mount a different operational
+  // panel or start its requests. Enter/Space use the existing button callback.
+  const handleTabKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const list = event.currentTarget.closest('[role="tablist"]');
+    if (!list) return;
+    const next = workspaceTabTarget(event.key, index, tabs.length, getComputedStyle(list).direction === 'rtl');
+    if (next === null) return;
+    event.preventDefault();
+    list.querySelectorAll<HTMLButtonElement>('button[role="tab"]')[next]?.focus();
+  };
 
   const handleTabClick = (tabId: string) => {
     setActiveTab(tabId);
@@ -66,14 +87,22 @@ const PageShell: React.FC<PageShellProps> = ({
 
           {navigation && <div className="ps-navigation">{navigation}</div>}
 
-          {tabs.length > 0 && <div className="ps-tabs-wrapper">
-            <div className="ps-tabs" role="tablist">
-              {tabs.map((tab) => (
+          {hasTabs && <div className="ps-tabs-wrapper">
+            <div className="ps-tabs" role="tablist" aria-label={title + ' sections'} aria-orientation="horizontal"
+              onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedId(null); }}>
+              {tabs.map((tab, index) => (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
+                  id={tabId(index)}
+                  aria-label={tab.label}
+                  title={tab.icon ? tab.label : undefined}
                   aria-selected={activeTab === tab.id}
+                  aria-controls={panelId}
+                  tabIndex={entryIndex === index ? 0 : -1}
+                  onFocus={() => setFocusedId(tab.id)}
+                  onKeyDown={event => handleTabKey(event, index)}
                   className={`ps-tab ${activeTab === tab.id ? 'active' : ''}${tab.divider ? ' ps-tab-after-divider' : ''}`}
                   onClick={() => handleTabClick(tab.id)}
                 >
@@ -88,8 +117,14 @@ const PageShell: React.FC<PageShellProps> = ({
         </>
       ) }
 
-      {/* Tab Content */}
-      <div className="ps-content" role="tabpanel">
+      {/* Keep one stable content mount; the selected tab labels this shared
+          panel. Embedded/empty shells are ordinary content, not orphan panels. */}
+      <div className="ps-content"
+        id={hasTabs ? panelId : undefined}
+        role={hasTabs ? "tabpanel" : undefined}
+        aria-labelledby={hasTabs && selectedIndex >= 0 ? tabId(selectedIndex) : undefined}
+        aria-label={hasTabs && selectedIndex < 0 ? title : undefined}
+        tabIndex={hasTabs ? 0 : undefined}>
         {children(activeTab)}
       </div>
     </div>

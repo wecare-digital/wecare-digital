@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { buildSync } from 'esbuild';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { workspaceTabTarget as target } from '../src/lib/workspaceTabNavigation.ts';
+
+assert.equal(target('ArrowRight',0,3),1);
+assert.equal(target('ArrowLeft',0,3),2);
+assert.equal(target('ArrowRight',2,3),0);
+assert.equal(target('ArrowRight',0,3,true),2);
+assert.equal(target('ArrowLeft',2,3,true),0);
+assert.equal(target('Home',2,3,true),0);
+assert.equal(target('End',0,3),2);
+for(const key of ['ArrowDown','ArrowUp','Tab','Enter',' ','Escape']) assert.equal(target(key,1,3),null,key);
+assert.equal(target('Home',0,0),null);
+assert.equal(target('ArrowLeft',-1,3),null);
+assert.equal(target('ArrowRight',0,1),0);
+
+// Render actual TSX through React, without a Next router or staff session.
+const require=createRequire(import.meta.url);
+const bundle=buildSync({entryPoints:['src/components/PageShell.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
+const module={exports:{}};
+new Function('require','module','exports',bundle)(require,module,module.exports);
+const PageShell=module.exports.default;
+const tabs=[{id:'a',label:'Overview'},{id:'b',label:'Records',icon:'R'},{id:'c',label:'History'}];
+const make=(props={})=>React.createElement(PageShell,{title:'Fixture',tabs,children:id=>React.createElement('p',null,id),...props});
+const html=renderToStaticMarkup(make({activeTab:'b'}));
+assert.equal((html.match(/role="tablist"/g)||[]).length,1);
+assert.equal((html.match(/role="tabpanel"/g)||[]).length,1);
+assert.equal((html.match(/role="tab"/g)||[]).length,3);
+assert.equal((html.match(/aria-selected="true"/g)||[]).length,1);
+assert.equal((html.match(/tabindex="0"/gi)||[]).length,2);
+const buttons=[...html.matchAll(/<button[^>]+role="tab"[^>]*>/g)].map(m=>m[0]);
+assert.match(buttons[1],/aria-label="Records"/);
+assert.match(buttons[1],/aria-selected="true"/);
+assert.match(buttons[1],/tabindex="0"/i);
+const panel=html.match(/<div[^>]+role="tabpanel"[^>]*>/)[0];
+const id=panel.match(/ id="([^"]+)"/)[1];
+assert.ok(buttons.every(b=>b.includes('aria-controls="'+id+'"')));
+assert.ok(panel.includes('aria-labelledby="'+buttons[1].match(/ id="([^"]+)"/)[1]+'"'));
+assert.ok(html.includes('<p>b</p>'));
+for(const props of [{tabs:[]},{showChrome:false}]) {
+  const plain=renderToStaticMarkup(make(props));
+  assert.doesNotMatch(plain,/role="tab(?:list|panel)?"/);
+  assert.doesNotMatch(plain,/aria-labelledby=/);
+}
+const two=renderToStaticMarkup(React.createElement(React.Fragment,null,make(),make()));
+const ids=[...two.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length,'Multiple shells cannot share IDs');
+const staff=readFileSync('src/components/WorkspaceShell.tsx','utf8');
+assert.ok(staff.includes("!isPartnerAllowed( router.pathname )"));
+assert.ok(staff.includes("router.replace( '/workspace/engage/whatsapp/my-account' )"));
+assert.ok(staff.includes('href="/workspace" prefetch={ false }'));
+assert.ok(staff.includes('href="/workspace/task" prefetch={ false }'));
+assert.ok(staff.includes('href="#main-content"')&&staff.includes('id="main-content" tabIndex={ -1 }'));
+assert.ok(staff.includes('profileTrigger.current?.focus()'));
+const ws=readFileSync('src/components/ws/WsShell.tsx','utf8');
+assert.ok(ws.includes('href="#ws-main"')&&ws.includes('id="ws-main" tabIndex={ -1 }'));
+assert.ok(ws.includes("aria-current={ isActive ? 'page' : undefined }"));
+const css=readFileSync('src/styles/workspace-shell.css','utf8');
+assert.ok(css.includes('.workspace-shell .workspace-main .ps-tab{min-height:44px!important;min-width:44px!important}'));
+console.log('Workspace navigation: keyboard, rendered tab semantics, unique IDs, embedded state, links and access-boundary contracts passed.');

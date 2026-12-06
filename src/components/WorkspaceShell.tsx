@@ -5,7 +5,8 @@
  * Header -> Workspace actions -> operational content -> PublicShare -> Footer.
  * SupportWidget and FloatingAgent remain globally mounted once in _app.
  */
-import React, { ReactNode, createContext, useEffect, useState } from 'react';
+import React, { ReactNode, createContext, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Header from './Header';
 import Footer from './Footer';
@@ -55,6 +56,10 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
   const { isPartner, loading: roleLoading } = useUserRole();
   const [ searchOpen, setSearchOpen ] = useState( false );
   const [ profileOpen, setProfileOpen ] = useState( false );
+  const profileTrigger = useRef<HTMLButtonElement>( null );
+  const closeProfile = () => { setProfileOpen( false ); profileTrigger.current?.focus(); };
+  const openSearch = () => { setProfileOpen( false ); setSearchOpen( true ); };
+  const currentPath = router.pathname.replace( /\/+$/, '' );
   const shortcutsModal = useKeyboardShortcutsModal();
 
   useEffect( () => {
@@ -70,15 +75,15 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
   useEffect( () => {
     if ( !profileOpen ) return undefined;
     const onKeyDown = ( event: KeyboardEvent ) => {
-      if ( event.key === 'Escape' ) setProfileOpen( false );
+      if ( event.key === 'Escape' ) { setProfileOpen( false ); profileTrigger.current?.focus(); }
     };
     document.addEventListener( 'keydown', onKeyDown );
     return () => document.removeEventListener( 'keydown', onKeyDown );
   }, [ profileOpen ] );
 
   useKeyboardShortcuts( [
-    { key: 'k', ctrl: true, action: () => setSearchOpen( true ), description: 'Open search' },
-    { key: '/', action: () => setSearchOpen( true ), description: 'Open search' },
+    { key: 'k', ctrl: true, action: openSearch, description: 'Open search' },
+    { key: '/', action: openSearch, description: 'Open search' },
   ] );
 
   const loginId = user?.signInDetails?.loginId || user?.email || '';
@@ -87,33 +92,34 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
   return (
     <WorkspaceShellContext.Provider value={ true }>
       <div className="layout workspace-shell">
+        <a className="workspace-skip-link" href="#main-content">Skip to workspace content</a>
         <Header />
 
         <div className="workspace-action-band">
-          <div className="workspace-action-inner" aria-label="Workspace actions">
-            <button type="button" className="workspace-action"
-              onClick={ () => void router.push( '/workspace' ) } aria-label="Workspace home">
+          <nav className="workspace-action-inner" aria-label="Workspace actions">
+            <Link href="/workspace" prefetch={ false } className="workspace-action"
+              aria-current={ currentPath === '/workspace' ? 'page' : undefined } aria-label="Workspace home">
               <HomeGlyph /><span>Workspace</span>
-            </button>
+            </Link>
             <button type="button" className="workspace-action workspace-search"
-              onClick={ () => setSearchOpen( true ) } aria-label="Search workspace">
+              onClick={ openSearch } aria-label="Search workspace">
               <SearchGlyph /><span>Search</span><kbd>⌘K</kbd>
             </button>
-            <button type="button" className="workspace-action"
-              onClick={ () => void router.push( '/workspace/task' ) } aria-label="Tasks">
+            <Link href="/workspace/task" prefetch={ false } className="workspace-action"
+              aria-current={ currentPath === '/workspace/task' ? 'page' : undefined }>
               <TasksGlyph /><span>Tasks</span>
-            </button>
+            </Link>
             <div className="workspace-profile-wrap">
-              <button type="button" className={ `workspace-action ${profileOpen ? 'active' : ''}` }
-                aria-label="Profile" aria-expanded={ profileOpen }
+              <button ref={ profileTrigger } type="button" className={ `workspace-action ${profileOpen ? 'active' : ''}` }
+                aria-label="Profile" aria-expanded={ profileOpen } aria-controls={ profileOpen ? 'workspace-profile-panel' : undefined }
                 onClick={ () => setProfileOpen( value => !value ) }>
                 <PersonGlyph /><span>Profile</span>
               </button>
               { profileOpen && (
                 <>
-                  <button type="button" className="profile-scrim" aria-label="Close profile"
-                    onClick={ () => setProfileOpen( false ) } />
-                  <section className="profile-menu" aria-label="Profile menu">
+                  <button type="button" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
+                    onClick={ closeProfile } />
+                  <section id="workspace-profile-panel" className="profile-menu" aria-label="Profile menu">
                     <div className="profile-identity" data-wc-no-translate="true">
                       <strong>{ role }</strong>
                       { loginId && <span>{ loginId }</span> }
@@ -128,10 +134,10 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                 </>
               ) }
             </div>
-          </div>
+          </nav>
         </div>
 
-        <main id="main-content" className="main-content workspace-main" data-wc-no-translate="true">
+        <main id="main-content" tabIndex={ -1 } className="main-content workspace-main" data-wc-no-translate="true">
           <div className="workspace-content-frame">
             { showBreadcrumbs && <Breadcrumbs /> }
             <div className="inner-content-container">{ children }</div>
@@ -156,6 +162,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             color:var(--public-text,#111);
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
           }
+          .workspace-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a3a2a);color:#fff;font-weight:700}
+          .workspace-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
           .workspace-action-band{
             width:100%;
             padding-top:108px;
@@ -181,6 +189,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             justify-content:center;
             gap:8px;
             min-width:0;
+            min-height:44px;
+            box-sizing:border-box;
+            text-decoration:none;
             padding:9px 14px;
             border:1px solid var(--public-hairline,#e5e7eb);
             border-radius:12px;
@@ -190,6 +201,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
           }
+          .workspace-action[aria-current=page]{background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a3a2a)}
           .workspace-action:hover,.workspace-action.active{
             border-color:var(--public-brand-lime,#d1f470);
             background:#f8faf3;
