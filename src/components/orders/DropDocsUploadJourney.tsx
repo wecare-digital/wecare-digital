@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
-import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { LOGO_URL } from '../../lib/schema';
 import { colors } from '../../lib/design-tokens';
 import { formatPaiseINR } from '../../lib/money';
@@ -289,6 +289,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       modal.current = true;
       setGatewayBusy( true );
       const gateway = new window.Razorpay( {
+        ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId, amount: options.amountPaise, currency: options.currency,
         name: 'WECARE.DIGITAL', description: 'Drop Docs', image: LOGO_URL, theme: { color: colors.primary },
         handler: async ( result: RazorpaySuccess ) => {
