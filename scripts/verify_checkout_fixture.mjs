@@ -777,13 +777,18 @@ async function verifyPaidRequestJourney(amendment = false) {
           if (body.action === 'request-service-web-summaries') {
             assert.deepEqual(body.orderNumbers, [number]);
             const saved = [ { reference, paidReference }, { reference: reference2, paidReference: paidReference2 } ].slice(0, verifies);
-            return json(route, { requestsByOrder: { [number]: saved.map((row,index) => ({
+            const track={reference:'WD-TRK-'+'A'.repeat(24),status:'in_progress',active:true,createdAt:1700007200,updatedAt:1700007200,updates:[{text:'Synthetic shipment reply from Workspace.',postedAt:1700007300}]};
+            return json(route, { requestsByOrder: { [number]: [track,...saved.map((row,index) => ({
               reference: row.reference, status: 'in_progress', active: true, createdAt: 1700000000+index,
               updatedAt: 1700003600+index, updates: [{ text: 'We are reviewing your request.', postedAt: 1700003600+index }],
-            })).reverse() }, servicePaymentsByOrder: { [number]: saved.map((row,index) => ({
+            })).reverse()] }, servicePaymentsByOrder: { [number]: saved.map((row,index) => ({
               referenceId: row.paidReference, sku, currency: 'INR', amountPaise: amount,
               paidAt: 1700000000+index, requestReference: row.reference, saved: true,
             })).reverse() } });
+          }
+          if (body.action === 'drop-docs-web-history') {
+            assert.equal(body.orderNumber,number);
+            return json(route,{contract:'F003-website-v1',orderNumber:number,documents:[],responses:[],cursor:''});
           }
           assert.equal(body.selectedOrderNumber, number);
           if (body.action === actionPrefix+'status') {
@@ -1004,6 +1009,15 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.locator('.order-requests').getByText(reference, { exact: true }).waitFor();
       await page.getByText('We are reviewing your request.', { exact: true }).first().waitFor();
       await page.locator('.order-requests').getByText(reference2, { exact: true }).waitFor();
+      await page.getByRole('button',{name:'More actions for '+number,exact:true}).click();
+      await page.getByRole('dialog',{name:'Order actions'}).locator('.orm-item').filter({has:page.getByText('View Response',{exact:true})}).click();
+      const responses=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Read your replies',exact:true})});
+      await responses.getByText('Synthetic shipment reply from Workspace.',{exact:true}).waitFor();
+      await responses.getByText('WD-TRK-'+'A'.repeat(24),{exact:true}).waitFor();
+      assert.ok(await responses.getByText('Track',{exact:true}).isVisible());
+      assert.ok(await responses.getByText(reference2,{exact:true}).isVisible());
+      await responses.getByRole('button',{name:'Done',exact:true}).click();
+      await responses.waitFor({state:'detached'});
       const paidRows = page.locator('.ord-service-row');
       await paidRows.nth(1).waitFor();
       assert.equal(await paidRows.count(), 2);

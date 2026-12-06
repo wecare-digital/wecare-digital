@@ -240,7 +240,7 @@ export default function OrdersPage (): React.ReactElement {
   const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
   const [ linkSettled, setLinkSettled ] = useState( false );
-  const { rows: requestSummaries, payments: servicePayments } = useCustomerOrderRequests(
+  const { rows: requestSummaries, payments: servicePayments, trackUnavailable } = useCustomerOrderRequests(
     REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ), requestRevision,
   );
   const [ cursor, setCursor ] = useState( '' );
@@ -379,6 +379,7 @@ export default function OrdersPage (): React.ReactElement {
     closeAttached();
     setRequestOrderNumber( number );
     setAttachedAction( action );
+    if ( action === 'view-response' ) setRequestRevision( value => value + 1 );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
   const openPaidRequest = ( number: string, service: PaidOrderService ) => {
@@ -867,7 +868,7 @@ export default function OrdersPage (): React.ReactElement {
                     <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
                       action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
                       orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
-                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire } />
+                      requestsByOrder={ requestSummaries } trackUnavailable={ trackUnavailable } onClose={ closeAttached } onExpired={ expire } />
                   </div>
                 ) }
               </div>

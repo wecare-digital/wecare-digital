@@ -833,6 +833,9 @@ export interface FlowSubmissionItem {
   flowToken?: string;
   channel?: string;
   paymentAttemptId?: string;
+  websiteNonpaymentService?: string;
+  websiteNonpaymentFingerprint?: string;
+  customerRequestReference?: string;
   paymentRequired?: boolean;
   paymentAmount?: number;
   paymentStatus: string;

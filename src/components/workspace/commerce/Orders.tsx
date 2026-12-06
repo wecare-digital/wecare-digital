@@ -26,6 +26,8 @@ import {
   isWhatsAppOrder,
 } from '../../../lib/orderFulfilment';
 import { openExternal } from '../../../lib/capacitor';
+import { useUserRole } from '../../../hooks/useUserRole';
+import { staffWebsiteRequestDetail, staffWebsiteRequestKind } from '../../../lib/staffWebsiteRequest';
 
 const PAGE_SIZE = 20;
 const ORDER_STATUSES = [ 'pending', 'processing', 'partially-shipped', 'shipped', 'completed', 'canceled' ];
@@ -587,7 +589,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   { loading ? (
                     <tr><td colSpan={ 9 } style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>Loading orders...</td></tr>
                   ) : paged.map( order => {
-                    const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
+                    const { role, loading: roleLoading } = useUserRole();
+  const canReply = !roleLoading && ( role === 'Admin' || role === 'Operator' );
+  const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
                     return (
                       <tr key={ order.orderId } style={ { borderBottom: '1px solid #f3f4f6', cursor: 'pointer' } } onClick={ () => openDetail( order ) }>
                         <td style={ tdStyle }>
@@ -941,7 +945,9 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
           <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', padding: 16, background: 'var(--bg-secondary)', borderRadius: 8 } }>No service requests linked to this order.</p>
         ) : (
           <div style={ { display: 'flex', flexDirection: 'column', gap: 8 } }>
-            { submissions.map( sub => (
+            { submissions.map( sub => {
+              const website = staffWebsiteRequestDetail( sub );
+              return (
               <div key={ sub.submissionId } style={ {
                 padding: 14, border: '1px solid var(--border)', borderRadius: 10,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
@@ -957,8 +963,15 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                   <div style={ { fontSize: 'var(--text-md)', fontWeight: 500, marginBottom: 2 } }>{ sub.subject || sub.requestType || '—' }</div>
                   <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
                     { sub.flowCode } · { sub.phone } · { formatDateTime( sub.createdAt ) }
-                    { sub.paymentAmount ? ` · ₹${( sub.paymentAmount / 100 ).toFixed( 0 )}` : '' }
+                    { sub.paymentAmount ? ` · ₹${( sub.paymentAmount / 100 ).toFixed( 2 )}` : '' }
                   </div>
+                  { website && <dl style={ { display: 'grid', gap: 6, marginTop: 10, overflowWrap: 'anywhere' } }>
+                    { website.fields.map( field => <div key={ field.label }>
+                      <dt style={ { fontWeight: 600 } }>{ field.label }</dt>
+                      <dd style={ { margin: 0, whiteSpace: 'pre-wrap' } }>{ field.value }</dd>
+                    </div> ) }
+                    { website.fields.length === 0 && <div>Submitted details unavailable.</div> }
+                  </dl> }
                 </div>
                 <div style={ { display: 'flex', flexDirection: 'column', gap: 8, flex: '0 1 250px' } }>
                   <Select
@@ -968,9 +981,8 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                     options={ SUBMISSION_STATUS_OPTIONS }
                     style={ ROW_SELECT_STYLE }
                   />
-                  { sub.channel === 'website' && sub.paymentAttemptId
-                    && sub.flowToken === `website:f004:${sub.paymentAttemptId}`
-                    && <CustomerRequestUpdate submissionId={ sub.submissionId } /> }
+                  { canReply && staffWebsiteRequestKind( sub )
+                    && <CustomerRequestUpdate key={ sub.submissionId } submissionId={ sub.submissionId } /> }
                   { sub.requestType === 'Return / Refund' && (
                     <>
                       <div style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-xs)' } }>
@@ -1018,7 +1030,7 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                   ) }
                 </div>
               </div>
-            ) ) }
+            ); } ) }
           </div>
         ) }
       </div>

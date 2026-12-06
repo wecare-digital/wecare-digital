@@ -5,6 +5,7 @@ import { buildSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { staffReferralResponse } from '../src/lib/staffReferralResponse.ts';
+import { staffWebsiteRequestDetail, staffWebsiteRequestKind } from '../src/lib/staffWebsiteRequest.ts';
 import { workspacePagination as model } from '../src/lib/workspaceDataNavigation.ts';
 
 assert.deepEqual(model(1,3),{pages:3,page:1,first:null,previous:null,next:2,last:3});
@@ -80,3 +81,17 @@ for(const fields of [null,[],{}, {...f008,permission_confirmed:false},{...f008,p
 assert.equal(staffReferralResponse({flowCode:'WD-F008-REFERRAL',formData:'{' }),null);
 assert.equal(staffReferralResponse({flowCode:'WD-F008-REFERRAL',formData:f008}),null);
 console.log('Canonical read-only Flow responses and explicit F008 consent projection passed.');
+
+const orderBase={channel:'website',orderId:'fixture-order',orderNumber:'WD-ORD-ABC12345',paymentAttemptId:'fixture-attempt',paymentStatus:'paid'};
+const submit={...orderBase,flowToken:'website:f004:fixture-attempt',flowCode:'01.WD_SR',submissionId:'WD-SR-ABC12345',formData:JSON.stringify({note:'Fixture note',internalNote:'Do not render'})};
+const amendment={...orderBase,flowToken:'website:f005:fixture-attempt',flowCode:'WD_AMEND',submissionId:'WD-AMD-ABC12345',formData:JSON.stringify({request_number:'fixture original',change_requested:'Fixture change'})};
+const pickup={...orderBase,flowToken:'website:pickup:fixture-attempt',flowCode:'WD-PU',submissionId:'WD-PU-ABC12345',formData:JSON.stringify({pickup_address:'Synthetic address',preferred_date:'2026-12-07',pickup_window:'morning',package_description:'Fixture parcel'})};
+const track={channel:'website',orderId:'fixture-order',orderNumber:'WD-ORD-ABC12345',flowToken:'website:F006-website-v1:'+'a'.repeat(64),flowCode:'shipments',submissionId:'WD-TRK-'+'A'.repeat(24),websiteNonpaymentService:'shipments-track',websiteNonpaymentFingerprint:'b'.repeat(64),paymentRequired:false,paymentStatus:'none',formData:JSON.stringify({note:'Fixture tracking question'})};
+assert.deepEqual(staffWebsiteRequestDetail(submit),{kind:'Submit Request',fields:[{label:'Note',value:'Fixture note'}]});
+assert.deepEqual(staffWebsiteRequestDetail(amendment).fields.map(f=>f.value),['fixture original','Fixture change']);
+assert.equal(staffWebsiteRequestDetail(pickup).fields.length,4);
+assert.deepEqual(staffWebsiteRequestDetail(track),{kind:'Track',fields:[{label:'Note',value:'Fixture tracking question'}]});
+for(const row of [{...amendment,flowToken:submit.flowToken},{...track,channel:'whatsapp'},{...track,paymentRequired:true},{...track,submissionId:'WD-TRK-'+'B'.repeat(24)},{...pickup,orderId:''}])assert.equal(staffWebsiteRequestKind(row),null);
+assert.match(read('src/components/workspace/commerce/Orders.tsx'),/canReply && staffWebsiteRequestKind\( sub \)/);
+assert.ok(hub.includes('staffWebsiteRequestDetail( s )'));
+console.log('Native paid and free website request details and posting controls validated.');

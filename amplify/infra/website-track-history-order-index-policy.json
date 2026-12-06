@@ -1,0 +1,34 @@
+{
+  "roles": [
+    "wecare-checkout-role",
+    "wecare-commerce-role"
+  ],
+  "policyName": "WebsiteTrackHistoryOrderIndexRead20261206",
+  "policyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "DiscoverOwnedWebsiteTrackingCandidates",
+        "Effect": "Allow",
+        "Action": "dynamodb:Query",
+        "Resource": "arn:aws:dynamodb:us-east-1:775261844268:table/stack-wecare-digital-FlowSubmissionTable/index/orderId",
+        "Condition": {
+          "StringEquals": {
+            "dynamodb:Select": "SPECIFIC_ATTRIBUTES"
+          },
+          "ForAllValues:StringEquals": {
+            "dynamodb:Attributes": [
+              "orderId",
+              "submissionId",
+              "channel",
+              "websiteNonpaymentService"
+            ]
+          },
+          "Null": {
+            "dynamodb:Attributes": "false"
+          }
+        }
+      }
+    ]
+  }
+}
