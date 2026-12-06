@@ -299,16 +299,17 @@ try{
     await run(name,width,async({page,calls,releaseQuote,check})=>{
       let hinge=false;
       if(name==='book-hinge'){
-        try{
-          const cdp=await page.context().newCDPSession(page);
-          await cdp.send('Emulation.setDisplayFeaturesOverride',{features:[{orientation:'vertical',offset:358,maskLength:24}]});
-          await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
-        }catch(e){console.log('FOCUSED_HINGE_UNAVAILABLE',String(e.message).slice(0,200));}
+        const cdp=await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setDeviceMetricsOverride',{
+          width,height,deviceScaleFactor:1,mobile:false,screenWidth:width,screenHeight:height,
+          displayFeature:{orientation:'vertical',offset:358,maskLength:24}
+        });
+        await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
       }
       await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
       if(name==='book-hinge'){
         hinge=await page.evaluate(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
-        if(!hinge)console.log('FOCUSED_HINGE_UNAVAILABLE','Browser did not expose two viewport segments; width-only check follows.');
+        assert.ok(hinge && await page.evaluate(()=>innerWidth)===width,'Book hinge must expose two actual viewport segments at the requested width');
       }
       const home=page.locator('.home-close-panel');
       await home.waitFor();
