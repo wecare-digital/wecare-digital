@@ -286,7 +286,10 @@ try {
       assert.ok(await sampleSubmit.isDisabled());
       await sampleName.fill('Synthetic customer');
       await sampleNote.fill('Synthetic request only');
-      const fieldGeometry = await sampleNote.evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }));
+      const fieldGeometry = await sampleNote.evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, minimum: getComputedStyle(el).minBlockSize, resize: getComputedStyle(el).resize }));
+      assert.equal(fieldGeometry.minimum, '116px', scenario.name + ': multiline minimum before focus');
+      assert.ok(fieldGeometry.height >= 116, scenario.name + ': multiline resting height');
+      assert.equal(fieldGeometry.resize, 'vertical');
       await sampleName.focus();
       await page.keyboard.press('Tab');
       assert.ok(await sampleNote.evaluate(el => document.activeElement === el && el.matches(':focus-visible')), 'Keyboard reaches the existing note field');
@@ -296,7 +299,7 @@ try {
         return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
       });
       if (!scenario.forcedColors) assert.equal(fieldStyle.radius, '0px');
-      assert.ok(fieldStyle.height >= 116);
+      assert.ok(fieldStyle.height >= 116, scenario.name + ': focused multiline geometry ' + JSON.stringify(fieldStyle));
       assert.ok(Math.abs(fieldStyle.height - fieldGeometry.height) <= 1 && Math.abs(fieldStyle.width - fieldGeometry.width) <= 1, 'Focus must not change field dimensions');
       if (scenario.forcedColors) {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
@@ -310,6 +313,7 @@ try {
         assert.equal(fieldStyle.image, 'none');
       }
       await sampleSubmit.focus();
+      assert.ok(await sampleNote.evaluate(el => el.getBoundingClientRect().height >= 116), scenario.name + ': multiline height after blur');
       if (!scenario.forcedColors) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
