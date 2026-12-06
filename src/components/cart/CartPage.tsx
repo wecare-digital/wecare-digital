@@ -20,7 +20,7 @@ import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
 import CheckoutIdentityCard from '../CheckoutIdentityCard';
 import CheckoutReceipt from './CheckoutReceipt';
-import FIXED_ITEMS from '../../content/invoicePresets.json';
+import { SHOP_LISTINGS } from '../../content/shopProducts';
 import type { StoredAddress } from '../AddressFields';
 import Select from '../ui/Select';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
@@ -36,7 +36,6 @@ import { SERVICE_PRODUCT_IDS, SERVICE_CHOICES } from '../../config/services';
 import type { CartItem, CheckoutLineItem } from '../../lib/cart';
 import type { ShopProduct } from '../../content/shop';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
-import { formatPaiseINR } from '../../lib/money';
 import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY, resolveCheckoutRoute } from '../../lib/checkoutRoute';
 // The WhatsApp catalogue hand-off. The page owns WHEN to claim; the module owns HOW, so the
 // request shape has one definition. See `src/lib/whatsappBasket.ts`.
@@ -63,7 +62,13 @@ import {
   CHECKOUT_REQUEST_BASKET, CHECKOUT_REQUEST_KEY, rememberCheckoutAttempt,
 } from '../../lib/checkoutHandoff';
 
-const CONTRIBUTION_BASE_PAISE = FIXED_ITEMS.find( item => item.workflow === 'contribute' )!.basePaise;
+const cartDisplaySku = ( item: CartItem ): string | undefined => {
+  const variantId = item.variantId;
+  if ( !variantId ) return undefined;
+  const listing = SHOP_LISTINGS.find( product => product.sku === variantId );
+  const sku = listing?.displaySku || variantId;
+  return /^[A-Z0-9]{8}$/.test( sku ) ? sku : undefined;
+};
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const PREPARE_CHECKOUT_URL = `${API_BASE}/ecommerce/prepare-checkout`;
@@ -2022,7 +2027,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               { profile && Boolean( profile.name ) && ( !showProfile || profileMode === 'address' ) && ( profileStatus === 'ready' || profileStatus === 'required' ) && (
                 <CheckoutIdentityCard compact
                   identity={ { ...profile, customerId: profile.contactId } }
-                  showAddress={ cartRequiresDelivery( items ) }
+                  showAddress={ cartRequiresDelivery( items ) || Boolean( profile.address ) }
+                  addressLabel={ cartRequiresDelivery( items ) ? 'Deliver' : 'Address' }
                   emptyAddressLabel="Not saved yet"
                   editorOpen={ showProfile || busy || modalOpen || railTerminal }
                   onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( cartRequiresDelivery( items ) ? 'create' : 'name' ); setShowProfile( true ); } }
@@ -2036,7 +2042,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                      affordance that changes the mode gets a FRESH editor prefilled from the
                      current profile rather than a stale one that ignored the new prop. */
                   key={ profileMode }
-                  essentialOnly
+                  patchOptionalDetails
+                  optionalAddress={ !cartRequiresDelivery( items ) }
                   accessToken={ checkoutAccessToken }
                   saveLabel="Checkout"
                   actionsTarget={ profileActionsTarget }
@@ -2125,8 +2132,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <li className="cart-row" key={ item.ref }>
                     <div className="cart-row-main">
                       <p className="cart-name">{ item.name }</p>
-                      {/* DISPLAY ONLY. This catalogue passthrough price never reaches the server. */}
-                      <p className="cart-price" data-wc-no-translate="true">{ item.productId === CONTRIBUTION_PRODUCT_ID ? `${formatPaiseINR( CONTRIBUTION_BASE_PAISE, 'INR' )} base · ₹300 final` : `${item.formattedPrice} base` }</p>
+                      {/* The selected catalogue SKU is display-only; the quote owns all prices. */}
+                      { cartDisplaySku( item ) && <p className="cart-sku" data-wc-no-translate="true">SKU: { cartDisplaySku( item ) }</p> }
                       { needsVariantSelection( item ) && (
                         /*
                          * BOTH LABELLING SOURCES, AND THAT IS THE POINT. The visible text is the
@@ -2315,13 +2322,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              and .shopd-price, which is what makes the cart read as the same site as the catalogue.
              It was 20px/600, a rung that exists nowhere else. */
           .cart-name{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 4px;color:var(--public-text)}
-          /* Price in dark green, never lime: lime means actionable and the page's one lime surface
-             is the button below. #1a3a2a on white is about 11:1. Tabular figures so a column of
-             prices lines up on the decimal. */
-          .cart-price{
-            font-size:var(--public-body-size);font-weight:600;line-height:1.3;letter-spacing:var(--public-body-tracking);
-            color:var(--public-brand-green);margin:0;font-variant-numeric:tabular-nums;
-          }
+          .cart-sku{font-size:var(--public-meta-size);font-weight:400;line-height:1.5;color:var(--public-muted);margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
           .cart-price-note{
             margin:0 0 12px;font-size:14px;line-height:1.5;
             color:var(--public-muted);
@@ -2402,7 +2403,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-mobile)}
             .cart-row{gap:12px;padding-block:12px;align-items:flex-start;flex-wrap:wrap}
             .cart-row-main{flex:1 1 100%;min-width:0}
-            .cart-name,.cart-price{font-size:var(--public-supporting-size);overflow-wrap:anywhere}
+            .cart-name{font-size:var(--public-supporting-size);overflow-wrap:anywhere}
             .cart-row-controls{width:100%;justify-content:flex-start}
             .cart-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-top:22px}
             .cart-in :global(.cart-auth-action){width:100%}

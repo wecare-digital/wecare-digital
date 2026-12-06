@@ -88,6 +88,7 @@ export function addressPayload ( draft: AddressDraft ): Record<string, string> {
 }
 
 interface Props {
+  required?: boolean;
   value: AddressDraft;
   onChange: ( next: AddressDraft ) => void;
   disabled?: boolean;
@@ -95,7 +96,7 @@ interface Props {
   errorDescriptionId?: string;
 }
 
-const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId } ) => {
+const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId, required = true } ) => {
   const postalHelpId = useId();
   const patch = ( field: keyof AddressDraft, next: string ) =>
     onChange( { ...value, [ field ]: next } );
@@ -117,7 +118,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 
   return (
     <fieldset className="address-fields" disabled={ disabled }>
-      <legend className="sr-only">Delivery address</legend>
+      <legend className="sr-only">{ required ? 'Address details' : 'Address (optional)' }</legend>
 
       <div className="address-grid">
         <label className="span-2">
@@ -127,7 +128,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'addressLine1', event.target.value ) }
             autoComplete="address-line1"
             maxLength={ 200 }
-            aria-required="true"
+            aria-required={ required || undefined }
             aria-invalid={ invalidField === 'addressLine1' ? 'true' : undefined }
             aria-describedby={ invalidField === 'addressLine1' ? errorDescriptionId : undefined }
           />
@@ -164,7 +165,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'city', event.target.value ) }
             autoComplete="address-level2"
             maxLength={ 100 }
-            aria-required="true"
+            aria-required={ required || undefined }
             aria-invalid={ invalidField === 'city' ? 'true' : undefined }
             aria-describedby={ invalidField === 'city' ? errorDescriptionId : undefined }
           />
@@ -179,7 +180,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             value={ value.state }
             onChange={ next => patch( 'state', next ) }
             invalid={ invalidField === 'state' }
-            required
+            required={ required }
             options={ [
               { value: '', label: 'Select a state' },
               ...INDIA_SUBDIVISION_NAMES.map( name => ( { value: name, label: name } ) ),
@@ -193,7 +194,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
               onChange={ event => patch( 'state', event.target.value ) }
               autoComplete="address-level1"
               maxLength={ 100 }
-              aria-required="true"
+              aria-required={ required || undefined }
               aria-invalid={ invalidField === 'state' ? 'true' : undefined }
             aria-describedby={ invalidField === 'state' ? errorDescriptionId : undefined }
             />
@@ -213,7 +214,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             autoComplete="postal-code"
             inputMode={ india ? 'numeric' : 'text' }
             maxLength={ india ? 6 : 100 }
-            aria-required="true"
+            aria-required={ required || undefined }
             aria-invalid={ pinBad || invalidField === 'postalCode' ? 'true' : undefined }
             aria-describedby={ pinBad ? postalHelpId : invalidField === 'postalCode' ? errorDescriptionId : undefined }
           />
@@ -227,7 +228,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           value={ value.country }
           onChange={ chooseCountry }
           invalid={ invalidField === 'country' || invalidField === 'countryCode' }
-          required
+          required={ required }
           options={ COUNTRY_OPTIONS.map( item => ( { value: item.name, label: item.name } ) ) }
         />
       </div>
