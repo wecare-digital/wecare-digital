@@ -10,6 +10,7 @@ import { CANONICAL_CONTRACTS, contractForFlowId, publishedFlowById } from '../..
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { staffReferralResponse } from '../../../lib/staffReferralResponse';
+import { staffWebsiteRequestDetail } from '../../../lib/staffWebsiteRequest';
 
 interface FlowHubProps {
   signOut?: () => void;
@@ -509,6 +510,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                     const d = s as any;
                     const isOpen = expandedSub === s.submissionId;
                     const referral = isOpen && internalStaff ? staffReferralResponse( s ) : null;
+                    const websiteRequest = isOpen && internalStaff ? staffWebsiteRequestDetail( s ) : null;
                     const attachments: any[] = Array.isArray( d.attachments ) ? d.attachments : [];
                     const addrParts = [ d.shippingAddress || d.addressLine1, d.landmark, d.city, d.state, d.postalCode || d.pin ]
                       .filter( Boolean );
@@ -548,6 +550,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                                 <div><b>Preferred time:</b> { d.preferredTime || '—' }</div>
                                 <div><b>Order #:</b> { d.orderNumber || d.referenceId || '—' }</div>
                               </div>
+                              { websiteRequest && <dl style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
+                                { websiteRequest.fields.map( field => <div key={ field.label }><dt><b>{ field.label }</b></dt><dd style={ { margin: 0, whiteSpace: 'pre-wrap' } }>{ field.value }</dd></div> ) }
+                              </dl> }
                               { referral && <div style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
                                 <div><b>Their name:</b> { referral.name }</div>
                                 <div><b>WhatsApp number:</b> <MaskedPhone value={ referral.whatsapp } allowReveal={ role === 'Admin' } /></div>
