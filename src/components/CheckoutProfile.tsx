@@ -113,7 +113,6 @@ const CheckoutProfile: React.FC<Props> = ( {
     if ( !canSave || saveInFlight.current || actionDisabled ) return;
     saveInFlight.current = true;
     const startedAt = Date.now();
-    onSaveStart?.( startedAt );
     setSaving( true );
     setMessage( '' );
     setAddressField( '' );
@@ -133,6 +132,7 @@ const CheckoutProfile: React.FC<Props> = ( {
     };
 
     try {
+      onSaveStart?.( startedAt );
       const save = ( payload: object ) => fetch( PROFILE_URL, {
         method: 'POST',
         headers: {
