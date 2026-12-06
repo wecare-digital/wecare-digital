@@ -8,6 +8,7 @@ import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
+import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const lines = [ [ 'subtotal', 'Items Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
@@ -84,6 +85,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
     if ( data.status === 'DUES_PAYMENT_CONFIRMING' && !settled.current ) {
       setProgress( { amountPaise: data.amountPaise, resumeAvailable: data.resumeAvailable === true } );
       setState( 'pending' );
+      setNote( '' );
       return true;
     }
     return false;
@@ -131,6 +133,10 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
     void run();
     return () => { current = false; mounted.current = false; };
   }, [ invoiceId, revision, call, apply ] );
+
+  const automaticReadExpired = useAutomaticPaymentRead( state === 'pending', invoiceId, () => {
+    if ( !operation.current && !callback.current && !settled.current ) return checkStatus( progress?.amountPaise );
+  } );
 
   const pay = async ( resume: boolean ) => {
     if ( operation.current || callback.current || settled.current ) return;
@@ -243,10 +249,10 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
           { review.paymentAvailable ? <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</button>
             : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
         </> }
-        { state === 'pending' && <><h2>Check existing payment</h2><p>Please do not pay again until the existing payment has been checked.</p>
+        { state === 'pending' && <><h2>Confirming payment</h2><p>We are verifying the payment outcome automatically. Do not pay twice.</p>
           { progress && <p>Payment amount <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
           { progress?.resumeAvailable && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>Continue existing payment</button> }
-          <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</button>
+          { automaticReadExpired && <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</button> }
         </> }
         { state === 'paid' && progress && <><h2>Original invoice paid</h2><p>Invoice <strong data-wc-no-translate>{ progress.invoiceNumber }</strong></p>
           <p>Amount paid <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
