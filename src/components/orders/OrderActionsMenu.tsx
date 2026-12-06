@@ -7,7 +7,7 @@ import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel } from
 import type { CustomerMenuAction } from '../../lib/customerMenuActions';
 import { orderRequestForLabel, orderRequestMenuHref, type OrderRequestId } from '../../lib/orderRequestSelection';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../../lib/navigationSearch';
-import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, MATERIAL_SECTION_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
+import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
 
 /**
  * The Orders history's per-row service navigation. Actions open the
@@ -35,7 +35,6 @@ const ICONS = {
   rupee: { path: 'M6 3h12M6 8h12m-12 5 8.5 8M6 13h3M9 13c6.667 0 6.667-10 0-10', viewBox: '2 1 22 22', filled: false },
 } as const;
 
-const REQUEST_SECTION_PATH = SECTION_ICON_PATHS.Request;
 const CHEVRON_PATH = ROW_CHEVRON_PATH;
 
 type IconName = keyof typeof ICONS;
@@ -47,6 +46,9 @@ type Action = {
   keywords: string;
   external?: boolean;
   invoiceAction?: 'download' | 'all';
+  localAction?: () => void;
+  disabled?: boolean;
+  id?: string;
 };
 
 const REQUEST_ACTIONS: readonly Action[] = [
@@ -87,12 +89,16 @@ type Props = {
   onResponse?: () => void;
   onInvoiceDownload?: () => void;
   onAllInvoices?: () => void;
+  serviceInvoices?: readonly { id: string; label: string; subtitle: string; busy: boolean; download: () => void }[];
+  reviewPayHref?: string;
+  onReviewPay?: () => void;
+  reviewOnly?: boolean;
   invoiceBusy?: boolean;
   invoiceOnly?: boolean;
   invoiceTarget?: string;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse, onInvoiceDownload, onAllInvoices, invoiceBusy = false, invoiceOnly = false, invoiceTarget }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse, onInvoiceDownload, onAllInvoices, serviceInvoices = [], reviewPayHref, onReviewPay, reviewOnly = false, invoiceBusy = false, invoiceOnly = false, invoiceTarget }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -162,19 +168,35 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
 
   const term = search.trim().toLocaleLowerCase();
   const matching = ( items: readonly Action[] ) => !term ? items : rankNavigation( items.map( item => ( { ...item, searchText: contentSearchText( [ item.label, item.subtitle, item.keywords, ...( NAV_DISCOVERY[ item.label ] || [] ) ].filter( ( value ): value is string => typeof value === 'string' ) ) } ) ), term );
-  const requests = invoiceOnly ? [] : matching( REQUEST_ACTIONS );
-  const shipments = invoiceOnly ? [] : matching( SHIPMENT_ACTIONS );
+  const normal = !invoiceOnly && !reviewOnly;
+  const requests = normal ? matching( REQUEST_ACTIONS ) : [];
+  const shipments = normal ? matching( SHIPMENT_ACTIONS ) : [];
   const invoiceActions: Action[] = [];
   if ( onInvoiceDownload ) invoiceActions.push( {
-    label: invoiceOnly ? 'Download request invoice' : 'Download invoice', subtitle: 'Download this invoice',
-    href: '/orders/', icon: 'invoice', keywords: 'invoice receipt download', invoiceAction: 'download',
+    id: 'original', label: invoiceOnly ? 'Download request invoice' : 'Order invoice', subtitle: 'Download this invoice',
+    href: '/orders/', icon: 'subnav', keywords: 'invoice receipt download', invoiceAction: 'download',
+    localAction: onInvoiceDownload, disabled: invoiceBusy,
+  } );
+  if ( normal ) for ( const invoice of serviceInvoices ) invoiceActions.push( {
+    id: invoice.id, label: invoice.label, subtitle: invoice.subtitle, href: '/orders/',
+    icon: 'subnav', keywords: 'invoice receipt download ' + invoice.subtitle, invoiceAction: 'download',
+    localAction: invoice.download, disabled: invoice.busy,
   } );
   if ( onAllInvoices ) invoiceActions.push( {
-    label: 'All invoices', subtitle: 'Choose invoices or download ZIP', href: '/orders/',
-    icon: 'invoice', keywords: 'invoice receipt archive zip download', invoiceAction: 'all',
+    id: 'all', label: 'Download all invoices (ZIP)', subtitle: 'Choose invoices or download ZIP', href: '/orders/',
+    icon: 'subnav', keywords: 'invoice receipt archive zip download', invoiceAction: 'all', localAction: onAllInvoices,
   } );
-  const other = matching( [ ...( invoiceOnly ? [] : OTHER_ACTIONS ), ...invoiceActions ] );
-  const count = requests.length + shipments.length + other.length;
+  const review: Action[] = reviewPayHref || onReviewPay ? [ {
+    label: 'Review & Pay', subtitle: 'Review outstanding account invoices', href: reviewPayHref || '/orders/',
+    icon: 'rupee', keywords: 'outstanding invoice dues review pay', localAction: onReviewPay,
+  } ] : [];
+  const other = matching( [
+    ...( normal ? OTHER_ACTIONS.filter( action => action.label !== 'Contribute' ) : [] ),
+    ...review,
+    ...( normal ? OTHER_ACTIONS.filter( action => action.label === 'Contribute' ) : [] ),
+  ] );
+  const invoices = matching( invoiceActions );
+  const count = requests.length + shipments.length + other.length + invoices.length;
 
   const onNavigate = ( event: React.MouseEvent<HTMLAnchorElement>, action: Action ) => {
     // Open an attached service form on a deliberate row action. No invitation
@@ -248,12 +270,6 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               autoComplete="off" />
             <PublicSearchAccessories query={ search } onClear={ () => setSearch( '' ) } onTranscript={ value => setSearch( value.slice( 0, 120 ) ) } ariaLabel="Search order actions by voice" />
           </div>
-          { ( requests.length > 0 || shipments.length > 0 ) && <div className="orm-section">
-            <svg className={ MATERIAL_SECTION_ICON_LABELS.has( 'Request' ) ? 'orm-section-icon-fill' : undefined } viewBox={ sectionIconViewBox( 'Request' ) } aria-hidden="true" focusable="false">
-              <path d={ REQUEST_SECTION_PATH } />
-            </svg>
-            <span>Request</span>
-          </div> }
           <div className="orm-entries">
             { requests.map( action => (
               <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item"
@@ -301,22 +317,11 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 ) ) }
               </div>
             ) }
-            { other.length > 0 && <div className="orm-section"><span>Actions</span></div> }
-            { other.map( action => action.invoiceAction ? (
+            { other.map( action => action.localAction ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
-                aria-label={ action.label } disabled={ invoiceBusy && action.invoiceAction === 'download' }
-                onClick={ () => {
-                  setOpen( false ); setSearch( '' );
-                  if ( action.invoiceAction === 'download' ) {
-                    triggerRef.current?.focus( { preventScroll: true } );
-                    onInvoiceDownload?.();
-                  } else onAllInvoices?.();
-                } }>
-                <OrderActionIcon name={ action.invoiceAction === 'download' ? 'download' : 'copy_all' } />
-                <span className="orm-copy">
-                  <span className="orm-title">{ action.label }</span>
-                  <span className="orm-sub">{ action.subtitle }</span>
-                </span>
+                onClick={ () => { setOpen( false ); setSearch( '' ); action.localAction?.(); } }>
+                <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox } aria-hidden="true"><path d={ ICONS[ action.icon ].path } /></svg>
+                <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
               </button>
             ) : action.label === 'View Response' ? (
@@ -352,6 +357,25 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 </svg>
               </a>
             ) ) }
+            { invoices.length > 0 && <div className="orm-family" role="group" aria-label="Invoice">
+              <div className="orm-family-title"><OrderActionIcon name="download" /><span>Invoice</span>
+                <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
+              </div>
+              { invoices.map( action => <button type="button" key={ action.id } className="orm-item orm-child orm-local-action"
+                aria-label={ action.label + ( action.id !== 'original' && action.id !== 'all' ? ' ' + action.subtitle : '' ) }
+                disabled={ action.disabled }
+                onClick={ () => {
+                  setOpen( false ); setSearch( '' );
+                  if ( action.invoiceAction === 'download' ) triggerRef.current?.focus( { preventScroll: true } );
+                  action.localAction?.();
+                } }>
+                <svg className="orm-icon orm-sub-icon" viewBox={ ICONS.subnav.viewBox } aria-hidden="true" focusable="false">
+                  <path d={ ICONS.subnav.path } /><path className="orm-sub-dots" d={ SUBNAV_DOT_PATH } />
+                </svg>
+                <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
+                <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
+              </button> ) }
+            </div> }
             { count === 0 && (
               <p className="orm-empty" role="status">No matching actions.</p>
             ) }
@@ -422,7 +446,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-entries{padding:0 6px 6px}
         .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
         .orm-local-action:disabled{opacity:.55;cursor:not-allowed}
-        .orm-local-action> :global(svg:first-child){flex:none}
+        .orm-family-title> :global(svg:first-child),.orm-local-action> :global(svg:first-child){flex:none}
         .orm-item,.orm-family-title{
           position:relative;display:flex;align-items:center;gap:10px;
           min-block-size:var(--public-picker-option-height);padding:7px 10px;border-radius:var(--public-picker-option-radius);
