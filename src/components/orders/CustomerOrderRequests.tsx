@@ -28,8 +28,8 @@ function timestamp ( value: unknown ): value is number {
 
 function parseRequests ( value: unknown ): CustomerRequest[] {
   if ( !Array.isArray( value ) ) return [];
-  return value.slice( 0, 12 ).flatMap( ( row: Partial<CustomerRequest> | null ) => {
-    if ( !row || typeof row.reference !== 'string' || !/^WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.reference )
+  return value.slice( 0, 24 ).flatMap( ( row: Partial<CustomerRequest> | null ) => {
+    if ( !row || typeof row.reference !== 'string' || ! /^(?:WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?|WD-TRK-[A-F0-9]{24})$/.test( row.reference )
       || typeof row.active !== 'boolean' ) return [];
     const updates = Array.isArray( row.updates ) ? row.updates.slice( 0, 8 ).filter(
       item => item && typeof item.text === 'string' && item.text.length > 0 && item.text.length <= 500
@@ -81,7 +81,7 @@ export function useCustomerOrderRequests (
           if ( !response.ok ) return;
           const body = await response.json() as { requestsByOrder?: Record<string, unknown>; servicePaymentsByOrder?: Record<string, unknown> };
           if ( !body.requestsByOrder || run.signal.aborted ) return;
-          const result = Object.fromEntries( batch.map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
+          const result = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.requestsByOrder, number ) ).map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
           const paid = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.servicePaymentsByOrder || {}, number ) )
             .map( number => [ number, parsePayments( body.servicePaymentsByOrder?.[ number ] ) ] ) );
           setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result },
@@ -120,6 +120,7 @@ export default function CustomerOrderRequests ( {
           <strong data-wc-no-translate>{ request.reference }</strong>
           <span>{ STATUS_LABELS.get( request.status ) || 'Status unavailable' }</span>
         </div>
+        <div>{ request.reference.startsWith( 'WD-TRK-' ) ? 'Track' : request.reference.startsWith( 'WD-AMD-' ) ? 'Request Amendment' : request.reference.startsWith( 'WD-PU-' ) ? 'Pickup Request' : 'Submit Request' }</div>
         { request.createdAt && <div>Submitted <RequestTime value={ request.createdAt } /></div> }
         { request.updatedAt && request.updatedAt !== request.createdAt && <div>Updated <RequestTime value={ request.updatedAt } /></div> }
         { request.updates.length > 0 ? <ul className="customer-updates" aria-label="Shared responses">
