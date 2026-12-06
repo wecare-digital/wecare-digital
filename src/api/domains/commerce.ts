@@ -1050,13 +1050,12 @@ export async function listCatalogProductsAdmin ( catalogId: string, search?: str
 export async function createCatalogProduct (
   input: CatalogProductInput
 ): Promise<{ success: boolean; productId?: string; imageFetchStatus?: string; error?: string }> {
-  const data = await apiCall<any>( `${WA_BIZ_BASE}/catalog-products`, {
+  const result = await apiCallResult<{ success?: boolean; productId?: string; imageFetchStatus?: string }>( `${WA_BIZ_BASE}/catalog-products`, {
     method: 'POST', body: JSON.stringify( input ),
   } );
-  if ( !data || data.error )
-  {
-    return { success: false, error: typeof data?.error === 'string' ? data.error : ( data?.error?.message || data?.error?.error_user_msg || 'Failed to create product' ) };
-  }
+  if ( !result.ok ) return { success: false, error: result.failure.outcomeUnknown ? 'Publication outcome unknown. Refresh and verify before retrying.' : result.failure.message };
+  const data = result.data;
+  if ( data?.success !== true || !data.productId ) return { success: false, error: 'Publication not confirmed. Refresh and verify before retrying.' };
   return { success: true, productId: data.productId, imageFetchStatus: data.imageFetchStatus };
 }
 
