@@ -53,7 +53,6 @@ export default function CheckoutPage (): React.ReactElement {
           child mounts or offers a payment action until route resolution. */}
       <div data-checkout-route-loading="" aria-busy="true">
         <RotatingHero
-          badgeLabel="Checkout"
           ariaLabel="WECARE.DIGITAL customer"
           frame="Checkout"
           words={ [] }
