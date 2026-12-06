@@ -319,7 +319,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
             ) }
             { other.map( action => action.localAction ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
-                onClick={ () => { setOpen( false ); setSearch( '' ); action.localAction?.(); } }>
+                aria-label={ action.label } onClick={ () => { setOpen( false ); setSearch( '' ); action.localAction?.(); } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox } aria-hidden="true"><path d={ ICONS[ action.icon ].path } /></svg>
                 <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
@@ -342,7 +342,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 </svg>
               </button>
             ) : (
-              <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item"
+              <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item" aria-label={ action.label === 'Review & Pay' ? action.label : undefined }
                 onClick={ event => onNavigate( event, action ) }>
                 <svg className={ ICONS[ action.icon ].filled ? 'orm-icon orm-icon-fill' : 'orm-icon' } viewBox={ ICONS[ action.icon ].viewBox }
                   aria-hidden="true" focusable="false">
