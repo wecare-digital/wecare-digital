@@ -213,6 +213,15 @@ async function verifyCatalogEditor({browser,root,output}){
     "createRoot(document.getElementById('root')).render(<div className='layout workspace-shell'><main className='main-content workspace-main'><CatalogBuilderPage embedded/></main></div>);"
   ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
     name:'catalog-fixture-boundary',setup(b){
+      // The real Select -> Popover uses the Next router singleton. Keep the
+      // browser bundle free of Next server modules while testing its lifecycle.
+      b.onResolve({filter:/^next\/router$/},()=>({path:'router',namespace:'catalog-fixture-router'}));
+      b.onLoad({filter:/^router$/,namespace:'catalog-fixture-router'},()=>({contents:`
+const listeners=new Set();
+window.__catalogRouteListeners=listeners;
+window.__catalogRouteStart=()=>{for(const listener of [...listeners])listener();};
+export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.add(fn);},off(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.delete(fn);}}};
+`}));
       b.onResolve({filter:/^\.\.\/\.\.\/\.\.\//},args=>args.importer.endsWith('/catalog-builder.tsx')&&Object.hasOwn(stubs,args.path)?{path:args.path,namespace:'catalog-fixture'}:undefined);
       b.onLoad({filter:/.*/,namespace:'catalog-fixture'},args=>({contents:stubs[args.path]}));
     }
@@ -251,6 +260,23 @@ async function verifyCatalogEditor({browser,root,output}){
       assert.equal(await label('Brand').count(),0);
       const geometry=await editor.evaluate(el=>{const outer=el.getBoundingClientRect();return [...el.querySelectorAll('input')].filter(i=>i.type!=='hidden').map(i=>{const r=i.getBoundingClientRect();return {left:r.left,right:r.right,contained:r.left>=outer.left-1&&r.right<=outer.right+1};});});
       assert.ok(geometry.length>=6&&geometry.every(g=>g.contained),JSON.stringify(geometry));
+      // Exercise the actual portalled picker and its route-change cleanup;
+      // no route navigation or provider operation is needed in this fixture.
+      const availability=editor.getByRole('combobox',{name:'Availability',exact:true});
+      assert.equal(await availability.innerText(),'In stock');
+      await availability.click();
+      const listbox=page.getByRole('listbox',{name:'Availability',exact:true});
+      await listbox.waitFor();
+      assert.equal(await listbox.getByRole('option',{name:'In stock',exact:true}).getAttribute('aria-selected'),'true');
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===1);
+      await page.evaluate(()=>window.__catalogRouteStart());
+      await listbox.waitFor({state:'hidden'});
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
+      await availability.click();await listbox.waitFor();
+      await listbox.getByRole('option',{name:'Out of stock',exact:true}).click();
+      await listbox.waitFor({state:'hidden'});
+      assert.equal(await availability.innerText(),'Out of stock');
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
       await editor.getByRole('button',{name:'Cancel edit'}).click();
       await editor.getByRole('heading',{name:'New product'}).waitFor();
       assert.equal(await label('Name *').inputValue(),'');
