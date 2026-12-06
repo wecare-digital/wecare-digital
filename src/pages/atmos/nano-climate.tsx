@@ -144,6 +144,14 @@ const VayuLokPage: React.FC = () => {
         main.vl-page .nc-v13-hero-copy .rh-shell{min-height:0;background:transparent;padding:0}
         main.vl-page .nc-v13-hero-copy .rh-layout{padding:0;margin:0;max-width:none;gap:0}
         main.vl-page .nc-v13-hero-copy .rh-hero{width:100%}
+        /* The connected workspace already owns the physical pane and safe gutters.
+           Do not apply RotatingHero's viewport-width and RTL offset a second time
+           inside that padded grid cell. The embedded layout fills its host instead. */
+        @media(horizontal-viewport-segments:2){
+          main.vl-page .vl-live-clock-layout .vl-live-connected-workspace[data-v13-hero=true] .nc-v13-hero-copy .rh-shell.uses-mobile-foundation .rh-layout{
+            width:100%;max-width:100%;margin:0;
+          }
+        }
         main.vl-page .nc-v13-hero-copy nav[aria-label="Breadcrumb"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         main.vl-page .nc-v13-hero-clock .vl-hero-visual{height:100%}
         main.vl-page .vl-live-connected-workspace{--public-picker-z:100}

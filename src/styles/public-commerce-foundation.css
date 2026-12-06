@@ -374,7 +374,7 @@
   max-inline-size: 100%;
   border: 0;
   border-radius: var(--public-action-radius);
-  background: var(--public-lime-tint);
+  background: var(--public-form-rest-surface, var(--public-lime-tint));
   color: var(--public-text);
   box-shadow: none;
 }
@@ -716,7 +716,12 @@
   .checkout-profile-grid input:not([type="hidden"]):not(:focus),
   .address-fields input:not([type="hidden"]):not(:focus),
   .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"])
-) { background-color:var(--public-task-field-surface); }
+) {
+  /* Feed the shared field declaration instead of competing with the most
+   * specific selector in its :is() list. Scope to resting task controls. */
+  --public-form-rest-surface:var(--public-task-field-surface);
+  background-color:var(--public-task-field-surface);
+}
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container .phone-control>input {
   background-color:transparent;
 }
