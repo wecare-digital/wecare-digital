@@ -1,6 +1,7 @@
 /* Shared public search surface. Preserve native input/form ownership and
  * normal-flow accessories. The narrowest fields may wrap without clipping.
- * The container owns the tint and underline, not each separate control. */
+ * The selected December 4 light-lime treatment has square corners and no
+ * magnifier or accessory divider. The container owns the continuous surface. */
 [data-public-search-field] {
   --public-search-end-padding: 2px;
   display: flex;
@@ -47,7 +48,7 @@
   background-color: transparent;
 }
 [data-public-search-field] > button.voice-search-mic {
-  border-inline-start: 1px solid var(--public-hairline);
+  border-inline-start: 0;
 }
 [data-public-search-field] > input[type="search"]:focus {
   outline: none;
@@ -65,7 +66,7 @@
   }
   [data-public-search-field] > button.public-search-clear:not(:disabled):hover,
   [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover {
-    background-color: var(--public-hover-surface);
+    background-color: var(--public-brand-lime);
     border-radius: var(--public-hover-radius);
     color: var(--public-brand-green);
   }
@@ -111,9 +112,6 @@
   [data-public-search-field] > input[type="search"]:focus {
     outline: 2px solid Highlight;
     outline-offset: -2px;
-  }
-  [data-public-search-field] > button.voice-search-mic {
-    border-inline-start-color: ButtonText;
   }
   [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
     background-color: Highlight;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import OrderActionIcon from './OrderActionIcon';
 import { PublicSearchAccessories } from '../PublicSearchControls';
 import { authCountryPanelGeometry } from '../../lib/authCountryPanelGeometry';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel } from '../../lib/customerMenuActions';
@@ -30,6 +31,7 @@ const ICONS = {
   subscribe: sharedIcon( 'Subscribe' ),
   referral: { path: SECTION_ICON_PATHS['Refer & Earn'], viewBox: sectionIconViewBox( 'Refer & Earn' ), filled: true },
   response: { path: 'M4 4h16v12H9l-5 4V4m4 4h8M8 12h6', viewBox: '0 0 24 24', filled: false },
+  invoice: { path: '', viewBox: '0 0 48 48', filled: true },
   rupee: { path: 'M6 3h12M6 8h12m-12 5 8.5 8M6 13h3M9 13c6.667 0 6.667-10 0-10', viewBox: '2 1 22 22', filled: false },
 } as const;
 
@@ -44,6 +46,7 @@ type Action = {
   icon: IconName;
   keywords: string;
   external?: boolean;
+  invoiceAction?: 'download' | 'all';
 };
 
 const REQUEST_ACTIONS: readonly Action[] = [
@@ -79,12 +82,17 @@ const OTHER_ACTIONS: readonly Action[] = [
 
 type Props = {
   orderNumber: string;
-  onService: ( action: CustomerMenuAction ) => void;
-  onRequest: ( id: OrderRequestId ) => void;
-  onResponse: () => void;
+  onService?: ( action: CustomerMenuAction ) => void;
+  onRequest?: ( id: OrderRequestId ) => void;
+  onResponse?: () => void;
+  onInvoiceDownload?: () => void;
+  onAllInvoices?: () => void;
+  invoiceBusy?: boolean;
+  invoiceOnly?: boolean;
+  invoiceTarget?: string;
 };
 
-export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse }: Props ): React.ReactElement {
+export default function OrderActionsMenu ( { orderNumber, onService, onRequest, onResponse, onInvoiceDownload, onAllInvoices, invoiceBusy = false, invoiceOnly = false, invoiceTarget }: Props ): React.ReactElement {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>( null );
   const panelRef = useRef<HTMLDivElement>( null );
@@ -154,9 +162,18 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
 
   const term = search.trim().toLocaleLowerCase();
   const matching = ( items: readonly Action[] ) => !term ? items : rankNavigation( items.map( item => ( { ...item, searchText: contentSearchText( [ item.label, item.subtitle, item.keywords, ...( NAV_DISCOVERY[ item.label ] || [] ) ].filter( ( value ): value is string => typeof value === 'string' ) ) } ) ), term );
-  const requests = matching( REQUEST_ACTIONS );
-  const shipments = matching( SHIPMENT_ACTIONS );
-  const other = matching( OTHER_ACTIONS );
+  const requests = invoiceOnly ? [] : matching( REQUEST_ACTIONS );
+  const shipments = invoiceOnly ? [] : matching( SHIPMENT_ACTIONS );
+  const invoiceActions: Action[] = [];
+  if ( onInvoiceDownload ) invoiceActions.push( {
+    label: invoiceOnly ? 'Download request invoice' : 'Download invoice', subtitle: 'Download this invoice',
+    href: '/orders/', icon: 'invoice', keywords: 'invoice receipt download', invoiceAction: 'download',
+  } );
+  if ( onAllInvoices ) invoiceActions.push( {
+    label: 'All invoices', subtitle: 'Choose invoices or download ZIP', href: '/orders/',
+    icon: 'invoice', keywords: 'invoice receipt archive zip download', invoiceAction: 'all',
+  } );
+  const other = matching( [ ...( invoiceOnly ? [] : OTHER_ACTIONS ), ...invoiceActions ] );
   const count = requests.length + shipments.length + other.length;
 
   const onNavigate = ( event: React.MouseEvent<HTMLAnchorElement>, action: Action ) => {
@@ -167,7 +184,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       const request = orderRequestForLabel( action.label );
       if ( request ) {
         event.preventDefault();
-        onRequest( request.id );
+        onRequest?.( request.id );
         setOpen( false );
         setSearch( '' );
         return;
@@ -175,7 +192,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       const sendAction = menuActionForLabel( action.label );
       if ( sendAction ) {
         event.preventDefault();
-        onService( sendAction );
+        onService?.( sendAction );
       }
     }
     setOpen( false );
@@ -199,7 +216,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         ref={ triggerRef }
         type="button"
         className="orm-more" data-public-icon-action="quiet"
-        aria-label={ 'More actions for ' + ( orderNumber || 'this order' ) }
+        aria-label={ 'More actions for ' + ( invoiceTarget || orderNumber || 'this order' ) }
         title="More order actions"
         aria-haspopup="dialog"
         aria-expanded={ open }
@@ -231,12 +248,12 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               autoComplete="off" />
             <PublicSearchAccessories query={ search } onClear={ () => setSearch( '' ) } onTranscript={ value => setSearch( value.slice( 0, 120 ) ) } ariaLabel="Search order actions by voice" />
           </div>
-          <div className="orm-section">
+          { ( requests.length > 0 || shipments.length > 0 ) && <div className="orm-section">
             <svg className={ MATERIAL_SECTION_ICON_LABELS.has( 'Request' ) ? 'orm-section-icon-fill' : undefined } viewBox={ sectionIconViewBox( 'Request' ) } aria-hidden="true" focusable="false">
               <path d={ REQUEST_SECTION_PATH } />
             </svg>
             <span>Request</span>
-          </div>
+          </div> }
           <div className="orm-entries">
             { requests.map( action => (
               <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item"
@@ -284,12 +301,30 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 ) ) }
               </div>
             ) }
-            { other.map( action => action.label === 'View Response' ? (
+            { other.length > 0 && <div className="orm-section"><span>Actions</span></div> }
+            { other.map( action => action.invoiceAction ? (
+              <button type="button" key={ action.label } className="orm-item orm-local-action"
+                aria-label={ action.label } disabled={ invoiceBusy && action.invoiceAction === 'download' }
+                onClick={ () => {
+                  setOpen( false ); setSearch( '' );
+                  if ( action.invoiceAction === 'download' ) {
+                    triggerRef.current?.focus( { preventScroll: true } );
+                    onInvoiceDownload?.();
+                  } else onAllInvoices?.();
+                } }>
+                <OrderActionIcon name={ action.invoiceAction === 'download' ? 'download' : 'copy_all' } />
+                <span className="orm-copy">
+                  <span className="orm-title">{ action.label }</span>
+                  <span className="orm-sub">{ action.subtitle }</span>
+                </span>
+                <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
+              </button>
+            ) : action.label === 'View Response' ? (
               <button type="button" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
                   setSearch( '' );
-                  onResponse();
+                  onResponse?.();
                 } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox }
                   aria-hidden="true" focusable="false"><path d={ ICONS[ action.icon ].path } /></svg>
@@ -386,6 +421,8 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-section .orm-section-icon-fill{fill:currentColor;stroke:none}
         .orm-entries{padding:0 6px 6px}
         .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
+        .orm-local-action:disabled{opacity:.55;cursor:not-allowed}
+        .orm-local-action> :global(svg:first-child){flex:none}
         .orm-item,.orm-family-title{
           position:relative;display:flex;align-items:center;gap:10px;
           min-block-size:var(--public-picker-option-height);padding:7px 10px;border-radius:var(--public-picker-option-radius);

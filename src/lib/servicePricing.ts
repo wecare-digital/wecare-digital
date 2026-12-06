@@ -117,7 +117,7 @@ function usableNonNegativePaise ( value: unknown ): value is number {
   return typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0;
 }
 
-function readBreakdown ( raw: unknown ): ServicePriceBreakdown | undefined {
+function readBreakdown ( raw: unknown, free = false ): ServicePriceBreakdown | undefined {
   if ( !raw || typeof raw !== 'object' ) return undefined;
   const row = raw as Record<string, unknown>;
   const moneyKeys = [
@@ -147,7 +147,7 @@ function readBreakdown ( raw: unknown ): ServicePriceBreakdown | undefined {
   const charges = row as ServicePriceBreakdown;
   if ( charges.supplyGstBps !== 1800 || charges.convenienceGstBps !== 1800
       || ( charges.expressPaise !== 4500 && charges.expressPaise !== 2500
-        && charges.expressPaise !== 1500 )
+        && charges.expressPaise !== 1500 && !( free && charges.expressPaise === 0 ) )
       || charges.collectionBeforeConveniencePaise !== charges.itemSubtotalPaise
         + charges.supplyGstPaise - charges.delightPaise + charges.expressPaise
       || charges.totalPayablePaise !== charges.collectionBeforeConveniencePaise
@@ -216,17 +216,21 @@ function readTemplates ( raw: unknown ): ServicePaymentTemplates | undefined {
   };
 }
 
-function readPrice ( raw: unknown ): ServicePrice {
+function readPrice ( raw: unknown, allowFree = false ): ServicePrice {
   if ( !raw || typeof raw !== 'object' ) return UNAVAILABLE;
-  const row = raw as { available?: unknown; paise?: unknown; breakdown?: unknown; templates?: unknown };
+  const row = raw as { available?: unknown; paise?: unknown; free?: unknown; breakdown?: unknown; templates?: unknown };
   if ( row.available !== true ) return UNAVAILABLE;
-  if ( !usablePaise( row.paise ) ) return UNAVAILABLE;
-  const breakdown = readBreakdown( row.breakdown );
+  const free = allowFree && row.free === true && row.paise === 0;
+  if ( allowFree && !free ) return UNAVAILABLE;
+  if ( !usablePaise( row.paise ) && !free ) return UNAVAILABLE;
+  const breakdown = readBreakdown( row.breakdown, free );
+  if ( free && ( !breakdown || breakdown.totalPayablePaise !== 0 || breakdown.expressPaise !== 0 || breakdown.itemSubtotalPaise !== 0 || breakdown.supplyGstPaise !== 0 || breakdown.delightPaise !== 0 || breakdown.convenienceFeePaise !== 0 || breakdown.convenienceGstPaise !== 0 ) ) return UNAVAILABLE;
+  const paise = free ? 0 : row.paise as number;
   const templates = readTemplates( row.templates );
   return {
     available: true,
-    paise: row.paise,
-    rupees: rupeesFromPaise( row.paise ),
+    paise,
+    rupees: rupeesFromPaise( paise ),
     ...( breakdown ? { breakdown } : {} ),
     ...( templates ? { templates } : {} ),
   };
@@ -301,7 +305,7 @@ export async function fetchServiceWorkspacePrices ():
     // or unexpected error must not return partially populated prices.
     const out = { ...unavailable } as Record<ServiceWorkspacePriceSlug, ServicePrice>;
     for ( const key of Object.keys( out ) as ServiceWorkspacePriceSlug[] ) {
-      out[ key ] = readPrice( rows[ key ] );
+      out[ key ] = readPrice( rows[ key ], key === 'shipments-track' );
     }
     return out;
   } catch {
@@ -333,4 +337,32 @@ export async function fetchContributionPrice (): Promise<ServicePrice> {
   {
     return UNAVAILABLE;
   }
+}
+
+/** Read the public approved Shop SKU prices and order-action prices together.
+ * No browser-supplied price is used for checkout; absent rows are unavailable.
+ */
+export async function fetchShopCataloguePrices (): Promise<{
+  shop: Record<string, ServicePrice & { sku?: string }>;
+  requests: Record<string, ServicePrice>;
+}> {
+  const empty = { shop: {}, requests: {} };
+  try {
+    const response = await fetch( SERVICE_PRICES_URL, { headers: { Accept: 'application/json' } } );
+    if ( !response.ok ) return empty;
+    const payload = await response.json();
+    if ( !payload || payload.currency !== SERVICES_PRICE_CURRENCY ) return empty;
+    const shop: Record<string, ServicePrice & { sku?: string }> = {};
+    const requests: Record<string, ServicePrice> = {};
+    for ( const [ slug, raw ] of Object.entries( payload.shopPrices || {} ) ) {
+      if ( !raw || typeof raw !== 'object' || !/^[a-z0-9-]+$/.test(slug) ) continue;
+      const row = raw as { sku?: unknown };
+      const price = readPrice( raw );
+      if ( price.available && price.breakdown && typeof row.sku === 'string' ) shop[slug] = { ...price, sku: row.sku };
+    }
+    for ( const slug of [...SERVICE_CHOICES.map(choice => choice.slug), 'shipments-track', 'contribute'] ) {
+      requests[slug] = readPrice( payload.prices?.[slug], slug === 'shipments-track' );
+    }
+    return { shop, requests };
+  } catch { return empty; }
 }

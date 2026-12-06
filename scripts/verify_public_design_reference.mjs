@@ -168,10 +168,11 @@ try {
       assert.equal(idle.radius,'0px','Square unified surface');
       assert.equal(idle.underline,'2px','One continuous container underline');
       if (!scenario.forcedColors) {
-        assert.equal(idle.background,'rgb(241, 244, 235)','Shared idle tint');
+        assert.equal(idle.background,'rgb(242, 249, 222)','Selected light-lime idle surface');
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
       }
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
+      assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertSquareSearch('idle');
       await search.focus();
       // Focus and the browser's computed container style can settle on
@@ -192,6 +193,12 @@ try {
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
       assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius==='0px'),'Square accessories retain touch targets');
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
+      if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+        const clear=gallery.getByRole('button',{name:'Clear search',exact:true});
+        await clear.hover();
+        await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(209, 244, 112)',await clear.elementHandle());
+        assert.equal(await clear.evaluate(el=>getComputedStyle(el).borderRadius),'0px','Square lime accessory hover');
+      }
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');

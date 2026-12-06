@@ -414,12 +414,10 @@ async function runScenario(browser,width,mode) {
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
       assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during data row hover');
       await page.mouse.move(0,0);
-      // Each distinct invoice action must retain its own hover affordance.
+      // Each visible order-row control must retain its hover affordance.
       // Do not use .first() to hide an ambiguous invoice selector.
       const actions=[
         ['copy',row.locator('.ord-copy')],
-        ['download invoice',row.getByRole('button',{name:'Download invoice',exact:true})],
-        ['all invoices',row.getByRole('button',{name:'All invoices for '+order,exact:true})],
         ['more',row.locator('.orm-more')],
       ];
       for(const [label,button] of actions){
@@ -449,6 +447,10 @@ async function runScenario(browser,width,mode) {
     await more.click();
     const menu = page.getByRole('dialog', {name:'Order actions'});
     await menu.waitFor({state:'visible'});
+    assert.equal(await page.locator('.ord-table .ord-inv').count(),0,'Invoices must not have separate table icons');
+    assert.ok(await menu.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
+    assert.ok(await menu.getByRole('button',{name:'All invoices',exact:true}).isEnabled());
+    assert.deepEqual(await menu.locator('.orm-section').allTextContents(),['Request','Actions']);
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
     // #2915 approved a square unified search surface, including compact
@@ -512,8 +514,12 @@ async function runScenario(browser,width,mode) {
     }
     // The distinct all-invoices action opens the chooser without fetching a
     // signed link or initiating a download. Cancel before testing direct download.
-    const allInvoices=invoicePage.getByRole('button',{name:'All invoices for '+order,exact:true});
-    assert.equal(await allInvoices.count(),1,'Paid row exposes separate invoice chooser');
+    const invoiceMore=invoicePage.getByRole('button',{name:'More actions for '+order,exact:true});
+    await invoiceMore.click();
+    const invoiceMenu=invoicePage.getByRole('dialog',{name:'Order actions'});
+    const allInvoices=invoiceMenu.getByRole('button',{name:'All invoices',exact:true});
+    await allInvoices.waitFor();
+    assert.equal(await allInvoices.count(),1,'Paid row menu exposes invoice chooser');
     assert.ok(await allInvoices.isEnabled());
     await allInvoices.click();
     const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
@@ -526,8 +532,10 @@ async function runScenario(browser,width,mode) {
     await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
     await chooser.waitFor({state:'detached'});
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Cancel must not request a signed link');
-    const invoice=invoicePage.getByRole('button',{name:'Download invoice',exact:true});
-    assert.equal(await invoice.count(),1,'Paid row must expose invoice action');
+    await invoiceMore.click();
+    const invoice=invoiceMenu.getByRole('button',{name:'Download invoice',exact:true});
+    await invoice.waitFor();
+    assert.equal(await invoice.count(),1,'Paid row menu must expose invoice action');
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
     // Exercise the signed-link client contract with an intercepted attachment.
     // The file is a fixture marker, not a generated invoice or real bearer URL.
@@ -954,17 +962,21 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.equal(await row.getByText('Paid', { exact: true }).count(), 1);
         assert.ok((await row.innerText()).includes(amendment ? '286.87' : '74.68'));
       }
-      await paidRows.filter({ hasText: reference }).getByRole('button', { name: 'Download request invoice' }).click();
+      const requestMenu=page.getByRole('dialog',{name:'Order actions'});
+      await paidRows.filter({ hasText: reference }).locator('.orm-more').click();
+      await requestMenu.getByRole('button', { name: 'Download request invoice', exact:true }).click();
       await page.waitForFunction(()=>!!document.querySelector('.ord-inline-rail'));
       assert.equal(invoiceReads, 1);
       assert.equal(await page.getByRole('region',{name:'Choose invoice'}).count(),0);
       const downloaded = page.waitForEvent('download', { timeout: 20000 });
-      await paidRows.filter({hasText:reference2}).getByRole('button',{name:'Download request invoice'}).click();
+      await paidRows.filter({hasText:reference2}).locator('.orm-more').click();
+      await requestMenu.getByRole('button',{name:'Download request invoice',exact:true}).click();
       const attachment = await downloaded;
       assert.equal(attachment.suggestedFilename(), 'synthetic-checkout-fixture.txt');
       assert.equal(invoiceReads, 2);
       // One action: original and both owner-scoped service invoices, never a partial archive.
-      await page.getByRole('button',{name:'All invoices for '+number,exact:true}).click();
+      await page.getByRole('button',{name:'More actions for '+number,exact:true}).click();
+      await requestMenu.getByRole('button',{name:'All invoices',exact:true}).click();
       const chooser = page.getByRole('region',{name:'Choose invoice'});
       const archiveButton = chooser.getByRole('button', {name:'Download all invoices (ZIP)',exact:true});
       archiveMode = 'missing';

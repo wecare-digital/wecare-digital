@@ -229,7 +229,7 @@ try{
         if(!field||!input)return ['Shared search field or input missing'];
         // Unsupported WebViews may legitimately omit the speech-recognition mic.
         const style=getComputedStyle(input),shell=getComputedStyle(field),r=input.getBoundingClientRect(),m=mic?.getBoundingClientRect(),f=field.getBoundingClientRect();
-        if(shell.display!=='flex'||style.backgroundColor!=='rgba(0, 0, 0, 0)'||!['rgb(241, 244, 235)','rgb(242, 249, 222)'].includes(shell.backgroundColor)||parseFloat(shell.borderBottomWidth)!==2||parseFloat(style.minHeight)<46||parseFloat(shell.borderTopWidth)!==0||parseFloat(shell.borderLeftWidth)!==0||parseFloat(shell.borderRightWidth)!==0)issues.push('Search does not match the unified compact surface and underline');
+        if(shell.display!=='flex'||style.backgroundColor!=='rgba(0, 0, 0, 0)'||shell.backgroundColor!=='rgb(242, 249, 222)'||parseFloat(shell.borderBottomWidth)!==2||parseFloat(style.minHeight)<46||parseFloat(shell.borderTopWidth)!==0||parseFloat(shell.borderLeftWidth)!==0||parseFloat(shell.borderRightWidth)!==0)issues.push('Search does not match the unified compact surface and underline');
         if(parseFloat(style.borderBottomWidth)>0&&style.borderBottomColor!=='rgba(0, 0, 0, 0)')issues.push('Duplicate input underline');
         if([field,input,...field.querySelectorAll('button.public-search-clear,button.voice-search-mic')].some(node=>getComputedStyle(node).borderRadius!=='0px'))issues.push('Search or accessories have rounded corners');
         if(r.left<f.left-1||r.right>f.right+1||root.scrollWidth>root.clientWidth+2||(m&&(m.width<44||m.height<44||m.left<f.left-1||m.right>f.right+1)))issues.push('Search or microphone overflows or has a small touch target');
