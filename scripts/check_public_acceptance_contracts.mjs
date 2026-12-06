@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation} from './public_acceptance_contracts.mjs';
+import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation,climateMapRequestClass,climateMapErrorCode} from './public_acceptance_contracts.mjs';
 import { climateMapPhase, transitionMapLifecycle as transition } from '../src/components/VayuLokMapLifecycle.ts';
 const origin = new URL('https://wecare.digital/');
 for (const path of ['/checkout/?active=1','/checkout?active=1']) assert.ok(legacyRecoveryMatches(new URL(path,origin),origin),path);
@@ -61,4 +61,14 @@ assert.equal((climateSource.match(/transitionMapLifecycle\( state, 'tiles' \)/g)
 assert.ok(climateSource.includes("mapAttemptRef.current === attempt"));
 assert.ok(climateSource.includes("mapReady = mapLifecycle === 'ready'"));
 assert.ok(climateSource.includes("setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) )"));
-console.log('Public acceptance redirect, isolated reading, missing-URL and map lifecycle contracts passed.');
+assert.equal(climateMapRequestClass('https://maps.googleapis.com/maps/api/js?key=TEST-SECRET'),'maps-bootstrap');
+assert.equal(climateMapRequestClass('https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo?token=TEST-SECRET'),'maps-rpc-GetViewportInfo');
+assert.equal(climateMapRequestClass('https://maps.googleapis.com/$rpc/private-path/TEST-SECRET'),'maps-rpc-other');
+assert.equal(climateMapRequestClass('https://maps.googleapis.com.evil.invalid/maps/api/js?key=TEST-SECRET'),null);
+assert.equal(climateMapRequestClass('https://wecare.digital/api/ecommerce/prepare-checkout'),null);
+assert.equal(climateMapErrorCode('Google Maps JavaScript API error: RefererNotAllowedMapError https://example.invalid/?key=TEST-SECRET'),'RefererNotAllowedMapError');
+assert.equal(climateMapErrorCode('TEST-SECRET'),null);
+assert.ok(climateSource.includes("script.setAttribute( 'data-vl-loader-error', 'true' )"),'Failed owned map loader is marked for retry');
+const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
+assert.ok(auditSource.includes("recordMapNetwork(req, 'blocked-by-read-only-audit')") && auditSource.includes("return route.abort();"),'Diagnostic collection must not permit non-read provider requests');
+console.log('Public acceptance redirect, isolated reading, missing-URL, map lifecycle and redacted provider evidence contracts passed.');
