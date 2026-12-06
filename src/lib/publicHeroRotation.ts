@@ -21,3 +21,25 @@ export function createHeroRotationClock (
     stop,
   };
 }
+
+// Home is the sole palette authority for every rotating public headline.
+const HOME_HERO_PALETTE = [
+  { tint: '#fef3c7', dot: '#f0a818' },
+  { tint: '#ede9fe', dot: '#9849e8' },
+  { tint: '#e0f7c8', dot: '#3da35a' },
+  { tint: '#e5e7eb', dot: '#374151' },
+] as const;
+
+type PaintedWord = { word: string; tint: string; dot: string };
+
+export function homeHeroWords( labels: readonly [string, string, string, string] ): PaintedWord[] {
+  return labels.map( ( word, index ) => ( { word, ...HOME_HERO_PALETTE[index] } ) );
+}
+
+/** Apply the shared sequence at the actual render boundary. Legacy callers
+ * may still supply local tints; their words and static state stay intact. */
+export function heroWordAt( words: readonly PaintedWord[], index: number ): PaintedWord | undefined {
+  const word = words[index];
+  if ( !word || words.length <= 1 ) return word;
+  return { ...word, ...HOME_HERO_PALETTE[index % HOME_HERO_PALETTE.length] };
+}

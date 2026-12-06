@@ -229,7 +229,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
 
   return <><Head><title>Invoice checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero badgeLabel="Checkout" ariaLabel="Original invoice checkout" frame="Review your" words={ [
-      { word: 'invoice', tint: '#e0f7c8', dot: '#3da35a' }, { word: 'payment', tint: '#dbeafe', dot: '#2563eb' },
+      { word: 'invoice', tint: '#e0f7c8', dot: '#3da35a' },
     ] } sub="Review and pay the original invoice." compact>
       <section className="unified-checkout-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }

@@ -1,17 +1,14 @@
 import React from 'react';
 import PageMeta from '../../components/PageMeta';
 import Breadcrumbs from '../../components/Breadcrumbs';
-import RotatingHero, { type CycleWord } from '../../components/RotatingHero';
+import RotatingHero from '../../components/RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import AppointmentAccess from '../../components/public/AppointmentAccess';
 import HospitalAssistanceKnowledge from '../../components/public/HospitalAssistanceKnowledge';
 import { productPolicyCopy } from '../../content/productCommerce';
 
-const CYCLE_WORDS: CycleWord[] = [
-  { word: 'appointments', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'coordination', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'journeys', tint: '#fef3c7', dot: '#f0a818' },
-];
+const CYCLE_WORDS = homeHeroWords( ['appointments', 'coordination', 'journeys', 'care'] );
 const SEHAT_POLICY = productPolicyCopy( 'sehat', 'Arogya Yatra' );
 
 /** Any-hospital assistance intake. Hospital acceptance follows team review. */

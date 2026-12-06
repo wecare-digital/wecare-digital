@@ -14,6 +14,7 @@ import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import CheckoutProfile from '../CheckoutProfile';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
@@ -1915,11 +1916,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
         frame="Checkout: review and"
-        words={ [
-          { word: 'confirm', tint: '#e0f7c8', dot: '#3da35a' },
-          { word: 'verify', tint: '#dbeafe', dot: '#2563eb' },
-          { word: 'pay', tint: '#ede9fe', dot: '#9849e8' },
-        ] }
+        words={ homeHeroWords( ['confirm', 'verify', 'pay', 'continue'] ) }
         sub="Review your order and pay securely."
         mobileFoundation
         compact

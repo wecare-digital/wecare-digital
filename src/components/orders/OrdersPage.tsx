@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import PageMeta from '../PageMeta';
 import Breadcrumbs from '../Breadcrumbs';
 import RotatingHero from '../RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 // The MODULE is the mockable seam, and the boolean is read as a property access INSIDE the
 // render body - never captured in a module-scope const. An ESM const cannot be spied and
 // vi.stubEnv runs strictly after module evaluation, which is exactly why API_BASE below is not
@@ -581,11 +582,7 @@ export default function OrdersPage (): React.ReactElement {
         badgeLabel="Orders"
         compact
         frame="Your"
-        words={ [
-          { word: 'orders', tint: '#e0f7c8', dot: '#3da35a' },
-          { word: 'payments', tint: '#dbeafe', dot: '#2563eb' },
-          { word: 'invoices', tint: '#ede9fe', dot: '#9849e8' },
-        ] }
+        words={ homeHeroWords( ['orders', 'payments', 'invoices', 'purchases'] ) }
         sub="Purchases, payments and invoices."
         ariaLabel="Your orders"
       >
