@@ -7163,10 +7163,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if event.get('internalAction') == 'websitePickupReadiness':
         if set(event) != {'internalAction'}:
             return {'version': ''}
-        from lambda_utils.ecommerce import website_pickup
         from flows.service_flow_launcher import WEBSITE_PICKUP_COMPLETION_VERSION
-        return {'version': WEBSITE_PICKUP_COMPLETION_VERSION if website_pickup.ready()
-                and WEBSITE_PICKUP_COMPLETION_VERSION == website_submit_request.PICKUP.version else ''}
+        return {'version': WEBSITE_PICKUP_COMPLETION_VERSION if
+                WEBSITE_PICKUP_COMPLETION_VERSION == website_submit_request.PICKUP.version else ''}
 
     if event.get('internalAction') == 'websiteF005Readiness':
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
