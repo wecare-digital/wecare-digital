@@ -811,7 +811,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         return { maxWidth:s.maxWidth, border:s.borderTopWidth, shadow:s.boxShadow, font:s.fontFamily,
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
-      assert.equal(formStyle.border, '2px');
+      assert.equal(formStyle.border, '0px', 'Request task panel has no perimeter border');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '20px');
