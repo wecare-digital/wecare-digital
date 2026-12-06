@@ -453,7 +453,7 @@ try {
             })));
             assert.ok(cards.length>0&&cards.every(c=>c.left>=-2&&c.right<=dimensions.width+2&&c.text&&c.label==='Open'&&c.href&&c.radius==='14px'),name+': responsive card surface and real Open link');
             assert.equal(await page.locator('.shop-pager').count(),0,name+': redundant catalogue controls');
-            assert.ok(cards.every(c=>c.sku&&c.sku.startsWith('SKU: ')&&c.sku.length>5),name+': every card has its catalogue SKU');
+            assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
             assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
             const first=cards[0];
             const search=page.locator('#shop-q');
