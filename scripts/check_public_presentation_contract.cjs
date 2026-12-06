@@ -182,4 +182,13 @@ function read(path) {
 }
 for (const [path, needle] of required) assert.ok(read(path).includes(needle), path + ': missing ' + needle);
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': obsolete ' + needle);
+const orders = read('src/components/orders/OrdersPage.tsx');
+const historyStart = orders.indexOf('<section className="ord-list"');
+const historyEnd = orders.indexOf('</section>', historyStart);
+assert.ok(historyStart >= 0 && historyEnd > historyStart, 'Orders history must render');
+for (const selector of ['<OrderServiceForm ', '<OrderInvoiceChooser ', 'className="ord-request-action"']) {
+  const matches = orders.split(selector).length - 1;
+  assert.ok(matches > 0, 'Expected Orders action: ' + selector);
+  assert.ok(orders.indexOf(selector) > historyEnd, 'Order table must precede ' + selector);
+}
 console.log('Public presentation source contract passed (' + (required.length + forbidden.length) + ' assertions).');
