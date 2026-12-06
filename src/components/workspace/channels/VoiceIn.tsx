@@ -139,9 +139,9 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
       </div>
 
       {error && <div className="error">{error}</div>}
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Time</th><th>Direction</th><th>From</th><th>To</th><th>Type</th><th>Duration</th><th>Status</th><th>Hangup</th></tr></thead>
+      <div className="table-wrap" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Call history" tabIndex={0}>
+        <table data-workspace-table="" aria-label="Call history" aria-busy={loading}>
+          <thead><tr><th scope="col">Time</th><th scope="col">Direction</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Type</th><th scope="col" data-workspace-align="end">Duration</th><th scope="col">Status</th><th scope="col">Hangup</th></tr></thead>
           <tbody>
             {loading && <tr><td colSpan={8}>Loading...</td></tr>}
             {!loading && rows.map(row => {
@@ -154,7 +154,7 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
                 <td>{row.callerNumber || row.from_number || '-'}</td>
                 <td>{row.destinationNumber || row.to_number || '-'}</td>
                 <td>{row.callType || '-'}</td>
-                <td>{Math.round(Number(duration))}s</td>
+                <td data-workspace-align="end">{Math.round(Number(duration))}s</td>
                 <td>{status}</td>
                 <td>{row.hangupCause || row.hangupStatus || '-'}</td>
               </tr>;
@@ -163,7 +163,7 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
           </tbody>
         </table>
       </div>
-      {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />}
+      {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} ariaLabel="Call history pagination" />}
 
       <style jsx>{`
         .history-page { padding: 20px; }

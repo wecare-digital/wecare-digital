@@ -5,24 +5,24 @@
  * Use these in inline styles / JS where CSS variables are awkward, instead of
  * hardcoding hex values per file. For CSS, prefer the var(--token) equivalents.
  *
- * Theme: Lime (#d1f470) + Dark Forest Green (#1a3a2a) on white. Minimal, high
+ * Theme: existing Home lime (#d1f470) and black ink (#1a1a1a) on white. Minimal, high
  * contrast, professional. WCAG 2.1 AA targeted.
  */
 
 /* ── Color palette ─────────────────────────────────────────────────────── */
 export const colors = {
     // Brand
-    primary: '#1a3a2a',
-    primaryHover: '#0f2a1d',
+    primary: '#1a1a1a',
+    primaryHover: '#1a1a1a',
     lime: '#d1f470',
     limeHover: '#c5e866',
 
     // Surfaces / backgrounds
     white: '#ffffff',
     bg: '#ffffff',
-    bgSecondary: '#f9fafb',
-    bgHover: '#f5f5f5',
-    bgActive: '#ebebeb',
+    bgSecondary: '#ffffff',
+    bgHover: '#f2f9de',
+    bgActive: '#d1f470',
     surface: '#ffffff',
 
     // Text

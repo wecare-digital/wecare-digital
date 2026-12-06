@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { verifyWorkspacePageShell } from './verify_workspace_page_shell.mjs';
 import { verifyWorkspaceControls } from './verify_workspace_controls.mjs';
+import { verifyWorkspaceDataPresentation } from './verify_workspace_data_presentation.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const mode = process.env.PUBLIC_DESIGN_MODE || 'check';
@@ -251,7 +252,7 @@ try {
       const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
       assert.equal(await error.count(), 1);
       if (!scenario.forcedColors) {
-        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 245, 240)');
+        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
         assert.equal(await error.evaluate(el => getComputedStyle(el).color), 'rgb(55, 65, 81)');
       }
       await gallery.getByRole('group', { name: 'Sample measurement units' }).getByRole('button', { name: 'Imperial' }).click();
@@ -308,10 +309,11 @@ try {
   if (mode === 'check') {
     await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
     await verifyWorkspaceControls({ browser, root, output, AxeBuilder });
+    await verifyWorkspaceDataPresentation({ browser, root, output, AxeBuilder });
   }
   const manifest = { revision, environment, scenarios: evidence };
   // Keep the public record/compare schema stable; attach staff evidence only to checks.
-  if (mode === 'check') manifest.workspaceEvidence = ['workspace-navigation.json', 'workspace-controls.json'];
+  if (mode === 'check') manifest.workspaceEvidence = ['workspace-navigation.json', 'workspace-controls.json', 'workspace-data-presentation.json'];
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
   if (mode === 'record') {
     // Never replace an approved baseline automatically.

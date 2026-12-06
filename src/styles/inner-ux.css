@@ -43,9 +43,9 @@
   --bp-wide: 1440px;
 
   /* Colors - Lime + Dark Green Theme */
-  --color-primary: #1a3a2a;
-  --color-primary-hover: #0f2a1d;
-  --color-primary-light: #f9fafb;
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --color-primary-light: var(--accent-light);
   --color-primary-active: #f3f4f6;
   --color-primary-dark: #0a1f15;
 
@@ -80,8 +80,8 @@
 
   /* Backgrounds */
   --color-bg: #ffffff;
-  --color-bg-secondary: #f9fafb;
-  --color-bg-hover: #f5f5f5;
+  --color-bg-secondary: var(--bg-secondary);
+  --color-bg-hover: var(--bg-hover);
 
   /* Borders */
   --color-border: #e5e7eb;

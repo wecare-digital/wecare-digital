@@ -9,6 +9,8 @@ interface Column<T> {
   header: string;
   render?: (item: T) => React.ReactNode;
   width?: string;
+  /** Staff data columns opt in to logical-end alignment and tabular digits. */
+  align?: 'start' | 'end';
 }
 
 interface TableProps<T> {
@@ -40,20 +42,26 @@ function Table<T extends Record<string, any>>({
 }: TableProps<T>) {
   const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
+  const mixed = !publicAppearance && !loading && !allSelected && data.some(item => selectedIds.has(String(item[keyField])));
+  const selectionDisabled = !publicAppearance && (loading || !data.length || !onSelectAll);
+  const alignment = (col: Column<T>) => !publicAppearance ? col.align : undefined;
 
   return (
-    <div data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
-      <div data-public-table-region={publicAppearance ? '' : undefined} role={publicAppearance ? 'region' : undefined} aria-label={publicAppearance ? ariaLabel : undefined} tabIndex={publicAppearance ? 0 : undefined} style={{ overflowX: 'auto' }}>
-        <table data-public-table={publicAppearance ? 'standard' : undefined} aria-label={publicAppearance ? ariaLabel : undefined} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
+    <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+      <div data-workspace-table-region={publicAppearance ? undefined : ''} data-public-table-region={publicAppearance ? '' : undefined} role="region" aria-label={ariaLabel} tabIndex={0} style={{ overflowX: 'auto' }}>
+        <table data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={publicAppearance ? undefined : loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
           <thead>
             <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
               {selectable && (
                 <th scope="col" style={publicAppearance ? undefined : thStyle}>
-                  <input type="checkbox" aria-label="Select all rows" checked={allSelected} onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: '#1a3a2a' }} />
+                  <input type="checkbox" aria-label="Select all rows" checked={allSelected}
+                    disabled={selectionDisabled || undefined} aria-checked={mixed ? 'mixed' : undefined}
+                    ref={element => { if (element) element.indeterminate = mixed; }}
+                    onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: '#1a3a2a' }} />
                 </th>
               )}
               {columns.map(col => (
-                <th scope="col" key={col.key} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.header}</th>
+                <th scope="col" key={col.key} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.header}</th>
               ))}
             </tr>
           </thead>
@@ -67,11 +75,11 @@ function Table<T extends Record<string, any>>({
                 <tr key={String(item[keyField])} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb' }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle}>
-                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: '#1a3a2a' }} />
+                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!publicAppearance && !onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: '#1a3a2a' }} />
                     </td>
                   )}
                   {columns.map(col => (
-                    <td key={col.key} style={publicAppearance ? undefined : tdStyle}>{col.render ? col.render(item) : item[col.key]}</td>
+                    <td key={col.key} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{col.render ? col.render(item) : item[col.key]}</td>
                   ))}
                 </tr>
               ))
