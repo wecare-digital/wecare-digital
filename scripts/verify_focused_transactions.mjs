@@ -118,12 +118,12 @@ try{
       // Profile read has to finish before the quote refusal opens the editor.
       await page.waitForFunction(()=>!!document.querySelector('.cart-customer-summary .identity-card'));
       releaseQuote();
-      const button=page.getByRole('button',{name:'Save details & Pay ₹1.00',exact:true});
+      const button=page.getByRole('button',{name:'Pay ₹1.00',exact:true});
       await button.waitFor();
       await check('amount and single action below order',async()=>{
         assert.equal(await page.getByRole('button',{name:'Save details',exact:true}).count(),0);
         assert.equal(await page.locator('.cart-pay-website').count(),0);
-        assert.equal(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Save details & Pay ₹1.00',exact:true}).count(),1);
+        assert.equal(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Pay ₹1.00',exact:true}).count(),1);
         assert.equal(await page.locator('.cart-payment-panel .receipt-total dd').textContent(),'₹1.00');
         assert.ok(await button.isEnabled());
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
