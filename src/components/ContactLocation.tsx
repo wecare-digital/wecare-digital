@@ -207,9 +207,6 @@ const EMAIL = 'one@wecare.digital';
  */
 const DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=WECARE.DIGITAL&destination_place_id=${PLACE_ID}`;
 
-/** Keyless link to the same verified listing, offered while the map is not loaded. */
-const PLACE_URL = `https://www.google.com/maps/search/?api=1&query=WECARE.DIGITAL&query_place_id=${PLACE_ID}`;
-
 /**
  * OUR PIN, IN OUR PALETTE - and the stroke is not decoration.
  *
@@ -239,18 +236,36 @@ const ContactLocation: React.FC = () => {
   // way either value can be honest.
   const [ istTime, setIstTime ] = useState<string | null>( null );
   const [ weather, setWeather ] = useState<{ temp: number; label: string } | null>( null );
-  // THE MAP LOADS ON REQUEST, NOT ON MOUNT (audit WEB-6). The Maps JS API cost about 1 MB, a
-  // billed map load and a 5.5 s throttled-mobile LCP on every view of /contact/, for a map
-  // nobody can pan. Until the visitor asks for it the frame shows our own pin and card.
+  // The office map loads automatically when its reserved frame enters the viewport.
+  // Keep the map SDK off the initial critical path and avoid loading it for visitors
+  // who never reach the location section (WEB-6). No extra user action is required.
   const [ mapRequested, setMapRequested ] = useState( false );
   const [ mapStatus, setMapStatus ] = useState<'loading' | 'ready' | 'failed'>( 'loading' );
   const [ mapAttempt, setMapAttempt ] = useState( 0 );
   const mapFrame = useRef<HTMLDivElement | null>( null );
   const mapHost = useRef<HTMLDivElement | null>( null );
 
-  // Only load a map on request (WEB-6). Share the gmaps-js bootstrap with Nano
-  // Climate across client-side routes; a callback from another route must never
-  // be the only way this component initializes. Only actual tiles confirm ready.
+  // Observe once; leaving and re-entering the viewport must not reload the map.
+  // Older WebViews without IntersectionObserver still load automatically after mount.
+  useEffect( () => {
+    const frame = mapFrame.current;
+    if ( !frame || typeof IntersectionObserver === 'undefined' ) {
+      const raf = window.requestAnimationFrame( () => setMapRequested( true ) );
+      return () => window.cancelAnimationFrame( raf );
+    }
+    let active = true;
+    const observer = new IntersectionObserver( entries => {
+      if ( !active || !entries.some( entry => entry.isIntersecting ) ) return;
+      observer.disconnect();
+      setMapRequested( true );
+    } );
+    observer.observe( frame );
+    return () => { active = false; observer.disconnect(); };
+  }, [] );
+
+  // Share the gmaps-js bootstrap with Nano Climate across client-side routes.
+  // A callback from another route must never be the only way this component
+  // initializes. Only actual tiles confirm ready.
   useEffect( () => {
     if ( !mapRequested || !MAPS_KEY || typeof window === 'undefined' ) return;
     type SDK = Record<string, unknown> & { importLibrary?: ( name: string ) => Promise<Record<string, unknown>> };
@@ -368,10 +383,11 @@ const ContactLocation: React.FC = () => {
     };
   }, [ mapRequested, mapAttempt ] );
 
-  // Keep keyboard focus on the map frame after an explicit show/retry action.
+  // Automatic viewport loading must never steal focus or scroll the page.
+  // Only move focus when the user explicitly retries a failed map.
   useEffect( () => {
-    if ( mapRequested ) mapFrame.current?.focus();
-  }, [ mapRequested, mapAttempt ] );
+    if ( mapAttempt > 0 ) mapFrame.current?.focus( { preventScroll: true } );
+  }, [ mapAttempt ] );
 
   useEffect( () => {
     const format = () => new Intl.DateTimeFormat( 'en-IN', {
@@ -420,10 +436,8 @@ const ContactLocation: React.FC = () => {
       <h2 className="cl-h2" id="cl-title">Where to find us</h2>
 
       <div className="cl-grid">
-        {/* Until the visitor presses Show map, the frame holds our own pin and card and
-            nothing is fetched from Google. After that the branch is about WHICH map, never
-            about whether one appears - the earlier keyed version degraded to a link out
-            to Google when the key was absent, and that is the one outcome ruled out. */}
+        {/* Reserve map geometry with the pin and address card until the frame is visible.
+            Load the map inline automatically, using the existing basic fallback if needed. */}
         <div className="cl-mapcol">
         <div className="cl-map" ref={ mapFrame } tabIndex={ -1 } data-contact-map-phase={ !mapRequested ? 'deferred' : !MAPS_KEY ? 'basic' : mapStatus }>
           { !mapRequested ? (
@@ -577,15 +591,15 @@ const ContactLocation: React.FC = () => {
             ) }
           </div>
         </div>
-        <div className="cl-map-actions">
-          { !mapRequested && <button type="button" className="cl-cta cl-map-show" onClick={ () => setMapRequested( true ) }>Show map</button> }
-          { mapRequested && MAPS_KEY && mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
-          { mapRequested && MAPS_KEY && mapStatus === 'failed' && <>
-            <p className="cl-map-status" role="status">Interactive map could not load. Trying the basic map.</p>
-            <button type="button" className="cl-cta cl-map-show" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</button>
-          </> }
-          <a className="cl-link" href={ PLACE_URL } target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-        </div>
+        { mapRequested && MAPS_KEY && mapStatus !== 'ready' && (
+          <div className="cl-map-actions">
+            { mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
+            { mapStatus === 'failed' && <>
+              <p className="cl-map-status" role="status">Map could not load. Trying the basic map.</p>
+              <button type="button" className="cl-cta cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</button>
+            </> }
+          </div>
+        ) }
         </div>
 
         <div className="cl-copy">
@@ -661,14 +675,14 @@ const ContactLocation: React.FC = () => {
         /* display:block kills the inline-element baseline gap under the iframe, which
            otherwise shows as a few pixels of tint along the bottom edge. */
         .cl-frame{display:block;width:100%;height:100%;border:0}
-        /* Before the map is requested: our pin on the frame's own tint, the tip at the centre,
-           and the two actions under the frame, where the card can never cover them. */
+        /* Before automatic loading: our pin on the frame's own tint, tip at the centre.
+           Only loading or failure feedback appears below the frame. */
         .cl-mapcol{min-width:0}
         .cl-map:focus{outline:none}
         .cl-map:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         .cl-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
-        .cl-map-actions .cl-map-show{margin-top:0;cursor:pointer;font-family:inherit}
+        .cl-map-actions .cl-map-retry{margin-top:0;cursor:pointer;font-family:inherit}
         .cl-map-status{flex-basis:100%;margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
         /* Google Maps attribution and legal links must remain visible. */
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
