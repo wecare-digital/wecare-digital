@@ -64,8 +64,8 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
           .wsx-tabs{display:flex;flex-wrap:wrap;gap:3px;width:max-content;max-width:100%;padding:4px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--bg-secondary,#f9fafb)}
           .wsx-tabs :global(.wsx-tab){min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;box-sizing:border-box;border-radius:7px;text-decoration:none;color:var(--text-muted,#6b7280);font-weight:650;font-size:13px}
           .wsx-tabs :global(.wsx-tab:hover){color:var(--text,#1a1a1a)}
-          .wsx-tabs :global(.wsx-tab.on){background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.07);color:var(--accent,#1a3a2a)}
-          .wsx-tabs :global(.wsx-tab:focus-visible){outline:2px solid var(--accent,#1a3a2a);outline-offset:1px}
+          .wsx-tabs :global(.wsx-tab.on){background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.07);color:var(--accent,#1a1a1a)}
+          .wsx-tabs :global(.wsx-tab:focus-visible){outline:2px solid var(--accent,#1a1a1a);outline-offset:1px}
           .wsx-panel{min-width:0;max-width:100%}
           .wsx-orders{overflow-x:auto;-webkit-overflow-scrolling:touch}
           .wsx-loading{margin:0;padding:48px 12px;text-align:center;color:var(--text-muted,#6b7280)}
