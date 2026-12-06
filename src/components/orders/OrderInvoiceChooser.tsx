@@ -26,10 +26,10 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
   const [ bulkBusy, setBulkBusy ] = useState( false );
   const [ bulkError, setBulkError ] = useState( '' );
   const anyBusy = busy[ originalRef ] === 'busy' || payments.some( p => busy[ p.referenceId ] === 'busy' );
-  useEffect( () => () => { run.current?.abort(); run.current = null; }, [ token, orderNumber ] );
+  useEffect( () => () => { run.current?.abort(); }, [ token, orderNumber ] );
 
   async function downloadAll () {
-    if ( run.current || anyBusy || !token || !originalRef || !originalDate ) return;
+    if ( run.current || anyBusy || !token || !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 ) return;
     const controller = new AbortController();
     run.current = controller;
     setBulkBusy( true );
@@ -95,7 +95,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
     <div className="oic-actions">
       <button data-public-action="" type="button" disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
         { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</button>
-      <button data-public-action="" type="button" disabled={ !originalRef || !originalDate || bulkBusy || anyBusy }
+      <button data-public-action="" type="button" disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
         onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</button>
       <button data-public-action="" type="button" onClick={ onClose }>Cancel</button>
     </div>
