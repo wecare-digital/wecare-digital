@@ -716,26 +716,35 @@ async function verifyPaidRequestJourney(amendment = false) {
       const fields = [form.getByRole('textbox', { name: noteLabel })];
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
       for (const field of fields) {
-        // The input remains discoverable and has a visible keyboard/focus cue,
-        // without a permanent border or a faux underline.
+        // Match docs/unify: borderless ordinary fields, including focus.
+        // The black internal mark must remain visible; do not merely remove
+        // the legacy ring assertion or allow a background-only focus state.
+        const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(209, 244, 112)', await field.elementHandle());
         const style = await field.evaluate(el => {
-          const s = getComputedStyle(el);
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth };
+          const s = getComputedStyle(el), r = el.getBoundingClientRect();
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
         });
         assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
         assert.equal(style.font, '16px');
         assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'solid');
-        assert.equal(style.outlineWidth, '2px');
+        assert.equal(style.outline, 'none');
+        assert.equal(style.outlineWidth, '0px');
+        assert.equal(style.bg, 'rgb(209, 244, 112)');
+        assert.ok(style.image.includes('linear-gradient(rgb(26, 26, 26)'), 'Visible existing-black focus mark');
+        assert.equal(style.size, '3px 16px');
+        assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(209, 244, 112, 0.22)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow };
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage };
         });
         assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
         assert.equal(resting.bg, 'rgba(209, 244, 112, 0.22)');
         assert.equal(resting.shadow, 'none');
+        assert.equal(resting.image, 'none', 'Focus mark clears on blur');
       }
       const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items,.receipt-items li,.receipt-charges > div,.sr-action').evaluateAll(els => els.map(el => {
         const s = getComputedStyle(el);
