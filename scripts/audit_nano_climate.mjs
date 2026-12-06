@@ -61,7 +61,11 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     for(const id of controls)check(await region.locator('[id="'+id+'"]').count()===1,'Invalid active tab panel reference: '+id);
     check(await current.isVisible(),'Current mode panel missing');
     check((await current.locator('h2').innerText()).includes(mode==='air'?'Current air quality':'Current weather'),'Current heading not synchronized');
-    await page.waitForFunction(word=>document.querySelector('.vl-page .rh-head')?.textContent?.includes(word),mode==='air'?'Air':'Weather');
+    const expectedWords=[mode==='air'?'Air':'Weather','Forecast','Conditions','History','Daylight'];
+    const heroWords=(await region.locator('.rh-head .rp-cyc-word').allTextContents()).map(word=>word.trim());
+    check(JSON.stringify(heroWords)===JSON.stringify(expectedWords),'Missing mode-aware hero rotation words: '+mode);
+    const toggle=region.locator('.rh-head .rp-toggle');
+    check(await toggle.count()===1,'Missing headline pause/resume control: '+mode);
     const geometry=await tabs.evaluate(el=>{
       const b=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('[role=tab]')];
       return buttons.length===2&&buttons.every(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44&&x.textContent.trim()===x.getAttribute('aria-label')&&!!x.querySelector('svg')&&!!x.title&&r.left>=b.left-1&&r.right<=b.right+1&&x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1;});
@@ -122,6 +126,13 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   if(climateFixture)await verifyForecast('air');
   await weather.click();
   await verifyMode('weather');
+  // The generic hero audit exercises the initial Air sequence. Also observe
+  // a real next word after the mode remount, rather than just its word list.
+  if(profile.reducedMotion!=='reduce'){
+    try{
+      await page.waitForFunction(()=>document.querySelector('.vl-page .rh-head .rp-cyc-word.on')?.textContent?.trim()==='Forecast',undefined,{timeout:8000});
+    }catch{fail('Weather headline did not advance after mode change');}
+  }
   if(climateFixture){
     const temperature=current.locator('.nc-v13-reading-number');
     await temperature.waitFor({state:'visible',timeout:20000});

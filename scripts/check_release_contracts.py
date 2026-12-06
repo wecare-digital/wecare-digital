@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     "check_gitignore_safety.cjs",
     "check_action_ui_contracts.cjs",
+    "check_workspace_navigation.mjs",
     "check_public_progress_contract.cjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",
@@ -21,6 +22,7 @@ CHECKS = (
     "check_public_acceptance_contracts.mjs",
     "check_public_hero_trace.mjs",
     "check_nano_climate_build_flags.mjs",
+    "check_nano_climate_hero.mjs",
     "check_public_initial_metrics.mjs",
     "check_cart_badge.mjs",
     "check_production_data_safety.cjs",
