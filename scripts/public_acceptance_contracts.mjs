@@ -96,3 +96,19 @@ export function climateMapRequestClass(rawUrl) {
   if (p.startsWith('/maps/vt') || p === '/vt' || p.startsWith('/maps/tiles')) return 'maps-tiles';
   return 'maps-other';
 }
+
+
+// The live Maps SDK uses a POST transport for its viewport metadata read.
+// This is NOT a general Google, POST, RPC, or same-origin write exemption.
+// Bind the single observed operation to the anonymous live climate frame.
+export function isClimateViewportRead({liveClimate,url,method,resourceType,frameUrl,bodyBytes}) {
+  if (liveClimate !== true || method !== 'POST' || !['xhr','fetch'].includes(resourceType) ||
+      !Number.isInteger(bodyBytes) || bodyBytes < 1 || bodyBytes > 128 * 1024) return false;
+  try {
+    const target = new URL(url), frame = new URL(frameUrl);
+    return target.origin === 'https://maps.googleapis.com' && !target.username && !target.password && !target.hash &&
+      target.pathname === '/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo' &&
+      frame.origin === 'https://wecare.digital' && !frame.username && !frame.password &&
+      frame.pathname === '/atmos/nano-climate/';
+  } catch { return false; }
+}
