@@ -135,8 +135,11 @@ export async function listFlowSubmissions(){return [];}
         focusEvidence.push({name,rest,active});
       }
       await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+      assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
+      // Exercise the native keyboard sequence as well as the computed focus ring.
+      await opener.focus();
       for(const [name,field] of [['select',filter],['date',standaloneDate]]){
-        await field.focus();await focused(field);
+        await page.keyboard.press('Tab');await focused(field);
         const highContrast=await fieldSkin(field);
         assert.equal(highContrast.outline,'solid',name+' system focus');
         assert.equal(highContrast.outlineWidth,'2px',name+' visible high-contrast outline');
