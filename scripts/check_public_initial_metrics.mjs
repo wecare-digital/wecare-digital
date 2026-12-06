@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
+import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 const fixture = {
   "origin": "https://wecare.digital",
   "observed": {
@@ -105,3 +106,36 @@ function verifyMetrics(sample) {
   return "All resource aggregation, privacy, empty and invalid-entry assertions passed";
 }
 test('resource type totals, privacy and unknown timing are preserved', () => verifyMetrics(fixture));
+
+test('layout shift trace is bounded, region-based and excludes input shifts', async () => {
+  const { runInNewContext } = await import('node:vm');
+  let callback, options;
+  class Observer {
+    static supportedEntryTypes = ['layout-shift'];
+    constructor(fn) { callback = fn; }
+    observe(value) { options = value; }
+  }
+  const browserWindow = {};
+  runInNewContext('('+installPublicLayoutShiftTrace.toString()+')()', {window:browserWindow,PerformanceObserver:Observer});
+  if (options.type !== 'layout-shift' || !options.buffered) throw Error('Buffered observer required');
+  const source = {node:{nodeType:1,closest:selector=>selector==='.vl-clock-group'?{}:null,
+    textContent:'private text',id:'private id'},
+    previousRect:{x:1.3,y:2.8,width:30,height:40},
+    currentRect:{x:1,y:75,width:30,height:40}};
+  callback({getEntries:()=>[
+    ...Array.from({length:12},(_,i)=>({value:(i+1)/100,startTime:i*100,sources:[source,source,source,source,source,source]})),
+    {value:0.9,startTime:1300,hadRecentInput:true,sources:[source]},
+    {value:NaN,startTime:1400,sources:[source]},
+    {value:0.13,startTime:1500,sources:[]},
+  ]});
+  const trace=browserWindow.__wcLayoutShiftTrace;
+  if(trace.length!==8||trace[0].value!==0.13||trace[1].value!==0.12)throw Error('Expected eight largest non-input shifts');
+  if(trace[1].affected.length!==5||trace[1].affected[0].region!=='climate-clock')throw Error('Expected bounded attributed region');
+  if(JSON.stringify(trace[1].affected[0].before)!=='[1,3,30,40]')throw Error('Expected numeric geometry');
+  if(/private|vl-clock-group/.test(JSON.stringify(trace)))throw Error('Private content or raw selector leaked');
+  const report=capturePublicInitialMetrics({...fixture,layoutShiftTrace:trace});
+  if(report.layoutShiftTrace.length!==8||report.cls!==fixture.observed.cls)throw Error('Attribution must preserve independent CLS');
+  const unsupported={};
+  runInNewContext('('+installPublicLayoutShiftTrace.toString()+')()', {window:unsupported});
+  if(unsupported.__wcLayoutShiftTrace!==null)throw Error('Unsupported browser must be explicit');
+});
