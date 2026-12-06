@@ -56,7 +56,8 @@ try{
         assert.equal(layout.panel.background,'rgb(255, 255, 255)');
         assert.match(layout.panel.shadow,/rgba\(16, 32, 24, 0\.1\)/);
         assert.ok(layout.panel.inside,tag+' panel bounds');
-        assert.deepEqual(layout.search,{radius:'6px 6px 0px 0px',bottom:'2px',color:'rgb(26, 26, 26)',shadow:'none',inputShadow:'none',top:'0px',left:'0px',right:'0px'},tag+' single focus underline');
+        assert.deepEqual(layout.search,{radius:'0px',bottom:'2px',color:'rgb(107, 114, 128)',shadow:'none',inputShadow:'none',top:'0px',left:'0px',right:'0px'},tag+' single focus underline');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',tag+' focused language hint hidden');
         assert.equal(layout.row.radius,'6px');
         assert.equal(layout.row.background,'rgb(209, 244, 112)');
         assert.ok(layout.row.height>=48&&layout.row.inset>=6,tag+' selected language inset and target');

@@ -232,8 +232,9 @@
   --public-choice-height: 44px;
   --public-switch-off: #e0e5db;
   --public-search-underline: var(--public-brand-lime);
-  /* Lime is the visible brand stripe; dark green next to it keeps keyboard focus distinct. */
-  --public-search-focus-shadow: inset 0 -3px 0 var(--public-search-underline), inset 0 -5px 0 var(--public-brand-green);
+  /* Reuse the existing neutral grey; no additional palette colour. */
+  --public-search-focus-underline: var(--text-muted);
+  --public-search-focus-shadow: inset 0 -2px 0 var(--public-search-focus-underline);
   --public-button-hover: var(--public-hover-surface);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);

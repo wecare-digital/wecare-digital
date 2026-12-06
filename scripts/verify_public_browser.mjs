@@ -122,7 +122,8 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       underlineColor:shell.borderBottomColor, underlineWidth:shell.borderBottomWidth,
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),
       inputBackground:style.backgroundColor, inputUnderline:style.borderBottomColor, inputUnderlineWidth:style.borderBottomWidth,
-      lime:tokenColor('--public-brand-lime'), ink:tokenColor('--public-brand-green')};
+      lime:tokenColor('--public-brand-lime'), focusInk:tokenColor('--public-search-focus-underline'),
+      placeholderOpacity:getComputedStyle(el,'::placeholder').opacity, hasPlaceholder:el.hasAttribute('placeholder')};
   }, withFeedback);
   if (withFeedback) assert.ok(geometry.hasFeedback, name + ': failure did not render a visible status row');
   assert.ok(geometry.marked, name + ': missing shared search layout');
@@ -131,10 +132,11 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.equal(geometry.radius, '0px', name + ': square shared search input');
   assert.equal(geometry.shellRadius, '0px', name + ': square shared search shell');
   assert.equal(geometry.underlineWidth, '2px', name + ': single shared underline');
+  if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': focused search hint hidden');
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.underlineColor,geometry.shellFocused?geometry.ink:geometry.lime,name + ': shared shell underline state');
+    assert.equal(geometry.underlineColor,geometry.shellFocused?geometry.focusInk:geometry.lime,name + ': shared shell underline state');
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
       assert.equal(geometry.focusShadow,'none',name + ': focus belongs to shell');
@@ -312,8 +314,8 @@ async function verifySupport(page, name, width, height) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': language clear focus');
   await field.press('ArrowDown');
   assert.ok(await field.evaluate(el => !!document.getElementById(el.getAttribute('aria-activedescendant') || '')), name + ': missing active language');
-  // The widget owns one green bottom border on both Home and Shop.
-  // The wrapper animates border-color (.2s) from lime to green on focus; read it only
+  // The widget owns one neutral-grey focus border on both Home and Shop.
+  // The wrapper animates border-color (.2s) from lime to neutral grey on focus; read it only
   // after that transition settles, or the check samples an in-between colour.
   const underline = await field.evaluate(async el => {
     const wrap = el.closest('.wc-search');
@@ -327,7 +329,8 @@ async function verifySupport(page, name, width, height) {
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.color, 'rgb(26, 26, 26)', name + ': language search underline uses brand green');
+    assert.equal(underline.color, 'rgb(107, 114, 128)', name + ': language search underline uses neutral grey');
+    assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');
     assert.deepEqual(underline.widths, ['0px', '0px', '2px', '0px'], name + ': single bottom underline');
     assert.equal(underline.shadow, 'none', name + ': focused language search has no second underline');
   }
