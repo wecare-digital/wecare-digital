@@ -115,7 +115,9 @@ test('acceptance includes portrait, landscape, unfolded and actual hinge emulati
   const audit=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
   const workflow=readFileSync('.github/workflows/public-acceptance.yml','utf8');
   for(const name of ['landscape','fold','fold-unfolded','fold-hinge']) assert.ok(workflow.includes(name),name);
-  assert.match(audit,/Emulation\.setDisplayFeaturesOverride/);
+  assert.match(audit,/Emulation\.setDeviceMetricsOverride/);
+  assert.match(audit,/displayFeature:\{orientation:'vertical', \.\.\.profile\.hinge\}/);
+  assert.match(audit,/horizontal-viewport-segments: 2/);
   assert.match(audit,/Emulation\.setDevicePostureOverride/);
   assert.match(audit,/Fold hinge emulation did not activate/);
   assert.match(audit,/Home actual next section gap mismatch/);
