@@ -158,11 +158,34 @@ try {
         });
         assert.ok(radii.every(radius => radius === '0px'), 'Square shared search corners: ' + label + ' (' + radii.join(', ') + ')');
       };
+      const sharedSurface = async () => search.evaluate(el => {
+        const parent=el.parentElement, style=getComputedStyle(parent), inputStyle=getComputedStyle(el), bounds=parent.getBoundingClientRect();
+        const buttons=[...parent.querySelectorAll(':scope > button.public-search-clear,:scope > button.voice-search-mic')];
+        const controls=[el,...buttons].map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderTopLeftRadius};});
+        return {radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderBottomColor,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+      });
+      const idle=await sharedSurface();
+      assert.equal(idle.radius,'0px','Square unified surface');
+      assert.equal(idle.underline,'2px','One continuous container underline');
+      if (!scenario.forcedColors) {
+        assert.equal(idle.background,'rgb(241, 244, 235)','Shared idle tint');
+        assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
+      }
+      assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
       await assertSquareSearch('idle');
       await search.focus();
+      const focused=await sharedSurface();
+      if (!scenario.forcedColors) {
+        assert.equal(focused.background,'rgb(242, 249, 222)','Shared active tint');
+        assert.notEqual(focused.underlineColor,idle.underlineColor,'Visible focus underline');
+      }
       await assertSquareSearch('focus');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
+      const typed=await sharedSurface();
+      assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
+      assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
+      assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius==='0px'),'Square accessories retain touch targets');
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
