@@ -702,6 +702,49 @@ try {
         if (await air.getAttribute('aria-selected') !== 'true' || !(await air.evaluate(el => el === document.activeElement))) result.failures.push('Compact Air/Weather keyboard navigation failed');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
+      // Record actual font availability separately from the CSS family name.
+      // The isolated export intentionally blocks external font requests; do not
+      // represent a system fallback as a successfully downloaded Inter face.
+      if (route.path === '/' && profile.width <= 767) {
+        stage = 'mobile-navigation-typography';
+        const trigger = page.locator('.nav-trigger');
+        await trigger.click();
+        const menu = page.locator('.nav-menu.open');
+        await menu.waitFor({state:'visible',timeout:10000});
+        try {
+          result.mobileNavigation = await menu.evaluate(el => {
+            const sample = node => {
+              if (!node) return null;
+              const s = getComputedStyle(node);
+              return {font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,color:s.color};
+            };
+            const bounds=el.getBoundingClientRect();
+            const root=getComputedStyle(document.documentElement);
+            const faces=[...document.fonts].filter(face=>face.family.replace(/["']/g,'').toLowerCase()==='inter');
+            return {menu:sample(el.querySelector('.nav-item:not(.active)')),
+              active:sample(el.querySelector('.nav-item.active')),
+              group:sample(el.querySelector('.nav-group-label')),
+              brandDot:sample(document.querySelector('.brand-dot')),
+              search:sample(el.querySelector('.nav-search')),
+              interFaces:faces.map(face=>({weight:face.weight,status:face.status})),
+              interLoaded:faces.some(face=>face.status==='loaded'),
+              brandInk:root.getPropertyValue('--public-brand-green').trim(),
+              left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
+          });
+          const nav=result.mobileNavigation;
+          if (!nav.interLoaded) result.notes.push('Inter font download not verified; configured Inter may use a fallback.');
+          if (snapshot && (!nav.menu || !nav.active || !nav.group
+              || nav.menu.color!=='rgb(26, 58, 42)' || nav.group.color!=='rgb(26, 58, 42)'
+              || nav.active.color!=='rgb(15, 42, 29)' || nav.brandDot?.color!=='rgb(26, 58, 42)'
+              || nav.menu.weight!=='600' || nav.menu.size!==(profile.width<=340?'18px':'20px')
+              || !nav.menu.font.includes('Inter') || nav.left < -2 || nav.right > nav.viewport+2))
+            result.failures.push('Mobile navigation font, earlier forest ink or menu containment mismatch');
+          await page.screenshot({path:join(out,'home-mobile-menu.png'),timeout:10000});
+        } finally {
+          await trigger.click();
+          await menu.waitFor({state:'hidden',timeout:10000});
+        }
+      }
       stage = 'accessibility';
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       if (route.path === '/atmos/nano-climate/') {

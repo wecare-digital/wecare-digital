@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import generator from './generate-global-css.cjs';
 import { colors } from '../src/lib/design-tokens.ts';
 
 // This is a palette contract, not a claim about rendered component focus.
@@ -17,6 +18,8 @@ function resolve(name, seen = new Set()) {
 const roles = {
   '--accent': '#1a1a1a', '--accent-hover': '#1a1a1a',
   '--public-brand-green': '#1a1a1a', '--public-brand-lime': '#d1f470',
+  '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#0f2a1d',
+  '--public-nav-active-ink': '#1a1a1a',
   '--bg': '#ffffff', '--bg-secondary': '#ffffff',
   '--bg-hover': '#f2f9de', '--bg-active': '#d1f470',
   '--public-control-surface': 'rgba(209,244,112,0.22)',
@@ -32,6 +35,15 @@ test('JavaScript and CSS ordinary surface and ink roles agree', () => {
   })) assert.equal(colors[property], resolve(role), property);
 });
 
+
+test('Public export restores forest brand ink while Workspace keeps neutral ink', () => {
+  const variants = generator.assembleGlobalStyles(process.cwd());
+  const palette = /:root\{--public-brand-green:var\(--public-forest-ink\);--public-nav-active-ink:var\(--public-forest-active-ink\);\}/;
+  assert.match(variants.public, palette);
+  assert.doesNotMatch(variants.workspace, palette);
+  const header = readFileSync('src/components/Header.tsx', 'utf8');
+  assert.match(header, /\.nav-item\.active\{font-weight:800;background:var\(--public-brand-lime\);color:var\(--public-nav-active-ink\)\}/);
+});
 
 // Scoped to the reviewed shared shell surfaces. Historical comments are not
 // active declarations, and scientific/provider/status colours are not covered.

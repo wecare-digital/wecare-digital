@@ -1064,7 +1064,7 @@ const Header: React.FC = () => {
            returned to its pale resting fill, which is what makes it the durable answer.
            The chip's own inversion still carries the state; this makes the ring carry it
            too, rather than relying on a colour change a low-vision visitor may not catch. */
-        .nav-trigger:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-text)}
+        .nav-trigger:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
         /* THE CHEVRON NO LONGER CHANGES COLOUR, and that is the simplification the lime fill
            buys. It had to flip to lime because the chip went dark underneath it; on a lime chip
            #1a3a2a measures 10.04:1, so the same dark glyph works in both states and there is one
@@ -1187,9 +1187,9 @@ const Header: React.FC = () => {
            Keep the vertical direction in RTL as well; this scrolls down, not sideways. */
         .nav-products-cue-row{height:46px;display:flex;align-items:center;justify-content:flex-end;flex:0 0 46px;margin-top:6px;padding-inline-end:4px;box-sizing:border-box}
         .nav-products-cue-row.is-hidden{visibility:hidden;pointer-events:none}
-        .nav-products-more{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-text);cursor:pointer;transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
+        .nav-products-more{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-nav-active-ink);cursor:pointer;transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
         .nav-products-more:hover{background:var(--public-button-hover);transform:translateY(-1px) scale(1.06);box-shadow:0 4px 12px rgba(0,0,0,.16)}
-        .nav-products-more:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-text)}
+        .nav-products-more:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
         .nav-products-more-icon{fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
         /* The Customer service heading is a link, so it needs an affordance the plain
            headings do not have - without one it looks like the same inert label. */
@@ -1233,7 +1233,7 @@ const Header: React.FC = () => {
            outline:none removed the fallback. Tint on hover, opaque ring on focus. */
         .nav-item:not(.active):hover{background:var(--public-nav-hover)}
         .nav-item:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}.nav-item:not(.active):focus-visible{background:var(--public-nav-hover)}
-        .nav-item.active{font-weight:800;background:var(--public-brand-lime);color:var(--public-text)}
+        .nav-item.active{font-weight:800;background:var(--public-brand-lime);color:var(--public-nav-active-ink)}
         /* DIVIDER LINE AFTER EACH ROW + a lime SWEEP on hover.
            ::after is the faint resting hairline (#f1f3ec - deliberately very light, so it
            separates rows without drawing attention). ::before is the lime accent that
