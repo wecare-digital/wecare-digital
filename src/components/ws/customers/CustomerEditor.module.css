@@ -45,7 +45,7 @@
 
 .eyebrow {
   margin: 0;
-  color: var(--accent, #1a3a2a);
+  color: var(--accent, #1a1a1a);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 1.2px;
@@ -160,7 +160,7 @@
 }
 
 .field > span, .field > label { font-weight: 650; }
-.field b { color: var(--accent, #1a3a2a); }
+.field b { color: var(--accent, #1a1a1a); }
 .field em { color: var(--text-muted, #838a85); font-size: 11px; font-weight: 400; font-style: normal; }
 
 .field input, .field select, .phoneRow select {
@@ -229,7 +229,7 @@
 
 .reviewBlock h4 {
   margin: 0 0 12px;
-  color: var(--accent, #1a3a2a);
+  color: var(--accent, #1a1a1a);
   font-size: 10px;
   letter-spacing: 1.2px;
 }
@@ -249,7 +249,7 @@
 .notice {
   margin: 14px 0 0;
   padding: 12px 14px;
-  border-left: 3px solid var(--accent, #1a3a2a);
+  border-left: 3px solid var(--accent, #1a1a1a);
   color: var(--text-muted, #526458);
   font-size: 12px;
   line-height: 1.55;
@@ -274,7 +274,7 @@
   border: 1px solid var(--border, #dfe6da);
   border-radius: 13px;
   background: var(--surface, #fff);
-  color: var(--accent, #1a3a2a);
+  color: var(--accent, #1a1a1a);
   text-decoration: underline;
   text-underline-offset: 3px;
   font: inherit;
@@ -336,7 +336,7 @@
 }
 
 .primary:focus-visible, .secondary:focus-visible, .close:focus-visible,
-.existing:focus-visible { outline: 2px solid var(--accent, #1a3a2a); outline-offset: 2px; }
+.existing:focus-visible { outline: 2px solid var(--accent, #1a1a1a); outline-offset: 2px; }
 
 @media (max-width: 650px) {
   .overlay { align-items: flex-end; padding: 0; }
