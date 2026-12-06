@@ -271,8 +271,8 @@
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
   width:min(100%,680px); max-width:100%; min-width:0; margin:0;
   padding:clamp(24px,4vw,40px);
-  border:2px solid var(--public-brand-lime); border-radius:14px;
-  background:var(--public-lime-tint); box-shadow:none;
+  border:var(--public-home-surface-border); border-radius:var(--public-home-surface-radius);
+  background:var(--public-home-surface); box-shadow:none;
   box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
 }
 :root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
@@ -705,11 +705,18 @@
   }
 }
 
-/* White field surfaces distinguish editable controls from the Home-style tint.
+/* Soft tinted field surfaces distinguish editable controls from the Home-style tint.
  * Do not override focus/invalid/disabled handling or action-button styling. */
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container :is(
   .phone-control:not(:focus-within), .code-control:not(:focus):not([aria-invalid="true"]),
   .checkout-profile-grid input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
   .address-fields input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
   .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"]):not([aria-invalid="true"])
-) { background-color:var(--public-bg); }
+) { background-color:var(--public-task-field-surface); }
+
+/* Keep section names available to assistive technology without adding visual
+ * subdivisions to the continuous primary checkout form. */
+.cart-in.public-auth-task-container .cart-panel-heading {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
