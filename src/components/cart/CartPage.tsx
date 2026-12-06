@@ -2001,6 +2001,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   allowIdentityBootstrap={ !cartRequiresDelivery( items ) }
                   initial={ {
                     name: profile?.name || '',
+                    firstName: profile?.firstName || '',
+                    lastName: profile?.lastName || '',
                     username: profile?.username || '',
                     companyName: profile?.companyName || '',
                     designation: profile?.designation || '',
