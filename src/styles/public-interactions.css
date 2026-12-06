@@ -12,6 +12,7 @@
   max-width: 100%;
 }
 [data-public-search-field] > input[type="search"] {
+  --public-hover-radius: var(--public-search-field-radius);
   flex: 1 1 96px;
   min-width: 0;
   max-width: 100%;
@@ -151,4 +152,10 @@
   [data-public-state] { background: Canvas; color: CanvasText; border-color: CanvasText; }
   [data-public-state] > button { border: 1px solid ButtonText; }
   [data-public-state] > button:focus-visible { outline-color: Highlight; }
+}
+
+/* Same curved input for menu and page search. Accessories retain their own
+ * existing action style and minimum touch targets. */
+[data-public-search-field] > input[type="search"]:not(:focus):not(:hover) {
+  background-color:var(--public-search-field-surface);
 }
