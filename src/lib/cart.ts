@@ -477,9 +477,7 @@ export const isContributionItem = ( item: CartItem ): boolean =>
  * the cart unchanged and writes nothing. Nothing is clamped and nothing is coerced, because there
  * is no longer a number to coerce.
  *
- * `addItem` is NOT reused: it INCREMENTS, so choosing ₹100 and then ₹500 would leave two
- * contribution lines, which is a basket the server refuses as two contributions. Choosing an
- * amount replaces the line.
+ * Contribution uses its dedicated choice validation and always selects exactly one line.
  *
  * Returns the updated cart, or the current one unchanged on reject.
  */
