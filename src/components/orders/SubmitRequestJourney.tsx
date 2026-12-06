@@ -456,14 +456,14 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable }
           recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
           onCheckPayment={ automaticReadExpired ? () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } : undefined } />
-      </> : <section className="sr-journey-loading unified-checkout-container" aria-label={ config.title }>
+      </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
         { unavailable && <button type="button" className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
         <button type="button" className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</button>
       </section> }
       <style jsx>{ `
-        .sr-journey{width:100%;max-width:560px;min-width:0;margin:0 auto}
+        .sr-journey{width:100%;max-width:680px;min-width:0;margin:0 auto}
         .sr-journey-loading{margin:0 auto;color:var(--public-brand-green)}
         .sr-journey-loading h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);margin:0 0 12px}
         .sr-journey-loading p{color:var(--public-body);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
