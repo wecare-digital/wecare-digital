@@ -309,8 +309,9 @@ try {
     await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
     await verifyWorkspaceControls({ browser, root, output, AxeBuilder });
   }
-  const manifest = { revision, environment, scenarios: evidence,
-    ...(mode === 'check' ? { workspaceEvidence: ['workspace-navigation.json', 'workspace-controls.json'] } : {}) };
+  const manifest = { revision, environment, scenarios: evidence };
+  // Keep the public record/compare schema stable; attach staff evidence only to checks.
+  if (mode === 'check') manifest.workspaceEvidence = ['workspace-navigation.json', 'workspace-controls.json'];
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
   if (mode === 'record') {
     // Never replace an approved baseline automatically.
