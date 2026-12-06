@@ -212,6 +212,27 @@ async function runScenario(browser,width,mode) {
       sessionStorage.setItem('qa-contribution-seeded','1');
       localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId:'native:commerce-test-1',variantId:'WCTEST1R26',ref:'native:commerce-test-1:WCTEST1R26',slug:'',name:'Commerce Test - Rs 1',formattedPrice:'₹0.99',quantity:1}]));
     });
+    // Fail only cart writes in this isolated document, never a real provider.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('qa-contribution-storage-restored')) return;
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key,value) {
+        if (this === window.localStorage && key === 'wecare.cart.v1' && JSON.parse(value).some(item => item.productId !== 'native:commerce-test-1')) {
+          throw new DOMException('Synthetic cart write denial','QuotaExceededError');
+        }
+        return write.call(this,key,value);
+      };
+    });
+    phase='contribution storage denial';
+    await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+    await page.getByText('Could not update your cart. Check browser storage and reload.',{exact:true}).waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).searchParams.get('contribute'),'1','Failed selection must retain selector');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]').map(({productId,quantity})=>({productId,quantity}))),[{productId:'native:commerce-test-1',quantity:1}]);
+    assert.equal(await page.locator('.cart-pay-website').count(),0,'Failed selection must not offer payment');
+    assert.equal(prepare,0);
+    assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0);
+    await page.evaluate(()=>sessionStorage.setItem('qa-contribution-storage-restored','1'));
+    phase='contribution selection recovery';
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
