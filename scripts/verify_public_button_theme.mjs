@@ -78,7 +78,7 @@ try {
           assert.ok(s.height>=51,route+' action height');
         }
         const search=page.locator('[data-public-search-field] input[type="search"]:visible').first();
-        if(await search.count())assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'6px',route+' search radius');
+        if(await search.count())assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'999px',route+' search radius');
         const pager=page.locator('.pager:visible').first();
         if(await pager.count()){
           assert.equal(await pager.locator('.pager-arrow').count(),0,route+' arrow-free pagination');
