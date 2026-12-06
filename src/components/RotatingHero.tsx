@@ -385,29 +385,26 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
             margin-right:0;
           }
         }
-        /* 320px OVERFLOWED BY 11px, and the cause is content rather than layout.
-           /contact/ rotates "amend a request" - 279px at the 36px clamp floor - and the pill
-           adds ~19px of padding, so the h1 measured 315px inside a 288px measure. Nothing was
-           wrong with the box; the widest phrase simply does not fit a 320px screen at 36px.
-           32px brings it to ~265px. Scoped to 400px so no other width is retuned, and left as
-           a font step rather than clipping the pill, which is the defect this hero was just
-           fixed for. */
-        @media(max-width:400px){
-          .rh-head{font-size:32px}
-          .rh-shell.uses-mobile-foundation .rh-head{font-size:min(32px,var(--public-mobile-hero-size))}
+        /* Home's approved physical-phone headline scale applies to every
+           standard shared hero. The pill reserves all words and wraps, so longer
+           contextual copy does not require its own arbitrary font ladder. */
+        @media(min-width:280px) and (max-width:399px){
+          .rh-shell.uses-mobile-foundation .rh-head{font-size:var(--public-narrow-hero-size)}
+          .rh-shell.uses-mobile-foundation .rh-head-line{white-space:normal;text-wrap:wrap}
         }
-        /* 280px - Galaxy Fold, folded - still overflowed 7px at 32px, so the step needed a
-           second rung rather than a bigger guess. Derived instead of tried: the widest phrase
-           on /contact/ is "amend a request" at 279px on the 36px floor, and the pill adds
-           ~0.52em of padding, so required width is 279*(F/36) + 0.52F = 8.27F. A 280px
-           viewport leaves 248px of measure, giving F <= 30.0px. 28px carries margin for a
-           longer phrase being added later, and 280px is the narrowest device that ships. */
+        /* Retain the legacy opt-out and extreme reflow safety, not a second
+           ordinary phone scale. Compact transactional spacing stays independent. */
+        @media(max-width:400px){
+          .rh-shell:not(.uses-mobile-foundation) .rh-head{font-size:32px}
+        }
         @media(max-width:340px){
-          .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
-          .rh-shell.uses-mobile-foundation .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
+          .rh-shell:not(.uses-mobile-foundation) .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
         }
         @media(max-width:300px){
-          .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
+          .rh-shell:not(.uses-mobile-foundation) .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
+        }
+        @media(max-width:279px){
+          .rh-shell.uses-mobile-foundation .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
           .rh-shell.uses-mobile-foundation .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
         }
         @media(max-width:480px){

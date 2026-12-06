@@ -844,7 +844,7 @@ response = requests.post(
           .typing-indicator span{width:7px;height:7px;background:#f0a818;border-radius:50%;animation:bounce 1.4s infinite}
           .typing-indicator span:nth-child(2){background:#9849e8;animation-delay:.2s}
           .typing-indicator span:nth-child(3){background:#3da35a;animation-delay:.4s}
-          @keyframes typingBubble{0%,100%{transform:translateY(0);box-shadow:0 0 0 rgba(26,58,42,0)}50%{transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,58,42,.10)}}
+          @keyframes typingBubble{0%,100%{transform:translateY(0);box-shadow:0 0 0 rgba(0,0,0,0)}50%{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.10)}}
           @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}}
 
           /* Code Box */
@@ -1021,7 +1021,7 @@ response = requests.post(
              content, so min-height grows the hit box without moving the underlined label; the
              text treatment the tests pin (17px/600, underline, lime hover) is unchanged. */
           .api-wa-link{display:inline-flex;align-items:center;gap:5px;width:max-content;min-height:var(--tap-min);margin-inline-start:-10px;padding:8px 10px;border-radius:10px;color:var(--public-brand-green);font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.05px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;transition:background-color .18s,color .18s,transform .18s,box-shadow .18s,text-decoration-color .18s}
-          .api-wa-link:hover{background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,58,42,.12)}
+          .api-wa-link:hover{background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
           .api-wa-link:focus-visible{background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;outline:3px solid var(--public-brand-green);outline-offset:3px}
           @media(prefers-reduced-motion:reduce){
             .api-wa-link{transition:none}

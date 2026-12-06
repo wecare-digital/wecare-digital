@@ -77,26 +77,26 @@
    ======================================== */
 .btn-primary {
   background: #d1f470;
-  color: #1a3a2a;
-  border: 2px solid #1a3a2a;
+  color: var(--text);
+  border: 2px solid var(--text);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: #ffffff;
-  border-color: #1a3a2a;
+  border-color: var(--text);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(26, 58, 42, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
   background: #ffffff;
-  border-color: #1a3a2a;
+  border-color: var(--text);
   box-shadow: none;
 }
 
 .btn-primary:focus-visible {
-  outline: 3px solid #1a3a2a;
+  outline: 3px solid var(--text);
   outline-offset: 3px;
   box-shadow: none;
 }
@@ -107,25 +107,25 @@
    ======================================== */
 .btn-secondary {
   background: #ffffff;
-  color: #1a3a2a;
-  border: 2px solid #1a3a2a;
+  color: var(--text);
+  border: 2px solid var(--text);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background: #d1f470;
-  border-color: #1a3a2a;
+  border-color: var(--text);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(26, 58, 42, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .btn-secondary:active:not(:disabled) {
   transform: scale(0.98);
   background: #f3f4f6;
-  border-color: #1a3a2a;
+  border-color: var(--text);
 }
 
 .btn-secondary:focus-visible {
-  outline: 3px solid #1a3a2a;
+  outline: 3px solid var(--text);
   outline-offset: 3px;
   box-shadow: none;
 }
@@ -136,13 +136,13 @@
    ======================================== */
 .btn-ghost {
   background: transparent;
-  color: #1a3a2a;
-  border: 2px solid #1a3a2a;
+  color: var(--text);
+  border: 2px solid var(--text);
 }
 
 .btn-ghost:hover:not(:disabled) {
   background: rgba(209,244,112,.22);
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 .btn-ghost:active:not(:disabled) {
@@ -151,7 +151,7 @@
 }
 
 .btn-ghost:focus-visible {
-  outline: 3px solid #1a3a2a;
+  outline: 3px solid var(--text);
   outline-offset: 3px;
   box-shadow: none;
 }
@@ -217,25 +217,25 @@
 
 /* Secondary button icons - lime + dark green green */
 .btn-secondary svg {
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 .btn-secondary:hover:not(:disabled) svg {
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 /* Ghost button icons - lime + dark green green always */
 .btn-ghost svg {
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 .btn-ghost:hover:not(:disabled) svg {
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 /* Primary button icons - dark green on lime */
 .btn-primary svg {
-  color: #1a3a2a;
+  color: var(--text);
 }
 
 /* Danger button icons - lime + dark green */
