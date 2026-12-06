@@ -52,6 +52,7 @@ export interface SubmitRequestFormProps {
   supportReference?: string;
   paymentCheck?: PaymentCheck;
   resumeAvailable?: boolean;
+  windowExpired?: boolean;
   recoveryBusy?: boolean;
   onResume?: () => void;
   onCheckPayment?: () => void;
@@ -66,7 +67,7 @@ export default function SubmitRequestForm ( {
   orderNumber, service = 'submit-request', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
-  resumeAvailable = false, recoveryBusy = false, onResume, onCheckPayment,
+  resumeAvailable = false, windowExpired = false, recoveryBusy = false, onResume, onCheckPayment,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
@@ -116,7 +117,7 @@ export default function SubmitRequestForm ( {
   const canPay = Boolean( price && noteValid && existingValid && pickupValid && !starting && !waiting && !received && !quoteUnavailable );
   const draft = !received && !starting && !waiting;
   const title = received ? ( isPickup ? 'Pickup request received' : isAmendment ? 'Amendment received' : 'Request received' )
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Confirming payment' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? ( windowExpired ? 'Payment window expired' : 'Confirming payment' ) : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -190,7 +191,7 @@ export default function SubmitRequestForm ( {
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
-      { pending && <p className="sr-copy">We are verifying the payment outcome automatically. Do not pay twice.</p> }
+      { pending && <p className="sr-copy">{ windowExpired ? 'Payment failed. No request is created until payment is verified. We are checking the original payment automatically.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. We are saving your request. Do not pay again.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
@@ -208,7 +209,7 @@ export default function SubmitRequestForm ( {
         </>
           : starting ? <button type="button" className="sr-action auth-action" disabled>Preparing payment…</button>
             : waiting ? <>
-                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : 'Continue existing payment' }</button> }
+                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
                 { onCheckPayment && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
                 <button type="button" className="sr-action auth-action" onClick={ onDone }>Back to orders</button>
               </>

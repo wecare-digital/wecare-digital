@@ -1,7 +1,7 @@
 import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
@@ -69,6 +69,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const [ canSubmitAnother, setCanSubmitAnother ] = useState( false );
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
   const [ resumeBusy, setResumeBusy ] = useState( false );
+  const [ windowExpired, setWindowExpired ] = useState( false );
   const [ automaticReadExpired, setAutomaticReadExpired ] = useState( false );
   const [ modalOpen, setModalOpen ] = useState( false );
   const modalRef = useRef( false );
@@ -141,7 +142,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
     setAttemptAmount( state.amountPaise );
     setSupportReference( state.supportReference || '' );
-    if ( state.state !== 'pending' ) setPaymentCheck( undefined );
+    if ( state.state !== 'pending' ) { setPaymentCheck( undefined ); setWindowExpired( false ); }
     else if ( state.paymentCheck ) {
       setPaymentCheck( state.paymentCheck );
       if ( state.paymentCheck === 'not_captured' && !callbackRunning.current ) {
@@ -276,6 +277,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     if ( phaseRef.current !== 'pending' || modalRef.current || verifyingRef.current ) return;
     modalRef.current = true;
     setModalOpen( true );
+    setWindowExpired( false );
     const close = () => {
       modalRef.current = false;
       if ( mounted.current ) {
@@ -320,7 +322,12 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           if ( mounted.current && !callbackRunning.current ) void checkStatus( false, true );
         } },
       } );
-      gateway.on( 'payment.failed', () => { if ( mounted.current ) void checkStatus(); } );
+      expireOnPaymentFailure( gateway, () => {
+        if ( !mounted.current || callbackRunning.current ) return;
+        setWindowExpired( true );
+        close();
+        void checkStatus( false, true );
+      } );
       gateway.open();
     } catch {
       close();
@@ -453,7 +460,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
-          paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable }
+          paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable } windowExpired={ windowExpired }
           recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
           onCheckPayment={ automaticReadExpired ? () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } : undefined } />
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>

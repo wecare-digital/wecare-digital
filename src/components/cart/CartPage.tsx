@@ -46,7 +46,7 @@ import {
 } from '../../lib/whatsappBasket';
 import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
 import { colors } from '../../lib/design-tokens';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
 /**
  * THE OPAQUE SQUARE MARK, and it has to be that one. Razorpay composites this logo onto its own
  * modal surface, so it is a renderer we do not control - exactly the case `wecaredigital.png`
@@ -1046,6 +1046,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         }
 
         const attemptId = String( data.paymentAttemptId );
+        let failedWindow = false;
+        clearFailedPaymentWindow( attemptId );
         const razorpay = new window.Razorpay( {
           ...SINGLE_PAYMENT_WINDOW_OPTIONS,
           key: options.keyId,
@@ -1158,17 +1160,20 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             ondismiss: () => {
               modalOpenRef.current = false;
               setModalOpen( false );
-              if ( railTerminalRef.current ) return;
+              if ( railTerminalRef.current || failedWindow ) return;
               // Automatically check the exact attempt; never reopen the modal from this callback.
               goToCheckoutStatus( attemptId, reviewedBasket );
             },
           },
         } );
-        razorpay.on( 'payment.failed', () => {
-          setNotice( {
-            kind: 'error',
-            message: 'Payment was not confirmed. We will verify the outcome automatically.',
-          } );
+        expireOnPaymentFailure( razorpay, () => {
+          if ( railTerminalRef.current ) return;
+          failedWindow = true;
+          rememberFailedPaymentWindow( attemptId );
+          modalOpenRef.current = false;
+          setModalOpen( false );
+          setNotice( { kind: 'error', message: 'Payment window expired. Checking the original payment.' } );
+          goToCheckoutStatus( attemptId, reviewedBasket );
         } );
         setPendingAttempt( { id: attemptId, basket: reviewedBasket } );
         modalOpenRef.current = true;
