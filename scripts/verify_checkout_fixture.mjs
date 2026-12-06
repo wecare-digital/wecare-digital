@@ -329,12 +329,24 @@ async function runScenario(browser,width,mode) {
       await captureSnapshot('wrong-quote');
       return;
     }
-    await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
-    const compactTotals = page.locator('.cart-payment-panel .receipt-charges');
-    const invoiceLabels = await compactTotals.locator('dt').allTextContents();
-    assert.equal(invoiceLabels[0], 'Items Subtotal');
-    assert.equal(invoiceLabels.at(-1), 'Amount payable');
-    assert.ok(invoiceLabels.every(label=>['Items Subtotal','Delight','Discount','Express','Convenience Fee','GST','Amount payable'].includes(label)));
+    // Wait for the authoritative quote region and its own enabled action,
+    // then read the entire receipt in the same DOM observation. An enabled
+    // button alone is not evidence that a remount has rendered the receipt.
+    const reviewed=await page.waitForFunction(()=>{
+      const panel=document.querySelector('.cart-payment-panel');
+      const pay=panel?.querySelector('.cart-pay-website');
+      const receipt=panel?.querySelector('[aria-label="Price breakdown"] .receipt-charges');
+      if(!panel||panel.getAttribute('aria-busy')==='true'||!pay||pay.disabled||!receipt||!receipt.getClientRects().length)return false;
+      return {labels:[...receipt.querySelectorAll('dt')].map(n=>n.textContent),
+        total:receipt.querySelector('.receipt-total')?.textContent||'',
+        receiptCount:panel.querySelectorAll('.receipt-charges').length};
+    });
+    const reviewedReceipt=await reviewed.jsonValue();await reviewed.dispose();
+    assert.ok(events.includes('quote'),'Reviewed receipt requires a synthetic authoritative quote');
+    assert.equal(prepare,0,'Review cannot initiate a payment');
+    assert.equal(reviewedReceipt.receiptCount,1,'One authoritative receipt in the payment panel');
+    assert.deepEqual(reviewedReceipt.labels,['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
+    assert.match(reviewedReceipt.total,/300(?:\\.00)?/);
     assert.equal(await page.locator('.cart-payment-panel .receipt-items').count(),0,'Cart already lists items');
     assert.equal(await page.getByRole('button',{name:'Refresh prices',exact:true}).count(),0);
     assert.equal(await page.getByRole('link',{name:'Check existing payment',exact:true}).count(),0);

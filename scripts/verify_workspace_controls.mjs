@@ -203,16 +203,27 @@ async function verifyCatalogEditor({browser,root,output}){
     '../../../lib/canonicalFlows':'export const publishedFlowById=()=>undefined;',
     '../../../lib/metaPixel':'export const metaRetailerId=()=>"";',
     '../../../config/analytics':'export const META={catalogId:"synthetic-catalog"};',
-    '../../../api/client':'const forbidden=()=>{window.__catalogWrites++;throw Error("Forbidden fixture write");}; export const listCatalogProductsAdmin=async()=>[{id:"synthetic-item",retailerId:"QA-RETAILER",name:"Synthetic product",price:"₹1,234.50",description:"Synthetic description",imageUrl:"https://example.invalid/art.png",url:"https://example.invalid/product",availability:"in stock"}]; export const authFetch=async()=>({ok:true,json:async()=>({source:"AWS_PRODUCTS_TABLE",total:0,products:[]})}); export const createCatalogProduct=forbidden,updateCatalogProduct=forbidden,deleteCatalogProduct=forbidden; export const getCatalogProducts=async()=>[],listFlows=async()=>[];'
+    '../../../api/client':'const forbidden=()=>{window.__catalogWrites++;throw Error("Forbidden fixture write");}; export const listCatalogProductsAdmin=async(id)=>{window.__catalogReads.push(["provider",id]);return [{id:"synthetic-item",retailerId:"QA-RETAILER",name:"Synthetic product",price:"₹1,234.50",description:"Synthetic description",imageUrl:"https://example.invalid/art.png",url:"https://example.invalid/product",availability:"in stock"}];}; export const authFetch=async(url)=>{window.__catalogReads.push(["master",url]);if(url!=="https://example.invalid/api/native-catalog/products")throw Error("Unexpected master fixture endpoint");return {ok:true,json:async()=>({source:"AWS_PRODUCTS_TABLE",total:0,products:[]})};}; export const createCatalogProduct=forbidden,updateCatalogProduct=forbidden,deleteCatalogProduct=forbidden; export const getCatalogProducts=async()=>[],listFlows=async()=>[];'
   };
   const code=(await build({absWorkingDir:root,stdin:{contents:[
     "import React from 'react';",
     "import {createRoot} from 'react-dom/client';",
     "import CatalogBuilderPage from './src/components/workspace/whatsapp/catalog-builder';",
-    "window.__catalogWrites=0;",
+    "window.__catalogWrites=0;window.__catalogReads=[];",
     "createRoot(document.getElementById('root')).render(<div className='layout workspace-shell'><main className='main-content workspace-main'><CatalogBuilderPage embedded/></main></div>);"
-  ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+  ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',// Next normally substitutes this public environment value at compile time.
+  // The standalone browser bundle must supply its own non-routable fixture value.
+  define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_API_BASE':'"https://example.invalid/api"'},plugins:[{
     name:'catalog-fixture-boundary',setup(b){
+      // The real Select -> Popover uses the Next router singleton. Keep the
+      // browser bundle free of Next server modules while testing its lifecycle.
+      b.onResolve({filter:/^next\/router$/},()=>({path:'router',namespace:'catalog-fixture-router'}));
+      b.onLoad({filter:/^router$/,namespace:'catalog-fixture-router'},()=>({contents:`
+const listeners=new Set();
+window.__catalogRouteListeners=listeners;
+window.__catalogRouteStart=()=>{for(const listener of [...listeners])listener();};
+export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.add(fn);},off(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.delete(fn);}}};
+`}));
       b.onResolve({filter:/^\.\.\/\.\.\/\.\.\//},args=>args.importer.endsWith('/catalog-builder.tsx')&&Object.hasOwn(stubs,args.path)?{path:args.path,namespace:'catalog-fixture'}:undefined);
       b.onLoad({filter:/.*/,namespace:'catalog-fixture'},args=>({contents:stubs[args.path]}));
     }
@@ -232,6 +243,9 @@ async function verifyCatalogEditor({browser,root,output}){
       const editor=page.locator('[data-workspace-catalog-editor]');
       const label=name=>editor.getByLabel(name,{exact:true});
       await editor.getByRole('heading',{name:'New product'}).waitFor();
+      await page.getByRole('heading',{name:'Products in catalog (1)',exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.__catalogReads),[['provider','synthetic-catalog'],['master','https://example.invalid/api/native-catalog/products']]);
+      assert.deepEqual(errors,[],'Catalogue fixture initialization');
       for(const name of ['SKU / Retailer ID *','Name *','Price (₹) *','Brand','Image URL (public https)','Product link','Description']){
         const field=label(name);await field.waitFor();
         assert.equal(await field.evaluate(el=>el.labels?.length),1,name+' native label association');
@@ -251,13 +265,35 @@ async function verifyCatalogEditor({browser,root,output}){
       assert.equal(await label('Brand').count(),0);
       const geometry=await editor.evaluate(el=>{const outer=el.getBoundingClientRect();return [...el.querySelectorAll('input')].filter(i=>i.type!=='hidden').map(i=>{const r=i.getBoundingClientRect();return {left:r.left,right:r.right,contained:r.left>=outer.left-1&&r.right<=outer.right+1};});});
       assert.ok(geometry.length>=6&&geometry.every(g=>g.contained),JSON.stringify(geometry));
+      // Exercise the actual portalled picker and its route-change cleanup;
+      // no route navigation or provider operation is needed in this fixture.
+      const availability=editor.getByRole('combobox',{name:'Availability',exact:true});
+      assert.equal(await availability.innerText(),'In stock');
+      await availability.click();
+      const listbox=page.getByRole('listbox',{name:'Availability',exact:true});
+      await listbox.waitFor();
+      assert.equal(await listbox.getByRole('option',{name:'In stock',exact:true}).getAttribute('aria-selected'),'true');
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===1);
+      await page.evaluate(()=>window.__catalogRouteStart());
+      await listbox.waitFor({state:'hidden'});
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
+      await availability.click();await listbox.waitFor();
+      await listbox.getByRole('option',{name:'Out of stock',exact:true}).click();
+      await listbox.waitFor({state:'hidden'});
+      assert.equal(await availability.innerText(),'Out of stock');
+      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
       await editor.getByRole('button',{name:'Cancel edit'}).click();
       await editor.getByRole('heading',{name:'New product'}).waitFor();
       assert.equal(await label('Name *').inputValue(),'');
       assert.equal(await label('Brand').inputValue(),'WECARE.DIGITAL');
       assert.equal(await page.evaluate(()=>window.__catalogWrites),0);
       assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+      assert.deepEqual(await page.evaluate(()=>window.__catalogReads),[['provider','synthetic-catalog'],['master','https://example.invalid/api/native-catalog/products']]);
       evidence.push({...scenario,geometry,syntheticOnly:true,nativeLabels:true,writes:0});
+    }catch(error){
+      await page.screenshot({path:join(output,'workspace-catalog-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});
+      console.error('Catalogue fixture failure '+scenario.name+': '+JSON.stringify({errors,requests}));
+      throw error;
     }finally{await context.close();}
   }
   await writeFile(join(output,'workspace-catalog-editor.json'),JSON.stringify(evidence,null,2));
