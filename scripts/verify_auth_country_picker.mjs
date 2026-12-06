@@ -30,7 +30,10 @@ try {
       assert.equal(await trigger.getAttribute('aria-expanded'),'true');
       assert.equal(await panel.evaluate(el => getComputedStyle(el).borderRadius),'8px');
       await search.focus();
-      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(107, 114, 128)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomColor),'rgb(107, 114, 128)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'2px');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(242, 249, 222)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'0px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');
       const rect = await panel.evaluate(el => {

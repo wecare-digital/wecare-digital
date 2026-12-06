@@ -132,7 +132,7 @@
 
 /* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
 [data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
-[data-public-picker-search] {display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:transparent;box-shadow:none}
+[data-public-picker-search] {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);box-shadow:none}
 [data-public-picker-search] > input,
 [data-public-picker-search] > button.public-search-clear {
   --public-hover-radius: var(--public-search-field-radius);
@@ -141,6 +141,15 @@
   appearance: none;
 }
 [data-public-picker-search]:focus-within {border-bottom-color:var(--public-search-focus-underline)}
+[data-public-picker-search] > input {flex:1 1 68px;min-width:0;box-shadow:none;background:transparent}
+[data-public-picker-search] > button.public-search-clear {position:static;transform:none;flex:0 0 44px;min-width:var(--tap-min);min-height:var(--tap-min)}
+@media (hover:hover) and (pointer:fine) {
+  [data-public-picker-search] > button.public-search-clear:not(:disabled):hover {background-color:var(--public-brand-lime)}
+}
+@media (forced-colors:active) {
+  [data-public-picker-search] {background:Canvas;border-bottom-color:ButtonText}
+  [data-public-picker-search]:focus-within {border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}
+}
 [data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
 [data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}
 [data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-hover-surface)}
