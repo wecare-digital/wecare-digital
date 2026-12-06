@@ -22,8 +22,11 @@ export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
   ...ORDER_ONLY_SKUS,
   ...Object.fromEntries( Object.entries( PUBLIC_SKUS ).filter( ( [ slug ] ) => !SPECIALIST_ROUTES.has( slug ) ) ),
 };
+const PUBLIC_DISPLAY_SKUS: Readonly<Record<string, string>> = Object.fromEntries(
+  SHOP_LISTINGS.flatMap( listing => listing.displaySku || listing.sku ? [ [ listing.slug, ( listing.displaySku || listing.sku )! ] ] : [] ),
+);
 export const productDisplaySku = ( slug: string ): string | undefined =>
-  PUBLIC_SKUS[ slug ] ?? ORDER_ONLY_SKUS[ slug ];
+  PUBLIC_DISPLAY_SKUS[ slug ] ?? ORDER_ONLY_SKUS[ slug ];
 
 export const PRODUCT_REFUNDS =
   'Cancellation eligibility depends on work performed and the disclosed terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.';

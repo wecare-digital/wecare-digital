@@ -24,6 +24,9 @@ the authenticated native catalog admin; this only re-projects what is already th
 FAIL-CLOSED RULES
 -----------------
 * Only rows with `status == "active"` and `websiteEnabled is True` are listed.
+* Active variants must have distinct eight-character effective display SKUs. Preserve the
+  canonical variant SKU used by checkout, Meta and historical orders. A separate displaySku
+  is required only when the canonical SKU is not eight uppercase alphanumeric characters.
 * One variant per listed product: a listing card shows one SKU and one price, and multi-variant
   products (for example historical Merchandise sizes) need an explicit owner reconciliation.
 * Artwork must use a canonical `secure/d/public/catalog-deploy/catalog/products/` key delivered
@@ -38,6 +41,7 @@ import argparse
 import difflib
 import importlib.util
 import json
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -95,18 +99,20 @@ HEADER = """/** Generated Shop publication projection from the live ProductsTabl
  *
  * DO NOT EDIT BY HAND. Regenerate with scripts/generate_shop_listings.py, which runs the same
  * ProductsTable projection wecare-meta-catalog-sync publishes to Meta, so title, description,
- * INR price, image URL and canonical page link stay identical on both channels. Keep this file
- * as the website-side release snapshot only; do not add catalog artwork to individual
- * product/detail/service pages.
+ * INR price and canonical page link stay identical on both channels. Keep this file
+ * as the website-side release snapshot only; the Shop is image-free, so no catalog artwork
+ * ships here or on individual product/detail/service pages.
  */
 export interface ShopListing {
   slug: string;
   name: string;
   blurb: string;
+  /** Canonical variant SKU: never replace with a display alias in purchase requests. */
   sku?: string;
+  /** Optional ProductsTable displaySku, for legacy variant identifiers. */
+  displaySku?: string;
   href: string;
   formattedPrice?: string;
-  image?: string;
   /** Defaults to true. False keeps a live product and route off the horizontal /shop/ rail. */
   showOnShopShelf?: boolean;
   source: 'product' | 'catalogue';
@@ -226,6 +232,35 @@ def inr(price_text: str) -> str:
     return f"₹{rupees}.{paise}"
 
 
+def validate_catalogue_skus(rows: list[dict[str, Any]]) -> None:
+    """Check all variant identities and effective display codes, including off-shelf rows."""
+    canonical: dict[str, tuple[str, int]] = {}
+    display: dict[str, tuple[str, int]] = {}
+    for row in rows:
+        product = str(row.get("id") or "")
+        for index, variant in enumerate(row.get("variants") or []):
+            owner = (product, index)
+            sku = variant.get("sku") or variant.get("id")
+            if not product or not isinstance(sku, str) or not sku or sku != sku.strip():
+                raise ProjectionError(f"{product}: missing or malformed canonical SKU")
+            identity = sku.casefold()
+            if identity in canonical:
+                raise ProjectionError(f"{product}: duplicate canonical SKU")
+            canonical[identity] = owner
+            alias = variant.get("displaySku", sku)
+            if not isinstance(alias, str) or not alias or alias != alias.strip():
+                raise ProjectionError(f"{product}: invalid display SKU")
+            if (row.get("status") == "active" or "displaySku" in variant) and not re.fullmatch(r"[A-Z0-9]{8}", alias):
+                raise ProjectionError(f"{product}: display SKU must have eight uppercase alphanumeric characters")
+            key = alias.casefold()
+            if key in display:
+                raise ProjectionError(f"{product}: duplicate display SKU")
+            display[key] = owner
+    for key, owner in display.items():
+        if key in canonical and canonical[key] != owner:
+            raise ProjectionError(f"{owner[0]}: display SKU collides with another canonical SKU")
+
+
 def listing_for(row: dict[str, Any], projection: ModuleType) -> dict[str, Any]:
     slug = str(row.get("slug") or "")
     shaped = projection_row(row)
@@ -256,6 +291,7 @@ def listing_for(row: dict[str, Any], projection: ModuleType) -> dict[str, Any]:
         "blurb": item["description"],
         # The same variant identity Meta's retailer id carries (sku, else id).
         "sku": shaped["variants"][0]["id"],
+        **({"displaySku": row["variants"][0]["displaySku"]} if "displaySku" in row["variants"][0] else {}),
         "href": "/orders/" if slug in ORDER_HUB_SERVICE_SLUGS else url[len(ORIGIN):],
         "formattedPrice": inr(item["price"]),
     }
@@ -267,7 +303,7 @@ def listing_for(row: dict[str, Any], projection: ModuleType) -> dict[str, Any]:
             raise ProjectionError(f"{slug}: catalogImageKey {key!r} is not a canonical master")
         if image.split("?", 1)[0] != CATALOG_MEDIA_BASE + filename:
             raise ProjectionError(f"{slug}: image {image!r} is not the catalog-media URL for {key}")
-        listing["image"] = image
+        # Validate the Meta artwork link but do not ship artwork on the image-free Shop.
     elif slug not in OFF_SHELF_SLUGS:
         raise ProjectionError(f"{slug}: no approved catalog artwork for an on-shelf listing")
     if slug in OFF_SHELF_SLUGS:
@@ -294,6 +330,7 @@ def render(listings: list[dict[str, Any]]) -> str:
 
 
 def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[str]]:
+    validate_catalogue_skus(rows)
     projection = load_projection()
     listed = [r for r in rows if r.get("status") == "active" and r.get("websiteEnabled") is True
               and r.get("slug") not in RETIRED_PUBLIC_SLUGS]
@@ -309,7 +346,7 @@ def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[s
         raise ProjectionError("a product slugged 'page' would collide with /shop/page/N/")
     listed.sort(key=lambda r: SHELF_ORDER.index(str(r.get("slug"))))
     listings = [listing_for(row, projection) for row in listed]
-    # Public SKUs are literal variant SKUs, not a derived or truncated display alias.
+    # Retain the exact canonical SKU even when a separate displaySku is published.
     for row, listing in zip(listed, listings):
         sku = row["variants"][0].get("sku")
         if not isinstance(sku, str) or not sku or sku != sku.strip() or sku != listing["sku"]:

@@ -79,7 +79,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
+      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || '', listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
     } );
   }, [ filtering, query, shelfListings ] );
 
@@ -118,7 +118,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             { visible.map( listing => (
               <article key={ listing.slug } className="shop-card">
                 <h2 className="shop-card-name">{ listing.name }</h2>
-                { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.sku }</p> }
+                { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.displaySku || listing.sku }</p> }
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
                 { listing.formattedPrice && (
                   <span className="shop-card-foot">
