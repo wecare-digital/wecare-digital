@@ -4,7 +4,7 @@
  * Styled with the app "subscribe" theme
  * (forest-green var(--accent) / lime var(--lime), mirrors forms/customerservice.tsx).
  */
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
@@ -58,7 +58,7 @@ const S = {
     } ),
     card: { border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff', marginBottom: 16 } as React.CSSProperties,
     label: { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 4, fontWeight: 500 } as React.CSSProperties,
-    input: { width: '100%', padding: '8px 12px', border: '1.5px solid var(--lime)', borderRadius: 8, fontSize: 'var(--text-sm)', marginBottom: 12 } as React.CSSProperties,
+    input: { width: '100%', boxSizing: 'border-box', minWidth: 0, padding: '8px 12px', border: '1.5px solid var(--lime)', borderRadius: 8, fontSize: 'var(--text-sm)', marginBottom: 12 } as React.CSSProperties,
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 } as React.CSSProperties,
     pill: ( bg: string, c: string ): React.CSSProperties => ( { background: bg, color: c, padding: '2px 8px', borderRadius: 999, fontSize: 'var(--text-xs)', fontWeight: 600 } ),
 };
@@ -111,6 +111,7 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
 // ─────────────────────────────── Add Product ───────────────────────────────
 function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number ]; toast: any; confirm: any } ) {
     const empty = { retailerId: '', name: '', price: '', salePrice: '', description: '', imageUrl: '', url: '', brand: 'WECARE.DIGITAL', availability: 'in stock' };
+    const fieldId = useId();
     const [ form, setForm ] = useState<Record<string, string>>( empty );
     const [ saving, setSaving ] = useState( false );
     const [ products, setProducts ] = useState<any[]>( [] );
@@ -336,7 +337,7 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
 
     return (
         <div>
-            <div style={ S.card }>
+            <div data-workspace-catalog-editor style={ S.card }>
                 <h3 style={ { margin: '0 0 12px', fontSize: 'var(--text-md)', color: 'var(--accent)' } }>{ editId ? 'Edit product' : 'New product' }</h3>
                 { !editId && <div style={ { marginBottom: 12 } }>
                     <Select label="Master variant for new WhatsApp item" value={ selectable.some(([key]) => key === form.retailerId) ? form.retailerId : '' }
@@ -347,20 +348,20 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
                     <Button variant="secondary" size="sm" disabled={!canUseMaster || saving} onClick={loadMasterDraft}>Load master price &amp; artwork</Button>
                     <p style={{fontSize:'var(--text-xs)',marginTop:6}}>{masterDraft ? 'Master values loaded as a draft. Save changes to apply them to this WhatsApp item.' : 'Edit the master product price first, refresh here and load its current price and approved image. Availability stays unchanged.'}</p>
                 </div> }
-                <div style={ S.grid }>
+                <div style={ { ...S.grid, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' } }>
                     { /* retailer_id is the SKU identity and the update payload cannot change it, so it is read-only while editing */ }
-                    <div><label style={ S.label }>SKU / Retailer ID *</label><input style={ editId ? { ...S.input, background: '#f3f4f6', color: 'var(--text-muted)' } : S.input } value={ form.retailerId } disabled={ !!editId } onChange={ e => set( 'retailerId', e.target.value ) } placeholder="PMD9Q3P6" /></div>
-                    <div><label style={ S.label }>Name *</label><input style={ S.input } value={ form.name } onChange={ e => set( 'name', e.target.value ) } placeholder="Merchandise" /></div>
-                    <div><label style={ S.label }>{ editId ? 'Price (₹) — sent only if you change it' : 'Price (₹) *' }</label><input style={ S.input } type="number" value={ form.price } onChange={ e => set( 'price', e.target.value ) } placeholder="1999" /></div>
+                    <div><label htmlFor={ fieldId + '-retailerId' } style={ S.label }>SKU / Retailer ID *</label><input id={ fieldId + '-retailerId' } style={ editId ? { ...S.input, background: '#f3f4f6', color: 'var(--text-muted)' } : S.input } value={ form.retailerId } disabled={ !!editId } onChange={ e => set( 'retailerId', e.target.value ) } placeholder="PMD9Q3P6" /></div>
+                    <div><label htmlFor={ fieldId + '-name' } style={ S.label }>Name *</label><input id={ fieldId + '-name' } style={ S.input } value={ form.name } onChange={ e => set( 'name', e.target.value ) } placeholder="Merchandise" /></div>
+                    <div><label htmlFor={ fieldId + '-price' } style={ S.label }>{ editId ? 'Price (₹) — sent only if you change it' : 'Price (₹) *' }</label><input id={ fieldId + '-price' } style={ S.input } type="number" value={ form.price } onChange={ e => set( 'price', e.target.value ) } placeholder="1999" /></div>
                     { /* sale_price and brand are create-only — the update payload has no branch for
                          either, so they are hidden while editing rather than reading as editable */ }
-                    { !editId && <div><label style={ S.label }>Brand</label><input style={ S.input } value={ form.brand } onChange={ e => set( 'brand', e.target.value ) } /></div> }
+                    { !editId && <div><label htmlFor={ fieldId + '-brand' } style={ S.label }>Brand</label><input id={ fieldId + '-brand' } style={ S.input } value={ form.brand } onChange={ e => set( 'brand', e.target.value ) } /></div> }
                     { editId && <Select label="Availability" value={ form.availability } onChange={ v => set('availability', v) } options={ [ { value: '', label: 'Unspecified' }, { value: 'in stock', label: 'In stock' }, { value: 'out of stock', label: 'Out of stock' } ] } /> }
-                    <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Image URL (public https)</label><input style={ S.input } value={ form.imageUrl } onChange={ e => set( 'imageUrl', e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/m/wecare-digital.png" /></div>
-                    <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Product link</label><input style={ S.input } value={ form.url } onChange={ e => set( 'url', e.target.value ) } placeholder="https://wecare.digital/shop/merchandise/" /></div>
-                    <div style={ { gridColumn: '1 / -1' } }><label style={ S.label }>Description</label><input style={ S.input } value={ form.description } onChange={ e => set( 'description', e.target.value ) } placeholder="Short description" /></div>
+                    <div style={ { gridColumn: '1 / -1' } }><label htmlFor={ fieldId + '-imageUrl' } style={ S.label }>Image URL (public https)</label><input id={ fieldId + '-imageUrl' } style={ S.input } value={ form.imageUrl } onChange={ e => set( 'imageUrl', e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/m/wecare-digital.png" /></div>
+                    <div style={ { gridColumn: '1 / -1' } }><label htmlFor={ fieldId + '-url' } style={ S.label }>Product link</label><input id={ fieldId + '-url' } style={ S.input } value={ form.url } onChange={ e => set( 'url', e.target.value ) } placeholder="https://wecare.digital/shop/merchandise/" /></div>
+                    <div style={ { gridColumn: '1 / -1' } }><label htmlFor={ fieldId + '-description' } style={ S.label }>Description</label><input id={ fieldId + '-description' } style={ S.input } value={ form.description } onChange={ e => set( 'description', e.target.value ) } placeholder="Short description" /></div>
                 </div>
-                <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
+                <div style={ { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }>
                     { editId
                         ? <Button variant="primary" onClick={ handleUpdate } loading={ saving }>Save changes</Button>
                         : <Button variant="primary" onClick={ handleCreate } loading={ saving } disabled={ !canCompare || !selectable.some(([key]) => key === form.retailerId.trim()) }>Create product</Button> }

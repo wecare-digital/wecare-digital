@@ -189,4 +189,76 @@ export async function listFlowSubmissions(){return [];}
   }
   await writeFile(join(output,'workspace-controls.json'),JSON.stringify(evidence,null,2));
   await verifyWorkspaceDataRegion({browser,root,output,AxeBuilder});
+  await verifyCatalogEditor({browser,root,output});
+}
+
+/** Real embedded catalogue editor: synthetic reads only, all write stubs fail. */
+async function verifyCatalogEditor({browser,root,output}){
+  const {workspace:css}=require('./generate-global-css.cjs').compileGlobalStyles(root);
+  const stubs={
+    '../../../components/Layout':'export default function Layout(){throw Error("Unexpected shell mount");}',
+    '../../../components/SEO':'export default function SEO(){return null;}',
+    '../../../contexts/ToastContext':'const toast={error(){},success(){}};export const useToastContext=()=>toast;',
+    '../../../contexts/ConfirmContext':'export const useConfirm=()=>()=>{throw Error("Unexpected confirmation");};',
+    '../../../lib/canonicalFlows':'export const publishedFlowById=()=>undefined;',
+    '../../../lib/metaPixel':'export const metaRetailerId=()=>"";',
+    '../../../config/analytics':'export const META={catalogId:"synthetic-catalog"};',
+    '../../../api/client':'const forbidden=()=>{window.__catalogWrites++;throw Error("Forbidden fixture write");}; export const listCatalogProductsAdmin=async()=>[{id:"synthetic-item",retailerId:"QA-RETAILER",name:"Synthetic product",price:"₹1,234.50",description:"Synthetic description",imageUrl:"https://example.invalid/art.png",url:"https://example.invalid/product",availability:"in stock"}]; export const authFetch=async()=>({ok:true,json:async()=>({source:"AWS_PRODUCTS_TABLE",total:0,products:[]})}); export const createCatalogProduct=forbidden,updateCatalogProduct=forbidden,deleteCatalogProduct=forbidden; export const getCatalogProducts=async()=>[],listFlows=async()=>[];'
+  };
+  const code=(await build({absWorkingDir:root,stdin:{contents:[
+    "import React from 'react';",
+    "import {createRoot} from 'react-dom/client';",
+    "import CatalogBuilderPage from './src/components/workspace/whatsapp/catalog-builder';",
+    "window.__catalogWrites=0;",
+    "createRoot(document.getElementById('root')).render(<div className='layout workspace-shell'><main className='main-content workspace-main'><CatalogBuilderPage embedded/></main></div>);"
+  ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+    name:'catalog-fixture-boundary',setup(b){
+      b.onResolve({filter:/^\.\.\/\.\.\/\.\.\//},args=>args.importer.endsWith('/catalog-builder.tsx')&&Object.hasOwn(stubs,args.path)?{path:args.path,namespace:'catalog-fixture'}:undefined);
+      b.onLoad({filter:/.*/,namespace:'catalog-fixture'},args=>({contents:stubs[args.path]}));
+    }
+  }]})).outputFiles[0].text;
+  const evidence=[];
+  for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold-rtl',width:280,height:653,rtl:true}]){
+    const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await context.newPage(),requests=[],errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await context.route('**/*',r=>{requests.push(r.request().method());return r.abort();});
+    if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',ws=>ws.close());
+    try{
+      await page.setContent('<!doctype html><html lang="en" dir="'+(scenario.rtl?'rtl':'ltr')+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalogue fixture</title></head><body><div id="root"></div></body></html>');
+      await page.addStyleTag({content:css});
+      await page.addStyleTag({content:'html,body{margin:0} .workspace-shell{display:block;min-width:0;width:100%} .workspace-shell .workspace-main{width:100%;margin:0;box-sizing:border-box;padding:0;height:auto;min-width:0;max-width:none;overflow:visible}'});
+      await page.addScriptTag({content:code});
+      const editor=page.locator('[data-workspace-catalog-editor]');
+      const label=name=>editor.getByLabel(name,{exact:true});
+      await editor.getByRole('heading',{name:'New product'}).waitFor();
+      for(const name of ['SKU / Retailer ID *','Name *','Price (₹) *','Brand','Image URL (public https)','Product link','Description']){
+        const field=label(name);await field.waitFor();
+        assert.equal(await field.evaluate(el=>el.labels?.length),1,name+' native label association');
+      }
+      await editor.locator('label').filter({hasText:'Description'}).click();
+      assert.equal(await label('Description').evaluate(el=>el===document.activeElement),true);
+      await label('Name *').fill('Local draft');
+      assert.equal(await label('Name *').inputValue(),'Local draft');
+      assert.equal(await editor.getByRole('button',{name:'Create product'}).isDisabled(),true);
+      await page.getByRole('button',{name:'Edit',exact:true}).click();
+      await editor.getByRole('heading',{name:'Edit product'}).waitFor();
+      assert.equal(await label('SKU / Retailer ID *').inputValue(),'QA-RETAILER');
+      assert.equal(await label('SKU / Retailer ID *').isDisabled(),true);
+      assert.equal(await label('Name *').inputValue(),'Synthetic product');
+      assert.equal(await label('Price (₹) — sent only if you change it').inputValue(),'1234.5');
+      assert.equal(await label('Description').inputValue(),'Synthetic description');
+      assert.equal(await label('Brand').count(),0);
+      const geometry=await editor.evaluate(el=>{const outer=el.getBoundingClientRect();return [...el.querySelectorAll('input')].filter(i=>i.type!=='hidden').map(i=>{const r=i.getBoundingClientRect();return {left:r.left,right:r.right,contained:r.left>=outer.left-1&&r.right<=outer.right+1};});});
+      assert.ok(geometry.length>=6&&geometry.every(g=>g.contained),JSON.stringify(geometry));
+      await editor.getByRole('button',{name:'Cancel edit'}).click();
+      await editor.getByRole('heading',{name:'New product'}).waitFor();
+      assert.equal(await label('Name *').inputValue(),'');
+      assert.equal(await label('Brand').inputValue(),'WECARE.DIGITAL');
+      assert.equal(await page.evaluate(()=>window.__catalogWrites),0);
+      assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+      evidence.push({...scenario,geometry,syntheticOnly:true,nativeLabels:true,writes:0});
+    }finally{await context.close();}
+  }
+  await writeFile(join(output,'workspace-catalog-editor.json'),JSON.stringify(evidence,null,2));
 }
