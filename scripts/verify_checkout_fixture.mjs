@@ -360,8 +360,7 @@ async function runScenario(browser,width,mode) {
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
     if (mode==='failed-window') {
-      await page.evaluate(()=>{window.__qaFail();window.__qaFail();});
-      assert.equal(await page.evaluate(()=>window.__qaRazorpayClosed||0),1,'Failed window must close once even on duplicate events');
+      assert.equal(await page.evaluate(()=>{window.__qaFail();window.__qaFail();return window.__qaRazorpayClosed||0;}),1,'Failed window must close once even on duplicate events');
     } else await page.evaluate(()=>window.__qaDismiss());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
     await page.getByRole('heading',{name:mode==='failed-window'?'Payment window expired':'Confirming payment',exact:true}).waitFor();
