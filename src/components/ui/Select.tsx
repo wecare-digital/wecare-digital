@@ -449,8 +449,7 @@ const Select: React.FC<SelectProps> = ( {
                      rendered element there, so an aria-labelledby pointing at it would be a
                      DANGLING reference - and a dangling reference computes to no name at all,
                      which UiSelect.test.tsx's last case demonstrates. */ }
-                { publicMenu && <div className="public-select-search">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+                { publicMenu && <div className="public-select-search" data-public-picker-search="">
                     <input ref={ searchRef } type="text" role="combobox" aria-label={ 'Search ' + ( label || ariaLabel || 'options' ).toLowerCase() }
                         placeholder="Search options" autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list"
                         aria-controls={ listId } aria-activedescendant={ activeIndex >= 0 && visibleSet.has( activeIndex ) && flat[ activeIndex ] ? optionId( activeIndex ) : undefined }

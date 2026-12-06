@@ -599,11 +599,22 @@ async function runAppointmentGate(browser){
     await search.waitFor({state:'visible'});
     assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'8px');
     assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderTopWidth),'3px');
+    const shell=dropdown.locator('[data-public-picker-search]');
+    assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
+    await search.focus();
+    const skin=await shell.evaluate(el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector('input'));return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.borderBottomColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(el.querySelector('input'),'::placeholder').opacity};});
+    assert.deepEqual(skin,{radius:'0px',bg:'rgb(242, 249, 222)',bottom:'2px',color:'rgb(107, 114, 128)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'},'Unified checkout search');
+
     await search.fill('not-a-real-option');
     assert.equal(await dropdown.getByRole('option').count(),0);
     assert.equal(await dropdown.getByText('No matching items').count(),1);
     await search.fill('Apollo');
     assert.equal(await dropdown.getByRole('option').count(),1);
+    assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
+    assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
+    const row=await dropdown.getByRole('option').evaluate(el=>{const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
+    assert.ok(row.height>=48,'Result remains a full-size touch target');
+    assert.equal(row.bg,'rgb(242, 249, 222)','Keyboard-highlighted match uses soft lime');
     await search.press('Enter');
     assert.match(await picker.textContent(),/Apollo Hospitals/);
     assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Apollo Hospitals');

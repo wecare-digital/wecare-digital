@@ -517,17 +517,12 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 6px;
-  background: var(--public-bg);
-  border-block-end: 2px solid var(--public-search-underline);
-  border-radius: 6px 6px 0 0;
+  margin: 0;
+  min-width: 0;
+  background: var(--public-search-field-surface);
+  border-radius: var(--public-search-field-radius);
 }
-.public-checkout-select .public-select-search:focus-within { border-block-end-color: var(--public-brand-green); }
-.public-checkout-select .public-select-search > svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--public-brand-green); stroke-width: 2; stroke-linecap: round; }
+.public-checkout-select .public-select-search:focus-within { border-block-end-color: var(--public-search-focus-underline); }
 .public-checkout-select .public-select-search input {
   flex: 1 1 68px; min-width: 0; width: 0; min-height: 44px;
   padding: 0; margin: 0; border: 0; border-radius: 0;
@@ -546,7 +541,8 @@
 @media(forced-colors:active) {
   :root:has([data-public-auth-button-theme="active"]) :is(.sr-form input,.sr-form textarea,.checkout-profile-grid input,.address-fields input,.osf-field input,.osf-field textarea,[data-public-field-group="appointment"] input,[data-public-field-group="appointment"] textarea,.code-control,.public-form-select .ui-select-trigger):focus,
   :root:has([data-public-auth-button-theme="active"]) .phone-control:focus-within,
-  .public-checkout-select .public-select-search:focus-within { outline: 2px solid Highlight; }
+  .public-checkout-select .public-select-search { background: Canvas; border-block-end-color: ButtonText; }
+  .public-checkout-select .public-select-search:focus-within { border-block-end-color: Highlight; outline: 2px solid Highlight; }
   :root:has([data-public-auth-button-theme="active"]) .sr-form :is(input:not([type="hidden"]),textarea):is(:focus,:focus-visible) { outline: 2px solid Highlight; }
   :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

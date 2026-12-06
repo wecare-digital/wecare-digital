@@ -223,10 +223,18 @@ try {
       await combo.focus();
       assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
       if (!scenario.forcedColors) await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderBottomColor==='rgb(107, 114, 128)',await combo.elementHandle());
+      if (!scenario.forcedColors) assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(242, 249, 222)','Compact picker shares search surface');
+      await combo.fill('zzzzzz-no-match');
+      await gallery.locator('.public-picker-empty').waitFor({state:'visible'});
+      assert.equal(await gallery.locator('.public-picker-list').getByRole('option').count(),0,'No fabricated matches');
+      await gallery.locator('.public-picker-search').getByRole('button',{name:'Clear search'}).click();
+      assert.equal(await combo.inputValue(),'','Clear restores picker query');
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
       const pickerRadii=await combo.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear')].map(node=>getComputedStyle(node).borderRadius));
       assert.ok(pickerRadii.every(radius=>radius==='0px'),'Square picker search and clear control: '+pickerRadii.join(', '));
+      assert.equal(await gallery.locator('.public-picker-list').getByRole('option').count(),1,'One actual matching measurement');
+      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('option',{name:/Humidity/}).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(242, 249, 222)','Active matching option uses soft lime');
       await audit('open filtered picker');
       await combo.press('Enter');
       assert.match(await trigger.innerText(), /Humidity/);

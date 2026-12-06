@@ -977,10 +977,10 @@ const SupportWidget: React.FC = () => {
         /* The search is part of the panel, not a second outlined card.
            Own these radii and the single focus underline locally, on Home and
            every other route. Allow the 44px clear button to wrap at stress widths. */
-        .wc-search{--public-hover-radius:var(--public-search-field-radius);display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;flex-shrink:0;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:transparent;box-shadow:none;transition:border-color .2s,background-color .2s}
+        .wc-search{--public-hover-radius:var(--public-search-field-radius);display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;flex-shrink:0;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);box-shadow:none;transition:border-color .2s,background-color .2s}
         .wc-search:focus-within{border-bottom-color:var(--public-search-focus-underline);box-shadow:none;outline:none}
         @media (hover:hover) and (pointer:fine){.wc-search:hover:not(:focus-within){background:var(--public-nav-hover)}}
-        @media (forced-colors: active){.wc-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}
+        @media (forced-colors: active){.wc-search{background:Canvas;border-bottom-color:ButtonText}.wc-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}
 
         /* THIS RULE IS MOSTLY UNDOING OTHER RULES, and each reset is here because the global
            stylesheet was measurably reaching into the panel:
