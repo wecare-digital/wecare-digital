@@ -1,0 +1,32 @@
+[
+  {
+    "productId": "native:vayulok",
+    "slug": "vayulok",
+    "canonicalSku": "e458f22c-bf73-42fe-8b00-9415e3561f59",
+    "displaySku": "NCL8K4M2"
+  },
+  {
+    "productId": "native:elsewhere-activities",
+    "slug": "elsewhere-activities",
+    "canonicalSku": "467728ca-5e3e-47c2-b6ba-14e76f9b4cd6",
+    "displaySku": "ACT7Q5M3"
+  },
+  {
+    "productId": "native:ritual-guru-ritva",
+    "slug": "ritual-guru-ritva",
+    "canonicalSku": "2b1655cf-198a-438d-93b6-c57612b819b6",
+    "displaySku": "PNC6K4Q8"
+  },
+  {
+    "productId": "native:commerce-test-1",
+    "slug": "commerce-test-1",
+    "canonicalSku": "WCTEST1R26",
+    "displaySku": "TST1R026"
+  },
+  {
+    "productId": "native:commerce-test-2",
+    "slug": "commerce-test-2",
+    "canonicalSku": "WCTEST2R26",
+    "displaySku": "TST2R026"
+  }
+]
