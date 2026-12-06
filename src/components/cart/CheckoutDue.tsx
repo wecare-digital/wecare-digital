@@ -10,7 +10,7 @@ import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
-const lines = [ [ 'subtotal', 'Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
+const lines = [ [ 'subtotal', 'Items Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
 type Review = { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: 'INR'; breakdownPaise: Record<string, number> | null; paymentAvailable: boolean; collectionState: 'REVIEW_REQUIRED' | 'DISABLED' | 'READY' };
 type Progress = { amountPaise: number; resumeAvailable: boolean; invoiceNumber?: string; receiptAvailable?: boolean; slotReleased?: boolean };
 type State = 'loading' | 'signed-out' | 'ready' | 'pending' | 'paid' | 'error';
@@ -231,14 +231,14 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
     <RotatingHero badgeLabel="Checkout" ariaLabel="Original invoice checkout" frame="Review your" words={ [
       { word: 'invoice', tint: '#e0f7c8', dot: '#3da35a' }, { word: 'payment', tint: '#dbeafe', dot: '#2563eb' },
     ] } sub="Review and pay the original invoice." compact>
-      <section className="unified-checkout-container" aria-label="Original invoice">
-        { state === 'loading' && <p role="status">Checking your invoice…</p> }
+      <section className="unified-checkout-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
+        { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <Link className="checkout-action" href={ '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
         { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
         { state === 'ready' && review && <>
           <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
           { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
-          <p>Total due <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
+          <p>Amount payable <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
           { review.paymentAvailable ? <button className="checkout-action" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</button>
             : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
         </> }
@@ -256,6 +256,6 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         <Link className="checkout-action" href="/orders/">Back to orders</Link>
       </section>
     </RotatingHero>
-    <style jsx>{`section{overflow-wrap:anywhere;display:grid;gap:12px;min-width:0} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap} p,h2{margin:0}`}</style>
+    <style jsx>{`section{overflow-wrap:anywhere;display:grid;gap:12px;min-width:0} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap} p,h2{margin:0}.due-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}`}</style>
   </>;
 }
