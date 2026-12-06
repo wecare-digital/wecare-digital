@@ -652,6 +652,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuote( null );
       setQuoteFor( '' );
       setQuoteLoading( false );
+      setCheckingSavedDetails( false );
       setQuoteNotice( '' );
       return () => { live = false; };
     }
@@ -2312,11 +2313,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-contribution-review .cart-actions{display:flex;flex-wrap:wrap;gap:10px}
           .cart-heading{margin:0 0 12px;color:var(--public-heading);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
           .cart-subheading{margin:0;font-size:var(--public-card-size);line-height:var(--public-card-leading);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
-          .cart-qty{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;font-variant-numeric:tabular-nums;color:var(--public-heading)}
-          .cart-qty button{min-width:44px;min-height:44px;border:0;border-radius:var(--public-hover-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font-size:20px;font-weight:700;cursor:pointer}
-          .cart-qty button:disabled{opacity:.4;cursor:default}
-          .cart-qty button:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
-          .cart-qty span{min-width:0;text-align:center}.cart-qty .cart-quantity-repair{width:auto;padding:6px;font-size:14px;white-space:normal}
+
+
+
+
+
           .cart-quote{min-width:0;margin:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}
           .cart-in{width:100%;max-width:100%;min-width:0;margin:0;padding:0;background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
           /* The body rung: 20px/400/1.4/-.125px at rgba(0,0,0,.898). It was 18px at .7 alpha,
@@ -2396,7 +2397,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             width:44px;height:44px;min-height:44px;padding:0;
             border:0;background:var(--public-lime-tint);color:var(--public-brand-green);cursor:pointer;border-radius:var(--public-hover-radius);
           }
-          .cart-remove:hover:not(:disabled),.cart-qty button:hover:not(:disabled){background:var(--public-button-hover)}
+          .cart-remove:hover:not(:disabled){background:var(--public-button-hover)}
           .cart-remove:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
           /* NO RED, ON OWNER INSTRUCTION, AND THE PALETTE HAS A BETTER ANSWER ANYWAY.
              This was #fbe9e9 on a #f0c0c0 border with #8a1f1f text - three colours that appear
@@ -2439,8 +2440,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           @media(max-width:279px){
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-reflow)}
             .cart-row-main,.cart-order-summary,.cart-quote,.cart-customer-summary{overflow-wrap:anywhere}
-            .cart-row-controls,.cart-qty{max-width:100%;justify-content:flex-start;gap:4px}
-            .cart-qty{gap:4px}
+            .cart-row-controls{max-width:100%;justify-content:flex-start;gap:4px}
+
           }
         `}</style>
       </RotatingHero>
