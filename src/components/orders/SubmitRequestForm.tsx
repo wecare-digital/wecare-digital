@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
+import Select from '../ui/Select';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
 
@@ -137,8 +138,8 @@ export default function SubmitRequestForm ( {
           <path d={ NAV_ICON_PATHS[ config.title ] } />
         </svg>
       </div>
-      <h1 className="sr-title" ref={ isAmendment && draft ? heading : undefined }
-        id={ isAmendment && draft ? id + '-heading' : undefined } tabIndex={ isAmendment && draft ? -1 : undefined }>{ config.title }</h1>
+      <h2 className="sr-title" ref={ isAmendment && draft ? heading : undefined }
+        id={ isAmendment && draft ? id + '-heading' : undefined } tabIndex={ isAmendment && draft ? -1 : undefined }>{ config.title }</h2>
       <div className="sr-linked">
         <span className="sr-caption">Linked to</span>
         <strong data-wc-no-translate="true">{ orderNumber }</strong>
@@ -156,14 +157,10 @@ export default function SubmitRequestForm ( {
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
           <label htmlFor={ id + '-date' }>Preferred date</label>
           <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
-          <label htmlFor={ id + '-window' }>Preferred pickup window</label>
-          <select id={ id + '-window' } required value={ pickupWindow } onChange={ event => setPickupWindow( event.target.value ) }>
-            <option value="">Select a window</option>
-            <option value="morning">Morning</option>
-            <option value="afternoon">Afternoon</option>
-            <option value="evening">Evening</option>
-            <option value="flexible">Flexible</option>
-          </select>
+          <Select id={ id + '-window' } label="Preferred pickup window" required value={ pickupWindow }
+            onChange={ setPickupWindow } placeholder="Select a window" menuClassName="public-checkout-select"
+            options={ [ { value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' },
+              { value: 'evening', label: 'Evening' }, { value: 'flexible', label: 'Flexible' } ] } />
         </> }
         { isAmendment && <>
           <label htmlFor={ id + '-existing' }>Existing Request</label>
@@ -184,7 +181,7 @@ export default function SubmitRequestForm ( {
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
-          <h3 className="sr-price-title">Payment summary</h3>
+          <h3 className="sr-price-title">Order summary</h3>
           <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
@@ -217,7 +214,7 @@ export default function SubmitRequestForm ( {
               </>
               : <>
                 { quoteUnavailable ? <button type="button" className="sr-action auth-action" onClick={ onReview }>Try again</button>
-                  : <button type="button" className="sr-action auth-action" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Pay{ price ? ' ' + price : '' }</button> }
+                  : <button type="button" className="sr-action auth-action" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
               </> }
       </div>
       <style jsx>{`

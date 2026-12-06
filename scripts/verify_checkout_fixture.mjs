@@ -642,7 +642,7 @@ async function runAppointmentGate(browser){
     assert.equal(await dropdown.getByRole('option').count(),1);
     assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
     assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
-    const row=await dropdown.getByRole('option').evaluate(el=>{const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
+    const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
     assert.ok(row.height>=48,'Result remains a full-size touch target');
     assert.equal(row.bg,'rgb(242, 249, 222)','Keyboard-highlighted match uses soft lime');
     await search.press('Enter');
@@ -690,7 +690,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
     const priceChanged = amendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.';
     const amount = amendment ? 28687 : 7468;
-    const payLabel = amendment ? 'Pay ₹286.87' : 'Pay ₹74.68';
+    const payLabel = 'Checkout';
     const serviceContext = amendment ? { serviceCode: 'REQUEST_AMENDMENT' } : {};
     const number = 'WD-ORD-7ZTSG8X7', reference = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'AB1234CD', requestKey = 'a'.repeat(32);
     const selection = '#order=' + number + (amendment ? '&service=request-amendment' : '');
@@ -844,6 +844,12 @@ async function verifyPaidRequestJourney(amendment = false) {
       const form = page.locator('.sr-form');
       const payButton = form.getByRole('button', { name: payLabel, exact: true });
       await form.getByText(sku, { exact: true }).waitFor();
+      assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
+      assert.equal(await page.locator('h1').count(),1,'One Home-style page headline');
+      assert.equal(await page.locator('.rh-shell.uses-home-rhythm').count(),1);
+      assert.equal(await form.locator('.receipt-items li > span').count(),0,'No duplicate item price');
+      assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
+      assert.equal(await payButton.count(),1);
       if (amendment) {
         const existing = form.getByRole('textbox', { name: 'Existing Request' });
         assert.equal(await existing.getAttribute('maxlength'), '100');

@@ -463,7 +463,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
         <button type="button" className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</button>
       </section> }
       <style jsx>{ `
-        .sr-journey{width:100%;max-width:680px;min-width:0;margin:0 auto}
+        .sr-journey{width:100%;max-width:680px;min-width:0;margin:0}
         .sr-journey-loading{margin:0 auto;color:var(--public-brand-green)}
         .sr-journey-loading h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);margin:0 0 12px}
         .sr-journey-loading p{color:var(--public-body);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
