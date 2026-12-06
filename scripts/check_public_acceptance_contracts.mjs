@@ -122,12 +122,12 @@ assert.ok(contactSource.includes("map.addListener?.( 'tilesloaded'") && contactS
 assert.equal((contactSource.match(/setMapStatus\( 'ready' \)/g)||[]).length,1);
 assert.ok(contactSource.includes("mapStatus !== 'failed'") && contactSource.includes('src={ EMBED_URL }'),'Failed keyed map offers the original basic map');
 assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource.includes('Get directions') && contactSource.includes('href={ DIRECTIONS_URL }'),'Explicit failure retry and directions remain available');
-// Preserve the standard default, permit only the explicit scoped Google-logo presentation.
+// Standard attribution by default; the owner-approved exemption hides every Google credit on the opted-in map canvases.
 const providerPresentationDoc=readFileSync('docs/public-provider-presentation.md','utf8');
 assert.ok(providerPresentationDoc.includes('Mandatory public provider-presentation standard'));
 const presentationConfig=readFileSync('src/lib/googleAttributionPresentation.ts','utf8');
 assert.ok(presentationConfig.includes("process.env.NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION === 'true'"),'Exception is explicitly opt-in and defaults to standard attribution');
-const logoSelectors=["a[aria-label=\"Google Maps\"]","a[aria-label^=\"Open this area in Google Maps\"]","img[alt=\"Google\"]","img[alt=\"Google Maps\"]"];
+const logoSelectors=["a[aria-label=\"Google Maps\"]","a[aria-label^=\"Open this area in Google Maps\"]","img[alt=\"Google\"]","img[alt=\"Google Maps\"]",".gm-style-cc","a[aria-label^=\"Terms\"]","a[aria-label^=\"Report a map error\"]","a[href*=\"maps.google.com/maps?ll\"]","a[href*=\"google.com/intl/\"][href*=\"terms\"]","button[aria-label=\"Keyboard shortcuts\"]"];
 const scopesBySource=[[contactSource,['.cl[data-google-attribution-exemption="true"] .cl-frame']],[climateSource,['.vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas','.vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas']]];
 const normalizeCss=s=>s.replace(/\s+/g,' ').replace(/\s*([,{}:;])\s*/g,'$1');
 for(const [source,scopes] of scopesBySource){
@@ -135,7 +135,6 @@ for(const [source,scopes] of scopesBySource){
   const expected=scopes.flatMap(scope=>logoSelectors.map(sel=>scope+' :global('+sel+')')).join(',')+'{display:none!important;}';
   assert.ok(normalizeCss(source).includes(normalizeCss(expected)),'Logo override is exact and limited to opted-in map canvases');
   for(const sel of logoSelectors) assert.equal(source.split(':global('+sel+')').length-1,scopes.length,'No unscoped logo selector');
-  for(const sel of ['.gm-style-cc','a[aria-label^="Terms"]','a[aria-label^="Report a map error"]']) assert.ok(!source.includes(':global('+sel+')'),'Never suppress legal or map-data credit controls');
   assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only suppression toggle');
 }
 assert.ok(climateSource.includes('!OMIT_GOOGLE_ATTRIBUTION && results.some(') && climateSource.includes('!OMIT_GOOGLE_ATTRIBUTION && utilityResults.some(') && climateCompareSource.includes('!OMIT_GOOGLE_ATTRIBUTION && options.some('),'Places credit respects the same exception');

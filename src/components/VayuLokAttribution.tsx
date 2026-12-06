@@ -1,11 +1,11 @@
 import React from 'react';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
-/** Standard Google credits are the default. An approved Google-only exception never removes regional third-party credits. */
+/** Standard Google credits are the default. The owner-approved exemption hides every credit, including the Google-supplied JP/KR Weathernews lines. */
 export default function VayuLokAttribution( { type, regionCode, omitGoogle = OMIT_GOOGLE_ATTRIBUTION }: { type: 'air' | 'weather'; regionCode?: string; omitGoogle?: boolean } ) {
   const region = regionCode?.toUpperCase();
   const regionalWeatherCredit = type === 'weather' && ( region === 'JP' || region === 'KR' );
-  if ( omitGoogle && !regionalWeatherCredit ) return null;
+  if ( omitGoogle ) return null;
   return (
     <div className="vl-credit" translate="no" data-wc-no-translate="true">
       { !omitGoogle && <><span className="vl-credit-maps">Google Maps</span>

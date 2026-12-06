@@ -4961,15 +4961,27 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
         .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
-        /* Scoped, opt-in logo presentation on both canvases. Do not hide legal controls or map-data copyright. */
+        /* Owner-approved Google attribution exemption (offline agreement, owner's risk, Dec 2026): hide every Google-painted credit on both canvases. */
         .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label="Google Maps"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(img[alt="Google"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(img[alt="Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(.gm-style-cc),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label^="Terms"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label^="Report a map error"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[href*="maps.google.com/maps?ll"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[href*="google.com/intl/"][href*="terms"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(button[aria-label="Keyboard shortcuts"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label="Google Maps"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
         .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(img[alt="Google"]),
-        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(img[alt="Google Maps"]){
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(img[alt="Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(.gm-style-cc),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label^="Terms"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label^="Report a map error"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[href*="maps.google.com/maps?ll"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[href*="google.com/intl/"][href*="terms"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(button[aria-label="Keyboard shortcuts"]){
           display:none!important;
         }
         .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}

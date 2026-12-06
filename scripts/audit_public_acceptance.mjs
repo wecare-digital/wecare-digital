@@ -662,7 +662,7 @@ try {
         if(phase==='ready'){
           if(observed.exemption){
             if(!observed.logoRecognized||observed.logoVisible)result.failures.push('Contact exempt logo presentation not verified after tile readiness');
-            if(!observed.legalVisible)result.failures.push('Contact map-data copyright/legal controls missing');
+            if(observed.legalVisible)result.failures.push('Exempt Contact map still shows Google copyright/legal strip');
           }else if(!observed.visible)result.failures.push('Tile-ready Contact map lacks recognized visible SDK attribution; review provider standard');
         }
         if(phase!=='ready'||!observed.recognized||observed.crossOriginFrame)result.notes.push('Contact SDK/fallback provider presentation is not certified; inspect actual rendered map.');
