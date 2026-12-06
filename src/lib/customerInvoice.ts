@@ -54,9 +54,9 @@ function isSignedHttpsUrl ( url: unknown ): url is string {
  * Nothing on this path logs. The URL is a bearer grant.
  */
 export function fetchInvoiceUrl (
-  token: string, referenceId: string, createdAt: number, serviceReferenceId?: string,
+  token: string, referenceId: string, createdAt: number, serviceReferenceId?: string, signal?: AbortSignal,
 ): Promise<InvoiceOutcome> {
-  return fetchInvoiceGrant( token, { referenceId, createdAt, format: 'png', ...( serviceReferenceId ? { serviceReferenceId } : {} ) } );
+  return fetchInvoiceGrant( token, { referenceId, createdAt, format: 'png', ...( serviceReferenceId ? { serviceReferenceId } : {} ) }, signal );
 }
 
 export function fetchDueInvoiceUrl ( token: string, invoiceId: string ): Promise<InvoiceOutcome> {
@@ -64,7 +64,7 @@ export function fetchDueInvoiceUrl ( token: string, invoiceId: string ): Promise
   return fetchInvoiceGrant( token, { dueInvoiceId: invoiceId, format: 'png' } );
 }
 
-async function fetchInvoiceGrant ( token: string, payload: Record<string, unknown> ): Promise<InvoiceOutcome> {
+async function fetchInvoiceGrant ( token: string, payload: Record<string, unknown>, signal?: AbortSignal ): Promise<InvoiceOutcome> {
   let response: Response;
   try
   {
@@ -72,6 +72,7 @@ async function fetchInvoiceGrant ( token: string, payload: Record<string, unknow
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${ token }` },
       body: JSON.stringify( payload ),
+      ...( signal ? { signal } : {} ),
     } );
   }
   catch

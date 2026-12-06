@@ -43,7 +43,7 @@ function parseRequests ( value: unknown ): CustomerRequest[] {
   } );
 }
 
-function parsePayments ( value: unknown ): ServicePayment[] {
+export function parsePayments ( value: unknown ): ServicePayment[] {
   if ( !Array.isArray( value ) ) return [];
   const seen = new Set<string>();
   return value.flatMap( ( row: Partial<ServicePayment> | null ) => {
