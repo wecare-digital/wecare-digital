@@ -221,6 +221,7 @@ function readPrice ( raw: unknown, allowFree = false ): ServicePrice {
   const row = raw as { available?: unknown; paise?: unknown; free?: unknown; breakdown?: unknown; templates?: unknown };
   if ( row.available !== true ) return UNAVAILABLE;
   const free = allowFree && row.free === true && row.paise === 0;
+  if ( allowFree && !free ) return UNAVAILABLE;
   if ( !usablePaise( row.paise ) && !free ) return UNAVAILABLE;
   const breakdown = readBreakdown( row.breakdown, free );
   if ( free && ( !breakdown || breakdown.totalPayablePaise !== 0 || breakdown.expressPaise !== 0 || breakdown.itemSubtotalPaise !== 0 || breakdown.supplyGstPaise !== 0 || breakdown.delightPaise !== 0 || breakdown.convenienceFeePaise !== 0 || breakdown.convenienceGstPaise !== 0 ) ) return UNAVAILABLE;
