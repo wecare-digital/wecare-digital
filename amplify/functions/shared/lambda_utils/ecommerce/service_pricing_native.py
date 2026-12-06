@@ -161,17 +161,24 @@ def resolve_all(product_reader: ProductReader) -> Dict[str, Any]:
             logger.warning(json.dumps({"event": "service_price_unavailable_native",
                                        "slug": slug, "error": type(error).__name__}))
             prices[slug] = {"available": False}
-    # Track Shipping is ordinary merchandise, not a sixth request service.
-    # Its public price preview still uses the SAME per-item checkout calculator.
+    # Shipment Track is a free, authenticated order action, never a payable cart.
     try:
         stored = product_reader(SHIPMENT_TRACK_SKU)
-        paise = _variant_paise(stored)
-        express_policy.verified_registered_fee(
-            stored.get("expressPaise") if isinstance(stored, Mapping) else None,
-            express_policy.STANDARD_EXPRESS_PAISE)
+        if (not isinstance(stored, Mapping)
+                or stored.get("status") != "active"
+                or stored.get("currency") != "INR"):
+            raise ValueError("free tracking SKU not available")
+        express_policy.verified_registered_fee(stored.get("priceMinor"), 0)
+        express_policy.verified_registered_fee(stored.get("expressPaise"), 0)
         prices["shipments-track"] = {
-            "available": True, "paise": paise,
-            "breakdown": unified_pricing.price_components(paise),
+            "available": True, "paise": 0, "free": True,
+            "breakdown": {
+                "itemSubtotalPaise": 0, "supplyGstPaise": 0, "supplyGstBps": 1800,
+                "delightPaise": 0, "expressPaise": 0,
+                "collectionBeforeConveniencePaise": 0, "convenienceFeePaise": 0,
+                "convenienceGstPaise": 0, "convenienceGstBps": 1800,
+                "totalPayablePaise": 0,
+            },
         }
     except Exception as error:  # noqa: BLE001 - one product must not blank other prices
         logger.warning(json.dumps({"event": "shipment_track_price_unavailable_native",
