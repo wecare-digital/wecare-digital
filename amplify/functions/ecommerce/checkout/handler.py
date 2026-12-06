@@ -2386,6 +2386,8 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
     line_items = body.get("lineItems")
     if not isinstance(line_items, list) or not line_items:
         return answer(400, {"error": "LINE_ITEMS_REQUIRED"})
+    if not short_purchase.one_unit_lines(line_items):
+        return answer(409, {"error": "SHORT_CHECKOUT_ONE_ITEM"})
     refusal = service_requests.checkout_preflight(line_items, body)
     if refusal is not None:
         return answer(refusal[0], refusal[1])
@@ -2443,9 +2445,11 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     request_key = str(body.get("requestKey") or "").strip()
     if not isinstance(line_items, list) or not line_items:
         return cors_response(400, {"error": "LINE_ITEMS_REQUIRED"}, origin)
-    # Website checkout accepts the complete catalogue basket. The opt-in one-unit
-    # enforcement remains on the separate native WhatsApp paths; the website's
-    # existing quote/cart contract validates product and quantity server-side.
+    # New website purchases always require exactly one catalogue item/unit.
+    # Refuse before profile lookup, pricing, cart writes or payment reservation.
+    # Existing attempt status, resume, verification and settlement are untouched.
+    if not short_purchase.one_unit_lines(line_items):
+        return cors_response(409, {"error": "SHORT_CHECKOUT_ONE_ITEM"}, origin)
     if not request_key or len(request_key) > 80:
         return cors_response(400, {"error": "REQUEST_KEY_REQUIRED"}, origin)
     # Phase O-1: a services basket is refused here, PURE, before the profile read, any pricing or
