@@ -119,7 +119,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.ok(geometry.marked, name + ': missing shared search layout');
   assert.ok(!geometry.hasLeadingIcon, name + ': leading search icon must be absent');
   assert.ok(geometry.startPadding <= 12, name + ': reserved magnifier padding remains');
-  assert.equal(geometry.radius, geometry.nonHome ? '6px' : '13px', name + ': shared search corner radius');
+  assert.equal(geometry.radius, '999px', name + ': shared search corner radius');
   if (geometry.focused && !geometry.forcedColors) {
     assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': extra rectangular search focus box');
     assert.equal(geometry.underlineColor, 'rgb(209, 244, 112)', name + ': search underline uses Home lime');
@@ -439,6 +439,20 @@ try {
             assert.equal(homeActionStyle.decoration, 'none', name + ': protected Home action decoration');
           }
 
+          if (route.path === '/shop/') {
+            const grid=page.locator('.shop-grid');
+            assert.equal(await grid.count(),1,name+': catalogue grid');
+            assert.ok(await grid.evaluate(el=>getComputedStyle(el).display==='grid'&&el.scrollWidth<=el.clientWidth+2),name+': no sideways catalogue');
+            const cards=await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>({
+              left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,
+              text:el.querySelector('.shop-card-tag')?.textContent,
+              label:el.querySelector('.shop-card-action')?.textContent,
+              href:el.querySelector('.shop-card-action')?.getAttribute('href'),
+              radius:getComputedStyle(el).borderTopLeftRadius
+            })));
+            assert.ok(cards.length>0&&cards.every(c=>c.left>=-2&&c.right<=dimensions.width+2&&c.text&&c.label==='Open'&&c.href&&c.radius==='14px'),name+': responsive card surface and real Open link');
+            assert.equal(await page.locator('.shop-pager,.shop-card-sku').count(),0,name+': redundant catalogue controls');
+          }
           if (interactionsOnly) {
             await verifyVoiceFallback(page, route, name);
             if (route.path === '/' || route.path === '/shop/') await verifySupport(page, name, width, height);
