@@ -18,7 +18,7 @@ assert.ok(pager.includes("rel={ n === page - 1 ? 'prev' : n === page + 1 ? 'next
 assert.ok(!pager.includes('className="pager-arrow"'));
 for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['VayuLokForecastRail','vl-forecast-arrow'],['VayuLokTimeSlider','aria-label="Previous reading"'],['VayuLokMapLayerControl','type="range"']]) {
   const source=read('src/components/'+name+'.tsx');
-  assert.ok(source.includes('<PublicProgressSlider'),name);
+  if(name!=='ShopListingView') assert.ok(source.includes('<PublicProgressSlider'),name);
   assert.ok(!source.includes(forbidden),name+' redundant control');
 }
 const shop=read('src/components/ShopListingView.tsx');
