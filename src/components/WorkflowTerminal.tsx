@@ -507,6 +507,7 @@ const WorkflowTerminal: React.FC = () => {
       setShown( prev => Math.max( prev, index + 1 ) );
       const finish = () => {
         if ( cancelled ) return;
+        resumeRef.current = index + 1;
         setSettled( index );
         timer = window.setTimeout( () => step( index + 1 ), 250 );
       };
@@ -583,7 +584,7 @@ const WorkflowTerminal: React.FC = () => {
 
   return (
     <section
-      className={ `wt-wrap ${paused ? 'is-paused' : ''}`.trim() }
+      className={ `wt-wrap ${paused ? 'is-paused' : ''} ${done ? '' : 'is-playing'}`.trim() }
       ref={ rootRef }
       aria-label="How a workflow runs"
     >
@@ -999,9 +1000,11 @@ const WorkflowTerminal: React.FC = () => {
            lime halo: a lime halo around a blue or purple dot reads as two colours fighting. */
         .wt-step.is-running .wt-dot{border-color:var(--dot);background:var(--dot);box-shadow:0 0 0 4px rgba(255,255,255,.10);animation:wt-pulse 1.2s ease-in-out infinite}
         .wt-step.is-done .wt-dot{border-color:var(--dot);background:var(--dot)}
+        .wt-wrap.is-playing .wt-step.is-done .wt-code{opacity:.90}
         .wt-step.is-pending .wt-code{opacity:.82}
         .wt-step.is-pending .wt-dot{border-color:var(--dot);opacity:.65}
         .wt-step.is-running .wt-ai-text{color:#d1f470}
+        .wt-step.is-running .wt-call-text{color:#fff}
         @keyframes wt-pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
 
         /* Wrap statements with hanging indents rather than clipping them. */
