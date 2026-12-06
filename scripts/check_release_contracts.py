@@ -52,6 +52,14 @@ def main() -> int:
     release_spec = template["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
     build_list = [line for line in release_spec.splitlines() if "aws codebuild list-builds-for-project --project-name wecare-release-automation" in line]
     assert len(build_list) == 1 and "--no-paginate" in build_list[0] and "--sort-order DESCENDING" in build_list[0], "Release build listing must not auto-paginate with SortOrder"
+    # The exact existing CodeBuild ARN is stable; preserve explicit resource order.
+    release_project = template["Resources"]["ReleaseProject"]["Properties"]
+    trigger_role = template["Resources"]["TriggerRole"]
+    trigger_statements = trigger_role["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
+    project_statements = [item for item in trigger_statements if "codebuild:StartBuild" in item.get("Action", [])]
+    assert release_project["Name"] == "wecare-release-automation" and trigger_role["DependsOn"] == "ReleaseProject"
+    assert len(project_statements) == 1 and project_statements[0]["Resource"] == "arn:aws:codebuild:us-east-1:775261844268:project/wecare-release-automation"
+    assert set(project_statements[0]["Action"]) == {"codebuild:StartBuild", "codebuild:ListBuildsForProject", "codebuild:BatchGetBuilds"}
     print("Release automation build-list pagination guard passed.", flush=True)
     for name in CHECKS:
         print(f"== {name} ==", flush=True)
