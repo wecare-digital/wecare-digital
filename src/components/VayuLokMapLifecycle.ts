@@ -20,3 +20,11 @@ export function transitionMapLifecycle(state: MapLifecycle, event: MapLifecycleE
 export function climateMapPhase(hasKey: boolean, requested: boolean, lifecycle: MapLifecycle): MapPhase {
   return !hasKey ? 'unavailable' : !requested ? 'deferred' : lifecycle;
 }
+
+/** Never replace an SDK that has already installed its namespace. A confirmed
+ * script network failure, however, must not poison the next explicit retry. */
+export function mapScriptAction(hasNamespace: boolean, hasScript: boolean, scriptFailed: boolean): 'use-sdk' | 'reuse' | 'replace' | 'insert' {
+  if (hasNamespace) return 'use-sdk';
+  if (!hasScript) return 'insert';
+  return scriptFailed ? 'replace' : 'reuse';
+}

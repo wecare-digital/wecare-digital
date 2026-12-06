@@ -161,6 +161,9 @@ def _list_orders(params: Dict) -> Dict:
     source = params.get('source')
     phone = params.get('phone')
     search = params.get('search')
+    channel = params.get('channel')
+    if channel not in (None, '', 'website', 'whatsapp'):
+        return _resp(400, {'error': 'Invalid order channel'})
 
     if phone:
         items, seen = [], set()
@@ -183,6 +186,10 @@ def _list_orders(params: Dict) -> Dict:
     # One projection for every writer's rows: order number, channel, integer paise and the
     # staff payment word (`PAYMENT_PAID` reads as `paid`).
     items = [order_record.view(item) for item in items]
+    # Filter on the canonical storefront attribution before the result limit, never on
+    # source (manual/catalog/flow) or checkoutMode (payment mechanics).
+    if channel:
+        items = [item for item in items if item.get('channel') == channel]
     if search:
         q = search.lower()
         items = [i for i in items if q in (str(i.get('orderId', '')) + str(i.get('orderNumber', '')) + str(i.get('shortId', '')) + str(i.get('customerName', '')) + str(i.get('customerPhone', ''))).lower()]

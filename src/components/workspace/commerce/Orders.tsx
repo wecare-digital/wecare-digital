@@ -53,6 +53,12 @@ const PAYMENT_FILTER_OPTIONS: SelectOption[] = [
   ...PAYMENT_STATUSES.map( s => ( { value: s, label: s } ) ),
 ];
 const SOURCE_OPTIONS: SelectOption[] = SOURCES.map( s => ( { value: s, label: s } ) );
+type StoreChannel = NonNullable<api.Order['channel']>;
+const CHANNEL_OPTIONS: SelectOption[] = [ { value: 'website', label: 'Website' }, { value: 'whatsapp', label: 'WhatsApp' } ];
+const CHANNEL_FILTER_OPTIONS: SelectOption[] = [ { value: '', label: 'All storefronts' }, ...CHANNEL_OPTIONS ];
+function storeChannelLabel ( channel: api.Order['channel'] ): string {
+  return channel === 'whatsapp' ? 'WhatsApp' : channel === 'website' ? 'Website' : 'Unknown';
+}
 const SUBMISSION_STATUS_OPTIONS: SelectOption[] = SUBMISSION_STATUSES.map(
   s => ( { value: s, label: s.replace( /_/g, ' ' ) } )
 );
@@ -297,6 +303,8 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
   const [ search, setSearch ] = useState( '' );
   const [ statusFilter, setStatusFilter ] = useState( '' );
   const [ sourceFilter, setSourceFilter ] = useState( '' );
+  const [ channelFilter, setChannelFilter ] = useState<StoreChannel | ''>( '' );
+  const orderLoadSequence = useRef( 0 );
   const [ paymentFilter, setPaymentFilter ] = useState( '' );
   const [ page, setPage ] = useState( 1 );
 
@@ -317,7 +325,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
   const [ showCreate, setShowCreate ] = useState( false );
   const [ creating, setCreating ] = useState( false );
   const [ createForm, setCreateForm ] = useState( {
-    customerName: '', customerPhone: '', source: 'manual',
+    customerName: '', customerPhone: '', source: 'manual', channel: '' as StoreChannel | '',
     itemsSummary: '', totalAmount: '', notes: '',
   } );
 
@@ -325,17 +333,20 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
   // ── Data loading ──
 
   const loadOrders = useCallback( async () => {
+    const sequence = ++orderLoadSequence.current;
     setLoading( true );
     // A failed load must read as an error, not an empty "No orders found" table.
     const { data, failures } = await api.collectApiFailures( () => api.listOrders( {
       source: sourceFilter || undefined,
+      channel: channelFilter || undefined,
       search: search || undefined,
     } ) );
+    if ( sequence !== orderLoadSequence.current ) return;
     const rows = data.orders || [];
     setOrders( rows );
     setFailure( rows.length === 0 && failures.length ? failures[ 0 ] : null );
     setLoading( false );
-  }, [ sourceFilter, search, toast ] );
+  }, [ sourceFilter, channelFilter, search, toast ] );
 
   useEffect( () => { loadOrders(); }, [ loadOrders ] );
 
@@ -475,11 +486,13 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
   const handleCreate = async () => {
     if ( !createForm.customerPhone ) { toast.error( 'Phone is required' ); return; }
+    if ( !createForm.channel ) { toast.error( 'Select the storefront' ); return; }
     setCreating( true );
     const order = await api.createOrder( {
       customerName: createForm.customerName,
       customerPhone: createForm.customerPhone,
       source: createForm.source,
+      channel: createForm.channel,
       notes: createForm.notes,
       status: 'pending',
       paymentStatus: 'pending',
@@ -488,7 +501,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
     {
       toast.success( 'Order created' );
       setShowCreate( false );
-      setCreateForm( { customerName: '', customerPhone: '', source: 'manual', itemsSummary: '', totalAmount: '', notes: '' } );
+      setCreateForm( { customerName: '', customerPhone: '', source: 'manual', channel: '', itemsSummary: '', totalAmount: '', notes: '' } );
       loadOrders();
     } else toast.error( 'Failed to create order' );
     setCreating( false );
@@ -498,10 +511,11 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
   const filtered = useMemo( () => {
     let result = orders;
+    if ( channelFilter ) result = result.filter( order => order.channel === channelFilter );
     if ( statusFilter ) result = result.filter( order => orderFulfilment( order ) === statusFilter );
     if ( paymentFilter ) result = result.filter( o => o.paymentStatus === paymentFilter );
     return result;
-  }, [ orders, statusFilter, paymentFilter ] );
+  }, [ orders, channelFilter, statusFilter, paymentFilter ] );
 
   const totalPages = Math.ceil( filtered.length / PAGE_SIZE );
   const paged = filtered.slice( ( page - 1 ) * PAGE_SIZE, page * PAGE_SIZE );
@@ -531,6 +545,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             value={ search } onChange={ e => { setSearch( e.target.value ); setPage( 1 ); } }
             style={ { flex: 1, minWidth: 220, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--text-md)' } }
           />
+          <Select ariaLabel="Storefront" value={ channelFilter }
+            onChange={ v => { setChannelFilter( v === 'website' || v === 'whatsapp' ? v : '' ); setPage( 1 ); } }
+            options={ CHANNEL_FILTER_OPTIONS } style={ FILTER_STYLE } />
           <Select ariaLabel="Source" value={ sourceFilter }
             onChange={ v => { setSourceFilter( v ); setPage( 1 ); } }
             options={ SOURCE_FILTER_OPTIONS } style={ FILTER_STYLE } />
@@ -558,6 +575,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     <th style={ thStyle }>Order ID</th>
                     <th style={ thStyle }>Date</th>
                     <th style={ thStyle }>Customer</th>
+                    <th style={ thStyle }>Storefront</th>
                     <th style={ thStyle }>Source</th>
                     <th style={ thStyle }>Items</th>
                     <th style={ thStyle }>Status</th>
@@ -567,7 +585,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                 </thead>
                 <tbody>
                   { loading ? (
-                    <tr><td colSpan={ 8 } style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>Loading orders...</td></tr>
+                    <tr><td colSpan={ 9 } style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>Loading orders...</td></tr>
                   ) : paged.map( order => {
                     const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
                     return (
@@ -580,6 +598,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                           <div style={ { fontWeight: 500, fontSize: 'var(--text-md)' } }>{ order.customerName || '—' }</div>
                           <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' } }>{ order.customerPhone || '' }</div>
                         </td>
+                        <td style={ tdStyle }>{ storeChannelLabel( order.channel ) }</td>
                         <td style={ tdStyle }><Badge status={ order.source } /></td>
                         <td style={ { ...tdStyle, fontSize: 'var(--text-sm)' } }>{ order.itemCount ?? order.items?.length ?? '—' }</td>
                         <td style={ tdStyle }><Badge status={ orderFulfilment( order ) } /></td>
@@ -609,6 +628,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     <small>{ order.customerPhone || 'No phone' }</small>
                   </span>
                   <span className="orders-mobile-meta">
+                    <span><small>Storefront</small>{ storeChannelLabel( order.channel ) }</span>
                     <span><small>Source</small>{ order.source || '—' }</span>
                     <span><small>Items</small>{ order.itemCount ?? order.items?.length ?? '—' }</span>
                     <span><small>Requests</small>{ order.requestCount ?? '—' }</span>
@@ -645,6 +665,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                  A <button> is a labelable element too, so leaving the wrapper would have
                  computed the name by walking its subtree, and a label
                  forwards clicks to its control, which can double-activate a button. */ }
+            <Select label="Storefront" value={ createForm.channel }
+              onChange={ v => setCreateForm( f => ( { ...f, channel: v === 'website' || v === 'whatsapp' ? v : '' } ) ) }
+              options={ [ { value: '', label: 'Choose storefront' }, ...CHANNEL_OPTIONS ] } />
             <Select label="Source" value={ createForm.source }
               onChange={ v => setCreateForm( f => ( { ...f, source: v } ) ) }
               options={ SOURCE_OPTIONS } />
@@ -824,6 +847,7 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
           <div><span style={ metaLabel }>Customer</span><div style={ { fontWeight: 500 } }>{ order.customerName || '—' }</div></div>
           <div><span style={ metaLabel }>Phone</span><div style={ { fontFamily: 'monospace' } }>{ order.customerPhone || '—' }</div></div>
           { order.referenceId && <div><span style={ metaLabel }>Payment reference</span><div style={ { fontFamily: 'monospace' } }>{ order.referenceId }</div></div> }
+          <div><span style={ metaLabel }>Storefront</span><div>{ storeChannelLabel( order.channel ) }</div></div>
           <div><span style={ metaLabel }>Source</span><div><Badge status={ order.source } /></div></div>
           <div><span style={ metaLabel }>Created</span><div>{ formatDateTime( order.createdAt ) }</div></div>
           <div><span style={ metaLabel }>Amount</span><div style={ { fontWeight: 600 } }>{ ( order.paymentAmount ?? order.totalAmount ) !== undefined ? `₹${ order.paymentAmount ?? order.totalAmount }` : '—' }</div></div>

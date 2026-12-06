@@ -59,14 +59,31 @@ export function classifyClimateMapObservation({phase,canvasVisible,toolbarVisibl
   return 'pending';
 }
 
-/** Classify provider requests for diagnostic counts without recording URL
- * queries, payloads, headers, credentials or unrestricted path text.
- * This is evidence only; it never grants network permission. */
+// Provider diagnostics contain only allowlisted host labels and error codes.
+// Never retain a URL, query string, key, console message, or request payload.
+const MAPS_HOSTS = new Set(['maps.googleapis.com','maps.gstatic.com','maps.google.com','khms0.google.com','khms1.google.com','mt0.google.com','mt1.google.com','mt2.google.com','mt3.google.com']);
+const MAPS_ERROR_CODES = [
+  'RefererNotAllowedMapError','ApiNotActivatedMapError','ApiTargetBlockedMapError',
+  'BillingNotEnabledMapError','InvalidKeyMapError','MissingKeyMapError',
+  'ExpiredKeyMapError','OverQuotaMapError','ProjectDeniedMapError',
+  'REQUEST_DENIED','NotLoadingAPIFromGoogleMapsError','TOSViolationMapError','UnauthorizedURLForClientIdMapError'
+];
+export function mapProviderHost(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && MAPS_HOSTS.has(u.hostname) ? u.hostname : null;
+  } catch { return null; }
+}
+export function mapProviderErrorCodes(message) {
+  if (typeof message !== 'string') return [];
+  return MAPS_ERROR_CODES.filter(code => new RegExp('\\b'+code+'\\b').test(message));
+}
+
+// Fixed operation categories only; never return raw paths or queries.
 export function climateMapRequestClass(rawUrl) {
   let url;
   try { url = new URL(rawUrl); } catch { return null; }
-  if (url.protocol !== 'https:') return null;
-  if (!['maps.googleapis.com','maps.gstatic.com','maps.google.com','mt0.google.com','mt1.google.com','mt2.google.com','mt3.google.com'].includes(url.hostname)) return null;
+  if (!mapProviderHost(url)) return null;
   const p = url.pathname;
   if (p === '/maps/api/js') return 'maps-bootstrap';
   if (p.startsWith('/maps-api-v3/')) return 'maps-library';
@@ -78,9 +95,4 @@ export function climateMapRequestClass(rawUrl) {
   }
   if (p.startsWith('/maps/vt') || p === '/vt' || p.startsWith('/maps/tiles')) return 'maps-tiles';
   return 'maps-other';
-}
-
-export function climateMapErrorCode(message) {
-  const codes = ['InvalidKeyMapError','MissingKeyMapError','RefererNotAllowedMapError','BillingNotEnabledMapError','ApiNotActivatedMapError','ApiTargetBlockedMapError','OverQuotaMapError','ExpiredKeyMapError','ProjectDeniedMapError','UnauthorizedURLForClientIdMapError','NotLoadingAPIFromGoogleMapsError'];
-  return codes.find(code => String(message).includes(code)) || null;
 }
