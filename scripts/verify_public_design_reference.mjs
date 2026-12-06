@@ -251,7 +251,7 @@ try {
       const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
       assert.equal(await error.count(), 1);
       if (!scenario.forcedColors) {
-        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 245, 240)');
+        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
         assert.equal(await error.evaluate(el => getComputedStyle(el).color), 'rgb(55, 65, 81)');
       }
       await gallery.getByRole('group', { name: 'Sample measurement units' }).getByRole('button', { name: 'Imperial' }).click();

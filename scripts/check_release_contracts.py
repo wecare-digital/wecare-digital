@@ -14,6 +14,7 @@ CHECKS = (
     "check_public_progress_contract.cjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",
+    "check_home_palette.mjs",
     "check_neutral_status_contract.cjs",
     "check_public_design_reference.cjs",
     "check_public_experience_contract.cjs",

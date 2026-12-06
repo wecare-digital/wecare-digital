@@ -33,11 +33,11 @@
 
   /* Backgrounds */
   --bg: #ffffff;
-  --bg-secondary: #f9fafb;
-  --bg-hover: #f5f5f5;
-  --bg-active: #ebebeb;
+  --bg-secondary: var(--bg);
+  --bg-hover: var(--public-hover-surface);
+  --bg-active: var(--lime);
   --surface: #ffffff;
-  --surface-hover: #fafafa;
+  --surface-hover: var(--public-hover-surface);
 
   /* Text */
   --text: #1a1a1a;
@@ -50,17 +50,17 @@
   --border-dark: #d1d5db;
   --border-light: #f0f0f0;
 
-  /* Accent - Dark forest green + lime */
-  --accent: #1a3a2a;
-  --accent-light: #f9fafb;
-  --accent-hover: #0f2a1d;
+  /* Home palette: existing black ink + lime. The public-brand-green name remains a compatibility alias. */
+  --accent: var(--text);
+  --accent-light: var(--public-hover-surface);
+  --accent-hover: var(--text);
 
   /* Lime accent */
   --lime: #d1f470;
   --lime-hover: #c5e866;
 
   /* Semantic Colors */
-  --success: #1a3a2a;
+  --success: var(--accent);
   --success-light: #f9fafb;
   --success-bg: #f9fafb;
 
@@ -126,7 +126,7 @@
   --wc-toast-mobile-stripe-width: 4px;
   --wc-toast-mobile-padding: 12px 16px;
   --wc-toast-mobile-type-size: 16px;
-  --public-lift-shadow: 0 4px 12px rgba(26, 58, 42, 0.12);
+  --public-lift-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 
   --public-accent-blue: #2563eb;
   --public-accent-blue-tint: #dbeafe;
@@ -205,8 +205,8 @@
   --public-search-height: 52px;
   --public-search-compact-height: 46px;
   --public-search-gap: 4px;
-  --public-control-surface: #f3f5f0;
-  --public-status-neutral-surface: var(--public-control-surface);
+  --public-control-surface: var(--public-lime-tint);
+  --public-status-neutral-surface: var(--public-bg);
   --public-status-neutral-ink: var(--danger);
   --public-picker-radius: 8px;
   --public-picker-option-radius: 6px;
@@ -229,7 +229,7 @@
   --public-form-focus-width: 2px;
   --public-card-radius: 16px;
   --public-feature-radius: 20px;
-  --public-card-surface: var(--public-control-surface);
+  --public-card-surface: var(--public-bg);
   --public-card-hairline: #e5e8dd;
   --public-weather-surface: #edf5fc;
   --public-skeleton-surface: #e2e7dc;
@@ -358,26 +358,26 @@
   --notion-text-light: var(--text-muted);
   --notion-border: var(--border);
   --notion-border-dark: var(--border-dark);
-  --notion-accent: #1a3a2a;
+  --notion-accent: var(--accent);
   --notion-accent-light: #f9fafb;
-  --notion-green: #1a3a2a;
+  --notion-green: var(--accent);
   --notion-green-light: #f9fafb;
   --notion-red: var(--danger); /* Legacy token name; charcoal paint. */
   --notion-red-light: var(--danger-light);
-  --notion-orange: #1a3a2a;
+  --notion-orange: var(--accent);
   --notion-orange-light: #f9fafb;
-  --notion-purple: #1a3a2a;
+  --notion-purple: var(--accent);
   --notion-purple-light: #f9fafb;
 
   /* Pages.css compatibility */
-  --color-primary: #1a3a2a;
-  --color-secondary: #0f2a1d;
+  --color-primary: var(--accent);
+  --color-secondary: var(--accent-hover);
   --color-muted: #6b7280;
   --color-border: #e5e7eb;
   --color-bg: #fff;
-  --color-bg-secondary: #f9fafb;
-  --color-success: #1a3a2a;
-  --color-warning: #1a3a2a;
+  --color-bg-secondary: var(--bg-secondary);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-danger: #374151;
 
   /* ========================================
@@ -386,7 +386,7 @@
    * ======================================== */
   /* Notion-style: subtler, tighter 2px glow (was 3px / 0.45 alpha). */
   --focus-ring: 0 0 0 2px rgba(209, 244, 112, 0.35);
-  --focus-ring-strong: 0 0 0 2px rgba(26, 58, 42, 0.3);
+  --focus-ring-strong: 0 0 0 2px rgba(0, 0, 0, 0.3);
   --focus-ring-offset: 2px;
 
   /* ========================================
@@ -557,7 +557,7 @@
      #1a3a2a is --accent; a data URI cannot read a custom property, so this is the one
      hardcoded hue in the block and FormControlsCss.test.ts pins it. */
   /* 1.3a */
-  --control-arrow: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a3a2a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --control-arrow: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   /* The checkbox tick. White on --accent, drawn at --control-indicator-size and CENTRED, so it
      is the same tick in an 18px box and in the 44px box the <=768px floor block restores. */
   /* 1.3a */
@@ -653,8 +653,8 @@ body {
   border-radius: var(--radius-btn);
   transition: all var(--transition-normal);
   background: #fff;
-  color: #1a3a2a;
-  border: 2px solid #1a3a2a;
+  color: var(--accent);
+  border: 2px solid var(--accent);
 }
 
 /* PRIMARY: Lime bg, dark text — matches test page */
@@ -675,20 +675,20 @@ body {
   border-radius: var(--radius-btn);
   transition: all var(--transition-normal);
   background: #d1f470;
-  color: #1a3a2a;
-  border: 2px solid #1a3a2a;
+  color: var(--accent);
+  border: 2px solid var(--accent);
 }
 
 .btn:hover,
 .btn-secondary:hover,
 .btn-outline:hover {
   background: #f9fafb;
-  border-color: #0f2a1d;
+  border-color: var(--accent-hover);
 }
 
 .btn-primary:hover {
   background: #c5e866;
-  border-color: #0f2a1d;
+  border-color: var(--accent-hover);
 }
 
 .btn:active,
