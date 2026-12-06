@@ -54,7 +54,7 @@ const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
-const sdk = 'window.Razorpay=class{constructor(o){this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
+const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
@@ -68,7 +68,7 @@ async function scenario(width,mode) {
 async function runScenario(browser,width,mode) {
   const context=await browser.newContext({viewport:{width,height:width>=768?900:844},hasTouch:width<768,reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true,ignoreHTTPSErrors:snapshot});
   const events=[];let prepare=0,verify=0,native=0,profileSaved=mode!=='profile',profileBootstrap=false,paid=false;
-  let statusRejected=false, statusRefreshed=false;
+  let statusRejected=false, statusRefreshed=false, resumed=0;
   try {
     if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*',socket=>socket.close());
     await context.addInitScript(() => {
@@ -128,12 +128,20 @@ async function runScenario(browser,width,mode) {
         return json(route,{status:'VERIFIED_PAID',paymentAttemptId:attempt});
       }
       if (url.pathname==='/api/ecommerce/checkout/status'&&method==='POST'){
+        const body=req.postDataJSON();
+        assert.equal(body.paymentAttemptId,attempt);
+        if(body.action==='resume-checkout'){
+          assert.equal(prepare,1,'An abandoned browser window must not allocate another order');
+          assert.equal(paid,false);resumed++;
+          return json(route,{status:'CHECKOUT_OPTIONS_READY',options:{paymentAttemptId:attempt,keyId:'rzp_test_fixture',orderId:'order_fixtureCheckout',amountPaise:amount,currency:'INR'}});
+        }
+        assert.equal(body.action,'status');
         if(paid&&!statusRejected){
           statusRejected=true;
           return json(route,{error:'UNAUTHORIZED'},401);
         }
         if(paid) assert.equal(req.headers().authorization,'Bearer qa-refreshed-token','Status must retry with a renewed session');
-        return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',...(paid?{receipt:quote(0).quote,invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
+        return json(route,{attempt:{status:paid?'PAYMENT_PAID':'PAYMENT_PENDING',orderNumber:paid?order:null,amountPaise:amount,currency:'INR',receipt:quote(0).quote,resumeAvailable:!paid,...(paid?{invoiceIdentity:{referenceId:'qa-order-ref',createdAt:1700000000}}:{})}});
       }
       if(url.pathname==='/api/ecommerce/my-orders'&&method==='POST') return json(route,{orders:paid?[{orderNumber:order,referenceId:'qa-order-ref',createdAt:1700000000,amountPaise:amount,currency:'INR',currencyUnexpected:false,status:'captured'}]:[],cursor:''});
       if(url.pathname==='/api/ecommerce/my-invoice'&&method==='POST'){
@@ -283,10 +291,17 @@ async function runScenario(browser,width,mode) {
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaDismiss());
-    await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
+    await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
+    await page.getByRole('heading',{name:'Confirming payment',exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
+    assert.equal(await page.locator('.cart-pay-website').count(),0);
+    assert.equal(prepare,1);
     await captureSnapshot('dismissed');
-    await pay.click();
-    await page.waitForFunction(()=>window.__qaRazorpayOpen===2);
+    // Standard Checkout cannot cancel an existing provider order. The exact
+    // same order remains an exceptional explicit retry, not a new checkout.
+    await page.getByRole('button',{name:'Continue existing payment',exact:true}).click();
+    await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
+    assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
     await page.getByText(order,{exact:true}).waitFor({state:'visible'});
@@ -571,7 +586,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         const req = route.request(), url = new URL(req.url()), method = req.method();
         if (url.href === 'https://checkout.razorpay.com/v1/checkout.js') {
           return route.fulfill({ contentType: 'application/javascript', body:
-            'window.Razorpay=class{constructor(o){this.o=o;}on(){}open(){window.fixtureOrder=this.o.order_id;window.fixtureOpen=(window.fixtureOpen||0)+1;window.fixtureDismiss=()=>this.o.modal.ondismiss();window.fixtureCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixture",razorpay_signature:"fixture-only"});}};' });
+            'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;}on(){}open(){window.fixtureOrder=this.o.order_id;window.fixtureOpen=(window.fixtureOpen||0)+1;window.fixtureDismiss=()=>this.o.modal.ondismiss();window.fixtureCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixture",razorpay_signature:"fixture-only"});}};' });
         }
         if (method === 'OPTIONS' && isFixtureApi(url)) return route.fulfill({ status: 204, headers: cors });
         if (url.origin !== origin.origin && !isFixtureApi(url)) return route.abort();
@@ -762,16 +777,16 @@ async function verifyPaidRequestJourney(amendment = false) {
       }, { timeout: 20000 });
       await page.evaluate(() => window.fixtureDismiss());
       await automaticRecheck;
-      await page.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Confirming payment', exact: true }).waitFor();
       await page.getByText('WD-PAY-FIXTURE', { exact: true }).waitFor();
       await page.waitForFunction(() => window.fixtureOpen === 1);
       // The provider read happens without a customer action. A different tab
       // may read the existing attempt but cannot initiate a duplicate charge.
       const second = await context.newPage();
       await second.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
-      await second.getByRole('heading', { name: 'Payment pending', exact: true }).waitFor();
+      await second.getByRole('heading', { name: 'Confirming payment', exact: true }).waitFor();
       for (const candidate of [page, second]) {
-        assert.equal(await candidate.getByRole('button', { name: /Check status|Continue payment|Refresh request status/ }).count(), 0);
+        assert.equal(await candidate.getByRole('button', { name: /Check status|Check payment status|Continue payment|Refresh request status/ }).count(), 0);
         assert.equal(await candidate.getByRole('button', { name: payLabel, exact: true }).count(), 0);
       }
       await second.close();
@@ -927,7 +942,7 @@ async function verifyAccountRecovery() {
     const authToken='qa-recovery-only-token', invoiceReference='qa-recovery-reference';
     let active=false, paid=false, resumed=0, prepares=0, verifies=0, discoveries=0, invoiceReads=0;
     let discoveryOverride=null;
-    const recoverySdk='window.Razorpay=class{constructor(o){this.o=o;window.__recoveryOptions={orderId:o.order_id,amount:o.amount};}on(){}open(){window.__recoveryOpen=(window.__recoveryOpen||0)+1;window.__recoveryDismiss=()=>this.o.modal.ondismiss();window.__recoveryCapture=()=>this.o.handler({razorpay_payment_id:"pay_fixtureRecovery",razorpay_order_id:"order_fixtureRecovery",razorpay_signature:"qa-signature"});}};';
+    const recoverySdk='window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__recoveryOptions={orderId:o.order_id,amount:o.amount};}on(){}open(){window.__recoveryOpen=(window.__recoveryOpen||0)+1;window.__recoveryDismiss=()=>this.o.modal.ondismiss();window.__recoveryCapture=()=>this.o.handler({razorpay_payment_id:"pay_fixtureRecovery",razorpay_order_id:"order_fixtureRecovery",razorpay_signature:"qa-signature"});}};';
     async function wire(context) {
       if (typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
       await context.addInitScript(() => localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
@@ -1071,7 +1086,7 @@ async function verifyDueJourney() {
       await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
       await context.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url()),method=req.method();
-        if(url.href==='https://checkout.razorpay.com/v1/checkout.js') return route.fulfill({status:200,contentType:'application/javascript',body:'window.Razorpay=class{constructor(o){this.o=o;}on(){}open(){window.dueOpen=(window.dueOpen||0)+1;window.dueOrder=this.o.order_id;window.dueDismiss=()=>this.o.modal.ondismiss();window.dueCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixtureDue",razorpay_signature:"synthetic"});}};'});
+        if(url.href==='https://checkout.razorpay.com/v1/checkout.js') return route.fulfill({status:200,contentType:'application/javascript',body:'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;}on(){}open(){window.dueOpen=(window.dueOpen||0)+1;window.dueOrder=this.o.order_id;window.dueDismiss=()=>this.o.modal.ondismiss();window.dueCapture=()=>this.o.handler({razorpay_order_id:this.o.order_id,razorpay_payment_id:"pay_fixtureDue",razorpay_signature:"synthetic"});}};'});
         if(method==='OPTIONS'&&isFixtureApi(url)) return route.fulfill({status:204,headers:cors});
         if(method==='POST'&&isFixtureApi(url)){
           const body=req.postDataJSON();
@@ -1111,6 +1126,11 @@ async function verifyDueJourney() {
       await page.getByRole('button',{name:/^Pay /}).click();
       await page.waitForFunction(()=>window.dueOpen===1);
       await page.evaluate(()=>window.dueDismiss());
+      await page.getByRole('heading',{name:'Confirming payment',exact:true}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
+      const priorReads=reads;
+      await page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.action==='customer-dues-payment-status');
+      assert.ok(reads>priorReads,'Dues must automatically read the exact invoice without a customer status click');
       await page.getByRole('button',{name:'Continue existing payment',exact:true}).click();
       await page.waitForFunction(()=>window.dueOpen===2);
       assert.equal(await page.evaluate(()=>window.dueOrder),gatewayId);
