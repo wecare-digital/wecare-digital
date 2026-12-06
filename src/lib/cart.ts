@@ -308,24 +308,15 @@ export function refreshCartLineDisplay ( product: ShopProduct, variantId: string
   return result;
 }
 
-/** Add a catalogue variant without discarding the rest of the unpaid website cart. */
+/** An explicit product Checkout selects exactly one unit; repeating it is idempotent. */
 export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: string ): CartItem[] {
   const variantId = selectedVariantId || ( product.variants?.length === 1 ? product.variants[0].id : undefined );
   if ( product.variants && product.variants.length > 1 && !variantId ) throw new Error( 'Choose an option first.' );
   if ( variantId && !product.variants?.some( variant => variant.id === variantId && variant.inStock ) ) throw new Error( 'Choose an available option.' );
   const ref = String( product.id || product.slug || '' ) + ( variantId ? `:${variantId}` : '' );
   if ( !ref ) return readCart();
-  const units = Math.trunc( Number( qty ) );
-  if ( !Number.isSafeInteger( units ) || units < 1 || units > MAX_CART_QTY ) {
-    throw new Error( 'Choose a quantity from 1 to 99.' );
-  }
-  const current = readCart();
-  const existing = current.find( item => item.ref === ref );
-  if ( !existing && current.length >= MAX_CART_LINES ) {
-    throw new Error( 'Your cart has reached its item limit.' );
-  }
-  const selected: CartItem = existing ? { ...existing,
-    quantity: Math.min( MAX_CART_QTY, existing.quantity + units ) } : {
+  if ( qty !== 1 ) throw new Error( 'Choose one item at a time.' );
+  const selected: CartItem = {
     productId: product.id,
     ...( variantId ? { variantId } : {} ),
     ref,
@@ -334,12 +325,9 @@ export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: str
       ? `${product.name} (${product.variants.find( variant => variant.id === variantId )!.label})`
       : String( product.name || '' ),
     formattedPrice: String( product.formattedPrice || '' ),
-    quantity: units,
+    quantity: 1,
   };
-  // Adding a new product keeps the other unpaid lines; a duplicate increments its quantity.
-  const result = existing
-    ? current.map( item => item.ref === ref ? selected : item )
-    : [ ...current, selected ];
+  const result = [ selected ];
   writeCart( result );
   return result;
 }
@@ -401,7 +389,7 @@ export function setVariant ( ref: string, variantId: string ): CartItem[] {
   return remaining;
 }
 
-/** Change the quantity of one catalogue line; zero removes it. */
+/** Repair a legacy quantity to one; zero removes it. New carts never increase quantity. */
 export function setQuantity ( ref: string, qty: number ): CartItem[] {
   const items = readCart();
   const next = Math.floor( Number( qty ) );
@@ -410,12 +398,24 @@ export function setQuantity ( ref: string, qty: number ): CartItem[] {
     return removeItem( ref );
   }
   const existing = items.find( item => item.ref === ref );
-  if ( !Number.isSafeInteger( next ) || next > MAX_CART_QTY ) {
-    throw new Error( 'Choose a quantity from 1 to 99.' );
-  }
-  if ( existing ) existing.quantity = next;
+  if ( qty !== 1 ) throw new Error( 'Choose one item at a time.' );
+  if ( existing ) existing.quantity = 1;
   writeCart( items );
   return items;
+}
+
+/** An explicit selection from a legacy basket: retain this item, at one unit. */
+export function selectSingleCartItem ( ref: string ): CartItem[] {
+  const items = readCart();
+  const selected = items.find( item => item.ref === ref );
+  if ( !selected ) return items;
+  const result = [ { ...selected, quantity: 1 } ];
+  writeCart( result );
+  return result;
+}
+
+export function isSingleCartItem ( items: CartItem[] ): boolean {
+  return items.length === 1 && items[0].quantity === 1;
 }
 
 /** Remove a line by reference. Returns the updated cart. */
@@ -531,9 +531,8 @@ export function setContribution ( variantId: string ): CartItem[] {
  * down to what was requested, so the customer pays for exactly the lines they can see. The caller
  * uses `merged === 0` to say so out loud rather than showing an unchanged cart after a success.
  *
- * A CONTRIBUTION GOES THROUGH `setContribution`, which REPLACES rather than increments - there is
- * exactly one contribution line per cart, and `addItem` would leave two for a customer who had
- * already chosen an amount here, which is the basket the server refuses as two contributions.
+ * A contribution goes through its dedicated setter; an ordinary product goes through addItem.
+ * Neither may replace an unrelated existing local selection as part of an automatic claim.
  */
 export function mergeClaimedLines ( lines: ClaimedLine[] ): { items: CartItem[]; merged: number } {
   // A WhatsApp hand-off may contain a legacy multi-line or multi-quantity basket.
@@ -542,6 +541,14 @@ export function mergeClaimedLines ( lines: ClaimedLine[] ): { items: CartItem[];
        !Number.isInteger( lines[ 0 ].quantity ) || lines[ 0 ].quantity !== 1 )
   {
     return { items: readCart(), merged: 0 };
+  }
+  // Never replace an unrelated local selection during a background hand-off.
+  const current = readCart();
+  if ( current.length ) {
+    const line = lines[0];
+    const same = isSingleCartItem( current ) && current[0].productId === line.productId
+      && current[0].variantId === line.variantId;
+    return { items: current, merged: same ? 1 : 0 };
   }
   let merged = 0;
   for ( const line of lines || [] )
@@ -667,8 +674,8 @@ export function basketFingerprint ( items: CheckoutLineItem[] = toLineItems() ):
  * server reads the authoritative total from ProductsTable, not from this.
  */
 export function toLineItems ( items: CartItem[] = readCart() ): CheckoutLineItem[] {
-  // Do not silently truncate a full basket: the server prices all lines from
-  // ProductsTable and rejects any unpayable quantity or variant independently.
+  // Keep legacy payloads intact for fingerprint/recovery. New quote/prepare paths
+  // independently require isSingleCartItem; never silently truncate old baskets.
   if ( items.length > MAX_CART_LINES || items.some( item =>
     !Number.isSafeInteger( item.quantity ) || item.quantity < 1 || item.quantity > 100000 ) )
   {
