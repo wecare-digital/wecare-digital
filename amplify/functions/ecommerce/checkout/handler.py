@@ -2347,6 +2347,26 @@ def _verify_vault_website_renewal(identity: customer_auth.CustomerIdentity,
         raise website_checkout.CheckoutRejected("VAULT_ALREADY_PAID")
 
 
+def _website_quote_payload(identity: customer_auth.CustomerIdentity,
+                           line_items: list) -> Optional[Dict[str, Any]]:
+    """The read-only invoice-style breakdown for a website basket, or None when unavailable."""
+    snapshot = _website_snapshot(identity, line_items, int(time.time()))
+    spec = _website_invoice_lines(snapshot)
+    if not spec:
+        return None
+    items = _display_lines(spec.get("lines"))
+    charges = _order_charges(spec, items, int(snapshot.quote.total_payable_paise))
+    if not items or charges is None:
+        return None
+    # Express is labelled from the frozen server delivery option, never
+    # guessed from the price or a browser-supplied field.
+    frozen = snapshot.frozen_data if isinstance(snapshot.frozen_data, dict) else {}
+    delivery = frozen.get("delivery") if isinstance(frozen.get("delivery"), dict) else {}
+    if delivery.get("optionId") in ("express", "contribute-express"):
+        charges["deliveryLabel"] = "Express"
+    return {"currency": "INR", "items": items, "charges": charges}
+
+
 def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
                    origin: str) -> Dict[str, Any]:
     """READ ONLY: price the full website basket before a Razorpay order is created.
@@ -2372,37 +2392,37 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
     try:
         _verify_vault_website_renewal(identity, body, line_items)
         profile = _checkout_profile(identity)
+        # The customer-details gate decides whether this basket may be PAID, not what it costs:
+        # `_website_snapshot` prices from ProductsTable and never reads the profile or address,
+        # and `_website_prepare` re-applies the same gate before any gateway order exists.
+        details_required = ""
         if not profile or not str(profile.get("name") or
                 f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
-            return answer(409, {"error": "PROFILE_REQUIRED"})
-        if _basket_requires_delivery(line_items):
+            details_required = "PROFILE_REQUIRED"
+        elif _basket_requires_delivery(line_items):
             address = contact_address.from_contact(profile)
             if address is None:
-                return answer(409, {"error": "DELIVERY_DETAILS_REQUIRED"})
+                details_required = "DELIVERY_DETAILS_REQUIRED"
+            else:
+                try:
+                    payment_address.assert_payable(
+                        address, channel=payment_address.WEBSITE_RAZORPAY)
+                except payment_address.UnpayableAddress:
+                    details_required = "DELIVERY_DETAILS_REQUIRED"
+        if details_required:
+            # Same 409 and error code as before, so the details editor still opens. The
+            # read-only breakdown rides along so the customer sees the price while filling
+            # the form; any pricing failure falls back to the exact previous answer.
             try:
-                payment_address.assert_payable(
-                    address, channel=payment_address.WEBSITE_RAZORPAY)
-            except payment_address.UnpayableAddress:
-                return answer(409, {"error": "DELIVERY_DETAILS_REQUIRED"})
-
-        snapshot = _website_snapshot(identity, line_items, int(time.time()))
-        spec = _website_invoice_lines(snapshot)
-        if not spec:
+                preview = _website_quote_payload(identity, line_items)
+            except Exception:  # noqa: BLE001 - the details gate must always reach the browser
+                preview = None
+            return answer(409, {"error": details_required,
+                                **({"quote": preview} if preview else {})})
+        quote = _website_quote_payload(identity, line_items)
+        if quote is None:
             return answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
-        items = _display_lines(spec.get("lines"))
-        charges = _order_charges(spec, items, int(snapshot.quote.total_payable_paise))
-        if not items or charges is None:
-            return answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
-        # Express is labelled from the frozen server delivery option, never
-        # guessed from the price or a browser-supplied field.
-        frozen = snapshot.frozen_data if isinstance(snapshot.frozen_data, dict) else {}
-        delivery = frozen.get("delivery") if isinstance(frozen.get("delivery"), dict) else {}
-        if delivery.get("optionId") in ("express", "contribute-express"):
-            charges["deliveryLabel"] = "Express"
-        return answer(200, {"status": "QUOTE_READY",
-                            "quote": {"currency": "INR",
-                                      "items": items,
-                                      "charges": charges}})
+        return answer(200, {"status": "QUOTE_READY", "quote": quote})
     except website_checkout.CheckoutRejected as rejected:
         return answer(409, {"error": "CHECKOUT_REJECTED",
                             "reason": rejected.reason})
