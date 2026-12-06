@@ -1083,6 +1083,8 @@ export interface Order {
   orderTime?: string;
   orderDateIST?: string;
   source: string; // native source/category
+  /** Storefront attribution, independent of source and checkoutMode. */
+  channel?: 'website' | 'whatsapp';
   sourceOrderId?: string;
   sourceOrderNumber?: string;
   customerPhone?: string;
@@ -1130,6 +1132,7 @@ const ORDERS_BASE = `${WA_BIZ_BASE}/orders`;
 export async function listOrders ( params?: {
   status?: string;
   source?: string;
+  channel?: 'website' | 'whatsapp';
   phone?: string;
   search?: string;
   limit?: number;
@@ -1137,6 +1140,7 @@ export async function listOrders ( params?: {
   const qs = new URLSearchParams();
   if ( params?.status ) qs.set( 'status', params.status );
   if ( params?.source ) qs.set( 'source', params.source );
+  if ( params?.channel ) qs.set( 'channel', params.channel );
   if ( params?.phone ) qs.set( 'phone', params.phone );
   if ( params?.search ) qs.set( 'search', params.search );
   if ( params?.limit ) qs.set( 'limit', String( params.limit ) );
