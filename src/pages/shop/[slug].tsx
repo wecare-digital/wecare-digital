@@ -70,8 +70,8 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
     setBusy( true );
     try {
       if ( product.id === CONTRIBUTION_PRODUCT_ID ) {
-        // All contribution entry points share the review. Selecting this offer
-        // must not overwrite an existing cart before the user confirms.
+        // The explicit contribution entry replaces the unpaid local cart.
+        // Only the ordinary reviewed checkout action can initiate payment.
         await router.push( CONTRIBUTE_CTA_HREF );
         return;
       }
