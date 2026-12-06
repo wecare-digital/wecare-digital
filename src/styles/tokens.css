@@ -98,6 +98,10 @@
   --public-heading: rgba(0, 0, 0, 0.95);
   --public-body: rgba(0, 0, 0, 0.898);
   --public-brand-green: var(--accent);
+  /* Public export restores the earlier brand ink; common/Workspace roles remain neutral. */
+  --public-forest-ink: #1a3a2a;
+  --public-forest-active-ink: #0f2a1d;
+  --public-nav-active-ink: var(--public-text);
   --public-brand-lime: var(--lime);
   --public-hairline: var(--border);
   /* Keep normal-size metadata at AA contrast on tinted public cards. */

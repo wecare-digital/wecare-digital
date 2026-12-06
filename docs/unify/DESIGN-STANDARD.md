@@ -2,12 +2,14 @@
 
 ## 1. General palette
 
-Use only existing Home values for general brand presentation. Reuse CSS roles and keep TypeScript tokens synchronized. Remove the two retired brand inks from active general UI declarations, local overrides, SVG encodings and RGBA equivalents. No new blue, navy, indigo, purple or grey general-interface palette.
+Use only existing Home values for general brand presentation. Reuse CSS roles and keep shared TypeScript tokens synchronized. On 7 December 2026 the requester asked to restore the earlier public font colour after reviewing mobile navigation. The generated public stylesheet restores the previous forest brand/label ink and active navigation ink through dedicated roles; Workspace and the shared neutral text/semantic roles retain their existing values. No new blue, navy, indigo, purple or grey general-interface palette.
 
 | Role | Target existing value |
 | --- | --- |
 | Page and ordinary card background | #FFFFFF |
-| Shared text, brand ink, navigation, icons, ordinary button labels | #1A1A1A |
+| Shared neutral text and Workspace ink | #1A1A1A |
+| Public brand/label ink (public brand token, navigation, icons, linked controls) | #1A3A2A |
+| Public selected navigation ink | #0F2A1D |
 | Hero and section headings | rgba(0,0,0,0.95) |
 | Narrative body | rgba(0,0,0,0.898) |
 | Existing secondary text where needed | rgba(0,0,0,0.60), with verified contrast |
@@ -18,7 +20,7 @@ Use only existing Home values for general brand presentation. Reuse CSS roles an
 | Closing panel rule/border | #D1F470 |
 | Existing subtle footer divider | #EEF0E6 |
 
-Retire #1A3A2A and #0F2A1D as general UI colours. Compatibility aliases may temporarily retain old names while resolving to existing black ink; do not keep the old values active. Do not treat the computed #F5FDE0 swatch as a new independent token. Keep the actual tint expression, compositing it only over appropriate surfaces.
+Keep #1A3A2A and #0F2A1D limited to the two restored public ink roles in tokens.css and the public export override; do not reintroduce component-local hardcodes or change Workspace, narrative, severity or provider colours. Shared compatibility aliases remain neutral in the Workspace export. Do not treat the computed #F5FDE0 swatch as a new independent token. Keep the actual tint expression, compositing it only over appropriate surfaces.
 
 Ordinary cards and secondary surfaces should be white; use the existing soft lime selectively for interactive fields/actions, not for every container. Keep purposeful existing dividers and component geometry. Do not introduce a replacement grey palette. Existing secondary text opacity, the Home frontier-tech hero pair, branded assets, editorial accents, meaningful message/delivery status hues, scientific scales, maps, illustrations and third-party payment controls are role-specific exceptions, not general brand colours. Ordinary errors and warnings remain visibly distinct using existing explicit wording and icons; never paint an error as lime success. Preserve native/forced-colour behavior. Do not blindly replace semantic colours.
 
@@ -134,7 +136,7 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 | Reference | Existing Home ClosingBand button | Existing Submit Request theme |
 | Actual Home label | Tell us what you need | Preserve each existing action label |
 | Surface | #D1F470 | rgba(209,244,112,.22) |
-| Ink after reset | #1A1A1A | #1A1A1A |
+| Ink after reset | Existing neutral Home ink | Public brand ink #1A3A2A |
 | Minimum height | 52px | 52px |
 | Radius | 50px | 6px |
 | Font | Inter 18px/600 | Inter 17px desktop,18px phone/700,1.35 |
@@ -143,7 +145,7 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 | Hover | existing Home hover surface and lift | #F2F9DE, underline becomes transparent, no lift/glow |
 | Disabled/busy | existing behavior | existing dim/disabled/busy semantics |
 
-Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using black/system indicators instead of forest ink. No new button, button label or click behavior.
+Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using the appropriate public brand, neutral or system indicator. No new button, button label or click behavior.
 
 ### Orders history and action menu (owner-approved 6 December 2026)
 
