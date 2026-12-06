@@ -257,7 +257,9 @@ function parseCart ( raw: string | null ): CartItem[] {
       quantity: normaliseQuantity( item?.quantity ),
     } );
   }
-  return out;
+  // One item, quantity one (owner, 6 Dec 2026). A cart saved before the rule keeps only its most
+  // recently added line, at quantity one, so the server is never sent a basket it refuses.
+  return out.length ? [ { ...out[ out.length - 1 ], quantity: 1 } ] : out;
 }
 
 /** The current cart, or [] on the server / when storage is empty or corrupt. */
@@ -336,10 +338,8 @@ export function addItem ( product: ShopProduct, qty = 1, selectedVariantId?: str
     formattedPrice: String( product.formattedPrice || '' ),
     quantity: units,
   };
-  // Adding a new product keeps the other unpaid lines; a duplicate increments its quantity.
-  const result = existing
-    ? current.map( item => item.ref === ref ? selected : item )
-    : [ ...current, selected ];
+  // One item, quantity one: adding a product replaces the cart and never increments a line.
+  const result = [ { ...selected, quantity: 1 } ];
   writeCart( result );
   return result;
 }
@@ -413,7 +413,7 @@ export function setQuantity ( ref: string, qty: number ): CartItem[] {
   if ( !Number.isSafeInteger( next ) || next > MAX_CART_QTY ) {
     throw new Error( 'Choose a quantity from 1 to 99.' );
   }
-  if ( existing ) existing.quantity = next;
+  if ( existing ) existing.quantity = 1; // One item, quantity one.
   writeCart( items );
   return items;
 }

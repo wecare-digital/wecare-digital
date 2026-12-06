@@ -2204,21 +2204,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       ) }
                     </div>
                     <div className="cart-row-controls">
-                      { isContributionItem( item ) ? (
-                        <div className="cart-qty">
-                          <span>Qty { item.quantity }</span>
-                          { item.quantity !== 1 && <button className="cart-quantity-repair" type="button" disabled={ busy || modalOpen || railTerminal } onClick={ () => changeQuantity( item.ref, 1 ) }>Set to 1</button> }
-                        </div>
-                      ) : (
-                        <div className="cart-qty" role="group" aria-label={ `Quantity for ${item.name}` }>
-                          { isOneRupeeTestItem( item ) && item.quantity > 1 && <button className="cart-quantity-repair" type="button" disabled={ busy || modalOpen || railTerminal } onClick={ () => changeQuantity( item.ref, 1 ) }>Set to 1</button> }
-                          <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity - 1 ) }
-                            disabled={ busy || modalOpen || railTerminal || item.quantity <= 1 } aria-label={ `Decrease ${item.name} quantity` }>−</button>
-                          <span data-wc-no-translate="true" aria-live="polite">{ item.quantity }</span>
-                          <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity + 1 ) }
-                            disabled={ busy || modalOpen || railTerminal || item.quantity >= ( isOneRupeeTestItem( item ) ? 1 : 99 ) } aria-label={ `Increase ${item.name} quantity` }>+</button>
-                        </div>
-                      ) }
+                      {/* One item, quantity one: no quantity controls (owner, 6 Dec 2026). */}
                       <button
                         className="cart-remove"
                         type="button"

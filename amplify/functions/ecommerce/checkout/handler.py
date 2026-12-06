@@ -2389,6 +2389,11 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
     refusal = service_requests.checkout_preflight(line_items, body)
     if refusal is not None:
         return answer(refusal[0], refusal[1])
+    # One item, quantity one on the website too (owner, 6 Dec 2026): the same opt-in rule and
+    # answer the native create path uses, before any profile read or pricing.
+    if short_purchase.enabled() and not short_purchase.one_unit_lines(line_items):
+        return answer(409, {"error": "SHORT_CHECKOUT_ONE_ITEM",
+                            "message": "Select one product, quantity one, to continue."})
     try:
         _verify_vault_website_renewal(identity, body, line_items)
         profile = _checkout_profile(identity)
@@ -2453,6 +2458,13 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     refusal = service_requests.checkout_preflight(line_items, body)
     if refusal is not None:
         return cors_response(refusal[0], refusal[1], origin)
+    # One item, quantity one (owner, 6 Dec 2026). Refused before any profile read, pricing,
+    # CartTable write, payment reservation or gateway order - the quote applies the same rule.
+    if short_purchase.enabled() and not short_purchase.one_unit_lines(line_items):
+        return cors_response(409, {
+            "error": "SHORT_CHECKOUT_ONE_ITEM",
+            "message": "Select one product, quantity one, to continue.",
+        }, origin)
     # A Vault intent minted before an original capture must not be renewed,
     # even if the customer's paid access window has since expired.
     try:
