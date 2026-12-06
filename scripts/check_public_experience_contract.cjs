@@ -27,7 +27,11 @@ const required = [
   [forms, 'outline-offset: var(--public-form-focus-offset);'],
   [read('src/pages/_app.tsx'), "data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }"],
   [read('src/pages/_app.tsx'), 'focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" />'],
-  [read('src/components/orders/SubmitRequestForm.tsx'), 'background:var(--public-task-field-surface)'],
+  [read('src/components/orders/SubmitRequestForm.tsx'), 'border-bottom:2px solid var(--public-hairline)'],
+  [forms, 'border-block-end:2px solid var(--public-hairline);'],
+  [forms, 'border-block-end-color:var(--public-form-focus-color);'],
+  [forms, 'background-color:transparent;'],
+  [forms, '--control-border-w:0 0 2px 0;'],
   [read('src/components/orders/SubmitRequestForm.tsx'), 'unified-checkout-container public-auth-task-container'],
   [read('src/components/orders/OrderServiceFrame.tsx'), 'unified-checkout-container public-auth-task-container'],
   [forms, 'background: var(--public-task-field-surface);'],
@@ -55,6 +59,7 @@ for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Invent
   const source = read('src/components/greenLedger/' + name + '.tsx');
   assert.ok(source.includes('<GreenLedgerStyles />') && !source.includes('<style jsx global>'), name + ' duplicated calculator stylesheet');
 }
+assert.ok(!forms.includes('Customer task forms share an opaque tint') && !forms.includes('Continuous checkout detail editor:'), 'No legacy per-route boxed field override');
 assert.ok(!theme.includes('background: var(--public-brand-lime); }'), 'Retired bright browse button override');
 assert.ok(!read('src/components/ElsewhereTravelAssistant.tsx').includes('var(--public-accent-amber)'), 'Travel checkout must use the approved action theme');
 // The static route shell must remain presentation-only: all actual customer

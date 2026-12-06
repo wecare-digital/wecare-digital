@@ -437,7 +437,10 @@ try{
          // Only ordinary text inputs are asserted: native consent/file/choice controls retain their roles.
          const inputs=frame.locator('.osf-field input[type="text"],.osf-field textarea,.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"])');
          for(const field of await inputs.all()){
-           if(await field.isVisible()) assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)',item+' idle field tint');
+           if(await field.isVisible()) {
+             const skin=await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];});
+             assert.deepEqual(skin,['rgba(0, 0, 0, 0)','0px','0px','2px','0px'],item+' shared underline field surface');
+           }
          }
        });
      }
@@ -463,12 +466,12 @@ try{
       assert.ok(geometry&&geometry.follows&&geometry.separate&&geometry.panelTop>=geometry.tableBottom-1,JSON.stringify(geometry));
       assert.equal(await page.locator('.ord-request-action').count(),1);
     });
-    await check('Referral uses the same checkout panel and idle field tint',async()=>{
+    await check('Referral uses the same checkout panel and transparent field surface',async()=>{
       assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px']);
       await frame.getByLabel('Their name',{exact:true}).waitFor();
       const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
       assert.equal(await fields.count(),3);
-      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(232, 238, 215)'));
+      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgba(0, 0, 0, 0)'));
     });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
@@ -558,9 +561,13 @@ try{
         await checkPanel('.auth-card.public-auth-task-container');
         const phone=page.getByLabel('WhatsApp number',{exact:true});
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth idle field uses approved tint');
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Auth idle field uses approved transparent surface');
         assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
-        // Public request fields use the same task field tint. No submit, provider call or record.
+        // Public request fields share the same continuous surface. No submit, provider call or record.
+        await phone.focus();
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
+        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['0px','0px','2px','0px','none']);
+        await phone.blur();
         const ordinaryTint=await page.evaluate(()=>{
           const fixture=document.createElement('div');
           fixture.className='sr-form'; fixture.inert=true; fixture.setAttribute('aria-hidden','true');
@@ -569,10 +576,10 @@ try{
           fixture.append(field); document.body.append(fixture);
           try{return getComputedStyle(field).backgroundColor;}finally{fixture.remove();}
         });
-        assert.equal(ordinaryTint,'rgb(232, 238, 215)','Ordinary public request fields match checkout');
+        assert.equal(ordinaryTint,'rgba(0, 0, 0, 0)','Ordinary public request fields match checkout');
         await phone.fill('9000000000');
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth filled field uses approved tint');
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Auth filled field uses approved transparent surface');
         await phone.fill('');
         await phone.blur();
         const button=page.locator('.auth-card').getByRole('button',{name:'Sign in',exact:true});

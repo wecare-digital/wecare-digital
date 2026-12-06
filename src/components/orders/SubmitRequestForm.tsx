@@ -233,11 +233,11 @@ export default function SubmitRequestForm ( {
         .sr-linked{display:flex;flex-direction:column;gap:2px;margin:0 0 24px}
         .sr-linked strong{font-size:var(--public-data-size);color:var(--public-brand-green);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
         label{display:block;margin:0 0 10px;font-weight:600;font-size:var(--public-supporting-size)}
-        textarea,input,select{width:100%;min-width:0;display:block;border:0;border-radius:var(--public-action-radius);padding:10px 12px;box-sizing:border-box;background:var(--public-task-field-surface);color:var(--public-text);font:inherit;box-shadow:none}
+        textarea,input,select{width:100%;min-width:0;display:block;border:0;border-bottom:2px solid var(--public-hairline);border-radius:0;padding:10px 2px;box-sizing:border-box;background:transparent;color:var(--public-text);font:inherit;box-shadow:none}
         textarea{min-height:116px;resize:vertical}
         input,select{min-height:48px}
-        textarea:focus,input:focus,select:focus{border:0;box-shadow:none;outline:var(--public-form-focus-width) solid var(--public-form-focus-color);outline-offset:var(--public-form-focus-offset)}
-        @media(forced-colors:active){textarea:focus,input:focus,select:focus{outline-color:Highlight}}
+        textarea:focus,input:focus,select:focus{border-bottom-color:var(--public-form-focus-color);box-shadow:none;outline:0}
+        @media(forced-colors:active){textarea:focus,input:focus,select:focus{outline:2px solid Highlight}}
         .sr-count{text-align:right;color:var(--public-muted);font-size:var(--public-meta-size);margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-count-next{margin-bottom:18px}
         .sr-error{color:var(--public-brand-green);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0}
