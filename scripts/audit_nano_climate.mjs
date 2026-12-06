@@ -74,7 +74,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(geometry,'Air/Weather toggle overflows or has undersized targets');
     const credits=await region.evaluate(inspectClimateSourceRemarks);
     (evidence.providerRemarks ||= []).push({mode,...credits});
-    check(!credits.creditRows&&!credits.remarks.length,'Unexpected Nano Climate source-credit presentation in '+mode+'; review provider standard');
+    // Data may not have settled during mode selection; assert visible credit after actual readings below.
     evidence.modes.push(mode);
   };
   const share=region.getByRole('button',{name:'Copy location link',exact:true});
@@ -88,6 +88,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   if(climateFixture){
     const number=current.locator('.nc-v13-reading-number');
     await number.waitFor({state:'visible',timeout:20000});
+    check(await current.locator('.vl-credit').isVisible(),'Visible Air Quality source attribution missing');
     check((await number.innerText()).trim()==='321'||(await number.innerText()).trim()==='24','Synthetic air reading not displayed');
     check((await current.innerText()).includes('Dominant pollutant:')&&(await current.innerText()).includes('PM2.5 concentration'),'Dominant pollutant or concentration missing');
     check(await current.locator('.nc-v13-scale svg').count()===1,'AQI scale missing');
@@ -140,6 +141,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
   if(climateFixture){
     const temperature=current.locator('.nc-v13-reading-number');
     await temperature.waitFor({state:'visible',timeout:20000});
+    check(await current.locator('.vl-credit').isVisible(),'Visible Weather source attribution missing');
     check((await temperature.innerText()).includes('23')&&(await temperature.innerText()).includes('°C'),'Synthetic Celsius temperature missing');
     const imperial=region.getByRole('button',{name:'°F — Imperial units (Fahrenheit)',exact:true});
     await imperial.click();
@@ -217,7 +219,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     await layers.getByRole('combobox').press('Escape');
     evidence.map='ready-default-off-picker-verified';
     evidence.providerPresentation=await map.evaluate(inspectMapProviderPresentation);
-    check(!evidence.providerPresentation.visible,'Unexpected visible Nano Climate map attribution; review provider standard');
+    check(evidence.providerPresentation.visible>0,'Tile-ready Nano Climate map lacks recognized visible SDK attribution');
     if(!evidence.providerPresentation.recognized)result.notes.push('Nano Climate SDK attribution markup not recognized; visual/provider presentation review remains required.');
   }else{
     const fallback=map.locator('.vl-live-side-map-placeholder[role=status]');
@@ -245,7 +247,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(!(await option.isVisible()),'Comparison popup did not close with Escape');
     evidence.comparison='local-search-keyboard-only';
   }
-  evidence.comparisonProviderRemarks=await region.evaluate(inspectClimateSourceRemarks);
-  check(!evidence.comparisonProviderRemarks.creditRows&&!evidence.comparisonProviderRemarks.remarks.length,'Unexpected Nano Climate comparison source-credit presentation');
+  evidence.comparisonProviderRemarks=await comparison.evaluate(inspectClimateSourceRemarks);
+  if(climateFixture)check(await comparison.locator('.nc-compare-attribution .vl-credit').first().isVisible(),'Comparison reading lacks visible provider attribution');
   await page.evaluate(()=>window.scrollTo(0,0));
 }

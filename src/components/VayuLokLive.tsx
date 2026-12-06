@@ -9,6 +9,7 @@ import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from '
 import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
+import VayuLokAttribution from './VayuLokAttribution';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './VayuLokMapLifecycle';
 import VayuLokLocationActions from './VayuLokLocationActions';
@@ -2708,7 +2709,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span></div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
@@ -2888,6 +2889,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
         </> ) }
         { !( detailTab === 'air' ? air : weather ) && <><p role="status">{ dataLoading ? 'Loading current readings…' : !hasSelection ? 'Choose a place.' : ( detailTab === 'air' ? airRateLimited : weatherRateLimited ) ? 'Readings temporarily unavailable.' : 'Data unavailable.' }</p>{ !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }</> }
+        { ( detailTab === 'air' ? displayAir : weather ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
       </section> }
       { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">
@@ -2914,6 +2916,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       </aside> }
       { !LEGACY_MAP_ENABLED && detailTab === 'air' && <div className="vl-live-current-guidance nc-v13-health">
           { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) ? <VayuLokHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> : <><h2>Health guidance</h2><p role="status">{ dataLoading ? 'Loading guidance…' : 'Guidance unavailable.' }</p></> }
+        { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) && <VayuLokAttribution type="air" /> }
       </div> }
       { !LEGACY_MAP_ENABLED && <article className="nc-v13-context" aria-label={ detailTab === 'air' ? 'Current weather' : 'Weather context' }>
         <div className="nc-v13-card-heading"><h2>{ detailTab === 'air' ? 'Current weather' : 'Weather context' }</h2><small>{ weatherAge?.stale ? 'Older reading · ' : '' }{ weatherAge?.label || '' }</small></div>
@@ -2922,6 +2925,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           <div className="nc-v13-context-rows">{ primaryWeatherRows.filter( item => ( detailTab === 'air' ? [ 'Humidity', 'Visibility', 'Wind' ] : [ 'Visibility', 'Precipitation chance', 'UV index', 'Sea-level pressure' ] ).includes( item.k ) ).map( item => <div key={ item.k }><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] || WEATHER_METRIC_ICON_PATHS['Cloud cover'] } /></svg><span>{ item.k === 'Humidity' ? 'Relative humidity' : item.k === 'Wind' ? 'Wind speed' : item.k }</span><b data-wc-no-translate="true">{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
         </> : <p role="status">{ dataLoading ? 'Loading weather…' : publicActionText( 'blocked' ) }</p> }
+        { weather && <VayuLokAttribution type="weather" regionCode={ place.regionCode } /> }
       </article> }
       { !LEGACY_MAP_ENABLED && ( detailTab === 'air' ? air && displayAir && air.pollutants.length > 0 : weather ) && (
         <section className="vl-live-environment-details nc-v10-measurements" aria-label={ detailTab === 'air' ? 'Pollutant concentrations' : 'Detailed weather conditions' }>
@@ -2954,6 +2958,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               </li> ) }</ul>
             </section> ) }
           </div> }
+          <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />
         </section>
       ) }
 
@@ -3172,6 +3177,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
                         </section>
                       </div>
+                      { ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <VayuLokAttribution type="air" /> }
 
                     </div>
                   ) : (
@@ -3373,6 +3379,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
                         </section>
                         </div>
+                        <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -3475,7 +3482,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3527,7 +3534,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3644,7 +3651,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                     <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                                   </li>
                                 ) ) }
-                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
+                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -4599,7 +4606,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
-         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of
@@ -4953,20 +4960,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
         .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
-        /* Owner-requested map presentation override matching ContactLocation.
-           Google requires its included attribution under standard licensing terms;
-           this unsupported CSS does not change that requirement.
-           The shared source-credit labels are not rendered in this view. */
-        .vl-live-side-map-canvas :global(.gm-style-cc),
-        .vl-live-side-map-canvas :global(a[aria-label="Google Maps"]),
-        .vl-live-side-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
-        .vl-live-side-map-canvas :global(img[alt="Google"]),
-        .vl-live-map-canvas :global(.gm-style-cc),
-        .vl-live-map-canvas :global(a[aria-label="Google Maps"]),
-        .vl-live-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
-        .vl-live-map-canvas :global(img[alt="Google"]){
-          display:none!important;
-        }
+        /* Leave SDK-provided attribution and legal controls visible in both map canvases. */
         .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
         .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-live-side-map-placeholder>svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

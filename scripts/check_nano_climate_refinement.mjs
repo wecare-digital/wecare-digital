@@ -62,7 +62,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))'));
  assert.ok(source.includes('.vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight)'));
  assert.ok(!source.includes('>Source: Google Weather.</p>'));
- assert.ok(!source.includes('<VayuLokAttribution type="weather"'),'No weather source-credit row in the selected presentation');
+ assert.ok(source.includes('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />'),'Weather source-credit and region are required');
  assert.ok(!source.includes('>Source: Google Weather.</p>'));
  assert.ok(source.includes("k: 'Wind', v:"));
  assert.ok(source.includes('vl-live-wx-grid-detail'));
@@ -158,7 +158,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('weatherLayerLocation'));
  assert.ok(source.includes("setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation )"));
  assert.ok(!source.includes('>Map view<'));
- assert.ok(!source.includes('<VayuLokAttribution type={ detailTab }'));
+ assert.ok(source.includes('<VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />'),'Current and detailed readings have visible source-credit');
  assert.ok(source.includes('height:clamp(320px,30vw,440px);min-height:240px'));
  assert.ok(source.includes("grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'content content';column-gap:32px"));
  assert.ok(!source.includes("grid-template-areas:'hero map'"));
@@ -185,7 +185,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
- assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 0);
+ assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 2);
  assert.ok(source.includes('.vl-live-wx-daily-choice>*{min-width:0;max-width:100%}'));
  const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
  assert.ok(credit.includes('Source: Includes weather data from Google.'));
@@ -195,7 +195,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(credit.includes('translate="no"'));
  assert.ok(credit.includes('.vl-credit-maps{white-space:nowrap;'));
 
- assert.ok(!source.includes('<VayuLokAttribution type="air"'),'No air source-credit row in the selected presentation');
+ assert.ok(source.includes('<VayuLokAttribution type="air" />'),'Air source-credit is required');
  for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
    const timeline = readFileSync('src/components/' + path, 'utf8');
    assert.ok(timeline.includes('repeat(auto-fit,minmax(min(100%,116px),1fr))'));

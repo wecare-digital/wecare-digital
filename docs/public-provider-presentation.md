@@ -4,16 +4,17 @@ Scope: every public WECARE.DIGITAL route, shared public component and public mob
 
 ## Owner decision and limits (2026-12-06)
 
-The owner requested an uncluttered provider presentation on Contact and Nano Climate. Record the existing deployed decisions from PRs #2921, #2923 and #2924. Future UI refactors, dependency updates, provider SDK updates and component migrations must not silently change the recorded presentation. Review changes against this register and the relevant provider agreement. This internal design standard does not override copyright, contractual terms, mandatory legal notices or regulatory requirements. No separate license permitting the current Google attribution suppression has been verified; it conflicts with the standard published Google policies and is an outstanding compliance issue, not an approved exception from Google.
+The earlier uncluttered treatment in #2921, #2923 and #2924 suppressed provider-owned attribution and source remarks. No written licensing exception was verified. In the requested compliance recovery, retain the existing map controls and owned UI but remove attribution suppression and restore required visible credits. This is a presentation correction, not a certification of the applicable commercial agreement or the full provider integration.
 
-| Surface | Recorded presentation | Implementation | Limitation |
-| --- | --- | --- | --- |
-| /contact/ | Owner-requested JS map branding/credit suppression | ContactLocation.tsx, scoped .cl-frame SDK selectors | Cross-origin fallback iframe is not controlled by host CSS |
-| /atmos/nano-climate/ | Same map treatment in Air and Weather, including legacy canvas | VayuLokLive.tsx, scoped side/legacy map canvases | SDK DOM is undocumented and may change |
-| Nano Climate current, forecast/history, comparison and search | No separate Google source-credit remarks or search branding | VayuLokLive.tsx and VayuLokCompare.tsx omit credit rows and labels | Google and regional Weathernews attribution obligations remain unresolved |
-| Nano Climate session notifications | No duplicate Google provider suffix | VayuLokSessionAlerts.tsx | Preserve original official warning issuer/publisher names |
+| Surface | Required presentation |
+| --- | --- |
+| /contact/ | SDK-provided logo, copyright, terms and reporting controls remain visible and unobscured; fallback frame remains provider-owned |
+| /atmos/nano-climate/ | SDK attribution visible on side and legacy map canvases; no styling aimed at provider attribution nodes |
+| Nano Climate current, detail, forecast/history and comparison | Restore the existing provider-credit component near actual readings; retain regional credits and original warning issuers |
+| Places search | Retain result counts and legible Google Maps attribution when provider predictions are present |
+| Weather notifications | Original official warning issuer and provider source remark remain present |
 
-Do not change map controls, pins, readiness/retry, scientific readings, heatmaps, search counts, official warning issuers, legal links outside the reviewed map treatment, third-party rights information elsewhere, or provider credentials/billing as part of presentation work. Keep the existing VayuLokAttribution component available for a compliant implementation; do not erase source provenance or alter API payloads.
+Preserve map controls, pins, readiness/retry, scientific readings, heatmaps, search counts, all warning issuers, provider credentials and billing. Do not change any provider network or product behavior merely to pass the attribution check. The historical decision is superseded only for required attribution.
 
 ## Adding or updating a provider
 
@@ -36,4 +37,4 @@ Do not change map controls, pins, readiness/retry, scientific readings, heatmaps
 - [Google Places API](https://developers.google.com/maps/documentation/places/web-service/policies)
 - [Google Geocoding API](https://developers.google.com/maps/documentation/geocoding/policies)
 
-Google's standard policies require visible provider attribution and additional regional weather credits for Japan and South Korea. The current presentation decisions need an applicable written exception or a compliant alternative provider to resolve the conflict. Do not describe a passing CSS regression check as permission to suppress required attribution.
+Google's standard policies require visible provider attribution and additional regional weather credits for Japan and South Korea. The previous suppression is being corrected through the normal release process. Actual pinned-revision browser evidence and review of the applicable provider agreement are still required. Any future omission requires a verified written exception or a different provider whose terms permit it.

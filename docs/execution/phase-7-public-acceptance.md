@@ -39,3 +39,7 @@ Both live profiles in run 47642789692 recorded two blocked POST requests in the 
 ## Provider presentation regression review
 
 The [public provider-presentation standard](../public-provider-presentation.md) records the owner-selected Contact and Nano Climate presentation and the unresolved licensing conflict. Mandatory source checks protect the exact scoped CSS and source-credit presentation. The existing read-only browser audit records recognized/visible SDK nodes for Contact and the tile-ready Climate map; it also checks the Climate Air/Weather and comparison source remarks. Unknown SDK markup or cross-origin/fallback frames remain unverified, and must be reviewed on the pinned deployed revision. No additional provider write permission or application behavior is changed.
+
+## Required provider attribution recovery (2026-12-06)
+
+The recorded suppression was incompatible with standard published provider requirements and no written exception was verified. The updated provider register requires visible SDK attribution after genuine tile readiness and source credits for rendered provider readings and search predictions. Keep the bounded viewport read, revision fingerprint, synthetic fixtures and all no-write protections unchanged. Unknown SDK markup, fallback frames and regional behavior still require independent review; source checks alone are not a licensing certification.

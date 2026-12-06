@@ -83,7 +83,7 @@ function vayulokJsonLd(): Record<string, unknown>[] {
   ];
 }
 
-// The page uses the owner-selected Nano Climate presentation; provider licensing terms still apply.
+// Keep provider-required attribution visible beside the relevant data and map.
 // The development flag enables location-data safeguards only. The shared hero is unconditional.
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
