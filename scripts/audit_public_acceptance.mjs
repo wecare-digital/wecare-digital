@@ -19,6 +19,7 @@ import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } f
 import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
+import { createClimateMapDiagnostics } from './climate_map_diagnostics.mjs';
 // Map lifecycle acceptance remains revision-pinned and read-only.
 
 const {origin, snapshot} = qaOrigin();
@@ -157,6 +158,13 @@ try {
     });
     const page = await context.newPage();
     const result = { ...route, status: 'unverified', failures: [], notes: [], metrics: {}, words: [], samples: [], isolatedBrowser };
+    const mapDiagnostics = !snapshot && route.path === '/atmos/nano-climate/' ? createClimateMapDiagnostics() : null;
+    if (mapDiagnostics) {
+      page.on('request', req => mapDiagnostics.record('request',req.url(),req.method()));
+      page.on('response', res => mapDiagnostics.record('response',res.url(),res.request().method(),res.status()));
+      page.on('requestfailed', req => mapDiagnostics.record('requestfailed',req.url(),req.method(),req.failure()?.errorText));
+      page.on('console', msg => mapDiagnostics.consoleMessage(msg.text()));
+    }
     let stage = 'setup';
     page.on('crash', () => {
       result.crashStage = stage;
@@ -191,7 +199,10 @@ try {
           if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
           return route.abort();
         }
-        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) {
+          mapDiagnostics?.record('blocked-non-read',req.url(),req.method());
+          return route.abort();
+        }
         if (snapshot && url.origin !== origin.origin) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -650,7 +661,8 @@ try {
       result.failures.push(String(error.message || error).slice(0, 500));
       result.status = 'fail';
     } finally {
-      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
+      if (mapDiagnostics) result.mapProviderDiagnostics = mapDiagnostics.summary();
+      console.log(JSON.stringify({ mapProviderDiagnostics: result.mapProviderDiagnostics, climateMapObservation: result.climateReference?.mapObservation, path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
       await context.close();
       await save();
     }
