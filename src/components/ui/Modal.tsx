@@ -3,13 +3,13 @@
  * Focus trap, ARIA roles, keyboard navigation
  */
 
-import React, { useEffect, useCallback, useRef, useId } from 'react';
+import React, { useEffect, useRef, useId } from 'react';
 import { lockScroll, unlockScroll } from '../../lib/scrollLock';
 import IconButton from './IconButton';
+import { dialogTabStops, trapDialogTab } from '../../lib/dialogKeyboard';
 
-// Disabled controls cannot take focus, so they must not be the first or last stop of the trap.
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), '
-  + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// Open dialogs own focus in stack order; closing a child must not unlock its parent.
+const openModals: HTMLDivElement[] = [];
 
 interface ModalProps {
   isOpen: boolean;
@@ -39,65 +39,57 @@ const Modal: React.FC<ModalProps> = ({
   const titleId = useId();
   const publicAppearance = appearance === 'public';
   const modalRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const pressStartedOnOverlay = useRef(false);
+  const optionsRef = useRef({ onClose, closeOnEsc });
+  optionsRef.current = { onClose, closeOnEsc };
 
-  const handleEsc = useCallback((e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || !closeOnEsc) return;
-    // Escape inside another dialog stacked on top (a confirm prompt) closes only that dialog.
-    const target = e.target instanceof Element ? e.target : null;
-    const dialog = target?.closest('[aria-modal="true"]');
-    if (dialog && dialog !== modalRef.current) return;
-    onClose();
-  }, [onClose, closeOnEsc]);
-
-  // Focus trap
   useEffect(() => {
-    if (!isOpen) return;
-
-    previousFocusRef.current = document.activeElement as HTMLElement;
-    document.addEventListener('keydown', handleEsc);
-    // See src/lib/scrollLock.ts. The page scrolls inside the DOCUMENT, not inside body,
-    // so locking body alone would let the page move behind the modal.
+    if (!isOpen || !modalRef.current) return;
+    const panel = modalRef.current;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openModals.push(panel);
     lockScroll();
 
-    // Focus first focusable element
-    const timer = setTimeout(() => {
-      const modal = modalRef.current;
-      if (!modal) return;
-      const focusable = modal.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (focusable.length > 0) focusable[0].focus();
+    const ownsEvent = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || openModals[openModals.length - 1] !== panel) return false;
+      const target = event.target instanceof Element ? event.target : null;
+      const dialog = target?.closest('[aria-modal="true"]');
+      if (dialog && dialog !== panel) return false;
+      // Portal-backed pickers own their dismissal. Their anchor may retain DOM focus.
+      if (target?.closest('[data-ui-popover]')) return false;
+      if (event.key === 'Escape' && target?.closest('[aria-expanded="true"]') && document.querySelector('[data-ui-popover]')) return false;
+      return true;
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!ownsEvent(event)) return;
+      if (event.key === 'Escape' && optionsRef.current.closeOnEsc && !event.isComposing) {
+        event.preventDefault();
+        optionsRef.current.onClose();
+        return;
+      }
+      trapDialogTab(event, panel);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    // A callback identity change must never re-run this effect and steal focus.
+    const timer = window.setTimeout(() => {
+      if (openModals[openModals.length - 1] !== panel) return;
+      const active = document.activeElement;
+      const activeDialog = active instanceof Element ? active.closest('[aria-modal="true"]') : null;
+      // A parent Modal is in this stack: moving into the newly opened child is
+      // correct. A separate confirmation/other dialog above us must keep focus.
+      if (activeDialog && activeDialog !== panel && !openModals.includes(activeDialog as HTMLDivElement)) return;
+      if (!panel.contains(active)) (dialogTabStops(panel)[0] ?? panel).focus({ preventScroll: true });
     }, 50);
 
     return () => {
-      clearTimeout(timer);
-      document.removeEventListener('keydown', handleEsc);
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', handleKeyDown);
+      const index = openModals.indexOf(panel);
+      const wasTop = index === openModals.length - 1;
+      if (index >= 0) openModals.splice(index, 1);
       unlockScroll();
-      previousFocusRef.current?.focus();
+      if (wasTop && previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [isOpen, handleEsc]);
-
-  // Tab trap
-  useEffect(() => {
-    if (!isOpen) return;
-    const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-      const modal = modalRef.current;
-      if (!modal) return;
-      const focusable = modal.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', trap);
-    return () => document.removeEventListener('keydown', trap);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -120,17 +112,19 @@ const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
+        data-workspace-dialog={publicAppearance ? undefined : ''}
         data-public-overlay-panel={publicAppearance ? "dialog" : undefined}
         className="ui-modal-panel"
         style={{ ...modalStyle, ...(publicAppearance ? { background: undefined, borderRadius: undefined, boxShadow: undefined } : {}), maxWidth: sizeStyles[size] }}
         onClick={e => e.stopPropagation()}
       >
-        <div style={headerStyle}>
+        <div data-workspace-dialog-header={publicAppearance ? undefined : ''} style={headerStyle}>
           <h2 id={titleId} className="ui-modal-title" style={publicAppearance ? undefined : { margin: 0, fontSize: '18px', fontWeight: 600 }}>{title}</h2>
           {showCloseButton && (publicAppearance ? <IconButton appearance="public" variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} /> : <button type="button" className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>)}
         </div>
-        <div style={bodyStyle}>{children}</div>
-        {footer && <div className="ui-modal-footer" style={footerStyle}>{footer}</div>}
+        <div data-workspace-dialog-body={publicAppearance ? undefined : ''} style={bodyStyle}>{children}</div>
+        {footer && <div className="ui-modal-footer" data-workspace-dialog-footer={publicAppearance ? undefined : ''} style={footerStyle}>{footer}</div>}
       </div>
       <style jsx global>{`
         @media(max-width:768px){
