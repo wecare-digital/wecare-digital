@@ -283,7 +283,7 @@ async function runScenario(browser,width,mode) {
       await firstName.fill('Synthetic');
       const activeName=await fieldState(firstName);
       assert.equal(activeName.bg,idleName.bg,'Typing retains the resting fill');
-      assert.equal(activeName.color,'rgb(107, 114, 128)');
+      assert.equal(activeName.color,'rgb(209, 244, 112)');
       assert.equal(activeName.offset,'-2px');
       assert.equal(activeName.width,'2px');
       assert.equal(activeName.style,'solid');
@@ -847,7 +847,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
       for (const field of fields) {
         // Match docs/unify: the ordinary field stays borderless at rest.
-        // Focus paints a visible neutral-grey inset border without reflow.
+        // Focus paints the brand-lime inset border without reflow.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
@@ -860,7 +860,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.equal(style.shadow, 'none');
         assert.equal(style.outline, 'solid');
         assert.equal(style.outlineWidth, '2px');
-        assert.equal(style.outlineColor, 'rgb(107, 114, 128)');
+        assert.equal(style.outlineColor, 'rgb(209, 244, 112)');
         assert.equal(style.outlineOffset, '-2px');
         assert.equal(style.bg, 'rgb(232, 238, 215)');
         assert.equal(style.image, 'none');

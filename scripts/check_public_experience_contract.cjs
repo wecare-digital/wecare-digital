@@ -21,7 +21,7 @@ const required = [
   [read('src/styles/tokens.css'), '--public-form-control-height: 52px;'],
   [read('src/styles/tokens.css'), '--public-form-textarea-height: 116px;'],
   [read('src/styles/tokens.css'), '--public-form-focus-width: 2px;'],
-  [read('src/styles/tokens.css'), '--public-form-focus-color: var(--text-muted);'],
+  [read('src/styles/tokens.css'), '--public-form-focus-color: var(--public-brand-lime);'],
   [read('src/styles/tokens.css'), '--public-form-focus-offset: calc(-1 * var(--public-form-focus-width));'],
   [forms, 'outline: var(--public-form-focus-width) solid var(--public-form-focus-color);'],
   [forms, 'outline-offset: var(--public-form-focus-offset);'],

@@ -286,7 +286,7 @@ try {
         assert.equal(fieldStyle.background, 'rgb(232, 238, 215)');
         assert.equal(fieldStyle.outline, '2px');
         assert.equal(fieldStyle.outlineStyle, 'solid');
-        assert.equal(fieldStyle.outlineColor, 'rgb(107, 114, 128)');
+        assert.equal(fieldStyle.outlineColor, 'rgb(209, 244, 112)');
         assert.equal(fieldStyle.outlineOffset, '-2px');
         assert.equal(fieldStyle.shadow, 'none');
         assert.deepEqual(fieldStyle.borders, ['0px','0px','0px','0px']);
