@@ -14,6 +14,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
+import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
 import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
@@ -224,6 +225,7 @@ try {
           eventObserver.observe({type:'event', buffered:true, durationThreshold:16});
         }
       });
+      await page.addInitScript(installPublicLayoutShiftTrace);
       await installHeroTrace(page);
       stage = 'navigation';
       const target = new URL(route.path, origin).href;

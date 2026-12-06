@@ -12,6 +12,7 @@ export function capturePublicInitialMetrics(input) {
     navigation: performance.getEntriesByType('navigation')[0],
     origin: location.origin,
     observed: window.__wcPublicAuditMetrics,
+    layoutShiftTrace: window.__wcLayoutShiftTrace,
     observationMs: performance.now(),
     fcpMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
   };
@@ -49,5 +50,6 @@ export function capturePublicInitialMetrics(input) {
   return {...sample.observed,observationMs:sample.observationMs,
     ttfbMs:nav?.responseStart || null,domContentLoadedMs:nav?.domContentLoadedEventEnd || null,
     loadEventEndMs:nav?.loadEventEnd || null,fcpMs:sample.fcpMs ?? null,
-    navigationTransferBytes:nav?.transferSize || null,resources,initiators,resourceTypes};
+    navigationTransferBytes:nav?.transferSize || null,resources,initiators,resourceTypes,
+    layoutShiftTrace:sample.layoutShiftTrace ?? null};
 }
