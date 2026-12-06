@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
-import RotatingHero, { type CycleWord } from '../components/RotatingHero';
+import RotatingHero from '../components/RotatingHero';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 import PublicNotice from '../components/public/PublicNotice';
 import { DEFAULT_DIAL_CODE, DIAL_CODES, isValidNationalLength } from '../lib/dialCodes';
 import { rankNavigation } from '../lib/navigationSearch';
@@ -27,11 +28,7 @@ interface AuthStep {
 
 const AUTH_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
 
-const WORDS: CycleWord[] = [
-  { word: 'securely', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'simply', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'anywhere', tint: '#ede9fe', dot: '#9849e8' },
-];
+const WORDS = homeHeroWords( ['securely', 'simply', 'anywhere', 'sign in'] );
 
 const AuthPage: React.FC = () => {
   const [ step, setStep ] = useState<AuthStep | null>( null );

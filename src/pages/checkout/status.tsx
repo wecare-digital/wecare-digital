@@ -3,6 +3,7 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../../components/RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
@@ -276,11 +277,7 @@ export default function CheckoutStatus (): React.ReactElement {
         badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
         frame="Checkout: review and"
-        words={ [
-          { word: 'status', tint: '#e0f7c8', dot: '#3da35a' },
-          { word: 'confirmation', tint: '#dbeafe', dot: '#2563eb' },
-          { word: 'details', tint: '#ede9fe', dot: '#9849e8' },
-        ] }
+        words={ homeHeroWords( ['status', 'confirmation', 'details', 'receipt'] ) }
         sub="Review your payment and receipt."
         mobileFoundation
         compact

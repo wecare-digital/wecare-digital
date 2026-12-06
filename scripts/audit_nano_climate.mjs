@@ -61,7 +61,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     for(const id of controls)check(await region.locator('[id="'+id+'"]').count()===1,'Invalid active tab panel reference: '+id);
     check(await current.isVisible(),'Current mode panel missing');
     check((await current.locator('h2').innerText()).includes(mode==='air'?'Current air quality':'Current weather'),'Current heading not synchronized');
-    const expectedWords=[mode==='air'?'Air':'Weather','Forecast','Conditions','History','Daylight'];
+    const expectedWords=[mode==='air'?'Air':'Weather','Forecast','History','Daylight'];
     const heroWords=(await region.locator('.rh-head .rp-cyc-word').allTextContents()).map(word=>word.trim());
     check(JSON.stringify(heroWords)===JSON.stringify(expectedWords),'Missing mode-aware hero rotation words: '+mode);
     const toggle=region.locator('.rh-head .rp-toggle');

@@ -1,0 +1,9 @@
+# Ordinary public field focus — staged implementation
+
+Reference: DESIGN-STANDARD.md. This increment uses only existing brand lime and public black. Normal focus has no perimeter paint or glow: the field uses its existing lime fill and a 3 × 16 px black mark inside the existing inline padding, on the logical start side. No labels, content, elements, font changes, or new colours. The resting soft lime, radius, layout, native arrow and validation contracts remain. Forced-colour focus is left to the existing rules.
+
+Scope: ordinary opted-in public inputs, textareas and native selects in the shared public foundation; excludes search, checkboxes, radios, file, range, colour, hidden and provider controls. Phone/code controls and custom selectors require separate component-level evidence before changing their existing focus contracts. Invalid/unfocused states, other legacy colour overrides, Workspace, and route-specific geometry still require review. This is not an all-site completion claim.
+
+Local regression: isolated Chromium document using the checksum-verified earlier exported global-public.css (archive revision e717ab063bbe142a9ddfab3ff71a5127d9fba80e). Text input, textarea, native select and date input exercised with keyboard in both directions; four additional forced-colour checks. Baseline: 4/12 pass, 8/12 fail. Candidate: 12/12 pass. These checks cover focus visibility, absence of perimeter paint, unchanged dimensions, native select arrow, existing fill and forced colours. Overlay SHA-256: 1e8352ca3ab05a1953ab4f4a6c1635f72a41141c297ad6f7c9b5d46f920b4426. This is isolated CSS evidence, not a hydrated route or production deployment.
+
+Updated component-gallery acceptance checks actual keyboard focus, mark, fill, geometry, forced colours and removal on blur. Full release and browser acceptance must run for the combined revision before readiness.

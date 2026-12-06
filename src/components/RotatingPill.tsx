@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { createHeroRotationClock } from '../lib/publicHeroRotation';
+import { createHeroRotationClock, heroWordAt } from '../lib/publicHeroRotation';
 
 /**
  * THE ROTATING LIME PILL, EXTRACTED SO EVERY HERO SHARES ONE IMPLEMENTATION.
@@ -90,6 +90,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
   }, [ words.length, paused ] );
 
   const active = words.length ? cycleIndex % words.length : 0;
+  const paintedWord = heroWordAt( words, active );
   const phaseClass = [
     'rp-mark',
     words.length > 1 ? 'is-interactive' : '',
@@ -102,8 +103,8 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
   ].filter( Boolean ).join( ' ' );
 
   return (
-    <span className={ phaseClass } style={ { background: words[ active ]?.tint } }>
-      <i className="rp-mark-dot" style={ { background: words[ active ]?.dot } } aria-hidden="true" />
+    <span className={ phaseClass } style={ { background: paintedWord?.tint } }>
+      <i className="rp-mark-dot" style={ { background: paintedWord?.dot } } aria-hidden="true" />
       <span className="rp-cycle">
         {/* The rotation is visual only: screen readers get the list once; every animated copy is hidden. */}
         <span className="rp-sr-only">{ words.map( w => w.word ).join( ', ' ) }</span>

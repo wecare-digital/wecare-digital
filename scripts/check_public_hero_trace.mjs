@@ -9,11 +9,13 @@ async function exerciseTrace(install, phases, expected) {
     if (selector !== 'h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark') throw Error('Hero scope changed');
     if (!current) return null;
     return {
+      style: {backgroundColor: current.tint || ''},
       closest(selector) {
         if (selector !== '[data-checkout-route-loading]') throw Error('Wrong loading marker');
         return current.pending ? {} : null;
       },
       querySelector(selector) {
+        if (selector === '.rp-mark-dot') return {style:{backgroundColor:current.dot || ''}};
         if (selector !== '.rp-cyc-word.on') throw Error('Active word selector changed');
         return current.word == null ? null : {textContent:current.word};
       },
@@ -35,6 +37,11 @@ async function exerciseTrace(install, phases, expected) {
     const actual=browserWindow.__wcHeroTrace.map(entry=>entry.word);
     if (JSON.stringify(actual)!==JSON.stringify(expected)||observes!==1) throw Error('Trace mismatch: '+JSON.stringify(actual)+' expected '+JSON.stringify(expected));
     if (!browserWindow.__wcHeroTrace.every(entry=>Number.isFinite(entry.time))) throw Error('Invalid observation time');
+    const withPaint=phases.filter(phase=>phase&&!phase.pending&&phase.word&&phase.tint);
+    for (const phase of withPaint) {
+      const record=browserWindow.__wcHeroTrace.find(entry=>entry.word===phase.word.trim());
+      if(record?.tint!==phase.tint||record?.dot!==phase.dot) throw Error('Missing active-word paint');
+    }
   } finally {
     for (const [key,descriptor] of Object.entries(previous)) {
       if (descriptor) Object.defineProperty(globalThis,key,descriptor); else delete globalThis[key];
@@ -163,3 +170,11 @@ const cases = [
   }
 ];
 for (const fixture of cases) test(fixture.name, () => exerciseTrace(installHeroTrace, fixture.phases, fixture.expected));
+
+test('trace captures the actual active word and both inline target colours',()=>exerciseTrace(installHeroTrace,[
+  null,
+  {word:'one',tint:'rgb(254, 243, 199)',dot:'rgb(240, 168, 24)'},
+  {word:'two',tint:'rgb(237, 233, 254)',dot:'rgb(152, 73, 232)'},
+  {word:'three',tint:'rgb(224, 247, 200)',dot:'rgb(61, 163, 90)'},
+  {word:'four',tint:'rgb(229, 231, 235)',dot:'rgb(55, 65, 81)'},
+],['one','two','three','four']));

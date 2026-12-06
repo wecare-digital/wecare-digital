@@ -67,6 +67,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import WorkflowTerminal from '../components/WorkflowTerminal';
 import RotatingPill from '../components/RotatingPill';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 
 /* The SUITE array that used to live here - the three original products plus the seven from
    src/content/products.ts - went with the service-directory grid it fed. See the comment on
@@ -143,17 +144,8 @@ import RotatingPill from '../components/RotatingPill';
 // through a live rotation. Do not make the pill inline to save a line: the two sibling
 // surfaces that do that, /vayulok/ and /grahak-os/, both reflow at narrow widths.
 //
-// Every tint/dot pair is reused VERBATIM from the Grahak OS hero and the VayuLok
-// rotation - no new colours. Five words, five distinct tints, so no two consecutive
-// ticks can share a colour without any ordering effort. Lime is deliberately absent:
-// this per-subject hue system sits outside the brand palette, which is reserved for
-// our own surfaces.
-const CYCLE_WORDS = [
-  { word: 'consumers', tint: '#fef3c7', dot: '#f0a818' },
-  { word: 'enterprises', tint: '#ede9fe', dot: '#9849e8' },
-  { word: 'climate tech', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'frontier tech', tint: '#e5e7eb', dot: '#374151' },
-];
+// Home owns the four words and the shared four-slot palette. No new hues.
+const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
 
 const HomePage: React.FC = () => {
   // 'final' FIRST, AND THAT IS THE NO-JS FIX. The static export renders this initial value, so

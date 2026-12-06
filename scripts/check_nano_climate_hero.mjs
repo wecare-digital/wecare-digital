@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { nanoClimateHeroWords } from '../src/lib/nanoClimateHeroWords.ts';
 
 for (const [mode, first] of [['air', 'Air'], ['weather', 'Weather']]) {
-  test(`${mode} starts with its selected mode and has four further capability words`, () => {
+  test(`${mode} starts with its selected mode and has three further capability words`, () => {
     assert.deepEqual(nanoClimateHeroWords(mode).map(({ word }) => word),
-      [first, 'Forecast', 'Conditions', 'History', 'Daylight']);
+      [first, 'Forecast', 'History', 'Daylight']);
   });
 }
 

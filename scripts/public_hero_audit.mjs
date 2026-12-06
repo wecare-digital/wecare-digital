@@ -15,7 +15,13 @@ export async function installHeroTrace(page) {
       const active = mark.querySelector('.rp-cyc-word.on');
       if (!active) return;
       const word = active.textContent.trim();
-      if (trace.at(-1)?.word !== word) trace.push({word, time: performance.now()});
+      if (trace.at(-1)?.word !== word) {
+        // Inline target colours are captured together with the active word;
+        // computed colour can still be between slots during the transition.
+        trace.push({word, time: performance.now(),
+          tint: mark.style.backgroundColor,
+          dot: mark.querySelector('.rp-mark-dot')?.style.backgroundColor || ''});
+      }
     };
     new MutationObserver(record).observe(document, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
     record();
