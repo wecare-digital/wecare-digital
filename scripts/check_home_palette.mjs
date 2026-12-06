@@ -72,6 +72,15 @@ const sharedInkFiles = [
   'src/components/ws/inbox/InboxView.tsx',
   'src/components/ws/collect/CollectCreatePanel.tsx',
   'src/components/security/TotpSetup.tsx',
+  'src/components/ws/customers/CustomerEditor.module.css',
+  'src/components/ws/collect/VaultPanel.tsx',
+  'src/components/ws/collect/CollectLogPanel.tsx',
+  'src/components/ws/commerce/PriceCatalogPanel.tsx',
+  'src/components/ws/settings/FreshStartPanel.tsx',
+  'src/components/ws/customers/CustomerActionsSheet.tsx',
+  'src/pages/ws/commerce/index.tsx',
+  'src/pages/ws/index.tsx',
+  'src/pages/ws/collect/index.tsx',
 ];
 const retiredInk = /(?:#|%23)(?:1a3a2a|0f2a1d|0a1f15)\b|rgba?\(\s*(?:26\s*,\s*58\s*,\s*42|15\s*,\s*42\s*,\s*29|10\s*,\s*31\s*,\s*21)\s*(?:[,)]|\/)/i;
 for (const path of sharedInkFiles) {
