@@ -451,8 +451,7 @@ def checkout_preflight(line_items: Any, body: Any, *,
     # Legacy checkout and WhatsApp retain the original Meta asset attestation.
     if line.kind == REQUEST_PICKUP:
         if native_website_pickup is True:
-            allowed = (website_pickup.ready()
-                       and len(line_items) == 1
+            allowed = (len(line_items) == 1
                        and _single_order_context(verified_service_context, line) is not None
                        and verified_service_context.get("websiteForm") == website_pickup.VERSION
                        and verified_service_context.get("flowCapability") == "request_pickup")

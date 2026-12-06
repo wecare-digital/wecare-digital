@@ -3486,8 +3486,6 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         return _hardened(cors_response(code, data, origin))
 
     def receiver_ready():
-        if spec is website_submit_request.PICKUP and not website_pickup.ready():
-            return False
         return _website_f004_ready() if spec is website_submit_request.SUBMIT else _website_f004_ready(spec)
 
     allowed = {"action", "selectedOrderNumber"}
