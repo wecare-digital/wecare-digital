@@ -108,6 +108,9 @@ const COMMERCE_ONE_RUPEE_TEST_PRODUCT: ShopProduct = {
   variants: [ { id: COMMERCE_ONE_RUPEE_TEST_VARIANT_ID, label: 'Standard', inStock: true } ],
 };
 
+/** The server prices the internal Rs 1 QA line only at quantity 1 (`express_policy.is_internal_qa_cart`). */
+const isOneRupeeTestItem = ( item: { productId?: string; variantId?: string } ): boolean =>
+  item.productId === COMMERCE_ONE_RUPEE_TEST_PRODUCT.id && item.variantId === COMMERCE_ONE_RUPEE_TEST_VARIANT_ID;
 /**
  * A one-time direct cart-prefill link, not a payment link or a second checkout.
  * It is an allowlist of fixed product/variant pairs, not a caller-supplied
@@ -128,7 +131,9 @@ function cartFromDirectTestLink (): CartItem[] {
 
   const present = existing.some( item =>
     item.productId === product.id && item.variantId === variantId );
-  const items = present ? refreshCartLineDisplay( product, variantId ) : addItem( product, 1, variantId );
+  let items = present ? refreshCartLineDisplay( product, variantId ) : addItem( product, 1, variantId );
+  const oneRupee = items.find( item => isOneRupeeTestItem( item ) && item.quantity !== 1 );
+  if ( oneRupee ) items = setQuantity( oneRupee.ref, 1 );
 
   // The link is consumed once. A reload must never add a second unit.
   query.delete( 'test' );
@@ -877,6 +882,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     try {
       const item = readCart().find( line => line.ref === ref );
       if ( item && isContributionItem( item ) && quantity !== 1 ) return;
+      if ( item && isOneRupeeTestItem( item ) && quantity > 1 ) return;
       setItems( setQuantity( ref, quantity ) );
       setQuote( null );
       setNotice( { kind: 'none' } );
@@ -2205,11 +2211,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                         </div>
                       ) : (
                         <div className="cart-qty" role="group" aria-label={ `Quantity for ${item.name}` }>
+                          { isOneRupeeTestItem( item ) && item.quantity > 1 && <button className="cart-quantity-repair" type="button" disabled={ busy || modalOpen || railTerminal } onClick={ () => changeQuantity( item.ref, 1 ) }>Set to 1</button> }
                           <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity - 1 ) }
                             disabled={ busy || modalOpen || railTerminal || item.quantity <= 1 } aria-label={ `Decrease ${item.name} quantity` }>−</button>
                           <span data-wc-no-translate="true" aria-live="polite">{ item.quantity }</span>
                           <button type="button" onClick={ () => changeQuantity( item.ref, item.quantity + 1 ) }
-                            disabled={ busy || modalOpen || railTerminal || item.quantity >= 99 } aria-label={ `Increase ${item.name} quantity` }>+</button>
+                            disabled={ busy || modalOpen || railTerminal || item.quantity >= ( isOneRupeeTestItem( item ) ? 1 : 99 ) } aria-label={ `Increase ${item.name} quantity` }>+</button>
                         </div>
                       ) }
                       <button
