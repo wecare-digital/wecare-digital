@@ -625,7 +625,9 @@
     [data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), [data-public-field-group="appointment"] textarea
   ):not(:where([type="search"],[type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="color"],[type="button"],[type="submit"],[type="reset"],[type="hidden"],[data-ui-raw],[data-public-ui],.amplify-input,.amplify-select,.amplify-field-group__control)):focus {
     border: 0;
-    outline: none;
+    /* Set the width explicitly: the none shorthand alone retains a medium
+     * computed width in some browser engines. The internal mark is the cue. */
+    outline: 0 none;
     outline-offset: 0;
     box-shadow: none;
     background-color: var(--public-brand-lime);
