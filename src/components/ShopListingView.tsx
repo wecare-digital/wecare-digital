@@ -5,6 +5,8 @@ import { useRouter } from 'next/router';
 import CheckoutAction from './CheckoutAction';
 import { addProductLine } from './ProductBuyBox';
 import { quickCheckoutLine } from '../config/productCheckout';
+import { fetchShopCataloguePrices, type ServicePrice } from '../lib/servicePricing';
+import { ORDER_REQUESTS } from '../lib/orderRequestSelection';
 import { rupeesFromFormattedPrice, trackMetaAddToCart } from '../lib/metaPixel';
 import PublicNotice from './public/PublicNotice';
 import RotatingHero from './RotatingHero';
@@ -40,6 +42,20 @@ const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   "kiosk": "Kiosk setup for supported locations."
 };
 const MAX_QUERY = 120;
+const REQUEST_SKUS: Readonly<Record<string,string>> = {
+  'submit-request':'RSR7M2P9', 'request-amendment':'RAM5Q8K4', 'drop-docs':'RDD9P3M7',
+  'vault':'RVT6K4Q8', 'shipments-track':'SHT8M5P3', 'request-pickup':'SHP7Q4N9',
+};
+const REQUEST_NAMES: Readonly<Record<string,string>> = {
+  'submit-request':'Request · Submit Request', 'request-amendment':'Request · Amendment',
+  'drop-docs':'Request · Drop Docs', 'vault':'Request · Vault',
+  'shipments-track':'Shipment · Track', 'request-pickup':'Shipment · Pickup',
+};
+const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
+  slug:item.id, name:REQUEST_NAMES[item.id], sku:REQUEST_SKUS[item.id],
+  blurb:item.description, href:'/orders/#request=' + item.id, source:'catalogue',
+}));
+const money = (paise: number) => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(paise/100);
 
 interface ShopListingViewProps {
   /** This page's slice, in order. */
@@ -74,8 +90,19 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   const [ selecting, setSelecting ] = useState( '' );
   const selectingRef = React.useRef( false );
   const [ selectionError, setSelectionError ] = useState( '' );
+  const [ prices, setPrices ] = useState<Awaited<ReturnType<typeof fetchShopCataloguePrices>> | null>(null);
+  React.useEffect(() => { let active = true; void fetchShopCataloguePrices().then(result => { if (active) setPrices(result); }); return () => { active = false; }; }, []);
+  const livePrice = (listing: ShopListing): ServicePrice | undefined => {
+    if (REQUEST_SKUS[listing.slug] || listing.slug === 'contribute') return prices?.requests[listing.slug];
+    const row = prices?.shop[listing.slug];
+    return row?.sku === listing.sku ? row : undefined;
+  };
+  const checkoutListing = (listing: ShopListing): ShopListing => {
+    const price = livePrice(listing);
+    return { ...listing, formattedPrice: price?.available && price.paise > 0 && price.breakdown ? money(price.paise) : undefined };
+  };
   const selectForCheckout = async ( listing: ShopListing ) => {
-    const line = quickCheckoutLine( listing );
+    const line = quickCheckoutLine( checkoutListing(listing) );
     if ( !line || selectingRef.current ) return;
     selectingRef.current = true;
     setSelecting( listing.slug );
@@ -94,7 +121,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   const filtering = Boolean( query.trim() );
 
   const shelfListings = useMemo(
-    () => allListings.filter( listing => listing.showOnShopShelf !== false ),
+    () => [...allListings, ...REQUEST_LISTINGS],
     [ allListings ],
   );
 
@@ -143,25 +170,27 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             className="shop-grid"
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
           >
-            { visible.map( listing => (
+            { visible.map( listing => {
+              const price = livePrice(listing);
+              const available = price?.available && !!price.breakdown;
+              return (
               <article key={ listing.slug } className="shop-card">
                 <h2 className="shop-card-name">{ listing.name }</h2>
                 { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.displaySku || listing.sku }</p> }
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
-                { listing.formattedPrice && (
-                  <span className="shop-card-foot">
-                    <span className="shop-card-price" data-wc-no-translate="true">{ listing.formattedPrice } <small>base</small></span>
-                  </span>
-                ) }
+                <span className="shop-card-foot">
+                  <span className="shop-card-price" data-wc-no-translate="true">{ available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
+                  {available && price?.available && price.breakdown && price.paise > 0 && <small data-wc-no-translate="true"> · {money(price.breakdown.totalPayablePaise)} payable for one item</small>}
+                </span>
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
                 <div className="shop-card-actions">
                   <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ 'Open ' + listing.name }>Open</Link>
-                  { quickCheckoutLine( listing ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
+                  { quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
                     disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
                 </div>
               </article>
-            ) ) }
+            ); } ) }
           </section>
         ) : (
           <div className="shop-empty" role="status" data-public-state="empty">No matches.</div>
