@@ -61,11 +61,12 @@ export function draftFromStored ( address: StoredAddress | null | undefined ): A
   };
 }
 
-export function addressDraftValid ( draft: AddressDraft ): boolean {
+export function addressDraftValid ( draft: AddressDraft, requireEveryField = false ): boolean {
   const country = draft.country.trim();
   const countryCode = countryCodeForName( country ) || draft.countryCode.trim().toUpperCase();
   if ( !draft.addressLine1.trim() || !draft.city.trim() || !draft.state.trim()
       || !draft.postalCode.trim() || !country || !countryCode ) return false;
+  if ( requireEveryField && ( !draft.addressLine2.trim() || !draft.locality.trim() ) ) return false;
   if ( countryCode === ADDRESS_COUNTRY_CODE ) {
     return INDIA_PIN_RE.test( draft.postalCode.trim() );
   }
@@ -89,6 +90,7 @@ export function addressPayload ( draft: AddressDraft ): Record<string, string> {
 
 interface Props {
   required?: boolean;
+  requireEveryField?: boolean;
   value: AddressDraft;
   onChange: ( next: AddressDraft ) => void;
   disabled?: boolean;
@@ -96,7 +98,7 @@ interface Props {
   errorDescriptionId?: string;
 }
 
-const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId, required = true } ) => {
+const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId, required = true, requireEveryField = false } ) => {
   const postalHelpId = useId();
   const patch = ( field: keyof AddressDraft, next: string ) =>
     onChange( { ...value, [ field ]: next } );
@@ -128,6 +130,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'addressLine1', event.target.value ) }
             autoComplete="address-line1"
             maxLength={ 200 }
+            required={ required }
             aria-required={ required || undefined }
             aria-invalid={ invalidField === 'addressLine1' ? 'true' : undefined }
             aria-describedby={ invalidField === 'addressLine1' ? errorDescriptionId : undefined }
@@ -141,6 +144,8 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'addressLine2', event.target.value ) }
             autoComplete="address-line2"
             maxLength={ 200 }
+            required={ requireEveryField }
+            aria-required={ requireEveryField || undefined }
             aria-invalid={ invalidField === 'addressLine2' ? 'true' : undefined }
             aria-describedby={ invalidField === 'addressLine2' ? errorDescriptionId : undefined }
           />
@@ -153,6 +158,8 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'locality', event.target.value ) }
             autoComplete="address-level3"
             maxLength={ 100 }
+            required={ requireEveryField }
+            aria-required={ requireEveryField || undefined }
             aria-invalid={ invalidField === 'locality' ? 'true' : undefined }
             aria-describedby={ invalidField === 'locality' ? errorDescriptionId : undefined }
           />
@@ -165,6 +172,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             onChange={ event => patch( 'city', event.target.value ) }
             autoComplete="address-level2"
             maxLength={ 100 }
+            required={ required }
             aria-required={ required || undefined }
             aria-invalid={ invalidField === 'city' ? 'true' : undefined }
             aria-describedby={ invalidField === 'city' ? errorDescriptionId : undefined }
@@ -194,7 +202,8 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
               onChange={ event => patch( 'state', event.target.value ) }
               autoComplete="address-level1"
               maxLength={ 100 }
-              aria-required={ required || undefined }
+              required={ required }
+            aria-required={ required || undefined }
               aria-invalid={ invalidField === 'state' ? 'true' : undefined }
             aria-describedby={ invalidField === 'state' ? errorDescriptionId : undefined }
             />
@@ -214,6 +223,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             autoComplete="postal-code"
             inputMode={ india ? 'numeric' : 'text' }
             maxLength={ india ? 6 : 100 }
+            required={ required }
             aria-required={ required || undefined }
             aria-invalid={ pinBad || invalidField === 'postalCode' ? 'true' : undefined }
             aria-describedby={ pinBad ? postalHelpId : invalidField === 'postalCode' ? errorDescriptionId : undefined }
