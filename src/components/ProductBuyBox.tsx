@@ -117,7 +117,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   );
 };
 
-function addProductLine ( line: NonNullable<ReturnType<typeof productCheckoutLine>> ): CartItem[] {
+export function addProductLine ( line: NonNullable<ReturnType<typeof productCheckoutLine>> ): CartItem[] {
   const product: ShopProduct = {
     id: line.productId,
     name: line.name,
