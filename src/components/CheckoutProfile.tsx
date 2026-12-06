@@ -54,6 +54,8 @@ interface Props {
   onCancel?: () => void;
   saveLabel?: string;
   subscribeCopy?: boolean;
+  /** Checkout asks only for necessary fields; profile/Subscribe retain optional metadata. */
+  essentialOnly?: boolean;
 }
 
 /** Prefer saved name parts only when they still match the canonical name.
@@ -79,7 +81,7 @@ function checkoutNameParts ( initial: Props['initial'] ) {
  * here. Email is deliberately not part of this checkout profile surface.
  */
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -123,9 +125,10 @@ const CheckoutProfile: React.FC<Props> = ( {
         // Existing API accepts both split fields with fullName. Keep mononyms
         // valid through the canonical name contract; never invent a surname.
         ...( !subscribeCopy && firstName && lastName ? { firstName, lastName } : {} ),
-        username: username.trim(),
-        companyName: companyName.trim(),
-        designation: designation.trim(),
+        // The authenticated API treats omitted keys as unchanged.
+        ...( !essentialOnly || subscribeCopy ? {
+          username: username.trim(), companyName: companyName.trim(), designation: designation.trim(),
+        } : {} ),
       } : {} ),
       ...( showEmail ? { email: email.trim() } : {} ),
       ...( showAddress ? { address: addressPayload( address ) } : {} ),
@@ -264,6 +267,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             </label>
           </> }
 
+          { ( !essentialOnly || subscribeCopy ) && <>
           <label className={ subscribeCopy ? undefined : 'span-2' }>
             <span>WhatsApp username</span>
             <input
@@ -299,6 +303,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             />
             { subscribeCopy && <small>Optional</small> }
           </label>
+          </> }
         </div>
       ) }
 

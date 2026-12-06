@@ -3,7 +3,6 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../../components/RotatingHero';
-import { homeHeroWords } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
@@ -62,7 +61,7 @@ function redirectStatusAuth ( attemptId: string ): void {
 
 const COPY: Record<View, { title: string; note: string }> = {
   confirming: { title: 'Confirming payment', note: 'We are checking your payment. Please do not pay again.' },
-  paid: { title: 'Payment confirmed', note: 'Your payment is confirmed. Thank you for your order.' },
+  paid: { title: 'Payment confirmed', note: '' },
   finalizing: { title: 'Payment confirmed', note: 'Your payment is confirmed. We are preparing your receipt. Please do not pay again.' },
   failed: { title: 'Payment not confirmed', note: 'Check the existing payment before trying again. A delayed confirmation may still arrive.' },
   unavailable: { title: 'Payment status unavailable', note: 'We could not confirm your payment. Check its status before paying again.' },
@@ -275,17 +274,15 @@ export default function CheckoutStatus (): React.ReactElement {
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <RotatingHero
-        badgeLabel="Checkout"
         ariaLabel="WECARE.DIGITAL customer"
-        frame="Checkout: review and"
-        words={ homeHeroWords( ['status', 'confirmation', 'details', 'receipt'] ) }
-        sub="Review your payment and receipt."
+        frame={ copy.title }
+        words={ [] }
         mobileFoundation
         compact
       >
-        <section className="co-card unified-checkout-container" aria-label="Checkout">
-          <div role="status" aria-live="polite"><h2 className="co-title">{ copy.title }</h2>
-          <p className="co-note">{ copy.note }</p></div>
+        <section className="co-card unified-checkout-container public-auth-task-container" aria-label="Checkout">
+          <div role="status" aria-live="polite"><span className="co-sr-only">{ copy.title }</span>
+          { copy.note && <p className="co-note">{ copy.note }</p> }</div>
           { view === 'paid'
             ? <div className="co-mark co-mark-paid" aria-hidden="true"><i className="co-tick" /></div>
             : <div className={ `co-mark co-mark-${ view }` } aria-hidden="true" /> }
@@ -296,7 +293,7 @@ export default function CheckoutStatus (): React.ReactElement {
                 <dt>Order number</dt>
                 <dd data-wc-no-translate="true">{ orderNumber }</dd>
               </div>
-              { amount && (
+              { amount && !receipt && (
                 <div className="co-fact">
                   <dt>Amount paid</dt>
                   <dd data-wc-no-translate="true">{ amount }</dd>
@@ -306,7 +303,7 @@ export default function CheckoutStatus (): React.ReactElement {
           ) }
 
           { ( view === 'confirming' || view === 'failed' ) && receipt && <section aria-label="Review existing payment" className="co-receipt">
-            <h3>Price breakdown</h3>
+            <h2>Price breakdown</h2>
             <CheckoutReceipt quote={ receipt } />
             { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" type="button"
               disabled={ resumeBusy } aria-busy={ resumeBusy } onClick={ () => { void resumePayment(); } }>
@@ -315,7 +312,7 @@ export default function CheckoutStatus (): React.ReactElement {
             { resumeNote && <p role="status" className="co-note">{ resumeNote }</p> }
           </section> }
           { view === 'paid' && receipt && <section aria-label="Order receipt" className="co-receipt">
-            <h3>Price breakdown</h3>
+            <h2>Price breakdown</h2>
             <CheckoutReceipt quote={ receipt } paid />
           </section> }
           { view === 'paid' && !receipt && <p className="co-note" role="status">Your price breakdown is not available yet. You can check again without making another payment.</p> }
@@ -339,7 +336,6 @@ export default function CheckoutStatus (): React.ReactElement {
                 </a>
               ) }
               <Link className="co-auth-action" href={ orderPagePath( orderNumber ) }>View orders</Link>
-              <Link className="co-auth-action" href="/shop/">Continue shopping</Link>
             </div>
           ) }
 
@@ -376,8 +372,8 @@ export default function CheckoutStatus (): React.ReactElement {
 
         <style jsx>{`
           .co-card{width:min(100%,560px);max-width:100%;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:var(--public-card-radius);background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
-          .co-receipt{margin-top:24px}.co-receipt h3{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
-          .co-title{margin:0 0 12px;color:var(--public-text);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+          .co-receipt{margin-top:24px}.co-receipt h2{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
+          .co-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
           .co-mark{inline-size:56px;block-size:56px;margin-block-end:24px;border-radius:50%}
           .co-mark-confirming,.co-mark-finalizing{border:3px solid rgba(0,0,0,.12);border-block-start-color:#3da35a;animation:co-spin 900ms linear infinite}
           .co-mark-paid{background:#3da35a;display:flex;align-items:center;justify-content:center}
@@ -390,7 +386,7 @@ export default function CheckoutStatus (): React.ReactElement {
           .co-note{margin:0 0 18px;font-size:var(--public-supporting-size);line-height:1.55;color:var(--public-brand-green);overflow-wrap:anywhere}
           .co-actions{margin-block-start:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
           @keyframes co-spin{to{transform:rotate(360deg)}}
-          @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-title{margin-bottom:18px;font-size:var(--public-mobile-card-size)}.co-mark{inline-size:48px;block-size:48px;margin-block-end:18px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
+          @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-mark{inline-size:48px;block-size:48px;margin-block-end:18px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
           @media(prefers-reduced-motion:reduce){.co-mark-confirming,.co-mark-finalizing{animation:none}}
         `}</style>
       </RotatingHero>

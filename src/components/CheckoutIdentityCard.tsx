@@ -41,9 +41,9 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
 
   return (
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
-      <div className="identity-head">
-        <button className="public-auth-action" type="button" onClick={ onEditProfile } disabled={ locked }>Edit profile</button>
-      </div>
+      { ( !compact || !locked ) && <div className="identity-head">
+        <button className="public-auth-action" type="button" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</button>
+      </div> }
 
       <dl className="identity-rows">
         <div className="identity-row">
@@ -51,21 +51,21 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
           <dd><span className="identity-value">{ identity.name }</span></dd>
         </div>
 
-        { identity.username && (
+        { !compact && identity.username && (
           <div className="identity-row">
             <dt>WhatsApp username</dt>
             <dd><span className="identity-value">{ identity.username }</span></dd>
           </div>
         ) }
 
-        { identity.companyName && (
+        { !compact && identity.companyName && (
           <div className="identity-row">
             <dt>Organisation</dt>
             <dd><span className="identity-value">{ identity.companyName }</span></dd>
           </div>
         ) }
 
-        { identity.designation && (
+        { !compact && identity.designation && (
           <div className="identity-row">
             <dt>Job title</dt>
             <dd><span className="identity-value">{ identity.designation }</span></dd>
@@ -77,14 +77,14 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
           <dd><span className="identity-value">{ maskPhone( identity.phone ) }</span></dd>
         </div>
 
-        { identity.email && (
+        { !compact && identity.email && (
           <div className="identity-row">
             <dt>Email</dt>
             <dd><span className="identity-value">{ identity.email }</span></dd>
           </div>
         ) }
 
-        { identity.customerId && (
+        { !compact && identity.customerId && (
           <div className="identity-row">
             <dt>Customer ID</dt>
             <dd><span className="identity-value" data-wc-no-translate="true">{ identity.customerId }</span></dd>
@@ -98,7 +98,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }
             </span>
           </dd>
-          <button className="public-auth-action" type="button" onClick={ onEditAddress } disabled={ locked }>Edit address</button>
+          { !compact && <button className="public-auth-action" type="button" onClick={ onEditAddress } disabled={ locked }>Edit address</button> }
         </div> }
       </dl>
 
@@ -123,7 +123,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
           .identity-row,.identity-address-row{grid-template-columns:1fr;gap:4px;padding:14px 0}
           .identity-address-row button{justify-self:start;margin-top:6px}
         }
-        .identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:minmax(75px,.4fr) minmax(0,1fr);gap:10px}
+        .identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:minmax(75px,.4fr) minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:0}
         .identity-compact .identity-address-row button{grid-column:2;justify-self:start;margin-top:4px}
         @media(max-width:400px){.identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:1fr}.identity-compact .identity-address-row button{grid-column:1}}
       `}</style>

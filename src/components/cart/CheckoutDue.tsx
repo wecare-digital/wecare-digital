@@ -235,10 +235,8 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
   };
 
   return <><Head><title>Invoice checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero badgeLabel="Checkout" ariaLabel="Original invoice checkout" frame="Review your" words={ [
-      { word: 'invoice', tint: '#e0f7c8', dot: '#3da35a' },
-    ] } sub="Review and pay the original invoice." compact>
-      <section className="unified-checkout-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
+    <RotatingHero ariaLabel="Original invoice checkout" frame="Invoice" words={ [] } compact>
+      <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <Link className="checkout-action" href={ '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
         { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }

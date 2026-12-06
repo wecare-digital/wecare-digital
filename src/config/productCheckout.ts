@@ -37,3 +37,13 @@ export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
 
 export const productCheckoutLine = ( slug: string ): ProductCheckoutLine | null =>
   PRODUCT_CHECKOUT[ slug ] ?? null;
+
+/** Quick checkout is limited to reviewed fixed-price services whose short card
+ * can describe the purchased scope. Specialist journeys, goods and unreviewed
+ * offers keep their full detail/selection page. Always match the live projection. */
+const QUICK_CHECKOUT_SLUGS = new Set( ['grahak-os','anew','ritual-guru-puja-guidance','hunar-kaushal','hunar-prastuti'] );
+export function quickCheckoutLine ( listing: { slug: string; sku?: string; formattedPrice?: string; name: string } ): ProductCheckoutLine | null {
+  if ( !QUICK_CHECKOUT_SLUGS.has( listing.slug ) ) return null;
+  const candidate = productCheckoutLine( listing.slug );
+  return candidate && candidate.variantId === listing.sku && candidate.formattedPrice === listing.formattedPrice && candidate.name === listing.name ? candidate : null;
+}
