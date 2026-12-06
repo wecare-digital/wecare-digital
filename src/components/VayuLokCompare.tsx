@@ -4,7 +4,6 @@ import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLi
 import { localCityResults } from './VayuLokLocalCities';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
-import VayuLokAttribution from './VayuLokAttribution';
 import PublicSearchDropdown from './PublicSearchDropdown';
 
 export type ComparisonReading = { air: AirState | null; weather: WeatherState | null };
@@ -144,7 +143,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
                 placeholder="Search city, locality or PIN code" autoComplete="off" autoCorrect="off" spellCheck={ false } />
               <PublicSearchAccessories query={ search } onClear={ () => applySearch( '' ) } ariaLabel="Search second location by voice" onTranscript={ applySearch } />
             </div>
-            { optionsOpen && options.length > 0 && <div className="nc-compare-panel" data-public-picker-panel=""><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" data-public-picker-option="" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
+            { optionsOpen && options.length > 0 && <div className="nc-compare-panel" data-public-picker-panel=""><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" data-public-picker-option="" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }</div></div> }
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
@@ -155,7 +154,6 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         { result && <div className="nc-compare-difference" role="status"><span>{ mode === 'air' ? 'Universal AQI difference' : 'Temperature difference' }</span><strong>{ difference ?? 'Comparable readings unavailable' }</strong></div> }
       </div>
       { result && extraMetrics.length > 0 && <div className="nc-v14-extra-comparison"><PublicSearchDropdown quiet label="Additional comparison" options={ [ { key: '', label: 'More measurements' }, ...extraMetrics.map( item => ( { key: item.key, label: item.label } ) ) ] } value={ selectedExtra?.key || '' } onChange={ setExtraMetric } />{ selectedExtra && <div className="nc-v14-extra-values"><span>{ place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.a, selectedExtra.unit ) }</strong></span><span>{ result.place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.b, selectedExtra.unit ) }</strong></span></div> }</div> }
-      <div className="nc-compare-attribution"><VayuLokAttribution type={ mode } regionCode={ place.regionCode } />{ result && result.place.regionCode !== place.regionCode && <VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /> }</div>
       { result && <p className="nc-compare-note">Readings may have different update times. <span data-wc-no-translate="true">{ place.name }: { timeLabel( primaryStamp ) } · { result.place.name }: { timeLabel( secondaryStamp ) }</span></p> }
       <style jsx>{`
         .nc-compare{margin:80px 0 0;min-width:0;color:var(--public-body)}
@@ -203,7 +201,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
         .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
-        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}
+        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}
         .nc-compare-pair dl{margin-top:12px}.nc-compare-pair>section h3.nc-compare-result-name{margin:0 0 12px}
         .nc-compare>p{grid-column:1/-1;color:#536259}
         @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}

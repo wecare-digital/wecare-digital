@@ -9,7 +9,6 @@ import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from '
 import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
-import VayuLokAttribution from './VayuLokAttribution';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './VayuLokMapLifecycle';
 import VayuLokLocationActions from './VayuLokLocationActions';
@@ -2709,7 +2708,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span></div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
@@ -2955,7 +2954,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
               </li> ) }</ul>
             </section> ) }
           </div> }
-          <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />
         </section>
       ) }
 
@@ -3174,7 +3172,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
                         </section>
                       </div>
-                      <VayuLokAttribution type="air" />
 
                     </div>
                   ) : (
@@ -3376,7 +3373,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
                         </section>
                         </div>
-                        <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
@@ -3479,7 +3475,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3531,7 +3527,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3648,7 +3644,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                     <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                                   </li>
                                 ) ) }
-                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span><span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span></div></div>
+                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span></div></div>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -4109,8 +4105,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-cloud-field i:nth-child(1){width:42%;height:28%;left:-4%;top:8%}.vl-live-cloud-field i:nth-child(2){width:48%;height:32%;right:-8%;top:18%}
         .vl-live-cloud-field i:nth-child(3){width:38%;height:26%;left:24%;top:44%}.vl-live-cloud-field i:nth-child(4){width:44%;height:30%;right:4%;bottom:0}
         @keyframes vl-live-cloud-drift{from{transform:translate3d(-2%,0,0)}to{transform:translate3d(3%,1.5%,0)}}
-        /* Google Maps logos, provider attribution, and legal notices remain visible.
-           Do not add CSS that hides or obscures these provider-owned controls. */
         .vl-live-map-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center;z-index:0;background:var(--lime-tint);color:var(--green)}
         .vl-live-map-placeholder strong{font-size:var(--vl-subtext-size);letter-spacing:0}
         .vl-live-map-placeholder span{font-size:var(--vl-meta-size);color:var(--muted)}
@@ -4606,7 +4600,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
-         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 var(--public-meta-size,14px)/1.4 Roboto,Arial,sans-serif;white-space:normal;overflow-wrap:break-word;max-width:100%;min-width:0}
+         .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of
@@ -4964,7 +4958,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         /* Owner-requested map presentation override matching ContactLocation.
            Google requires its included attribution under standard licensing terms;
            this unsupported CSS does not change that requirement.
-           Keep independent weather, air-quality and Places source credits intact. */
+           The shared source-credit labels are not rendered in this view. */
         .vl-live-side-map-canvas :global(.gm-style-cc),
         .vl-live-side-map-canvas :global(a[aria-label="Google Maps"]),
         .vl-live-side-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
