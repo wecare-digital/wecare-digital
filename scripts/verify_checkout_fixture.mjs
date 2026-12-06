@@ -54,7 +54,7 @@ const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
-const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(){}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
+const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(e,fn){if(e==="payment.failed")window.__qaFail=fn;}close(){window.__qaRazorpayClosed=(window.__qaRazorpayClosed||0)+1;this.o.modal.ondismiss();}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
@@ -359,16 +359,19 @@ async function runScenario(browser,width,mode) {
     assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
-    await page.evaluate(()=>window.__qaDismiss());
+    if (mode==='failed-window') {
+      await page.evaluate(()=>{window.__qaFail();window.__qaFail();});
+      assert.equal(await page.evaluate(()=>window.__qaRazorpayClosed||0),1,'Failed window must close once even on duplicate events');
+    } else await page.evaluate(()=>window.__qaDismiss());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
-    await page.getByRole('heading',{name:'Confirming payment',exact:true}).waitFor();
+    await page.getByRole('heading',{name:mode==='failed-window'?'Payment window expired':'Confirming payment',exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Check payment status',exact:true}).count(),0);
     assert.equal(await page.locator('.cart-pay-website').count(),0);
     assert.equal(prepare,1);
     await captureSnapshot('dismissed');
     // Standard Checkout cannot cancel an existing provider order. The exact
     // same order remains an exceptional explicit retry, not a new checkout.
-    await page.getByRole('button',{name:'Continue existing payment',exact:true}).click();
+    await page.getByRole('button',{name:mode==='failed-window'?'Open a new payment window':'Continue existing payment',exact:true}).click();
     await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
     assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
@@ -1331,7 +1334,7 @@ try {
     }
   }
   for(const width of process.env.PUBLIC_QA_F004_ONLY === '1' ? [] : [390,768,1440,280,160]) {
-    for(const mode of width===390?['profile','mismatch','ready']:['ready']) {
+    for(const mode of width===390?['profile','mismatch','ready','failed-window']:['ready']) {
       try {await scenario(width,mode);} catch(e){failures.push(engine+' '+width+' '+mode+': '+String(e.message).slice(0,500));}
     }
   }
