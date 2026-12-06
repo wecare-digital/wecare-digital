@@ -116,6 +116,21 @@ try{
     // Let the pending request render once; keep the quote unresolved until
     // these checks establish that nothing payable or verbose is shown.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await check('shared Checkout review hero',async()=>{
+      const hero=page.locator('h1.rh-head');
+      assert.equal(await hero.count(),1);
+      assert.notEqual(await hero.getAttribute('data-public-static-heading'),'true');
+      assert.equal(await hero.locator('.rp-mark').count(),1);
+      assert.deepEqual((await hero.locator('.rp-cyc-word').allTextContents()).map(word=>word.trim()),['review','confirm','pay','continue']);
+      assert.equal(await hero.locator('.rh-head-line').first().textContent(),'Your order, ready to');
+      assert.equal(await page.locator('.rh-sub').textContent(),'Clear pricing, secure payments.');
+      assert.equal(await page.locator('.rh-eyebrow').count(),0,'No duplicate badge above Home-style heading');
+      const geometry=await page.locator('.rh-shell.uses-home-rhythm').evaluate(root=>{
+        const layout=root.querySelector('.rh-layout'),s=getComputedStyle(layout),first=layout.firstElementChild,next=first.nextElementSibling;
+        return {top:parseFloat(s.paddingTop),bottom:parseFloat(s.paddingBottom),gap:parseFloat(s.rowGap),actualGap:next.getBoundingClientRect().top-first.getBoundingClientRect().bottom,descriptionGap:parseFloat(getComputedStyle(root.querySelector('.rh-sub')).marginTop)};
+      });
+      assert.deepEqual(geometry,{top:width<768?48:80,bottom:width<768?40:48,gap:width<768?64:96,actualGap:width<768?64:96,descriptionGap:24},'Checkout must use Home geometry even when content-fit');
+    });
     await check('no wizard',async()=>assert.equal(await page.getByRole('navigation',{name:'Checkout progress'}).count(),0));
     await check('single item without quantity controls',async()=>{
       assert.equal(await page.locator('.cart-row').count(),1);
@@ -402,6 +417,12 @@ try{
       const home=page.locator('.home-close-panel');
       await home.waitFor();
       const surface=await home.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];});
+      const heroStyle = () => page.evaluate(()=>{
+        const layout=document.querySelector('.home-layout,.rh-layout'),head=document.querySelector('h1.home-head,h1.rh-head'),sub=document.querySelector('.home-sub,.rh-sub');
+        const a=getComputedStyle(layout),b=getComputedStyle(head),c=getComputedStyle(sub);
+        return {layout:[a.paddingTop,a.paddingBottom,a.paddingLeft,a.paddingRight,a.rowGap,a.maxWidth],headline:[b.fontFamily,b.fontSize,b.fontWeight,b.lineHeight,b.letterSpacing,b.color],description:[c.fontFamily,c.fontSize,c.fontWeight,c.lineHeight,c.letterSpacing,c.color,c.marginTop]};
+      });
+      const homeHeroStyle=await heroStyle();
       const checkPanel=async selector=>{
         const panel=page.locator(selector);
         await panel.waitFor();
@@ -460,6 +481,7 @@ try{
       await page.locator('.receipt-total dd').waitFor();
       await check('Checkout Home surface, one item and responsive form',async()=>{
         await checkPanel('.cart-in.public-auth-task-container');
+        assert.deepEqual(await heroStyle(),homeHeroStyle,'Checkout headline, description and shell match actual Home computed styles');
         const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');
         const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
         const idle=await idleColors();

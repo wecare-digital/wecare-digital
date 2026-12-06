@@ -139,9 +139,11 @@ interface RotatingHeroProps {
    * their actual content ends so the shared Stay connected/footer surfaces follow naturally.
    */
   compact?: boolean;
+  /** Keep Home's section rhythm in a content-fit transactional shell. */
+  homeRhythm?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false } ) => {
   /**
    * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
    * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
@@ -215,6 +217,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
       insideMain ? 'is-inside-main' : '',
       mobileFoundation ? 'uses-mobile-foundation' : '',
       compact ? 'is-compact' : '',
+      homeRhythm ? 'uses-home-rhythm' : '',
     ].filter( Boolean ).join( ' ' ) } aria-label={ ariaLabel }>
       <div className={ [
         'rh-layout',
@@ -294,7 +297,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
         }
         .rh-shell.is-inside-main{min-height:0}
         .rh-shell.is-compact{min-height:0}
-        .rh-shell.is-compact .rh-layout{padding-bottom:32px}
+        .rh-shell.is-compact:not(.uses-home-rhythm) .rh-layout{padding-bottom:32px}
         .rh-layout{
           width:100%;max-width:var(--public-content-max);margin:0 auto;
           padding:var(--public-hero-top) var(--public-responsive-gutter) var(--public-page-bottom);box-sizing:border-box;
@@ -366,7 +369,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-shell{min-height:100vh;min-height:100dvh;padding-top:var(--public-shell-header-height)}
           .rh-shell.is-compact{min-height:0}
           .rh-layout{padding-top:var(--public-hero-top);padding-bottom:var(--public-page-bottom);gap:var(--public-hero-section-gap)}
-          .rh-shell.is-compact .rh-layout{padding-bottom:24px;gap:48px}
+          .rh-shell.is-compact:not(.uses-home-rhythm) .rh-layout{padding-bottom:24px;gap:48px}
           .rh-head{line-height:1.1}
           /* Shared mobile typography is default; compact spacing stays intact. */
           .rh-shell.uses-mobile-foundation .rh-head{font-size:var(--public-mobile-hero-size)}
