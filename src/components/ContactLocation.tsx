@@ -687,16 +687,7 @@ const ContactLocation: React.FC = () => {
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
-        /* Owner-requested Contact-only presentation override. This is not a
-           supported Maps SDK option; Google requires included attribution to
-           remain visible under its standard licensing terms. The cross-origin
-           fallback iframe cannot be styled by these rules. */
-        .cl .cl-frame :global(.gm-style-cc),
-        .cl .cl-frame :global(a[aria-label="Google Maps"]),
-        .cl .cl-frame :global(a[aria-label^="Open this area in Google Maps"]),
-        .cl .cl-frame :global(img[alt="Google"]){
-          display:none!important;
-        }
+        /* Leave SDK-provided attribution and legal controls visible. */
 
         /* .cl-pinlabel IS GONE. It was a lime WECARE.DIGITAL pill pinned to the top strip of
            the map frame, and .cl-card-name repeats that exact string ~40px below it beside the

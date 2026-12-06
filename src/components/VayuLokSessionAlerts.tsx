@@ -43,7 +43,7 @@ export default function VayuLokSessionAlerts( { active, place, locationKey, aler
     try {
       const source = first.sourcePublisher || first.source || '';
       const notification = new Notification( 'Nano Climate · ' + place, {
-        body: first.title + ' — ' + source + ( unseen.length > 1 ? ' (+ ' + ( unseen.length - 1 ) + ' more; see the page)' : '' ) + '.',
+        body: first.title + ' — ' + source + ( unseen.length > 1 ? ' (+ ' + ( unseen.length - 1 ) + ' more; see the page)' : '' ) + '. Weather data from Google Maps.',
         tag: 'nano-climate-weather-' + locationKey,
       } );
       notification.onclick = () => { window.focus(); notification.close(); };

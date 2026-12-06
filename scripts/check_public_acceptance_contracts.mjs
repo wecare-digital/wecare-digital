@@ -101,9 +101,9 @@ assert.ok(climateSource.includes('&callback=${CALLBACK}'));
 // Official weather warning publishers must remain available.
 const climateCompareSource=readFileSync('src/components/VayuLokCompare.tsx','utf8');
 const climateAlertSource=readFileSync('src/components/VayuLokSessionAlerts.tsx','utf8');
-assert.ok(!climateSource.includes('<VayuLokAttribution') && !climateCompareSource.includes('<VayuLokAttribution'),'Air, Weather and comparison source-credit rows are not rendered');
-assert.ok(!climateSource.includes('>Google Maps</span>') && !climateCompareSource.includes('>Google Maps</span>'),'Search results retain counts without provider labels');
-assert.ok(!climateAlertSource.includes('Weather data from Google Maps.'),'No duplicate provider remark in session notifications');
+assert.ok(climateSource.includes('<VayuLokAttribution type={ detailTab }') && climateSource.includes('<VayuLokAttribution type="air"') && climateSource.includes('<VayuLokAttribution type="weather"') && climateCompareSource.includes('<VayuLokAttribution'),'Air, Weather and comparison retain required source credits');
+assert.ok(climateSource.includes('results.some( r => r.prediction )') && climateSource.includes('utilityResults.some( r => r.prediction )') && climateCompareSource.includes('options.some( row => row.prediction )') && climateSource.includes('>Google Maps</span>') && climateCompareSource.includes('>Google Maps</span>'),'Provider Places search results retain counts and attribution');
+assert.ok(climateAlertSource.includes('Weather data from Google Maps.'),'Weather notifications retain provider remark');
 assert.ok(climateSource.includes('{ alert.source }') && climateSource.includes('alert.sourcePublisher') && climateAlertSource.includes('first.sourcePublisher || first.source'),'Preserve official warning issuers');
 const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
 assert.ok(contactSource.includes("const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map remains deferred in static markup');
@@ -117,18 +117,14 @@ assert.ok(contactSource.includes("map.addListener?.( 'tilesloaded'") && contactS
 assert.equal((contactSource.match(/setMapStatus\( 'ready' \)/g)||[]).length,1);
 assert.ok(contactSource.includes("mapStatus !== 'failed'") && contactSource.includes('src={ EMBED_URL }'),'Failed keyed map offers the original basic map');
 assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource.includes('Get directions') && contactSource.includes('href={ DIRECTIONS_URL }'),'Explicit failure retry and directions remain available');
-// Owner-selected presentation baseline; this is not provider-license approval.
+// Provider licensing takes precedence over optional visual simplification.
 const providerPresentationDoc=readFileSync('docs/public-provider-presentation.md','utf8');
 assert.ok(providerPresentationDoc.includes('Mandatory public provider-presentation standard'));
 const mapAttributionSelectors=['.gm-style-cc','a[aria-label="Google Maps"]','a[aria-label^="Open this area in Google Maps"]','img[alt="Google"]'];
-const normalizeCss=s=>s.replace(/\s+/g,' ').replace(/\s*([,{}:;])\s*/g,'$1');
-const assertMapPresentation=(source,scopes)=>{
-  const expected=scopes.flatMap(scope=>mapAttributionSelectors.map(selector=>scope+' :global('+selector+')')).join(',')+'{display:none!important;}';
-  assert.ok(normalizeCss(source).includes(normalizeCss(expected)),'Recorded map presentation changed; review provider standard and update the decision and checks together');
-  assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only presentation toggle');
-};
-assertMapPresentation(contactSource,['.cl .cl-frame']);
-assertMapPresentation(climateSource,['.vl-live-side-map-canvas','.vl-live-map-canvas']);
+for(const source of [contactSource,climateSource]){
+  for(const selector of mapAttributionSelectors) assert.ok(!source.includes(':global('+selector+')'),'Do not target SDK-owned attribution with presentation CSS: '+selector);
+  assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only suppression toggle');
+}
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));
