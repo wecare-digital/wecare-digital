@@ -103,6 +103,22 @@ At <=340px the existing header-only fallback uses 10px inline gutter, 6px brand/
 
 Home layout uses 4px-based existing tokens with a two-column flow gap of 44px and 64px on phones, with existing tablet stacking. Keep product-specific visuals and grids but align their section boundaries and public gutters. Internal component spacing is not automatically a major-section gap. Public compact/checkout modes must not acquire unnecessary promotional whitespace, repeat headers, or extra sections. Workspace keeps its functional navigation layout and dense geometry while using the common visual roles. Do not place a second public header or hero inside private pages.
 
+### Customer task forms — shared checkout panel (6 December 2026)
+
+The owner's checkout screenshot is the surface reference for every Orders request and action form, not a new field schema. Reuse the existing `public-auth-task-container` treatment used by Auth and Checkout:
+
+| Role | Existing shared value |
+| --- | --- |
+| Panel | `--public-home-surface` (22% lime tint), 2px `--public-home-surface-border`, 14px `--public-home-surface-radius` |
+| Resting ordinary input | `--public-task-field-surface` (#E8EED7), including filled and invalid idle fields |
+| Focus and native controls | Existing ordinary-field internal focus mark; native checkbox/radio/file and forced-colour affordances retained |
+| Measure and spacing | Same 680px maximum task measure, responsive padding, fold-pane containment and grid reflow as Checkout |
+| Actions and prices | Existing borderless 6px labelled actions; full-width form primary actions; quiet receipt separators and unchanged authoritative amounts |
+
+Apply the single panel to the paid Submit Request / Amendment / Pickup journeys, all attached `OrderServiceFrame` forms (Drop Docs, Vault directory, Track, Review, Subscribe, Referral, View Response), and the invoice chooser. Contribute and Review & Pay already use the shared checkout surface. Keep the real Orders table first and render selected attached forms below it, never above or inside it. The Request and Actions menu groups remain distinct; eligible invoice downloads and all-invoices selection belong inside Actions. Preserve the existing per-row menu and all authenticated ownership, availability and payment rules.
+
+Do not copy unrelated customer-profile fields from the screenshot into other services, restore previously retired checkout fields, add a second panel or invent any prices. The exact-file Vault route retains its independent secure-access presentation. This scoped task-panel exception to ordinary white cards and translucent field tint does not change non-task pages.
+
 ### Existing bordered closing section
 
 Use ClosingBand for an already-present closing section. Never append one to a route merely for uniformity.
