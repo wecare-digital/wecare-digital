@@ -4,7 +4,8 @@ A customer basket pays ONE Express amount, not one amount per line:
 * Contribute: ₹15 within its existing exact ₹300 gross contract.
 * Vault: ₹25 once per standalone Vault checkout.
 * Submit Request: ₹15 once per standalone checkout.
-* The other 26 customer SKUs: ₹45 once per checkout.
+* Shipment Track: free nonpayment action; never enters paid checkout.
+* The other 25 customer SKUs: ₹45 once per checkout.
 The unlisted commerce verification SKUs are internal QA, not customer items.
 
 Customer payment amounts are now calculated by unified_pricing.py using
@@ -25,6 +26,8 @@ SUBMIT_REQUEST_PRODUCT_ID = "f829697a-b1db-5c4e-bfce-51d1487278a7"
 SUBMIT_REQUEST_VARIANT_ID = "RSR7M2P9"
 VAULT_EXPRESS_PAISE = 2_500
 STANDARD_EXPRESS_PAISE = 4_500
+SHIPMENT_TRACK_PRODUCT_ID = "f45dec5c-5bcc-5fca-9c50-5f63b57554d2"
+SHIPMENT_TRACK_VARIANT_ID = "SHT8M5P3"
 VAULT_PRODUCT_ID = "d4cfc6e8-10b3-5c47-94c8-3c69f4c03907"
 VAULT_VARIANT_ID = "RVT6K4Q8"
 CONTRIBUTE_PRODUCT_ID = "24fa0f39-330b-5365-b7eb-9caf27ad37f1"
@@ -63,6 +66,10 @@ def expected_express_paise(product_id: object, variant_id: object) -> int:
     """
     product = str(product_id or "").strip().lower()
     variant = str(variant_id or "").strip()
+    if product == SHIPMENT_TRACK_PRODUCT_ID or variant == SHIPMENT_TRACK_VARIANT_ID:
+        if product != SHIPMENT_TRACK_PRODUCT_ID or variant != SHIPMENT_TRACK_VARIANT_ID:
+            raise ValueError("SHIPMENT_TRACK_VARIANT_POLICY_UNVERIFIED")
+        return 0
     if product == SUBMIT_REQUEST_PRODUCT_ID or variant == SUBMIT_REQUEST_VARIANT_ID:
         if product != SUBMIT_REQUEST_PRODUCT_ID or variant != SUBMIT_REQUEST_VARIANT_ID:
             raise ValueError("SUBMIT_REQUEST_VARIANT_POLICY_UNVERIFIED")
@@ -107,6 +114,8 @@ def frozen_customer_cart_express_paise(items: Sequence[Mapping[str, Any]]) -> in
         if not isinstance(item, Mapping):
             raise ValueError("EXPRESS_INVALID_LINE")
         expected = expected_express_paise(item.get("productId"), item.get("variantId"))
+        if str(item.get("productId") or "").strip().lower() == SHIPMENT_TRACK_PRODUCT_ID:
+            raise ValueError("SHIPMENT_TRACK_FREE_NONPAYMENT_ONLY")
         if expected == 0 or str(item.get("productId") or "").strip().lower() == CONTRIBUTE_PRODUCT_ID:
             raise ValueError("EXPRESS_SEPARATE_CONTRIBUTE_OR_QA_REQUIRED")
         fees.add(verified_registered_fee(item.get("expressPaise"), expected))
