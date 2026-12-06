@@ -621,13 +621,24 @@ async function runAppointmentGate(browser){
     const shell=dropdown.locator('[data-public-picker-search]');
     assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
     await search.focus();
-    const skin=await shell.evaluate(el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector('input'));return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.borderBottomColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(el.querySelector('input'),'::placeholder').opacity};});
-    assert.deepEqual(skin,{radius:'0px',bg:'rgb(242, 249, 222)',bottom:'2px',color:'rgb(107, 114, 128)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'},'Unified checkout search');
+    // Match the gallery's condition-based focus observation. A synchronous
+    // sample can see the initial lime underline while the portal settles.
+    // Still fail if the real focused search never reaches the approved grey.
+    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.borderBottomColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
+    try {
+      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).borderBottomColor==='rgb(107, 114, 128)',await search.elementHandle(),{timeout:5000});
+    } catch (error) {
+      const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
+      throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
+    }
+    const expectedSearchSkin={radius:'0px',bg:'rgb(242, 249, 222)',bottom:'2px',color:'rgb(107, 114, 128)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
+    assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
 
     await search.fill('not-a-real-option');
     assert.equal(await dropdown.getByRole('option').count(),0);
     assert.equal(await dropdown.getByText('No matching items').count(),1);
     await search.fill('Apollo');
+    assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search stays focused while typing');
     assert.equal(await dropdown.getByRole('option').count(),1);
     assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
     assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
