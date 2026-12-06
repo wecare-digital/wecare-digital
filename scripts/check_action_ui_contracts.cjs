@@ -85,6 +85,7 @@ for (const file of watched) {
 }
 
 const orders = read('src/components/orders/OrdersPage.tsx');
+const orderActions = read('src/components/orders/OrderActionsMenu.tsx');
 const tokens = read('src/styles/tokens.css');
 const css = read('src/styles/inner-ux.css');
 const app = read('src/pages/_app.tsx');
@@ -108,7 +109,7 @@ assert.match(staffOrders, /aria-label=\{ `Copy full order ID/, 'Staff Copy must 
 for (const [name, pattern] of Object.entries({
   'Orders 8px Copy gap': /\.ord-id-line\s*\{[^}]*\bgap:\s*8px\b/,
   'Orders 44px Copy target': /\.ord-copy\{[^}]*inline-size:44px;min-inline-size:44px/,
-  'Orders 44px invoice target': /\.ord-account-action,\.ord-copy,\.ord-inv\{[^}]*block-size:44px/,
+
   'Orders action cell shares row alignment': /<td className="ord-td ord-invoice-cell">/,
   'Orders row contents are vertically centered': /\.ord-td\s*\{[^}]*\bvertical-align:\s*middle\b/,
   'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
@@ -118,6 +119,10 @@ for (const [name, pattern] of Object.entries({
 })) {
   assert.match(orders, pattern, 'Missing contract: ' + name);
 }
+assert.match(orderActions, /\.orm-more\{[^}]*inline-size:44px;min-inline-size:44px;[\s\S]*?block-size:44px;min-block-size:44px/, 'Orders action menu preserves 44px target');
+assert.doesNotMatch(orders, /className="ord-inv"/, 'Invoice downloads belong inside Actions');
+assert.match(orders, /onInvoiceDownload=/, 'Order-owned invoice callback remains wired');
+assert.match(orderActions, /<span>Actions<\/span>/, 'Request and Actions must be separate groups');
 for (const [name, token, expected] of [
   ['toast type size', '--wc-toast-type-size', '16px'],
   ['toast max width', '--wc-toast-max-width', '360px'],

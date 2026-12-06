@@ -763,39 +763,12 @@ export default function OrdersPage (): React.ReactElement {
                             </td>
                             <td className="ord-td ord-invoice-cell">
                               <span className="ord-invoice-actions">
-                              { invoiceCell === 'absent' || invoiceCell === 'ineligible'
-                                ? (
-                                  <span className="ord-unavailable"
-                                    title="Invoice not available yet"
-                                    aria-label="Invoice not available yet">—</span>
-                                )
-                                : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="ord-inv" data-public-icon-action="quiet"
-                                      disabled={ invoiceCell === 'busy' }
-                                      aria-busy={ invoiceCell === 'busy' ? true : undefined }
-                                      aria-label={ invoiceCell === 'busy'
-                                        ? 'Preparing invoice'
-                                        : invoiceCell === 'failed'
-                                          ? 'Try invoice download again'
-                                          : 'Download invoice' }
-                                      title={ invoiceCell === 'failed' ? 'Try again' : 'Download invoice' }
-                                      onClick={ () => { void downloadInvoice( order ); } }
-                                    >
-                                      <OrderActionIcon name="download" />
-                                    </button>
-                                  </>
-                                ) }
-                              { featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
-                                && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 ) && (
-                                <button type="button" className="ord-inv" data-public-icon-action="quiet" title="All invoices"
-                                  aria-label={ 'All invoices for ' + order.orderNumber } onClick={ () => openInvoiceChoice( order ) }>
-                                  <OrderActionIcon name="copy_all" />
-                                </button>
-                              ) }
                               <OrderActionsMenu orderNumber={ order.orderNumber }
+                                 onInvoiceDownload={ invoiceCell !== 'absent' && invoiceCell !== 'ineligible' ? () => { void downloadInvoice( order ); } : undefined }
+                                 invoiceBusy={ invoiceCell === 'busy' }
+                                 onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
+                                   && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
+                                   ? () => openInvoiceChoice( order ) : undefined }
                                  onService={ action => openAttached( action ) }
                                  onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
                                  onRequest={ id => {
@@ -824,12 +797,11 @@ export default function OrdersPage (): React.ReactElement {
                               <td className="ord-td"><span className="ord-status ord-status-firm">Paid</span>
                                 { !paid.saved && <span className="ord-subdate">Saving request</span> }</td>
                               <td className="ord-td ord-invoice-cell">
-                                { featureFlags.invoiceDownload && <button type="button" className="ord-inv" data-public-icon-action="quiet" title="Download request invoice"
-                                  disabled={ invoiceState[ paid.referenceId ] === 'busy' }
-                                  aria-busy={ invoiceState[ paid.referenceId ] === 'busy' || undefined }
-                                  aria-label="Download request invoice" onClick={ () => { void downloadInvoice( order, paid.referenceId ); } }>
-                                  <OrderActionIcon name="download" />
-                                </button> }
+                                { featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
+                                  && ( order.createdAt as number ) > 0 && paid.referenceId && <OrderActionsMenu invoiceOnly
+                                  orderNumber={ order.orderNumber } invoiceTarget={ paid.requestReference || paid.referenceId }
+                                  invoiceBusy={ invoiceState[ paid.referenceId ] === 'busy' }
+                                  onInvoiceDownload={ () => { void downloadInvoice( order, paid.referenceId ); } } /> }
                               </td>
                             </tr>
                           ) ) }
@@ -1133,8 +1105,7 @@ export default function OrdersPage (): React.ReactElement {
             font-weight:600;white-space:normal;overflow-wrap:anywhere;
           }
           .ord-status-firm .ord-status-label{font-weight:700}
-          /* Keep the two action slots aligned, including orders with no invoice.
-             The unavailable placeholder occupies the invoice slot but is not a control. */
+          /* One row action menu; invoice eligibility is enforced inside the menu. */
           .ord-th:last-child,.ord-invoice-cell{inline-size:1%;white-space:nowrap}
           .ord-th:last-child{text-align:center}
           .ord-invoice-cell{text-align:end}
