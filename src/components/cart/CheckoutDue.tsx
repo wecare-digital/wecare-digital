@@ -5,7 +5,7 @@ import { getSession, restoreSession, restoreRejectedSession } from '../../lib/cu
 import { formatPaiseINR } from '../../lib/money';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
-import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
 
@@ -168,6 +168,7 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
         return;
       }
       const gateway = new window.Razorpay( {
+        ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId, amount, currency: 'INR',
         name: 'WECARE.DIGITAL', description: 'Original invoice payment',
         theme: { color: '#1a3a2a' },
