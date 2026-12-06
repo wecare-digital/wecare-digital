@@ -14,7 +14,7 @@ import { vaultCheckoutReturnFor, forgetVaultCheckoutReturn } from '../../lib/vau
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, failedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const CHECKOUT_STATUS_URL = `${ API_BASE }/ecommerce/checkout/status`;
@@ -81,6 +81,7 @@ export default function CheckoutStatus (): React.ReactElement {
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
   const [ resumeBusy, setResumeBusy ] = useState( false );
   const [ resumeNote, setResumeNote ] = useState( '' );
+  const [ windowExpired, setWindowExpired ] = useState( false );
   const resumeInFlight = useRef( false );
 
   const resumePayment = async () => {
@@ -118,6 +119,9 @@ export default function CheckoutStatus (): React.ReactElement {
         setResumeNote( 'The payment window is unavailable. Please try again later.' );
         return;
       }
+      let failedWindow = false;
+      clearFailedPaymentWindow( attemptId );
+      setWindowExpired( false );
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, amount: options.amountPaise, currency: 'INR', order_id: options.orderId,
@@ -138,9 +142,15 @@ export default function CheckoutStatus (): React.ReactElement {
           } catch { /* The independent provider status remains the authority. */ }
           finally { if ( current() ) window.location.reload(); else release(); }
         },
-        modal: { ondismiss: () => { if ( !verifying ) { release(); if ( current() ) setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } } },
+        modal: { ondismiss: () => { if ( !verifying && !failedWindow ) { release(); if ( current() ) setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } } },
       } );
-      gateway.on( 'payment.failed', () => setResumeNote( 'Payment was not confirmed. Check its status before trying again.' ) );
+      expireOnPaymentFailure( gateway, () => {
+        if ( verifying ) return;
+        failedWindow = true;
+        rememberFailedPaymentWindow( attemptId );
+        release();
+        if ( current() ) { setWindowExpired( true ); window.location.reload(); }
+      } );
       gateway.open();
       opened = true;
     } catch { setResumeNote( 'Could not check your existing payment. Please check again.' ); }
@@ -212,6 +222,8 @@ export default function CheckoutStatus (): React.ReactElement {
       if ( stale() ) return true;
       const attempt = data.attempt || {};
       const nextView = viewFor( attempt.status, attempt.orderNumber );
+      if ( isPaid( attempt.status ) ) clearFailedPaymentWindow( attemptId );
+      setWindowExpired( !isPaid( attempt.status ) && failedPaymentWindow( attemptId ) );
       const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
       setReceipt( reviewed && reviewed.charges.totalPaise === attempt.amountPaise
         && attempt.currency === reviewed.currency ? reviewed : null );
@@ -265,7 +277,9 @@ export default function CheckoutStatus (): React.ReactElement {
     };
   }, [ poll ] );
 
-  const copy = COPY[ view ];
+  const copy = windowExpired && ( view === 'confirming' || view === 'failed' )
+    ? { title: 'Payment window expired', note: 'The payment failed. No new order is created until payment is verified. We are checking the original payment automatically.' }
+    : COPY[ view ];
 
   return (
     <>
@@ -307,7 +321,7 @@ export default function CheckoutStatus (): React.ReactElement {
             <CheckoutReceipt quote={ receipt } />
             { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" type="button"
               disabled={ resumeBusy } aria-busy={ resumeBusy } onClick={ () => { void resumePayment(); } }>
-              { resumeBusy ? 'Checking payment…' : 'Continue existing payment' }
+              { resumeBusy ? 'Checking payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }
             </button></div> }
             { resumeNote && <p role="status" className="co-note">{ resumeNote }</p> }
           </section> }
