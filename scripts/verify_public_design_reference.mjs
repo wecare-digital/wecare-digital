@@ -51,6 +51,7 @@ const components = [
   'src/components/ui/InfoTooltip.tsx',
   'src/components/ui/Table.tsx',
   'src/lib/scrollLock.ts',
+  'src/lib/dialogKeyboard.ts',
   'src/lib/design-tokens.ts',
   'src/components/PublicSearchDropdown.tsx',
   'src/components/PublicSearchControls.tsx',

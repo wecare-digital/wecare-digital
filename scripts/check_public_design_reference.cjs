@@ -52,6 +52,7 @@ const assertions = [
   [browser, 'await verifyWorkspaceControls({ browser, root, output, AxeBuilder })'],
   [browser, 'await verifyWorkspaceDataPresentation({ browser, root, output, AxeBuilder })'],
   [browser, 'await verifyWorkspaceDialogs({ browser, root, output, AxeBuilder })'],
+  [browser, "'src/lib/dialogKeyboard.ts'"],
   [read('scripts/public_qa_origin.mjs'), 'export async function verifyQaRevision'],
   [read('scripts/verify_public_browser.mjs'), 'Deployment changed during public browser QA'],
   [read('scripts/verify_public_button_theme.mjs'), 'Deployment changed during button QA'],
