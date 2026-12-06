@@ -29,6 +29,10 @@ try {
       await panel.waitFor({state:'visible'});
       assert.equal(await trigger.getAttribute('aria-expanded'),'true');
       assert.equal(await panel.evaluate(el => getComputedStyle(el).borderRadius),'8px');
+      await search.focus();
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(107, 114, 128)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');
       const rect = await panel.evaluate(el => {
         const a = el.getBoundingClientRect(), v = window.visualViewport;
         const left = v?.offsetLeft ?? 0, top = v?.offsetTop ?? 0;

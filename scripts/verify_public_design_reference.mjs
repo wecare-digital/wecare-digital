@@ -174,6 +174,9 @@ try {
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
       assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertSquareSearch('idle');
+      const placeholder = await search.getAttribute('placeholder');
+      assert.ok(placeholder,'Search retains its real placeholder');
+      assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Idle placeholder visible');
       await search.focus();
       // Focus and the browser's computed container style can settle on
       // separate frames after the accessibility scan. Require both, with
@@ -183,12 +186,17 @@ try {
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(242, 249, 222)','Shared active tint');
-        assert.notEqual(focused.underlineColor,idle.underlineColor,'Visible focus underline');
+        assert.equal(idle.underlineColor,'rgb(209, 244, 112)','Existing lime idle underline');
+        assert.equal(focused.underlineColor,'rgb(107, 114, 128)','Existing neutral-grey focus underline');
+        assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
       }
       await assertSquareSearch('focus');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused placeholder hidden');
+      assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute unchanged');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
+      assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
       assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius==='0px'),'Square accessories retain touch targets');
@@ -203,11 +211,18 @@ try {
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
       await assertSquareSearch('cleared');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Cleared focused hint remains hidden');
+      await search.blur();
+      assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Empty placeholder restored on blur');
+      assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute remains unchanged');
       assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
       assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
+      await combo.focus();
+      assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
+      if (!scenario.forcedColors) await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderBottomColor==='rgb(107, 114, 128)',await combo.elementHandle());
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
       const pickerRadii=await combo.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear')].map(node=>getComputedStyle(node).borderRadius));
