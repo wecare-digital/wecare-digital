@@ -9,8 +9,8 @@ export type ServicePayment = { referenceId: string; sku: string; amountPaise: nu
 export function servicePaymentLabel ( sku: string ): string {
   return sku === 'SHP7Q4N9' ? 'Pickup Request' : sku === 'RDD9P3M7' ? 'Drop Docs' : sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
 }
-type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]> };
-const EMPTY: History = { rows: {}, payments: {} };
+type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]>; trackUnavailable: Record<string, boolean> };
+const EMPTY: History = { rows: {}, payments: {}, trackUnavailable: {} };
 
 type CustomerUpdate = { text: string; postedAt: number };
 export type CustomerRequest = {
@@ -79,13 +79,16 @@ export function useCustomerOrderRequests (
             body: JSON.stringify( { action: 'request-service-web-summaries', orderNumbers: batch } ),
           } );
           if ( !response.ok ) return;
-          const body = await response.json() as { requestsByOrder?: Record<string, unknown>; servicePaymentsByOrder?: Record<string, unknown> };
+          const body = await response.json() as { requestsByOrder?: Record<string, unknown>; servicePaymentsByOrder?: Record<string, unknown>; trackUnavailableByOrder?: unknown };
           if ( !body.requestsByOrder || run.signal.aborted ) return;
           const result = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.requestsByOrder, number ) ).map( number => [ number, parseRequests( body.requestsByOrder?.[ number ] ) ] ) );
           const paid = Object.fromEntries( batch.filter( number => Object.prototype.hasOwnProperty.call( body.servicePaymentsByOrder || {}, number ) )
             .map( number => [ number, parsePayments( body.servicePaymentsByOrder?.[ number ] ) ] ) );
+          const unavailable = Array.isArray( body.trackUnavailableByOrder ) ? body.trackUnavailableByOrder : [];
+          const trackUnavailable = Object.fromEntries( Object.keys( result ).map( number => [ number, unavailable.includes( number ) ] ) );
           setLoaded( current => ( { token, rows: { ...( current?.token === token ? current.rows : {} ), ...result },
-            payments: { ...( current?.token === token ? current.payments : {} ), ...paid } } ) );
+            payments: { ...( current?.token === token ? current.payments : {} ), ...paid },
+            trackUnavailable: { ...( current?.token === token ? current.trackUnavailable : {} ), ...trackUnavailable } } ) );
         } catch {
           return;
         }
