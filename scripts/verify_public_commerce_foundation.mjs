@@ -42,6 +42,8 @@ try {
         }
         if (path === '/auth/' || path === '/orders/') {
           const field = page.locator('.phone-control > input');
+          await field.blur();
+          assert.equal(await page.locator('.phone-control').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(232, 238, 215)', 'Task field surface');
           await field.focus();
           const style = await page.locator('.phone-control').evaluate(el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineWidth,border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};});
           assert.equal(style.radius, '6px');
