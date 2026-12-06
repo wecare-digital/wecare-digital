@@ -203,15 +203,17 @@ async function verifyCatalogEditor({browser,root,output}){
     '../../../lib/canonicalFlows':'export const publishedFlowById=()=>undefined;',
     '../../../lib/metaPixel':'export const metaRetailerId=()=>"";',
     '../../../config/analytics':'export const META={catalogId:"synthetic-catalog"};',
-    '../../../api/client':'const forbidden=()=>{window.__catalogWrites++;throw Error("Forbidden fixture write");}; export const listCatalogProductsAdmin=async()=>[{id:"synthetic-item",retailerId:"QA-RETAILER",name:"Synthetic product",price:"₹1,234.50",description:"Synthetic description",imageUrl:"https://example.invalid/art.png",url:"https://example.invalid/product",availability:"in stock"}]; export const authFetch=async()=>({ok:true,json:async()=>({source:"AWS_PRODUCTS_TABLE",total:0,products:[]})}); export const createCatalogProduct=forbidden,updateCatalogProduct=forbidden,deleteCatalogProduct=forbidden; export const getCatalogProducts=async()=>[],listFlows=async()=>[];'
+    '../../../api/client':'const forbidden=()=>{window.__catalogWrites++;throw Error("Forbidden fixture write");}; export const listCatalogProductsAdmin=async(id)=>{window.__catalogReads.push(["provider",id]);return [{id:"synthetic-item",retailerId:"QA-RETAILER",name:"Synthetic product",price:"₹1,234.50",description:"Synthetic description",imageUrl:"https://example.invalid/art.png",url:"https://example.invalid/product",availability:"in stock"}];}; export const authFetch=async(url)=>{window.__catalogReads.push(["master",url]);if(url!=="https://example.invalid/api/native-catalog/products")throw Error("Unexpected master fixture endpoint");return {ok:true,json:async()=>({source:"AWS_PRODUCTS_TABLE",total:0,products:[]})};}; export const createCatalogProduct=forbidden,updateCatalogProduct=forbidden,deleteCatalogProduct=forbidden; export const getCatalogProducts=async()=>[],listFlows=async()=>[];'
   };
   const code=(await build({absWorkingDir:root,stdin:{contents:[
     "import React from 'react';",
     "import {createRoot} from 'react-dom/client';",
     "import CatalogBuilderPage from './src/components/workspace/whatsapp/catalog-builder';",
-    "window.__catalogWrites=0;",
+    "window.__catalogWrites=0;window.__catalogReads=[];",
     "createRoot(document.getElementById('root')).render(<div className='layout workspace-shell'><main className='main-content workspace-main'><CatalogBuilderPage embedded/></main></div>);"
-  ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+  ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',// Next normally substitutes this public environment value at compile time.
+  // The standalone browser bundle must supply its own non-routable fixture value.
+  define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_API_BASE':'"https://example.invalid/api"'},plugins:[{
     name:'catalog-fixture-boundary',setup(b){
       // The real Select -> Popover uses the Next router singleton. Keep the
       // browser bundle free of Next server modules while testing its lifecycle.
@@ -241,6 +243,9 @@ export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Un
       const editor=page.locator('[data-workspace-catalog-editor]');
       const label=name=>editor.getByLabel(name,{exact:true});
       await editor.getByRole('heading',{name:'New product'}).waitFor();
+      await page.getByRole('heading',{name:'Products in catalog (1)',exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.__catalogReads),[['provider','synthetic-catalog'],['master','https://example.invalid/api/native-catalog/products']]);
+      assert.deepEqual(errors,[],'Catalogue fixture initialization');
       for(const name of ['SKU / Retailer ID *','Name *','Price (₹) *','Brand','Image URL (public https)','Product link','Description']){
         const field=label(name);await field.waitFor();
         assert.equal(await field.evaluate(el=>el.labels?.length),1,name+' native label association');
@@ -283,7 +288,12 @@ export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Un
       assert.equal(await label('Brand').inputValue(),'WECARE.DIGITAL');
       assert.equal(await page.evaluate(()=>window.__catalogWrites),0);
       assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+      assert.deepEqual(await page.evaluate(()=>window.__catalogReads),[['provider','synthetic-catalog'],['master','https://example.invalid/api/native-catalog/products']]);
       evidence.push({...scenario,geometry,syntheticOnly:true,nativeLabels:true,writes:0});
+    }catch(error){
+      await page.screenshot({path:join(output,'workspace-catalog-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});
+      console.error('Catalogue fixture failure '+scenario.name+': '+JSON.stringify({errors,requests}));
+      throw error;
     }finally{await context.close();}
   }
   await writeFile(join(output,'workspace-catalog-editor.json'),JSON.stringify(evidence,null,2));
