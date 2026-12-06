@@ -5391,7 +5391,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v10-swap{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:var(--public-brand-lime);color:var(--public-brand-green);border:0;border-radius:50%;font-size:24px;font-weight:600;padding:0;cursor:pointer}
         .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
         .nc-v10-utility-pane{min-width:0;position:relative}
-        .nc-v10-utility-pane .vl-live-world-search{min-height:72px;border:0;border-bottom:2px solid var(--public-brand-lime);background:transparent}
+        .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
         .nc-v10-utility-pane .vl-live-world-search input{font-size:18px;font-weight:650;min-width:0;color:var(--public-brand-green)}
         .nc-v10-world-datetime{display:block;margin-top:20px;min-width:0}
         .nc-v10-world-datetime strong{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(25px,2.45vw,36px);font-weight:650;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
@@ -5431,7 +5431,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-hero-clock{min-width:0;align-self:center;margin:0}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{align-self:stretch;margin:28px 0 0;width:100%;max-width:none}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:17px 0 0;align-self:stretch;width:100%;min-width:0;max-width:100%;container-type:inline-size}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{border:0;border-radius:0;padding:0;min-height:var(--public-search-compact-height);background:transparent;box-shadow:none}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{padding:0;min-height:var(--public-search-compact-height);box-shadow:none}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
@@ -5521,7 +5521,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px;padding:0;border:0;background:transparent}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px;padding:0}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:16px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head small{font-size:13px;color:#536259;font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>small{font-size:12px;color:#536259}

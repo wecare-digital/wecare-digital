@@ -153,7 +153,7 @@
 ) {
   --public-hover-radius: var(--public-search-radius);
 }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.public-search-clear, .voice-search-mic) {
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.public-search-clear, .voice-search-mic):not(:where([data-public-search-field] > *)) {
   --public-hover-radius: var(--public-search-radius);
   border-radius: var(--public-search-radius);
 }

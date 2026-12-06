@@ -191,10 +191,12 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         onClick={ !unavailable ? toggle : undefined }
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path className="voice-search-mic-glyph" d={ VOICE_SEARCH_MIC_PATH } />
+          { listening || starting
+            ? <rect className="voice-search-mic-glyph" x="5" y="5" width="14" height="14" rx="1" />
+            : <path className="voice-search-mic-glyph" d={ VOICE_SEARCH_MIC_PATH } /> }
         </svg>
       </button>
-      <span id={ statusId } className={ `voice-search-status${feedback ? ' is-visible' : ''}` } role="status" aria-live="polite" aria-atomic="true">
+      <span id={ statusId } className={ `voice-search-status${feedback ? ' is-visible' : listening || starting ? ' is-active' : ''}` } role="status" aria-live="polite" aria-atomic="true">
         { feedback || ( starting ? 'Starting voice search' : listening ? 'Listening for your search' : '' ) }
       </span>
       <style jsx>{`
