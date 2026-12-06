@@ -5,7 +5,7 @@ import pytest
 
 from lambda_utils.ecommerce import f004_customer_view as view, order_keys, website_submit_request
 
-NUMBER = "WD-ORD-ABC12345"
+NUMBER = "WD-ORD-ABC23456"
 OID = "fixture-order"
 OWNER = "fixture-owner"
 REPLY_ID = "12345678-1234-4234-8234-123456789abc"
@@ -106,7 +106,7 @@ def test_track_reply_round_trip_is_owner_only_and_private_data_not_projected():
     {"channel": "whatsapp"}, {"flowCode": "other"}, {"websiteNonpaymentService": "referral"},
     {"paymentRequired": True}, {"paymentAttemptId": "another-payment"},
     {"paymentStatus": "paid"}, {"flowToken": "website:F006-website-v1:" + "c"*64},
-    {"websiteNonpaymentFingerprint": "invalid"}, {"targetReference": "WD-ORD-OTHER123"},
+    {"websiteNonpaymentFingerprint": "invalid"}, {"targetReference": "WD-ORD-DEF23456"},
     {"orderId": ""}, {"customerId": ""}])
 def test_wrong_track_contract_refused(changes):
     row = track(**changes)
