@@ -326,13 +326,13 @@
   {
     "id": "fixed-28",
     "name": "Shipment · Track",
-    "basePaise": 4900,
-    "supplyGstPaise": 882,
-    "delightPaise": 28,
-    "expressPaise": 4500,
-    "convenienceFeePaise": 256,
-    "convenienceGstPaise": 46,
-    "totalPayablePaise": 10556,
+    "basePaise": 0,
+    "supplyGstPaise": 0,
+    "delightPaise": 0,
+    "expressPaise": 0,
+    "convenienceFeePaise": 0,
+    "convenienceGstPaise": 0,
+    "totalPayablePaise": 0,
     "workflow": "collect"
   },
   {
