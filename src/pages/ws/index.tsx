@@ -137,11 +137,11 @@ const WsHome: React.FC<PageProps> = ( { signOut, user } ) => {
             transition:border-color var(--transition-normal,0.15s ease), box-shadow var(--transition-normal,0.15s ease);
           }
           .ws-home-card:hover{
-            border-color:var(--accent,#1a3a2a);
+            border-color:var(--accent,#1a1a1a);
             box-shadow:var(--shadow-md,0 2px 8px rgba(0,0,0,0.06));
           }
           .ws-home-card:focus-visible{
-            outline:2px solid var(--accent,#1a3a2a);
+            outline:2px solid var(--accent,#1a1a1a);
             outline-offset:2px;
           }
           .ws-home-card-icon{
@@ -153,7 +153,7 @@ const WsHome: React.FC<PageProps> = ( { signOut, user } ) => {
             flex:0 0 auto;
             border-radius:var(--radius-lg,12px);
             background:var(--lime,#d1f470);
-            color:var(--accent,#1a3a2a);
+            color:var(--accent,#1a1a1a);
           }
           .ws-home-card-text{
             display:flex;
