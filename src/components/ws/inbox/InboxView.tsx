@@ -426,7 +426,7 @@ const InboxView: React.FC = () => {
           font:inherit; font-weight:600; font-size:14px; cursor:pointer;
         }
         .ib-ghost:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-ghost:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+        .ib-ghost:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         .ib-note{ margin:0; font-size:14px; color:var(--text-muted,#6b7280); }
         .ib-error{
@@ -462,12 +462,12 @@ const InboxView: React.FC = () => {
           background:var(--surface,#fff); text-align:left; cursor:pointer; font:inherit;
         }
         .ib-row:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-row.active{ border-color:var(--accent,#1a3a2a); background:var(--lime-tint,rgba(209,244,112,0.22)); }
-        .ib-row:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:-2px; }
+        .ib-row.active{ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); }
+        .ib-row:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
         .ib-avatar{
           flex:0 0 auto; width:40px; height:40px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
-          background:var(--lime,#d1f470); color:var(--accent,#1a3a2a);
+          background:var(--lime,#d1f470); color:var(--accent,#1a1a1a);
           font-weight:700; font-size:13px;
         }
         .ib-rowmeta{ min-width:0; flex:1 1 auto; display:grid; gap:3px; }
@@ -506,11 +506,11 @@ const InboxView: React.FC = () => {
           border-radius:var(--radius-lg,12px);
         }
         .ib-back:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-back:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:-2px; }
+        .ib-back:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
         .ib-thead-avatar{
           flex:0 0 auto; width:38px; height:38px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
-          background:var(--lime,#d1f470); color:var(--accent,#1a3a2a);
+          background:var(--lime,#d1f470); color:var(--accent,#1a1a1a);
           font-weight:700; font-size:13px;
         }
         .ib-thead-meta{ min-width:0; display:grid; gap:1px; }
@@ -536,7 +536,7 @@ const InboxView: React.FC = () => {
           border-bottom-left-radius:var(--radius-sm,6px);
         }
         .ib-bubble.out{
-          background:var(--accent,#1a3a2a); color:#fff;
+          background:var(--accent,#1a1a1a); color:#fff;
           border-bottom-right-radius:var(--radius-sm,6px);
         }
         .ib-bubble.revoked{ opacity:0.85; }
@@ -568,10 +568,10 @@ const InboxView: React.FC = () => {
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a3a2a); color:#fff; cursor:pointer;
+          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
         }
         .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; }
-        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a3a2a); outline-offset:2px; }
+        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         /* ======================================================================
          * MOBILE master/detail swap: show the list OR the thread, full-screen.
