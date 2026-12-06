@@ -41,4 +41,18 @@ const added=css.slice(css.indexOf('/* Protected Workspace portals'));
 assert.ok(added.startsWith('/* Protected Workspace portals'));
 for(const line of added.split('\n').filter(l=>l.trim().startsWith('.'))) assert.ok(line.trim().startsWith('.ui-popover[data-workspace-popover'),line);
 for(const [file,contract] of [['Select.tsx','onChange: ( value: string ) => void'],['DateField.tsx','YYYY-MM-DD'],['TimeField.tsx','HH:MM'],['DateTimeField.tsx','YYYY-MM-DDTHH:MM'],['ColorField.tsx','onChange']]) assert.ok(read('src/components/ui/'+file).includes(contract),file);
+// Shared Workspace picker skin is deliberately bounded and absent from public CSS.
+const shell=read('src/styles/workspace-shell.css');
+const pickerStart=shell.indexOf('/* Phase 8.5b: shared staff picker field surfaces.');
+const pickerEnd=shell.indexOf('/* Phase 8.2:',pickerStart);
+assert.ok(pickerStart>=0&&pickerEnd>pickerStart);
+const pickerSkin=shell.slice(pickerStart,pickerEnd);
+for(const marker of ['.ui-date-input','.ui-select-trigger','[data-public-design-scope] *','.public-form-select *','[data-ui-raw] *','[data-public-ui] *',':not(:disabled):not([aria-invalid="true"])','background-color:var(--public-control-surface)!important','border:0!important','3px 16px','background-image:var(--control-arrow),linear-gradient','@media(forced-colors:active)','outline:2px solid Highlight!important'])assert.ok(pickerSkin.includes(marker),marker);
+const {createRequire}=await import('node:module');
+const {public:publicCss,workspace:staffCss}=createRequire(import.meta.url)('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
+assert.ok(!publicCss.includes('Phase 8.5b: shared staff picker field surfaces.'));
+assert.ok(staffCss.includes('Phase 8.5b: shared staff picker field surfaces.'));
+const browserFixture=read('scripts/verify_workspace_controls.mjs');
+assert.ok(browserFixture.includes('visible high-contrast outline'));
+assert.ok(browserFixture.includes('focus geometry'));
 console.log('Workspace control contracts passed: stale-search guards, keyboard, scoped picker geometry, and unchanged value signatures.');

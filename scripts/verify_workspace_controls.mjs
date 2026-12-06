@@ -102,6 +102,49 @@ export async function listFlowSubmissions(){return [];}
       const values=()=>page.locator('#fixture-form').evaluate(form=>Object.fromEntries(new FormData(form)));
       assert.deepEqual(await values(),{filter:'a',date:'2026-12-04',time:'09:07',scheduled:'2026-12-05T10:07'});
       const filter=page.getByRole('combobox',{name:'Filter',exact:true});
+      // Shared field skin: current values remain unchanged. Actual controls,
+      // both directions, pointer-independent focus and system high contrast.
+      const standaloneDate=page.locator('#fixture-form > .ui-field').nth(1).locator('.ui-date-input');
+      const fieldSkin=async(locator)=>locator.evaluate(el=>{
+        const s=getComputedStyle(el),r=el.getBoundingClientRect();
+        return {background:s.backgroundColor,border:s.borderTopWidth+' '+s.borderRightWidth+' '+s.borderBottomWidth+' '+s.borderLeftWidth,
+          radius:s.borderTopLeftRadius,shadow:s.boxShadow,outline:s.outlineStyle,outlineWidth:s.outlineWidth,
+          image:s.backgroundImage,position:s.backgroundPosition,size:s.backgroundSize,width:r.width,height:r.height};
+      });
+      const focusEvidence=[];
+      await page.mouse.move(0,0);
+      for(const [name,field] of [['select',filter],['date',standaloneDate]]){
+        await field.waitFor();
+        const rest=await fieldSkin(field);
+        assert.equal(rest.background,'rgba(209, 244, 112, 0.22)',name+' resting tint');
+        assert.equal(rest.radius,'6px',name+' resting radius');
+        assert.equal(rest.border,'0px 0px 0px 0px',name+' resting border');
+        await field.focus();await focused(field);
+        const active=await fieldSkin(field);
+        assert.equal(active.background,'rgb(209, 244, 112)',name+' focus tint');
+        assert.equal(active.border,'0px 0px 0px 0px',name+' focus border');
+        assert.equal(active.shadow,'none',name+' no focus glow');
+        assert.equal(active.outline,'none',name+' normal non-perimeter focus');
+        assert.ok(active.image.includes('linear-gradient(rgb(26, 26, 26), rgb(26, 26, 26))'),name+' visible ink mark');
+        assert.ok(active.size.includes('3px 16px'),name+' mark size');
+        assert.ok(scenario.rtl ? /right 4px|calc\(100% - 4px\)/.test(active.position) : /(?:left )?4px/.test(active.position),name+' logical-start mark: '+active.position);
+        if(name==='select')assert.ok(active.image.includes('url('),name+' retains existing arrow');
+        assert.ok(Math.abs(rest.width-active.width)<1&&Math.abs(rest.height-active.height)<1,name+' focus geometry');
+        await opener.focus();
+        assert.equal((await fieldSkin(field)).background,rest.background,name+' blur restores tint');
+        focusEvidence.push({name,rest,active});
+      }
+      await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+      for(const [name,field] of [['select',filter],['date',standaloneDate]]){
+        await field.focus();await focused(field);
+        const highContrast=await fieldSkin(field);
+        assert.equal(highContrast.outline,'solid',name+' system focus');
+        assert.equal(highContrast.outlineWidth,'2px',name+' visible high-contrast outline');
+        focusEvidence.find(x=>x.name===name).highContrast=highContrast;
+      }
+      await opener.focus();
+      await page.emulateMedia({forcedColors:'none',reducedMotion:'reduce'});
+      assert.deepEqual(await values(),{filter:'a',date:'2026-12-04',time:'09:07',scheduled:'2026-12-05T10:07'});
       await filter.click();
       const popup=page.locator('.ui-popover[data-workspace-popover=workspace]');
       await popup.waitFor();
@@ -136,7 +179,7 @@ export async function listFlowSubmissions(){return [];}
       assert.deepEqual(violations,[],scenario.name+' field accessibility');
       assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
       await page.screenshot({path:join(output,'workspace-controls-'+scenario.name+'.png'),animations:'disabled'});
-      evidence.push({...scenario,selectBounds,dateBounds,violations,fixtureValues:await values()});
+      evidence.push({...scenario,selectBounds,dateBounds,focusEvidence,violations,fixtureValues:await values()});
       console.log('Workspace controls '+scenario.name+': stale-result, focus, keyboard, option selection, picker bounds, string values and accessibility passed');
     }catch(error){await page.screenshot({path:join(output,'workspace-controls-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});throw error;}
     finally{await context.close();}
