@@ -635,30 +635,6 @@ export default function OrdersPage (): React.ReactElement {
 
               { /* RIGHT: the order history. Keep the real table mounted even with zero verified rows. */ }
               <div className="ord-main">
-                { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
-                  orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
-                  originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
-                  currency={ invoiceChoice.order.currency } originalAvailable={ INVOICE_ELIGIBLE.has( invoiceChoice.order.status ) }
-                  payments={ servicePayments[ invoiceChoice.order.orderNumber ] || [] }
-                  paymentsReady={ Object.prototype.hasOwnProperty.call( servicePayments, invoiceChoice.order.orderNumber ) }
-                  initialRef={ invoiceChoice.initialRef } busy={ invoiceState }
-                  token={ token } summariesEndpoint={ REQUEST_SUMMARIES_URL } onExpired={ expire }
-                  onRefresh={ () => setRequestRevision( value => value + 1 ) }
-                  onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
-                  onClose={ () => setInvoiceChoice( null ) } /> }
-                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' || selectedRequest?.id === 'request-pickup' ) && (
-                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <p>Choose an order and select { selectedRequest.label }.</p>
-                  </div>
-                ) }
-                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' && selectedRequest.id !== 'request-pickup' ) ) && (
-                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
-                      action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
-                      orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
-                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire } />
-                  </div>
-                ) }
             <section className="ord-list" aria-labelledby="ord-history" aria-busy={ view === 'loading' || checking || dues.state === 'loading' || undefined }>
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history" style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Orders</h2>
@@ -887,6 +863,31 @@ export default function OrdersPage (): React.ReactElement {
                 </div>
               ) }
             </section>
+                { /* Keep every explicitly opened action after the complete order table. */ }
+                { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
+                  orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
+                  originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
+                  currency={ invoiceChoice.order.currency } originalAvailable={ INVOICE_ELIGIBLE.has( invoiceChoice.order.status ) }
+                  payments={ servicePayments[ invoiceChoice.order.orderNumber ] || [] }
+                  paymentsReady={ Object.prototype.hasOwnProperty.call( servicePayments, invoiceChoice.order.orderNumber ) }
+                  initialRef={ invoiceChoice.initialRef } busy={ invoiceState }
+                  token={ token } summariesEndpoint={ REQUEST_SUMMARIES_URL } onExpired={ expire }
+                  onRefresh={ () => setRequestRevision( value => value + 1 ) }
+                  onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
+                  onClose={ () => setInvoiceChoice( null ) } /> }
+                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' || selectedRequest?.id === 'request-pickup' ) && (
+                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
+                    <p>Choose an order and select { selectedRequest.label }.</p>
+                  </div>
+                ) }
+                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' && selectedRequest.id !== 'request-pickup' ) ) && (
+                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
+                    <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
+                      action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
+                      orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
+                      requestsByOrder={ requestSummaries } onClose={ closeAttached } onExpired={ expire } />
+                  </div>
+                ) }
               </div>
             </div>
           ) }
