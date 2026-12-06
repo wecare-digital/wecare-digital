@@ -498,7 +498,18 @@ try {
             return rect.height > 0 && rect.width > 0 && rect.bottom > area.top
               && rect.top < area.bottom && !hidden(row);
           }).length : 0;
+          const blocks = [...windowEl.querySelectorAll('.wt-code,.wt-request,.wt-lanes,.wt-lane')];
+          const overflowBlocks = blocks.filter(block => block.scrollWidth > block.clientWidth + 2).length;
+          const clippedText = area ? [...windowEl.querySelectorAll('.wt-line,.wt-request,.wt-lane-name,.wt-lane-detail')].filter(el => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [...range.getClientRects()].some(rect => rect.width > 0
+              && (rect.left < area.left - 2 || rect.right > area.right + 2));
+          }).length : 1;
           return {width:bounds.width,height:bounds.height,usableHeight,rows:rows.length,visibleRows,
+            overflowBlocks,clippedText,activeSteps:windowEl.querySelectorAll('.wt-step.is-running').length,
+            demoLabel:windowEl.querySelector('.wt-bar-state-label')?.textContent?.trim(),
+            hasProgress:!!windowEl.querySelector('.wt-foot-progress .wt-foot-fill'),
             hidden:!space || hidden(space),footerContained:!!(area && foot && area.bottom <= foot.top + 2 && foot.bottom <= bounds.bottom + 2),
             left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
         });
@@ -506,6 +517,9 @@ try {
           if (metrics.hidden || !metrics.footerContained || metrics.width <= 0 || metrics.height < 240 || metrics.usableHeight < 120
             || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
             result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
+          // Live observations may target the pre-change base; enforce reflow on the candidate export.
+          if (snapshot && (metrics.overflowBlocks || metrics.clippedText || metrics.activeSteps > 1 || metrics.demoLabel !== 'demo trace' || !metrics.hasProgress))
+            result.failures.push('Home runtime code reflow, demo label, focus or progress failed (' + label + ')');
         };
         await page.waitForTimeout(400); // allow the static row entrance animation to settle
         result.runtime = {normal:await measure()};
