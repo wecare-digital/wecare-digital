@@ -107,10 +107,10 @@ assert.ok(climateAlertSource.includes('Weather data from Google Maps.'),'Weather
 assert.ok(climateSource.includes('{ alert.source }') && climateSource.includes('alert.sourcePublisher') && climateAlertSource.includes('first.sourcePublisher || first.source'),'Preserve official warning issuers');
 const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
 const terminalSource=readFileSync('src/components/WorkflowTerminal.tsx','utf8');
-assert.ok(terminalSource.includes('height:clamp(520px,80vh,720px);height:clamp(520px,80svh,720px);min-height:520px'),'Portrait phone trace has a taller responsive window and vh fallback');
+assert.ok(terminalSource.includes('height:clamp(480px,72vh,620px);height:clamp(480px,72svh,620px);min-height:480px'),'Portrait phone trace has a taller responsive window and vh fallback');
 assert.ok(terminalSource.includes('width:100%;min-width:0;height:650px'),'Desktop runtime height remains unchanged');
 assert.ok(terminalSource.includes('.wt-window{height:auto;min-height:340px}') && terminalSource.includes('.wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}'),'Short embedded viewport preserves readable trace and footer');
-assert.ok(contactSource.includes('.cl-map{aspect-ratio:auto;height:clamp(360px,110vw,460px);box-sizing:border-box}') && contactSource.includes('.cl-map{aspect-ratio:16/9}') && contactSource.includes('aspect-ratio:4/3;'),'Taller phone map preserves tablet and desktop ratios');
+assert.ok(contactSource.includes('.cl-map{aspect-ratio:auto;height:clamp(300px,90vw,380px);box-sizing:border-box}') && contactSource.includes('.cl-map{aspect-ratio:16/9}') && contactSource.includes('aspect-ratio:4/3;'),'Taller phone map preserves tablet and desktop ratios');
 assert.ok(contactSource.includes("const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map remains deferred in static markup');
 assert.ok(contactSource.includes('new IntersectionObserver(') && contactSource.includes('entry.isIntersecting') && contactSource.includes('observer.observe( frame )'),'Contact map loads automatically on viewport entry');
 assert.ok(contactSource.includes('window.requestAnimationFrame( () => setMapRequested( true ) )'),'Older WebViews also load automatically');

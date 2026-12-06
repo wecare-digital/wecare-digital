@@ -1,0 +1,8 @@
+/* Inter v4.1, unmodified upstream WOFF2. SIL OFL 1.1; see inter-OFL.txt. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./InterVariable-4.1.woff2') format('woff2');
+}

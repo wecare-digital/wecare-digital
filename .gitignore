@@ -172,6 +172,8 @@ docs/workspace-review/workspace-audit-report.html
 public/vendor/amplify-ui.css
 public/vendor/global-public.css
 public/vendor/global-workspace.css
+public/vendor/global-public.*.css
+public/vendor/global-workspace.*.css
 # Generated rescan source graphs are preserved in task outputs.
 /docs/execution/workspace-page-inventory-20261008.json
 /docs/execution/workspace-pages-20261008.csv

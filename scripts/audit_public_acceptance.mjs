@@ -615,8 +615,8 @@ try {
         result.runtime = {normal:await measure()};
         check(result.runtime.normal, 'normal viewport');
         if (snapshot && profile.width <= 767 && profile.height > 480
-          && (result.runtime.normal.height < 518 || result.runtime.normal.height > 724))
-          result.failures.push('Portrait phone runtime does not use the taller 520-720px window');
+          && Math.abs(result.runtime.normal.height-Math.max(480,Math.min(620,profile.height*.72)))>4)
+          result.failures.push('Portrait phone runtime does not use the refined 480-620px window');
         // Exercise the deployed layout too, not only the immutable export.
         // The wrapped completion footer must never consume the readable trace.
         if (profile.width <= 767) {
@@ -640,7 +640,7 @@ try {
         const geometry = await frame.evaluate(el => {
           const {height,width,left,right} = el.getBoundingClientRect();
           return {height,width,left,right,viewport:document.documentElement.clientWidth,
-            expectedHeight:Math.max(360,Math.min(460,innerWidth*1.1))};
+            expectedHeight:Math.max(300,Math.min(380,innerWidth*.9))};
         });
         result.contactPhoneGeometry = geometry;
         if (Math.abs(geometry.height-geometry.expectedHeight)>2 || geometry.width<=0
@@ -702,9 +702,33 @@ try {
         if (await air.getAttribute('aria-selected') !== 'true' || !(await air.evaluate(el => el === document.activeElement))) result.failures.push('Compact Air/Weather keyboard navigation failed');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
-      // Record actual font availability separately from the CSS family name.
-      // The isolated export intentionally blocks external font requests; do not
-      // represent a system fallback as a successfully downloaded Inter face.
+      // Check the actual linked bytes and loaded face, not just the configured
+      // family name. The same-origin Inter font must load even in isolated QA.
+      if (route.path === '/' || route.path === '/contact/') {
+        stage = 'global-styles-and-font';
+        result.styleDelivery = await page.evaluate(() => {
+          const links=[...document.querySelectorAll('link[rel="stylesheet"]')].map(el=>({
+            path:new URL(el.href,location.href).pathname,
+            local:new URL(el.href,location.href).origin===location.origin,
+            loaded:!!el.sheet&&!el.disabled
+          }));
+          return {links,interFaces:[...document.fonts].filter(f=>f.family.replace(/["']/g,'').toLowerCase()==='inter')
+            .map(f=>({weight:f.weight,status:f.status}))};
+        });
+        const delivery=result.styleDelivery;
+        const globals=delivery.links.filter(l=>/^\/vendor\/global-(public|workspace)(?:\.[a-f0-9]{64})?\.css$/.test(l.path));
+        const font=delivery.links.find(l=>l.path==='/fonts/inter-4.1.css'&&l.local&&l.loaded);
+        const global=globals.length===1&&globals[0].local&&globals[0].loaded&&globals[0].path.match(/^\/vendor\/global-public\.([a-f0-9]{64})\.css$/);
+        if (global) {
+          const response=await page.request.get(new URL(globals[0].path,origin).href,{maxRedirects:0});
+          delivery.hashMatches=response.ok()&&createHash('sha256').update(await response.body()).digest('hex')===global[1];
+          await response.dispose();
+        }
+        if (snapshot && (!global||!delivery.hashMatches||!font||!delivery.interFaces.some(f=>f.status==='loaded')))
+          result.failures.push('Versioned public CSS or same-origin Inter font did not load from the exact export');
+        if (!snapshot && (!global||!delivery.hashMatches||!font||!delivery.interFaces.some(f=>f.status==='loaded')))
+          result.notes.push('Live CSS/font delivery requires review; exact hash or loaded Inter face not confirmed.');
+      }
       if (route.path === '/' && profile.width <= 767) {
         stage = 'mobile-navigation-typography';
         const trigger = page.locator('.nav-trigger');
@@ -733,7 +757,7 @@ try {
           });
           const nav=result.mobileNavigation;
           if (!nav.interLoaded) result.notes.push('Inter font download not verified; configured Inter may use a fallback.');
-          if (snapshot && (!nav.menu || !nav.active || !nav.group
+          if (snapshot && (!nav.interLoaded || !nav.menu || !nav.active || !nav.group
               || nav.menu.color!=='rgb(26, 58, 42)' || nav.group.color!=='rgb(26, 58, 42)'
               || nav.active.color!=='rgb(15, 42, 29)' || nav.brandDot?.color!=='rgb(26, 58, 42)'
               || nav.menu.weight!=='600' || nav.menu.size!==(profile.width<=340?'18px':'20px')

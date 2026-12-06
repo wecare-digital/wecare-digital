@@ -831,7 +831,7 @@ const ContactLocation: React.FC = () => {
           .cl,.cl-h2,.cl-map{scroll-margin-top:112px}
           /* A taller map leaves usable space below the address/weather overlay.
              Reserve the same geometry for the deferred pin, keyed map and iframe. */
-          .cl-map{aspect-ratio:auto;height:clamp(360px,110vw,460px);box-sizing:border-box}
+          .cl-map{aspect-ratio:auto;height:clamp(300px,90vw,380px);box-sizing:border-box}
         }
       `}</style>
     </section>

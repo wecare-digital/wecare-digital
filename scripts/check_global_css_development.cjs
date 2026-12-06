@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
+const { globalStylesheetName, globalStylesheetUrls } = require('./generate-global-css.cjs');
 const { setTimeout: wait } = require('node:timers/promises');
 
 async function until(predicate) {
@@ -51,4 +52,31 @@ test('development CSS rebuilds on source edits, retries after errors, and stops 
     stop();
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('production stylesheet URLs pin exact bytes; development retains stable aliases', () => {
+  const root = mkdtempSync(join(tmpdir(), 'wecare-global-css-version-'));
+  const vendor = join(root,'public','vendor');
+  mkdirSync(vendor,{recursive:true});
+  try {
+    for (const name of ['public','workspace']) {
+      const css = '/* '+name+' */ .sample{color:black}';
+      writeFileSync(join(vendor,'global-'+name+'.css'),css);
+      writeFileSync(join(vendor,globalStylesheetName(name,css)),css);
+    }
+    const original=globalStylesheetUrls(root,true);
+    assert.match(original.public,/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/);
+    assert.match(original.workspace,/^\/vendor\/global-workspace\.[a-f0-9]{64}\.css$/);
+    assert.equal(globalStylesheetUrls(root,false).public,'/vendor/global-public.css');
+    const changed='/* changed */ .sample{color:green}';
+    writeFileSync(join(vendor,'global-public.css'),changed);
+    assert.throws(()=>globalStylesheetUrls(root,true),/ENOENT/);
+    const changedFile=join(vendor,globalStylesheetName('public',changed));
+    writeFileSync(changedFile,changed);
+    const next=globalStylesheetUrls(root,true);
+    assert.notEqual(next.public,original.public);
+    assert.equal(next.workspace,original.workspace);
+    writeFileSync(changedFile,'wrong bytes');
+    assert.throws(()=>globalStylesheetUrls(root,true),/Versioned stylesheet bytes differ/);
+  } finally { rmSync(root,{recursive:true,force:true}); }
 });

@@ -66,7 +66,7 @@ const components = [
   'src/components/VayuLokLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
 ];
-const { writeGlobalStyles } = await import('./generate-global-css.cjs').then(module => module.default);
+const { writeGlobalStyles, globalStylesheetUrls } = await import('./generate-global-css.cjs').then(module => module.default);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let server, browser;
 const evidence = [];
@@ -83,7 +83,9 @@ try {
   await writeFile(join(fixture, 'next.config.mjs'), "export default { output: 'export', reactStrictMode: true, images: { unoptimized: true } };\n");
   await mkdir(join(fixture, 'src/pages'), { recursive: true });
   writeGlobalStyles(root, join(fixture, 'public', 'vendor'));
-  await writeFile(join(fixture, 'src/pages/_app.tsx'), "import type { AppProps } from 'next/app';\nimport Head from 'next/head';\nexport default function App({ Component, pageProps }: AppProps) { return <><Head><link rel=\"stylesheet\" href=\"/vendor/global-public.css\" /></Head><Component {...pageProps} /></>; }\n");
+  await cp(join(root,'public/fonts'),join(fixture,'public/fonts'),{recursive:true});
+  const stylesheet=globalStylesheetUrls(fixture,true).public;
+  await writeFile(join(fixture, 'src/pages/_app.tsx'), "import type { AppProps } from 'next/app';\nimport Head from 'next/head';\nexport default function App({ Component, pageProps }: AppProps) { return <><Head><link rel=\"stylesheet\" href=\""+stylesheet+"\" /><link rel=\"stylesheet\" href=\"/fonts/inter-4.1.css\" /></Head><Component {...pageProps} /></>; }\n");
   await writeFile(join(fixture, 'src/pages/index.tsx'), "import PublicDesignReference from '../components/workspace/platform/PublicDesignReference';\nexport default function Fixture() { return <main style={{maxWidth:1300, margin:'0 auto', padding:'16px', boxSizing:'border-box'}}><PublicDesignReference /></main>; }\n");
   // Deliberately do not inherit application credentials or public provider keys.
   execFileSync(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'build', '--webpack'], {
@@ -405,6 +407,7 @@ try {
       await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family.replace(/["']/g,'').toLowerCase()==='inter'&&f.status==='loaded')),scenario.name+': same-origin Inter did not load');
       const png = await gallery.screenshot({ path: join(output, scenario.name + '.png'), animations: 'disabled', caret: 'hide', scale: 'css' });
       const violations = accessibility.flatMap(a => a.violations.map(v => ({state:a.label, id:v.id, nodes:v.nodes.map(n => n.target)})));
       evidence.push({ ...scenario, file: scenario.name + '.png', sha256: createHash('sha256').update(png).digest('hex'), bounds, accessibilityFile: scenario.name + '-accessibility.json', violations });
