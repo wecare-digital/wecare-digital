@@ -217,7 +217,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(await fallback.isVisible(),'Missing map fallback state');
     check(!(await layers.count()),'Unavailable map exposes provider controls');
     evidence.map=mapState+'-fallback-only';
-    result.notes.push('Provider map availability and tile rendering not certified; verified the terminal '+mapState+' fallback and no exposed overlay controls. The read-only audit blocks non-read provider traffic.');
+    result.notes.push('Provider map availability and tile rendering not certified; verified the terminal '+mapState+' fallback and no exposed overlay controls. The audit allows only the bounded Maps viewport metadata read; other non-read provider traffic is blocked.');
     if(climateFixture) result.failures.push('Live provider tile readiness remains unverified (terminal '+mapState+' fallback); retain a separate provider-ready acceptance gate.');
   }
   check(!(await map.getByLabel('Heatmap opacity',{exact:true}).count()),'Opacity shown without an active overlay');
