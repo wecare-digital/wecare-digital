@@ -414,14 +414,25 @@ async function runScenario(browser,width,mode) {
       assert.equal(await row.evaluate(background),neutral,'Orders data rows stay neutral on hover');
       assert.ok((await headingColors()).every(bg=>bg==='rgb(255, 255, 255)'),'Orders headings stay white during data row hover');
       await page.mouse.move(0,0);
-      for(const selector of ['.ord-copy','.ord-inv','.orm-more']){
-        const button=row.locator(selector);
-        await button.hover();
-        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgb(209, 244, 112)',selector);
-        assert.equal(await button.evaluate(background),lime,'Orders table icon matches brand lime '+selector);
-        await page.mouse.move(0,0);
-        await page.waitForFunction(selector=>getComputedStyle(document.querySelector('.ord-tr '+selector)).backgroundColor==='rgba(0, 0, 0, 0)',selector);
-        assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+selector);
+      // Each distinct invoice action must retain its own hover affordance.
+      // Do not use .first() to hide an ambiguous invoice selector.
+      const actions=[
+        ['copy',row.locator('.ord-copy')],
+        ['download invoice',row.getByRole('button',{name:'Download invoice',exact:true})],
+        ['all invoices',row.getByRole('button',{name:'All invoices for '+order,exact:true})],
+        ['more',row.locator('.orm-more')],
+      ];
+      for(const [label,button] of actions){
+        assert.equal(await button.count(),1,'Unique Orders action '+label);
+        const handle=await button.elementHandle();
+        try{
+          await button.hover();
+          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(209, 244, 112)',handle);
+          assert.equal(await button.evaluate(background),lime,'Orders table icon matches brand lime '+label);
+          await page.mouse.move(0,0);
+          await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)',handle);
+          assert.equal(await button.evaluate(background),neutral,'Orders table icon returns to neutral '+label);
+        }finally{await handle.dispose();}
       }
     }
     // A previous axe scan can destabilize Firefox's content process. Open the
@@ -440,7 +451,22 @@ async function runScenario(browser,width,mode) {
     await menu.waitFor({state:'visible'});
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
-    assert.equal(await searchActions.evaluate(el=>getComputedStyle(el).borderRadius),'999px','Orders menu search radius');
+    // #2915 approved a square unified search surface, including compact
+    // search fields. Retain a strict geometry check for both input and shell.
+    const searchGeometry=()=>searchActions.evaluate(el=>{
+      const shell=el.closest('[data-public-search-field]');
+      const corners=node=>{const s=getComputedStyle(node);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius];};
+      return {input:corners(el),shell:shell?corners(shell):null,underline:shell?getComputedStyle(shell).borderBottomWidth:null};
+    });
+    const assertSquareOrderSearch=async()=>{
+      const g=await searchGeometry();
+      assert.deepEqual(g.input,['0px','0px','0px','0px'],'Orders search input square corners');
+      assert.deepEqual(g.shell,['0px','0px','0px','0px'],'Orders unified search surface square corners');
+      assert.equal(g.underline,'2px','Orders unified search surface underline');
+    };
+    await assertSquareOrderSearch();
+    await searchActions.focus();
+    await assertSquareOrderSearch();
     await searchActions.fill('Submit Request');
     const submitRequest = menu.getByRole('link',{name:/Submit Request/});
     assert.ok(await submitRequest.isVisible());
@@ -484,6 +510,22 @@ async function runScenario(browser,width,mode) {
       await invoicePage.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
       await invoicePage.getByText(order,{exact:true}).waitFor({state:'visible'});
     }
+    // The distinct all-invoices action opens the chooser without fetching a
+    // signed link or initiating a download. Cancel before testing direct download.
+    const allInvoices=invoicePage.getByRole('button',{name:'All invoices for '+order,exact:true});
+    assert.equal(await allInvoices.count(),1,'Paid row exposes separate invoice chooser');
+    assert.ok(await allInvoices.isEnabled());
+    await allInvoices.click();
+    const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
+    const originalInvoice=chooser.getByRole('radio',{name:/Order invoice/});
+    await originalInvoice.waitFor({state:'visible'});
+    assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
+    assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
+    assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
+    assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
+    await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
+    await chooser.waitFor({state:'detached'});
+    assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Cancel must not request a signed link');
     const invoice=invoicePage.getByRole('button',{name:'Download invoice',exact:true});
     assert.equal(await invoice.count(),1,'Paid row must expose invoice action');
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
