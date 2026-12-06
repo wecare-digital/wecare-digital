@@ -889,38 +889,29 @@ def _create_catalog_product(body: Dict) -> Dict:
             currency?, availability?, brand?, condition?, salePrice? }
     Price is accepted in RUPEES from the UI and converted to the minor unit (paise)
     that the Graph API expects. Returns the new product id and its image_fetch_status."""
-    catalog_id = body.get('catalogId') or body.get('catalog_id')
-    retailer_id = (body.get('retailerId') or body.get('retailer_id') or '').strip()
-    name = (body.get('name') or '').strip()
-    if not catalog_id or not retailer_id or not name:
-        return _resp(400, {'error': 'catalogId, retailerId and name are required'})
+    from flows.storefront_catalog import PublicationRefused, prepare_create
+    name = body.get('name')
+    if not isinstance(name, str) or not name.strip():
+        return _resp(400, {'error': 'Product name is required'})
     try:
-        price_rupees = float(body.get('price', 0) or 0)
-    except (TypeError, ValueError):
-        return _resp(400, {'error': 'price must be a number'})
-    if price_rupees <= 0:
-        return _resp(400, {'error': 'price must be greater than 0'})
-    currency = (body.get('currency') or 'INR').upper()
+        catalog_id, retailer_id, price, image_url = prepare_create(
+            body, dynamodb.Table(os.environ.get('PRODUCTS_TABLE', 'stack-wecare-digital-ProductsTable')), _graph_api)
+    except PublicationRefused as exc:
+        return _resp(409, {'error': str(exc)})
     payload = {
         'retailer_id': retailer_id,
-        'name': name[:200],
-        'price': int(round(price_rupees * 100)),   # rupees -> paise (minor unit)
-        'currency': currency,
-        'availability': (body.get('availability') or 'in stock'),
-        'condition': (body.get('condition') or 'new'),
+        'name': name.strip()[:200],
+        'price': price,
+        'currency': 'INR',
+        'availability': 'in stock',
+        'condition': 'new',
         'url': (body.get('url') or 'https://wecare.digital/'),
-        'image_url': (body.get('imageUrl') or body.get('image_url')
-                      or 'https://wecare.digital/get/o/stream/media/m/wecare-digital.png'),
+        'image_url': image_url,
     }
     if body.get('description'):
         payload['description'] = str(body['description'])[:1000]
     if body.get('brand'):
         payload['brand'] = str(body['brand'])[:100]
-    if body.get('salePrice'):
-        try:
-            payload['sale_price'] = int(round(float(body['salePrice']) * 100))
-        except (TypeError, ValueError):
-            pass
     result = _graph_api(f'{catalog_id}/products', method='POST', payload=payload)
     if 'error' in result:
         return _resp(400, result)
@@ -951,18 +942,17 @@ def _update_catalog_product(product_id: str, body: Dict) -> Dict:
     to both, and a mismatch here would silently rewrite a price by a factor of 100."""
     if not product_id:
         return _resp(400, {'error': 'productId is required'})
+    from flows.storefront_catalog import PublicationRefused, prepare_update, exact_minor
+    try:
+        prepare_update(str(product_id), body, dynamodb.Table(os.environ.get('PRODUCTS_TABLE', 'stack-wecare-digital-ProductsTable')), _graph_api)
+    except PublicationRefused as exc:
+        return _resp(409, {'error': str(exc)})
     payload: Dict = {}
     if body.get('name'):
         payload['name'] = str(body['name']).strip()[:200]
     if body.get('price') is not None and body.get('price') != '':
-        try:
-            price_rupees = float(body['price'])
-        except (TypeError, ValueError):
-            return _resp(400, {'error': 'price must be a number'})
-        if price_rupees <= 0:
-            return _resp(400, {'error': 'price must be greater than 0'})
-        payload['price'] = int(round(price_rupees * 100))   # rupees -> paise (minor unit)
-        payload['currency'] = (body.get('currency') or 'INR').upper()
+        payload['price'] = exact_minor(body['price'])
+        payload['currency'] = 'INR'
     if body.get('availability'):
         payload['availability'] = str(body['availability'])
     if body.get('description'):
@@ -986,6 +976,12 @@ def _delete_catalog_product(product_id: str) -> Dict:
     DELETE /wa-business/catalog-products?productId=<id>"""
     if not product_id:
         return _resp(400, {'error': 'productId is required'})
+    from flows.storefront_catalog import PublicationRefused, linked_items
+    try:
+        if len([x for x in linked_items(_graph_api) if str(x.get('id')) == str(product_id)]) != 1:
+            return _resp(409, {'error': 'CATALOG_ITEM_NOT_VERIFIED'})
+    except PublicationRefused as exc:
+        return _resp(409, {'error': str(exc)})
     result = _graph_api(product_id, method='DELETE')
     if 'error' in result:
         return _resp(400, result)
