@@ -249,9 +249,7 @@
   }
 }
 
-/* Shared Auth task container: one continuous form, independent of screen width.
- * Existing service checkout routes keep the same dimensions. */
-.public-auth-task-container,
+/* Existing service checkout routes retain their compact, unboxed dimensions. */
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container {
   width:min(100%,560px); max-width:100%; margin:0;
   padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
@@ -262,13 +260,35 @@
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.cart-contribution-review,.sr-pricing,.sr-linked) {border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt-total {background:transparent;border-radius:0;border-top:1px solid var(--public-hairline);padding-inline:4px}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:52px}
-@media(min-width:768px) and (max-width:1024px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:min(100%,540px)}}
-@media(max-width:767px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
-@media(max-width:359px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
-@media(max-width:279px){.public-auth-task-container,:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
-/* Compact, left-aligned task surface, keeping all checkout content inside the
- * Auth-width container. Do not alter other public hero or form layouts. */
-:root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .cart-in.public-auth-task-container){gap:clamp(24px,3vw,40px)}
+@media(min-width:768px) and (max-width:1024px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:min(100%,540px)}}
+@media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
+@media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
+@media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
+/* Home ClosingBand surface, applied only to the Auth and primary cart tasks.
+ * Share its lime outline, tint and 14px corner, with a readable form measure.
+ * Keep the existing public action theme and the service checkout routes intact. */
+.public-auth-task-container,
+:root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
+  width:min(100%,680px); max-width:100%; min-width:0; margin:0;
+  padding:clamp(24px,4vw,40px);
+  border:2px solid var(--public-brand-lime); border-radius:14px;
+  background:var(--public-lime-tint); box-shadow:none;
+  box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
+}
+:root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
+@media(max-width:767px){
+  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(14px,5vw,24px)}
+}
+@media(max-width:279px){
+  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:10px}
+}
+@media(horizontal-viewport-segments:2){
+  /* RotatingHero already keeps its layout within the active pane. */
+  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(12px,2vw,24px)}
+}
+@media(forced-colors:active){
+  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{border-color:CanvasText}
+}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile{margin-top:12px}
@@ -277,7 +297,17 @@
  * all validation, disabled, keyboard-focus and recovery states. */
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-details-panel,.cart-payment-panel){gap:16px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-panel-heading{margin-bottom:12px}
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){gap:16px 20px}
+/* Track count follows the available form measure, not the overall device width.
+ * This also handles a narrow pane on an unfolded/hinged device. Two columns
+ * only when each field has at least 152px; full-width fields span either grid. */
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,max(152px,calc((100% - 16px)/2))),1fr));
+  gap:16px; min-width:0;
+}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid) .span-2{grid-column:1/-1}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row{flex-wrap:wrap;align-items:center}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row-main{flex:1 1 140px;min-width:0}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row-controls{width:auto;max-width:100%}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile-grid{margin-bottom:16px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row{padding-block:10px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-charges>div:not(.receipt-total){padding:9px 0;border-block-end:0}
@@ -674,3 +704,12 @@
     background-position: left var(--control-arrow-inset) center, right 4px center !important;
   }
 }
+
+/* White field surfaces distinguish editable controls from the Home-style tint.
+ * Do not override focus/invalid/disabled handling or action-button styling. */
+:root:has([data-public-auth-button-theme="active"]) .public-auth-task-container :is(
+  .phone-control:not(:focus-within), .code-control:not(:focus):not([aria-invalid="true"]),
+  .checkout-profile-grid input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
+  .address-fields input:not([type="hidden"]):not(:focus):not([aria-invalid="true"]),
+  .public-form-select .ui-select-trigger:not(:focus):not([aria-expanded="true"]):not([aria-invalid="true"])
+) { background-color:var(--public-bg); }
