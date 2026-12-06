@@ -294,7 +294,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           overflow-x:hidden;
           overflow-x:clip;
         }
-        .ws-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a3a2a);color:#fff;font-weight:700}
+        .ws-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a1a1a);color:#fff;font-weight:700}
         .ws-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
         /* The canonical homepage BrandLockup owns the image and text.
            In the collapsed rail iconOnly removes the wordmark entirely:
@@ -318,12 +318,12 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           min-width:0;
           min-height:54px;
           overflow:hidden;
-          color:var(--public-brand-green,#1a3a2a);
+          color:var(--public-brand-green,#1a1a1a);
           text-decoration:none;
           -webkit-tap-highlight-color:transparent;
         }
         .ws-brand-side:focus-visible{
-          outline:2px solid var(--public-brand-green,#1a3a2a);
+          outline:2px solid var(--public-brand-green,#1a1a1a);
           outline-offset:-2px;
           border-radius:10px;
         }
@@ -340,7 +340,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           border:0;
           border-radius:13px;
           background:transparent;
-          color:var(--public-brand-green,#1a3a2a);
+          color:var(--public-brand-green,#1a1a1a);
           box-shadow:none;
           cursor:pointer;
           -webkit-tap-highlight-color:transparent;
@@ -350,7 +350,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           background:var(--public-lime-tint,rgba(209,244,112,.22));
         }
         .ws-sidebar-toggle:focus-visible{
-          outline:2px solid var(--public-brand-green,#1a3a2a);
+          outline:2px solid var(--public-brand-green,#1a1a1a);
           outline-offset:3px;
         }
         .ws-sidebar-toggle svg{display:block}
@@ -415,7 +415,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           transition:background-color .16s ease,color .16s ease;
         }
         .ws-bottom-link.active{
-          color:var(--accent,#1a3a2a);
+          color:var(--accent,#1a1a1a);
           background:var(--lime-tint,rgba(209,244,112,.22));
         }
         .ws-bottom-link.active::before{
@@ -442,7 +442,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           letter-spacing:-.03em;
         }
         .ws-bottom-link:focus-visible{
-          outline:2px solid var(--accent,#1a3a2a);
+          outline:2px solid var(--accent,#1a1a1a);
           outline-offset:-3px;
           border-radius:7px;
         }
@@ -495,7 +495,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             border-radius:13px;
             background:transparent!important;
             box-shadow:none!important;
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
             /* iOS Safari/WKWebView won't zoom an input set to >=16px.
                Match /auth supporting type; avoid inherited system field text. */
@@ -560,11 +560,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
           .ws-nav-link:hover{
             background:var(--public-lime-tint,rgba(209,244,112,.22));
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
           }
           .ws-nav-link.active{
             background:var(--public-lime-tint,rgba(209,244,112,.22));
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
             font-weight:700;
           }
           .ws-nav-link.active::before{
@@ -589,13 +589,13 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             transition:background-color .16s ease,color .16s ease;
           }
           .ws-nav-link:is(:hover,.active) .ws-nav-icon{
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
           }
           .ws-nav-link.active .ws-nav-icon{
             background:var(--public-brand-lime,#d1f470);
           }
           .ws-nav-link:focus-visible{
-            outline:2px solid var(--public-brand-green,#1a3a2a);
+            outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:2px;
           }
 
@@ -630,7 +630,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             flex:0 0 38px;
             border-radius:12px;
             background:var(--public-lime-tint,rgba(209,244,112,.22));
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
           }
           .ws-account-copy{
             display:flex;
@@ -664,7 +664,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             border:0;
             border-radius:13px;
             background:transparent;
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
             transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
@@ -674,7 +674,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
           .ws-signout:disabled{opacity:.5;cursor:not-allowed}
           .ws-signout:focus-visible{
-            outline:2px solid var(--public-brand-green,#1a3a2a);
+            outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:3px;
           }
           .ws-content{
@@ -741,7 +741,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
           .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active .ws-nav-icon{
             background:var(--public-brand-lime,#d1f470);
-            color:var(--public-brand-green,#1a3a2a);
+            color:var(--public-brand-green,#1a1a1a);
           }
           .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link:hover .ws-nav-icon{
             background:var(--public-lime-tint,rgba(209,244,112,.22));

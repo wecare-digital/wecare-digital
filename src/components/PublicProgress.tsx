@@ -53,7 +53,7 @@ export function PublicProgressSlider( { min = 0, max = 100, step = 1, value, onC
       .public-progress-before{inset-inline-start:0;width:max(0px,calc(var(--public-progress-position) - var(--public-progress-gap,4px)));background:var(--public-brand-lime,#d1f470)}
       .public-progress-after{inset-inline-start:min(100%,calc(var(--public-progress-position) + var(--public-progress-handle-width,8px) + var(--public-progress-gap,4px)));inset-inline-end:0;background:var(--public-progress-track,#e9ede4)}
       .public-progress-handle{position:absolute;inset-inline-start:var(--public-progress-position);top:50%;transform:translateY(-50%);width:var(--public-progress-handle-width,8px);height:var(--public-progress-handle-height,20px);border-radius:var(--public-progress-handle-radius,3px);border:0;box-shadow:none;background:var(--public-brand-lime,#d1f470)}
-      .public-progress-native:focus-visible+.public-progress-visual{outline:2px solid var(--public-brand-green,#1a3a2a);outline-offset:2px}
+      .public-progress-native:focus-visible+.public-progress-visual{outline:2px solid var(--public-brand-green,#1a1a1a);outline-offset:2px}
       .public-progress-slider[data-disabled=true]{opacity:.55}.public-progress-native:disabled{cursor:default}
       .public-progress-slider[data-hidden=true]{visibility:hidden}
       @media(forced-colors:active){.public-progress-before,.public-progress-handle{forced-color-adjust:none;background:Highlight}.public-progress-after{forced-color-adjust:none;background:CanvasText}.public-progress-native:focus-visible+.public-progress-visual{outline-color:Highlight}}

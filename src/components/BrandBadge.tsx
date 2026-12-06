@@ -26,7 +26,7 @@ const BrandBadge: React.FC<BrandBadgeProps> = ( { label } ) => (
         display:inline-flex;align-items:center;justify-content:center;gap:6px;
         vertical-align:middle;box-sizing:border-box;width:fit-content;min-width:0;max-width:100%;
         padding:5px 10px;border-radius:9999px;
-        background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a3a2a);
+        background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);
         font-size:17px;font-weight:650;letter-spacing:-.125px;line-height:1.2;
         text-align:center;white-space:normal;
       }

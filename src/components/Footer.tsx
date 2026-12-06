@@ -427,7 +427,7 @@ const Footer: React.FC = () => {
          frame. 300% background-size is what gives the band somewhere to travel from. */
       .ft-tagline.is-armed.is-in{
         background-image:linear-gradient(100deg,
-          rgba(0,0,0,.54) 42%, #1a3a2a 50%, rgba(0,0,0,.54) 58%);
+          rgba(0,0,0,.54) 42%, var(--public-text) 50%, rgba(0,0,0,.54) 58%);
         background-size:300% 100%;
         background-position:100% 0;
         background-repeat:no-repeat;

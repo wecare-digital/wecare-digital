@@ -17,7 +17,7 @@ export function filterPublicOptions( options: readonly PublicSearchOption[], que
 
 export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 'up' | 'left' | 'right' } ) {
   return <span className="public-lime-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d={ direction === 'left' ? 'M19 12H5m7-7-7 7 7 7' : direction === 'right' ? 'M5 12h14m-7-7 7 7-7 7' : direction === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' } /></svg><style jsx>{`
-    .public-lime-arrow{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a3a2a)}
+    .public-lime-arrow{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a)}
     .public-lime-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
     @media(forced-colors:active){.public-lime-arrow{border:1px solid ButtonText}}
   `}</style></span>;
@@ -87,14 +87,14 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 8px 12px;text-align:start;border:0;border-radius:var(--public-picker-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);font-weight:600;cursor:pointer}
         .public-picker[data-density=compact] .public-picker-trigger{min-height:44px;font-size:var(--public-meta-size)}
         .public-picker[data-quiet=true] .public-picker-count,.public-picker[data-quiet=true] .public-picker-footer{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-        .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green,#1a3a2a)}
-        .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a3a2a);white-space:nowrap}
+        .public-picker-label{flex:1;min-width:0;overflow-wrap:anywhere}.public-picker-label small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green,#1a1a1a)}
+        .public-picker-count,.public-picker-footer,.public-picker-list small{font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a1a1a);white-space:nowrap}
         /* Currency pairs can be narrow even on desktop. Keep the ISO code intact,
            truncate only the secondary name, and show the full count in the menu.
            The referenced count and full name remain available to assistive technology. */
         .public-picker.is-compact-currency .public-picker-label{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
         .public-picker-currency-code{flex:0 0 auto;white-space:nowrap}
-        .public-picker-currency-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a3a2a)}
+        .public-picker-currency-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--public-meta-size,14px);font-weight:400;color:var(--public-brand-green,#1a1a1a)}
         .public-picker.is-compact-currency .public-picker-count{display:none}
         .public-picker.is-compact-currency .public-picker-list button>span{overflow-wrap:break-word;word-break:normal}
         .public-picker[data-currency-layout=stacked] .public-picker-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible}

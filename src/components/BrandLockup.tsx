@@ -127,7 +127,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
          No glow, deliberately. A text-shadow halo is the usual way to make a colour look
          "neon", and at 26px on white it would just blur the one glyph that has to stay
          crisp - the saturation is doing the work instead. */
-      .brand-dot{color:var(--public-brand-green,#1a3a2a)}
+      .brand-dot{color:var(--public-brand-green,#1a1a1a)}
       .brand-stack{display:flex;align-items:center;gap:2px}
       /* Mobile steps DOWN from desktop, and it has to move whenever desktop does.
          Desktop went 68 -> 60px logo and 26 -> 23px type; mobile was 60px/24px, which

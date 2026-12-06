@@ -331,7 +331,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         }
         .ps-action:hover{
           border-color:var(--public-brand-green);background:var(--public-hover-surface);transform:translateY(-2px);
-          box-shadow:0 4px 12px rgba(26,58,42,.10);
+          box-shadow:0 4px 12px rgba(0,0,0,.10);
         }
         /* Keep the round rupee icon consistent with Subscribe and Share. The dropdown
            intentionally makes no price or checkout promise while fulfillment is pending. */
@@ -367,7 +367,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           position:absolute;top:calc(100% - 18px);inset-inline-start:0;z-index:30;
           width:min(340px,100%);padding:8px;
           background:#fff;border:1px solid var(--public-hairline);border-radius:18px;
-          box-shadow:0 18px 46px rgba(26,58,42,.13);box-sizing:border-box;
+          box-shadow:0 18px 46px rgba(0,0,0,.13);box-sizing:border-box;
         }
         .ps-menu[hidden]{display:none}
         .ps-menu::before{
@@ -402,7 +402,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-menu-copy{min-width:0;overflow-wrap:anywhere}
         .ps-menu-name{display:block;color:var(--public-brand-green);font-size:17px;font-weight:700;line-height:1.25}
         .ps-menu-note{display:block;margin-top:3px;color:var(--public-muted);font-size:15px;font-weight:500;line-height:1.35}
-        .ps-chevron{display:inline-block;font-size:20px;color:rgba(26,58,42,.55);transform:scaleX(1);transform-origin:center}
+        .ps-chevron{display:inline-block;font-size:20px;color:rgba(0,0,0,.55);transform:scaleX(1);transform-origin:center}
 
         .ps-sr-only{
           position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
