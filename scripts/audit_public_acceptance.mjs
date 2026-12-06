@@ -376,6 +376,10 @@ try {
         const h = getComputedStyle(el);
         const l = layout && getComputedStyle(layout);
         const box = copy?.getBoundingClientRect();
+        const climateHost = root?.closest('.nc-v13-hero-copy');
+        const climateHostBox = climateHost?.getBoundingClientRect();
+        const layoutBox = layout?.getBoundingClientRect();
+        const span = rect => rect ? {left:rect.left,right:rect.right,width:rect.width} : null;
         const hdr = header?.getBoundingClientRect();
         const first = layout?.firstElementChild;
         const second = first?.nextElementSibling;
@@ -387,7 +391,8 @@ try {
           actualNextGap:firstBox && secondBox && getComputedStyle(second).position !== 'absolute' ? secondBox.top-firstBox.bottom : null,
           pageBottom:l ? parseFloat(l.paddingBottom) : null,
           compact:root?.classList.contains('is-compact') || false,
-          embeddedClimate:!!root?.closest('.nc-v13-hero-copy'),
+          embeddedClimate:!!climateHost,
+          climateHost:span(climateHostBox),climateLayout:span(layoutBox),
           heroLeft:box?.left,heroRight:box?.right,
         };
       });
@@ -404,6 +409,16 @@ try {
         }
         if (g.weight!=='600'||!g.font.toLowerCase().includes('inter')) result.failures.push('Home hero font role mismatch');
         if (profile.hinge && !(g.heroRight<=profile.hinge.offset+2 || g.heroLeft>=profile.hinge.offset+profile.hinge.maskLength-2)) result.failures.push('Hero copy crosses the simulated hinge');
+        if (profile.hinge && g.embeddedClimate) {
+          // The nested hero must fit its padded host, not merely the physical
+          // viewport segment. This also catches a doubled RTL pane offset.
+          const host=g.climateHost, layout=g.climateLayout;
+          const inPane=host && (host.right<=profile.hinge.offset+2 || host.left>=profile.hinge.offset+profile.hinge.maskLength-2);
+          if (!inPane || !layout || host.width<=0 || layout.width<=0 ||
+            !close(layout.left,host.left) || !close(layout.right,host.right) ||
+            g.heroLeft<host.left-2 || g.heroRight>host.right+2)
+            result.failures.push('Embedded climate hero escapes its pane host: '+JSON.stringify({host,layout,copy:[g.heroLeft,g.heroRight]}));
+        }
       }
       const frameFits = await hero.evaluate(el => {
         const bounds = el.getBoundingClientRect();
