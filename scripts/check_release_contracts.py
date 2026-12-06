@@ -69,6 +69,9 @@ def main() -> int:
     print("== check_storefront_catalog_paging.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_storefront_catalog_paging.py")],
                    cwd=ROOT, check=True)
+    print("== check_waba_catalog_connection.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_waba_catalog_connection.py")],
+                   cwd=ROOT, check=True)
     print("== check_workspace_settings.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_workspace_settings.py")],
                    cwd=ROOT, check=True)

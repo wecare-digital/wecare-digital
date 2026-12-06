@@ -14,6 +14,7 @@ import * as api from '../../../api/client';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { publishedFlowById } from '../../../lib/canonicalFlows';
 import { metaRetailerId } from '../../../lib/metaPixel';
+import { META } from '../../../config/analytics';
 
 interface MasterProduct {
     id: string; title: string; status: string; metaEnabled?: boolean; currency?: string;
@@ -27,12 +28,11 @@ const CATALOG_MEDIA_EXAMPLE = 'https://wecare.digital/api/catalog-media/<name>-4
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
-// Per-WABA flow identifiers (source of truth for the builder). The catalog is NOT per-WABA any
-// more: both WABAs share the one `wecare_shop` catalog 1457045652952851, so a product added here
-// is visible from either business number and there is nothing to keep in sync between two copies.
+// Only the WECARE.DIGITAL business-owned replacement catalogue has been verified.
+// The second business is not implicitly attached to it, and is not a second store.
 const ACCOUNTS = [
-    { key: 'waba1', label: 'WABA 1 · WECARE.DIGITAL', wabaId: '2094615664435155', catalogId: '1457045652952851' },
-    { key: 'waba2', label: 'WABA 2 · Manish Agarwal', wabaId: '2513394156072604', catalogId: '1457045652952851' },
+    { key: 'waba1', label: 'WABA 1 · WECARE.DIGITAL', wabaId: '2094615664435155', catalogId: META.catalogId },
+    { key: 'waba2', label: 'WABA 2 · Manish Agarwal', wabaId: '2513394156072604', catalogId: '' },
 ];
 
 /** The index is the state, so the value is the index as a string. */
@@ -78,7 +78,7 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
                         onChange={ v => setAcctIdx( Number( v ) ) }
                         options={ ACCOUNT_OPTIONS } style={ ACCOUNT_SELECT_STYLE } />
                     <span style={ { marginLeft: 12, fontSize: 'var(--text-xs)', color: '#9ca3af' } }>
-                        catalog { acct.catalogId } · waba { acct.wabaId }
+                        { acct.catalogId ? 'Owned catalogue ' + acct.catalogId : 'No verified catalogue configured' } · WABA { acct.wabaId }
                     </span>
                 </div>
 
@@ -87,7 +87,7 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
                     <button style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</button>
                 </div>
 
-                { tab === 'product' && <ProductTab acct={ acct } toast={ toast } confirm={ confirm } /> }
+                { tab === 'product' && (acct.catalogId ? <ProductTab key={ acct.key } acct={ acct } toast={ toast } confirm={ confirm } /> : <p>No verified catalogue is configured for this separate business. No changes can be made here.</p>) }
                 { tab === 'flow' && <FlowTab acct={ acct } toast={ toast } /> }
             </div>
     );
