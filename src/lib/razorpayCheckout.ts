@@ -37,9 +37,38 @@ declare global {
   interface Window {
     Razorpay?: new ( options: RazorpayOptions ) => {
       open: () => void;
+      close?: () => void;
       on: ( event: string, callback: ( payload: unknown ) => void ) => void;
     };
   }
+}
+
+/** Expire only the failed browser session. Never infer provider-order
+ * cancellation, clear an attempt, release its slot or discard a late capture. */
+export function expireOnPaymentFailure (
+  gateway: { close?: () => void; on: ( event: string, callback: ( payload: unknown ) => void ) => void },
+  expire: () => void,
+): void {
+  let handled = false;
+  gateway.on( 'payment.failed', () => {
+    if ( handled ) return;
+    handled = true;
+    try { expire(); }
+    finally { try { gateway.close?.(); } catch { /* SDK failure cannot stop owner-bound readback. */ } }
+  } );
+}
+
+/** Browser-only presentation hint. Never send it to the server or use it to
+ * decide that a new provider order is safe. The verified status always wins. */
+const FAILED_WINDOW_KEY = 'wc-failed-payment-window';
+export function rememberFailedPaymentWindow ( attempt: string ): void {
+  try { window.sessionStorage.setItem( FAILED_WINDOW_KEY, attempt ); } catch { /* Status still verifies independently. */ }
+}
+export function failedPaymentWindow ( attempt: string ): boolean {
+  try { return Boolean( attempt && window.sessionStorage.getItem( FAILED_WINDOW_KEY ) === attempt ); } catch { return false; }
+}
+export function clearFailedPaymentWindow ( attempt: string ): void {
+  try { if ( failedPaymentWindow( attempt ) ) window.sessionStorage.removeItem( FAILED_WINDOW_KEY ); } catch { /* Presentation only. */ }
 }
 
 let razorpaySdkPromise: Promise<boolean> | null = null;
