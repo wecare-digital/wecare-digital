@@ -44,6 +44,7 @@ async function run(name,width,fn,settings={}) {
         assert.equal(req.headers().authorization,'Bearer '+token);
         if(url.pathname==='/api/customer/profile'){
           if(settings.needsDetails){
+            assert.ok(!('username' in body)&&!('companyName' in body)&&!('designation' in body),'Checkout must preserve optional profile metadata');
             assert.equal(body.address.addressLine1,'Synthetic street');
             assert.equal(body.address.postalCode,'700001');
             if(settings.needsDetails==='PROFILE_REQUIRED')assert.equal(body.fullName,'Synthetic Customer');
@@ -428,7 +429,10 @@ try{
         const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');
         const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
         const idle=await idleColors();
-        assert.ok(idle.length>=10,'Required form controls are open and visible');
+        assert.ok(idle.length>=9,'Required form controls are open and visible');
+        assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),0);
+        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),0);
+        assert.equal(await page.getByLabel('Job title',{exact:true}).count(),0);
         assert.ok(idle.every(f=>f.color==='rgb(232, 238, 215)'),JSON.stringify(idle));
         const first=page.getByLabel('First name',{exact:true});
         await first.fill('Synthetic');
