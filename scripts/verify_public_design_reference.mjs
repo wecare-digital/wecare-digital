@@ -183,6 +183,7 @@ try {
       // the same exact approved colour; a real styling regression still fails.
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(242, 249, 222)', await search.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).borderBottomColor === 'rgb(107, 114, 128)', await search.elementHandle());
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(242, 249, 222)','Shared active tint');
@@ -238,7 +239,7 @@ try {
       assert.equal(await matchedOption.getAttribute('data-active'),'true','Single matching option is active');
       assert.equal(await matchedOption.getAttribute('aria-selected'),'false','Active result is not yet the committed selection');
       assert.equal(await combo.getAttribute('aria-activedescendant'),await matchedOption.getAttribute('id'),'Keyboard active descendant matches the real result');
-      if (!scenario.forcedColors) assert.equal(await matchedOption.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(242, 249, 222)','Active matching option uses soft lime');
+      if (!scenario.forcedColors) assert.equal(await matchedOption.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));return getComputedStyle(el).backgroundColor}),'rgb(242, 249, 222)','Active matching option uses soft lime');
       else assert.ok(await matchedOption.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Forced-colors active option remains visible');
       await audit('open filtered picker');
       await combo.press('Enter');
