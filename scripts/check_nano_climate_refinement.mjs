@@ -267,9 +267,8 @@ try {
          assert.equal(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type,regionCode:'IN',omitGoogle:true})), '');
        }
        for (const [regionCode,creditText] of [['JP','気象データ提供：株式会社ウェザーニューズ'],['KR','날씨 정보 제공: 웨더뉴스']]) {
-         const regional = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode,omitGoogle:true}));
-         assert.ok(regional.includes(creditText));
-         assert.ok(!regional.includes('Google Maps') && !regional.includes('data from Google'));
+         assert.ok(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode,omitGoogle:false})).includes(creditText));
+         assert.equal(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode,omitGoogle:true})), '');
        }
       import { readingPayload, readingRetrySeconds, fetchVayuLokReading } from './src/components/VayuLokReadingClient';
       import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';

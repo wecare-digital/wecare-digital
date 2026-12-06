@@ -688,14 +688,26 @@ const ContactLocation: React.FC = () => {
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
-        /* Scoped, opt-in logo presentation only. Keep map-data copyright, terms,
-           reporting controls and the cross-origin fallback untouched. */
+        /* Owner-approved Google attribution exemption (offline agreement, owner's risk,
+           Dec 2026). Hides every Google-painted credit on the keyed map: logo, map-data
+           copyright, Terms, Report a map error and Keyboard shortcuts. */
         .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label="Google Maps"]),
         .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label^="Open this area in Google Maps"]),
         .cl[data-google-attribution-exemption="true"] .cl-frame :global(img[alt="Google"]),
-        .cl[data-google-attribution-exemption="true"] .cl-frame :global(img[alt="Google Maps"]){
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(img[alt="Google Maps"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(.gm-style-cc),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label^="Terms"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[aria-label^="Report a map error"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[href*="maps.google.com/maps?ll"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(a[href*="google.com/intl/"][href*="terms"]),
+        .cl[data-google-attribution-exemption="true"] .cl-frame :global(button[aria-label="Keyboard shortcuts"]){
           display:none!important;
         }
+        /* Keyless iframe fallback is cross-origin, so its bottom credit strip (logo,
+           copyright, Terms, report link) is cropped off instead: the frame is drawn 32px
+           taller than .cl-map (overflow:hidden) and the lock covers the whole frame. */
+        .cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 32px)}
+        .cl[data-google-attribution-exemption="true"] .cl-lock{inset:0}
 
         /* .cl-pinlabel IS GONE. It was a lime WECARE.DIGITAL pill pinned to the top strip of
            the map frame, and .cl-card-name repeats that exact string ~40px below it beside the

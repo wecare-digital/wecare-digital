@@ -226,7 +226,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     check(evidence.providerPresentation.exemption===exemption,'Map and reading presentation decisions differ');
     if(exemption){
       check(evidence.providerPresentation.logoRecognized>0&&!evidence.providerPresentation.logoVisible,'Exempt Nano Climate logo presentation not verified after tile readiness');
-      check(evidence.providerPresentation.legalVisible>0,'Nano Climate map-data copyright/legal controls missing');
+      check(!evidence.providerPresentation.legalVisible,'Exempt Nano Climate map still shows Google copyright/legal strip');
     }else check(evidence.providerPresentation.visible>0,'Tile-ready Nano Climate map lacks recognized visible SDK attribution');
     if(!evidence.providerPresentation.recognized)result.notes.push('Nano Climate SDK attribution markup not recognized; visual/provider presentation review remains required.');
   }else{
