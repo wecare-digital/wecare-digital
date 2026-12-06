@@ -379,6 +379,7 @@ export default function OrdersPage (): React.ReactElement {
     closeAttached();
     setRequestOrderNumber( number );
     setAttachedAction( action );
+    if ( action === 'view-response' ) setRequestRevision( value => value + 1 );
     setOrdersAlert( current => current?.source === 'service' ? null : current );
   };
   const openPaidRequest = ( number: string, service: PaidOrderService ) => {
