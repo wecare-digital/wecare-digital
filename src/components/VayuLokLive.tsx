@@ -733,6 +733,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     };
 
     let cancelled = false;
+    let loaderFailed = false;
     const attempt = mapAttemptRef.current;
     const isCurrent = () => !cancelled && mapAttemptRef.current === attempt;
     let initializedHost: HTMLDivElement | null = null;
@@ -763,8 +764,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     // an already-existing loader, and client-side route transitions all converge on
     // the same readiness path.
     const waitForMaps = async () => {
-      for ( let i = 0; i < 50; i++ ) {
-        if ( !isCurrent() ) return null;
+      // The UI watchdog still exposes its retry at 12 seconds. Keep listening
+      // long enough for an async loader on a slow connection to recover;
+      // only the subsequent tilesloaded event can mark the map ready.
+      for ( let i = 0; i < 200; i++ ) {
+        if ( !isCurrent() || loaderFailed ) return null;
         const g = w.google?.maps;
         // The global namespace can exist before the async loader has installed
         // importLibrary or the Map constructor. Returning that partial namespace
@@ -917,18 +921,37 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     // Do not use the script element's 'load' event as the readiness signal.
     // With Google's loading=async mode, API readiness is intentionally decoupled
     // from that event. runInit() waits for google.maps and then importLibrary().
-    if ( w.google?.maps ) { runInit(); return cleanup; }
-
     const ID = 'gmaps-js';
     const existing = document.getElementById( ID );
-    if ( existing ) {
+    const namespace = w.google?.maps;
+    if ( namespace && ( typeof namespace.Map === 'function' || typeof namespace.importLibrary === 'function' ) ) {
       runInit();
       return cleanup;
     }
-
+    // A failed script tag never emits another load event. Retry only a loader
+    // owned by this component and explicitly marked as having failed to load.
+    // Do not replace a healthy or in-flight loader shared by another route.
+    if ( existing && existing.getAttribute( 'data-vl-loader-error' ) !== 'true' ) {
+      const onExistingError = () => {
+        loaderFailed = true;
+        if ( existing.getAttribute( 'data-vl-maps-loader' ) === 'true' ) existing.setAttribute( 'data-vl-loader-error', 'true' );
+        if ( isCurrent() ) setMapLifecycle( state => transitionMapLifecycle( state, 'failure' ) );
+      };
+      existing.addEventListener( 'error', onExistingError, { once: true } );
+      runInit();
+      return () => { existing.removeEventListener( 'error', onExistingError ); cleanup(); };
+    }
+    if ( existing?.getAttribute( 'data-vl-maps-loader' ) === 'true' && existing.getAttribute( 'data-vl-loader-error' ) === 'true' ) existing.remove();
     const script = document.createElement( 'script' );
     script.id = ID;
     script.async = true;
+    script.setAttribute( 'data-vl-maps-loader', 'true' );
+    script.addEventListener( 'error', () => {
+      // Persist only this non-secret lifecycle marker across retries.
+      script.setAttribute( 'data-vl-loader-error', 'true' );
+      loaderFailed = true;
+      if ( isCurrent() ) setMapLifecycle( state => transitionMapLifecycle( state, 'failure' ) );
+    }, { once: true } );
     // Keep the bootstrap lean. Places/marker/geocoding are imported lazily after the map constructor.
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent( MAPS_KEY )}&loading=async&v=beta`;
     document.head.appendChild( script );
