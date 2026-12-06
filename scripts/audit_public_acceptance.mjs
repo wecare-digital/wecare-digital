@@ -16,7 +16,7 @@ import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
-import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths } from './public_acceptance_contracts.mjs';
+import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths, climateMapRequestClass, climateMapErrorCode } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
 // Map lifecycle acceptance remains revision-pinned and read-only.
@@ -180,6 +180,35 @@ try {
       if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => socket.close());
       const climateFixture = !snapshot && route.path === '/atmos/nano-climate/';
       if (climateFixture) result.notes.push('Climate reading and forecast layouts use isolated test-only responses; not live measurement validation.');
+      const mapNetwork = new Map();
+      const mapErrors = new Set();
+      const recordMapNetwork = (req, outcome) => {
+        if (!climateFixture) return;
+        const kind = climateMapRequestClass(req.url());
+        if (!kind) return;
+        const method = ['GET','POST','HEAD','OPTIONS'].includes(req.method()) ? req.method() : 'other';
+        const key = method + ' ' + kind + ' ' + outcome;
+        if (!mapNetwork.has(key) && mapNetwork.size >= 64) return;
+        mapNetwork.set(key, (mapNetwork.get(key) || 0) + 1);
+      };
+      if (climateFixture) {
+        page.on('response', response => recordMapNetwork(response.request(), 'http-' + response.status()));
+        page.on('requestfailed', request => recordMapNetwork(request, 'request-failed'));
+        page.on('console', message => {
+          const code = climateMapErrorCode(message.text());
+          if (code) mapErrors.add(code);
+        });
+        // Live evidence must distinguish a provider error from a request blocked
+        // by the audit. No provider URL, key, request body or raw console text.
+        result.climateProviderEvidence = { network: [], errorCodes: [] };
+        const flushMapEvidence = () => {
+          result.climateProviderEvidence.network = [...mapNetwork.entries()].map(([request,count])=>({request,count}));
+          result.climateProviderEvidence.errorCodes = [...mapErrors];
+        };
+        page.on('response', flushMapEvidence);
+        page.on('requestfailed', flushMapEvidence);
+        page.on('console', flushMapEvidence);
+      }
       await context.route('**/*', route => {
         const req = route.request(), url = new URL(req.url());
         // Fulfill only known reading operations locally. All other POSTs are
@@ -191,7 +220,10 @@ try {
           if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
           return route.abort();
         }
-        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.abort();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) {
+          recordMapNetwork(req, 'blocked-by-read-only-audit');
+          return route.abort();
+        }
         if (snapshot && url.origin !== origin.origin) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
@@ -650,7 +682,7 @@ try {
       result.failures.push(String(error.message || error).slice(0, 500));
       result.status = 'fail';
     } finally {
-      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
+      console.log(JSON.stringify({ path: route.path, status: result.status, failures: result.failures, failureStage: result.failureStage, crashStage: result.crashStage, isolatedBrowser, metrics: result.metrics, handoff: result.handoff, uhd: result.uhd, overflowTargets: result.overflowTargets, climateProviderEvidence: result.climateProviderEvidence, climateMap: result.climateReference?.map, axeTargets: result.axe?.violations, clippedWords: result.samples.filter(s => !s.textFits) }));
       await context.close();
       await save();
     }
