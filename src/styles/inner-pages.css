@@ -164,7 +164,7 @@
   transition: all 0.2s ease !important;
 }
 
-.layout .main-content button:hover:not([class*="ct-"]):not(.sidebar-collapse-btn),
+.layout .main-content button:hover:not([class*="ct-"]):not(.sidebar-collapse-btn):not(:where([data-public-picker-option][data-public-ui])),
 .layout .main-content .btn:hover,
 .layout .main-content .refresh-btn:hover,
 .layout .main-content .tab-btn:hover,
@@ -173,13 +173,13 @@
   border-color: #d1f470 !important;
 }
 
-.layout .main-content button:active:not([class*="ct-"]),
+.layout .main-content button:active:not([class*="ct-"]):not(:where([data-public-picker-option][data-public-ui])),
 .layout .main-content .btn:active {
   background: #e5e7eb !important;
   border-color: #1a1a1a !important;
 }
 
-.layout .main-content button:focus-visible:not([class*="ct-"]),
+.layout .main-content button:focus-visible:not([class*="ct-"]):not(:where([data-public-picker-option][data-public-ui])),
 .layout .main-content .btn:focus-visible {
   outline: none !important;
   box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.3) !important;
