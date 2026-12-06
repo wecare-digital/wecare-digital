@@ -43,7 +43,7 @@ interface Props {
     email?: string;
     address: StoredAddress | null;
   };
-  onReady: ( profile: CheckoutProfileValue, startedAt: number ) => void;
+  onReady: ( profile: CheckoutProfileValue ) => void;
   /** Checkout alone can place this editor's action below the order total. */
   actionsTarget?: HTMLElement | null;
   /** Prevent checkout while the displayed price or payment state is changing. */
@@ -197,7 +197,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           ? lastName : String( reply.lastName || '' ),
         email: String( reply.email || '' ),
         emailVerified: reply.emailVerified === true,
-      }, startedAt );
+      } );
       setMessage( '' );
     } catch {
       onSaveFailure?.();
