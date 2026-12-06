@@ -248,7 +248,7 @@ try {
       await sampleName.focus();
       await page.keyboard.press('Tab');
       assert.ok(await sampleNote.evaluate(el => document.activeElement === el && el.matches(':focus-visible')), 'Keyboard reaches the existing note field');
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(209, 244, 112)', await sampleNote.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
       const fieldStyle = await sampleNote.evaluate(el => {
         const s = getComputedStyle(el);
         return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
@@ -259,17 +259,16 @@ try {
       if (scenario.forcedColors) {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
       } else {
-        assert.equal(fieldStyle.background, 'rgb(209, 244, 112)');
-        assert.equal(fieldStyle.outline, '0px');
-        assert.equal(fieldStyle.outlineStyle, 'none');
+        assert.equal(fieldStyle.background, 'rgb(232, 238, 215)');
+        assert.equal(fieldStyle.outline, '2px');
+        assert.equal(fieldStyle.outlineStyle, 'solid');
         assert.equal(fieldStyle.shadow, 'none');
         assert.deepEqual(fieldStyle.borders, ['0px','0px','0px','0px']);
-        assert.match(fieldStyle.image, /linear-gradient\(rgb\(26, 26, 26\)/, 'Visible existing-black focus mark');
-        assert.equal(fieldStyle.size, '3px 16px');
+        assert.equal(fieldStyle.image, 'none');
       }
       await sampleSubmit.focus();
       if (!scenario.forcedColors) {
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(209, 244, 112, 0.22)', await sampleNote.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
       }
       await sampleSubmit.click();

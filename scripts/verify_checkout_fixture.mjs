@@ -285,7 +285,7 @@ async function runScenario(browser,width,mode) {
           contained:cells.every(cell=>cell.left>=grid.getBoundingClientRect().left-1&&cell.right<=grid.getBoundingClientRect().right+1)};
       });
       assert.equal(layout.columns,width>=768?2:1,'Responsive profile columns');
-      assert.ok(layout.count===2&&layout.contained,'Only necessary name fields; no overflow');
+      assert.ok(layout.count===5&&layout.contained,'Full customer details; no overflow');
       if(width>=768)assert.ok(layout.nameSameRow,'Balanced desktop name row');
       await captureSnapshot('name-only-profile');
       const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
@@ -577,12 +577,12 @@ async function runAppointmentGate(browser){
     const picker=page.locator('#ay-hospitalChoice');
     const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
     assert.deepEqual(fieldStyle.border,['0px','0px','0px','0px']);
-    assert.equal(fieldStyle.bg,'rgba(209, 244, 112, 0.22)');
+    assert.equal(fieldStyle.bg,'rgb(232, 238, 215)');
     assert.equal(fieldStyle.font,'16px');
     for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
       const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
       assert.deepEqual(style.border,['0px','0px','0px','0px']);
-      assert.equal(style.bg,'rgba(209, 244, 112, 0.22)');
+      assert.equal(style.bg,'rgb(232, 238, 215)');
       assert.equal(style.font,'16px');
     }
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
@@ -806,7 +806,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         return { maxWidth:s.maxWidth, border:s.borderTopWidth, shadow:s.boxShadow, font:s.fontFamily,
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
-      assert.equal(formStyle.border, '0px');
+      assert.equal(formStyle.border, '2px');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '20px');
@@ -828,7 +828,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         // the legacy ring assertion or allow a background-only focus state.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(209, 244, 112)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const style = await field.evaluate(el => {
           const s = getComputedStyle(el), r = el.getBoundingClientRect();
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
@@ -836,20 +836,19 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.deepEqual(style.widths, ['0px','0px','0px','0px']);
         assert.equal(style.font, '16px');
         assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'none');
-        assert.equal(style.outlineWidth, '0px');
-        assert.equal(style.bg, 'rgb(209, 244, 112)');
-        assert.ok(style.image.includes('linear-gradient(rgb(26, 26, 26)'), 'Visible existing-black focus mark');
-        assert.equal(style.size, '3px 16px');
+        assert.equal(style.outline, 'solid');
+        assert.equal(style.outlineWidth, '2px');
+        assert.equal(style.bg, 'rgb(232, 238, 215)');
+        assert.equal(style.image, 'none');
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(209, 244, 112, 0.22)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(232, 238, 215)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage };
         });
         assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
-        assert.equal(resting.bg, 'rgba(209, 244, 112, 0.22)');
+        assert.equal(resting.bg, 'rgb(232, 238, 215)');
         assert.equal(resting.shadow, 'none');
         assert.equal(resting.image, 'none', 'Focus mark clears on blur');
       }

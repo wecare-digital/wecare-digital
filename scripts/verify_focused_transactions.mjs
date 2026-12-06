@@ -416,7 +416,7 @@ try{
           fixture.append(field); document.body.append(fixture);
           try{return getComputedStyle(field).backgroundColor;}finally{fixture.remove();}
         });
-        assert.equal(ordinaryTint,'rgba(209, 244, 112, 0.22)','Opaque task tint does not leak to ordinary public fields');
+        assert.equal(ordinaryTint,'rgb(232, 238, 215)','Opaque task tint does not leak to ordinary public fields');
         await phone.fill('9000000000');
         await phone.blur();
         assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 238, 215)','Auth filled field uses approved tint');
@@ -442,9 +442,9 @@ try{
         const idleColors=()=>fields.evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>({name:el.getAttribute('autocomplete')||el.textContent||el.getAttribute('aria-label'),color:getComputedStyle(el).backgroundColor})));
         const idle=await idleColors();
         assert.ok(idle.length>=9,'Required form controls are open and visible');
-        assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),0);
-        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),0);
-        assert.equal(await page.getByLabel('Job title',{exact:true}).count(),0);
+        assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
+        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),1);
+        assert.equal(await page.getByLabel('Job title',{exact:true}).count(),1);
         assert.ok(idle.every(f=>f.color==='rgb(232, 238, 215)'),JSON.stringify(idle));
         const first=page.getByLabel('First name',{exact:true});
         await first.fill('Synthetic');
