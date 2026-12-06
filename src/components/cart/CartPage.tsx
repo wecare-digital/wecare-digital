@@ -2036,7 +2036,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               <div className="cart-review-grid">
               <div className="cart-details-panel">
                 <section className="cart-customer-summary" aria-labelledby="cart-customer-heading">
-                  <h2 className="cart-panel-heading" id="cart-customer-heading">Customer summary</h2>
+                  <h2 className="cart-panel-heading" id="cart-customer-heading">Customer details</h2>
                   { quoteSignInRequired && (
                     <div className="cart-signin">
                       <p className="cart-price-note">Sign in with your WhatsApp verification code. Your payment stays on the website.</p>
@@ -2286,7 +2286,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 <section className="cart-quote" aria-label="Payment review">
                   { editorQuote ? <CheckoutReceipt quote={ editorQuote } invoiceSummary /> :
                     <p className="cart-profile-amount"><strong>Amount payable</strong><span>After details are verified</span></p> }
-                  <p className="cart-price-note checkout-details-note">{ editorQuote ? 'Checkout saves your details and opens secure payment.' : 'Checkout verifies your details before you review the total.' }</p>
                   <div ref={ setProfileActionsTarget } className="cart-profile-payment-actions" />
                 </section>
               ) }
@@ -2440,9 +2439,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-pay-website{flex:1 1 100%;width:100%}
           .cart-profile-amount{margin:0;display:grid;gap:4px;font-size:var(--public-body-size)}
           .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
-          .checkout-details-note{margin:12px 0 0}
           .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:52px}
-          .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px}
+          .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px;width:100%}
           .cart-signin{margin-top:16px}
           .cart-payment-panel .cart-actions{margin-top:0}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}

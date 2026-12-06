@@ -271,7 +271,24 @@
 :root:has([data-public-auth-button-theme="active"]) .rh-layout:has(> .cart-in.public-auth-task-container){gap:clamp(24px,3vw,40px)}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile{margin-top:16px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile{margin-top:12px}
+/* One quiet checkout surface: align form fields, order rows, receipt and the
+ * final action to the same edges. Keep the shared Auth tokens and preserve
+ * all validation, disabled, keyboard-focus and recovery states. */
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-details-panel,.cart-payment-panel){gap:16px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-panel-heading{margin-bottom:12px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){gap:16px 20px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile-grid{margin-bottom:16px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row{padding-block:10px}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-charges>div:not(.receipt-total){padding:9px 0;border-block-end:0}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-charges .receipt-total{margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-total dd{font-weight:700}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-pay-website,.cart-profile-payment-actions .checkout-profile-primary){inline-size:100%;min-block-size:52px;flex:1 1 100%}
+@media(max-width:767px){
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:20px}
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{padding-top:16px}
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){row-gap:14px}
+}
 
 /* The F004/F005 compact variant keeps the shared receipt calculation and uses Home's
  * data/metadata/card typography, not an independent receipt font scale. */
