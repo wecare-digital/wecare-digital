@@ -52,6 +52,7 @@ async function run(name,width,fn,settings={}) {
         if(body.action==='profile')return json(route,profileSaved?profile:{status:'PROFILE_REQUIRED'});
         if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='quote'){
           assert.equal(body.lineItems.length,1);
+          assert.equal(body.lineItems[0].quantity,1,'Only one unit may be quoted');
           assert.equal(body.lineItems[0].catalogReference.options.variantId,'WCTEST1R26');
           await quoteGate;
           if(!profileSaved)return json(route,{error:settings.needsDetails,quote:quote.quote},409);
@@ -96,6 +97,11 @@ try{
     // these checks establish that nothing payable or verbose is shown.
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await check('no wizard',async()=>assert.equal(await page.getByRole('navigation',{name:'Checkout progress'}).count(),0));
+    await check('single item without quantity controls',async()=>{
+      assert.equal(await page.locator('.cart-row').count(),1);
+      assert.equal(await page.locator('.cart-row .cart-qty,.cart-select-single').count(),0);
+      assert.equal(await page.getByRole('button',{name:/Increase .* quantity|Decrease .* quantity/}).count(),0);
+    });
     await check('quiet pending quote',async()=>{
       for(const copy of ['Checking price…','Loading checkout…','Loading your cart…','Checking your checkout details.'])assert.equal(await page.getByText(copy,{exact:true}).count(),0,copy);
     });
@@ -135,6 +141,39 @@ try{
       }finally{await auth.close();}
     });
   });
+  for(const legacy of ['quantity','multiple']){
+    await run('legacy '+legacy,width,async({page,calls,releaseQuote,check})=>{
+      const first={ref:'native:commerce-test-1:WCTEST1R26',productId:'native:commerce-test-1',variantId:'WCTEST1R26',slug:'',name:'Commerce Test - Rs 1',formattedPrice:'₹0.99',quantity:legacy==='quantity'?2:1};
+      const other={ref:'native:commerce-test-2:WCTEST2R26',productId:'native:commerce-test-2',variantId:'WCTEST2R26',slug:'',name:'Commerce Test - Rs 2',formattedPrice:'₹2.00',quantity:1};
+      await page.addInitScript(items=>{
+        if(!sessionStorage.getItem('single-item-legacy-seeded')){
+          localStorage.setItem('wecare.cart.v1',JSON.stringify(items));
+          sessionStorage.setItem('single-item-legacy-seeded','1');
+        }
+      },legacy==='quantity'?[first]:[first,other]);
+      await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+      await page.getByText('Choose one item to continue.',{exact:true}).waitFor();
+      await check('legacy basket stays intact until explicit selection',async()=>{
+        assert.equal(await page.locator('.cart-row').count(),legacy==='quantity'?1:2);
+        assert.equal(await page.locator('.cart-qty').count(),0);
+        assert.equal(await page.locator('.cart-pay-website').count(),0);
+        assert.equal(await page.locator('.cart-profile-payment-actions .checkout-profile-primary').count(),0);
+        assert.equal(calls.filter(c=>c.action==='quote'||c.action==='prepare').length,0);
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1'))[0].quantity),first.quantity);
+      });
+      releaseQuote();
+      await page.getByRole('button',{name:'Keep one Commerce Test - Rs 1',exact:true}).click();
+      await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
+      await check('repair returns one unit with authoritative amount',async()=>{
+        assert.equal(await page.locator('.cart-row').count(),1);
+        assert.equal(await page.locator('.cart-select-single').count(),0);
+        assert.equal(await page.locator('.receipt-total dd').textContent(),'₹1.00');
+        const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')));
+        assert.equal(stored.length,1);assert.equal(stored[0].quantity,1);
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+      });
+    });
+  }
   for(const changedPrice of [false,true]){
     await run(changedPrice?'profile price changed':'profile one action',width,async({page,calls,releaseQuote,check})=>{
       await page.goto(new URL('/checkout/?test=WCTEST1R26',origin).href,{waitUntil:'domcontentloaded'});
