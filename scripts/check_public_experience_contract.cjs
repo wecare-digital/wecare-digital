@@ -77,3 +77,7 @@ assert.ok(pending.includes('noindex,nofollow') && !/<(?:CartPage|CheckoutActive|
 assert.ok(pending.includes('min-block-size:calc(2 * var(--public-form-control-height) + 4 * var(--public-body-size))'), 'Pending checkout reserves token-based space without clipping');
 assert.ok(read('scripts/audit_public_acceptance.mjs').includes("page.locator('[data-checkout-route-loading]').waitFor({state: 'detached'"), 'Acceptance must wait for real checkout, not the SSR shell');
 console.log('Public experience source contract passed (' + (required.length + 11) + ' assertions).');
+
+assert.ok(read('src/components/cart/CheckoutRequest.tsx').includes('<RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation'), 'Paid request checkout must share the fold-aware Home hero');
+assert.ok(read('src/content/checkoutHero.ts').includes('...CHECKOUT_REVIEW_HERO') && read('src/content/checkoutHero.ts').includes("frame: 'Your request, ready to'"), 'Request hero inherits the four Checkout words and Home rhythm');
+assert.ok(read('src/components/orders/SubmitRequestForm.tsx').includes('>Checkout</button>') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');

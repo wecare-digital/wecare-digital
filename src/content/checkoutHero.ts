@@ -7,3 +7,9 @@ export const CHECKOUT_REVIEW_HERO = {
   sub: 'Clear pricing, secure payments.',
   homeRhythm: true,
 };
+
+/** Paid order requests use Checkout's exact Home rhythm, palette and action vocabulary. */
+export const CHECKOUT_REQUEST_HERO = {
+  ...CHECKOUT_REVIEW_HERO,
+  frame: 'Your request, ready to',
+};
