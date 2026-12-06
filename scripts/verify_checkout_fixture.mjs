@@ -838,6 +838,7 @@ async function verifyAccountRecovery() {
     const recoveryAttempt='qa-recovery-attempt', providerOrder='order_fixtureRecovery', recoveryNumber='WD-ORD-QA0002';
     const authToken='qa-recovery-only-token', invoiceReference='qa-recovery-reference';
     let active=false, paid=false, resumed=0, prepares=0, verifies=0, discoveries=0, invoiceReads=0;
+    let discoveryOverride=null;
     const recoverySdk='window.Razorpay=class{constructor(o){this.o=o;window.__recoveryOptions={orderId:o.order_id,amount:o.amount};}on(){}open(){window.__recoveryOpen=(window.__recoveryOpen||0)+1;window.__recoveryDismiss=()=>this.o.modal.ondismiss();window.__recoveryCapture=()=>this.o.handler({razorpay_payment_id:"pay_fixtureRecovery",razorpay_order_id:"order_fixtureRecovery",razorpay_signature:"qa-signature"});}};';
     async function wire(context) {
       if (typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
@@ -863,7 +864,7 @@ async function verifyAccountRecovery() {
           if(url.pathname==='/api/ecommerce/checkout/status'){
             if(body.action==='active-checkout'){
               assert.deepEqual(body,{action:'active-checkout'});discoveries++;
-              return json(route,active&&!paid?{state:'active',paymentAttemptId:recoveryAttempt}:{state:'idle'});
+              return json(route,discoveryOverride || (active&&!paid?{state:'active',paymentAttemptId:recoveryAttempt}:{state:'idle'}));
             }
             assert.equal(body.paymentAttemptId,recoveryAttempt);
             if(body.action==='resume-checkout'){
@@ -901,6 +902,33 @@ async function verifyAccountRecovery() {
       await a.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
       await a.getByRole('button',{name:'Review contribution',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
+      // A confirmed idle account returns to the existing basket, not an empty
+      // recovery screen. A review hold remains on recovery and cannot offer Pay.
+      const idleBasket=await a.evaluate(()=>localStorage.getItem('wecare.cart.v1'));
+      assert.ok(idleBasket);
+      await a.goto(new URL('/checkout/?active=1',origin).href,{waitUntil:'domcontentloaded'});
+      await a.waitForURL(url=>url.pathname==='/checkout/'&&!url.search&&!url.hash);
+      await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
+      assert.equal(await a.getByText('No active payment was found.',{exact:false}).count(),0);
+      assert.equal(await a.getByRole('link',{name:'Review checkout',exact:true}).count(),0);
+      assert.equal(await a.getByRole('link',{name:'View orders',exact:true}).count(),0);
+      assert.equal(await a.evaluate(()=>localStorage.getItem('wecare.cart.v1')),idleBasket);
+      assert.equal(prepares,0);
+      discoveryOverride={state:'review'};
+      await a.goto(new URL('/checkout/?active=1',origin).href,{waitUntil:'domcontentloaded'});
+      const checkAgain=a.getByRole('button',{name:'Check again',exact:true});
+      await checkAgain.waitFor({state:'visible'});
+      assert.equal(new URL(a.url()).searchParams.get('active'),'1');
+      assert.equal(await a.locator('.cart-pay-website').count(),0);
+      assert.equal(await a.getByRole('link',{name:'View orders',exact:true}).count(),0);
+      assert.equal(prepares,0);
+      discoveryOverride=null;
+      await checkAgain.click();
+      await a.waitForURL(url=>url.pathname==='/checkout/'&&!url.search&&!url.hash);
+      await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
+      assert.equal(await a.evaluate(()=>localStorage.getItem('wecare.cart.v1')),idleBasket);
+      assert.equal(prepares,0);
+      console.log(JSON.stringify({engine,idleRecovery:true,reviewHoldPreserved:true,basketPreserved:true,noAutomaticPrepare:true,syntheticOnly:true}));
       await a.locator('.cart-pay-website').click();
       await a.waitForFunction(()=>window.__recoveryOpen===1);
       await a.evaluate(()=>window.__recoveryDismiss());
