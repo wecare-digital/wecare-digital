@@ -1,6 +1,14 @@
 /** One browser SDK loader for customer website payments. */
 const RAZORPAY_SDK = 'https://checkout.razorpay.com/v1/checkout.js';
 
+// Match the existing 15-minute native customer checkout window. This limits
+// the browser session, NOT the provider order's lifetime. A failed/dismissed
+// modal must never be used as evidence for releasing a server payment fence.
+export const SINGLE_PAYMENT_WINDOW_OPTIONS = Object.freeze( {
+  timeout: 900,
+  retry: Object.freeze( { enabled: false } ),
+} );
+
 export type RazorpaySuccess = {
   razorpay_payment_id: string;
   razorpay_order_id: string;
@@ -19,6 +27,8 @@ type RazorpayOptions = {
   /** Razorpay tints the modal header and its primary button with this hex. */
   theme?: { color: string };
   prefill?: Record<string, string>;
+  timeout: number;
+  retry: { enabled: boolean };
   handler: ( result: RazorpaySuccess ) => void | Promise<void>;
   modal?: { ondismiss?: () => void };
 };
