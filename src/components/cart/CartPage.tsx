@@ -671,7 +671,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return;
         }
         if ( !live ) return;
-        if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Refresh prices before paying.' ); return; }
+        if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Try again.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
         timeout = window.setTimeout( () => controller.abort(), 15000 );
         const response = await fetch( PREPARE_CHECKOUT_URL, {
@@ -704,11 +704,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             try { clearSession(); } catch { /* sign-in remains available */ }
           }
           setQuoteNotice( response.status === 401 ? 'Your session has expired. Sign in again to continue.'
-            : error === 'PROFILE_REQUIRED' ? 'Complete your customer details below to see the final price.'
-              : error === 'DELIVERY_DETAILS_REQUIRED' ? 'Add a complete delivery address below to see the final price.'
+            : error === 'PROFILE_REQUIRED' ? 'Complete customer details.'
+              : error === 'DELIVERY_DETAILS_REQUIRED' ? 'Complete delivery address.'
                 : error === 'SERVICE_INTENT_REQUIRED' || error === 'VAULT_PAYMENT_REQUIRED'
                   ? 'Start this request from Orders so it is linked to the correct request or file.'
-                  : 'We could not confirm the price. Refresh prices to try again. Nothing has been charged.' );
+                  : 'Price unavailable. Nothing has been charged.' );
           return;
         }
         // A stale response must never price a different basket selected meanwhile.
@@ -720,8 +720,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         // Cleanup flips live before aborting; obsolete quotes must never render a failure.
         // A timeout on the *current* request still needs a visible retry action.
         if ( live ) setQuoteNotice( controller.signal.aborted
-          ? 'Price review timed out. Refresh prices to try again. Nothing has been charged.'
-          : 'We could not reach checkout. Check your connection and refresh prices. Nothing has been charged.' );
+          ? 'Price check timed out. Nothing has been charged.'
+          : 'Connection unavailable. Nothing has been charged.' );
       } finally {
         if ( timeout !== undefined ) window.clearTimeout( timeout );
         if ( live ) setQuoteLoading( false );
@@ -1931,7 +1931,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             <span aria-current={ quoteReady ? 'step' : undefined }><b aria-hidden="true">3</b> Payment</span>
           </nav>
           <h2 className="cart-heading">{ contributionReview || contributionOnly ? 'Your contribution' : 'Review your checkout' }</h2>
-          <p className="cart-body cart-intro">Review your details and total before paying.</p>
           {!ready && <p className="cart-body" role="status">Loading your cart…</p>}
           { cartUnavailable && <PublicNotice mode="inline" tone="error" message="Your browser is blocking cart storage. Allow site storage and reload to continue." /> }
           { ready && contributionReview && (
@@ -2137,26 +2136,21 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 ) ) }
               </ul>
               </section>
-              <p className="cart-assurance">Review your total before paying. Your receipt will appear here after payment.</p>
               </div>
 
               <div className="cart-payment-panel">
-              <section className="cart-quote" aria-labelledby="cart-price-heading">
-                <div className="cart-quote-title">
-                  <h2 className="cart-subheading cart-breakdown-heading" id="cart-price-heading">Price breakdown</h2>
-                  <button className="cart-quiet-refresh" type="button" disabled={ quoteLoading || busy || modalOpen || railTerminal || quoteSignInRequired || showProfile }
-                    onClick={ () => setQuoteRevision( previous => previous + 1 ) }>
-                    Refresh prices
-                  </button>
+              { quoteLoading && !showProfile && !quoteSignInRequired && <p className="cart-body" role="status">Checking price…</p> }
+              { quoteNotice && !showProfile && !quoteSignInRequired && (
+                <div>
+                  <p className="cart-status" role="status">{ quoteNotice }</p>
+                  { !quoteLoading && !busy && !modalOpen && !railTerminal && !contributionNeedsReview && !items.some( needsVariantSelection ) && (
+                    <div className="cart-actions">
+                      <button className="cart-auth-action" type="button" onClick={ () => setQuoteRevision( previous => previous + 1 ) }>Try again</button>
+                    </div>
+                  ) }
                 </div>
-                { quoteLoading && <p className="cart-body" role="status">{ publicActionText( 'processing' ) }</p> }
-                { quoteNotice && <p className="cart-status" role="status">{ quoteNotice }</p> }
-                { quoteSignInRequired && <p className="cart-price-note">Complete sign-in in Customer summary to see the verified total.</p> }
-                { showProfile && !quoteSignInRequired && <p className="cart-price-note">Save your customer details to review the total.</p> }
-                { contributionQuoteMismatch && <PublicNotice mode="inline" tone="error" message={ CONTRIBUTION_NOT_PAYABLE_MESSAGE } /> }
-                { quoteReady && quote && <CheckoutReceipt quote={ quote } /> }
-                <p className="cart-price-note">Review the full amount before paying.</p>
-              </section>
+              ) }
+              { contributionQuoteMismatch && <PublicNotice mode="inline" tone="error" message={ CONTRIBUTION_NOT_PAYABLE_MESSAGE } /> }
 
               {/* The WhatsApp claim sentence. Defined once above, beside the reason it is not
                   written inline here any more. */}
@@ -2189,7 +2183,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 </p>
               ) }
 
-              <div className="cart-actions" role="group" aria-label="Payment">
+              { quoteReady && quote && (
+                <section className="cart-quote" aria-label="Price breakdown">
+                  <CheckoutReceipt quote={ quote } invoiceSummary />
+                </section>
+              ) }
+              { ( railTerminal || quoteReady || busy || modalOpen || pendingAttempt ) && <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
                   : <>
@@ -2203,10 +2202,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       { modalOpen ? 'Payment in progress' : busy ? 'Preparing payment…' : ( pendingAttempt ? 'Continue payment' : paymentBlocked ? 'Try again' : quoteReady && quote ? 'Pay ' + formatPaiseINR( quote.charges.totalPaise, quote.currency ) : 'Pay' ) }
                     </button>
                   </> }
-              </div>
-              { !pendingAttempt && !modalOpen && !railTerminal && (
-                <div className="cart-actions"><Link className="cart-auth-action" href="/checkout/?active=1">Check existing payment</Link></div>
-              ) }
+              </div> }
               { pendingAttempt && !modalOpen && !railTerminal && (
                 <div className="cart-actions"><button className="cart-auth-action" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
               ) }
@@ -2227,12 +2223,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
              above it is wider, which is the same relationship .rh-sub has to .rh-head. */
           .cart-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 0 20px;margin-bottom:22px;border-bottom:2px solid var(--public-brand-lime);font-size:var(--public-supporting-size);color:var(--public-brand-green)}
           .cart-progress span{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.cart-progress b{display:grid;place-items:center;flex:0 0 28px;min-width:28px;height:28px;border-radius:50%;border:1px solid var(--public-hairline);font-weight:700}.cart-progress [aria-current=step]{color:var(--public-heading);font-weight:700}.cart-progress [aria-current=step] b{background:var(--public-brand-lime);border-color:var(--public-brand-lime);color:#111}
-          .cart-review-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}.cart-details-panel,.cart-payment-panel{min-width:0;display:grid;gap:16px;align-content:start}.cart-customer-summary,.cart-order-summary{min-width:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}.cart-panel-heading{margin:0 0 16px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);text-wrap:balance}.cart-customer-summary :global(.identity-card){margin-top:0}.cart-assurance{margin:0;padding:14px 18px;background:var(--public-lime-tint);border-radius:12px;font-size:13px;line-height:1.6;color:var(--public-brand-green)}
+          .cart-review-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}.cart-details-panel,.cart-payment-panel{min-width:0;display:grid;gap:16px;align-content:start}.cart-customer-summary,.cart-order-summary{min-width:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}.cart-panel-heading{margin:0 0 16px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);color:var(--public-heading);text-wrap:balance}.cart-customer-summary :global(.identity-card){margin-top:0}
           @media(max-width:800px){.cart-review-grid{grid-template-columns:minmax(0,1fr)}.cart-progress{font-size:12px;gap:8px}.cart-progress span{gap:5px}}
           .cart-contribution-review{min-width:0;overflow-wrap:anywhere;padding:clamp(12px,4vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius)}
           .cart-contribution-review .cart-actions{display:flex;flex-wrap:wrap;gap:10px}
           .cart-heading{margin:0 0 12px;color:var(--public-heading);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
-          .cart-intro{margin-bottom:24px}
           .cart-subheading{margin:0;font-size:var(--public-card-size);line-height:var(--public-card-leading);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
           .cart-qty{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;font-variant-numeric:tabular-nums;color:var(--public-heading)}
           .cart-qty button{min-width:44px;min-height:44px;border:0;border-radius:var(--public-hover-radius);background:var(--public-lime-tint);color:var(--public-brand-green);font-size:20px;font-weight:700;cursor:pointer}
@@ -2240,11 +2235,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-qty button:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
           .cart-qty span{min-width:0;text-align:center}.cart-qty .cart-quantity-repair{width:auto;padding:6px;font-size:14px;white-space:normal}
           .cart-quote{min-width:0;margin:0;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg)}
-          .cart-breakdown-heading{color:var(--public-heading);font-size:var(--public-card-size);font-weight:var(--public-card-weight);text-wrap:balance}
-          .cart-quote-title{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
-          .cart-quiet-refresh{min-height:44px;min-width:0;padding:8px 12px;background:var(--public-bg);color:var(--public-brand-green)}
-          /* Keep disabled text opaque: WebKit captured a contrast failure during quote updates. */
-          .cart-quiet-refresh:disabled{color:var(--text-muted);opacity:1;cursor:default;text-decoration:none}
           .cart-in{width:100%;max-width:100%;min-width:0;margin:0;padding:0;background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
           /* The body rung: 20px/400/1.4/-.125px at rgba(0,0,0,.898). It was 18px at .7 alpha,
              which is neither of the two rungs this site has. */
