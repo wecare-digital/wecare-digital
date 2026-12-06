@@ -1,4 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import PublicNotice from './public/PublicNotice';
 import { publicActionText } from '../lib/publicActionNotices';
 
@@ -42,7 +43,13 @@ interface Props {
     email?: string;
     address: StoredAddress | null;
   };
-  onReady: ( profile: CheckoutProfileValue ) => void;
+  onReady: ( profile: CheckoutProfileValue, startedAt: number ) => void;
+  /** Checkout alone can place this editor's action below the order total. */
+  actionsTarget?: HTMLElement | null;
+  /** Prevent checkout while the displayed price or payment state is changing. */
+  actionDisabled?: boolean;
+  onSaveStart?: ( startedAt: number ) => void;
+  onSaveFailure?: () => void;
   onSessionExpired?: () => void;
   onCancel?: () => void;
   saveLabel?: string;
@@ -72,7 +79,7 @@ function checkoutNameParts ( initial: Props['initial'] ) {
  * here. Email is deliberately not part of this checkout profile surface.
  */
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -103,8 +110,10 @@ const CheckoutProfile: React.FC<Props> = ( {
   const canSave = profileValid && emailValid && ( !showAddress || addressDraftValid( address ) );
 
   const saveProfile = async (): Promise<void> => {
-    if ( !canSave || saveInFlight.current ) return;
+    if ( !canSave || saveInFlight.current || actionDisabled ) return;
     saveInFlight.current = true;
+    const startedAt = Date.now();
+    onSaveStart?.( startedAt );
     setSaving( true );
     setMessage( '' );
     setAddressField( '' );
@@ -151,6 +160,7 @@ const CheckoutProfile: React.FC<Props> = ( {
         }
       }
       if ( !response.ok || reply.status !== 'PROFILE_READY' ) {
+        onSaveFailure?.();
         if ( reply.error === 'CONTACT_IDENTITY_CONFLICT' ) {
           setMessage( publicActionText( 'blocked' ) );
         } else if ( response.status === 401 ) {
@@ -187,9 +197,10 @@ const CheckoutProfile: React.FC<Props> = ( {
           ? lastName : String( reply.lastName || '' ),
         email: String( reply.email || '' ),
         emailVerified: reply.emailVerified === true,
-      } );
+      }, startedAt );
       setMessage( '' );
     } catch {
+      onSaveFailure?.();
       setMessage( publicActionText( 'failure' ) );
     } finally {
       saveInFlight.current = false;
@@ -197,6 +208,21 @@ const CheckoutProfile: React.FC<Props> = ( {
     }
   };
 
+  const actions = (
+    <div className="checkout-profile-actions">
+        { actionsTarget && message && <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } /> }
+        <button
+          className="checkout-profile-action checkout-profile-primary"
+          type="button"
+          onClick={ () => { void saveProfile(); } }
+          disabled={ saving || !canSave || actionDisabled }
+          aria-busy={ saving ? 'true' : undefined }
+        >
+          { saving && actionsTarget === undefined ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
+        </button>
+        { onCancel && <button className="checkout-profile-action" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
+      </div>
+  );
   return (
     <section className="checkout-profile" aria-label="Checkout details" aria-busy={ saving }>
 
@@ -304,22 +330,11 @@ const CheckoutProfile: React.FC<Props> = ( {
         />
       ) }
 
-      { message && (
+      { message && actionsTarget === undefined && (
         <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } />
       ) }
 
-      <div className="checkout-profile-actions">
-        <button
-          className="checkout-profile-action checkout-profile-primary"
-          type="button"
-          onClick={ () => { void saveProfile(); } }
-          disabled={ saving || !canSave }
-          aria-busy={ saving ? 'true' : undefined }
-        >
-          { saving ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
-        </button>
-        { onCancel && <button className="checkout-profile-action" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
-      </div>
+      { actionsTarget === undefined ? actions : actionsTarget ? createPortal( actions, actionsTarget ) : null }
 
       <style>{`
         .checkout-profile{
