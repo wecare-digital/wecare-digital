@@ -142,7 +142,7 @@ const STEPS: Step[] = [
   {
     service: 'inbound', time: '4ms',
     lines: [
-      { type: '$', text: 'inbound.receive  wa_msg  from=+9199••••1121' },
+      { type: '$', text: 'inbound.receive(message)' },
       { type: '->', text: 'text="where\'s my order?"  media=0' },
       { type: '#', text: 'whatsapp is the surface · website is checkout' },
     ],
@@ -150,47 +150,47 @@ const STEPS: Step[] = [
   {
     service: 'gateway', time: '12ms',
     lines: [
-      { type: '$', text: 'gateway.accept  POST /v1/orders  ·  tls=1.3  ·  ap-south-1' },
-      { type: '->', text: '200  order=#WD-4821  routed=commerce' },
-      { type: '#', text: 'single hop · terminated at edge' },
+      { type: '$', text: 'gateway.accept  POST /v1/orders' },
+      { type: '->', text: '200  request accepted' },
+      { type: '#', text: 'routed=commerce · secure edge' },
     ],
   },
   {
     service: 'auth', time: '43ms',
     lines: [
       { type: '$', text: 'auth.verify(token)' },
-      { type: '->', text: 'ok  subject=cust_2841  tenant=acct_2841' },
+      { type: '->', text: 'access verified · scoped identity' },
       { type: '#', text: "scoped token · can't reach past grant" },
     ],
   },
   {
     service: 'contacts', time: '61ms',
     lines: [
-      { type: '$', text: 'contacts.get("cust_2841")' },
-      { type: '->', text: '1 read  consent=[whatsapp,rcs,sms,email]  voice=off' },
-      { type: 'ai', text: 'intent("where\'s my order?") -> recognised' },
+      { type: '$', text: 'contacts.get(customer)' },
+      { type: '->', text: 'context loaded · consent checked' },
+      { type: 'ai', text: 'intent recognised' },
     ],
   },
   {
     service: 'crm', time: '74ms',
     lines: [
-      { type: '$', text: 'crm.log(interaction, cust_2841)' },
-      { type: '->', text: 'thread=th_8841  linked=order #WD-4821' },
+      { type: '$', text: 'crm.log(interaction)' },
+      { type: '->', text: 'customer record linked · order #WD-4821' },
       { type: '#', text: 'one customer record · every touch on it' },
     ],
   },
   {
     service: 'catalog', time: '83ms',
     lines: [
-      { type: '$', text: 'catalog.resolve(sku=WD-TEE-01)' },
-      { type: '->', text: 'in_stock  price=₹499  channel_sync=ok' },
-      { type: '#', text: 'catalog: single source · channel-synced' },
+      { type: '$', text: 'catalog.resolve(product)' },
+      { type: '->', text: 'item=demo_product · available' },
+      { type: '#', text: 'price shown before checkout · catalog synced' },
     ],
   },
   {
     service: 'media', time: '101ms',
     lines: [
-      { type: '$', text: 'media.render(sku=WD-TEE-01)' },
+      { type: '$', text: 'media.render(product)' },
       { type: '->', text: 'asset=img_4471  variant=card  cached' },
       { type: 'ai', text: 'image selected to match the request' },
     ],
@@ -198,8 +198,8 @@ const STEPS: Step[] = [
   {
     service: 'commerce', time: '137ms',
     lines: [
-      { type: '$', text: 'order.commit(#WD-4821)  { items: 1 }' },
-      { type: '->', text: 'ok  stock −1  state=confirmed' },
+      { type: '$', text: 'order.commit(#WD-4821) · checkout' },
+      { type: '->', text: 'items=1 · state=confirmed' },
       { type: 'ai', text: 'request validated against order' },
     ],
   },
@@ -317,27 +317,16 @@ const STEPS: Step[] = [
         'inbound', 'order', 'payment', 'catalog', 'media',
         'crm', 'attribution', 'kb', 'ai', 'channels', 'wa pay', 'status', 'sla',
       ] },
-      { type: '->', text: '21/21 services · one identity · one trace · one foundation' },
+      { type: '->', text: '21/21 services · 9 AI decisions · 1 retry' },
       { type: 'ai', text: 'one model across all of it' },
     ],
   },
 ];
 
-// Per-step dwell: richer steps hold longer so there is time to read them. Keyed off what
-// the step CONTAINS - how many lines, whether it carries the lane box, a rollup or substeps -
-// rather than its index, so reordering STEPS does not silently retime the sequence. The lane
-// step, the verification rollup and the multi-line ai/queue steps hold longest (>=900ms so
-// they stay readable), the plain three-line calls are quickest. The two WhatsApp beats added
-// at steps 10 and 20 are plain three-line calls, so each dwells 750ms. A full 21-step pass
-// runs roughly 22.4s of stepping (17150ms of dwell plus the 250ms inter-step gap per step)
-// plus the 1500ms inter-loop hold; the richest steps stay above 900ms so nothing flashes past.
+// The visible demo uses reading time, not illustrative elapsed timestamps.
 const dwell = ( step: Step ): number => {
-  if ( step.lines.some( l => l.type === 'lanes' ) ) return 1200;
-  if ( step.complete || step.lines.some( l => l.type === 'tick' ) ) return 1150;
-  if ( step.lines.some( l => l.type === '>' ) ) return 1050;
-  if ( step.lines.some( l => l.type === '!' ) ) return 1000;
-  if ( step.lines.length >= 4 ) return 900;
-  return 750;
+  const characters = step.lines.reduce( ( count, line ) => count + ( line.text?.length ?? 0 ), 0 );
+  return Math.max( 1500, Math.min( 3200, characters * 14 ) );
 };
 
 /**
@@ -497,88 +486,70 @@ const WorkflowTerminal: React.FC = () => {
   const resumeRef = useRef( STEPS.length );
 
   useEffect( () => {
-    /* PAUSED MEANS NO STEPPER AT ALL. Returning before anything is scheduled is what makes the
-     * pause real - a paused machine that still holds a pending timeout is just a slower machine.
-     * The CSS halts the dot pulse separately; both are needed for WCAG 2.2.2. */
     if ( !run || paused || hidden ) return undefined;
     let cancelled = false;
     let timer = 0;
-
     const step = ( index: number ) => {
       if ( cancelled ) return;
-      // Remembered every step, so an unpause resumes here instead of rewinding to the top.
       resumeRef.current = index;
       if ( index >= STEPS.length ) {
         setDone( true );
-        /* THE PASS IS DONE, SO HOLD THE FINISHED STATE BRIEFLY AND THEN LOOP. There is no cap:
-         * the end-of-pass branch ALWAYS schedules a restart, so the only thing that stops the
-         * motion is a reader pressing Pause (which tears this effect down before the restart
-         * fires) or the tab going hidden. The never-empty invariant is preserved: `shown` was
-         * never rewound, so all twenty-one rows remain mounted and settled - the exact frame of
-         * the initial and reduced-motion render - during the hold. */
-        /*
-         * IT LOOPS AGAIN, ON OWNER INSTRUCTION - BUT NOT THE LOOP THAT WAS REMOVED.
-         *
-         * The old loop reset `shown` to 0, and that is the defect recorded above: the panel
-         * dropped to a single line inside a tall box, nearly empty, every cycle, so the
-         * largest element on the home page periodically showed nothing and anyone arriving
-         * mid-reset met a black rectangle.
-         *
-         * THIS RESTART LEAVES `shown` AT STEPS.length AND ONLY REWINDS `settled`. All twenty-one
-         * rows stay mounted and on screen for the entire cycle; what replays is the
-         * running-to-done pass travelling down them. The panel is never empty at any point,
-         * which is the whole objection answered rather than accepted.
-         *
-         * What a reader sees at the restart edge is the stack going live at once and then
-         * settling row by row - a heartbeat rather than a rebuild. Stated because twenty-one dots
-         * pulsing for one beat is a real visual event and someone reading this file should
-         * know it is intended, not a race.
-         *
-         * WCAG 2.2.2 IS SATISFIED BY THE CONTROL, NOT BY LUCK. Content that moves
-         * automatically for more than five seconds must be pausable, stoppable or hideable,
-         * and this cycle is far longer than five seconds. That is why the pause button exists
-         * and why it is rendered OUTSIDE the aria-hidden window subtree - a focusable control
-         * inside aria-hidden is reachable by keyboard while absent from the accessibility
-         * tree, which trades one failure for a worse one. `paused` also short-circuits here,
-         * so pausing stops the machine rather than just hiding its effect.
-         *
-         * Reduced motion does not reach this line unless it was asked to. That path starts on
-         * the finished state with `paused` set, so no loop runs - but `run` IS set now, so a
-         * reader who presses Play gets one. That is the preference respected by default and
-         * overridable on request, rather than a control that silently does nothing.
-         */
         timer = window.setTimeout( () => {
           if ( cancelled ) return;
           setDone( false );
           setSettled( -1 );
           resumeRef.current = 0;
-          /* A new pass gets the view back - see the note on followRef.
-           * `autoTop` is deliberately NOT reset here. It was, as belt-and-braces against a stale
-           * expected position swallowing the reader's first scroll of the next pass - but writing
-           * it in this effect is what made react-hooks/immutability reject the write in the
-           * follow effect below, and the guard was never load-bearing: every auto-scroll is
-           * followed by a scroll event that consumes the value, and the follow effect overwrites
-           * it before each scroll regardless. */
-          followRef.current = true;
           setCycle( c => c + 1 );
-        /* THE INTER-LOOP HOLD. Trimmed from 3200ms to 1500ms now that the panel loops forever
-         * rather than stopping after a capped run: a 3.2s dead pause between passes read as the
-         * animation having finished, which is the wrong signal for a continuous loop. 1.5s is a
-         * clear beat on the finished state - long enough to read the complete footer - without
-         * the loop feeling stalled. */
         }, 1500 );
         return;
       }
-      // Only the first pass reveals rows. Every later pass finds all twenty-one already mounted,
-      // which is what keeps the panel from emptying itself.
-      setShown( prev => ( prev > index + 1 ? prev : index + 1 ) );
-      timer = window.setTimeout( () => {
+      // Keep all rows mounted; move only the reading viewport, never the page.
+      setShown( prev => Math.max( prev, index + 1 ) );
+      const finish = () => {
         if ( cancelled ) return;
+        resumeRef.current = index + 1;
         setSettled( index );
         timer = window.setTimeout( () => step( index + 1 ), 250 );
-      }, dwell( STEPS[ index ] ) );
+      };
+      const stream = streamRef.current;
+      const box = stream?.parentElement;
+      const row = stream?.children.item( index ) as HTMLElement | null | undefined;
+      if ( !box || !row ) {
+        timer = window.setTimeout( finish, dwell( STEPS[ index ] ) );
+        return;
+      }
+      // Long wrapped steps (delivery lanes, verification, zoom) are read in
+      // overlapping pages automatically. Pause cancels both paging and progression.
+      const limits = () => {
+        const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+        const max = Math.max( 0, box.scrollHeight - box.clientHeight );
+        const clamp = ( value: number ) => Math.max( 0, Math.min( max, value ) );
+        return {
+          start: clamp( top - 16 ),
+          end: clamp( top + row.offsetHeight - box.clientHeight + 16 ),
+        };
+      };
+      const first = limits();
+      box.scrollTop = first.end <= first.start
+        ? Math.min( first.start, Math.max( first.end, box.scrollTop ) )
+        : first.start;
+      const advance = () => {
+        if ( cancelled ) return;
+        const { start, end } = limits();
+        if ( end <= start ) {
+          box.scrollTop = Math.min( start, Math.max( end, box.scrollTop ) );
+          finish();
+          return;
+        }
+        if ( box.scrollTop >= end - 2 ) {
+          finish();
+          return;
+        }
+        box.scrollTop = Math.min( end, Math.max( start, box.scrollTop ) + Math.max( 24, box.clientHeight - 64 ) );
+        timer = window.setTimeout( advance, 1800 );
+      };
+      timer = window.setTimeout( advance, dwell( STEPS[ index ] ) );
     };
-
     step( resumeRef.current );
     return () => { cancelled = true; window.clearTimeout( timer ); };
   }, [ run, paused, hidden, cycle ] );
@@ -606,119 +577,14 @@ const WorkflowTerminal: React.FC = () => {
     setPaused( p => !p );
   };
 
-  /* WHO OWNS THE PANEL'S SCROLL POSITION.
-   *
-   * `followRef` is on while the animation may move the view, and off once the READER has
-   * scrolled the panel themselves. A scroll event carries no flag saying who caused it, so the
-   * two have to be told apart some other way.
-   *
-   * BY POSITION, NOT BY TIME, and that distinction cost a measured bug. The first version of
-   * this recorded the TIMESTAMP of each scroll we caused and ignored scroll events within 150ms
-   * of it. Traced in Chromium and Firefox: a step's auto-scroll landed at -6ms, the reader's
-   * wheel fired at 0 and its scroll event arrived at +62ms - 68ms after our own, inside the
-   * window - so the reader's scroll was classified as ours and the panel kept dragging the view
-   * away from them. Steps are spaced over a second apart, so roughly one scroll in ten hit that
-   * window, and because the cycle is deterministic a scroll at a fixed offset hit it EVERY time,
-   * which is how both engines failed identically.
-   *
-   * `autoTop` instead holds the exact scrollTop we are about to write. A scroll event that lands
-   * on that value is ours and is consumed; anything else is the reader's, whatever the timing.
-   * 2px of tolerance for fractional scroll offsets on fractional device pixel ratios - a phone
-   * at dpr 2.75 does not round to integers.
-   */
-  const followRef = useRef( true );
-  const autoTop = useRef( -1 );
-
-  /* FOLLOW THE MOVING EDGE, NOT THE BOTTOM - and this is the fix that makes the loop visible
-   * rather than merely running.
-   *
-   * This effect used to do `box.scrollTop = box.scrollHeight` - slam to the bottom. That was
-   * right for a stream that only ever grows, which is what pass one is. It is WRONG for a loop:
-   * on every later pass the running-to-done frontier travels from the top while the box sits
-   * pinned to the bottom, so the moving edge is off screen and the panel reads as a frozen
-   * screenshot of its own last rows.
-   *
-   * So the target is the FRONTIER row - index settled+1, the one that is currently running -
-   * and the box scrolls only as far as it takes to bring that row inside itself. On pass one
-   * the frontier is always the newest row, so this behaves exactly like following the tail. On
-   * every later pass it tracks the replay from the top, which is the thing there is to watch.
-   * At a restart `settled` is -1, so the frontier is row 0 and the panel rewinds to the top by
-   * the same arithmetic rather than by a special case.
-   *
-   * THE BOX, NEVER THE PAGE. scrollTop arithmetic on the box, not scrollIntoView, which walks
-   * up every scrollable ancestor and would drag the whole document to the panel.
-   *
-   * WHY NOT GROW THE PANEL SO NOTHING SCROLLS, which was the earlier alternative. Fitting the
-   * whole content would make the panel several screens of black terminal tall on a phone and
-   * balloon the page height; a fixed-height box that scrolls its own content is the smaller cost.
-   *
-   * THE READER STILL WINS WHILE THEY ARE READING. Their own scroll clears `followRef`, so the
-   * rest of that pass leaves the view where they put it, which is what the original "stop
-   * fighting a reader who scrolls back" note was protecting and it is still protected. Following
-   * resumes at the next restart, stated plainly because it IS a yank: the cost of never resuming
-   * is a reader who scrolls once and then watches a permanently still panel for as long as the
-   * tab is open, which is the defect above with extra steps. It lands on the restart edge, where
-   * the whole stack already pulses, so it coincides with a visual event that is there anyway
-   * instead of introducing a new one.
-   */
-  useEffect( () => {
-    const box = streamRef.current?.parentElement;
-    const stream = streamRef.current;
-    if ( !box || !stream || !followRef.current ) return;
-    const rows = stream.children;
-    if ( !rows.length ) return;
-    /* NOTHING IS RUNNING, SO THERE IS NO EDGE TO FOLLOW - leave the view where the reader has it.
-     * This guard is what keeps the new static complete state readable from the top: on mount
-     * `settled` is STEPS.length, and without it the clamp below would resolve to the LAST row and
-     * scroll a freshly loaded panel straight to its bottom before anything had moved. It also
-     * covers the end of every pass, where the final row settles and the frontier walks off the
-     * end; that row was already brought into view one step earlier. */
-    if ( settled >= rows.length - 1 ) return;
-    const row = rows[ Math.max( settled + 1, 0 ) ] as HTMLElement;
-    const bb = box.getBoundingClientRect();
-    const rb = row.getBoundingClientRect();
-    const pad = 16;
-    let delta = 0;
-    if ( rb.bottom > bb.bottom - pad ) delta = rb.bottom - ( bb.bottom - pad );
-    else if ( rb.top < bb.top + pad ) delta = rb.top - ( bb.top + pad );
-    if ( !delta ) return;
-    /* AN ABSOLUTE TARGET, CLAMPED HERE RATHER THAN BY THE BROWSER. `scrollTop += delta` past
-     * either end is silently clamped, so the value that lands is not the value asked for - and
-     * the listener above, which recognises our own scroll by its position, would then read it
-     * as the reader's and hand over control we never gave away. */
-    const max = box.scrollHeight - box.clientHeight;
-    const target = Math.max( 0, Math.min( max, box.scrollTop + delta ) );
-    if ( Math.abs( target - box.scrollTop ) < 1 ) return;
-    autoTop.current = target;
-    box.scrollTop = target;
-  }, [ shown, settled ] );
-
-  /* THE HAND-OVER LISTENER, AND IT IS DECLARED AFTER THE EFFECT ABOVE ON PURPOSE.
-   * react-hooks/immutability rejects writing a ref that an EARLIER effect already read, so with
-   * this listener first the `autoTop.current = target` above was a lint error. Ordering it after
-   * removes the error without a suppression comment and costs nothing: both effects mount on the
-   * same commit, and on that first commit the finished panel is static and the effect above
-   * returns at its settled>=rows.length-1 guard before scrolling anything. There is no scroll
-   * for this listener to miss. */
-  useEffect( () => {
-    const box = streamRef.current?.parentElement;
-    if ( !box ) return undefined;
-    const onScroll = () => {
-      if ( autoTop.current >= 0 && Math.abs( box.scrollTop - autoTop.current ) <= 2 ) {
-        autoTop.current = -1;
-        return;
-      }
-      followRef.current = false;
-    };
-    box.addEventListener( 'scroll', onScroll, { passive: true } );
-    return () => box.removeEventListener( 'scroll', onScroll );
-  }, [] );
+  // The window is inert. Every oversized step is paged by the playback timer.
 
   const visible = STEPS.slice( 0, shown );
+  const completed = Math.min( Math.max( settled + 1, 0 ), STEPS.length );
 
   return (
     <section
-      className={ `wt-wrap ${paused ? 'is-paused' : ''}`.trim() }
+      className={ `wt-wrap ${paused ? 'is-paused' : ''} ${done ? '' : 'is-playing'}`.trim() }
       ref={ rootRef }
       aria-label="How a workflow runs"
     >
@@ -726,7 +592,7 @@ const WorkflowTerminal: React.FC = () => {
           screen reader should not receive twenty-one nodes appearing on timers. */}
       <p className="wt-sr">
         An illustration of one customer order moving through twenty-one of our services with
-        AI at each decision: a WhatsApp message arrives on the conversation surface while the
+        nine illustrative AI decisions: a WhatsApp message arrives on the conversation surface while the
         website remains where payment happens; the request is accepted at the edge; access is
         verified against one scoped identity; the customer context is loaded while AI reads the
         intent; the interaction is logged to the CRM against one customer record; the catalog
@@ -809,7 +675,7 @@ const WorkflowTerminal: React.FC = () => {
           <span className="wt-light wt-light-2" />
           <span className="wt-light wt-light-3" />
           <span className="wt-bar-title">platform · runtime</span>
-          <span className="wt-bar-state"><i className="wt-state-dot" /><span className="wt-bar-state-label">live trace</span></span>
+          <span className="wt-bar-state"><i className="wt-state-dot" /><span className="wt-bar-state-label">demo<span className="wt-trace-word"> trace</span></span></span>
         </div>
 
         <div className="wt-space">
@@ -817,7 +683,7 @@ const WorkflowTerminal: React.FC = () => {
 
           <div ref={ streamRef }>
             { visible.map( ( step, i ) => {
-              const state = i <= settled ? 'is-done' : 'is-running';
+              const state = i <= settled ? 'is-done' : i === settled + 1 ? 'is-running' : 'is-pending';
               const last = i === STEPS.length - 1;
               return (
                 /* KEY IS THE INDEX, NOT step.service. The service label is no longer unique:
@@ -827,12 +693,7 @@ const WorkflowTerminal: React.FC = () => {
                    the positional index is a stable, correct key here. */
                 <div key={ i } className={ `wt-step ${state} ${last ? 'is-last' : ''}`.trim() }>
                   <span className="wt-dot" />
-                  {/* THE STEP'S CODE BLOCK. overflow-x:auto so an over-long line scrolls on its
-                      OWN and never the page (.wt-space keeps overflow-x:hidden). ALL line
-                      rendering stays inline in this map and switches on line.type - extracting
-                      it into a helper or child component would silently drop every .wt-line
-                      rule, because styled-jsx only scopes elements statically present in this
-                      return tree. */}
+                  {/* Keep wrapped code inline for styled-jsx scoping. */}
                   <div className="wt-code">
                     { step.lines.map( ( line, j ) => {
                       if ( line.type === '$' ) {
@@ -941,30 +802,16 @@ const WorkflowTerminal: React.FC = () => {
             the panel height the status bar rendered in the middle of the list, on top
             of the steps. As a flex sibling of the scroll area it is pinned to the window
             for free. */}
-        {/* THE COUNT LIVES ONLY HERE, AND IT IS LIVE. The chrome bar carries no count, so this
-            is the one place the panel reports progress. Running: the lime dot + "running" and a
-            live "N / 21" counter where N is the count of SETTLED rows, not `shown`. `shown` is
-            pinned at STEPS.length by the never-empty invariant (it starts at 21 and never
-            rewinds so all twenty-one rows stay mounted), so it cannot report progress - it would
-            read 21 / 21 for the whole pass. The quantity that actually advances during a pass is
-            `settled`: it rewinds to -1 at a restart and climbs to 20, so Math.max(settled + 1, 0)
-            counts 1 / 21 -> 21 / 21 as each row settles, clamped to STEPS.length as a guard. It
-            is FROZEN while paused because the stepper that advances `settled` is gated by the
-            pause control. Done: a single CSS-safe tick + the locked done string. The 21/21 is
-            derived from STEPS.length (the live counter); the rest are literal descriptors - AI
-            fires at 9 of the 21 steps, one retry was recovered, order #WD-4821. */}
+        {/* Stable demo status row, with progress derived from settled steps. */}
         <div className="wt-foot">
-          { done ? (
-            <span className="wt-foot-left">
-              <span className="wt-foot-tick">✓</span>
-              complete — { STEPS.length }/{ STEPS.length } services · AI at 9 decisions · 1 retry · #WD-4821
-            </span>
-          ) : (
-            <>
-              <span className="wt-foot-left"><i className="wt-foot-dot" />running</span>
-              <span className="wt-foot-right">{ `${Math.min( Math.max( settled + 1, 0 ), STEPS.length )} / ${STEPS.length}` }</span>
-            </>
-          ) }
+          <span className="wt-foot-left">
+            { done ? <span className="wt-foot-tick">✓</span> : <i className="wt-foot-dot" /> }
+            { done ? 'complete' : paused ? 'paused' : 'running' }
+          </span>
+          <span className="wt-foot-progress">
+            <span className="wt-foot-fill" style={{ width: `${completed / STEPS.length * 100}%` }} />
+          </span>
+          <span className="wt-foot-right">{ `${completed} / ${STEPS.length}` }</span>
         </div>
       </div>
 
@@ -1014,14 +861,7 @@ const WorkflowTerminal: React.FC = () => {
         /* #000 with the 1.5px white stroke: the documented editor-pane treatment the
            two existing code panels already use, rather than the mock's #17191c and a
            grey border. radius 14px matches them too. */
-        /* min-width:0 IS CONTAINMENT, NOT COSMETICS. The window holds monospace code lines set
-           white-space:nowrap, so their intrinsic width is a real number (~234px on the longest
-           line). A block child defaults to min-width:auto, which means "at least as wide as my
-           content" - at 200% zoom on a 320/375 phone that intrinsic floor is wider than the
-           halved layout viewport, so without this the window refuses to shrink and pushes the
-           whole PAGE into horizontal scroll. min-width:0 lets the window track shrink below its
-           content, after which each .wt-code block scrolls on its own x-axis instead. The page
-           never scrolls sideways at any zoom; only the individual code blocks do. */
+        /* Keep the terminal inside its parent at narrow widths and zoom. */
         .wt-window{
           width:100%;min-width:0;height:650px;display:flex;flex-direction:column;overflow:hidden;
           background:#000;border:1.5px solid rgba(255,255,255,.92);border-radius:14px;
@@ -1069,10 +909,8 @@ const WorkflowTerminal: React.FC = () => {
            so a long line scrolls inside its block and the page never scrolls horizontally.
            THE SCROLLBAR IS VISIBLE: a .38 thumb on a .08 track, both white alphas on the #000
            panel, so the region reads as scrollable at rest rather than hiding its overflow. */
-        .wt-space{position:relative;flex:1;min-width:0;min-height:0;padding:30px 34px 24px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.38) rgba(255,255,255,.08)}
-        .wt-space::-webkit-scrollbar{width:7px}
-        .wt-space::-webkit-scrollbar-track{background:rgba(255,255,255,.08);border-radius:20px}
-        .wt-space::-webkit-scrollbar-thumb{background:rgba(255,255,255,.38);border-radius:20px}
+        .wt-space{position:relative;flex:1;min-width:0;min-height:0;padding:30px 34px 24px;overflow:hidden;scrollbar-width:none;scroll-behavior:auto;mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+        .wt-space::-webkit-scrollbar{display:none}
 
         /* THE INTRO. The request line carries the gap the removed illustrative-trace caption
            used to own, so the stream still starts a clear beat below the intro. The caption
@@ -1081,27 +919,13 @@ const WorkflowTerminal: React.FC = () => {
            tech, not a visible label competing with the request line. clamp() scales the request
            fluidly between phone and desktop rather than being stepped down on mobile, per
            .kiro/steering/00-common.md which favours clamp() over fixed sizes. */
-        /* The intro is part of the machine trace, so it follows the same rule as the code
-           rows below: never turn one machine line into prose just because the phone is narrow.
-           It owns its horizontal overflow, which keeps the PAGE fixed while preserving readable
-           type. This is also the correct reflow exception for code-like content: swipe the trace,
-           do not shrink it into illegibility or split the syntax across visual lines. */
         .wt-request{
-          margin-bottom:28px;
-          display:block;
-          min-width:0;
-          overflow-x:auto;
-          overflow-y:hidden;
-          -webkit-overflow-scrolling:touch;
-          touch-action:pan-x;
-          white-space:nowrap;
-          color:#fff;
-          font-size:clamp(16px,1.1vw + 14px,18px);
-          line-height:1.7;
-          scrollbar-width:none;
+          margin-bottom:28px;display:flex;align-items:baseline;gap:10px;
+          min-width:0;white-space:normal;overflow-wrap:anywhere;color:#fff;
+          font-size:clamp(16px,1.1vw + 14px,18px);line-height:1.7;
         }
-        .wt-request::-webkit-scrollbar{display:none}
-        .wt-caret{display:inline;color:#d1f470;margin-right:10px}
+        .wt-request span:last-child{min-width:0}
+        .wt-caret{flex:0 0 auto;color:#d1f470}
 
         /* Each step fades up as it arrives. The connector is a ::before rule so it
            cannot be knocked out of alignment by content height.
@@ -1176,44 +1000,26 @@ const WorkflowTerminal: React.FC = () => {
            lime halo: a lime halo around a blue or purple dot reads as two colours fighting. */
         .wt-step.is-running .wt-dot{border-color:var(--dot);background:var(--dot);box-shadow:0 0 0 4px rgba(255,255,255,.10);animation:wt-pulse 1.2s ease-in-out infinite}
         .wt-step.is-done .wt-dot{border-color:var(--dot);background:var(--dot)}
+        .wt-wrap.is-playing .wt-step.is-done .wt-code{opacity:.90}
+        .wt-step.is-pending .wt-code{opacity:.82}
+        .wt-step.is-pending .wt-dot{border-color:var(--dot);opacity:.65}
+        .wt-step.is-running .wt-ai-text{color:#d1f470}
+        .wt-step.is-running .wt-call-text{color:#fff}
         @keyframes wt-pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
 
-        /* THE CODE BLOCK. Each step's lines live in one monospace block that scrolls on its OWN
-           x-axis - overflow-x:auto here, .wt-space overflow-x:hidden above - so an over-long
-           line never scrolls the whole page. The block is a left-bordered rgba box in the step's
-           own hue at low alpha, so it reads as nested under the service dot. */
-        /* min-width:0 keeps the nowrap lines from pushing the grid wide: a grid item defaults to
-           min-width:auto (its content), which would hand the longest line's intrinsic width
-           straight back up to .wt-space and the window. With min-width:0 the block can be
-           narrower than its lines, and overflow-x:auto then scrolls them horizontally inside it.
-           -webkit-overflow-scrolling:touch keeps the swipe momentum-smooth on iOS WebKit. */
-        .wt-code{position:relative;margin-top:1px;padding:3px 0 0;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;display:grid;gap:5px}
-        .wt-code::-webkit-scrollbar{display:none}
-        /* THE SWIPE AFFORDANCE. A right-edge fade that hints "there is more ->" so a phone reader
-           knows an over-long line continues past the panel edge. It is a sticky pseudo pinned to
-           the scroller's right edge: when a line overflows it floats over the trailing text and
-           fades it into the panel; when a block fits, there is no scroll range, so it simply sits
-           on the flush edge and dims nothing. Overflow-driven, so it never shows on desktop where
-           the lines already fit. The gradient is transparent -> #000, the panel's OWN colour, so
-           no new value enters the palette; it is a mask of the panel over the line end.
-           pointer-events:none so it never intercepts a swipe or covers a control, and it is static
-           (not animated) so reduced motion is unaffected. It spans every row of the block via
-           grid-row:1/-1 and pins to the first (only) column, justified to the end. */
-        .wt-code::after{
-          content:'';grid-column:1;grid-row:1/-1;justify-self:end;align-self:stretch;
-          position:sticky;right:0;width:34px;pointer-events:none;
-          background:linear-gradient(to right,rgba(0,0,0,0),#000)
-        }
-        .wt-line{display:flex;align-items:baseline;gap:9px;line-height:1.6;white-space:nowrap}
+        /* Wrap statements with hanging indents rather than clipping them. */
+        .wt-code{position:relative;margin-top:1px;padding:3px 0 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+        .wt-line{display:flex;align-items:baseline;min-width:0;gap:9px;line-height:1.6;white-space:normal}
+        .wt-call-text,.wt-line-text,.wt-ai-text,.wt-lane-name,.wt-lane-detail{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
         /* The call line: a muted "$" prompt, the call text in solid white, the step time
            right-aligned. On desktop the time sits at the end of the row; at <=767px it stacks
            under the call (see the media block). 16px matches the request line's floor. */
-        .wt-call{justify-content:space-between;gap:16px}
-        .wt-call-main{display:inline-flex;align-items:baseline;gap:9px;min-width:0}
+        .wt-call{justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+        .wt-call-main{display:flex;align-items:baseline;gap:9px;min-width:0;max-width:100%;flex:1 1 160px}
         .wt-prompt{flex:0 0 auto;color:rgba(255,255,255,.70)}
         .wt-call-text{color:#fff;font-size:16px}
         /* The cumulative elapsed clock. Muted but readable at .70 (~8:1 on #000), right of the call. */
-        .wt-time{flex:0 0 auto;color:rgba(255,255,255,.70);font-size:14.5px}
+        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:rgba(255,255,255,.70);font-size:14.5px}
         /* THE RETURN VALUE. Readable white at .82 (~16:1 on #000) - this is body content, the
            result of the call, so it clears AA comfortably. The "->" glyph takes the step hue. */
         .wt-return .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
@@ -1243,8 +1049,8 @@ const WorkflowTerminal: React.FC = () => {
         /* THE VERIFICATION ROLLUP (step 21, platform). Lime ticks before each verified service, wrapping
            inline. The item text is readable white at .82; the tick is lime. */
         .wt-rollup{flex-wrap:wrap;white-space:normal;gap:5px 14px}
-        .wt-rollup-item{display:inline-flex;align-items:baseline;gap:5px;color:rgba(255,255,255,.82);font-size:14.5px}
-        .wt-rollup-tick{color:#d1f470;font-weight:700}
+        .wt-rollup-item{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere;color:rgba(255,255,255,.82);font-size:14.5px}
+        .wt-rollup-tick{color:#d1f470;font-weight:700;margin-right:5px}
 
         /* CONCURRENCY, SHOWN AS COLUMNS. The five channel lanes read as simultaneous tracks, so
            the arrangement is set INTENTIONALLY per breakpoint rather than left to auto-fit. An
@@ -1261,8 +1067,8 @@ const WorkflowTerminal: React.FC = () => {
            A fixed column count per breakpoint means no row is ever orphaned and there is never a
            whole-page horizontal scroll. white-space is reset to normal so the lane details can
            wrap inside their cells rather than forcing the grid wide. */
-        .wt-lanes{margin:2px 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;white-space:normal}
-        .wt-lane{padding:9px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(209,244,112,.22);border-radius:6px;display:flex;flex-direction:column;gap:3px}
+        .wt-lanes{margin:2px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;white-space:normal}
+        .wt-lane{min-width:0;padding:9px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(209,244,112,.22);border-radius:6px;display:flex;flex-direction:column;gap:3px}
         /* A short lime rule at the top of each lane, so the five read as parallel tracks
            starting together rather than as five unrelated cards. */
         .wt-lane-bar{display:block;width:22px;height:2px;border-radius:2px;background:#d1f470;margin-bottom:3px}
@@ -1292,14 +1098,16 @@ const WorkflowTerminal: React.FC = () => {
            color raised to .86 by OPACITY ONLY so the footer reads as deliberate chrome rather
            than near-invisible grey - still a muted white BELOW the solid-#fff step content.
            .86 on #000 is ~17:1, well past AA. */
-        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;background:#000;border-top:1px solid rgba(209,244,112,.30);color:rgba(255,255,255,.86);font-size:15px}
+        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;gap:12px;background:#000;border-top:1px solid rgba(209,244,112,.30);color:rgba(255,255,255,.86);font-size:15px}
         .wt-foot-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
         .wt-foot-tick{color:#d1f470;font-weight:700}
         /* The running dot STAYS LIME, deliberately: it reports live state on the BLACK footer,
            the same claim the lime step dots make inside the panel, so recolouring it would make
            the footer and the steps stop agreeing. Lime on #000 is 11.90:1 here. */
         .wt-foot-dot{width:5px;height:5px;border-radius:50%;background:#d1f470}
-        .wt-foot-right{margin-left:auto}
+        .wt-foot-right{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .wt-foot-progress{flex:1 1 24px;min-width:0;height:5px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden}
+        .wt-foot-fill{display:block;height:100%;background:#d1f470;border-radius:999px}
 
         @media(max-width:767px){
           /* PHONE RUNTIME: readability wins over decorative chrome. Keep the machine panel
@@ -1307,8 +1115,8 @@ const WorkflowTerminal: React.FC = () => {
           /* A short embedded or landscape viewport must not collapse the trace
              between its fixed chrome and footer. The page can scroll past the
              panel; the trace keeps a usable minimum body even when dvh shrinks. */
-          .wt-window{height:min(560px,100vh);height:min(560px,100dvh);min-height:340px;border-radius:12px}
-          .wt-space{padding:20px 12px 48px}
+          .wt-window{height:clamp(340px,66vh,560px);height:clamp(340px,66svh,560px);min-height:340px;border-radius:12px}
+          .wt-space{padding:20px 12px 20px}
 
           /* One stable chrome row on phones. The header itself never scrolls. Decorative
              traffic lights and the redundant "live trace" words yield on mobile; the green
@@ -1337,7 +1145,8 @@ const WorkflowTerminal: React.FC = () => {
             margin-left:auto;
             gap:0;
           }
-          .wt-bar-state-label{display:none}
+          .wt-bar-state-label{font-size:12px}
+          .wt-trace-word{display:none}
           .wt-state-dot{width:7px;height:7px}
 
           /* Pause/Play remains a sibling of the aria-hidden terminal for accessibility, but
@@ -1383,11 +1192,10 @@ const WorkflowTerminal: React.FC = () => {
           .wt-rollup-item{font-size:15px}
           .wt-lane-name{font-size:15.5px}
           .wt-lane-detail{font-size:14.5px}
-          .wt-foot{font-size:16px}
+          .wt-foot{font-size:15px;padding-inline:12px;gap:8px;flex-wrap:wrap}
           .wt-step{padding-left:25px;padding-bottom:22px}
-          .wt-code::after{width:22px}
           .wt-lanes{grid-template-columns:1fr}
-          .wt-call{flex-direction:row;align-items:baseline;gap:12px}
+          .wt-call{align-items:baseline;gap:4px 10px}
           .wt-time{margin-left:auto}
         }
         /* In a short embedded viewport the completion footer can wrap to
@@ -1409,7 +1217,9 @@ const WorkflowTerminal: React.FC = () => {
              visually absent. display:none collapses its rect to 0, which makes Firefox report
              the chrome controls on different rows even though the visible title/play control
              are aligned. Zero width preserves the row without consuming narrow-screen space. */
-          .wt-bar-state{visibility:hidden;flex:0 0 0;width:0;min-width:0;margin-left:0;overflow:hidden}
+          .wt-bar-state{flex:0 0 auto;margin-left:auto;min-width:0}
+          .wt-state-dot{display:none}
+          .wt-foot-progress{flex-basis:100%;order:3}
           .wt-bar-title{font-size:14px}
           .wt-play{width:52px;padding-inline:0;font-size:14px}
         }
