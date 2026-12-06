@@ -634,6 +634,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       return () => { live = false; };
     }
     if ( !ready || contributionReview || items.length === 0 || cartUnavailable ) {
+      savePayConsent.current = null;
       setQuote( null );
       setQuoteFor( '' );
       setQuoteNotice( '' );
@@ -675,7 +676,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       try {
         const session = getSession() || await restoreSession();
         if ( !session ) {
-          if ( live ) { setQuoteSignInRequired( true ); setQuoteNotice( 'Sign in to review your full price and choose a payment method.' ); }
+          if ( live ) { savePayConsent.current = null; setQuoteSignInRequired( true ); setQuoteNotice( 'Sign in to review your full price and choose a payment method.' ); }
           return;
         }
         if ( !live ) return;
@@ -851,6 +852,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
   const drop = useCallback( ( ref: string ): void => {
     if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return;
+    savePayConsent.current = null;
+    setProfilePreview( null );
     try {
       setItems( removeItem( ref ) );
       setQuote( null );
@@ -861,6 +864,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
   const changeQuantity = useCallback( ( ref: string, quantity: number ): void => {
     if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return;
+    savePayConsent.current = null;
+    setProfilePreview( null );
     try {
       const item = readCart().find( line => line.ref === ref );
       if ( item && isContributionItem( item ) && quantity !== 1 ) return;
@@ -885,6 +890,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
   const chooseVariant = useCallback( ( ref: string, variantId: string ): void => {
     if ( !variantId || modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return;
+    savePayConsent.current = null;
+    setProfilePreview( null );
     setItems( setVariant( ref, variantId ) );
     setQuote( null );
     setPaymentBlocked( false );
@@ -2035,8 +2042,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   showAddress={ cartRequiresDelivery( items ) }
                   emptyAddressLabel="Not saved yet"
                   editorOpen={ showProfile || busy || modalOpen || railTerminal }
-                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'profile' ); setShowProfile( true ); } }
-                  onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; setProfileMode( 'address' ); setShowProfile( true ); } }
+                  onEditProfile={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; savePayConsent.current = null; setProfilePreview( null ); setProfileMode( 'profile' ); setShowProfile( true ); } }
+                  onEditAddress={ () => { if ( modalOpenRef.current || proceedInFlightRef.current || railTerminalRef.current ) return; savePayConsent.current = null; setProfilePreview( null ); setProfileMode( 'address' ); setShowProfile( true ); } }
                 />
               ) }
 
