@@ -151,12 +151,23 @@ try {
       const search = gallery.getByRole('searchbox', { name: 'Search sample measurements' });
       assert.equal(await gallery.locator('[data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free public search');
       assert.ok(await search.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart) <= 12), 'No reserved magnifier space');
+      const assertSquareSearch = async label => {
+        const radii = await search.evaluate(el => {
+          const style = getComputedStyle(el);
+          return [style.borderTopLeftRadius,style.borderTopRightRadius,style.borderBottomLeftRadius,style.borderBottomRightRadius];
+        });
+        assert.ok(radii.every(radius => radius === '0px'), 'Square shared search corners: ' + label + ' (' + radii.join(', ') + ')');
+      };
+      await assertSquareSearch('idle');
+      await search.focus();
+      await assertSquareSearch('focus');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
+      await assertSquareSearch('cleared');
       assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();

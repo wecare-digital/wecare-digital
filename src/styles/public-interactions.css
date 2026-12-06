@@ -154,7 +154,7 @@
   [data-public-state] > button:focus-visible { outline-color: Highlight; }
 }
 
-/* Same curved input for menu and page search. Accessories retain their own
+/* Same square-corner input for menu and page search. Accessories retain their own
  * existing action style and minimum touch targets. */
 [data-public-search-field] > input[type="search"]:not(:focus):not(:hover) {
   background-color:var(--public-search-field-surface);
