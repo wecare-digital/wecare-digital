@@ -738,12 +738,15 @@ try {
         if (!snapshot && (!global||!delivery.hashMatches||!font||!delivery.interFaces.some(f=>f.status==='loaded')))
           result.notes.push('Live CSS/font delivery requires review; exact hash or loaded Inter face not confirmed.');
       }
-      if (route.path === '/' && (profile.width <= 767 || (profile.hasTouch && profile.width <= 1024) || profile.hinge)) {
+      if (['/','/shop/','/contact/'].includes(route.path) && (profile.width <= 767 || (profile.hasTouch && profile.width <= 1024) || profile.hinge)) {
         stage = 'mobile-navigation-typography';
+        const homeRoute=route.path==='/';
+        const unified=await page.locator('.nav-menu[data-public-nav-scale="unified-v1"]').count()===1;
+        if(snapshot&&!unified)result.failures.push('Shared public navigation scale marker missing');
         const pilot = await page.locator('main.home-shell[data-home-mobile-pilot="v1"]').count() === 1;
-        const larger = pilot && profile.width >= 280;
-        if (snapshot && !pilot) result.failures.push('Home mobile pilot marker missing');
-        if (larger) {
+        const larger = profile.width >= 280;
+        if (snapshot && homeRoute!==pilot) result.failures.push('Home content pilot boundary mismatch');
+        if (pilot && larger) {
           // Wait for the actual catalogue-dependent chip, not a pre-hydration
           // snapshot. Live observations continue to use real read-only data.
           const languageChip=page.locator('.wc-langbar .wc-chip');
@@ -805,16 +808,16 @@ try {
           });
           const nav=result.mobileNavigation;
           if (!nav.interLoaded) result.notes.push('Inter font download not verified; configured Inter may use a fallback.');
-          if ((snapshot || pilot) && (!nav.interLoaded || !nav.menu || !nav.active || !nav.group
+          if ((snapshot || unified || pilot) && (!nav.interLoaded || !nav.menu || (homeRoute&&!nav.active) || !nav.group
               || nav.menu.color!=='rgb(26, 58, 42)' || nav.group.color!=='rgb(26, 58, 42)'
-              || nav.active.color!=='rgb(15, 42, 29)' || nav.brandDot?.color!=='rgb(26, 58, 42)'
-              || nav.menu.weight!=='600' || nav.menu.size!==(larger?(profile.width<=340?'20px':'22px'):(profile.width<=340?'18px':profile.width<=767?'20px':'19px'))
+              || (nav.active&&nav.active.color!=='rgb(15, 42, 29)') || nav.brandDot?.color!=='rgb(26, 58, 42)'
+              || nav.menu.weight!=='600' || nav.menu.size!==(larger?(profile.width<=340?'20px':'22px'):(profile.width<=340?'18px':'19px'))
                || (larger && (nav.group.size!=='17px' || nav.search?.size!=='18px'))
               || !nav.menu.font.includes('Inter') || nav.left < -2 || nav.right > nav.viewport+2))
             result.failures.push('Mobile navigation font, earlier forest ink or menu containment mismatch');
-          if (pilot) {
+          if (unified || pilot) {
             if (profile.hinge && !(nav.right<=profile.hinge.offset+2 || nav.left>=profile.hinge.offset+profile.hinge.maskLength-2))
-              result.failures.push('Home menu crosses the simulated fold hinge');
+              result.failures.push('Public menu crosses the simulated fold hinge');
             const scroll=menu.locator('.nav-products-scroll');
             const hasOverflow=await scroll.evaluate(el=>el.scrollHeight>el.clientHeight+2);
             if(hasOverflow){
@@ -838,13 +841,13 @@ try {
             });
             const gaps=result.homeMenuSpacing;
             if(gaps.hiddenCueHeight!==0||gaps.rowGap!==4||gaps.columnGaps.some(g=>g!==4)||gaps.verticalGaps.some(g=>Math.abs(g-4)>1))
-              result.failures.push('Home menu retains dead Products/Request spacing: '+JSON.stringify(gaps));
+              result.failures.push('Public menu retains dead Products/Request spacing: '+JSON.stringify(gaps));
             if(hasOverflow){
               await scroll.evaluate(el=>{el.scrollTop=0;});
               await menu.locator('.nav-products-more').waitFor({state:'visible',timeout:5000});
             }
           }
-          await page.screenshot({path:join(out,'home-mobile-menu.png'),timeout:10000});
+          await page.screenshot({path:join(out,(homeRoute?'home':route.path.replace(/\//g,''))+'-mobile-menu.png'),timeout:10000});
         } finally {
           await trigger.click();
           await menu.waitFor({state:'hidden',timeout:10000});

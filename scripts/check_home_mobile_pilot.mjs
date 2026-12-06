@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { publicMenuGeometry } from '../src/lib/publicMenuGeometry.ts';
 const base={viewport:{left:0,top:0,width:720,height:900},anchor:{left:180,right:226,bottom:72},headerBottom:96,direction:'ltr',safeLeft:16,safeRight:16,safeBottom:0};
 const segments=[{left:0,width:350},{left:370,width:350}];
@@ -12,3 +13,13 @@ const normal=publicMenuGeometry(base);assert.equal(normal.width,688);
 const invalid=publicMenuGeometry({...base,horizontalSegments:[{left:0,width:0},{left:NaN,width:350}]});
 assert.deepEqual(invalid,normal);
 console.log('Fold-pane menu geometry: five scenarios passed');
+
+const header=readFileSync('src/components/Header.tsx','utf8');
+const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8');
+assert.match(header,/\.nav-menu \.nav-item,\.nav-menu \.nav-child\{font-size:22px;min-height:var\(--public-nav-row-mobile\)\}/);
+assert.match(header,/\.nav-menu \.nav-item,\.nav-menu \.nav-child\{font-size:20px\}/);
+assert.match(header,/--public-mobile-form-font-size:18px;--public-nav-heading-size:17px/);
+assert.match(header,/\.nav-menu \.nav-search\{font-size:18px\}/);
+assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');
+assert.doesNotMatch(header,/const horizontalSegments = router\.pathname/,'Public navigation must use fold pane geometry on every route');
+console.log('Unified public menu source contracts passed');
