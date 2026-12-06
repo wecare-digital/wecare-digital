@@ -130,7 +130,7 @@ export default function SubmitRequestForm ( {
   };
 
   return (
-    <section className="sr-form unified-checkout-container" aria-labelledby={ id + '-heading' }>
+    <section className="sr-form unified-checkout-container public-auth-task-container" aria-labelledby={ id + '-heading' }>
       <div className="sr-mark" aria-hidden="true">
         <svg className={ FILLED_NAV_ICON_LABELS.has( config.title ) ? 'sr-service-icon sr-service-icon-fill' : 'sr-service-icon' }
           viewBox={ navIconViewBox( config.title ) } aria-hidden="true" focusable="false">
