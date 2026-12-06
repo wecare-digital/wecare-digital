@@ -707,8 +707,7 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,[aria-expanded="true"],.ui-select-trigger),
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control:focus-within {
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,:focus-within,[aria-expanded="true"],.ui-select-trigger) {
     border-block-end-color:var(--public-form-focus-color);
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
@@ -731,7 +730,14 @@
   /* The nested phone input never paints a second line. */
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input {border:0;background:transparent;box-shadow:none;outline:0;}
   /* Preserve the 44px arrow/phone target and the multiline resize affordance. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control {padding-inline:8px;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input, .sr-form textarea, .sr-form select,
+  [data-public-form-field],
+  .checkout-profile-grid input, .address-fields input,
+  .osf-field input, .osf-field textarea,
+  [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
+  .code-control, .phone-control, .public-form-select .ui-select-trigger
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]).phone-control {padding-inline:8px;}
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-form,.osf-field,[data-public-field-group="appointment"],[data-public-design-scope]) textarea {min-block-size:var(--public-form-textarea-height);}
   /* A readable existing label supplies a secondary keyboard-focus cue,
    * without a dark border or an extra status label. */
