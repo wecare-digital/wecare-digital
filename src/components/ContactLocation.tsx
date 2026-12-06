@@ -432,7 +432,11 @@ const ContactLocation: React.FC = () => {
   }, [] );
 
   return (
-    <section className="cl" aria-labelledby="cl-title">
+    <section
+      className="cl"
+      aria-labelledby="cl-title"
+      data-contact-map-attribution-test={ process.env.NODE_ENV === 'development' ? 'true' : undefined }
+    >
       <h2 className="cl-h2" id="cl-title">Where to find us</h2>
 
       <div className="cl-grid">
@@ -687,6 +691,14 @@ const ContactLocation: React.FC = () => {
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}
+        /* Local visual-test branch only. Google's licensing terms still apply.
+           In a production build the enclosing attribute is absent. */
+        .cl[data-contact-map-attribution-test="true"] .cl-frame :global(.gm-style-cc),
+        .cl[data-contact-map-attribution-test="true"] .cl-frame :global(a[aria-label="Google Maps"]),
+        .cl[data-contact-map-attribution-test="true"] .cl-frame :global(a[aria-label^="Open this area in Google Maps"]),
+        .cl[data-contact-map-attribution-test="true"] .cl-frame :global(img[alt="Google"]){
+          display:none!important;
+        }
 
         /* .cl-pinlabel IS GONE. It was a lime WECARE.DIGITAL pill pinned to the top strip of
            the map frame, and .cl-card-name repeats that exact string ~40px below it beside the
