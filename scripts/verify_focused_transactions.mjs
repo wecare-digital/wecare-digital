@@ -15,7 +15,7 @@ const allowedApi=new Set(['/api/ecommerce/customer-session','/api/customer/profi
 const browser=await chromium.launch({headless:true});
 const failures=[];
 async function run(name,width,fn,settings={}) {
-  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width,height:settings.height||900},hasTouch:Boolean(settings.touch),serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'reduce'});
   const calls=[];
   let profileSaved=!settings.needsDetails;
   let releaseQuote=()=>{};
@@ -29,6 +29,8 @@ async function run(name,width,fn,settings={}) {
     await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),method=req.method();
+      if(settings.layoutQA && url.origin===origin.origin && url.pathname==='/auth/state' && method==='GET')
+        return json(route,{phase:'phone',csrf:'synthetic-layout-only',message:'',website:true,returnPath:'/checkout/',clientName:'',destination:''});
       if(settings.allowPrepare&&url.href==='https://checkout.razorpay.com/v1/checkout.js')return route.fulfill({
         status:200,contentType:'application/javascript',
         body:'window.Razorpay=class{constructor(o){this.o=o}on(){}open(){window.__focusedPaymentAmount=this.o.amount;window.__focusedPaymentOpens=(window.__focusedPaymentOpens||0)+1}};'
@@ -129,7 +131,7 @@ try{
       }
       const geometry=await container.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],columns:getComputedStyle(el.querySelector('.cart-review-grid')).gridTemplateColumns.split(' ').length}});
       assert.equal(geometry.columns,1);
-      assert.ok(geometry.width<=560&&geometry.width<=width);
+      assert.ok(geometry.width<=680&&geometry.width<=width);
       const auth=await page.context().newPage();
       try{
         await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
@@ -285,6 +287,83 @@ try{
       assert.ok(await page.getByRole('button',{name:'Try again',exact:true}).isVisible());
     });
   },{ordersError:true});
+ }
+ // Focused visual matrix; no login, provider payment or customer write.
+ if(process.env.FOCUSED_QA_WIDTHS!=='desktop-only'){
+  const layoutDevices=[
+    ['fold-cover-280',280,653],['fold-cover-320',320,800],['fold-cover-344',344,882],
+    ['phone',390,844],['fold-unfolded',720,900],['fold-wide',884,1104],['phone-landscape',844,390],
+    ['book-hinge',740,900]
+  ];
+  for(const [name,width,height] of layoutDevices){
+    await run(name,width,async({page,calls,releaseQuote,check})=>{
+      let hinge=false;
+      if(name==='book-hinge'){
+        try{
+          const cdp=await page.context().newCDPSession(page);
+          await cdp.send('Emulation.setDisplayFeaturesOverride',{features:[{orientation:'vertical',offset:358,maskLength:24}]});
+          await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
+        }catch(e){console.log('FOCUSED_HINGE_UNAVAILABLE',String(e.message).slice(0,200));}
+      }
+      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      if(name==='book-hinge'){
+        hinge=await page.evaluate(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
+        if(!hinge)console.log('FOCUSED_HINGE_UNAVAILABLE','Browser did not expose two viewport segments; width-only check follows.');
+      }
+      const home=page.locator('.home-close-panel');
+      await home.waitFor();
+      const surface=await home.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];});
+      const checkPanel=async selector=>{
+        const panel=page.locator(selector);
+        await panel.waitFor();
+        const geometry=await panel.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();
+          const controls=[...el.querySelectorAll('input:not([type="hidden"]),button,a,select')].filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden' && !n.closest('.country-panel'));
+          return {surface:[s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius],width:r.width,left:r.left,right:r.right,
+            parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+            controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
+        });
+        assert.deepEqual(geometry.surface,surface,'Panel surface matches Home');
+        assert.ok(geometry.width<=680&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
+        assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
+        assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
+        if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');
+        return geometry;
+      };
+      await page.goto(new URL('/auth/?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+      await page.getByLabel('WhatsApp number',{exact:true}).waitFor();
+      await check('Auth Home surface and responsive form',async()=>{
+        await checkPanel('.auth-card.public-auth-task-container');
+        const button=page.locator('.auth-card').getByRole('button',{name:'Sign in',exact:true});
+        assert.ok(await button.isVisible());
+        assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
+        if(hinge){
+          await page.getByRole('button',{name:/Calling code/}).click();
+          await page.locator('.country-panel').waitFor();
+          assert.ok(await page.locator('.country-panel').evaluate(el=>el.getBoundingClientRect().right<=359),'Country picker stays within pane');
+          await page.keyboard.press('Escape');
+        }
+      });
+      await page.goto(new URL('/checkout/?test=WCTEST1R26',origin).href,{waitUntil:'domcontentloaded'});
+      releaseQuote();
+      await page.locator('.cart-profile-payment-actions .checkout-profile-primary').waitFor();
+      await page.locator('.receipt-total dd').waitFor();
+      await check('Checkout Home surface, one item and responsive form',async()=>{
+        await checkPanel('.cart-in.public-auth-task-container');
+        assert.equal(await page.locator('.cart-row').count(),1);
+        assert.equal(await page.locator('.cart-qty').count(),0);
+        assert.equal(await page.locator('.receipt-total dd').textContent(),'₹1.00');
+        const action=page.locator('.cart-profile-payment-actions .checkout-profile-primary');
+        assert.equal(await action.textContent(),'Checkout');
+        assert.ok(await action.isDisabled(),'Required details still gate payment');
+        assert.ok(await action.evaluate(el=>el.getBoundingClientRect().height>=44));
+        const grids=await page.locator('.checkout-profile-grid,.address-grid').evaluateAll(els=>els.map(el=>({width:el.getBoundingClientRect().width,columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length})));
+        assert.ok(grids.length>=2);
+        for(const g of grids)assert.equal(g.columns,g.width>=320?2:1,'Form columns follow available width');
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+      });
+    },{layoutQA:true,needsDetails:'PROFILE_REQUIRED',height,touch:true});
+  }
  }
 }finally{await browser.close();}
 assert.equal(await verifyQaRevision(origin),revision);

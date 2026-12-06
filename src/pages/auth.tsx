@@ -71,11 +71,23 @@ const AuthPage: React.FC = () => {
       if ( !trigger ) return;
       const layoutWidth = document.documentElement.clientWidth || window.innerWidth;
       const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
+      let viewportLeft = viewport?.offsetLeft ?? 0;
+      let viewportWidth = viewport?.width ?? layoutWidth;
+      // On a book-fold device the visual viewport may include both panes and
+      // the hinge. Intersect it with the same pane that owns the Auth layout.
+      if ( window.matchMedia( '(horizontal-viewport-segments:2)' ).matches ) {
+        const pane = trigger.closest( '.rh-layout' )?.getBoundingClientRect();
+        if ( pane ) {
+          const left = Math.max( viewportLeft, pane.left );
+          const right = Math.min( viewportLeft + viewportWidth, pane.right );
+          if ( right > left ) { viewportLeft = left; viewportWidth = right - left; }
+        }
+      }
       setCountryPanelStyle( authCountryPanelGeometry( {
         layoutWidth, layoutHeight,
-        viewportLeft: viewport?.offsetLeft ?? 0,
+        viewportLeft,
         viewportTop: viewport?.offsetTop ?? 0,
-        viewportWidth: viewport?.width ?? layoutWidth,
+        viewportWidth,
         viewportHeight: viewport?.height ?? layoutHeight,
         anchor: trigger.getBoundingClientRect(),
         rtl: getComputedStyle( trigger ).direction === 'rtl',
@@ -415,7 +427,8 @@ const AuthPage: React.FC = () => {
       </RotatingHero>
 
       <style jsx>{`
-        .auth-card{width:min(100%,560px);max-width:100%;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--public-text);font-family:var(--font-sans);box-sizing:border-box}
+        /* Geometry and Home panel surface are shared with Checkout. */
+        .auth-card{color:var(--public-text);font-family:var(--font-sans)}
         /* Match the header navigation chip: soft neutral rounded square, not a circle. */
         .auth-eyebrow{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 0 24px;border:0;border-radius:12px;background:var(--public-brand-lime);overflow:hidden;flex:0 0 auto;box-sizing:border-box}
         .auth-eyebrow-icon{width:34px;height:34px;display:block;object-fit:contain}
@@ -456,11 +469,7 @@ const AuthPage: React.FC = () => {
         /* Shared action treatment for Sign in, Verify, Resend and Edit on all viewports. */
         .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:22px;width:100%}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-        @media(max-width:1024px){
-          .auth-card{width:min(100%,540px)}
-        }
-        @media(max-width:767px){
-          .auth-card{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}
+         @media(max-width:767px){
           .auth-eyebrow{width:46px;height:46px;margin-bottom:22px;border-radius:11px}
           .auth-eyebrow-icon{width:32px;height:32px}
           .auth-label{font-size:var(--public-mobile-card-size)}
@@ -477,14 +486,13 @@ const AuthPage: React.FC = () => {
           .auth-action{width:100%;min-width:0}
         }
         @media(max-width:359px){
-          .auth-card{padding-inline:16px}
           .country-trigger{min-width:74px;padding-inline-end:8px;gap:6px}
+          .auth-actions{grid-template-columns:minmax(0,1fr)}
           .phone-control>input{padding-inline-start:10px}
           .country-row{gap:6px;padding-inline:6px}
           .country-search input{padding-inline:4px}
         }
         @media(max-width:279px){
-          .auth-card{padding-inline:10px}
           .phone-control{flex-wrap:wrap}
           .country-picker{flex:0 0 100%}
           .phone-control>input{padding-inline-start:2px;flex:0 0 100%}
@@ -494,7 +502,6 @@ const AuthPage: React.FC = () => {
           .phone-control,.code-control{transition:none}
         }
         @media(max-height:600px) and (min-width:768px){
-          .auth-card{padding-top:28px;padding-bottom:30px}
           .auth-eyebrow{margin-bottom:24px}
           /* Picker height follows the measured visual viewport. */
         }
