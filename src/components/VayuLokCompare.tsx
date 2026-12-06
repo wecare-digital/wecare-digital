@@ -6,6 +6,7 @@ import { PublicSearchAccessories } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokAttribution from './VayuLokAttribution';
+import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
 export type ComparisonReading = { air: AirState | null; weather: WeatherState | null };
 interface Props {
@@ -144,7 +145,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
                 placeholder="Search city, locality or PIN code" autoComplete="off" autoCorrect="off" spellCheck={ false } />
               <PublicSearchAccessories query={ search } onClear={ () => applySearch( '' ) } ariaLabel="Search second location by voice" onTranscript={ applySearch } />
             </div>
-            { optionsOpen && options.length > 0 && <div className="nc-compare-panel" data-public-picker-panel=""><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" data-public-picker-option="" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
+            { optionsOpen && options.length > 0 && <div className="nc-compare-panel" data-public-picker-panel=""><ul className="nc-compare-options" id="nc-compare-results" role="listbox" aria-label="Matching places">{ options.map( ( row, index ) => <li key={ row.name + ':' + row.addr + ':' + index } role="option" data-public-picker-option="" aria-selected={ index === active } id={ 'nc-compare-option-' + index } onPointerDown={ event => { event.preventDefault(); pick( row ); } }><strong>{ row.name }</strong>{ row.addr && <small>{ row.addr }</small> }</li> ) }</ul><div className="nc-compare-credit">{ options.length } { options.length === 1 ? 'result' : 'results' }{ !OMIT_GOOGLE_ATTRIBUTION && options.some( row => row.prediction ) && <span translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div> }
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
@@ -203,7 +204,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
         .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
-        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}.nc-compare-credit>span{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap}
+        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}.nc-compare-attribution:empty{display:none}.nc-compare-credit>span{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap}
         .nc-compare-pair dl{margin-top:12px}.nc-compare-pair>section h3.nc-compare-result-name{margin:0 0 12px}
         .nc-compare>p{grid-column:1/-1;color:#536259}
         @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}

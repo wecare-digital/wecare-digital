@@ -10,6 +10,7 @@ import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
 import VayuLokAttribution from './VayuLokAttribution';
+import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
 import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './VayuLokMapLifecycle';
 import VayuLokLocationActions from './VayuLokLocationActions';
@@ -2659,7 +2660,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const retryMap = () => { mapAttemptRef.current += 1; setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) ); setMapInitNonce( n => n + 1 ); };
 
   return (
-    <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions">
+    <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }>
       <VayuLokUiStyles />
       { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
       { hero && ( LEGACY_MAP_ENABLED || !heroClock ) && <div className="vl-live-workspace-hero">{ hero }{ LEGACY_MAP_ENABLED && heroClock }</div> }
@@ -2709,7 +2710,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 </span>
               </li>
             ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
           {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
               field stays light and uncluttered while typing. Only genuine end states - no result,
               or an actual failure - show visible helper text. */}
@@ -3482,7 +3483,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                         ) }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3534,7 +3535,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                 <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                               </li>
                             ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                         ) }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                         { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -3651,7 +3652,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                                     <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
                                   </li>
                                 ) ) }
-                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
                             ) }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
                             { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
@@ -4960,7 +4961,17 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
         .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
-        /* Leave SDK-provided attribution and legal controls visible in both map canvases. */
+        /* Scoped, opt-in logo presentation on both canvases. Do not hide legal controls or map-data copyright. */
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label="Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(img[alt="Google"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas :global(img[alt="Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label="Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(a[aria-label^="Open this area in Google Maps"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(img[alt="Google"]),
+        .vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas :global(img[alt="Google Maps"]){
+          display:none!important;
+        }
         .vl-live-map-loading-note{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted);margin:0;overflow-wrap:anywhere}
         .vl-live-side-map-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;padding:16px;background:var(--public-bg);overflow:auto;font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-live-side-map-placeholder>svg{width:32px;height:32px;flex:0 0 auto;fill:none;stroke:var(--public-brand-green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

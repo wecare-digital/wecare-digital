@@ -10,6 +10,8 @@ export function inspectMapProviderPresentation(root) {
     'a[aria-label^="Report a map error"]',
   ].join(',');
   const nodes = [...root.querySelectorAll(selector)];
+  const logos = [...root.querySelectorAll('a[aria-label="Google Maps"],a[aria-label^="Open this area in Google Maps"],img[alt="Google"],img[alt="Google Maps"]')];
+  const legal = [...root.querySelectorAll('.gm-style-cc,a[aria-label^="Terms"],a[aria-label^="Report a map error"]')];
   const visible = node => {
     const box = node.getBoundingClientRect();
     if (box.width <= 0 || box.height <= 0) return false;
@@ -21,6 +23,9 @@ export function inspectMapProviderPresentation(root) {
     return true;
   };
   return { recognized: nodes.length, visible: nodes.filter(visible).length,
+    exemption: !!root.closest('[data-google-attribution-exemption="true"]'),
+    logoRecognized: logos.length, logoVisible: logos.filter(visible).length,
+    legalRecognized: legal.length, legalVisible: legal.filter(visible).length,
     crossOriginFrame: !!root.querySelector('iframe') };
 }
 
