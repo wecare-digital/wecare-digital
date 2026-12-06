@@ -152,7 +152,7 @@ def _public_row(row: Mapping[str, Any]) -> dict[str, Any]:
         "seoTitle", "seoDescription",
     ) if k in row}
     if "variants" in public:
-        public["variants"] = [{k: v[k] for k in ("sku", "id", "label", "priceMinor") if k in v}
+        public["variants"] = [{k: v[k] for k in ("sku", "id", "displaySku", "label", "priceMinor") if k in v}
                               for v in row.get("variants", [])]
     return public
 
