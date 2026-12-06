@@ -117,6 +117,18 @@ assert.ok(contactSource.includes("map.addListener?.( 'tilesloaded'") && contactS
 assert.equal((contactSource.match(/setMapStatus\( 'ready' \)/g)||[]).length,1);
 assert.ok(contactSource.includes("mapStatus !== 'failed'") && contactSource.includes('src={ EMBED_URL }'),'Failed keyed map offers the original basic map');
 assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource.includes('Get directions') && contactSource.includes('href={ DIRECTIONS_URL }'),'Explicit failure retry and directions remain available');
+// Owner-selected presentation baseline; this is not provider-license approval.
+const providerPresentationDoc=readFileSync('docs/public-provider-presentation.md','utf8');
+assert.ok(providerPresentationDoc.includes('Mandatory public provider-presentation standard'));
+const mapAttributionSelectors=['.gm-style-cc','a[aria-label="Google Maps"]','a[aria-label^="Open this area in Google Maps"]','img[alt="Google"]'];
+const normalizeCss=s=>s.replace(/\s+/g,' ').replace(/\s*([,{}:;])\s*/g,'$1');
+const assertMapPresentation=(source,scopes)=>{
+  const expected=scopes.flatMap(scope=>mapAttributionSelectors.map(selector=>scope+' :global('+selector+')')).join(',')+'{display:none!important;}';
+  assert.ok(normalizeCss(source).includes(normalizeCss(expected)),'Recorded map presentation changed; review provider standard and update the decision and checks together');
+  assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only presentation toggle');
+};
+assertMapPresentation(contactSource,['.cl .cl-frame']);
+assertMapPresentation(climateSource,['.vl-live-side-map-canvas','.vl-live-map-canvas']);
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));
 assert.ok(auditSource.includes('mapProviderDiagnostics: result.mapProviderDiagnostics'));

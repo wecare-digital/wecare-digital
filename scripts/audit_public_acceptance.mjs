@@ -20,6 +20,7 @@ import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } f
 import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths, mapProviderHost, mapProviderErrorCodes, climateMapRequestClass, isClimateViewportRead } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
+import { inspectMapProviderPresentation } from './public_provider_presentation_audit.mjs';
 // Map lifecycle acceptance remains revision-pinned and read-only.
 
 const {origin, snapshot} = qaOrigin();
@@ -624,6 +625,22 @@ try {
             }
           } finally { if (original) await page.setViewportSize(original); }
         }
+      }
+      if (route.path === '/contact/' && !snapshot) {
+        stage = 'contact-provider-presentation';
+        const frame=page.locator('.cl-map[data-contact-map-phase]');
+        await frame.scrollIntoViewIfNeeded();
+        try {
+          await page.waitForFunction(()=>['ready','failed','basic'].includes(document.querySelector('.cl-map')?.getAttribute('data-contact-map-phase')),undefined,{timeout:24000});
+        } catch {
+          result.notes.push('Contact provider map did not settle; presentation remains unverified.');
+        }
+        const phase=await frame.getAttribute('data-contact-map-phase');
+        const observed=await frame.evaluate(inspectMapProviderPresentation);
+        result.contactProviderPresentation={phase,...observed};
+        if(phase==='ready'&&observed.visible)result.failures.push('Unexpected visible Contact map attribution; review provider standard');
+        if(phase!=='ready'||!observed.recognized||observed.crossOriginFrame)result.notes.push('Contact SDK/fallback provider presentation is not certified; inspect actual rendered map.');
+        await page.evaluate(()=>window.scrollTo(0,0));
       }
       if (route.path === '/atmos/nano-climate/') {
         stage = 'climate-reference-layout';

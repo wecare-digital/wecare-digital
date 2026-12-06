@@ -103,3 +103,7 @@ commerce/contact action semantics.
 
 Never call a page complete solely because a PR merged. A failed deployment leaves
 the last successful revision live. Do not bypass required checks.
+
+## Provider presentation (mandatory)
+
+For every route and SDK update, apply the [public provider-presentation standard](../public-provider-presentation.md). Record affected providers and inspect actual visible attribution, including deferred map readiness, fallback and mode switches. Changes to the recorded presentation require a documented decision and provider-policy review, source regression coverage and actual browser evidence. Do not treat missing/failed provider data as visual acceptance.

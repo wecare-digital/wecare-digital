@@ -105,3 +105,7 @@ Next safe implementation gate:
 4. Compare the candidate's complete schema-2 asset report against build #1041, verify runtime requests and actual CSS coverage in Chromium, and require a measurable public benefit with no regressions. If no order-preserving implementation is justified by the compressed savings, retain the current CSS and prioritize measured public JavaScript reductions instead.
 
 This preflight records evidence only. No production CSS/import changes, new dependencies, build workflow changes, API, payment or infrastructure changes. No claim of a completed Workspace split or loading-speed gain.
+
+## Mandatory provider presentation review
+
+The [public provider-presentation standard](public-provider-presentation.md) is required for all public routes and provider integrations. Preserve the recorded Contact and Nano Climate presentation decisions, detect regressions with the release and live browser checks, and review applicable provider obligations before altering or extending a treatment. Earlier provider-presentation statements are historical snapshots; the register is the current source of truth. Internal design approval does not supersede external licensing or legal requirements.
