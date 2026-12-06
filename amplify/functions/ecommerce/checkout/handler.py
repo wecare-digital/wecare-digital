@@ -2369,52 +2369,64 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
     refusal = service_requests.checkout_preflight(line_items, body)
     if refusal is not None:
         return answer(refusal[0], refusal[1])
+    profile_error = ""
     try:
         _verify_vault_website_renewal(identity, body, line_items)
         profile = _checkout_profile(identity)
         if not profile or not str(profile.get("name") or
                 f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
-            return answer(409, {"error": "PROFILE_REQUIRED"})
-        if _basket_requires_delivery(line_items):
+            profile_error = "PROFILE_REQUIRED"
+        elif _basket_requires_delivery(line_items):
             address = contact_address.from_contact(profile)
             if address is None:
-                return answer(409, {"error": "DELIVERY_DETAILS_REQUIRED"})
-            try:
-                payment_address.assert_payable(
-                    address, channel=payment_address.WEBSITE_RAZORPAY)
-            except payment_address.UnpayableAddress:
-                return answer(409, {"error": "DELIVERY_DETAILS_REQUIRED"})
+                profile_error = "DELIVERY_DETAILS_REQUIRED"
+            else:
+                try:
+                    payment_address.assert_payable(
+                        address, channel=payment_address.WEBSITE_RAZORPAY)
+                except payment_address.UnpayableAddress:
+                    profile_error = "DELIVERY_DETAILS_REQUIRED"
+
+        # Opt-in, authenticated read-only price preview for the profile editor.
+        # Pricing uses the same catalogue snapshot, not draft address fields.
+        # A 409 remains non-payable; existing clients and prepare authorization
+        # are unchanged. A preview is never a substitute for a fresh ready quote.
+        if profile_error and body.get("includeProfilePreview") is not True:
+            return answer(409, {"error": profile_error})
 
         snapshot = _website_snapshot(identity, line_items, int(time.time()))
         spec = _website_invoice_lines(snapshot)
         if not spec:
-            return answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
+            return answer(409, {"error": profile_error}) if profile_error else answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
         items = _display_lines(spec.get("lines"))
         charges = _order_charges(spec, items, int(snapshot.quote.total_payable_paise))
         if not items or charges is None:
-            return answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
+            return answer(409, {"error": profile_error}) if profile_error else answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
         # Express is labelled from the frozen server delivery option, never
         # guessed from the price or a browser-supplied field.
         frozen = snapshot.frozen_data if isinstance(snapshot.frozen_data, dict) else {}
         delivery = frozen.get("delivery") if isinstance(frozen.get("delivery"), dict) else {}
         if delivery.get("optionId") in ("express", "contribute-express"):
             charges["deliveryLabel"] = "Express"
-        return answer(200, {"status": "QUOTE_READY",
-                            "quote": {"currency": "INR",
-                                      "items": items,
-                                      "charges": charges}})
+        priced = {"status": "QUOTE_READY",
+                  "quote": {"currency": "INR", "items": items, "charges": charges}}
+        if profile_error:
+            return answer(409, {"error": profile_error, "preview": priced})
+        return answer(200, priced)
     except website_checkout.CheckoutRejected as rejected:
+        if profile_error:
+            return answer(409, {"error": profile_error})
         return answer(409, {"error": "CHECKOUT_REJECTED",
                             "reason": rejected.reason})
     except (ContributionRejected, service_requests.ServiceNotPayable,
             service_requests.ServicePriceChanged, cart_contract.CartContractError,
             checkout_pricing.PricingError, catalog_pricing.CatalogPricingError,
             ValueError):
-        return answer(409, {"error": "CART_NOT_PAYABLE"})
+        return answer(409, {"error": profile_error or "CART_NOT_PAYABLE"})
     except Exception as exc:  # noqa: BLE001 - no PII in logs or browser
         logger.error(json.dumps({"event": "website_quote_failed",
                                  "error": type(exc).__name__}))
-        return answer(503, {"error": "QUOTE_UNAVAILABLE"})
+        return answer(409, {"error": profile_error}) if profile_error else answer(503, {"error": "QUOTE_UNAVAILABLE"})
 
 
 def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
