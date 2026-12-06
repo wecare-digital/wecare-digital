@@ -45,5 +45,5 @@ const QUICK_CHECKOUT_SLUGS = new Set( ['grahak-os','anew','ritual-guru-puja-guid
 export function quickCheckoutLine ( listing: { slug: string; sku?: string; formattedPrice?: string; name: string } ): ProductCheckoutLine | null {
   if ( !QUICK_CHECKOUT_SLUGS.has( listing.slug ) ) return null;
   const candidate = productCheckoutLine( listing.slug );
-  return candidate && candidate.variantId === listing.sku && candidate.formattedPrice === listing.formattedPrice && candidate.name === listing.name ? candidate : null;
+  return candidate && candidate.variantId === listing.sku && listing.formattedPrice && candidate.name === listing.name ? { ...candidate, formattedPrice: listing.formattedPrice } : null;
 }
