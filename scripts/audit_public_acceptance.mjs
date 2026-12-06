@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Read-only acceptance on a deployed public revision. Fresh anonymous contexts;
- * intercept every non-read HTTP method. No account, OTP, payment, or message send.
+ * block writes. The only forwarded POST is the bounded Maps viewport read.
+ * No account, OTP, payment, or message send.
  * Lab timings in headless browsers are evidence, not field Core Web Vitals.
  */
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -16,7 +17,7 @@ import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
-import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths, mapProviderHost, mapProviderErrorCodes, climateMapRequestClass } from './public_acceptance_contracts.mjs';
+import { legacyRecoveryMatches, climateReadingFixture, missingPublicPaths, mapProviderHost, mapProviderErrorCodes, climateMapRequestClass, isClimateViewportRead } from './public_acceptance_contracts.mjs';
 import { verifyMissingHome } from './public_missing_url_audit.mjs';
 import { auditNanoClimate } from './audit_nano_climate.mjs';
 // Map lifecycle acceptance remains revision-pinned and read-only.
@@ -126,7 +127,7 @@ const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
   revisionLabel: process.env.PUBLIC_QA_REVISION || null, startRevision, endRevision: null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
   limitations: ['Anonymous public HTML only; protected routes need authorized fixtures.',
-    'Writes blocked, service workers disabled, no user transactions.',
+    'Writes blocked, service workers disabled, no user transactions. Live Nano Climate permits only the observed Maps viewport metadata POST, with a per-page cap and no redirects.',
     'Axe automated rules do not certify WCAG; keyboard, native devices and screen readers require manual evidence.',
     'Initial metrics are observed after load and font readiness, before scripted interaction; later observations are reported separately.',
     'Lab LCP and CLS are not field p75. Scripted event timing is not INP; field data is required for Core Web Vitals acceptance.',
@@ -181,7 +182,9 @@ try {
       const climateFixture = !snapshot && route.path === '/atmos/nano-climate/';
       if (climateFixture) result.notes.push('Climate reading and forecast layouts use isolated test-only responses; not live measurement validation.');
       // Distinguish read-only policy blocks from upstream HTTP/auth failures.
-      // No network policy is relaxed; keep diagnostics free of credentials.
+      // Keep all writes blocked and provider diagnostics free of credentials.
+      // The observed Maps viewport metadata read uses a POST transport.
+      let viewportReads = 0;
       const mapDiagnostics = climateFixture ? {blockedNonRead:{}, failedRequests:{}, httpErrors:{}, sdkErrorCodes:[], network:{}} : null;
       const recordMapNetwork = (req, outcome) => {
         if (!mapDiagnostics) return;
@@ -213,16 +216,40 @@ try {
           }
         });
       }
-      await context.route('**/*', route => {
+      await context.route('**/*', async route => {
         const req = route.request(), url = new URL(req.url());
-        // Fulfill only known reading operations locally. All other POSTs are
-        // aborted. No real provider writes, sessions, payment or messages.
-        if (climateFixture && req.method() === 'POST' && url.pathname.endsWith('/vayulok/environment')) {
+        // Fulfill only known reading operations locally. The single bounded
+        // Maps viewport read below is the only forwarded POST; no writes.
+        if (climateFixture && url.origin === origin.origin && req.method() === 'POST' && url.pathname.endsWith('/vayulok/environment')) {
           let payload;
           try { payload = req.postDataJSON(); } catch { return route.abort(); }
           const sample = climateReadingFixture(payload);
           if (sample) return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':origin.origin},body:JSON.stringify(sample)});
           return route.abort();
+        }
+        if (climateFixture && req.method() === 'POST' && viewportReads < 8) {
+          let frameUrl = '';
+          try { frameUrl = req.frame().url(); } catch { /* fail closed */ }
+          if (isClimateViewportRead({liveClimate:true,url:req.url(),method:req.method(),resourceType:req.resourceType(),frameUrl,bodyBytes:req.postDataBuffer()?.length || 0})) {
+            viewportReads++;
+            recordMapNetwork(req, 'forwarded-viewport-read');
+            // Forward the SDK's original request, not a synthetic response.
+            // Disable redirects so a permitted POST cannot reach any other endpoint.
+            let response;
+            try {
+              response = await route.fetch({maxRedirects:0,maxRetries:0,timeout:15000});
+              if (response.status() >= 300 && response.status() < 400) {
+                recordMapNetwork(req, 'redirect-blocked');
+                return await route.abort();
+              }
+              return await route.fulfill({response});
+            } catch {
+              recordMapNetwork(req, 'viewport-read-failed');
+              return await route.abort().catch(() => {});
+            } finally {
+              await response?.dispose().catch(() => {});
+            }
+          }
         }
         if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method())) {
           const host = mapDiagnostics && mapProviderHost(req.url());
