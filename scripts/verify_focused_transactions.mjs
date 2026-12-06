@@ -85,6 +85,15 @@ async function run(name,width,fn,settings={}) {
           return json(route,{invoices:settings.dues||[]},settings.duesError?503:200);
         }
         if(url.pathname==='/api/ecommerce/checkout'&&body.action==='request-service-web-summaries')return json(route,{requestsByOrder:{}});
+        if(url.pathname==='/api/ecommerce/checkout'&&settings.requestForms){
+          const match=body.action?.match(/^(request-service-web-|request-amendment-web-|request-pickup-web-)(status|quote)$/);
+          if(match){
+            assert.equal(body.selectedOrderNumber,'WD-ORD-QA0001');
+            const serviceContext=match[1]==='request-amendment-web-'?{serviceCode:'REQUEST_AMENDMENT'}:match[1]==='request-pickup-web-'?{serviceCode:'REQUEST_PICKUP'}:{};
+            if(match[2]==='status')return json(route,{...serviceContext,state:'idle',orderNumber:body.selectedOrderNumber});
+            return json(route,{...serviceContext,requestKey:'a'.repeat(32),quote:{orderNumber:body.selectedOrderNumber,currency:'INR',itemSubtotalPaise:4900,supplyGstPaise:882,delightPaise:28,expressPaise:1500,convenienceFeePaise:181,convenienceGstPaise:33,totalPayablePaise:7468}});
+          }
+        }
         if(url.pathname==='/api/ecommerce/checkout'&&settings.orderForms){
           if(body.action==='website-nonpayment-readiness'){
             assert.ok(['leave-review','shipments-track'].includes(body.service));
@@ -627,7 +636,40 @@ try{
         for(const g of grids)assert.equal(g.columns,g.width>=320?2:1,'Form columns follow available width');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       });
-    },{layoutQA:true,needsDetails:'PROFILE_REQUIRED',height,touch:true});
+      for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change Requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
+        await page.goto(new URL('/checkout/#order=WD-ORD-QA0001&service='+service,origin).href,{waitUntil:'domcontentloaded'});
+        const form=page.locator('.sr-form');
+        await form.getByRole('textbox',{name:note,exact:true}).waitFor();
+        await form.locator('.receipt-total').waitFor();
+        await check(service+' matches Checkout on '+name,async()=>{
+          await checkPanel('.sr-form');
+          assert.deepEqual(await heroStyle(),homeHeroStyle,'Home rhythm and typography');
+          assert.equal(await page.locator('h1.rh-head .rh-head-line').first().textContent(),'Your request, ready to');
+          const field=form.getByRole('textbox',{name:note,exact:true});
+          await field.fill('Synthetic request details');
+          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
+          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','0px','0px','2px','0px','none']);
+          assert.equal(await form.getByText(sku,{exact:true}).count(),1);
+          assert.equal(await form.locator('.receipt-items li > span').count(),0);
+          assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
+          const action=form.getByRole('button',{name:'Checkout',exact:true});
+          assert.equal(await action.count(),1);
+          if(service==='request-amendment')await form.getByRole('textbox',{name:'Existing Request'}).fill('WD-SR-QA0001');
+          if(service==='request-pickup'){
+            assert.ok(await action.isDisabled());
+            await form.getByRole('textbox',{name:'Pickup address'}).fill('Synthetic address');
+            await form.locator('input[type="date"]').fill('2027-01-15');
+            const picker=form.getByRole('combobox',{name:'Preferred pickup window'});
+            await picker.click();
+            await page.getByRole('option',{name:'Morning',exact:true}).click();
+            assert.match(await picker.innerText(),/Morning/);
+          }
+          assert.ok(await action.isEnabled());
+          assert.ok(await action.evaluate(el=>el.getBoundingClientRect().height>=52));
+          assert.ok(!calls.some(c=>/request-.*-prepare/.test(c.action)),'No request payment initiated');
+        });
+      }
+    },{layoutQA:true,needsDetails:'PROFILE_REQUIRED',requestForms:true,height,touch:true});
   }
  }
 }finally{await browser.close();}

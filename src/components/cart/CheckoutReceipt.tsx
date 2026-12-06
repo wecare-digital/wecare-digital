@@ -23,16 +23,16 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
           <li key={ `${index}-${item.name}` }>
             <div>
               <strong>{ item.name }</strong>
-              { requestSummary ? <small><span data-wc-no-translate="true">{ itemSku }</span> · Qty { item.quantity }</small> : <>
+              { requestSummary ? <small>SKU: <span data-wc-no-translate="true">{ itemSku }</span>{ item.quantity > 1 ? ` · Qty ${ item.quantity }` : null }</small> : <>
                 { itemSku && items.length === 1 && <small data-wc-no-translate="true">{ itemSku }</small> }
                 <small>Qty { item.quantity } · { money( item.unitPricePaise ) } base each</small>
               </> }
             </div>
-            <span data-wc-no-translate="true">{ money( item.totalPaise ) }</span>
+            { !requestSummary && <span data-wc-no-translate="true">{ money( item.totalPaise ) }</span> }
           </li>
         ) ) }
       </ul> }
-      { invoiceSummary ? <dl className="receipt-charges">
+      { ( invoiceSummary || requestSummary ) ? <dl className="receipt-charges">
         <div><dt>Items Subtotal</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div>
         { charges.discountPaise > 0 && <div><dt>{ charges.discountLabel && charges.discountLabel !== 'Delight' ? 'Discount' : 'Delight' }</dt><dd data-wc-no-translate="true">−{ money( charges.discountPaise ) }</dd></div> }
         { charges.deliveryPaise > 0 && <div><dt>Express</dt><dd data-wc-no-translate="true">{ money( charges.deliveryPaise ) }</dd></div> }

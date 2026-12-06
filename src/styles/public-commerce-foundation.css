@@ -307,8 +307,8 @@
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row-controls{width:auto;max-width:100%}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile-grid{margin-bottom:16px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row{padding-block:10px}
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-charges>div:not(.receipt-total){padding:9px 0;border-block-end:0}
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-charges .receipt-total{margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
+:root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.sr-form,.osf-frame).public-auth-task-container .receipt-charges>div:not(.receipt-total){padding:9px 0;border-block-end:0}
+:root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.sr-form,.osf-frame).public-auth-task-container .receipt-charges .receipt-total{margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-total dd{font-weight:700}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-pay-website,.cart-profile-payment-actions .checkout-profile-primary){inline-size:100%;min-block-size:52px;flex:1 1 100%}
 @media(max-width:767px){
@@ -788,3 +788,10 @@
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]) {transition:none;}
 }
+
+/* Paid request checkout is a child of the same fold-aware Home-rhythm shell as the cart. */
+:root:has([data-public-auth-button-theme="active"]) .rh-shell.uses-home-rhythm .sr-journey > .public-auth-task-container{margin-inline:0;}
+:root:has([data-public-auth-button-theme="active"]) :is(.sr-form,.osf-frame).public-auth-task-container .receipt--request .receipt-charges>div:not(.receipt-total){padding:9px 0;border:0;}
+:root:has([data-public-auth-button-theme="active"]) .sr-form.public-auth-task-container .sr-actions{margin-top:16px;}
+:root:has([data-public-auth-button-theme="active"]) .sr-form.public-auth-task-container .sr-actions .sr-action{min-block-size:52px;inline-size:100%;}
+:root:has([data-public-auth-button-theme="active"]) .sr-form.public-auth-task-container .public-form-select{margin-block-end:18px;}

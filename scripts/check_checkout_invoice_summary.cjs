@@ -28,3 +28,11 @@ assert.deepEqual(rows({merchandisePaise:10000,discountPaise:50,deliveryPaise:250
   ['Items Subtotal','₹100.00'],['Delight','−₹0.50'],['Express','₹25.00'],['Convenience Fee','₹3.56'],['GST','₹18.64'],['Amount payable','₹146.70']
 ], 'Invoice summary must retain all nonzero charges and combine GST');
 console.log('INVOICE_SUMMARY_PASS');
+
+// Paid request receipts use the same rows as the cart; the service row carries only identity.
+const requestQuote = {currency:'INR',items:[{name:'Submit Request',quantity:1,unitPricePaise:4900,totalPaise:4900}],charges:{merchandisePaise:4900,discountPaise:28,deliveryPaise:1500,supplyGstPaise:882,convenienceFeePaise:181,convenienceGstPaise:33,totalPaise:7468,discountLabel:'Delight',deliveryLabel:'Express'}};
+const requestHtml = renderToStaticMarkup(React.createElement(Receipt,{quote:requestQuote,requestSummary:true,itemSku:'RSR7M2P9'}));
+assert.match(requestHtml,/SKU: <span[^>]*>RSR7M2P9<\/span>/);
+assert.equal((requestHtml.match(/₹49\.00/g)||[]).length,1,'Only one item subtotal');
+assert.deepEqual([...requestHtml.matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(x=>[x[1],x[2]]),[['Items Subtotal','₹49.00'],['Delight','−₹0.28'],['Express','₹15.00'],['Convenience Fee','₹1.81'],['GST','₹9.15'],['Amount payable','₹74.68']]);
+console.log('REQUEST_INVOICE_SUMMARY_PASS');
