@@ -1,7 +1,7 @@
 import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { loadRazorpaySdk, type RazorpaySuccess } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
@@ -283,6 +283,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     };
     try {
       const gateway = new window.Razorpay( {
+        ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId,
         amount: options.amountPaise, currency: options.currency,
         name: 'WECARE.DIGITAL', description: config.title, image: LOGO_URL,
