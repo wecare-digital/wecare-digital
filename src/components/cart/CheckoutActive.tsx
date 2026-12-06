@@ -70,9 +70,7 @@ export default function CheckoutActive (): React.ReactElement {
     return () => { live = false; controller.abort(); };
   }, [ revision ] );
   return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero badgeLabel="Checkout" ariaLabel="Payment recovery" frame="Check your existing" words={ [
-      { word: 'payment status', tint: '#e0f7c8', dot: '#3da35a' },
-    ] } sub="Recover an earlier payment without starting another." compact>
+    <RotatingHero ariaLabel="Payment recovery" frame="Payment status" words={ [] } compact>
       <section className="co-card unified-checkout-container" aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Sign in to check your payments.'
