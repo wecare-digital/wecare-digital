@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import RotatingHero from '../../components/RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import {
   SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_TYPE, SOCIAL_CARD_ALT, SHARE_CARD_TYPE,
 } from '../../config/share';
@@ -324,12 +325,7 @@ export default function BlogPostPage ( {
         frame={ post.title }
         decorativeRotation
         pillPrefix="Read and"
-        words={ [
-          { word: 'reflect', tint: '#e0f7c8', dot: '#3da35a' },
-          { word: 'consider', tint: '#dbeafe', dot: '#2563eb' },
-          { word: 'revisit', tint: '#ede9fe', dot: '#9849e8' },
-          { word: 'return', tint: '#fef9c3', dot: '#ca8a04' },
-        ] }
+        words={ homeHeroWords( ['reflect', 'consider', 'revisit', 'return'] ) }
         sub={ description }
         ariaLabel={ post.title }
       >

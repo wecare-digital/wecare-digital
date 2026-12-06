@@ -40,14 +40,14 @@ export async function verifyHeroRotation(page, words, reduced) {
     if (!trace.length || trace.some(entry => entry.word !== words[0])) issues.push('Rotation ignores reduced motion or static word');
     return {issues, trace};
   }
-  // Observe the first word again AND the following word. A one-shot
-  // introduction that stops at the first word is not continuous rotation.
+  // Observe two complete cycles and a further word. A one-shot or one-loop
+  // introduction is not continuous rotation.
   try {
-    await page.waitForFunction(count => window.__wcHeroTrace?.length >= count + 2, words.length,
-      {timeout: Math.max(15000, (words.length + 2) * 3000 + 5000)});
+    await page.waitForFunction(count => window.__wcHeroTrace?.length >= count * 2 + 2, words.length,
+      {timeout: Math.max(15000, (words.length * 2 + 2) * 3000 + 5000)});
   } catch { issues.push('Headline rotation did not continue beyond one cycle'); }
   const trace = await page.evaluate(() => window.__wcHeroTrace || []);
-  if (trace.length < words.length + 2 || trace.some((entry, index) => entry.word !== words[index % words.length])) {
+  if (trace.length < words.length * 2 + 2 || trace.some((entry, index) => entry.word !== words[index % words.length])) {
     issues.push('Incomplete or out-of-order continuous headline rotation');
   }
   if (await toggle.count() !== 1 || !await toggle.isVisible()) {

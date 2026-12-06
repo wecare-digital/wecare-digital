@@ -597,7 +597,7 @@ const HomePage: React.FC = () => {
            carried no letter-spacing while every other body rung uses -.125px.
            Both are now on their proper rungs. Everything here is Inter, as it already was -
            there was never a font-family mismatch, only a size one. */
-        .home-flow-list strong{display:block;margin:0 0 6px;font-size:max(var(--public-card-size),24px);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);line-height:var(--public-card-leading);color:var(--public-heading)}
+        .home-flow-list strong{display:block;margin:0 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);line-height:var(--public-card-leading);color:var(--public-heading)}
         /* Body rung at the neutral colour rgba(0,0,0,.898), matching .home-flow-lead,
            .home-sub and .home-close-lead. It was rgba(0,0,0,.54) (muted grey), which made
            this the only body copy on the page at that colour and read as a different, lighter
@@ -640,7 +640,7 @@ const HomePage: React.FC = () => {
         .home-shell{
           min-height:100vh;
           min-height:100dvh;
-          padding-top:108px;
+          padding-top:var(--public-shell-header-height);
           box-sizing:border-box;
           background:var(--public-bg);
           font-family:var(--font-sans);
@@ -657,13 +657,13 @@ const HomePage: React.FC = () => {
           width:100%;
           max-width:var(--public-content-max);
           margin:0 auto;
-          padding:80px var(--public-page-gutter) 48px;
+          padding:var(--public-hero-top) var(--public-page-gutter) var(--public-page-bottom);
           padding-left:var(--public-safe-gutter-left);
           padding-right:var(--public-safe-gutter-right);
           box-sizing:border-box;
           display:flex;
           flex-direction:column;
-          gap:var(--public-section-gap);
+          gap:var(--public-hero-section-gap);
           /* ZOOM CONTAINMENT (unified-mobile Phase 1) - the page-level backstop. Each section
              above is contained on its own, but .home-layout wraps them all and clipping here
              guarantees no descendant can give the PAGE horizontal scroll at a 200%-zoom reflow,
@@ -747,7 +747,7 @@ const HomePage: React.FC = () => {
           line-height:var(--public-body-leading);
           letter-spacing:var(--public-body-tracking);
           color:var(--public-body);
-          margin:24px 0 0;
+          margin:var(--public-hero-description-gap) 0 0;
           max-width:var(--public-copy-max);
           /* At a flat 560px this sentence broke after "over" and left "scale." alone
              on the second line. balance evens the two lines instead of filling the
@@ -804,12 +804,12 @@ const HomePage: React.FC = () => {
         }
 
         @media(max-width:767px){
-          .home-shell{padding-top:96px}
+          .home-shell{padding-top:var(--public-shell-header-height)}
           .home-layout{
-            padding:var(--public-mobile-hero-top) var(--public-mobile-page-gutter) 40px;
+            padding:var(--public-hero-top) var(--public-mobile-page-gutter) var(--public-page-bottom);
             padding-left:var(--public-safe-gutter-left);
             padding-right:var(--public-safe-gutter-right);
-            gap:var(--public-mobile-section-gap);
+            gap:var(--public-hero-section-gap);
           }
           /* line-height only. The letter-spacing override that used to sit here is gone:
              tracking is now -0.04em, which scales itself, so restating it per breakpoint is
@@ -822,7 +822,7 @@ const HomePage: React.FC = () => {
              mobile section rhythm here so the terminal hands off cleanly to the heading below. */
           .home-flow{gap:var(--public-mobile-section-gap)}
           .home-flow-title{font-size:var(--public-mobile-section-size)}
-          .home-flow-list strong{font-size:var(--public-mobile-card-size)}
+          .home-flow-list strong{font-size:var(--public-feature-heading-size)}
           /* Equal-height rows are useful beside the desktop terminal, where matching colour
              rails read as a set. On a phone the first benefit has substantially more copy, so
              forcing all three rows to its height creates large dead gaps around the shorter

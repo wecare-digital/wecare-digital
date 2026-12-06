@@ -20,15 +20,11 @@ import React from 'react';
 import PageMeta from '../../../components/PageMeta';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import RotatingHero from '../../../components/RotatingHero';
+import { homeHeroWords } from '../../../lib/publicHeroRotation';
 import EnergyCalculator from '../../../components/greenLedger/EnergyCalculator';
 import { PRODUCT_NAME } from '../../../lib/greenLedger/productName';
 
-const WORDS = [
-  { word: 'Saving', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'Cost', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'Payback', tint: '#ede9fe', dot: '#9849e8' },
-  { word: 'NPV', tint: '#fef9c3', dot: '#ca8a04' },
-];
+const WORDS = homeHeroWords( ['Saving', 'Cost', 'Payback', 'NPV'] );
 
 const TITLE = `${ PRODUCT_NAME } energy saving calculator | WECARE.DIGITAL`;
 const DESCRIPTION = `Estimate yearly energy savings, payback and NPV from before-and-after plant energy use and price. Free, browser-based, no login.`;

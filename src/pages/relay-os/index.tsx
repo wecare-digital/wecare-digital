@@ -11,6 +11,7 @@ import Breadcrumbs from '../../components/Breadcrumbs';
 import ProductBuyBox from '../../components/ProductBuyBox';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import RotatingHero from '../../components/RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import { productPolicyCopy } from '../../content/productCommerce';
 import { productCheckoutLine } from '../../config/productCheckout';
 
@@ -33,12 +34,7 @@ const GrahakOsPage: React.FC = () => {
   // notion.com treatment measured from their hero: the pill is a pale tint and
   // the leading dot is a saturated version of the same hue, both swapping with
   // the word (e.g. pill rgb(230,243,254) with dot rgb(9,127,232)).
-  const cycleWords = [
-    { word: 'WhatsApp', tint: '#e0f7c8', dot: '#3da35a' },
-    { word: 'SMS', tint: '#dbeafe', dot: '#2563eb' },
-    { word: 'Email', tint: '#fef3c7', dot: '#f0a818' },
-    { word: 'Voice', tint: '#ede9fe', dot: '#9849e8' },
-  ];
+  const cycleWords = homeHeroWords( ['WhatsApp', 'SMS', 'Email', 'Voice'] );
   // The rotation, the width re-measure and all the pill CSS now live in RotatingPill.
   // This page keeps only the entrance machinery (armed + show('hero')) that drives the
   // shared pill's one-shot reveal via its `phase` prop.

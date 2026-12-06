@@ -7,6 +7,11 @@ on:
     paths:
       - '.github/workflows/public-acceptance.yml'
       - 'scripts/audit_public_acceptance.mjs'
+      - 'scripts/public_hero_audit.mjs'
+      - 'src/components/RotatingHero.tsx'
+      - 'src/components/RotatingPill.tsx'
+      - 'src/components/public/ClosingBand.tsx'
+      - 'src/lib/publicHeroRotation.ts'
       - 'scripts/verify_checkout_fixture.mjs'
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
@@ -44,7 +49,7 @@ jobs:
       max-parallel: 3
       matrix:
         engine: [chromium]
-        profile: [desktop, phone, fold]
+        profile: [desktop, phone, landscape, fold, fold-unfolded, fold-hinge]
     env:
       PUBLIC_QA_BASE: ${{ inputs.live_observation && 'https://wecare.digital' || 'https://127.0.0.1:4173' }}
       PUBLIC_QA_SNAPSHOT: ${{ inputs.live_observation && '0' || '1' }}

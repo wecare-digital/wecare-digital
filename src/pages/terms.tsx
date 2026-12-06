@@ -2,14 +2,10 @@ import React from 'react';
 import PageMeta from '../components/PageMeta';
 import Breadcrumbs from '../components/Breadcrumbs';
 import RotatingHero, { type CycleWord } from '../components/RotatingHero';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 import LegalDocument from '../components/LegalDocument';
 import { TERMS_SECTIONS, TERMS_INTRO } from '../content/legal/terms';
-const CYCLE_WORDS: CycleWord[] = [
-  { word: 'service', tint: '#dbeafe', dot: '#2563eb' },
-  { word: 'payment', tint: '#fef3c7', dot: '#f0a818' },
-  { word: 'refunds', tint: '#e0f7c8', dot: '#3da35a' },
-  { word: 'delivery', tint: '#ede9fe', dot: '#9849e8' },
-];
+const CYCLE_WORDS: CycleWord[] = homeHeroWords( ['service', 'payment', 'refunds', 'delivery'] );
 
 const TermsPage: React.FC = () => (
   <>

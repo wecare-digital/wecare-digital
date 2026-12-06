@@ -231,7 +231,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             background:var(--public-lime-tint);color:var(--public-brand-green);
             font-size:15px;font-weight:700;
           }
-          .pdp-point-t{display:block;margin:5px 0 6px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);overflow-wrap:break-word}
+          .pdp-point-t{display:block;margin:5px 0 6px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);overflow-wrap:break-word}
           .pdp-p{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);margin:0;overflow-wrap:break-word}
 
           /* The CTA row. One or two pills, wrapping rather than overflowing on a narrow
@@ -252,7 +252,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
           .pdp-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
           @media(max-width:767px){
             .pdp.uses-mobile-foundation .pdp-h2{font-size:var(--public-mobile-section-size)}
-            .pdp.uses-mobile-foundation .pdp-point-t{font-size:var(--public-mobile-card-size)}
+            .pdp.uses-mobile-foundation .pdp-point-t{font-size:var(--public-feature-heading-size)}
             .pdp.uses-mobile-foundation .pdp-cta{font-size:var(--public-mobile-cta-font-size)}
             .pdp.uses-mobile-foundation :global(.checkout-action){font-size:var(--public-mobile-cta-font-size)}
           }

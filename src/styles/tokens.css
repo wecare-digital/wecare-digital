@@ -176,6 +176,13 @@
   --public-page-gutter: 24px;
   /* Shared public shell geometry. Private Workspace retains its layout. */
   --public-responsive-gutter: var(--public-page-gutter);
+  /* Existing Home shell measurements, shared without changing Home. */
+  --public-shell-header-height: 108px;
+  --public-hero-top: 80px;
+  --public-page-bottom: 48px;
+  --public-hero-description-gap: 24px;
+  --public-hero-section-gap: var(--public-section-gap);
+  --public-feature-heading-size: max(var(--public-card-size),24px);
   --public-safe-gutter-left: max(var(--public-responsive-gutter), var(--safe-left, 0px));
   --public-safe-gutter-right: max(var(--public-responsive-gutter), var(--safe-right, 0px));
   --public-responsive-cta-size: var(--public-cta-font-size);
@@ -775,6 +782,11 @@ textarea:focus {
 @media (max-width: 767px) {
   :root {
     --public-responsive-gutter: var(--public-mobile-page-gutter);
+    --public-shell-header-height: 96px;
+    --public-hero-top: var(--public-mobile-hero-top);
+    --public-page-bottom: 40px;
+    --public-hero-section-gap: var(--public-mobile-section-gap);
+    --public-feature-heading-size: var(--public-mobile-card-size);
     --public-responsive-cta-size: var(--public-mobile-cta-font-size);
     --public-mobile-hero-size: clamp(min(34px,calc((100vw - 2 * var(--public-mobile-page-gutter)) / 6.75)),9.75vw,40px);
     --public-mobile-section-size: clamp(28px,7.75vw,32px);

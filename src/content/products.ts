@@ -1,5 +1,6 @@
 import { buildPageTitle } from '../lib/page-title';
 import type { CycleWord } from '../components/RotatingHero';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 import { whatsappKeywordLink } from '../config/whatsappServiceEntries';
 
 /**
@@ -51,12 +52,7 @@ export const PURPLE = { tint: '#ede9fe', dot: '#9849e8' };
  * Adding the keyword cannot disturb `contentModule()` in scripts/generate-public-pages.js: that
  * reader slices from `export const PRODUCTS`, which is declared below this.
  */
-export const cycle = ( a: string, b: string, c: string, d: string ): CycleWord[] => [
-  { word: a, ...BLUE },
-  { word: b, ...AMBER },
-  { word: c, ...GREEN },
-  { word: d, ...PURPLE },
-];
+export const cycle = ( a: string, b: string, c: string, d: string ): CycleWord[] => homeHeroWords( [a, b, c, d] );
 
 interface ProductPoint {
   heading: string;
