@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 3
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -28,11 +29,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Set up Android SDK and compile target
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Pin source and build original public web export
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$SOURCE_REVISION"
-          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/qa-native-webview-1214.yml"
+          git merge-base --is-ancestor "$SOURCE_REVISION" HEAD
+          test "$(git diff --name-only "$SOURCE_REVISION" HEAD)" = ".github/workflows/qa-native-webview-1214.yml"
           PINNED_NPM="$(node -p 'require("./package.json").packageManager.split("@").pop()')"
           npm install --global "npm@$PINNED_NPM"
           npm ci --no-audit --no-fund
