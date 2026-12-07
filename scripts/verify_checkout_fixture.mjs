@@ -1527,6 +1527,10 @@ async function verifyMenuAuthentication() {
               profileReads++;
               return json(route,profile);
             }
+            if(url.pathname==='/api/customer/profile'&&Object.keys(req.postDataJSON()||{}).length===0){
+              assert.equal(req.headers().authorization,'Bearer qa-menu-session-only');
+              return json(route,{...profile,phone:'+12025550123'});
+            }
           }
           if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method))mutations++;
           return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
@@ -1591,13 +1595,26 @@ async function verifyMenuAuthentication() {
         assert.ok(profileReads>before,'Primary navigation verifies the profile before leaving the current page');
         assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
         assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
+        await home();
+        const subscribeStart=visited.length;
+        await select('Subscribe');
+        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        await page.getByRole('heading',{name:'Subscribe',exact:true}).waitFor();
+        assert.ok(!visited.slice(subscribeStart).some(path=>path==='/auth/'||path==='/orders/'),'Signed-in Subscribe opens its exact request directly');
+        await page.goto(new URL('/auth/?return=/orders/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/orders/request/'&&url.hash==='#action=subscribe');
+        assert.equal(await page.getByRole('button',{name:'Save & continue',exact:true}).count(),0,'Existing complete profile need not repeat Auth review');
         // Signed-out legacy Subscribe links go straight to Auth, not Request.
         authenticated=false;
         await page.evaluate(()=>localStorage.removeItem('wecare.customer.sessionHint'));
+        await context.clearCookies();
         const signedOutStart=visited.length;
         await page.goto(new URL('/orders/#service=subscribe',origin).href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.ok(!visited.slice(signedOutStart).includes('/orders/request/'),'No pre-auth subscription request navigation');
+        await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
+        assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
         assert.equal(mutations,0,'No real OTP, profile write or payment operation');
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
       } finally {releaseState();await context.close();}

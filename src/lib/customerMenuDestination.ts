@@ -53,10 +53,9 @@ export async function resolveMenuNavigation ( href: string, signIn: string ): Pr
     return await Promise.race( [
       ( async () => {
         const { restoreSession, restoreRejectedSession, getSession } = await import( './customerAuth' );
-        const { readCustomerProfile, profileFrom } = await import( './customerProfile' );
-        const { checkoutDetailsComplete } = await import( '../components/CheckoutProfile' );
         let session = await restoreSession();
         if ( !session || controller.signal.aborted ) return signIn;
+        const { readCustomerProfile, profileFrom } = await import( './customerProfile' );
         let result = await readCustomerProfile( session.accessToken, controller.signal );
         if ( result.kind === 'expired' && !controller.signal.aborted ) {
           session = await restoreRejectedSession( session.accessToken );
@@ -65,6 +64,8 @@ export async function resolveMenuNavigation ( href: string, signIn: string ): Pr
         }
         if ( controller.signal.aborted || result.kind !== 'ok' || getSession()?.accessToken !== session.accessToken ) return signIn;
         const profile = profileFrom( result.reply );
+        const { checkoutDetailsComplete } = await import( '../components/CheckoutProfile' );
+        if ( controller.signal.aborted || getSession()?.accessToken !== session.accessToken ) return signIn;
         return profile?.addressComplete && result.reply.profileComplete !== false && checkoutDetailsComplete( profile )
           ? canonicalMenuDestination( destination ) : signIn;
       } )(),

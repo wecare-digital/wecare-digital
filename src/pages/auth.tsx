@@ -38,8 +38,7 @@ function websiteDestination ( backendReturn: string ): string {
   const safe = safeLocalReturnPath( backendReturn );
   const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), safe );
   if ( menu ) return canonicalMenuDestination( menu );
-  const selection = safe === '/orders/' && window.location.hash.startsWith( '#action=' )
-    ? parseRequestSelection( window.location.hash ) : null;
+  const selection = safe === '/orders/' ? parseRequestSelection( window.location.hash ) : null;
   return selection ? requestHref( selection ) : preserveOrderRequest( safe, window.location.hash );
 }
 function websiteRecoveryHref ( redirect: string ): string | null {
