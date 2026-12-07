@@ -26,6 +26,8 @@ on:
       - 'scripts/audit_export_copy.mjs'
       - 'scripts/export_link_review.mjs'
       - 'scripts/check_export_link_review.mjs'
+      - 'scripts/export_editorial_text.mjs'
+      - 'scripts/check_export_editorial_text.mjs'
       - 'src/components/ProductPage.tsx'
       - 'src/components/orders/SubmitRequestForm.tsx'
       - 'src/components/orders/SubmitRequestJourney.tsx'
