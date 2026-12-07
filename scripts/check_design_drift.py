@@ -172,7 +172,7 @@ PUBLIC_TOKEN_CONSUMERS = {
         "--public-mobile-page-gutter", "--public-mobile-section-gap",
     ),
     SRC / "pages/elsewhere/arogya-yatra.tsx": ("--public-section-size", "--public-body-size", "--public-card-size"),
-    SRC / "pages/post/[slug].tsx": ("--public-hero-size", "--public-body-size", "--public-card-size", "--public-cta-height"),
+    SRC / "pages/post/[slug].tsx": ("--public-reading-max", "--public-body-size", "--public-section-size", "--public-feature-heading-size", "--public-form-control-height"),
     SRC / "components/ContactLocation.tsx": ("--public-section-size", "--public-cta-height"),
     SRC / "components/get/GetPage.tsx": ("--public-section-size", "--public-body-size"),
     SRC / "components/orders/OrdersPage.tsx": ("--public-section-size", "--public-body-size"),

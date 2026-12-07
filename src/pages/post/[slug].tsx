@@ -329,7 +329,7 @@ export default function BlogPostPage ( {
         sub={ description }
         ariaLabel={ post.title }
       >
-        <article className="article-shell">
+        <article className="article-shell" data-public-post-type="home">
           {/* A REAL TRAIL, replacing a single "← Blog" back link at 13px/650 - the only
               control on this page below the site's 12px/700 smallest UI rung. The page's own
               JSON-LD has always declared a BreadcrumbList; now the page shows one. */}
@@ -436,22 +436,7 @@ export default function BlogPostPage ( {
               </span> }
           </nav>
 
-          {/* RELATED BY SHARED TAGS, WEIGHTED - see src/lib/post-neighbours.ts for the scoring and
-              the measurement behind it. Briefly: all 914 posts carry tags and nothing else on the
-              record is a relatedness signal, so tags are it; each shared tag is worth 1/(posts
-              carrying it), so a specific overlap beats a broad one and every post in a category
-              does not end up with the same three neighbours.
-
-              h2 AT THE EYEBROW RUNG. It is a real heading because it labels a section and a
-              reader navigating by heading should find it, and it is 12px/700/.08em uppercase
-              because it is furniture rather than a claim - the same thing .lgd-toc-title does on
-              /grahak-os/ and the same declaration .home-close-eyebrow and Breadcrumbs use. The
-              card titles below are h3, so the page's outline stays h1 > h2 > h3.
-
-              THE CARDS ARE THE INDEX'S CARDS: 1px #e5e7eb, radius 14px, 23px/700 heading. The
-              border is on the li and the link is the heading inside it, matching .post-card
-              exactly - which is also what keeps the 1px-static / 2px-hoverable hairline rule
-              intact, since the box is not the thing being hovered. */}
+          {/* Related articles retain their semantic h2/h3 hierarchy and the shared shelf palette. */}
           { related.length > 0 && (
             <section className="post-related" aria-labelledby="post-related-title">
               <h2 className="post-related-title" id="post-related-title">More in { streamLabel }</h2>
@@ -486,267 +471,114 @@ export default function BlogPostPage ( {
         </article>
       </RotatingHero>
       <style jsx>{`
-        /* NO HEADER CLEARANCE HERE ANY MORE: RotatingHero owns the <main>, the 108px/96px header
-           clearance, the measure and the gutter. .article-shell is now a plain <article> inside
-           .rh-layout, so it only needs its own 700px reading measure and font - the top padding
-           moved out with the <main>. */
-        /* width:100% IS THE PHONE OVERFLOW FIX, not decoration. .rh-layout is a column flexbox,
-           and the auto inline margins below stop a flex item from stretching, so without a
-           definite width the article sized to fit-content - whose floor is the min-content of
-           the one-line .tags scroller. Measured 2026-10-25: 374 of 1430 posts scrolled sideways
-           at 360px, up to 220px at 320px. With the width set, .tags gets the column and
-           scrolls inside it as designed; max-width still caps the measure at 700px. */
-        .article-shell{width:100%;max-width:700px;margin:0 auto;color:#1a1a1a;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-        article{max-width:700px;margin:0 auto}
-        /* THE GLOBAL BORDERLESS SEARCH FIELD, matching /blog/ (.blog-search) and the /anew/ panel
-           (.pbp-search): transparent fill, one quiet bottom hairline, the shared lime mic, no submit button. On focus
-           the hairline darkens and a lime underline grows. A GET form, so it works with no JS. */
-        .post-search{position:relative;margin:0 0 24px;max-width:520px}
-        .post-search-sr{
-          position:absolute;width:1px;height:1px;padding:0;margin:-1px;
-          overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
-        }
-        .post-search input{
-          width:100%;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);
-          font-size:17px;font-family:inherit;color:var(--public-brand-green);background:transparent;
-          border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
-          transition:border-color .2s,box-shadow .2s;
-        }
+        /* The shared Home shell owns the hero, safe gutters, fold pane and section
+           clearance. Keep the existing editorial reading measure, aligned to
+           the hero's logical start, rather than a separately centred column. */
+        .article-shell{box-sizing:border-box;width:100%;min-width:0;max-width:var(--public-reading-max);margin:0;color:var(--public-text);font-family:var(--font-sans);overflow-wrap:anywhere}
+        .post-search{position:relative;margin:0 0 24px;max-width:520px;min-width:0}
+        .post-search-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .post-search input{width:100%;min-width:0;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-data-size);font-family:inherit;color:var(--public-brand-green);background:transparent;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;transition:border-color .2s,box-shadow .2s}
         .post-search input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .post-search input::-webkit-search-cancel-button,.post-search input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .post-search input::-ms-clear{display:none}
         .post-search input::placeholder{color:var(--public-muted)}
         .post-search input:focus-visible{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
-        @media(prefers-reduced-motion:reduce){.post-search input{transition:none}}
-        /* The RSS icon's row at the foot of the post, END-aligned (to the side, not centered)
-           under the related section - owner instruction. The icon styles itself
-           (components/RssIcon.tsx); this only places the row. */
-        .post-rss{display:flex;justify-content:flex-end;margin:48px 0 0}
-        /* .back rules removed with the link - Breadcrumbs replaced it. */
-        /* THE SAME BADGE AS THE INDEX CARD'S, SO IT GETS THE SAME TREATMENT.
-           A reader meets this category on the listing card and again at the top of the post;
-           they were the same component in two different styles, which is the kind of gap that
-           reads as a rendering bug rather than a design. Both are now BrandBadge's rung:
-           14px/600/-.125px, #d1f470 fill, #1a3a2a type, no border. See the longer note at
-           .category in BlogIndexView.tsx for why identity takes the fill and not the .22
-           tint - the short version is that .22 composites to a barely-not-white wash. */
-        .category{display:inline-block;background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;letter-spacing:-.125px;margin-bottom:18px}
-        /* AUTHOR ONLY NOW, so the row is no longer a row. The flex, the gap and the wrap all
-           existed to lay out two children - the author and the date - and with the date gone
-           they described a layout that cannot happen.
-           12px/600 is the site's smallest UI rung; the old 13px sat below every other piece of
-           furniture on this page, which is the same complaint that retired the 13px/650 back
-           link. rgba(0,0,0,.54) is the public palette's dim value, replacing 6b7280 - a
-           dashboard token from tokens.css that had no business on a public page. */
-        .byline{font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.4;color:var(--public-muted);margin-bottom:40px}
-        .content{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-        .content :global(p),
-        .content :global(li){font-size:var(--public-body-size);line-height:1.55;letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);color:var(--public-body)}
+
+        .category{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:999px;padding:6px 12px;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin-bottom:16px}
+        .byline{font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-muted);margin-bottom:32px}
+
+        /* Home is the typography authority for rich content AND plain-text
+           fallback: the root promotes these same tokens on phone, coarse-pointer
+           tablet and two-segment foldables. No article-specific font ladder. */
+        .content{min-width:0;max-width:100%;font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);overflow-wrap:anywhere}
+        .content :global(p),.content :global(li){font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(p){margin:0}
-        .content :global(p + p){margin-top:28px}
-        .content :global(.spacer){height:28px}
-        .content :global(h2){font-size:30px;line-height:1.15;letter-spacing:-.6px;color:rgba(0,0,0,.95);margin:48px 0 20px;font-weight:700}
-        .content :global(h3){font-size:23px;line-height:1.3;color:rgba(0,0,0,.95);margin:36px 0 16px;font-weight:700}
+        .content :global(p + p){margin-top:24px}
+        .content :global(.spacer){height:24px}
+        .content :global(h2){font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:48px 0 16px;overflow-wrap:anywhere}
+        .content :global(h3){font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:32px 0 12px;overflow-wrap:anywhere}
         .content :global(h2 + p),.content :global(h3 + p){margin-top:0}
-        .content :global(ul),.content :global(ol){margin:28px 0;padding-inline-start:1.4em}
-        .content :global(li + li){margin-top:10px}
-        .content :global(blockquote){margin:36px 0;padding:2px 0 2px 22px;border-inline-start:3px solid #d1f470;font-size:21px;line-height:1.5;letter-spacing:-.125px;font-weight:400;color:rgba(0,0,0,.898)}
+        .content :global(ul),.content :global(ol){margin:24px 0;padding-inline-start:clamp(16px,4vw,28px);min-width:0;box-sizing:border-box}
+        .content :global(li + li){margin-top:8px}
+        .content :global(blockquote){box-sizing:border-box;min-width:0;margin:24px 0;padding:4px 0;padding-inline-start:clamp(12px,3vw,24px);border-inline-start:3px solid var(--public-brand-lime);font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(blockquote p){font:inherit;color:inherit;letter-spacing:inherit}
-        .content :global(a){color:var(--public-brand-green);text-underline-offset:3px}
+        .content :global(a){color:var(--public-brand-green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
         .content :global(a:hover){text-decoration-thickness:2px}
-        .content :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;border-radius:2px}
-        .content :global(strong){font-weight:700}
-        /* THE TAG ROW'S CSS MOVED WITH ITS MARKUP to components/BlogTags.tsx - the .tags
-           layout rule, the .tags :global(a) pill, the four .tag-h0..3 dots and the hover/focus
-           and reduced-motion handling all live there now, so the one component styles itself on
-           every surface it renders. Nothing was dropped; it is the same block, in one place. */
-        /* Subscribe/Contribute/Share is app-owned and sits after the route policy, outside this
-           article. The article-tail reveal now covers only navigation and related posts. */
-        /* THE ENTRANCE, AND THE FINISHED STATE IS THE DEFAULT.
-           Everything below is scoped to article.is-armed, a class the page adds only after
-           confirming an IntersectionObserver exists and the reader has not asked for less motion.
-           Without it these two blocks are simply visible - which is what a crawler, a
-           no-JavaScript reader and a failed bundle all get. The home page's reveal is built the
-           same way and records why: the inverse, hiding in CSS and showing from script, is how a
-           page ships a section nobody can see.
-           14px and .56s cubic-bezier(.22,.61,.36,1) are the home page's own reveal values, not new
-           ones - the footer tagline and the closing points use the same pair. */
-        article.is-armed .post-nav,
-        article.is-armed .post-related{
-          opacity:0;transform:translateY(14px);
-          transition:opacity .56s cubic-bezier(.22,.61,.36,1),transform .56s cubic-bezier(.22,.61,.36,1);
-        }
-        article.is-armed.is-in .post-related,
-        article.is-armed.is-in .post-nav{opacity:1;transform:none}
-        /* Staggered in reading order, with the home page's own .09s-ish spacing between steps, so
-           the two arrive as a sequence rather than a single block appearing. */
+        .content :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:2px}
+        .content :global(strong){font-weight:var(--public-card-weight)}
+        /* Reading-page tags wrap within the column (including fold cover and
+           hinge panes); Anew's card-specific tag layout remains independent. */
+        .article-shell :global(.tags){margin-top:40px;padding:24px 4px 6px;flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
+        .article-shell :global(.tags a){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+        /* Navigation is visible without JS; retain the existing one-shot reveal
+           and keyboard/reduced-motion escape hatches. */
+        article.is-armed .post-nav,article.is-armed .post-related{opacity:0;transform:translateY(14px);transition:opacity .56s cubic-bezier(.22,.61,.36,1),transform .56s cubic-bezier(.22,.61,.36,1)}
+        article.is-armed.is-in .post-related,article.is-armed.is-in .post-nav,article.is-armed:focus-within .post-nav,article.is-armed:focus-within .post-related{opacity:1;transform:none}
         article.is-armed.is-in .post-nav{transition-delay:.1s}
         article.is-armed.is-in .post-related{transition-delay:.2s}
-        /* THE ESCAPE HATCH, AND IT IS NOT OPTIONAL. These blocks are nothing but links. If the
-           observer never fires - a short viewport, a browser that resolves the threshold
-           differently, a reader who tabs straight from the header to the end of the article
-           without scrolling - a keyboard reader would be moving focus into invisible controls.
-           focus-within reveals the tail the moment anything inside it takes focus. The home page
-           carries the same hatch on its closing band for the same reason. */
-        article.is-armed:focus-within .post-nav,
-        article.is-armed:focus-within .post-related{opacity:1;transform:none}
 
-        /* THE NEWER/OLDER PAGER. Every value is lifted from .pager-step on the index rather than
-           chosen again: 2px rgba(26,58,42,.22) border because a hoverable edge is 2px on this
-           site and a static one is 1px, radius 12px, colour 1a3a2a, the lime .28 hover tint, and
-           the solid-1a3a2a focus ring at offset 2px that the index pager uses.
-           44px is the WCAG 2.5.8 floor for a touch target and it is a floor, not the height - the
-           padding and the two lines take these well past it.
-           Two equal columns, so the pair reads as one control and neither box changes size when
-           the titles differ in length. text-align on the older half is logical (end, not right)
-           so a mirrored page does not push it the wrong way. */
-        /* THE STEPS GO THROUGH :global() BECAUSE THEY ARE next/link, and this is not a style
-           preference - it is the difference between these rules applying and not applying.
-           styled-jsx attaches its scoping class only to lowercase DOM tags it can see here, never
-           to a capitalised component, so <Link className="post-nav-step"> renders
-           class="post-nav-step" with no jsx- hash and a plain .post-nav-step rule matches nothing.
-           The is-off placeholders are <span>, so those WOULD have been styled and the live links
-           would not - a pager where only the dead halves look like buttons. The blog index pager
-           had exactly this bug and shipped with it; see the long note in BlogIndexView.tsx.
-           Scoped under .post-nav, which is a <nav> in this file and does carry the hash, so these
-           compile to .jsx-xxx.post-nav .post-nav-step and cannot leak. Same idiom as
-           .content :global(p) above. */
-        .post-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:52px;padding-top:24px;border-top:1px solid var(--public-hairline)}
-        .post-nav :global(.post-nav-step){
-          display:flex;flex-direction:column;gap:5px;min-height:44px;padding:14px 16px;
-          border:2px solid rgba(0,0,0,.22);border-radius:12px;
-          color:var(--public-brand-green);text-decoration:none;
-        }
-        /* .22, not .28 - hover is transient state, which is precisely the role the .22 tint
-           exists for. .28 was an alpha the language does not contain. */
-        .post-nav :global(.post-nav-step:hover){background:var(--public-hover-surface)}
-        .post-nav :global(.post-nav-step:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:2px}
-        .post-nav :global(.post-nav-step.is-off){border-color:var(--public-hairline);color:rgba(0,0,0,.32);cursor:default}
+        .post-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
+        .post-nav :global(.post-nav-step){display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:44px;padding:var(--public-card-padding);background:var(--public-card-surface);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere;box-shadow:none}
+        .post-nav :global(a.post-nav-step:hover){background:var(--public-hover-surface)}
+        .post-nav :global(.post-nav-step:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
+        .post-nav :global(.post-nav-step.is-off){color:var(--public-muted);cursor:default}
         .post-nav :global(.post-nav-step.is-next){align-items:flex-end;text-align:end}
-        /* The site's 12px/700/.08em eyebrow rung, same as .post-related-title below. */
-        .post-nav :global(.post-nav-dir){display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-        /* THE DIRECTION MARK IS DRAWN, NOT TYPED. These labels read "← Newer" and "Older →" with
-           literal U+2190 / U+2192, and with the webfont unavailable both rendered as tofu next to
-           legible text - confirmed by comparing their canvas advance width against a private-use
-           codepoint with no glyph anywhere: identical, so nothing in the fallback chain covered
-           them. A rotated border box cannot fall back to a missing glyph.
-           Same technique as the breadcrumb chevron and the terminal's play/pause marks, which
-           exist for this reason. currentColor so it dims with the is-off text for free. */
-        .post-nav :global(.post-nav-mark){
-          width:6px;height:6px;flex:0 0 auto;
-          border-top:2px solid currentColor;border-right:2px solid currentColor;
-        }
+        .post-nav :global(.post-nav-dir){display:inline-flex;align-items:center;gap:8px;max-width:100%;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking)}
+        .post-nav :global(.post-nav-mark),.post-related :global(.post-nav-mark){width:6px;height:6px;flex:0 0 auto;border-top:2px solid currentColor;border-right:2px solid currentColor}
         .post-nav :global(.is-prev .post-nav-mark){transform:rotate(-135deg)}
-        .post-nav :global(.is-next .post-nav-mark){transform:rotate(45deg)}
-        /* 16px/600 is the index pager's own size for a control label. Two lines maximum, because
-           a long title in a half-width box would otherwise set the height of the whole row. */
-        .post-nav :global(.post-nav-name){
-          font-size:16px;font-weight:600;line-height:1.3;
-          display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-        }
+        .post-nav :global(.is-next .post-nav-mark),.post-related :global(.post-nav-mark){transform:rotate(45deg)}
+        :global([dir='rtl']) .post-nav :global(.is-prev .post-nav-mark){transform:rotate(45deg)}
+        :global([dir='rtl']) .post-nav :global(.is-next .post-nav-mark),:global([dir='rtl']) .post-related :global(.post-nav-mark){transform:rotate(-135deg)}
+        .post-nav :global(.post-nav-name){max-width:100%;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
 
-        /* RELATED POSTS, REBUILT. This was one column of title-only boxes at every width -
-           three stacked bars inside a 700px measure - which reads as a bordered link list
-           rather than as cards, and it was the least considered block on the page.
-           TWO COLUMNS, WITH THE THIRD CARD SPANNING. RELATED_COUNT is 3, so a plain
-           two-column grid leaves a half-width orphan on the second row; letting an odd last
-           card take the whole measure makes that shape deliberate instead of accidental, and
-           needs no change to post-neighbours.ts or to the payload it ships per page.
-           THE HEADING IS THE HOME CARD RUNG - 22px/700/1.27/-.25px on solid black - the same
-           one the listing cards now use, so a related card and a listing card are recognisably
-           the same object. It was 23px/1.22/-.3px, a size that exists nowhere else on the site.
-           THE 3px SPINE IN GREEN, BLUE, PURPLE is the home page's accent device, in the
-           contract's order, matching the listing grid. Three cards, three hues, and the set is
-           closed - amber measured 2.04:1 and was rejected.
-           HOVER AND FOCUS ARE THE HOME CTA'S: a 2px lift with the single permitted shadow, and
-           an opaque 1a3a2a ring replacing the rgba(26,58,42,.25) one that failed WCAG 1.4.11 at
-           1.51:1 against white.
-           THE PADDING STAYS ON THE ANCHOR. It used to sit on the li, which left the link as
-           tall as one line of text - measured 28px at 1280 and 25px at 390 - so the card looked
-           like a button and only the middle third of it responded. The 1px border stays on the
-           li because that is the static frame; the spine replaces it on one edge only, so the
-           1px-static / 2px-hoverable rule is untouched. */
-        .post-related{margin-top:44px;padding-top:24px;border-top:1px solid var(--public-hairline)}
-        .post-related-title{margin:0 0 18px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
-        .post-related-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+        /* Related posts use the already-approved five-colour editorial palette;
+           a short collection stays a grid, not a fake numbered carousel. */
+        .post-related{margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
+        .post-related-title{margin:0 0 24px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
+        .post-related-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
         .post-related-list li:last-child:nth-child(odd){grid-column:1 / -1}
         .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
-        .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:18px 20px;color:var(--public-brand-green);text-decoration:none}
+        .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:var(--public-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
         .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
         .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
-        @media(forced-colors:active){.post-related-card{border:1px solid CanvasText}.post-related-card h3 :global(a:focus-visible){outline-color:Highlight}}
-        /* THE CLOSING LINK IS THE HOME PAGE'S CTA NOW, not a bare 16px text link. It is the one
-           way out of this section to the listing the post sits on, which is the same job
-           .home-close-cta does at the foot of the home page - so it gets the same object: 52px
-           tall, 50px radius, lime fill inside a 2px 1a3a2a edge, a 17px/600 label, and a hover
-           that goes to white and lifts. That also clears the 44px touch floor by 8px rather
-           than sitting exactly on it.
-           :global() because it is next/link, like the steps above. */
-        .post-related :global(.post-related-all){
-          display:inline-flex;align-items:center;gap:8px;min-height:var(--public-cta-height);margin-top:24px;
-          padding:0 28px;border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);background:var(--public-brand-lime);
-          color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-          transition:background-color .2s,transform .2s,box-shadow .2s;
-        }
-        .post-related :global(.post-related-all:hover){background:var(--public-button-hover);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-        /* Its trailing mark, drawn for the same reason as the pager's - see the note there. */
-        .post-related :global(.post-nav-mark){
-          width:6px;height:6px;flex:0 0 auto;
-          border-top:2px solid currentColor;border-right:2px solid currentColor;
-          transform:rotate(45deg);
-        }
-        .post-related :global(.post-related-all:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-        @media(max-width:767px){
-          /* Blog is now an explicit adopter of the shared public-mobile foundation.
-             Body copy deliberately stays on --public-body-size (20px): the foundation
-             says that value is global, not a mobile-only token to shrink locally. */
-          .article-shell{padding:0;min-width:0}
+        /* Non-Home labelled actions follow the shared Submit Request action
+           foundation; keep a matching local fallback if the root theme is absent. */
+        .post-related :global(.post-related-all){display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:var(--public-form-control-height);max-width:100%;min-width:0;margin-top:24px;padding:10px 18px;border:0;border-radius:var(--public-control-radius);background:var(--public-action-fill);color:var(--public-brand-green);font:700 var(--public-responsive-cta-size)/1.35 var(--font-sans);text-align:center;text-decoration:underline;text-underline-offset:4px;white-space:normal;overflow-wrap:anywhere;box-shadow:none;transform:none}
+        .post-related :global(.post-related-all:hover){background:var(--public-button-hover);transform:none;box-shadow:none}
+        .post-related :global(.post-related-all:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
+        .post-rss{display:flex;justify-content:flex-end;margin:48px 0 0}
+
+        /* Use one-column reading furniture on a phone or a reported fold pane,
+           not just the outer screen width. Never shrink body text to fit. */
+        @media(max-width:767px),(horizontal-viewport-segments:2){
           .post-search{max-width:100%}
           .post-search input{font-size:var(--public-mobile-form-font-size)}
-          .byline{margin-bottom:34px}
-          .content{min-width:0;overflow-wrap:anywhere}
-          .content :global(p),.content :global(li){font-size:var(--public-body-size);line-height:1.55}
-          .content :global(p + p){margin-top:24px}
-          .content :global(.spacer){height:24px}
-          .content :global(h2){font-size:var(--public-mobile-section-size);margin-top:42px}
-          .content :global(h3){font-size:var(--public-mobile-card-size)}
-          .post-related-title{font-size:var(--public-mobile-section-size)}
-          .post-related-card h3{font-size:var(--public-mobile-card-size)}
-          .content :global(blockquote){font-size:19px;line-height:1.55;margin:32px 0;padding-inline-start:18px}
-          /* ONE COLUMN BELOW 680px, and the older half stops being end-aligned with it. Two
-             44px-plus boxes side by side at 360px leaves about 160px each, which clamps a title
-             to two lines of five words - the link stops saying which post it goes to. Stacked,
-             each gets the full measure. The index pager does the same thing at the same width
-             (.pager-list goes full width and .pager-step flexes). */
-          .post-nav{grid-template-columns:1fr;gap:10px}
+          .byline{margin-bottom:24px}
+          .content :global(h2){margin-top:32px}
+          .post-nav,.post-related-list{grid-template-columns:minmax(0,1fr);gap:12px}
+          .post-nav :global(.post-nav-step){padding:var(--public-card-padding-mobile)}
           .post-nav :global(.post-nav-step.is-next){align-items:flex-start;text-align:start}
-          /* Related collapses to one column for exactly the reason the pager above it does:
-             two cards sharing a 360px line leaves about 160px each, which clamps a title to a
-             few words and the link stops saying which post it goes to. The heading keeps its
-             rung - it used to drop to 21px here, which was a fourth heading size for no reason
-             now that the card is on the home rung and the card is full width. */
-          .post-related-list{grid-template-columns:1fr;gap:12px}
-          .post-related :global(.post-related-all){width:100%;justify-content:center}
+          .post-related-card h3 :global(a){padding:var(--public-card-padding-mobile)}
+          .post-related :global(.post-related-all){width:100%}
         }
-        /* NOTHING LIFTS FOR A READER WHO ASKED FOR LESS MOTION. The related cards and the
-           closing CTA are the only things on this page that move, and both were given the
-           transform and the shadow the home page uses - so this page now needs the block the
-           home page already has and this file did not carry.
-           The shadow is cancelled as well as the transform: a shadow appearing under a card is
-           the same "something moved" cue as the lift itself. */
+        @media(min-width:768px) and (max-width:1024px) and (any-pointer:coarse){
+          .post-search input{font-size:var(--public-mobile-form-font-size)}
+        }
+        @media(max-width:279px){
+          .article-shell{--public-section-size:26px}
+          .post-nav :global(.post-nav-step),.post-related-card h3 :global(a){padding:var(--public-card-padding-reflow)}
+          .post-related :global(.post-related-all){padding-inline:8px}
+        }
+        @media(forced-colors:active){
+          .post-nav :global(.post-nav-step),.post-related-card,.post-related :global(.post-related-all){border:1px solid CanvasText}
+          .content :global(blockquote){border-inline-start-color:CanvasText}
+          .content :global(a:focus-visible),.post-nav :global(.post-nav-step:focus-visible),.post-related-card h3 :global(a:focus-visible),.post-related :global(.post-related-all:focus-visible){outline-color:Highlight}
+        }
         @media(prefers-reduced-motion:reduce){
-          .post-related :global(.post-related-all){transition:none}
-          .post-related :global(.post-related-all:hover){transform:none;box-shadow:none}
-          /* The tag pills' reduced-motion handling moved to BlogTags with the rest of their CSS. */
-          /* THE REVEAL IS CANCELLED HERE AS WELL AS SKIPPED IN SCRIPT, and the belt and the
-             braces do different jobs. The effect reads the preference once, on mount, and never
-             arms if it is set - that covers the normal case. This covers the one the script
-             cannot: the preference being turned on AFTER the class is already on the node, at
-             which point the only thing that can put both blocks back is CSS. Scoped to
-             .is-armed so it beats the armed rule rather than beating it by accident. */
-          article.is-armed .post-nav,
-          article.is-armed .post-related{opacity:1;transform:none;transition:none}
+          .post-search input,.post-related :global(.post-related-all){transition:none}
+          article.is-armed .post-nav,article.is-armed .post-related{opacity:1;transform:none;transition:none}
         }
       `}</style>
     </>
