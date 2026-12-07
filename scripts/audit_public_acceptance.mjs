@@ -377,7 +377,7 @@ try {
       stage = 'checkout-hydration';
       if (route.path === '/checkout/' || route.redirectTo === '/checkout/') {
         await page.locator('[data-checkout-route-loading]').waitFor({state: 'detached', timeout: 15000});
-        await page.locator('h1.home-head, h1.rh-head').first().waitFor({state: 'visible', timeout: 15000});
+        await page.locator('h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]').first().waitFor({state: 'visible', timeout: 15000});
       }
       stage = 'load-and-fonts';
       await page.waitForLoadState('load', { timeout: 12000 }).catch(() => result.notes.push('load event timed out'));
@@ -507,9 +507,9 @@ try {
         result.hinge = await page.evaluate(() => ({segments:matchMedia('(horizontal-viewport-segments: 2)').matches, width:innerWidth}));
         if (!result.hinge.segments || result.hinge.width !== profile.width) throw new Error('Fold hinge emulation did not activate; no width-only substitute');
       }
-      const hero = page.locator('h1.home-head, h1.rh-head');
+      const hero = page.locator('h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]');
       if (await hero.count() !== 1) throw new Error('Missing or duplicated shared hero');
-      const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
+      const pill = page.locator('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-head[data-public-hero-visual-heading="true"] .rp-mark, .rh-decoration .rp-mark');
       const simpleRoute = /^(?:\/auth|\/orders|\/checkout(?:\/(?:status|success))?|\/shop(?:\/page\/\d+)?)(?:\/)?$/.test(new URL(page.url()).pathname);
       const staticHeading = (await hero.getAttribute('data-public-static-heading')) === 'true';
       if (staticHeading && (snapshot || !simpleRoute)) throw new Error('Unexpected static public heading; all candidate customer-facing heroes must rotate');
@@ -592,6 +592,19 @@ try {
             result.failures.push('Embedded climate hero escapes its pane host: '+JSON.stringify({host,layout,copy:[g.heroLeft,g.heroRight]}));
         }
       }
+      if (snapshot && /^\/(?:blog(?:\/.*)?|post\/[^/]+)\/$/.test(route.path)) {
+        stage = 'common-blog-masthead';
+        const editorial = await page.evaluate(() => {
+          const head=document.querySelector('.rh-hero .rh-head');
+          const texts=['.rh-head','.rh-sub','.rh-eyebrow .brand-badge-label'].map(sel=>document.querySelector(sel)).filter(Boolean);
+          const ink=texts.map(el=>getComputedStyle(el).color);
+          return {frame:head?.querySelector('.rh-head-line')?.textContent?.trim(),badge:document.querySelector('.rh-eyebrow .brand-badge-label')?.textContent?.trim(),description:document.querySelector('.rh-sub')?.textContent?.trim(),words:[...document.querySelectorAll('.rh-hero .rp-cyc-word')].map(el=>el.textContent.trim()),ink,h1Count:document.querySelectorAll('h1').length,articleHeading:document.querySelector('article.article-shell > header > h1.post-title')?.textContent?.trim(),authorInk:[...document.querySelectorAll('.post-card .meta,.article-shell .byline,.article-shell .tags a')].map(el=>getComputedStyle(el).color)};
+        });
+        result.editorialHero=editorial;
+        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog'||editorial.description!=='Short pieces on the distinctions that change how a thing is seen — written by the people doing the work.'||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
+        if(editorial.h1Count!==1||(/^\/post\//.test(route.path)&&!editorial.articleHeading))result.failures.push('Article identity must be the single h1 inside the reading column');
+        if([...editorial.ink,...editorial.authorInk].some(ink=>ink!=='rgb(26, 58, 42)'))result.failures.push('Blog editorial text must use forest green');
+      }
       if (snapshot && /^\/post\/[^/]+\/$/.test(route.path)) {
         stage = 'post-home-typography';
         const articleType = await page.evaluate(() => {
@@ -608,7 +621,8 @@ try {
           const body=role('--public-body-size','--public-body-weight','--public-body-leading','--public-body-tracking','--public-body');
           const section=role('--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading');
           const feature=role('--public-feature-heading-size','--public-card-weight','--public-card-leading','--public-card-tracking','--public-heading');
-          const meta=role('--public-meta-size','600','--public-body-leading','--public-body-tracking','--public-muted');
+          const meta=role('--public-meta-size','600','--public-body-leading','--public-body-tracking','--public-text');
+          const muted=role('--public-meta-size','600','--public-body-leading','--public-body-tracking','--public-muted');
           probe.remove();
           const issues=[], measured={body,section,feature,meta};
           const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<.15;
@@ -622,9 +636,10 @@ try {
             return nodes.length;
           };
           const paragraphs=check('.content p,.content li,.content blockquote',body);
-          check('.content h2,.post-related-title',section);
+          check('.post-title,.content h2,.post-related-title',section);
+          check('.post-deck',body);
           check('.content h3,.post-related-card h3,.post-nav-step:not(.is-off) .post-nav-name',feature);
-          check('.post-nav-step.is-off .post-nav-name',{...feature,ink:meta.ink});
+          check('.post-nav-step.is-off .post-nav-name',{...feature,ink:muted.ink});
           check('.byline',meta);
           if(!paragraphs)issues.push('Article sample has no readable body text');
           const palette=[['#fef3c7','#f8d477'],['#ede9fe','#d8b8f7'],['#e0f7c8','#acdf9e'],['#dbeafe','#93c5fd'],['var(--public-home-surface)','var(--public-brand-lime)']];
@@ -643,7 +658,7 @@ try {
           const touch=matchMedia('(min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2)').matches;
           if(body.size!==(touch?22:20))issues.push('Article body does not follow Home desktop/touch scale');
           const rect=article.getBoundingClientRect(),hero=document.querySelector('.rh-hero')?.getBoundingClientRect();
-          if(!hero||Math.abs((getComputedStyle(article).direction==='rtl'?rect.right-hero.right:rect.left-hero.left))>2)issues.push('Article reading column not aligned with hero logical start');
+          if(!hero||Math.abs((rect.left+rect.right)/2-(hero.left+hero.right)/2)>2)issues.push('Article reading column not centered in the safe content pane');
           if(rect.width>700.5||article.scrollWidth>article.clientWidth+2)issues.push('Article reading column overflow');
           if(matchMedia('(max-width:767px),(horizontal-viewport-segments:2)').matches){
             for(const nav of article.querySelectorAll('.post-nav,.post-related-list'))if(getComputedStyle(nav).gridTemplateColumns.trim().split(/\s+/).length!==1)issues.push('Article navigation must fit one column on phone/fold pane');
@@ -1051,7 +1066,7 @@ try {
             return {viewport:[window.innerWidth,window.innerHeight],width,
               scrollWidth:document.documentElement.scrollWidth,
               mainFits:within(document.querySelector('main')),
-              heroFits:within(document.querySelector('h1.home-head, h1.rh-head'))};
+              heroFits:within(document.querySelector('h1.home-head, h1.rh-head, .rh-head[data-public-hero-visual-heading="true"]'))};
           });
           if (result.uhd.viewport[0] !== 3840 || result.uhd.viewport[1] !== 2160 ||
               result.uhd.scrollWidth > result.uhd.width + 2 || !result.uhd.mainFits ||

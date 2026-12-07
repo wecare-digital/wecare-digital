@@ -47,7 +47,7 @@ export async function installHeroTrace(page) {
     const trace = [];
     Object.defineProperty(window, '__wcHeroTrace', {value: trace});
     const record = () => {
-      const mark = document.querySelector('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark');
+      const mark = document.querySelector('h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-head[data-public-hero-visual-heading="true"] .rp-mark, .rh-decoration .rp-mark');
       // The noninteractive checkout loading shell has its own static word.
       // Exclude only that shell; retain the real hero's first word and every
       // subsequent transition so the full-cycle and pause checks stay strict.

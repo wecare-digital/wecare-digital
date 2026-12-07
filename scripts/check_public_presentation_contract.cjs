@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const required = [
   ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
-  ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}"],
+  ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}"],
   ["src/components/ShopListingView.tsx", ' + listing.name }>Open</Link>'],
 
   ["src/styles/tokens.css", "--public-muted: var(--text-secondary);"],
@@ -185,13 +185,15 @@ for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), 
 const post = read('src/pages/post/[slug].tsx');
 assert.ok(post.includes('PUBLIC_SHELF_CARD_PALETTE') && post.includes('background:var(--blog-card-fill,var(--public-home-surface))') && !post.includes('.post-related-card:hover{border-color:'),'Related blog cards use flat shared palette fills');
 const postCss = post.slice(post.indexOf('<style jsx>{`'),post.lastIndexOf('`}</style>'));
-assert.ok(post.includes('data-public-post-type="home"') && postCss.includes('max-width:var(--public-reading-max);margin:0;color:var(--public-text);font-family:var(--font-sans)'),'Article uses the Home shell, font and reading measure');
+assert.ok(post.includes('data-public-post-type="home"') && postCss.includes('max-width:var(--public-reading-max);margin:0 auto;color:var(--public-text);font-family:var(--font-sans)'),'Article uses the Home shell, font and reading measure');
 for (const [selector, roles] of [
   ['.content :global(li)', ['--public-body-size','--public-body-weight','--public-body-leading','--public-body-tracking','--public-body']],
   ['.content :global(h2)', ['--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading']],
   ['.content :global(h3)', ['--public-feature-heading-size','--public-card-weight','--public-card-leading','--public-card-tracking','--public-heading']],
   ['.content :global(blockquote)', ['--public-body-size','--public-body-leading','--public-body']],
-  ['.byline', ['--public-meta-size','--public-muted']],
+  ['.post-title', ['--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading']],
+  ['.post-deck', ['--public-body-size','--public-body-leading','--public-body']],
+  ['.byline', ['--public-meta-size','--public-text']],
   ['.post-related-card h3', ['--public-feature-heading-size','--public-heading']],
   ['.post-nav :global(.post-nav-name)', ['--public-feature-heading-size','--public-card-leading']],
 ]) {
@@ -207,7 +209,14 @@ assert.ok(post.includes('background:var(--blog-card-fill,var(--public-card-surfa
 assert.ok(!post.includes('tailRef') && !postCss.includes('article.is-armed'),'Reading navigation paints settled without a hydration reveal');
 assert.ok(read('src/components/RssIcon.tsx').includes('background:var(--public-brand-lime);color:var(--public-brand-green)'),'RSS circle uses the brand fill and ink');
 const tags = read('src/components/BlogTags.tsx');
-assert.ok(tags.includes('color:var(--public-muted)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
+assert.ok(tags.includes('color:var(--public-text)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
+const editorialHero=read('src/components/BlogHero.tsx');
+const index=read('src/components/BlogIndexView.tsx');
+assert.ok(index.includes('<BlogHero>') && post.includes('<BlogHero articleTitle={ post.title }>'),'Blog and all posts consume a single shared masthead');
+assert.ok(editorialHero.includes('badgeLabel="Blog"') && editorialHero.includes('frame="Notes on"') && editorialHero.includes("homeHeroWords(['clarity', 'practice', 'meaning', 'change'])") && editorialHero.includes('headingInContent={ articleTitle !== undefined }'),'Shared masthead keeps the same identity, words and descriptive copy');
+assert.ok(read('src/components/RotatingHero.tsx').includes("const Head = headingInContent ? 'div' : subordinate ? 'h2' : 'h1'"),'Article owns its unique semantic h1');
+assert.ok(post.includes('<h1 className="post-title">{ post.title }</h1>') && !post.includes('frame={ post.title }'),'Article title lives in the centered reading column');
+assert.ok(post.includes('<section className="post-related" aria-labelledby="post-related-title">') && post.includes('related.length > 0 && <ul'),'Keep category navigation even without recommendations');
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(shop.includes('data-shop-display-sku={ catalogueDisplaySku(listing) }') && shop.includes('<strong>{ catalogueDisplaySku(listing) }</strong>') && shop.includes("'SKU (reference): '"), 'Every card has a display code; browse references are visibly distinct from commerce SKUs');

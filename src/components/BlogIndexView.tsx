@@ -5,15 +5,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { POSTS_PER_PAGE, type BlogCard } from '../lib/public-blog';
 import { topicSlug } from '../lib/blog-index-props';
-import RotatingHero, { CycleWord } from './RotatingHero';
-import { homeHeroWords, PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
+import BlogHero from './BlogHero';
+import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import Breadcrumbs from './Breadcrumbs';
 import RssIcon from './RssIcon';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
-
-const HERO_WORDS: CycleWord[] = homeHeroWords( ['clarity', 'practice', 'meaning', 'change'] );
 
 interface BlogIndexViewProps {
   posts: BlogCard[];
@@ -100,14 +98,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visiblePosts, anchorSlug );
 
   return (
-    <RotatingHero
-      badgeLabel={ activeCategory && activeCategory !== defaultCategory ? `Blog · ${activeCategory}` : 'Blog' }
-      mobileFoundation
-      frame="Notes on"
-      words={ HERO_WORDS }
-      sub="Short pieces on the distinctions that change how a thing is seen — written by the people doing the work."
-      ariaLabel="WECARE.DIGITAL blog"
-    >
+    <BlogHero>
       <div className="blog-shell">
         <Breadcrumbs items={ blogCrumbs( 1,
           activeCategory && activeCategory !== defaultCategory ? activeCategory : undefined,
@@ -176,13 +167,13 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 { searching ? ( indexState === 'loading' ? 'Loading all posts…' : 'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
-            <div className="blog-rss-foot"><RssIcon /></div>
           </>
         ) : <div className="empty" data-public-state="empty">No posts have been published yet.</div> }
+        <div className="blog-rss-foot"><RssIcon /></div>
       </div>
 
       <style jsx>{`
-        .blog-shell{margin:0;min-width:0;max-width:100%}
+        .blog-shell{margin:0;min-width:0;max-width:100%;color:var(--public-text);font-family:var(--font-sans)}
         .category-switch{display:flex;gap:8px;overflow-x:auto;margin:0 0 32px;padding:2px 0 6px;scrollbar-width:thin;align-items:center}
         .category-switch :global([data-public-choice="pill"]){flex:0 0 auto}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
@@ -195,11 +186,11 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         h2 :global(a:hover){text-decoration:underline}
         h2 :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;border-radius:2px}
         .post-copy p{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-        .meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}
+        .meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}
         .blog-fallback{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;border-bottom:1px solid var(--public-hairline)}
         .blog-fallback :global(a){display:inline-flex;align-items:center;min-height:44px;color:var(--public-brand-green);text-underline-offset:3px}
         .blog-fallback :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
-        .blog-search-status{font-size:var(--public-meta-size);color:var(--public-muted);margin:0 0 12px}
+        .blog-search-status{font-size:var(--public-meta-size);color:var(--public-text);margin:0 0 12px}
         .blog-search{position:relative;margin:0 0 32px;max-width:520px}
         .blog-search-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .blog-search input{width:100%;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:17px;font-family:inherit;color:var(--public-body);background:transparent;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;transition:border-color .2s,box-shadow .2s}
@@ -218,7 +209,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         @media(forced-colors:active){.post-card{border:1px solid CanvasText}h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){.blog-search input,.category-switch :global(a){transition:none}}
       `}</style>
-    </RotatingHero>
+    </BlogHero>
   );
 };
 

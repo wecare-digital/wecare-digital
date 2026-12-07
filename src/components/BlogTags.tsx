@@ -142,17 +142,10 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
           box-sizing:border-box;
           font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
           background:var(--public-bg);border:2px solid var(--public-hairline);border-radius:999px;
-          padding:6px 13px;color:var(--public-muted);text-decoration:none;white-space:nowrap;
+          padding:6px 13px;color:var(--public-text);text-decoration:none;white-space:nowrap;
           transition:background-color .2s,border-color .2s,color .2s;
         }
-        /* THE DOT IS THE HOME HERO PILL'S OTHER HALF.
-           Those pills are a pale tint with a saturated dot of the same hue. The dot travels
-           here; the tint does not, and that is a contrast decision rather than a stylistic
-           one. The label is rgba(0,0,0,.54), which measures 4.61:1 on white and clears the
-           4.5:1 AA minimum for normal text with almost nothing to spare - over a pale tint it
-           drops under. So the ground stays white and the hue arrives as a dot and a border instead.
-           A pseudo-element, so it is decorative by construction and never reaches the
-           accessibility tree - the same reason the hero dot carries aria-hidden. */
+        /* Forest ink on white; the deterministic decorative dot carries tag identity. */
         .tags :global(a)::before{
           content:'';flex:0 0 auto;width:7px;height:7px;border-radius:50%;
           background:#e5e7eb;transition:background-color .2s;
