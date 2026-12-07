@@ -99,17 +99,6 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
   const anchorSlug = !searching && hasFullShelf && page > 1 ? firstPageSlug : undefined;
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visiblePosts, anchorSlug );
 
-  return () => { observer?.disconnect(); window.removeEventListener( 'resize', measureShelf ); };
-  }, [ visiblePosts, searching, hasFullShelf, page, firstPageSlug, measureShelf ] );
-
-  const scrollShelf = ( value: number ) => {
-    const el = shelfRef.current;
-    if ( !el ) return;
-    const sign = getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
-    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * value / 100;
-    measureShelf();
-  };
-
   return (
     <RotatingHero
       badgeLabel={ activeCategory && activeCategory !== defaultCategory ? `Blog · ${activeCategory}` : 'Blog' }

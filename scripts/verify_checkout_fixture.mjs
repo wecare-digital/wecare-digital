@@ -1477,6 +1477,36 @@ async function verifyDirectPublicNavigation() {
       assert.ok(await page.locator('#auth-phone').isVisible(),'Auth phone input is present in the static export');
       assert.ok(await page.locator('.auth-card button[type=submit]').isDisabled(),'Unhydrated sign-in cannot submit');
     } finally {await staticContext.close();}
+    // Test the initial HTML without the application bundle. Fulfill the Auth
+    // document with its emitted head script intact and remove only Next script
+    // tags; this avoids deliberately triggering the separate asset-skew reload.
+    const early=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    try {
+      await early.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===origin.origin&&url.pathname==='/auth/'&&req.resourceType()==='document'){
+          const res=await route.fetch();
+          const html=(await res.text()).replace(/<script\\b[^>]*\\bsrc=["'][^"']*\\/_next\\/static\\/[^"']*["'][^>]*>[\\s\\S]*?<\\/script>/gi,'');
+          return route.fulfill({response:res,body:html});
+        }
+        return ['GET','HEAD'].includes(req.method())&&allowedStatic(url)?route.continue():route.abort();
+      });
+      const page=await early.newPage();
+      const visit=async path=>{
+        await page.goto(new URL(path,origin).href,{waitUntil:'commit'}).catch(error=>{if(!/aborted|interrupted|cancelled|NS_BINDING_ABORTED/i.test(String(error)))throw error;});
+      };
+      // A public destination works even with no Next scripts in Auth.
+      await visit('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F');
+      await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+      await visit('/auth/?return=%2F&menu=%2F');
+      await page.waitForURL(url=>url.pathname==='/');
+      // The pre-hydration script must not redirect protected, off-site, ambiguous or OAuth links.
+      for(const query of ['return=%2Forders%2F&menu=%2Forders%2F','return=%2F&menu=https%3A%2F%2Fexample.invalid','return=%2F&menu=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F&client_id=qa-only','return=%2Forders%2F&menu=%2Felsewhere%2Fvisa%2F']){
+        await visit('/auth/?'+query);
+        await page.locator('#auth-phone').waitFor({state:'visible'});
+        assert.equal(new URL(page.url()).pathname,'/auth/','Non-public and ambiguous links retain the sign-in document');
+      }
+    } finally {await early.close();}
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
     let authReads=0,mutations=0,releaseState;
     const stateGate=new Promise(resolve=>{releaseState=resolve;});
@@ -1494,6 +1524,13 @@ async function verifyDirectPublicNavigation() {
         return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
       });
       const page=await context.newPage();
+      // Record transient re-arming, not just the class present at one screenshot.
+      await page.addInitScript(()=>{
+        window.__qaEntranceReplayed=false;
+        const inspect=()=>{if(document.querySelector('.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed'))window.__qaEntranceReplayed=true;};
+        new MutationObserver(inspect).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+        inspect();
+      });
       const select=async label=>{
         await page.getByRole('button',{name:'Open navigation',exact:true}).click();
         const nav=page.getByRole('navigation',{name:'Public navigation'});
@@ -1503,6 +1540,7 @@ async function verifyDirectPublicNavigation() {
       await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
       await page.locator('h1.home-head .rp-cyc-word.on').waitFor({state:'visible'});
       assert.equal(await page.locator('h1.home-head .rp-mark.is-armed').count(),0);
+      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Home never replays its entrance');
       await select('Visa');
       await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
       await select('Home');
@@ -1530,6 +1568,7 @@ async function verifyDirectPublicNavigation() {
       await page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Sign in'&&!button.disabled));
       assert.equal(await phone.inputValue(),'9000000000','Typing is retained during bootstrap retry');
       assert.equal(authReads,2,'Only protected navigation and its explicit retry initialize Auth');
+      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Auth never replays its entrance during startup or retry');
       assert.equal(mutations,0,'No real OTP or customer operation');
       console.log(JSON.stringify({engine,directPublicNavigation:true,firstPaintAuth:true,syntheticOnly:true}));
     } finally {releaseState();await context.close();}

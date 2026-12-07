@@ -165,19 +165,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
 
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visible );
 
-  return () => {
-      observer?.disconnect();
-      window.removeEventListener( 'resize', measureShelf );
-    };
-  }, [ visible, measureShelf ] );
-  const scrollShelf = ( value: number ) => {
-    const el = shelfRef.current;
-    if ( !el ) return;
-    const sign = getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
-    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * value / 100;
-    measureShelf();
-  };
-
   return (
     <RotatingHero
       frame="Shop"

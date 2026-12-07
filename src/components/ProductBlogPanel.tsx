@@ -87,16 +87,6 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
   ] as const ) ), [ scoped ] );
   const { shelfRef: trackRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLUListElement>( filtered );
 
-  return () => { observer?.disconnect(); window.removeEventListener( 'resize', measureShelf ); };
-  }, [ filtered, measureShelf ] );
-  const scrollShelf = ( value: number ) => {
-    const el = trackRef.current;
-    if ( !el ) return;
-    const sign = getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
-    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * value / 100;
-    measureShelf();
-  };
-
   return (
     <aside className="pbp" ref={ panelRef } aria-label={ heading } onFocusCapture={ () => setIndexRequested( true ) } onPointerDownCapture={ () => setIndexRequested( true ) }>
       <div className="pbp-head">

@@ -35,8 +35,8 @@ Owner-approved update, 7 December 2026: replace slot four's former charcoal pair
 | Full four-word period | 9600 ms |
 | Text opacity/vertical transform transition | 420 ms, cubic-bezier(.16,1,.3,1) |
 | Pill background transition | 520 ms, cubic-bezier(.16,1,.3,1) |
-| Entrance white shutter | 780 ms, 180 ms delay, same easing; one-shot |
-| Dot entrance | 500 ms, 720 ms delay, existing spring easing |
+| Entrance white shutter | None; the first visible word is never covered |
+| Dot entrance | None; visible at first paint |
 | Pill radius | 9999px / fully rounded |
 | Pill padding | .02em .3em .02em .22em |
 | Pill top margin | .08em |
@@ -211,7 +211,13 @@ Workspace equivalent titles, narrative, navigation, tabs, forms, opted-in tables
 
 Paid ordinary product pages read the current server catalogue row and require its canonical SKU to match before enabling Checkout. No stale static display amount is used; missing, invalid or unpublished prices show unavailable. Contribute retains its server-confirmed gross amount. The server reprices the basket before payment. New draft products remain nonpayable. Per-order paid request forms retain their selected order, server quote, validation and payment recovery; avoid repeated explanatory copy. The static export checks default language and metadata, and the synthetic browser suite checks live-price changes, missing SKU refusal and language-picker keyboard behavior without contacting payment or translation providers. Full editorial and translated-language quality still requires reviewed content; automated checks do not certify grammar or translation accuracy.
 
-Home paints the settled headline without replaying its entrance shutter after hydration. Preserve the approved four-word rotation, colours, reduced-motion handling and pause control. Do not replace actual content with a global loading overlay; real OTP, quote, profile and payment operations retain their local busy/error feedback.
+Every public/customer-facing page, including Home, Auth, catalogue, product, editorial and protected task shells, paints its settled headline without replaying an entrance shutter after hydration. The shared hero and pill must not expose a hidden entrance state. Preserve the approved four-word rotation, colours, reduced-motion handling and pause control. Do not replace actual content with a global loading overlay; real OTP, quote, profile and payment operations retain their local busy/error feedback.
+
+Auth also starts with its fully painted four-word hero and does not replay the decorative entrance during hydration or initialization retry. The challenge-state read has a 15-second failure deadline; on timeout keep the typed phone number and allow the existing in-place retry. This does not time out or change OTP submission, profile ownership, session authorization or payment operations. Public menu links and the exact validated legacy Visa link remain direct; no sign-in request is needed to read a public page.
+
+The static Auth document repairs exact public menu bookmarks before React hydration using a fixed table generated from the same public-menu allowlist. Only one canonical return and one exact menu parameter, with no OAuth fields or other parameters, use the early path. Protected, malformed, ambiguous and OAuth links are not redirected by it; existing hydrated validation remains the fallback.
+
+Owner follow-up, 7 December 2026: apply settled first paint to all public heroes instead of making Auth a one-off exception. Remove the shared decorative entrance phase and its timers, but retain the four-word rotation, palette, pause/resume and reduced-motion behavior. Record transient class re-arming on every immutable browser candidate. Actual private data, OTP, checkout, quote and payment operations keep their truthful local pending/error states; footer/demo-specific effects are outside this first-paint change. ClosingBand text and its actionable link remain fully visible and usable on first paint, including restored scroll; never hide them behind a scroll observer.
 
 ## 7 December — site-wide foundation follow-up
 

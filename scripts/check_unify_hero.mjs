@@ -121,7 +121,7 @@ test('all rotating pills retain Home timing and the same paint boundary', () => 
   assert.equal(rotation.HERO_ROTATION_INTERVAL_MS, 2400);
   assert.match(pill, /transition:background-color \.52s cubic-bezier\(\.16,1,\.3,1\)/);
   assert.match(pill, /transition:opacity \.42s cubic-bezier\(\.16,1,\.3,1\),transform \.42s/);
-  assert.match(pill, /transition:transform \.78s cubic-bezier\(\.16,1,\.3,1\) \.18s/);
+  assert.doesNotMatch(pill, /is-armed|is-shown|rp-mark::before/, 'No entrance shutter or hidden dot may reappear');
   assert.match(pill, /width:\.33em;height:\.33em;flex:0 0 \.33em/);
   assert.match(pill, /heroWordAt\(/);
 });
