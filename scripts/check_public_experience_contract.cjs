@@ -101,20 +101,23 @@ assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMN
 assert.ok(read('src/components/cart/CartPage.tsx').includes('profileArrivalChecked') && read('src/components/cart/CartPage.tsx').includes('setShowProfile( true )'), 'Checkout preloads the shared editor');
 
 const menuAccess = read('src/lib/customerMenuDestination.ts');
-assert.ok(menuAccess.includes('!destination || !requiresCustomerMenuAuth( destination )'), 'Public menu destinations do not enter Auth');
-assert.ok(menuAccess.includes('legacyPublicMenuReturn') && menuAccess.includes('verifiedMenuReturn( query, backendReturn )'), 'Legacy bypass remains exact-menu allowlisted');
+assert.ok(menuAccess.includes('if ( !destination ) return null;') && !menuAccess.includes('requiresCustomerMenuAuth'), 'Restore every original allowlisted primary menu gate');
+assert.ok(menuAccess.includes("[ '/terms/', '/privacy/' ]") && menuAccess.includes('!link.external'), 'Retain original legal and external exemptions');
+assert.ok(menuAccess.includes("query.getAll( 'menu' ).length !== 1") && menuAccess.includes("query.getAll( 'return' ).length !== 1") && menuAccess.includes("query.get( 'return' ) !== backendReturn"), 'Only the exact canonical menu return is accepted');
 const authPage = read('src/pages/auth.tsx');
-assert.ok(authPage.indexOf('legacyPublicMenuReturn( incoming )') < authPage.indexOf('await restoreSession()'), 'Legacy public links navigate before the session read');
+assert.ok(!authPage.includes('legacyPublicMenuReturn') && authPage.includes('await restoreSession()') && authPage.includes('verifiedMenuReturn'), 'No pre-login menu bypass');
 assert.ok(authPage.includes("!step || step.phase === 'phone'") && authPage.includes('disabled={ busy || !step }') && authPage.includes('if ( !step || busy ) return;'), 'First-paint sign-in fields cannot submit without a server challenge');
 assert.ok(authPage.includes('setStartupAttempt( n => n + 1 )') && authPage.includes('controller.abort()') && !authPage.includes('window.location.reload()'), 'Auth retries in place and cancels obsolete requests');
 const homePage = read('src/pages/index.tsx');
-assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } phase="final" />') && !homePage.includes("setPhase( 'armed' )"), 'Home never replays an intro shutter after first paint');
-
+assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } />'), 'Home uses the common animated pill');
 const sharedHero = read('src/components/RotatingHero.tsx');
 const sharedPill = read('src/components/RotatingPill.tsx');
-assert.ok(sharedHero.includes('<div className="rh-layout">') && (sharedHero.match(/phase="final"/g) || []).length === 3 && !/setPhase|animateEntrance|is-armed|rh-eyebrow-enter/.test(sharedHero), 'Every shared public hero stays settled after hydration');
-assert.ok(sharedPill.includes("phase?: 'final'") && !/is-armed|is-shown|rp-mark::before/.test(sharedPill) && sharedPill.includes('createHeroRotationClock'), 'The shared pill cannot reintroduce a white shutter; continuous rotation is retained');
-assert.doesNotMatch(read('src/components/public/ClosingBand.tsx'), /IntersectionObserver|is-armed|opacity:0|pointer-events:none/, 'Public closing text and actions cannot wait for a scroll reveal');
+assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 3 && sharedHero.includes('animation:rh-eyebrow-enter .32s') && !sharedHero.includes('setPhase'), 'All shared hero layouts use one finite eyebrow entrance and common pill');
+assert.ok(sharedPill.includes('animation:rp-shutter-enter .78s cubic-bezier(.16,1,.3,1) .18s backwards') && sharedPill.includes('animation:rp-dot-enter .5s cubic-bezier(.34,1.56,.64,1) .72s backwards') && sharedPill.includes('createHeroRotationClock'), 'Original shutter and dot timings; continuous rotation preserved');
+assert.ok(sharedPill.includes('@media(prefers-reduced-motion:no-preference)') && !sharedPill.includes('setPhase'), 'Finite entrance respects reduced motion and has no hydration reset');
+const closing = read('src/components/public/ClosingBand.tsx');
+assert.ok(closing.includes('IntersectionObserver') && closing.includes('transition-delay:.34s') && closing.includes('transition-delay:.43s') && closing.includes('transition-delay:.52s') && closing.includes('transition-delay:.62s') && closing.includes('transition:transform .62s'), 'Restore scroll divider, three points and CTA stagger');
+assert.ok(closing.includes('prefers-reduced-motion:reduce') && closing.includes("addEventListener( 'focusin', finish )") && closing.includes('rect.top < window.innerHeight'), 'Closing content accessible on reduced motion, focus and restored scroll');
 assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
 
-assert.ok(menuAccess.includes('legacyPublicMenuRedirectScript') && read('src/pages/_document.tsx').includes("__NEXT_DATA__.page === '/auth'"), 'Exact legacy public menu links redirect before Auth hydration');
+assert.ok(!read('src/pages/_document.tsx').includes('legacyPublicMenuRedirectScript'), 'Legacy menu links never bypass Auth in the static document');

@@ -7,10 +7,10 @@ import { createHeroRotationClock, heroWordAt } from '../lib/publicHeroRotation';
  * The home hero, the Grahak OS hero, the VayuLok hero and the shared RotatingHero each
  * hand-rolled the SAME mechanism and the SAME CSS: a lime pill in the headline that cycles a
  * word every 2400ms, a dot in the pill's hue, an sr-only copy of the full word list, a width
- * reserved for the longest word. All heroes use the same fully painted first frame.
+ * reserved for the longest word. All heroes share the original entrance timings.
  *
- * The component owns the pill markup and its scoped styles. A public page
- * must never reset a visible headline to a hidden entrance state on hydration.
+ * The component owns the pill markup and its scoped styles. The finite
+ * CSS entrance starts on mount, not on hydration, retries or word changes.
  *
  * A one-element words array stays static. Multiword heroes cycle continuously.
  * The pill itself is the accessible stop/resume control, without a second
@@ -27,8 +27,6 @@ export interface CycleWord {
 
 interface RotatingPillProps {
   words: CycleWord[];
-  /** Explicit settled state for callers; there is no hidden entrance phase. */
-  phase?: 'final';
   /**
    * When set, the pill drops to its OWN LINE (display:block, width fit-content) below 375px. The
    * Grahak OS hero needs this: its headline reads "Reach customers / across <pill>", and the
@@ -109,7 +107,8 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
       ) }
 
       <style jsx>{`
-        /* The initial word and dot are visible, including without JavaScript. */
+        /* The readable word is present at first paint. Only the decorative
+           shutter and dot play their original finite CSS entrance. */
         /* Reserve the maximum intrinsic word width/height, capped by the
            actual headline. A word can wrap without clipping; the surrounding
            page does not shift when a different length becomes active. */
@@ -125,6 +124,16 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         .rp-toggle{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
         .rp-toggle:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(forced-colors:active){.rp-toggle:focus-visible{outline-color:Highlight}}
+        .rp-mark::before{
+          content:'';position:absolute;inset:0;background:#fff;border-radius:inherit;
+          transform:scaleX(0);transform-origin:right center;z-index:0;pointer-events:none;
+        }
+        @media(prefers-reduced-motion:no-preference){
+          .rp-mark::before{animation:rp-shutter-enter .78s cubic-bezier(.16,1,.3,1) .18s backwards}
+          .rp-mark-dot{animation:rp-dot-enter .5s cubic-bezier(.34,1.56,.64,1) .72s backwards}
+          @keyframes rp-shutter-enter{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+          @keyframes rp-dot-enter{from{transform:scale(0)}to{transform:scale(1)}}
+        }
         .rp-mark-dot{
           position:relative;z-index:1;display:inline-block;width:.33em;height:.33em;flex:0 0 .33em;
           background:#3da35a;border-radius:50%;margin-inline-end:0;
@@ -153,7 +162,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         }
         @media(prefers-reduced-motion:reduce){
           .rp-toggle{display:none}
-          .rp-mark,.rp-mark-dot{transition:none}
+          .rp-mark,.rp-mark::before,.rp-mark-dot{transition:none;animation:none}
           .rp-cycle,.rp-cyc-word{transition:none}
         }
         /* Retain the opt-in narrow separate-line behavior for callers. */

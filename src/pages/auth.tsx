@@ -14,7 +14,7 @@ import { preserveOrderRequest } from '../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
 import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
-import { legacyPublicMenuReturn, verifiedMenuReturn } from '../lib/customerMenuDestination';
+import { verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
@@ -149,8 +149,6 @@ const AuthPage: React.FC = () => {
         const query = authStateQuery( incoming );
         const website = [ ...query.keys() ].every( key => key === 'return' ) && query.getAll( 'return' ).length <= 1;
         if ( website ) {
-          const publicDestination = legacyPublicMenuReturn( incoming );
-          if ( publicDestination ) { window.location.replace( publicDestination ); return; }
           if ( query.size === 0 ) {
             try { if ( sessionStorage.getItem( 'wecare.vault.authReturnFile' ) ) query.set( 'return', '/vault/' ); } catch { /* Storage unavailable. */ }
           }

@@ -1468,119 +1468,110 @@ async function verifyPickupProfileReuse() {
   });
 }
 
-// Read-only navigation and first-paint sign-in regression. The only auth
-// response is synthetic; no customer session, OTP, profile or payment is sent.
-async function verifyDirectPublicNavigation() {
+// The primary menu gate and its legacy bookmarks require a verified session
+// and owned profile. Exercise only intercepted synthetic requests.
+async function verifyMenuAuthentication() {
   return withIsolatedBrowser(async browser=>{
     const staticContext=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
     try {
       await staticContext.route('**/*',route=>['GET','HEAD'].includes(route.request().method())&&allowedStatic(new URL(route.request().url()))?route.continue():route.abort());
       const page=await staticContext.newPage();
-      await page.goto(new URL('/auth/?return=%2Forders%2F&menu=%2Forders%2F',origin).href,{waitUntil:'domcontentloaded'});
-      assert.ok(await page.locator('#auth-phone').isVisible(),'Auth phone input is present in the static export');
-      assert.ok(await page.locator('.auth-card button[type=submit]').isDisabled(),'Unhydrated sign-in cannot submit');
-    } finally {await staticContext.close();}
-    // Test the initial HTML without the application bundle. Fulfill the Auth
-    // document with its emitted head script intact and remove only Next script
-    // tags; this avoids deliberately triggering the separate asset-skew reload.
-    const early=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
-    try {
-      await early.route('**/*',async route=>{
-        const req=route.request(),url=new URL(req.url());
-        if(url.origin===origin.origin&&url.pathname==='/auth/'&&req.resourceType()==='document'){
-          const res=await route.fetch();
-          const html=(await res.text()).replace(/<script\\b[^>]*\\bsrc=["'][^"']*\\/_next\\/static\\/[^"']*["'][^>]*>[\\s\\S]*?<\\/script>/gi,'');
-          return route.fulfill({response:res,body:html});
-        }
-        return ['GET','HEAD'].includes(req.method())&&allowedStatic(url)?route.continue():route.abort();
-      });
-      const page=await early.newPage();
-      const visit=async path=>{
-        await page.goto(new URL(path,origin).href,{waitUntil:'commit'}).catch(error=>{if(!/aborted|interrupted|cancelled|NS_BINDING_ABORTED/i.test(String(error)))throw error;});
-      };
-      // A public destination works even with no Next scripts in Auth.
-      await visit('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F');
-      await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
-      await visit('/auth/?return=%2F&menu=%2F');
-      await page.waitForURL(url=>url.pathname==='/');
-      // The pre-hydration script must not redirect protected, off-site, ambiguous or OAuth links.
-      for(const query of ['return=%2Forders%2F&menu=%2Forders%2F','return=%2F&menu=https%3A%2F%2Fexample.invalid','return=%2F&menu=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F&client_id=qa-only','return=%2Forders%2F&menu=%2Felsewhere%2Fvisa%2F']){
-        await visit('/auth/?'+query);
-        await page.locator('#auth-phone').waitFor({state:'visible'});
-        assert.equal(new URL(page.url()).pathname,'/auth/','Non-public and ambiguous links retain the sign-in document');
+      for(const query of ['return=%2Forders%2F&menu=%2Forders%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2F','return=%2F&menu=https%3A%2F%2Fexample.invalid','return=%2F&menu=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F&client_id=qa-only']){
+        await page.goto(new URL('/auth/?'+query,origin).href,{waitUntil:'domcontentloaded'});
+        assert.equal(new URL(page.url()).pathname,'/auth/','Static Auth never bypasses sign-in');
+        assert.ok(await page.locator('#auth-phone').isVisible(),'Auth phone input is present in the static export');
+        assert.ok(await page.locator('.auth-card button[type=submit]').isDisabled(),'Unhydrated sign-in cannot submit');
       }
-    } finally {await early.close();}
-    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
-    let authReads=0,mutations=0,releaseState;
-    const stateGate=new Promise(resolve=>{releaseState=resolve;});
-    try {
-      await context.route('**/*',async route=>{
-        const req=route.request(),url=new URL(req.url()),method=req.method();
-        if(url.origin===origin.origin&&url.pathname==='/auth/state'&&method==='GET'){
-          authReads++;
-          assert.equal(url.searchParams.get('return'),'/orders/');
-          assert.equal(url.searchParams.has('menu'),false,'Never forward client menu metadata to the challenge endpoint');
-          if(authReads===1){await stateGate;return json(route,{error:'synthetic startup failure'},503);}
-          return json(route,{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:'/orders/',clientName:'WECARE.DIGITAL',destination:'synthetic'});
-        }
-        if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method))mutations++;
-        return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
-      });
-      const page=await context.newPage();
-      // Record transient re-arming, not just the class present at one screenshot.
-      await page.addInitScript(()=>{
-        window.__qaEntranceReplayed=false;
-        const inspect=()=>{if(document.querySelector('.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed'))window.__qaEntranceReplayed=true;};
-        new MutationObserver(inspect).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-        inspect();
-      });
-      const select=async label=>{
-        await page.getByRole('button',{name:'Open navigation',exact:true}).click();
-        const nav=page.getByRole('navigation',{name:'Public navigation'});
-        await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
-        await nav.getByRole('link',{name:label,exact:true}).click();
-      };
-      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
-      await page.locator('h1.home-head .rp-cyc-word.on').waitFor({state:'visible'});
-      assert.equal(await page.locator('h1.home-head .rp-mark.is-armed').count(),0);
-      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Home never replays its entrance');
-      await select('Visa');
-      await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
-      await select('Home');
-      await page.waitForURL(url=>url.pathname==='/');
-      assert.equal(authReads,0,'Public menu navigation never enters Auth');
-      const legacy=new URL('/auth/',origin);
-      legacy.searchParams.set('return','/');legacy.searchParams.set('menu','/elsewhere/visa/');
-      await page.goto(legacy.href,{waitUntil:'commit'});
-      await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
-      assert.equal(authReads,0,'Legacy public menu link performs no auth bootstrap');
-      await select('Orders');
-      await page.waitForURL(url=>url.pathname==='/auth/'&&url.searchParams.get('return')==='/orders/'&&url.searchParams.get('menu')==='/orders/');
-      const phone=page.getByRole('textbox',{name:'WhatsApp number',exact:true});
-      const signIn=page.getByRole('button',{name:'Sign in',exact:true});
-      await phone.waitFor({state:'visible'});
-      assert.equal(await signIn.isDisabled(),true,'No submit until the server issues a challenge');
-      await phone.fill('9000000000');
-      await phone.press('Enter');
-      assert.equal(mutations,0,'Pending challenge cannot send an OTP');
-      releaseState();
-      const retry=page.getByRole('button',{name:'Try again',exact:true});
-      await retry.waitFor({state:'visible'});
-      assert.equal(await phone.inputValue(),'9000000000','Startup failure preserves typed input');
-      await retry.click();
-      await page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Sign in'&&!button.disabled));
-      assert.equal(await phone.inputValue(),'9000000000','Typing is retained during bootstrap retry');
-      assert.equal(authReads,2,'Only protected navigation and its explicit retry initialize Auth');
-      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Auth never replays its entrance during startup or retry');
-      assert.equal(mutations,0,'No real OTP or customer operation');
-      console.log(JSON.stringify({engine,directPublicNavigation:true,firstPaintAuth:true,syntheticOnly:true}));
-    } finally {releaseState();await context.close();}
+    } finally {await staticContext.close();}
+    for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+      const context=await browser.newContext({viewport,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
+      let authReads=0,ordersReads=0,mutations=0,profileReads=0,releaseState,authenticated=false;
+      const stateGate=new Promise(resolve=>{releaseState=resolve;});
+      try {
+        await context.route('**/*',async route=>{
+          const req=route.request(),url=new URL(req.url()),method=req.method();
+          if(url.origin===origin.origin&&url.pathname==='/auth/state'&&method==='GET'){
+            authReads++;
+            const target=url.searchParams.get('return');
+            assert.ok(['/','/orders/'].includes(target));
+            assert.equal(url.searchParams.has('menu'),false,'Never forward menu metadata to the challenge API');
+            if(target==='/orders/'&&++ordersReads===1){await stateGate;return json(route,{error:'synthetic startup failure'},503);}
+            return json(route,{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:target,clientName:'WECARE.DIGITAL',destination:'synthetic'});
+          }
+          if(isFixtureApi(url)&&method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+          if(isFixtureApi(url)&&method==='POST'&&authenticated){
+            if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:'qa-menu-session-only',expiresAt:Date.now()+3600000});
+            if(url.pathname==='/api/ecommerce/prepare-checkout'&&req.postDataJSON()?.action==='profile'){
+              assert.equal(req.headers().authorization,'Bearer qa-menu-session-only');
+              profileReads++;
+              return json(route,profile);
+            }
+          }
+          if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method))mutations++;
+          return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
+        });
+        const page=await context.newPage();
+        await page.addInitScript(()=>{
+          window.__qaEntranceStarts=[];
+          document.addEventListener('animationstart',event=>{if(/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(event.animationName))window.__qaEntranceStarts.push(event.animationName);},true);
+        });
+        const select=async label=>{
+          await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+          const nav=page.getByRole('navigation',{name:'Public navigation'});
+          await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
+          await nav.getByRole('link',{name:label,exact:true}).click();
+        };
+        const home=()=>page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+        const expectGate=async(target,backend)=>{
+          await page.waitForURL(url=>url.pathname==='/auth/'&&url.searchParams.get('return')===backend&&url.searchParams.get('menu')===target);
+          await page.locator('#auth-phone').waitFor({state:'visible'});
+        };
+        const signIn=page.getByRole('button',{name:'Sign in',exact:true});
+        const ready=()=>page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Sign in'&&!button.disabled));
+        await home();
+        await page.waitForFunction(()=>window.__qaEntranceStarts.some(n=>n.includes('rp-shutter-enter'))&&window.__qaEntranceStarts.some(n=>n.includes('rp-dot-enter')));
+        assert.equal(await page.locator('.cb.home-close .cb-cta').count(),1);
+        await page.locator('.cb.home-close').scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>{const el=document.querySelector('.cb.home-close .cb-cta');return el&&getComputedStyle(el).opacity==='1'&&getComputedStyle(el).pointerEvents!=='none';});
+        await select('Visa');
+        await expectGate('/elsewhere/visa/','/');await ready();
+        await home();await select('Home');
+        await expectGate('/','/');await ready();
+        const legacy=new URL('/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F',origin);
+        await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
+        await expectGate('/elsewhere/visa/','/');await ready();
+        await home();await select('Orders');
+        await expectGate('/orders/','/orders/');
+        const phone=page.getByRole('textbox',{name:'WhatsApp number',exact:true});
+        assert.equal(await signIn.isDisabled(),true,'No submit until challenge');
+        await phone.fill('9000000000');await phone.press('Enter');
+        assert.equal(mutations,0,'Pending challenge cannot send an OTP');
+        releaseState();
+        const retry=page.getByRole('button',{name:'Try again',exact:true});
+        await retry.waitFor({state:'visible'});
+        assert.equal(await phone.inputValue(),'9000000000');
+        await page.waitForFunction(()=>window.__qaEntranceStarts.some(n=>n.includes('rp-dot-enter')));
+        const entrances=await page.evaluate(()=>window.__qaEntranceStarts.length);
+        await retry.click();await ready();
+        assert.equal(await phone.inputValue(),'9000000000');
+        assert.equal(authReads,5,'Every primary menu and legacy visit checks Auth; retry is explicit');
+        assert.equal(await page.evaluate(()=>window.__qaEntranceStarts.length),entrances,'Retry cannot restart the entrance');
+        // Existing complete profile may continue only after the owned synthetic read.
+        authenticated=true;
+        await page.evaluate(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+        await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        assert.ok(profileReads>=1,'Legacy destination waits for verified customer profile');
+        assert.equal(mutations,0,'No real OTP, profile write or payment operation');
+        console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
+      } finally {releaseState();await context.close();}
+    }
   });
 }
 
 try {
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
-    try{await verifyDirectPublicNavigation();}catch(e){failures.push(engine+' direct navigation fixture: '+String(e.message).slice(0,500));}
+    try{await verifyMenuAuthentication();}catch(e){failures.push(engine+' menu authentication fixture: '+String(e.message).slice(0,500));}
     try{await verifyPickupProfileReuse();}catch(e){failures.push(engine+' pickup profile fixture: '+String(e.message).slice(0,500));}
     try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
   }

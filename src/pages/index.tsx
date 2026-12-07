@@ -6,7 +6,7 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  * The rotating headline pill is the SAME mechanism as the Grahak OS hero and the
  * VayuLok headline, not a lookalike: the same continuous rotation interval and easings
  * (.16,1,.3,1 for the wipe and the width glide, .34,1.56,.64,1 for the dot pop),
- * identical settled pill and .33em dot. The three pages are meant to
+ * identical white shutter and .33em dot entrance. The three pages are meant to
  * animate as one family, so if you retune one, retune all three.
  *
  * COPY IS PROVISIONAL, and carries the owner's positioning: AI worth having reduces
@@ -149,11 +149,9 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
 
 const HomePage: React.FC = () => {
-  // Render the settled first headline immediately, without a post-hydration
-  // intro shutter or temporary loading state. RotatingPill still owns the
-  // existing four-word clock, palette, pause and reduced-motion behavior.
-
-  // RotatingPill owns rotation and its width measurement; ClosingBand keeps its separate reveal.
+  // The same RotatingPill owns the finite first-paint entrance, four-word
+  // rotation, palette, pause and reduced-motion behavior on all public heroes.
+  // ClosingBand owns the separately triggered scroll reveal.
 
   return (
     <>
@@ -237,7 +235,7 @@ const HomePage: React.FC = () => {
                 because the hero size shrinks there. */}
             <h1 className="home-head">
               <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
-              <RotatingPill words={ CYCLE_WORDS } phase="final" />
+              <RotatingPill words={ CYCLE_WORDS } />
             </h1>
 
             {/* The one body level the contract allows: 20px/400/1.4/-.125px at
@@ -712,7 +710,7 @@ const HomePage: React.FC = () => {
            markup: this is what stops the h1's height depending on which word is active.
            The pill itself - its lozenge, dot, width glide, word fade
            - now lives in RotatingPill, which self-scopes its own rp-* CSS and is driven by
-           the settled phase prop (no intro replay on Home). styled-jsx here cannot
+           the shared finite CSS entrance. styled-jsx here cannot
            reach a child component's markup, which is why the pill owns its own styles. */
         .home-head-line{display:block;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
         .home-sub,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}
