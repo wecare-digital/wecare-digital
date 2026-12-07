@@ -100,7 +100,7 @@ jobs:
           sudo chmod a+rw /dev/kvm
           sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
           echo no | avdmanager create avd --force --name wecare_public_qa --package 'system-images;android-35;google_apis;x86_64'
-          emulator -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/wecare-emulator.pid"
           timeout 240 adb wait-for-device
           for i in $(seq 1 100); do
