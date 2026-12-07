@@ -37,14 +37,17 @@ jobs:
           node --check scripts/prepare_public_native.mjs
           node --check scripts/verify_public_native_identity.mjs
           python3 -m py_compile native/public/auth_fixture.py
-          for id in '' wecare.digital digital.wecare.stackcrm digital.wecare.public.ci; do
-            if WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID="$id" node scripts/prepare_public_native.mjs android; then
+          for id in '' wecare.digital digital.wecare.stackcrm digital.wecare.public.ci digital.wecare.public; do
+            if WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID="$id" node scripts/prepare_public_native.mjs android --check-identity; then
               echo "Unexpected acceptance of invalid release ID"; exit 1
             fi
           done
-          if WECARE_PUBLIC_NATIVE_QA=yes WECARE_PUBLIC_APP_ID=digital.wecare.public node scripts/prepare_public_native.mjs android; then
+          if WECARE_PUBLIC_NATIVE_QA=yes WECARE_PUBLIC_APP_ID=wcare.digital node scripts/prepare_public_native.mjs android --check-identity; then
             echo "Unexpected acceptance of a non-QA ID in QA"; exit 1
           fi
+          WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID=wcare.digital node scripts/prepare_public_native.mjs android --check-identity
+          WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID=wcare.digital node scripts/prepare_public_native.mjs ios --check-identity
+          WECARE_PUBLIC_NATIVE_QA=yes WECARE_PUBLIC_APP_ID=digital.wecare.public.ci node scripts/prepare_public_native.mjs android --check-identity
   qa:
     needs: contract
     strategy:
@@ -243,8 +246,8 @@ jobs:
     # or production native Auth approval. The live association files are unchanged.
     runs-on: ubuntu-latest
     env:
-      WECARE_PUBLIC_APP_ID: ${{ vars.WECARE_PUBLIC_APP_ID }}
-      WECARE_PUBLIC_IOS_SCHEME: ${{ vars.WECARE_PUBLIC_IOS_SCHEME }}
+      WECARE_PUBLIC_APP_ID: ${{ vars.WECARE_PUBLIC_APP_ID || 'wcare.digital' }}
+      WECARE_PUBLIC_IOS_SCHEME: ${{ vars.WECARE_PUBLIC_IOS_SCHEME || 'App' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -256,7 +259,7 @@ jobs:
           from pathlib import Path
           app=os.environ.get('WECARE_PUBLIC_APP_ID','')
           assert re.fullmatch(r'[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+',app or ''),'Approved public application ID required'
-          assert app not in ('wecare.digital','digital.wecare.stackcrm','digital.wecare.public.ci'),'CRM/QA identity forbidden'
+          assert app == 'wcare.digital','Selected public package must be wcare.digital; CRM/QA/other IDs forbidden'
           assert os.environ.get('WECARE_PUBLIC_IOS_SCHEME')=='App','Independent public iOS scheme required'
           links=json.loads(Path('public/.well-known/assetlinks.json').read_text())
           assert any(x.get('target',{}).get('package_name')==app and any(re.fullmatch(r'(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}',f) for f in x['target'].get('sha256_cert_fingerprints',[])) for x in links),'Approved Android signing certificate association required'

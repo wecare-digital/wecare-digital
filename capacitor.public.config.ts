@@ -5,12 +5,14 @@ import { KeyboardResize } from '@capacitor/keyboard';
  * Public customer-app shell.
  *
  * This is intentionally separate from capacitor.config.ts, which belongs to the internal
- * Stack CRM app. The bundle id is required from the release environment so a temporary
- * engineering default can never become a permanent App Store / Play Store identifier.
+ * Stack CRM app. The requested public store identity is wcare.digital, not the
+ * CRM package wecare.digital and not the website/authentication hostname.
+ * Require an explicit matching environment value before preparing native projects.
  */
 const appId = process.env.WECARE_PUBLIC_APP_ID;
-if ( !appId || !/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(appId) || ['wecare.digital','digital.wecare.stackcrm'].includes(appId) || (appId === 'digital.wecare.public.ci' && process.env.WECARE_PUBLIC_NATIVE_QA !== 'yes') ) {
-  throw new Error( 'WECARE_PUBLIC_APP_ID is required for the public WECARE.DIGITAL app shell.' );
+const expectedAppId = process.env.WECARE_PUBLIC_NATIVE_QA === 'yes' ? 'digital.wecare.public.ci' : 'wcare.digital';
+if ( !appId || appId !== expectedAppId ) {
+  throw new Error( 'WECARE_PUBLIC_APP_ID must match the selected public app identity: ' + expectedAppId );
 }
 
 const config: CapacitorConfig = {

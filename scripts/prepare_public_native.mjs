@@ -9,16 +9,21 @@ import {spawnSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const platform=process.argv[2];
 assert.ok(['android','ios'].includes(platform),'Specify android or ios');
-assert.ok(process.argv.slice(3).every(a=>a==='--open'),'Unknown argument');
+assert.ok(process.argv.slice(3).every(a=>a==='--open'||a==='--check-identity'),'Unknown argument');
+assert.ok(!(process.argv.includes('--open')&&process.argv.includes('--check-identity')),'Choose one action');
 const id=process.env.WECARE_PUBLIC_APP_ID||'';
 const qa=process.env.WECARE_PUBLIC_NATIVE_QA==='yes';
 const mode=process.env.WECARE_PUBLIC_NATIVE_MODE||'local';
 assert.match(id,/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/,'Explicit public application ID required');
 assert.ok(!['wecare.digital','digital.wecare.stackcrm'].includes(id),'CRM identity forbidden');
-assert.equal(id==='digital.wecare.public.ci',qa,'Only the historical CI-only ID may be used for QA; never use it for release');
+assert.equal(id,qa?'digital.wecare.public.ci':'wcare.digital','Public identity mismatch: QA uses the historical CI-only ID; release uses wcare.digital');
 assert.ok(['local','auth-qa','connected-preview'].includes(mode));
 assert.ok(mode==='local'||qa,'Connected experiments are CI-only, not release builds');
 assert.ok(mode==='local'||!process.argv.includes('--open'),'Do not open a connected QA project for distribution');
+if(process.argv.includes('--check-identity')){
+  console.log('PUBLIC_NATIVE_ID_POLICY '+JSON.stringify({id,qa,mode,releaseApproved:false}));
+  process.exit(0);
+}
 if(platform==='ios')assert.equal(process.platform,'darwin','iOS generation requires macOS');
 const dest=process.env.WECARE_PUBLIC_NATIVE_DIR?path.resolve(process.env.WECARE_PUBLIC_NATIVE_DIR):null;
 let project;

@@ -10,7 +10,8 @@ const id=process.env.WECARE_PUBLIC_APP_ID||'';
 assert.match(id,/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/);
 assert.equal(data.id,id);
 assert.ok(!['wecare.digital','digital.wecare.stackcrm'].includes(id));
-assert.equal(data.qa,id==='digital.wecare.public.ci');
+assert.equal(data.qa,process.env.WECARE_PUBLIC_NATIVE_QA==='yes');
+assert.equal(id,data.qa?'digital.wecare.public.ci':'wcare.digital','Generated app must match selected public identity');
 assert.equal(data.releaseApproved,false);
 let actualId,label;
 if(data.platform==='android'){
