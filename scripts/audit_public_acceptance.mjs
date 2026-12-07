@@ -601,7 +601,7 @@ try {
           return {frame:head?.querySelector('.rh-head-line')?.textContent?.trim(),badge:document.querySelector('.rh-eyebrow .brand-badge-label')?.textContent?.trim(),description:document.querySelector('.rh-sub')?.textContent?.trim(),words:[...document.querySelectorAll('.rh-hero .rp-cyc-word')].map(el=>el.textContent.trim()),ink,h1Count:document.querySelectorAll('h1').length,articleHeading:document.querySelector('article.article-shell > header > h1.post-title')?.textContent?.trim(),authorInk:[...document.querySelectorAll('.post-card .meta,.article-shell .byline,.article-shell .tags a')].map(el=>getComputedStyle(el).color)};
         });
         result.editorialHero=editorial;
-        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog'||editorial.description!=='Short pieces on the distinctions that change how a thing is seen — written by the people doing the work.'||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
+        if(editorial.frame!=='Notes on'||editorial.badge!=='Blog'||Boolean(editorial.description)||JSON.stringify(editorial.words)!==JSON.stringify(['clarity','practice','meaning','change']))result.failures.push('Blog and post must use the identical common masthead');
         if(editorial.h1Count!==1||(/^\/post\//.test(route.path)&&!editorial.articleHeading))result.failures.push('Article identity must be the single h1 inside the reading column');
         if([...editorial.ink,...editorial.authorInk].some(ink=>ink!=='rgb(26, 58, 42)'))result.failures.push('Blog editorial text must use forest green');
       }
@@ -637,7 +637,9 @@ try {
           };
           const paragraphs=check('.content p,.content li,.content blockquote',body);
           check('.post-title,.content h2,.post-related-title',section);
-          check('.post-deck',body);
+          if(article.querySelector('.post-deck'))issues.push('SEO description repeated as visible article deck');
+          if(!article.querySelector('.byline-mark'))issues.push('Editorial signature missing');
+          check('.post-topics h2',section);
           check('.content h3,.post-related-card h3,.post-nav-step:not(.is-off) .post-nav-name',feature);
           check('.post-nav-step.is-off .post-nav-name',{...feature,ink:muted.ink});
           check('.byline',meta);
@@ -645,11 +647,15 @@ try {
           const palette=[['#fef3c7','#f8d477'],['#ede9fe','#d8b8f7'],['#e0f7c8','#acdf9e'],['#dbeafe','#93c5fd'],['var(--public-home-surface)','var(--public-brand-lime)']];
           const normalize=(value)=>{const sample=document.createElement('span');sample.style.color=value;article.append(sample);const color=getComputedStyle(sample).color;sample.remove();return color};
           if(!matchMedia('(forced-colors: active)').matches){
-            for(const card of article.querySelectorAll('[data-post-card-slot]')){
-              const pair=palette[Number(card.getAttribute('data-post-card-slot'))],style=getComputedStyle(card);
+            for(const card of article.querySelectorAll('[data-post-card-slot],[data-article-card-slot]')){
+              const pair=palette[Number(card.getAttribute('data-post-card-slot')??card.getAttribute('data-article-card-slot'))],style=getComputedStyle(card);
               if(!pair||style.backgroundColor!==normalize(pair[0])||style.borderTopColor!==normalize(pair[1])||style.borderTopLeftRadius!=='13px')issues.push('Reading card palette or radius mismatch');
             }
           }
+          if(article.querySelector('.content')?.scrollWidth>article.querySelector('.content')?.clientWidth+2)issues.push('Reading cards overflow their column');
+          if(article.querySelector('.post-related-title')?.textContent?.trim()!=='Continue reading')issues.push('Continue reading heading missing');
+          const rail=article.querySelector('.post-related-list');
+          if(rail&&(getComputedStyle(rail).display!=='flex'||getComputedStyle(rail).flexWrap!=='nowrap'||getComputedStyle(rail).overflowX!=='auto'))issues.push('Continue reading must use the common native horizontal shelf');
           for(const node of article.querySelectorAll('.post-nav,.post-related'))if(getComputedStyle(node).opacity!=='1')issues.push('Reading navigation must remain visible');
           const rss=article.querySelector('.rss-icon');
           if(!rss)issues.push('Article RSS link missing');
@@ -661,7 +667,7 @@ try {
           if(!hero||Math.abs((rect.left+rect.right)/2-(hero.left+hero.right)/2)>2)issues.push('Article reading column not centered in the safe content pane');
           if(rect.width>700.5||article.scrollWidth>article.clientWidth+2)issues.push('Article reading column overflow');
           if(matchMedia('(max-width:767px),(horizontal-viewport-segments:2)').matches){
-            for(const nav of article.querySelectorAll('.post-nav,.post-related-list'))if(getComputedStyle(nav).gridTemplateColumns.trim().split(/\s+/).length!==1)issues.push('Article navigation must fit one column on phone/fold pane');
+            for(const nav of article.querySelectorAll('.post-nav'))if(getComputedStyle(nav).gridTemplateColumns.trim().split(/\s+/).length!==1)issues.push('Article navigation must fit one column on phone/fold pane');
           }
           return {issues,measured,rect:{left:rect.left,right:rect.right,width:rect.width}};
         });
