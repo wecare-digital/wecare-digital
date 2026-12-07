@@ -148,11 +148,30 @@ export default function OrderRequestPage (): React.ReactElement {
   const [ resolved, setResolved ] = useState( false );
   useEffect( () => {
     if ( !router.isReady ) return;
-    const update = () => { setSelection( parseRequestSelection( window.location.hash ) ); setResolved( true ); };
+    let revision = 0;
+    const update = () => {
+      const current = ++revision;
+      const selected = parseRequestSelection( window.location.hash );
+      setResolved( false );
+      setSelection( null );
+      void ( async () => {
+        const session = getSession() || await restoreSession().catch( () => null );
+        if ( current !== revision ) return;
+        if ( !session ) {
+          window.location.replace( selected ? requestSignInHref( selected ) : '/auth?return=/orders/' );
+          return;
+        }
+        setSelection( selected );
+        setResolved( true );
+      } )();
+    };
     update();
     window.addEventListener( 'hashchange', update );
-    return () => window.removeEventListener( 'hashchange', update );
+    return () => { revision++; window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
+  // The static export and unresolved session render no service-specific hero,
+  // loading panel, form or price. A valid session is required to mount them.
+  if ( !resolved ) return <><Head><title>WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Request</h1></main></>;
   if ( selection?.action === 'review-pay' && selection.invoice ) return <CheckoutDue key={ selection.invoice } invoiceId={ selection.invoice } requestPage />;
   return <>
     <Head><title>Request | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>

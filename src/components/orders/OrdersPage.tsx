@@ -23,7 +23,7 @@ import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
-import { parseRequestSelection, requestHref, type RequestSelection } from '../../lib/orderActionRoute';
+import { parseRequestSelection, requestHref, requestSignInHref, type RequestSelection } from '../../lib/orderActionRoute';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -301,7 +301,6 @@ export default function OrdersPage (): React.ReactElement {
       const storedRequest = takeOrderRequest();
       const storedAction = takeCustomerMenuAction();
       const selected = selection || ( storedRequest ? { action: storedRequest } : storedAction ? { action: storedAction } : null );
-      if ( selected ) { window.location.replace( requestHref( selected ) ); return; }
       let session = getSession();
       if ( !session )
       {
@@ -311,9 +310,10 @@ export default function OrdersPage (): React.ReactElement {
       if ( !live ) return;
       if ( !session )
       {
-        window.location.replace( '/auth?return=/orders/' );
+        window.location.replace( selected ? requestSignInHref( selected ) : '/auth?return=/orders/' );
         return;
       }
+      if ( selected ) { window.location.replace( requestHref( selected ) ); return; }
       setToken( session.accessToken );
       // Start the authorised history request first. Never prefetch another customer's data.
       setView( 'loading' );
@@ -405,17 +405,27 @@ export default function OrdersPage (): React.ReactElement {
   };
 
   useEffect( () => {
+    let revision = 0;
     const onHashChange = () => {
       const selected = parseRequestSelection( window.location.hash );
-      if ( selected ) window.location.replace( requestHref( selected ) );
+      const current = ++revision;
+      if ( !selected ) return;
+      void ( async () => {
+        const session = getSession() || await restoreSession().catch( () => null );
+        if ( current !== revision ) return;
+        window.location.replace( session ? requestHref( selected ) : requestSignInHref( selected ) );
+      } )();
     };
     window.addEventListener( 'hashchange', onHashChange );
-    return () => window.removeEventListener( 'hashchange', onHashChange );
+    return () => { revision++; window.removeEventListener( 'hashchange', onHashChange ); };
   }, [] );
 
   const signedIn = Boolean( token );
   const dues = useCustomerDues( REQUEST_SUMMARIES_URL,
     linkSettled && ( view === 'ready' || view === 'empty' ) ? token : '', expire );
+  // Direct visits also fail closed: do not flash the Orders hero or table
+  // while resolving the customer session or forwarding a legacy action.
+  if ( !signedIn ) return <><PageMeta title="Your orders" description="Your orders, payment status and invoices in one place." path="/orders/" /><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Your orders</h1></main></>;
   return (
     <>
       <PageMeta

@@ -1,5 +1,6 @@
 import { PUBLIC_NAV_COLUMNS, type NavLink } from './publicNavigation';
 import { orderRequestMenuHref } from './orderRequestSelection';
+import { parseRequestSelection, requestHref } from './orderActionRoute';
 import { safeLocalReturnPath } from './safeReturnPath';
 
 // The menu graph, not arbitrary user-provided URLs, is the return allowlist.
@@ -32,4 +33,44 @@ export function verifiedMenuReturn ( query: URLSearchParams, backendReturn: stri
   if ( query.getAll( 'menu' ).length !== 1 || query.getAll( 'return' ).length !== 1 || query.get( 'return' ) !== backendReturn ) return null;
   const destination = menuDestination( query.get( 'menu' ) );
   return destination && safeLocalReturnPath( destination.split( /[?#]/ )[0] ) === backendReturn ? destination : null;
+}
+
+/** Old Orders menu fragments select the canonical Request page directly. */
+export function canonicalMenuDestination ( destination: string ): string {
+  const url = new URL( destination, 'https://wecare.digital' );
+  const selection = url.pathname === '/orders/' ? parseRequestSelection( url.hash ) : null;
+  return selection ? requestHref( selection ) : destination;
+}
+
+/** Resolve on the current page before navigating. No public page or auth form
+ * is opened while an existing customer session is being checked. */
+export async function resolveMenuNavigation ( href: string, signIn: string ): Promise<string> {
+  const destination = menuDestination( href );
+  if ( !destination ) return signIn;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race( [
+      ( async () => {
+        const { restoreSession, restoreRejectedSession, getSession } = await import( './customerAuth' );
+        let session = await restoreSession();
+        if ( !session || controller.signal.aborted ) return signIn;
+        const { readCustomerProfile, profileFrom } = await import( './customerProfile' );
+        let result = await readCustomerProfile( session.accessToken, controller.signal );
+        if ( result.kind === 'expired' && !controller.signal.aborted ) {
+          session = await restoreRejectedSession( session.accessToken );
+          if ( !session || controller.signal.aborted ) return signIn;
+          result = await readCustomerProfile( session.accessToken, controller.signal );
+        }
+        if ( controller.signal.aborted || result.kind !== 'ok' || getSession()?.accessToken !== session.accessToken ) return signIn;
+        const profile = profileFrom( result.reply );
+        const { checkoutDetailsComplete } = await import( '../components/CheckoutProfile' );
+        if ( controller.signal.aborted || getSession()?.accessToken !== session.accessToken ) return signIn;
+        return profile?.addressComplete && result.reply.profileComplete !== false && checkoutDetailsComplete( profile )
+          ? canonicalMenuDestination( destination ) : signIn;
+      } )(),
+      new Promise<string>( resolve => { timer = setTimeout( () => { controller.abort(); resolve( signIn ); }, 15000 ); } ),
+    ] );
+  } catch { return signIn; }
+  finally { if ( timer !== undefined ) clearTimeout( timer ); controller.abort(); }
 }

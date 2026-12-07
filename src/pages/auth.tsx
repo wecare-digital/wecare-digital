@@ -14,7 +14,7 @@ import { preserveOrderRequest } from '../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
 import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
-import { verifiedMenuReturn } from '../lib/customerMenuDestination';
+import { canonicalMenuDestination, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
@@ -37,9 +37,8 @@ interface AuthStep {
 function websiteDestination ( backendReturn: string ): string {
   const safe = safeLocalReturnPath( backendReturn );
   const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), safe );
-  if ( menu ) return menu;
-  const selection = safe === '/orders/' && window.location.hash.startsWith( '#action=' )
-    ? parseRequestSelection( window.location.hash ) : null;
+  if ( menu ) return canonicalMenuDestination( menu );
+  const selection = safe === '/orders/' ? parseRequestSelection( window.location.hash ) : null;
   return selection ? requestHref( selection ) : preserveOrderRequest( safe, window.location.hash );
 }
 function websiteRecoveryHref ( redirect: string ): string | null {
@@ -157,7 +156,11 @@ const AuthPage: React.FC = () => {
           if ( session ) {
             const backendReturn = safeLocalReturnPath( query.get( 'return' ) );
             const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), backendReturn );
-            setReview( { destination: websiteDestination( backendReturn ), skipComplete: Boolean( menu ) } );
+            const destination = websiteDestination( backendReturn );
+            // Existing complete profiles do not repeat sign-in or profile review
+            // when an exact Order action was preserved in the Auth fragment.
+            const requestReturn = backendReturn === '/orders/' && Boolean( parseRequestSelection( window.location.hash ) );
+            setReview( { destination, skipComplete: Boolean( menu ) || requestReturn } );
             return;
           }
         }
