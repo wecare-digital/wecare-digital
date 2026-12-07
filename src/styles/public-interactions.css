@@ -56,6 +56,13 @@
 [data-public-search-field] > button.voice-search-mic {
   border-inline-start: 0;
 }
+/* Idle and listening share brand lime and ink. Actual recognition changes
+ * the glyph and announced status, not the colour. Unsupported controls
+ * retain their disabled appearance. */
+[data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
+  background-color: var(--public-brand-lime);
+  color: var(--public-brand-green);
+}
 [data-public-search-field] > input[type="search"]:focus {
   outline: none;
   border-radius: var(--public-hover-radius);
@@ -118,6 +125,10 @@
   [data-public-search-field] > input[type="search"]:focus {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
+    background-color: ButtonFace;
+    color: ButtonText;
   }
   [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
     background-color: Highlight;
