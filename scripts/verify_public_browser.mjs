@@ -754,6 +754,12 @@ try {
             if (route.path !== '/') {
               assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
                 name + ': incorrect policy summary');
+              const policySummary=policies.locator('summary');
+              assert.ok(await policySummary.evaluate(el=>el.getBoundingClientRect().height>=44),name+': policy tap target');
+              if (!await page.evaluate(()=>matchMedia('(forced-colors: active)').matches)) {
+                const skin=await policySummary.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,border:s.borderTopWidth};});
+                assert.deepEqual(skin,{radius:'4px',border:'1px'},name+': policy outline');
+              }
             }
   
             const tagline = page.locator('.ft-tagline');

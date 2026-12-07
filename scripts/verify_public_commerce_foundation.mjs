@@ -45,12 +45,12 @@ try {
           await field.blur();
           assert.equal(await page.locator('.phone-control').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'Task field surface');
           await field.focus();
-          await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
+          await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(26, 58, 42)');
           const style = await page.locator('.phone-control').evaluate(el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle,border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};});
-          assert.equal(style.radius, '0px');
+          assert.equal(style.radius, '4px');
           assert.equal(style.shadow, 'none');
           assert.equal(style.outline, 'none');
-          assert.deepEqual(style.border, ['0px','0px','2px','0px']);
+          assert.deepEqual(style.border, ['2px','2px','2px','2px']);
           assert.equal(style.background,'rgba(0, 0, 0, 0)');
           assert.equal(await page.locator('.country-trigger').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
         }
