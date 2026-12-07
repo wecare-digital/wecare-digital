@@ -43,3 +43,10 @@ export function heroWordAt( words: readonly PaintedWord[], index: number ): Pain
   if ( !word || words.length <= 1 ) return word;
   return { ...word, ...HOME_HERO_PALETTE[index % HOME_HERO_PALETTE.length] };
 }
+
+/** The shop and blog share the same five card fills and matching accents. */
+const SHELF_CARD_ACCENTS = [ '#f8d477', '#d8b8f7', '#acdf9e', '#93c5fd' ] as const;
+export const PUBLIC_SHELF_CARD_PALETTE = [
+  ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHELF_CARD_ACCENTS[index] } ) ),
+  { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
+];

@@ -26,8 +26,17 @@ assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:fle
 assert.ok(shop.includes('<PublicProgressSlider') && shop.includes('aria-label="Scroll product catalogue"') && shop.includes('onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
 assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
 assert.ok(shop.includes('<BrandLockup compact iconOnly />') && shop.includes('className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
-assert.ok(shop.includes('homeHeroWords(') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
+assert.ok(shop.includes('PUBLIC_SHELF_CARD_PALETTE') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
 assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
 assert.ok(shop.includes('background:var(--shop-card-accent,var(--public-brand-lime))'),'Open uses the matching card accent');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
+
+const blog=read('src/components/BlogIndexView.tsx');
+const palette=read('src/lib/publicHeroRotation.ts');
+assert.ok(blog.includes('className="post-grid"') && /\.post-grid\{\s*display:flex;flex-wrap:nowrap;/.test(blog) && /overflow-x:\s*auto/.test(blog),'Blog has one horizontal shelf');
+assert.ok(blog.includes('<PublicProgressSlider') && blog.includes('aria-label="Scroll published posts"') && blog.includes('onScroll={ measureShelf }'),'Blog shares the real scroll control');
+assert.ok(!blog.includes('<Pager') && !blog.includes('Choose page') && !blog.includes('Page { page } of'),'No visible numbered pager');
+assert.ok(blog.includes('PUBLIC_SHELF_CARD_PALETTE') && blog.includes('cardPaletteBySlug.get( post.slug )') && palette.includes('SHELF_CARD_ACCENTS') && palette.includes('var(--public-home-surface)'),'Blog uses the same five stable palette slots as shop');
+assert.ok(blog.includes('hasFullShelf') && blog.includes('posts.every( post => slugs.has( post.slug ) )') && blog.includes('firstPageSlug') && blog.includes('rel="prev"') && blog.includes('rel="next"'),'Preserve legacy anchors and crawlable fallback');
+assert.ok(read('scripts/generate-blog-search-index.js').includes('card.authorName = post.authorName'),'Hydration preserves blog authors');
 console.log('Shared public progress contract passed.');

@@ -9,7 +9,7 @@ import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
 import BrandLockup from './BrandLockup';
-import { homeHeroWords } from '../lib/publicHeroRotation';
+import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
@@ -79,13 +79,6 @@ function shopCategory(listing: ShopListing) {
   if(href.startsWith('/orders/'))return 'Customer services';
   return 'Services';
 }
-// Home is the palette authority. Retain the established Home pale-lime
-// panel as a fifth swatch, not a second invented hero colour.
-const SHOP_CARD_ACCENTS = [ '#f8d477', '#d8b8f7', '#acdf9e', '#93c5fd' ] as const;
-const SHOP_CARD_PALETTE = [
-  ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHOP_CARD_ACCENTS[index] } ) ),
-  { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
-];
 // Existing public navigation destinations that do not
 // yet have a commerce listing. These are browse-only; never invent a SKU,
 // imply booking/launch availability, or feed them into cart/payment.
@@ -155,7 +148,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   ), [ allListings ] );
   // Recompute the complete contiguous sequence after every membership/order change;
   // filtering keeps the assigned product colour rather than reshuffling it.
-  const cardPaletteBySlug = useMemo( () => cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE ), [ shelfListings ] );
+  const cardPaletteBySlug = useMemo( () => cataloguePaletteBySlug( shelfListings, PUBLIC_SHELF_CARD_PALETTE ), [ shelfListings ] );
 
   /**
    * The menu controls membership; catalogue metadata still owns direct routes
