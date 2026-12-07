@@ -431,8 +431,8 @@ try {
         const style=getComputedStyle(el);
         return {background:style.backgroundColor,ink:style.color,borders:[style.borderTopWidth,style.borderRightWidth,style.borderBottomWidth,style.borderLeftWidth],forcedColors:matchMedia('(forced-colors: active)').matches};
       }));
-      if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(209, 244, 112)'||s.borders.some(width=>width!=='0px'))))
-        result.failures.push('Policy details Checkout action mismatch: '+JSON.stringify(result.policySurfaces));
+      if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(227, 247, 163)'||s.borders.some(width=>width!=='0px'))))
+        result.failures.push('Policy details lighter Checkout action mismatch: '+JSON.stringify(result.policySurfaces));
       if (route.path === '/shop/') {
         stage = 'shop-menu-and-sku';
         const shop=await page.evaluate(()=>{

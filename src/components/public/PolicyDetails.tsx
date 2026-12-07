@@ -41,13 +41,15 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
 
     <style jsx>{`
       /* Use the same Home colour accents on the four policy text rules.
-         Use the same borderless action theme as Checkout, without a
-         decorative arrow. Retain unboxed policy text and native disclosure. */
+         Use the same borderless action geometry as Checkout with a lighter
+         secondary fill, without a decorative arrow. Retain unboxed policy text and native disclosure. */
       .wc-policy{
         margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
         font-family:var(--font-sans);
       }
       .wc-policy summary{
+        --public-action-fill:var(--public-policy-surface);
+        --public-button-hover:var(--public-brand-lime);
         inline-size:max-content;max-inline-size:100%;list-style:none;
       }
       .wc-policy summary::-webkit-details-marker{display:none}
