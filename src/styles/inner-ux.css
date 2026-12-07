@@ -2437,8 +2437,10 @@
     min-width: 600px;
   }
 
-  table th,
-  table td {
+  /* Orders owns its responsive history-table typography, padding and wrapping.
+     Keep the legacy compact rule on every other table at its original specificity. */
+  table:where(:not(.ord-table)) th,
+  table:where(:not(.ord-table)) td {
     white-space: nowrap;
     font-size: 12px !important;
     padding: 8px 10px !important;
