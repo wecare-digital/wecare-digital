@@ -1,0 +1,149 @@
+name: QA-only Android System WebView #1214
+# The historical CI-only public identifier from PR #1022 is NOT a release ID.
+# This disposable offline debug shell cannot contact any remote server.
+'on':
+  push:
+    branches: ['qa/native-webview-1214-20261207']
+permissions:
+  contents: read
+jobs:
+  android-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      WECARE_PUBLIC_APP_ID: digital.wecare.public.ci
+      WECARE_NATIVE_QA_ISOLATED: 'yes'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
+      SOURCE_REVISION: '22b0f81758d5349ad30c57c1e886467d3a6e3e73'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Pin source and build original public web export
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SOURCE_REVISION"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/qa-native-webview-1214.yml"
+          PINNED_NPM="$(node -p 'require("./package.json").packageManager.split("@").pop()')"
+          npm install --global "npm@$PINNED_NPM"
+          npm ci --no-audit --no-fund
+          npm run build
+          printf '%s\n' "$SOURCE_REVISION" > out/revision.txt
+      - name: Prepare disposable offline public Android shell
+        run: |
+          set -euo pipefail
+          test "$WECARE_PUBLIC_APP_ID" = digital.wecare.public.ci
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          assert s.count('applicationId "wecare.digital"')==1
+          p.write_text(s.replace('applicationId "wecare.digital"','applicationId "'+os.environ['WECARE_PUBLIC_APP_ID']+'"'))
+          p=Path('android/app/src/main/res/values/strings.xml')
+          s=p.read_text()
+          assert s.count('Stack CRM')==2
+          p.write_text(s.replace('Stack CRM','WECARE.DIGITAL').replace('wecare.digital',os.environ['WECARE_PUBLIC_APP_ID']))
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          android='http://schemas.android.com/apk/res/android'
+          tools='http://schemas.android.com/tools'
+          ET.register_namespace('android',android)
+          ET.register_namespace('tools',tools)
+          t=ET.parse(p); root=t.getroot()
+          # Keep only the launcher filter; this QA package does not register live associations.
+          for activity in root.findall('./application/activity'):
+              for filt in list(activity.findall('intent-filter')):
+                  if not any(a.get('{'+android+'}name')=='android.intent.action.MAIN' for a in filt.findall('action')):
+                      activity.remove(filt)
+          for name in ['INTERNET','POST_NOTIFICATIONS','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS']:
+              name='android.permission.'+name
+              for el in list(root.findall('uses-permission')):
+                  if el.get('{'+android+'}name')==name: root.remove(el)
+              ET.SubElement(root,'uses-permission',{'{'+android+'}name':name,'{'+tools+'}node':'remove'})
+          t.write(p,encoding='utf-8',xml_declaration=True)
+          Path('android/app/google-services.json').unlink(missing_ok=True)
+          PY
+          npm run cap:public:sync -- android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cd ..
+          mkdir -p native-qa-evidence
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > native-qa-evidence/android-badging.txt
+          "$aapt" dump permissions "$apk" > native-qa-evidence/android-permissions.txt
+          grep -F "package: name='$WECARE_PUBLIC_APP_ID'" native-qa-evidence/android-badging.txt
+          grep -F "application-label:'WECARE.DIGITAL'" native-qa-evidence/android-badging.txt
+          if grep -F 'android.permission.INTERNET' native-qa-evidence/android-permissions.txt; then
+            echo "Refusing to install any QA binary with network access"; exit 1
+          fi
+      - name: Provision actual Android emulator
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          echo no | avdmanager create avd --force --name wecare_public_qa --package 'system-images;android-35;google_apis;x86_64'
+          emulator -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/wecare-emulator.pid"
+          timeout 240 adb wait-for-device
+          for i in $(seq 1 100); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell input keyevent 82
+          adb shell dumpsys webviewupdate > native-qa-evidence/android-webview-version.txt
+          adb shell getprop ro.build.version.release > native-qa-evidence/android-os.txt
+      - name: Test actual System WebView, keyboard, Back and three cold starts
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          adb install "$apk"
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          for i in 1 2 3; do
+            python3 scripts/verify_android_public_webview.py
+            cp native-qa-evidence/android-webview.json "native-qa-evidence/launch-$i.json"
+            cp native-qa-evidence/android-webview.png "native-qa-evidence/launch-$i.png"
+          done
+          python3 - <<'PY'
+          import os,json,statistics
+          from pathlib import Path
+          p=Path('native-qa-evidence')
+          runs=[json.loads((p/f'launch-{i}.json').read_text()) for i in range(1,4)]
+          assert all(r['actualWebView'] and r['keyboard'] and r['backClosedMenu'] and not r['physicalDevice'] for r in runs)
+          evidence={'sourceRevision':os.environ['SOURCE_REVISION'],'qaOnlyAppId':os.environ['WECARE_PUBLIC_APP_ID'],'offlineOnly':True,'actualWebView':True,'physicalDevice':False,'nativeAuthVerified':False,'releaseIdentityVerified':False,'coldLaunchSamples':runs,'medianWebViewReadyPollingMs':statistics.median(r['webViewReadyPollingMs'] for r in runs)}
+          (p/'offline-android-summary.json').write_text(json.dumps(evidence,indent=2))
+          print('ANDROID_OFFLINE_QA '+json.dumps(evidence))
+          PY
+      - name: Retain evidence, not a distributable APK
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: offline-android-webview-1214
+          path: |
+            native-qa-evidence/
+            ${{ runner.temp }}/wecare-emulator.log
+          retention-days: 7
+      - name: Stop isolated emulator
+        if: always()
+        run: adb emu kill || true
