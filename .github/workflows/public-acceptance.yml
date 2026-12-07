@@ -23,6 +23,7 @@ on:
       - 'src/styles/public-commerce-foundation.css'
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
+      - 'scripts/audit_export_copy.mjs'
       - 'scripts/verify_phase7_vault_handoff.mjs'
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
@@ -246,6 +247,10 @@ jobs:
         env:
           PUBLIC_SEO_REPORT: ${{ runner.temp }}/seo-report.json
         run: node scripts/verify_static_seo.mjs out
+      - name: Audit exported copy
+        env:
+          PUBLIC_COPY_REPORT: ${{ runner.temp }}/copy-report.json
+        run: node scripts/audit_export_copy.mjs out
       - name: Inspect public assets
         if: ${{ !cancelled() && steps.ready.outputs.ok == 'true' }}
         run: python3 scripts/audit_public_assets.py --export-dir out --revision "$(git rev-parse HEAD)" --output "$RUNNER_TEMP/assets.json"
