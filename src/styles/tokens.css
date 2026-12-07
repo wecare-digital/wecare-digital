@@ -290,6 +290,14 @@
   --public-mobile-hero-top: 48px;
   --public-mobile-form-font-size: 16px;
   --public-mobile-supporting-size: var(--public-supporting-size);
+  /* Approved Home scale, shared by public pages and equivalent staff roles.
+   * Consumer selectors keep compact data and extreme-reflow exceptions. */
+  --public-enlarged-hero-size: clamp(30px,10.3vw,44px);
+  --public-enlarged-section-size: clamp(30px,8vw,36px);
+  --public-enlarged-feature-size: clamp(24px,6.2vw,26px);
+  --public-enlarged-body-size: 22px;
+  --public-enlarged-form-size: 18px;
+  --public-enlarged-cta-size: 20px;
 
   /* Font Sizes */
   --text-xs: 12px;
@@ -1080,4 +1088,8 @@ body {
 }
 @media (min-width:280px) and (max-width:340px) {
   :root { --public-menu-row-size: 20px; }
+}
+
+@media (min-width:280px) and (horizontal-viewport-segments:2) {
+  :root { --public-enlarged-hero-size:34px; --public-enlarged-section-size:32px; }
 }

@@ -518,3 +518,26 @@
 @media(forced-colors:active){
   .workspace-shell [data-workspace-dialog]:focus-visible{outline-color:Highlight}
 }
+
+/* Unified mobile staff roles. Keep scoped tables, semantic status, raw controls
+   and public design-reference gallery behavior; no auth or business changes. */
+@media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+  .workspace-shell {
+    --public-body-size:var(--public-enlarged-body-size);
+    --public-mobile-hero-size:var(--public-enlarged-hero-size);
+    --public-mobile-section-size:var(--public-enlarged-section-size);
+    --public-mobile-card-size:var(--public-enlarged-feature-size);
+    --public-feature-heading-size:var(--public-enlarged-feature-size);
+    --public-mobile-form-font-size:var(--public-enlarged-form-size);
+    --public-mobile-cta-font-size:var(--public-enlarged-cta-size);
+    --public-responsive-cta-size:var(--public-enlarged-cta-size);
+  }
+  .workspace-shell.layout .workspace-main :is(.ps-title,.comms-head h1,.commerce-head h1,.service-head h1,.workspace-page-head h1,.tk-h1){font-size:var(--public-enlarged-hero-size)!important;line-height:1.1!important;overflow-wrap:anywhere}
+  .workspace-shell.layout .workspace-main :is(.ps-subtitle,.comms-head p:not(.comms-eyebrow),.commerce-head>div>p:last-child,.service-head>div>p:last-child,.workspace-page-head>p:last-child,.tk-sub){font-size:var(--public-enlarged-body-size)!important}
+  .workspace-shell.layout .workspace-main :is(.ps-tab,.comms-tabs button,.commerce-tabs button,.service-tabs button,.ledger-switch button){font-size:var(--public-menu-row-size)!important;min-height:44px!important}
+  .workspace-shell.layout .workspace-main :is(label,.ui-field-label){font-size:16px!important}
+  .workspace-shell.layout .workspace-main :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color]),textarea,select,.ui-select-trigger,button[role=combobox]):not(:where([data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *,[data-public-design-scope] *, .amplify-input, .amplify-select)){font-size:var(--public-enlarged-form-size)!important}
+  .workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > thead > tr > th{font-size:16px!important}
+  .workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > :is(th,td){font-size:18px!important}
+  .workspace-shell [data-workspace-dialog] .ui-modal-title{font-size:var(--public-enlarged-feature-size)!important}
+}

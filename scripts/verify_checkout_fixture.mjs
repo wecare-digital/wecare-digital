@@ -1360,8 +1360,7 @@ try {
 console.log('Checkout fixture summary: '+JSON.stringify({engine,failures,scenes:evidence.length,syntheticOnly:true}));
 assert.equal(failures.length,0,failures.join('\n'));
 if (engine === 'chromium' && process.env.PUBLIC_QA_F004_ONLY !== '1' && (snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1')) {
-  // Focused transaction QA samples a fresh script-free copy of the actual Home
-  // document without its single route-local pilot stylesheet; never alter the
-  // production CSS or weaken the exact transaction reference assertions.
+  // Focused transaction QA compares actual unmodified rendered Home and
+  // transaction documents using the same approved responsive role tokens.
   await import('./verify_focused_transactions.mjs');
 }

@@ -1,14 +1,14 @@
-/** Route-lifetime style: render only on Home until the device pilot is approved. */
+/** Home-specific presentation uses the same shared approved mobile type tokens. */
 export default function HomeMobilePilotStyles() {
   return <style jsx global>{`
-/* Home-only pilot: mounted by HomePage, never by other routes or Workspace. */
+/* Home-specific runtime and closing-panel presentation; shared type roles are promoted in the public shell. */
 @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
-  main.home-shell{--public-body-size:22px;--public-feature-heading-size:clamp(24px,6.2vw,26px);--home-pilot-section-size:clamp(30px,8vw,36px)}
-  main.home-shell .home-head{font-size:clamp(30px,10.3vw,44px);line-height:1.1}
+  main.home-shell{--public-body-size:var(--public-enlarged-body-size);--public-feature-heading-size:var(--public-enlarged-feature-size);--home-pilot-section-size:var(--public-enlarged-section-size)}
+  main.home-shell .home-head{font-size:var(--public-enlarged-hero-size);line-height:1.1}
   main.home-shell .home-head-line{white-space:normal;overflow-wrap:anywhere}
   main.home-shell .home-flow-title,main.home-shell .cb.home-close .home-close-title{font-size:var(--home-pilot-section-size);max-width:100%}
   main.home-shell .home-flow-list strong{font-size:var(--public-feature-heading-size)}
-  main.home-shell .cb.home-close .home-close-cta{font-size:20px;white-space:normal}
+  main.home-shell .cb.home-close .home-close-cta{font-size:var(--public-enlarged-cta-size);white-space:normal}
   main.home-shell .cb.home-close .home-close-eyebrow{font-size:16px}
   main.home-shell .wt-wrap .wt-request,main.home-shell .wt-wrap .wt-call-text{font-size:18px}
   main.home-shell .wt-wrap .wt-line-text,main.home-shell .wt-wrap .wt-ai-text,main.home-shell .wt-wrap .wt-lane-name,main.home-shell .wt-wrap .wt-rollup-item{font-size:17px}
@@ -21,10 +21,6 @@ export default function HomeMobilePilotStyles() {
   .wc-langbar[data-wc-no-translate="true"] .wc-pill .wc-chip,
   .wc-langbar[data-wc-no-translate="true"] .wc-panel .wc-search input,
   .wc-langbar[data-wc-no-translate="true"] .wc-panel .wc-row{font-size:18px}
-}
-@media (horizontal-viewport-segments:2){
-  main.home-shell .home-head{font-size:34px}
-  main.home-shell{--home-pilot-section-size:32px}
 }
   `}</style>;
 }

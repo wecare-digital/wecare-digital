@@ -357,7 +357,7 @@
  * forms without overriding search controls, the language widget, provider
  * payment UI, native checkbox/radio/file affordances or staff workspaces. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-body-size); }
-@media(max-width:767px) { :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-mobile-form-font-size); } }
+@media(max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2) { :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) { --public-form-field-size: var(--public-mobile-form-font-size); } }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input:not([type="hidden"]), .sr-form textarea, .sr-form select,
   [data-public-form-field],

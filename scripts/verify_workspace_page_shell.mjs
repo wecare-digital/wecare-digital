@@ -18,7 +18,7 @@ function Fixture(){
  const [changes,setChanges]=useState(0);
  return <div className="layout workspace-shell"><main className="main-content workspace-main"><div className="inner-content-container">
   <PageShell title="Workspace example" subtitle="Synthetic records only." tabs={tabs} activeTab={selected} onTabChange={id=>{setSelected(id);setChanges(n=>n+1);}} actions={<button type="button" onClick={()=>setSelected('c')}>External selection</button>}>
-   {id=><section><p id="active-value">{id}</p><p id="changes">{changes}</p><button type="button">Panel action</button></section>}
+   {id=><section><p id="active-value">{id}</p><p id="changes">{changes}</p><button type="button">Panel action</button><label htmlFor="type-fixture">Record name</label><input id="type-fixture" type="text" /></section>}
   </PageShell>
   <PageShell title="Embedded" tabs={tabs} showChrome={false}>{id=><p id="embedded-value">{id}</p>}</PageShell>
  </div></main></div>
@@ -26,8 +26,8 @@ function Fixture(){
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}}).outputFiles[0].text;
   const evidence=[];
-  for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold',width:280,height:653},{name:'rtl',width:390,height:844,rtl:true},{name:'forced-colors',width:390,height:844,forcedColors:'active'}]){
-    const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',forcedColors:scenario.forcedColors||'none',serviceWorkers:'block'});
+  for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold',width:280,height:653},{name:'small-phone',width:320,height:740},{name:'touch-tablet',width:720,height:900},{name:'touch-landscape',width:844,height:390},{name:'rtl',width:390,height:844,rtl:true},{name:'forced-colors',width:390,height:844,forcedColors:'active'}]){
+    const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},hasTouch:scenario.width<=1024,reducedMotion:'reduce',forcedColors:scenario.forcedColors||'none',serviceWorkers:'block'});
     const page=await context.newPage(), requests=[],errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await context.route('**/*',r=>{requests.push(r.request().method()+' '+new URL(r.request().url()).origin);return r.abort();});
@@ -41,6 +41,11 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
       const list=page.getByRole('tablist',{name:'Workspace example sections'});
       const a=list.getByRole('tab',{name:'Overview',exact:true}), b=list.getByRole('tab',{name:'Records',exact:true}), c=list.getByRole('tab',{name:'History',exact:true}), d=list.getByRole('tab',{name:'Configuration and settings',exact:true});
       await a.waitFor();
+      const type=await page.evaluate(()=>Object.fromEntries(Object.entries({title:'.ps-title',narrative:'.ps-subtitle',tab:'.ps-tab',input:'#type-fixture',label:'label[for=type-fixture]'}).map(([role,selector])=>[role,parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)])));
+      if(scenario.width>=280&&scenario.width<=1024){
+        assert.ok(Math.abs(type.title-Math.min(44,Math.max(30,scenario.width*.103)))<.06,scenario.name+' title '+JSON.stringify(type));
+        assert.equal(type.narrative,22);assert.equal(type.tab,scenario.width<=340?20:22);assert.equal(type.input,18);assert.equal(type.label,16);
+      }
       const waitSelected=async(tab,value,changes)=>{
         await page.waitForFunction(v=>document.querySelector('#active-value')?.textContent===v.value&&document.querySelector('#changes')?.textContent===String(v.changes),{value,changes});
         assert.equal(await tab.getAttribute('aria-selected'),'true');
@@ -74,7 +79,7 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
       assert.deepEqual(violations,[],scenario.name+' Workspace accessibility');
       assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
       await page.screenshot({path:join(output,'workspace-'+scenario.name+'.png'),animations:'disabled'});
-      evidence.push({...scenario,geometry,violations});
+      evidence.push({...scenario,geometry,type,violations});
       console.log('Workspace '+scenario.name+': manual activation, focus, panel association, controlled state, geometry and accessibility passed');
     }catch(error){await page.screenshot({path:join(output,'workspace-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});throw error;}
     finally{await context.close();}
