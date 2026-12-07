@@ -534,7 +534,7 @@ try{
          for(const field of await inputs.all()){
            if(await field.isVisible()) {
              const skin=await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];});
-             assert.deepEqual(skin,['rgba(0, 0, 0, 0)','0px','0px','2px','0px'],item+' shared underline field surface');
+             assert.deepEqual(skin,['rgba(0, 0, 0, 0)','1px','1px','1px','1px'],item+' shared outlined field surface');
            }
          }
        });
@@ -669,8 +669,8 @@ try{
         assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
         // Public request fields share the same continuous surface. No submit, provider call or record.
         await phone.focus();
-        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
-        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['0px','0px','2px','0px','none']);
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(26, 58, 42)');
+        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['2px','2px','2px','2px','none']);
         await phone.blur();
         const ordinaryTint=await page.evaluate(()=>{
           const fixture=document.createElement('div');
@@ -750,8 +750,8 @@ try{
           const field=form.getByRole('textbox',{name:note,exact:true});
           assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
-          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
-          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','0px','0px','2px','0px','none']);
+          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await field.elementHandle());
+          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','2px','2px','2px','2px','none']);
           assert.equal(await form.getByText(sku,{exact:true}).count(),1);
           assert.equal(await form.locator('.receipt-items li > span').count(),0);
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);

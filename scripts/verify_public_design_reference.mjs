@@ -306,7 +306,7 @@ try {
         const s = getComputedStyle(el);
         return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
       });
-      if (!scenario.forcedColors) assert.equal(fieldStyle.radius, '0px');
+      if (!scenario.forcedColors) assert.equal(fieldStyle.radius, '4px');
       assert.ok(fieldStyle.height >= 116, scenario.name + ': focused multiline geometry ' + JSON.stringify(fieldStyle));
       assert.ok(Math.abs(fieldStyle.height - fieldGeometry.height) <= 1 && Math.abs(fieldStyle.width - fieldGeometry.width) <= 1, 'Focus must not change field dimensions');
       if (scenario.forcedColors) {
@@ -314,10 +314,10 @@ try {
       } else {
         assert.equal(fieldStyle.background, 'rgba(0, 0, 0, 0)');
         assert.equal(fieldStyle.outlineStyle, 'none');
-        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await sampleNote.elementHandle());
         assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline','Keyboard focus also emphasizes existing label');
         assert.equal(fieldStyle.shadow, 'none');
-        assert.deepEqual(fieldStyle.borders, ['0px','0px','2px','0px']);
+        assert.deepEqual(fieldStyle.borders, ['2px','2px','2px','2px']);
         assert.equal(fieldStyle.image, 'none');
       }
       await sampleSubmit.focus();
@@ -325,8 +325,8 @@ try {
       if (!scenario.forcedColors) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
-        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(229, 231, 235)',await sampleNote.elementHandle());
-        assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to light underline on blur');
+        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await sampleNote.elementHandle());
+        assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to resting outline on blur');
       }
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();
