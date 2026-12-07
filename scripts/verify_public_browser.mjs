@@ -173,7 +173,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
 
 // The legal sidebar is narrower than the global menu, but its real controls
 // must share a row at supported viewport widths. Voice feedback can still use
-// a separate row; check the ordinary idle and populated toolbar here.
+// a separate row; check the full-width toolbar, text disclosure and stable number accents.
 async function assertLegalSearchToolbar(field, name) {
   const geometry = await field.evaluate(el => {
     const shell = el.parentElement;
@@ -182,17 +182,26 @@ async function assertLegalSearchToolbar(field, name) {
     const toggle = panel.querySelector('.lgd-toc-summary');
     const list = panel.querySelector('.lgd-toc-list');
     const rect = node => node?.getBoundingClientRect();
-    const input = rect(el), frame = rect(shell), disclosure = rect(toggle), contents = rect(list);
+    const input = rect(el), frame = rect(shell), header = rect(toolbar), disclosure = rect(toggle), contents = rect(list);
     const accessories = [...shell.querySelectorAll('button.public-search-clear,button.voice-search-mic')]
       .filter(node => node.getClientRects().length).map(rect);
     const centerY = r => (r.top + r.bottom) / 2;
+    const palette = ['#f8d477','#d8b8f7','#acdf9e','#93c5fd','#d1f470'];
+    const numbered = [...(list?.querySelectorAll(':scope > li') || [])]
+      .map(row => row.querySelector('.lgd-toc-num')).filter(Boolean);
     return {
       noLeadingIcon: toolbar.children.length === 1 && toolbar.firstElementChild === shell,
       row: input.width > 0 && accessories.every(r => Math.abs(centerY(r) - centerY(input)) <= 2),
-      disclosure: disclosure.width >= 44 && disclosure.height >= 44
-        && Math.abs(centerY(disclosure) - centerY(input)) <= 4
-        && (frame.right <= disclosure.left + 1 || disclosure.right <= frame.left + 1),
-      contentsBelow: !contents?.height || contents.top >= frame.bottom - 1,
+      fullWidth: Math.abs(frame.left - header.left) <= 1 && Math.abs(frame.right - header.right) <= 1,
+      disclosureBelow: disclosure.width >= 44 && disclosure.height >= 44
+        && disclosure.top >= frame.bottom - 1 && !toggle.querySelector('svg')
+        && toggle.textContent.includes('Contents'),
+      contentsBelow: !contents?.height || contents.top >= disclosure.bottom - 1,
+      palette: numbered.every(node => {
+        const number = Number(node.textContent.trim().split('.')[0]);
+        return getComputedStyle(node).getPropertyValue('--lgd-index-accent').trim().toLowerCase()
+          === palette[(number - 1) % palette.length];
+      }),
     };
   });
   for (const [check, passed] of Object.entries(geometry)) {
