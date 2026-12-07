@@ -26,8 +26,12 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          test -n "$GH_TOKEN"
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::AUTOMERGE_TOKEN is unavailable."
+            exit 1
+          fi
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/run.json
+          echo "Checking completed verification run $RUN_ID."
           # Accept exactly one same-repository PR against the production branch.
           # If GitHub omits the association, fail closed rather than guessing.
           if ! jq -e '.event == "pull_request" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/release-verify.yml" and (.pull_requests | length == 1)' /tmp/run.json >/dev/null; then
@@ -38,7 +42,10 @@ jobs:
           tested_head="$(jq -r '.pull_requests[0].head.sha' /tmp/run.json)"
           tested_base="$(jq -r '.pull_requests[0].base.sha' /tmp/run.json)"
           run_head="$(jq -r '.head_sha' /tmp/run.json)"
-          test "$tested_head" = "$run_head"
+          if ! [[ "$tested_head" =~ ^[0-9a-f]{40}$ && "$tested_base" =~ ^[0-9a-f]{40}$ && "$number" =~ ^[0-9]+$ ]] || [ "$tested_head" != "$run_head" ]; then
+            echo "::notice::Verification metadata is incomplete or revision-mismatched; fresh verification required."
+            exit 0
+          fi
           gh api "repos/$GITHUB_REPOSITORY/pulls/$number" > /tmp/pr.json
           current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
           if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg head "$tested_head" --arg base "$tested_base" \
@@ -69,5 +76,22 @@ jobs:
           fi
           # Recheck revision immediately before the guarded merge. A move of the
           # head is also rejected by gh's match-head-commit option.
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')" = "$tested_base"
-          gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$tested_head"
+          current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
+          if [ "$current_base" != "$tested_base" ]; then
+            echo "::notice::Production advanced during verification; fresh verification required."
+            exit 0
+          fi
+          if gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$tested_head"; then
+            echo "Verified PR #$number merged."
+          else
+            # Concurrent merges or updated PRs are benign stale work, not a build defect.
+            # A genuine permission/protection/merge error for the same open revision must still fail.
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" > /tmp/pr-after.json
+            current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
+            if jq -e --arg head "$tested_head" '.state != "open" or .draft or .head.sha != $head' /tmp/pr-after.json >/dev/null || [ "$current_base" != "$tested_base" ]; then
+              echo "::notice::PR closed, moved, became draft, or production advanced while merging; no stale merge retried."
+              exit 0
+            fi
+            echo "::error::Verified PR #$number could not merge; inspect the preceding GitHub CLI error and required checks."
+            exit 1
+          fi
