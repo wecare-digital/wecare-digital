@@ -20,7 +20,7 @@ assert.equal(model(1,2.9).pages,2);
 const require=createRequire(import.meta.url);
 function component(name){
  const code=buildSync({entryPoints:['src/components/ui/'+name+'.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
- const module={exports:{}};new Function('require','module','exports',code)(require,module,module.exports);return module.exports.default;
+ const loaded={exports:{}};new Function('require','module','exports',code)(require,loaded,loaded.exports);return loaded.exports.default;
 }
 const Table=component('Table'), Pagination=component('Pagination'), Grid=component('WorkspaceMetricGrid');
 const data=[{id:'a',amount:'123.45'},{id:'b',amount:'—'}], columns=[{key:'id',header:'ID'},{key:'amount',header:'Amount',align:'end'}];

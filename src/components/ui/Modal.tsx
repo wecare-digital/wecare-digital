@@ -41,7 +41,9 @@ const Modal: React.FC<ModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const pressStartedOnOverlay = useRef(false);
   const optionsRef = useRef({ onClose, closeOnEsc });
-  optionsRef.current = { onClose, closeOnEsc };
+  useEffect(() => {
+    optionsRef.current = { onClose, closeOnEsc };
+  }, [onClose, closeOnEsc]);
 
   useEffect(() => {
     if (!isOpen || !modalRef.current) return;
