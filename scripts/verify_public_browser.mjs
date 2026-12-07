@@ -474,9 +474,16 @@ try {
                 sku:el.querySelector('.shop-card-sku')?.textContent,
                 label:link?.textContent,href:link?.getAttribute('href'),
                 actionWidth:link?.getBoundingClientRect().width,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
-                fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius};
+                fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
+                logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
+                logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
+                titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.fill==='rgba(209, 244, 112, 0.22)'&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            const cataloguePaint=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
+            assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
+            const homeMarkUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
+            assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/#request=')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
@@ -493,17 +500,19 @@ try {
             await page.waitForFunction(()=>{const el=document.querySelector('.shop-grid'), slider=document.querySelector('.shop-progress input');return Math.abs(el.scrollLeft)<=2&&Number(slider?.value)===0;});
             await grid.evaluate(el=>{el.scrollLeft=(getComputedStyle(el).direction==='rtl'?-1:1)*(el.scrollWidth-el.clientWidth)/2;});
             await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.shop-progress input')?.value)-50)<=1);
-            const first=cards[0];
+            const first=cards[3]; // A non-first slot must keep its colour when filtered.
             const search=page.locator('#shop-q');
             await search.fill(first.sku.slice(5));
             await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-sku')?.textContent===sku,first.sku);
             await progress.waitFor({state:'detached'});
+            assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
             await search.fill('zzzz-no-catalogue-match-9372');
             await page.locator('.shop-empty').waitFor({state:'visible'});
             assert.equal(await progress.count(),0,name+': empty results have no progress slider');
             await search.fill('');
             await page.waitForFunction(n=>document.querySelectorAll('.shop-card').length===n,cards.length);
+            assert.deepEqual(await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor)),cards.map(c=>c.fill),name+': clear restores original palette order');
             await progress.waitFor({state:'visible'});
             await page.waitForFunction(()=>Math.abs(document.querySelector('.shop-grid').scrollLeft)<=2&&Number(document.querySelector('.shop-progress input')?.value)===0);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+': no document overflow after catalogue navigation');
