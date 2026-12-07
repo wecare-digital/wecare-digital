@@ -186,7 +186,10 @@ try {
       // Require actual focus and the approved frame without a dark perimeter.
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(255, 255, 255)', await search.elementHandle());
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).outlineStyle === 'none', await search.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => {
+        const style = getComputedStyle(el.parentElement);
+        return style.outlineStyle === 'none' && style.outlineWidth === '0px';
+      }, await search.elementHandle(), { timeout: 5000 });
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(255, 255, 255)','Shared white frame');
