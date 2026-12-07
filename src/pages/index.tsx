@@ -59,6 +59,7 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
 
 import React, { useRef } from 'react';
 import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
+import { PUBLIC_BRAND_LOGO_URL } from '../components/BrandLockup';
 import Head from 'next/head';
 // next/link, not a bare <a>, for the one internal link on this page. The mega-menu and the
 // product CTAs still use <a> - they escape @next/next/no-html-link-for-pages only because
@@ -176,6 +177,7 @@ const HomePage: React.FC = () => {
           and the root is the one canonical that cannot be derived from a pathname. */}
       <Head>
         <link rel="canonical" key="canonical" href="https://wecare.digital/" />
+        <link rel="preload" as="image" href={ PUBLIC_BRAND_LOGO_URL } fetchPriority="high" key="public-brand-logo" />
       </Head>
       {/* NO aria-label ON <main>. It carried aria-label="WECARE.DIGITAL home", which was
           character-for-character the same as the header's home link (Header.tsx:299). A

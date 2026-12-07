@@ -42,7 +42,7 @@ export function profileFrom ( reply: ProfileReply ): CheckoutProfileValue | null
 export type ProfileRead = { kind: 'ok'; reply: ProfileReply } | { kind: 'expired' } | { kind: 'failed' };
 
 /** Read only: the authenticated server resolves the owner; no phone/id from the browser. */
-export async function readCustomerProfile ( accessToken: string, signal?: AbortSignal ): Promise<ProfileRead> {
+async function fetchCustomerProfile ( accessToken: string, signal?: AbortSignal ): Promise<ProfileRead> {
   try {
     const response = await fetch( PROFILE_READ_URL, {
       method: 'POST', cache: 'no-store', signal,
@@ -55,6 +55,27 @@ export async function readCustomerProfile ( accessToken: string, signal?: AbortS
     if ( !reply || ![ 'PROFILE_READY', 'PROFILE_REQUIRED' ].includes( String( reply.status ) ) ) return { kind: 'failed' };
     return { kind: 'ok', reply };
   } catch { return { kind: 'failed' }; }
+}
+
+/** Share simultaneous non-cancellable, read-only requests for the exact token.
+ * No persistent profile cache: every later read revalidates with the server.
+ * Cancellable calls retain independent AbortSignals and lifetime guarantees. */
+const profileReads = new Map<string, Promise<ProfileRead>>();
+export async function readCustomerProfile ( accessToken: string, signal?: AbortSignal ): Promise<ProfileRead> {
+  if ( signal || typeof window === 'undefined' || !accessToken ) return fetchCustomerProfile( accessToken, signal );
+  let pending = profileReads.get( accessToken );
+  if ( !pending ) {
+    const controller = new AbortController();
+    const deadline = window.setTimeout( () => controller.abort(), 15000 );
+    pending = fetchCustomerProfile( accessToken, controller.signal ).finally( () => {
+      window.clearTimeout( deadline );
+      if ( profileReads.get( accessToken ) === pending ) profileReads.delete( accessToken );
+    } );
+    profileReads.set( accessToken, pending );
+  }
+  const result = await pending;
+  // A shared transport must not give consumers a shared mutable profile.
+  return result.kind === 'ok' ? { kind: 'ok', reply: { ...result.reply, address: result.reply.address ? { ...result.reply.address } : result.reply.address } } : result;
 }
 
 /** Cart callers retain the existing nonthrowing readiness contract. */
