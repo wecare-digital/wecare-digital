@@ -6,7 +6,8 @@ import { authCountryPanelGeometry } from '../../lib/authCountryPanelGeometry';
 import { menuViewportWithinPane } from '../../lib/publicMenuGeometry';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel } from '../../lib/customerMenuActions';
 import type { CustomerMenuAction } from '../../lib/customerMenuActions';
-import { orderRequestForLabel, orderRequestMenuHref, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { orderRequestForLabel, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { requestHref } from '../../lib/orderActionRoute';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../../lib/navigationSearch';
 import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
 
@@ -79,7 +80,7 @@ const OTHER_ACTIONS: readonly Action[] = [
     icon: 'referral', keywords: 'refer referral partner earn reward' },
   { label: 'View Response', subtitle: 'Read your replies', href: '/orders/',
     icon: 'response', keywords: 'submit request response reply shared updates history' },
-  { label: 'Contribute', subtitle: 'Give back', href: CUSTOMER_MENU_HREFS.contribute,
+  { label: 'Contribute', subtitle: 'Give back', href: '/orders/',
     icon: 'rupee', keywords: 'contribute give back voluntary payment' },
 ];
 
@@ -210,8 +211,16 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
   const invoices = matching( invoiceActions );
   const count = requests.length + shipments.length + other.length + invoices.length;
 
+  const actionHref = ( action: Action ) => {
+    const request = orderRequestForLabel( action.label );
+    if ( request ) return requestHref( request.id === 'vault' ? { action: request.id } : { action: request.id, order: orderNumber } );
+    const service = menuActionForLabel( action.label );
+    if ( service ) return requestHref( { action: service } );
+    if ( action.label === 'Contribute' ) return requestHref( { action: 'contribute' } );
+    return action.href;
+  };
   const onNavigate = ( event: React.MouseEvent<HTMLAnchorElement>, action: Action ) => {
-    // Open an attached service form on a deliberate row action. No invitation
+    // Open the selected Request page on a deliberate row action. No invitation
     // or payment is dispatched by opening the menu item; the form owns that
     // explicit follow-up action. Modified clicks retain their links.
     if ( !action.external && action.href === '/orders/' && isPrimaryMenuActivation( event ) ) {
@@ -284,7 +293,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           </div>
           <div className="orm-entries">
             { requests.map( action => (
-              <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item"
+              <a key={ action.label } href={ actionHref( action ) } className="orm-item"
                 onClick={ event => onNavigate( event, action ) }>
                 <svg className={ ICONS[ action.icon ].filled ? 'orm-icon orm-icon-fill' : 'orm-icon' }
                   viewBox={ ICONS[ action.icon ].viewBox } aria-hidden="true" focusable="false">
@@ -311,7 +320,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                   </svg>
                 </div>
                 { shipments.map( action => (
-                  <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item orm-child"
+                  <a key={ action.label } href={ actionHref( action ) } className="orm-item orm-child"
                     onClick={ event => onNavigate( event, action ) }>
                     <svg className="orm-icon orm-sub-icon" viewBox={ ICONS.subnav.viewBox }
                       aria-hidden="true" focusable="false">
@@ -354,7 +363,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 </svg>
               </button>
             ) : (
-              <a key={ action.label } href={ orderRequestMenuHref( action.label, action.href ) } className="orm-item" aria-label={ action.label === 'Review & Pay' ? action.label : undefined }
+              <a key={ action.label } href={ actionHref( action ) } className="orm-item" aria-label={ action.label === 'Review & Pay' ? action.label : undefined }
                 onClick={ event => onNavigate( event, action ) }>
                 <svg className={ ICONS[ action.icon ].filled ? 'orm-icon orm-icon-fill' : 'orm-icon' } viewBox={ ICONS[ action.icon ].viewBox }
                   aria-hidden="true" focusable="false">
