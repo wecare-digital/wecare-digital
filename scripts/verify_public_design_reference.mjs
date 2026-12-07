@@ -187,6 +187,13 @@ try {
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(255, 255, 255)', await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).outlineStyle === 'none', await search.elementHandle());
+      if (scenario.forcedColors) {
+        assert.ok(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),'Forced-colours emulation is active');
+        await page.waitForFunction(el => {
+          const style = getComputedStyle(el.parentElement);
+          return !['none','hidden'].includes(style.outlineStyle) && parseFloat(style.outlineWidth) >= 2;
+        }, await search.elementHandle(), {timeout:3000});
+      }
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(255, 255, 255)','Shared white frame');
