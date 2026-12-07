@@ -171,7 +171,7 @@ export default function OrderRequestPage (): React.ReactElement {
   }, [ router.isReady, router.asPath ] );
   // The static export and unresolved session render no service-specific hero,
   // loading panel, form or price. A valid session is required to mount them.
-  if ( !resolved ) return <><Head><title>WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true" /></>;
+  if ( !resolved ) return <><Head><title>WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Request</h1></main></>;
   if ( selection?.action === 'review-pay' && selection.invoice ) return <CheckoutDue key={ selection.invoice } invoiceId={ selection.invoice } requestPage />;
   return <>
     <Head><title>Request | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>

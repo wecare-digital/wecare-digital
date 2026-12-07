@@ -425,7 +425,7 @@ export default function OrdersPage (): React.ReactElement {
     linkSettled && ( view === 'ready' || view === 'empty' ) ? token : '', expire );
   // Direct visits also fail closed: do not flash the Orders hero or table
   // while resolving the customer session or forwarding a legacy action.
-  if ( !signedIn ) return <><PageMeta title="Your orders" description="Your orders, payment status and invoices in one place." path="/orders/" /><main aria-busy="true" /></>;
+  if ( !signedIn ) return <><PageMeta title="Your orders" description="Your orders, payment status and invoices in one place." path="/orders/" /><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Your orders</h1></main></>;
   return (
     <>
       <PageMeta
