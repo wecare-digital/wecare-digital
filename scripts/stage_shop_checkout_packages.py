@@ -1,12 +1,14 @@
 """Stage deterministic checkout Lambda zips; NEVER publish or move a live alias.
 
 This is a narrowly scoped build helper. It packages the exact reviewed source
-that Amplify already cloned and writes versioned checkout and customer-invoice binaries + sha manifest.
+that Amplify already cloned and writes versioned checkout, invoice and staff
+catalogue-admin binaries plus a candidate checksum manifest.
 Only a separate explicit, revision-checked AWS release promotes any bundle.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -18,7 +20,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts import deploy_all_lambdas as deploy
 
-TARGETS = ("wecare-commerce", "wecare-checkout", "wecare-invoice-engine", "wecare-customer-invoice")
+TARGETS = ("wecare-commerce", "wecare-checkout", "wecare-invoice-engine",
+           "wecare-customer-invoice", "wecare-native-catalog-admin")
 
 
 def main() -> None:
@@ -60,11 +63,23 @@ def main() -> None:
                              "lambda_utils/ecommerce/website_drop_docs_invoice.py"}
             if not required_f003 <= set(members):
                 raise SystemExit("Native F003 upload module missing from staged package")
-        sha = hashlib.sha256(data).hexdigest()
+        if name == "wecare-native-catalog-admin":
+            required_admin = {
+                "handler.py",
+                "lambda_utils/middleware.py",
+                "lambda_utils/ecommerce/express_policy.py",
+                "lambda_utils/ecommerce/unified_pricing.py",
+                "lambda_utils/ecommerce/contribute_taxable.py",
+            }
+            if not required_admin <= set(members):
+                raise SystemExit("Catalogue-admin package missing staff auth or pricing modules")
+        digest = hashlib.sha256(data)
+        sha = digest.hexdigest()
         path = out / (name + ".zip")
         path.write_bytes(data)
         summary["packages"][name] = {
             "file": path.name, "sha256": sha,
+            "codeSha256": base64.b64encode(digest.digest()).decode("ascii"),
             "bytes": len(data), "members": len(members),
         }
     if summary["packages"]["wecare-commerce"]["sha256"] != (

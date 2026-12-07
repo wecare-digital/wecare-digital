@@ -22,6 +22,7 @@
     linear-gradient(var(--public-search-field-surface),var(--public-search-field-surface)) content-box,
     var(--public-bg);
   box-shadow:var(--public-picker-panel-shadow);
+  outline:0 none;
 }
 /* Keep the approved shell unchanged while typing. The editable field has a
  * visible forest caret; accessories and results retain their own keyboard focus.

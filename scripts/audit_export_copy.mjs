@@ -8,10 +8,11 @@ import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve,relative} from 'node:path';
 import {tmpdir} from 'node:os';
 import {exportedRoutes,extractExportLinks,reviewExportLinks} from './export_link_review.mjs';
+import {editorialText,repeatedWords} from './export_editorial_text.mjs';
 
 const root=resolve(process.argv[2]||'out');
 const typos=/\b(?:recieve|recieved|seperate|occured|definately|sucessful|sucessfully|adress|grammer|accomodation|enviroment|tommorow)\b/gi;
-const repeated=/\b(the|and|to|of|a|an|is)\s+\1\b/gi;
+
 const style=/\b(?:organization|organizations|organize|organized|color|colors|behavior|behaviors|center|centers|customize|catalog)\b/gi;
 const findings=[];
 let pages=0;
@@ -36,11 +37,11 @@ async function walk(dir) {
     const clean=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style|pre|code|svg|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
     pageLinks.push({path,links:extractExportLinks(clean)});
     const labels=[...clean.matchAll(/\b(?:aria-label|placeholder|alt|title|content)=["']([^"']*)["']/gi)].map(m=>m[1]);
-    const copy=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&[a-z0-9#]+;/gi,' ');
-    const values=[copy,...labels].map(s=>s.replace(/\b(?:https?:\/\/|mailto:)\S+/gi,' '));
+    const copy=clean.replace(/<[^>]*>/g,' ');
+    const values=[copy,...labels].map(s=>editorialText(s).replace(/\b(?:https?:\/\/|mailto:)\S+/gi,' '));
     for(const value of values) {
       report(path,'spelling',typos,value);
-      report(path,'repeated word',repeated,value);
+      report(path,'repeated word',repeatedWords,value);
       report(path,'British/Indian English review',style,value);
     }
   }
