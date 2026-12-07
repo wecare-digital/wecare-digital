@@ -320,12 +320,15 @@ try {
         assert.deepEqual(fieldStyle.borders, ['2px','2px','2px','2px']);
         assert.equal(fieldStyle.image, 'none');
       }
+      // Keyboard focus and pointer hover are independent. On a narrow
+      // viewport scrolling can put the old pointer over the field.
+      await page.mouse.move(0,0);
       await sampleSubmit.focus();
       assert.ok(await sampleNote.evaluate(el => el.getBoundingClientRect().height >= 116), scenario.name + ': multiline height after blur');
       if (!scenario.forcedColors) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)', await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'Focus mark clears on blur');
-        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>!el.matches(':focus') && !el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to resting outline on blur');
       }
       await sampleSubmit.click();

@@ -21,6 +21,12 @@ function check(html,url,indexable){
   const robot=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content')).join(' ');
   const canon=tags(html,'link').filter(tag=>attr(tag,'rel').toLowerCase()==='canonical');
   if(titles.length!==1||!titles[0][1].trim()) errors.push('title');
+  const roots=tags(html,'html');
+  if(roots.length!==1||!/^en(?:-IN)?$/i.test(attr(roots[0],'lang'))) errors.push('default page language');
+  const editorial=[...titles.map(m=>m[1]),...desc.map(tag=>attr(tag,'content'))];
+  // Metadata must never contain broken encodings or template tokens. General
+  // grammar/translation quality still needs human review; do not guess names.
+  if(editorial.some(value=>/\uFFFD|\b(?:undefined|null)\b|\[object Object\]|\{\{[^}]+\}\}/i.test(value))) errors.push('editorial metadata');
   if(indexable&&(desc.length!==1||!attr(desc[0],'content').trim())) errors.push('description');
   if(indexable&&(canon.length!==1||attr(canon[0],'href')!==url)) errors.push('canonical');
   if(indexable===/\b(?:noindex|none)\b/i.test(robot)) errors.push('robots');
@@ -39,7 +45,7 @@ for(const url of urls){
   try{check(await readFile(join(dir,parsed.pathname.replace(/^\/+/,'').replace(/\/?$/,'/'),'index.html'),'utf8'),url,true);}
   catch(e){failures.push({url,errors:['missing export']});}
 }
-for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/']){
+for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){
   try{check(await readFile(join(dir,path.slice(1),'index.html'),'utf8'),origin+path,false);}
   catch{failures.push({url:origin+path,errors:['missing protected export']});}
 }
