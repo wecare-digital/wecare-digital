@@ -96,6 +96,16 @@ assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-require
 // Customer identity review is the same owned editor and read contract in Auth/Checkout.
 assert.ok(read('src/pages/auth.tsx').includes('AuthCustomerProfileReview') && read('src/pages/auth.tsx').includes('restoreSession()'), 'Auth must review after OTP / restore');
 assert.ok(read('src/components/public/AuthCustomerProfileReview.tsx').includes('requireAllDetails patchOptionalDetails') && read('src/components/public/AuthCustomerProfileReview.tsx').includes('checkoutDetailsComplete( next )'), 'Do not continue with incomplete details');
-assert.ok(read('src/components/Header.tsx').includes('menuAuthHref( orderRequestMenuHref('), 'Primary menu click checks the customer session');
+assert.ok(read('src/components/Header.tsx').includes('menuAuthHref( orderRequestMenuHref('), 'Protected primary menu click checks the customer session');
 assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMNS') && read('src/lib/customerMenuDestination.ts').includes('safeLocalReturnPath'), 'Menu return must not widen the backend allowlist');
 assert.ok(read('src/components/cart/CartPage.tsx').includes('profileArrivalChecked') && read('src/components/cart/CartPage.tsx').includes('setShowProfile( true )'), 'Checkout preloads the shared editor');
+
+const menuAccess = read('src/lib/customerMenuDestination.ts');
+assert.ok(menuAccess.includes('!destination || !requiresCustomerMenuAuth( destination )'), 'Public menu destinations do not enter Auth');
+assert.ok(menuAccess.includes('legacyPublicMenuReturn') && menuAccess.includes('verifiedMenuReturn( query, backendReturn )'), 'Legacy bypass remains exact-menu allowlisted');
+const authPage = read('src/pages/auth.tsx');
+assert.ok(authPage.indexOf('legacyPublicMenuReturn( incoming )') < authPage.indexOf('await restoreSession()'), 'Legacy public links navigate before the session read');
+assert.ok(authPage.includes("!step || step.phase === 'phone'") && authPage.includes('disabled={ busy || !step }') && authPage.includes('if ( !step || busy ) return;'), 'First-paint sign-in fields cannot submit without a server challenge');
+assert.ok(authPage.includes('setStartupAttempt( n => n + 1 )') && authPage.includes('controller.abort()') && !authPage.includes('window.location.reload()'), 'Auth retries in place and cancels obsolete requests');
+const homePage = read('src/pages/index.tsx');
+assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } phase="final" />') && !homePage.includes("setPhase( 'armed' )"), 'Home never replays an intro shutter after first paint');

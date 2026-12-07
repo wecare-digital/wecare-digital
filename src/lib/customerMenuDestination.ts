@@ -3,7 +3,8 @@ import { orderRequestMenuHref } from './orderRequestSelection';
 import { safeLocalReturnPath } from './safeReturnPath';
 
 // The menu graph, not arbitrary user-provided URLs, is the return allowlist.
-// External destinations and the legal pages stay readable before registration.
+// Public pages never need authentication merely to be read. Keep the original
+// exact menu graph for validating legacy links and protected request fragments.
 const MENU_DESTINATIONS = new Set<string>();
 function add ( link: NavLink ): void {
   if ( link.href && !link.external && /^\/(?!\/)/.test( link.href ) && !/[\\\s\u0000-\u001f]/.test( link.href )
@@ -19,9 +20,14 @@ export function menuDestination ( value: string | null ): string | null {
   return value && MENU_DESTINATIONS.has( value ) ? value : null;
 }
 
+/** Customer-owned routes keep the session/profile gate; catalogue browsing does not. */
+export function requiresCustomerMenuAuth ( destination: string ): boolean {
+  return /^\/(?:orders|checkout|vault)(?:\/|$)/.test( destination.split( /[?#]/ )[0] );
+}
+
 export function menuAuthHref ( href: string ): string | null {
   const destination = menuDestination( href );
-  if ( !destination ) return null;
+  if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;
   const backendReturn = safeLocalReturnPath( destination.split( /[?#]/ )[0] );
   return '/auth/?' + new URLSearchParams( { return: backendReturn, menu: destination } ).toString();
 }
@@ -32,4 +38,17 @@ export function verifiedMenuReturn ( query: URLSearchParams, backendReturn: stri
   if ( query.getAll( 'menu' ).length !== 1 ) return null;
   const destination = menuDestination( query.get( 'menu' ) );
   return destination && safeLocalReturnPath( destination.split( /[?#]/ )[0] ) === backendReturn ? destination : null;
+}
+
+/** Repair old public-menu Auth URLs before any session or profile request.
+ * Only the exact original same-site menu destinations and canonical return
+ * are allowed; callers must have already excluded OAuth queries. */
+export function legacyPublicMenuReturn ( query: URLSearchParams ): string | null {
+  if ( query.getAll( 'return' ).length !== 1 ) return null;
+  const backendReturn = query.get( 'return' );
+  if ( !backendReturn || safeLocalReturnPath( backendReturn ) !== backendReturn ) return null;
+  const destination = verifiedMenuReturn( query, backendReturn );
+  if ( !destination || requiresCustomerMenuAuth( destination ) ) return null;
+  if ( /^\/(?:auth|workspace|ws|admin)(?:\/|$)/.test( destination.split( /[?#]/ )[0] ) ) return null;
+  return destination;
 }
