@@ -461,28 +461,52 @@ try {
 
           if (route.path === '/shop/') {
             const grid=page.locator('.shop-grid');
-            assert.equal(await grid.count(),1,name+': catalogue grid');
-            assert.ok(await grid.evaluate(el=>getComputedStyle(el).display==='grid'&&el.scrollWidth<=el.clientWidth+2),name+': no sideways catalogue');
-            const cards=await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>({
-              left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,
-              text:el.querySelector('.shop-card-tag')?.textContent,
-              sku:el.querySelector('.shop-card-sku')?.textContent,
-              label:el.querySelector('.shop-card-action')?.textContent,
-              href:el.querySelector('.shop-card-action')?.getAttribute('href'),
-              radius:getComputedStyle(el).borderTopLeftRadius
-            })));
-            assert.ok(cards.length>0&&cards.every(c=>c.left>=-2&&c.right<=dimensions.width+2&&c.text&&c.label==='Open'&&c.href&&c.radius==='14px'),name+': responsive card surface and real Open link');
-            assert.equal(await page.locator('.shop-pager').count(),0,name+': redundant catalogue controls');
+            assert.equal(await grid.count(),1,name+': catalogue row');
+            const rail=await grid.evaluate(el=>({display:getComputedStyle(el).display,wrap:getComputedStyle(el).flexWrap,
+              overflow:getComputedStyle(el).overflowX,travel:el.scrollWidth-el.clientWidth,width:el.clientWidth,
+              left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right}));
+            assert.ok(rail.display==='flex'&&rail.wrap==='nowrap'&&rail.overflow==='auto'&&rail.travel>1&&rail.left>=-2&&rail.right<=dimensions.width+2,name+': bounded horizontal catalogue row');
+            const cards=await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>{
+              const link=el.querySelector('.shop-card-action'),rect=el.getBoundingClientRect(),style=getComputedStyle(el);
+              return {top:rect.top,width:rect.width,contentFits:el.scrollWidth<=el.clientWidth+2,
+                name:el.querySelector('.shop-card-name')?.textContent,
+                text:el.querySelector('.shop-card-tag')?.textContent,
+                sku:el.querySelector('.shop-card-sku')?.textContent,
+                label:link?.textContent,href:link?.getAttribute('href'),
+                actionWidth:link?.getBoundingClientRect().width,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
+                fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius};
+            }));
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.fill==='rgba(209, 244, 112, 0.22)'&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/#request=')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
+            assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
             assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
             assert.equal(await grid.getByRole('button',{name:'Checkout Anew',exact:true}).count(),1,name+': reviewed service quick checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
+            const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});
+            await progress.waitFor({state:'visible'});
+            assert.ok(await progress.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.shop-grid').getBoundingClientRect().bottom-2),name+': progress directly follows product row');
+            assert.equal(await progress.evaluate(el=>getComputedStyle(el.parentElement.querySelector('.public-progress-after')).height),'6px',name+': approved progress height');
+            await progress.press('End');
+            await page.waitForFunction(()=>{const el=document.querySelector('.shop-grid'), slider=document.querySelector('.shop-progress input');return Math.abs(Math.abs(el.scrollLeft)-(el.scrollWidth-el.clientWidth))<=2&&Number(slider?.value)===100;});
+            await progress.press('Home');
+            await page.waitForFunction(()=>{const el=document.querySelector('.shop-grid'), slider=document.querySelector('.shop-progress input');return Math.abs(el.scrollLeft)<=2&&Number(slider?.value)===0;});
+            await grid.evaluate(el=>{el.scrollLeft=(getComputedStyle(el).direction==='rtl'?-1:1)*(el.scrollWidth-el.clientWidth)/2;});
+            await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.shop-progress input')?.value)-50)<=1);
             const first=cards[0];
             const search=page.locator('#shop-q');
             await search.fill(first.sku.slice(5));
             await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-sku')?.textContent===sku,first.sku);
+            await progress.waitFor({state:'detached'});
+            assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
+            await search.fill('zzzz-no-catalogue-match-9372');
+            await page.locator('.shop-empty').waitFor({state:'visible'});
+            assert.equal(await progress.count(),0,name+': empty results have no progress slider');
             await search.fill('');
             await page.waitForFunction(n=>document.querySelectorAll('.shop-card').length===n,cards.length);
+            await progress.waitFor({state:'visible'});
+            await page.waitForFunction(()=>Math.abs(document.querySelector('.shop-grid').scrollLeft)<=2&&Number(document.querySelector('.shop-progress input')?.value)===0);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+': no document overflow after catalogue navigation');
           }
           if (interactionsOnly) {
             await verifyVoiceFallback(page, route, name);

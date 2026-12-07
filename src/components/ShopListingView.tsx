@@ -12,6 +12,7 @@ import PublicNotice from './public/PublicNotice';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
+import { PublicProgressSlider } from './PublicProgress';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 
@@ -139,6 +140,46 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     } );
   }, [ filtering, query, shelfListings ] );
 
+  // One native horizontal shelf, one shared progress control. Measure actual
+  // scroll travel (not product count); native touch, trackpad and keyboard
+  // scrolling remain available. Modern RTL scrollLeft uses a negative offset.
+  const shelfRef = React.useRef<HTMLElement>( null );
+  const [ shelfProgress, setShelfProgress ] = useState( 0 );
+  const [ canScrollShelf, setCanScrollShelf ] = useState( false );
+  const measureShelf = React.useCallback( () => {
+    const el = shelfRef.current;
+    if ( !el ) return;
+    const travel = Math.max( 0, el.scrollWidth - el.clientWidth );
+    setCanScrollShelf( travel > 1 );
+    setShelfProgress( travel > 1 ? Math.round( Math.max( 0, Math.min( 100, Math.abs( el.scrollLeft ) / travel * 100 ) ) ) : 0 );
+  }, [] );
+  React.useEffect( () => {
+    const el = shelfRef.current;
+    if ( !el ) {
+      setCanScrollShelf( false );
+      setShelfProgress( 0 );
+      return;
+    }
+    // A new search starts at the first matching product, not the old offset.
+    el.scrollLeft = 0;
+    measureShelf();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver( measureShelf );
+    observer?.observe( el );
+    if ( el.firstElementChild ) observer?.observe( el.firstElementChild );
+    window.addEventListener( 'resize', measureShelf );
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener( 'resize', measureShelf );
+    };
+  }, [ visible, measureShelf ] );
+  const scrollShelf = ( value: number ) => {
+    const el = shelfRef.current;
+    if ( !el ) return;
+    const sign = getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
+    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * value / 100;
+    measureShelf();
+  };
+
   return (
     <RotatingHero
       frame="Shop"
@@ -168,9 +209,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
 
         { selectionError && <PublicNotice mode="inline" tone="error" message={ selectionError } /> }
         { visible.length > 0 ? (
+          <div className="shop-shelf">
           <section
+            ref={ shelfRef }
             className="shop-grid"
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
+            tabIndex={ 0 }
+            onScroll={ measureShelf }
+            data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
             { visible.map( listing => {
               const price = livePrice(listing);
@@ -195,6 +241,11 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
               </article>
             ); } ) }
           </section>
+          { canScrollShelf && <div className="shop-progress">
+            <PublicProgressSlider value={ shelfProgress } onChange={ scrollShelf }
+              aria-label="Scroll product catalogue" valueText={ shelfProgress + '%' } />
+          </div> }
+          </div>
         ) : (
           <div className="shop-empty" role="status" data-public-state="empty">No matches.</div>
         ) }
@@ -202,20 +253,29 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
         <style jsx>{`
           .shop-in{width:100%;min-width:0;display:flex;flex-direction:column;gap:24px}
           .shop-in :global(.bs){margin:0}
+          .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
           .shop-grid{
-            display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(280px,calc((100% - 40px)/3))),1fr));
-            gap:20px;align-items:stretch;margin:0;padding:0;min-width:0;
+            display:flex;flex-wrap:nowrap;gap:20px;align-items:stretch;
+            box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:4px;
+            overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+            scroll-padding-inline:4px;-webkit-overflow-scrolling:touch;
           }
+          /* Keep the native scrollbar until the interactive replacement is ready. */
+          .shop-grid[data-progress-ready="true"]{scrollbar-width:none}
+          .shop-grid[data-progress-ready="true"]::-webkit-scrollbar{display:none}
+          .shop-grid:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
+          .shop-progress{--public-progress-height:6px;min-width:0;width:100%}
+          @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}}
           .shop-card{
-            display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%;
+            display:flex;flex:0 0 min(100%,max(260px,40%));flex-direction:column;gap:12px;min-width:0;max-width:100%;
             box-sizing:border-box;padding:var(--public-card-padding);
-            background:var(--public-home-surface);border:var(--public-home-surface-border);border-radius:var(--public-home-surface-radius);
+            background:var(--public-home-surface);border:var(--public-home-surface-border);border-radius:13px;
             overflow-wrap:anywhere;box-shadow:none;
           }
           .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
           .shop-card-sku{margin:-4px 0 0;color:var(--public-muted);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body)}
-          .shop-card-foot{display:flex;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
+          .shop-card-foot{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
           .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
           .shop-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
@@ -223,7 +283,15 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}
           .shop-in :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
           .shop-in :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-          @media(max-width:767px){.shop-card{padding:var(--public-card-padding-mobile)}.shop-card-name{font-size:var(--public-mobile-card-size)}}
+          /* Owner-approved Shop card CTA exception. Other public actions and
+             the shared search theme are unchanged. */
+          .shop-card .shop-card-actions :global(.shop-card-action){width:100%;align-self:stretch;background:var(--public-brand-lime);text-decoration:none}
+          @media(hover:hover) and (pointer:fine){
+            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--lime-hover)}
+          }
+          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--lime-hover)}
+          @media(forced-colors:active){.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}}
+          @media(max-width:767px){.shop-grid{gap:12px}.shop-card{flex-basis:min(100%,max(236px,84%));padding:var(--public-card-padding-mobile)}.shop-card-name{font-size:var(--public-mobile-card-size)}}
           @media(max-width:279px){.shop-card{padding:var(--public-card-padding-reflow)}}
           @media(forced-colors:active){.shop-card{border:1px solid CanvasText}}
           @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}}
