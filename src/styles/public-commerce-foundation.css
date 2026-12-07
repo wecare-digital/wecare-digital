@@ -673,10 +673,6 @@
 :root:has([data-public-auth-button-theme="active"]) :is(.sr-form,.osf-frame).public-auth-task-container .receipt--request .receipt-total { margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent; }
 :root:has([data-public-auth-button-theme="active"]) :is(.sr-form,.osf-frame).public-auth-task-container .receipt--request .receipt-total dd { font-weight:700; }
 
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container [data-checkout-required] .checkout-required-note {
-  margin:0 0 16px;color:var(--public-text);font-size:var(--public-supporting-size);line-height:1.4;overflow-wrap:anywhere;
-}
-
 /* Material 3 outlined public fields. Keep native controls, accessible names,
  * real values, existing form/panel geometry and provider boundaries. */
 @media (forced-colors: none) {

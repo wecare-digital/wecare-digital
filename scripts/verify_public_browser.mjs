@@ -761,8 +761,8 @@ try {
               const policySummary=policies.locator('summary');
               assert.ok(await policySummary.evaluate(el=>el.getBoundingClientRect().height>=44),name+': policy tap target');
               if (!await page.evaluate(()=>matchMedia('(forced-colors: active)').matches)) {
-                const skin=await policySummary.evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,border:s.borderTopWidth};});
-                assert.deepEqual(skin,{radius:'4px',border:'1px'},name+': policy outline');
+                const skin=await policySummary.evaluate(el=>{const s=getComputedStyle(el);const reference=document.createElement('button');reference.className='cart-auth-action';reference.hidden=true;el.parentElement.append(reference);const action=getComputedStyle(reference);const same=s.backgroundColor===action.backgroundColor&&s.borderRadius===action.borderRadius&&s.color===action.color&&s.fontSize===action.fontSize&&s.fontWeight===action.fontWeight;reference.remove();return {same,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};});
+                assert.deepEqual(skin,{same:true,borders:['0px','0px','0px','0px']},name+': policy matches Checkout action');
               }
             }
   

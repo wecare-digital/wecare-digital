@@ -41,18 +41,13 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
 
     <style jsx>{`
       /* Use the same Home colour accents on the four policy text rules.
-         Keep the approved pale-lime disclosure surface with the shared outlined
-         geometry, without a decorative arrow, and retain unboxed policy text. */
+         Use the same borderless action theme as Checkout, without a
+         decorative arrow. Retain unboxed policy text and native disclosure. */
       .wc-policy{
         margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
         font-family:var(--font-sans);
       }
       .wc-policy summary{
-        /* Override only this disclosure's action fill. The shared action
-           stylesheet keeps its typography, dimensions, focus and behavior. */
-        --public-action-fill:var(--public-policy-surface);
-        --public-button-hover:var(--public-policy-surface);
-        background:var(--public-policy-surface);
         inline-size:max-content;max-inline-size:100%;list-style:none;
       }
       .wc-policy summary::-webkit-details-marker{display:none}

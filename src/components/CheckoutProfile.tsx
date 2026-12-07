@@ -243,7 +243,6 @@ const CheckoutProfile: React.FC<Props> = ( {
   );
   return (
     <section className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label="Checkout details" aria-busy={ saving }>
-      { requireAllDetails && <p className="checkout-required-note">All fields are required except WhatsApp username. Enter “Not applicable” for organisation, job title, apartment or landmark if none applies.</p> }
 
       { showProfile && (
         <div className="checkout-profile-grid">
@@ -251,7 +250,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label className="span-2">
               <span>Full name</span>
               <input
-                placeholder=" "
+                placeholder="John Doe"
                 value={ fullName }
                 disabled={ saving }
                 onChange={ event => setFullName( event.target.value ) }
@@ -264,7 +263,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label>
               <span>First name</span>
               <input
-                placeholder=" "
+                placeholder="John"
                 value={ nameParts.firstName }
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ) }
@@ -277,7 +276,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label>
               <span>Last name</span>
               <input
-                placeholder=" "
+                placeholder="Doe"
                 value={ nameParts.lastName }
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, lastName: event.target.value } ) ) }
