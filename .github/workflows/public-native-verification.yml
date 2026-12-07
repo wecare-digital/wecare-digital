@@ -180,6 +180,9 @@ jobs:
           test -x "$sdk/platform-tools/adb"
           export PATH="$sdk/emulator:$sdk/platform-tools:$PATH"
           printf '%s\n' "$sdk/emulator" "$sdk/platform-tools" >> "$GITHUB_PATH"
+          # Pin one AVD directory: avdmanager and the emulator otherwise search different defaults.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name wecare_public_auth_qa --package 'system-images;android-35;google_apis;x86_64'
           export ANDROID_SERIAL=emulator-5554
           "$sdk/emulator/emulator" -avd wecare_public_auth_qa -port 5554 -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/native-emulator.log" 2>&1 &

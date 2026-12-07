@@ -99,6 +99,9 @@ jobs:
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          # Pin one AVD directory: avdmanager and the emulator otherwise search different defaults.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name wecare_public_qa --package 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/emulator/emulator" -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/wecare-emulator.pid"
