@@ -102,8 +102,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     { track ? <p className="osf-copy">Add any tracking reference or delivery details you have.</p>
       : referral ? <fieldset className="osf-fields" disabled={ locked }>
         <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>
-        <label className="osf-field"><span>Their name</span><input type="text" autoComplete="off" maxLength={ 120 } required value={ referredName } onChange={ event => setReferredName( event.target.value ) } /></label>
-        <label className="osf-field"><span>WhatsApp number</span><input type="tel" autoComplete="off" maxLength={ 30 } required value={ referredNumber } onChange={ event => setReferredNumber( event.target.value ) } /></label>
+        <label className="osf-field"><span>Their name</span><input type="text" placeholder=" " autoComplete="off" maxLength={ 120 } required value={ referredName } onChange={ event => setReferredName( event.target.value ) } /></label>
+        <label className="osf-field"><span>WhatsApp number</span><input type="tel" placeholder=" " autoComplete="off" maxLength={ 30 } required value={ referredNumber } onChange={ event => setReferredNumber( event.target.value ) } /></label>
       </fieldset> : <>
         <p className="osf-copy">Share a feature you wish existed, a simpler way to do something, or an experience worth building on.</p>
         <p className="osf-copy">Your ideas can help shape what comes next. Shared with our team.</p>
@@ -116,7 +116,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       </> }
     { referral && <p className="osf-copy">Anything we should know?</p> }
     <label className="osf-field"><span>{ track ? 'Note' : referral ? 'Tell us more' : 'Your thought' }</span>
-      <textarea rows={ 4 } maxLength={ limit } required value={ idea } disabled={ locked || ( track && !orderNumber ) }
+      <textarea rows={ 4 } placeholder=" " maxLength={ limit } required value={ idea } disabled={ locked || ( track && !orderNumber ) }
         onChange={ event => setIdea( event.target.value ) } />
       <small>{ idea.length } / { limit }</small>
     </label>

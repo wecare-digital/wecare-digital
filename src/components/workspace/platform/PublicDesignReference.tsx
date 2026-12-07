@@ -108,12 +108,16 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-form-title">
           <h3 id="ref-form-title">Submit Request form foundation</h3>
-          <p>Public forms use transparent fields with a light resting underline and a brand-lime active underline. Home buttons and specialized controls remain unchanged.</p>
+          <p>Public forms use Material 3 outlined fields with floating labels and a lime active label. Home buttons and specialized controls remain unchanged.</p>
           <div className="reference-form">
-            <label htmlFor="reference-name">Sample name</label>
-            <input id="reference-name" data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
-            <label htmlFor="reference-note">Sample note</label>
-            <textarea id="reference-note" data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
+            <div className="public-outlined-field">
+              <label htmlFor="reference-name">Sample name</label>
+              <input id="reference-name" placeholder=" " data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
+            </div>
+            <div className="public-outlined-field">
+              <label htmlFor="reference-note">Sample note</label>
+              <textarea id="reference-note" placeholder=" " data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
+            </div>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
             <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
           </div>

@@ -132,7 +132,7 @@ export default function AppointmentPlanner (): React.ReactElement {
   }
 
   const input = ( key: Exclude<keyof HospitalAssistanceRequest, 'consent'>, label: string, required = false, type = 'text', placeholder?: string ) => (
-    <label htmlFor={ `ay-${key}` }>{ label }{ required ? ' *' : ' (optional)' }
+    <label className="public-outlined-field" htmlFor={ `ay-${key}` }><span>{ label }{ required ? ' *' : ' (optional)' }</span>
       <input id={ `ay-${key}` } name={ key } type={ type } value={ form[key] } required={ required } maxLength={ key === 'city' ? 80 : 120 }
         min={ type === 'date' ? today || undefined : undefined } placeholder={ placeholder }
         autoComplete={ key === 'patientName' ? 'name' : key === 'mobile' ? 'tel' : key === 'email' ? 'email' : 'off' }
@@ -176,7 +176,7 @@ export default function AppointmentPlanner (): React.ReactElement {
           { input( 'patientName', 'Patient name', true ) }
           { input( 'mobile', 'Patient contact number with country code', true, 'tel', 'For example, 919999999999' ) }
           { input( 'email', 'Email', false, 'email' ) }
-          <label htmlFor="ay-notes">Anything else we should know? (optional)
+          <label className="public-outlined-field" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
             <textarea id="ay-notes" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
           </label>
           <label className={ styles.consent } htmlFor="ay-consent"><input id="ay-consent" type="checkbox" required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) } />

@@ -436,7 +436,8 @@ const ElsewhereTravelAssistant: React.FC = () => {
         </div>
 
         <div className="eta-composer">
-          <div className="eta-field">
+          <label className="eta-field public-outlined-field">
+            <span>Ask about travel</span>
             <textarea data-public-form-field=""
               value={ query }
               onChange={ event => {
@@ -453,7 +454,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
               data-enable-grammarly="false"
               placeholder={ config.placeholder }
             />
-          </div>
+          </label>
           <div className="eta-composer-foot">
             <span className="eta-hint">Describe your trip naturally</span>
             <div className="eta-tools">
