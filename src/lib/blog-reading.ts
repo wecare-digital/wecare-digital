@@ -119,6 +119,48 @@ function normalizeNodes(nodes: ReadingNode[], inList=false): ReadingNode[] {
   return blocks;
 }
 
+/** Display-only reflow for a single long plain paragraph from the migrated archive.
+ * Authored headings, paragraphs, lists and rich decorations take precedence.
+ * No generated subheadings and no database/content changes. */
+function prosePieces(text: string): string[] {
+  const wordCount = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
+  if(wordCount(text)<140 || /[\r\n`]|(?:\*\*|__)/.test(text))return [text];
+  const starts=[0];
+  // Only split at explicit end punctuation before a capitalized sentence.
+  // Skip common abbreviations, initials and ellipses.
+  for(const match of text.matchAll(/[.!?]+[”’"')\]]*\s+(?=[“‘"']?\p{Lu})/gu)){
+    const end=(match.index ?? 0)+match[0].trimEnd().length;
+    const before=text.slice(Math.max(0,end-32),end);
+    if(/(?:\.\.\.|…\.)$/.test(before)||/\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Fig|e\.g|i\.e|a\.m|p\.m)\.$/i.test(before)||/\b[A-Z]\.$/.test(before))continue;
+    starts.push((match.index ?? 0)+match[0].length);
+  }
+  if(starts.length<5)return [text];
+  const sentences=starts.map((start,index)=>text.slice(start,starts[index+1]??text.length).trim());
+  const counts=sentences.map(wordCount);
+  let remaining=counts.reduce((sum,n)=>sum+n,0),groupWords=0,first=0;
+  const pieces: string[]=[];
+  for(let i=0;i<sentences.length;i++){
+    groupWords+=counts[i];
+    remaining-=counts[i];
+    // Keep short follow-up sentences attached and avoid a stranded last line.
+    if(i>first && groupWords>=48 && remaining>=32 && (counts[i+1]||0)>=7){
+      pieces.push(sentences.slice(first,i+1).join(' '));
+      first=i+1;groupWords=0;
+    }
+  }
+  if(first<sentences.length)pieces.push(sentences.slice(first).join(' '));
+  return pieces.length>1&&pieces.join(' ').replace(/\s+/g,' ').trim()===text.replace(/\s+/g,' ').trim()?pieces:[text];
+}
+
+function reflowSinglePlainParagraph(blocks: ReadingNode[]): ReadingNode[] {
+  if(blocks.length!==1||blocks[0].type!=='PARAGRAPH')return blocks;
+  const runs=blocks[0].nodes||[];
+  if(runs.length!==1||runs[0].type!=='TEXT'||runs[0].textData?.decorations?.length)return blocks;
+  const parts=prosePieces(runText(runs[0]));
+  if(parts.length===1)return blocks;
+  return parts.map(text=>paragraph([{...runs[0],textData:{...runs[0].textData,text}}]));
+}
+
 export function readingSections(rich: ReadingNode[], fallback: string, title: string, author: string): ReadingSection[] {
   let blocks = rich.length ? normalizeNodes(rich) : parseReadingText(fallback);
   if (!blocks.some(node=>!markerOnly(readingText(node))) && fallback) blocks=parseReadingText(fallback);
@@ -129,7 +171,7 @@ export function readingSections(rich: ReadingNode[], fallback: string, title: st
   let first = 0, last = blocks.length;
   while (first < last && duplicate(blocks[first])) first++;
   while (last > first && duplicate(blocks[last-1])) last--;
-  blocks = blocks.slice(first,last);
+  blocks = reflowSinglePlainParagraph(blocks.slice(first,last));
   const isHeading = (node: ReadingNode) => node.type === 'HEADING' && !markerOnly(label(readingText(node)));
   const topLevel = Math.min(6,...blocks.filter(isHeading).map(headingLevel));
   const startsSection = (node: ReadingNode) => isHeading(node) && headingLevel(node)===topLevel;

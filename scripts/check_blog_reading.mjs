@@ -115,3 +115,38 @@ test('editorial pastel fills clear AAA and accent-backed labels clear AA with sh
     assert.ok(contrast(ink,rgb(pair.accent))>=4.5,'Insufficient AA accent-label contrast '+pair.accent);
   }
 });
+
+test('a long migrated one-paragraph article gets readable sentence-boundary paragraphs with no invented headings',()=>{
+  const sentences=Array.from({length:14},(_,i)=>'Sentence '+(i+1)+' explains why a person can consider different perspectives and make a choice without changing the original meaning.');
+  const original=sentences.join(' ');
+  const sections=readingSections([],original,'Article title','Author');
+  assert.equal(sections.length,1);
+  assert.equal(sections[0].heading,'');
+  const blocks=sections[0].blocks;
+  assert.ok(blocks.length>=3);
+  assert.ok(blocks.every(b=>b.type==='PARAGRAPH'));
+  assert.equal(blocks.map(readingText).join(' '),original);
+  assert.equal(blocks[0].nodes[0].textData.text.includes('Sentence 1 '),true);
+  const rich=[{type:'PARAGRAPH',nodes:[{type:'TEXT',textData:{text:original,decorations:[]}}]}];
+  assert.deepEqual(readingSections(rich,'unused','Article title','Author').flatMap(s=>s.blocks.map(readingText)),blocks.map(readingText));
+});
+test('authored paragraph boundaries, headings, links, and short or non-prose content are not reflowed',()=>{
+  const long=Array.from({length:14},(_,i)=>'Sentence '+(i+1)+' is a sufficiently long example of continuous prose with several words and a clear ending.').join(' ');
+  const structured=readingSections([], '## Actual heading\n'+long+'\nSecond authored paragraph.','Title','Author');
+  assert.equal(structured[0].heading,'Actual heading');
+  assert.equal(structured[0].blocks.length,3);
+  assert.equal(readingText(structured[0].blocks[1]),long);
+  const linked=[{type:'PARAGRAPH',nodes:[{type:'TEXT',textData:{text:long,decorations:[{type:'LINK',linkData:{link:{url:'https://wecare.digital/'}}}]}}]}];
+  assert.equal(readingSections(linked,'unused','Title','Author')[0].blocks.length,1);
+  assert.equal(readingSections([], 'Short text. Second sentence.','Title','Author')[0].blocks.length,1);
+  const noStops=Array.from({length:160},()=> 'word').join(' ');
+  assert.equal(readingSections([],noStops,'Title','Author')[0].blocks.length,1);
+});
+test('long plain prose reflow does not break abbreviations or lose punctuation',()=>{
+  const sentence='Dr. Morgan considers a decision carefully before making it. A separate sentence gives the reader a complete explanation.';
+  const original=Array.from({length:9},()=>sentence).join(' ');
+  const blocks=readingSections([],original,'Title','Author')[0].blocks;
+  assert.ok(blocks.length>1);
+  assert.equal(blocks.map(readingText).join(' '),original);
+  assert.ok(blocks.every(b=>!readingText(b).endsWith('Dr.')));
+});

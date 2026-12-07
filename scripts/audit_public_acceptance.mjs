@@ -114,6 +114,10 @@ try {
     if (path) routes.push({ path, name, kind: 'indexable', sample: true });
     else if (name === 'Blog article' || name === 'Shop detail') inventoryIssues.push(name + ': no sample found in sitemap');
   }
+  const unbrokenPost = '/post/stimulating-risk-is-inseparable-from-living/';
+  if (urls.includes(unbrokenPost) && !routes.some(route=>route.path===unbrokenPost)) {
+    routes.push({path:unbrokenPost,name:'Reported unbroken Blog prose',kind:'indexable',sample:true});
+  }
   for (const route of routes.filter(r => r.kind !== 'noindex' && !r.sample)) {
     if (!urls.includes(route.path)) inventoryIssues.push(route.path + ': missing from sitemap');
   }
@@ -644,6 +648,11 @@ try {
           check('.post-nav-step.is-off .post-nav-name',{...feature,ink:muted.ink});
           check('.byline',meta);
           if(!paragraphs)issues.push('Article sample has no readable body text');
+          if(location.pathname==='/post/stimulating-risk-is-inseparable-from-living/'){
+            const prose=[...article.querySelectorAll('.content p')];
+            const words=prose.map(p=>p.textContent||'').join(' ').trim().split(/\s+/).filter(Boolean).length;
+            if(words>=140 && prose.length<2)issues.push('Reported migrated prose still has no paragraph breaks');
+          }
           const palette=[['#fef3c7','#f8d477'],['#ede9fe','#d8b8f7'],['#e0f7c8','#acdf9e'],['#dbeafe','#93c5fd'],['var(--public-home-surface)','var(--public-brand-lime)']];
           const normalize=(value)=>{const sample=document.createElement('span');sample.style.color=value;article.append(sample);const color=getComputedStyle(sample).color;sample.remove();return color};
           if(!matchMedia('(forced-colors: active)').matches){
