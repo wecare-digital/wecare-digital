@@ -129,7 +129,7 @@ Home's existing panel title wrapping and responsive heading sizing apply to equi
 
 Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 1024px, 48px at 768–1024px, 40px at <=767px; bottom 40px plus safe bottom. Content cap and safe gutters match header. Public footer logo 50px/20px wordmark desktop and 46px/19px mobile; existing 800-weight stacked wordmark; footer tagline 16px desktop/18px mobile. Preserve existing links, content, translations, and compact checkout exceptions.
 
-## 5. Buttons — Home is the sole ordinary public style exception
+## 5. Buttons — Home and the approved Shop catalogue action are scoped exceptions
 
 | Property | Home existing closing CTA | Ordinary labelled action on all other public pages |
 | --- | --- | --- |
@@ -146,6 +146,12 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 | Disabled/busy | existing behavior | existing dim/disabled/busy semantics |
 
 Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using the appropriate public brand, neutral or system indicator. No new button, button label or click behavior.
+
+### Shop catalogue (owner-approved 7 December 2026)
+
+Use the approved reference: a single horizontal row of product cards, pale Home panel tint, brand-lime perimeter, 13px card radius, and the full-width bright brand-lime `Open` action (6px shared button radius, no underline). Preserve the authoritative catalogue names, SKUs, descriptions, live prices, availability, existing Open in Orders destinations and Checkout eligibility. An unavailable product never acquires a purchase or navigation action. Do not substitute the example's older product names or add unsupported category labels.
+
+Use a single shared PublicProgressSlider below the shelf, with 6px track height local to Shop and its existing 44px native control target. Read actual horizontal scroll travel, support pointer/touch/keyboard and RTL, reset to the first match on search, and hide the slider when all matching cards fit or there are no results. Native scrolling remains available before hydration; no autoplay, page overflow or extra arrows. Maintain readable cards at extreme widths and visible forced-colour focus. This is a Shop-only exception; site-wide search surfaces and results are a separate proposal and remain unchanged.
 
 ### Orders history and action menu (owner-approved 6 December 2026)
 
