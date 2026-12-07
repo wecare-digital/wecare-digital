@@ -8,6 +8,7 @@ import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
+import BrandLockup from './BrandLockup';
 import { homeHeroWords } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
@@ -81,9 +82,10 @@ function shopCategory(listing: ShopListing) {
 }
 // Home is the palette authority. Retain the established Home pale-lime
 // panel as a fifth swatch, not a second invented hero colour.
-const SHOP_CARD_FILLS = [
-  ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint } ) => tint ),
-  'var(--public-home-surface)',
+const SHOP_CARD_ACCENTS = [ '#f8d477', '#d8b8f7', '#acdf9e', '#93c5fd' ] as const;
+const SHOP_CARD_PALETTE = [
+  ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHOP_CARD_ACCENTS[index] } ) ),
+  { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
 ];
 // Existing public navigation destinations and MatterCount tools that do not
 // yet have a commerce listing. These are browse-only; never invent a SKU,
@@ -156,8 +158,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     orderRequestMenuHref,
   ), [ allListings ] );
   // Assign colours before filtering or ranking to keep every product's colour.
-  const cardFillBySlug = useMemo( () => new Map( shelfListings.map( ( listing, index ) =>
-    [ listing.slug, SHOP_CARD_FILLS[index % SHOP_CARD_FILLS.length] ] as const
+  const cardPaletteBySlug = useMemo( () => new Map( shelfListings.map( ( listing, index ) =>
+    [ listing.slug, SHOP_CARD_PALETTE[index % SHOP_CARD_PALETTE.length] ] as const
   ) ), [ shelfListings ] );
 
   /**
@@ -253,8 +255,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
               <article key={ listing.slug } className="shop-card"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
                 data-shop-sku={ listing.displaySku || listing.sku }
-                style={ { '--shop-card-fill': cardFillBySlug.get( listing.slug ) } as React.CSSProperties }>
-                <p className="shop-card-category">{ shopCategory(listing) }</p>
+                style={ { '--shop-card-fill': cardPaletteBySlug.get( listing.slug )?.fill, '--shop-card-accent': cardPaletteBySlug.get( listing.slug )?.accent } as React.CSSProperties }>
+                <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name">{ listing.name }</h2>
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
@@ -290,26 +292,29 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card{
             display:flex;flex:0 0 min(100%,224px);flex-direction:column;gap:12px;min-width:0;max-width:100%;min-height:274px;
             box-sizing:border-box;padding:18px;
-            background:var(--shop-card-fill,var(--public-home-surface));border:var(--public-home-surface-border);border-radius:20px;
+            background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime));border-radius:13px;
             overflow-wrap:anywhere;box-shadow:none;
           }
-          .shop-card-category{margin:0;color:var(--public-muted);font-size:16px;font-weight:400;line-height:1.35}
+          .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:44px;max-width:100%;flex:none;background:transparent}
+          .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain;background:transparent}
+          .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:24px;font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:18px;font-weight:var(--public-body-weight);line-height:1.4;color:var(--public-brand-green)}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
           .shop-card .shop-card-actions :global(.shop-card-action){
             display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:56px;min-width:0;max-width:100%;width:100%;
-            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:10px;
-            background:var(--public-brand-lime);color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
+            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:6px;
+            background:var(--shop-card-accent,var(--public-brand-lime));color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
           }
           @media(hover:hover) and (pointer:fine){
-            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
+            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--shop-card-accent,var(--public-brand-lime));transform:none;box-shadow:inset 0 0 0 1px var(--public-brand-green)}
           }
-          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--lime-hover)}
-          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--public-brand-lime)}
+          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--shop-card-accent,var(--public-brand-lime));box-shadow:inset 0 0 0 2px var(--public-brand-green)}
+          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--shop-card-accent,var(--public-brand-lime))}
           @media(max-width:279px){.shop-card{padding:10px}.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
             .shop-card{border:1px solid CanvasText}
+            .shop-card-name::after{background:CanvasText}
             .shop-grid:focus-visible,.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}
             .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}
           }

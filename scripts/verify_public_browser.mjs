@@ -502,21 +502,32 @@ try {
               return {top:rect.top,width:rect.width,height:rect.height,contentFits:el.scrollWidth<=el.clientWidth+2,
                 name:el.querySelector('.shop-card-name')?.textContent,
                 text:el.querySelector('.shop-card-tag')?.textContent,
-                sku:el.getAttribute('data-shop-sku'),category:el.querySelector('.shop-card-category')?.textContent,
+                sku:el.getAttribute('data-shop-sku'),
+                logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
+                logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
+                logoBackground:el.querySelector('.shop-card-mark')&&getComputedStyle(el.querySelector('.shop-card-mark')).backgroundColor,
+                logoImageBackground:el.querySelector('.shop-card-mark img')&&getComputedStyle(el.querySelector('.shop-card-mark img')).backgroundColor,
+                logoWordmark:!!el.querySelector('.shop-card-mark .brand-copy'),
+                titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor,
                 label:link?.textContent,href:link?.getAttribute('href'),
                 actionWidth:link?.getBoundingClientRect().width,actionHeight:link?.getBoundingClientRect().height,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
                 actionFill:link&&getComputedStyle(link).backgroundColor,actionInk:link&&getComputedStyle(link).color,actionRadius:link&&getComputedStyle(link).borderTopLeftRadius,actionDecoration:link&&getComputedStyle(link).textDecorationLine,
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
                 discovery:el.getAttribute('data-shop-discovery'),
-                clutter:!!el.querySelector('.shop-card-mark,.shop-card-sku,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
+                clutter:!!el.querySelector('.shop-card-category,.shop-card-sku,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
                 interactive:el.querySelectorAll('a,button,input').length,
                 ink:getComputedStyle(el.querySelector('.shop-card-name')).color,descriptionInk:getComputedStyle(el.querySelector('.shop-card-tag')).color};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&Math.abs(c.width-Math.min(224,rail.width-8))<=2&&c.height>=273&&Math.abs(c.height-cards[0].height)<=1&&c.contentFits&&c.text&&c.category&&c.radius==='20px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&Math.abs(c.width-Math.min(224,rail.width-8))<=2&&c.height>=273&&Math.abs(c.height-cards[0].height)<=1&&c.contentFits&&c.text&&c.radius==='13px'),name+': single row, full card content and approved card geometry');
             const cataloguePaint=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
-            assert.ok(cards.every(c=>!c.clutter),name+': browse cards have no decorative logo, visible SKU, price or Checkout controls');
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='10px'&&c.actionFill==='rgb(209, 244, 112)'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
+            const actionPaint=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
+            const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
+            const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
+            assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
+            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||c.actionFill===actionPaint[i%5])),name+': shared Header mark with transparent base and matching card/action/heading colour');
+            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, visible SKU, price or Checkout controls');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='6px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             const requiredOrder=['/relay-os/','/atmos/nano-climate/','/atmos/mattercount/','/atmos/mattercount/energy-calculator/','/elsewhere/visa/','/elsewhere/trip/','/elsewhere/activities/','/elsewhere/rail/','/elsewhere/cruise/','/elsewhere/arogya-yatra/','/expo-week/','/dastavez/drafting/','/dastavez/registration/','/dastavez/legal-reference/','/shop/guided-resolution/','/shop/file-assist/','/shop/paperwork/','/aastha/vidhi/','/aastha/samagri/','/aastha/panchang/','/anew/','/hunar/kaushal/','/hunar/prastuti/','/niji-setu/parichay/','/niji-setu/khata/','/udyam-bids/','/get-kosh/','/orders/','/orders/#request=submit-request','/orders/#request=request-amendment','/orders/#request=drop-docs','/orders/#request=vault','/orders/#request=shipments-track','/orders/#request=request-pickup','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral','/shop/merchandise/','/shop/kiosk/','/shop/contribute/'];
@@ -563,6 +574,7 @@ try {
             await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card')?.getAttribute('data-shop-sku')===sku,first.sku);
             await progress.waitFor({state:'detached'});
             assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
+            assert.equal(await grid.locator('.shop-card-action').evaluate(el=>getComputedStyle(el).backgroundColor),first.actionFill,name+': search retains the matching button colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
             await search.fill('Khata');
             await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').waitFor({state:'visible'});
@@ -573,6 +585,7 @@ try {
             await search.fill('');
             await page.waitForFunction(n=>document.querySelectorAll('.shop-card').length===n,cards.length);
             assert.deepEqual(await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor)),cards.map(c=>c.fill),name+': clear restores original palette order');
+            assert.deepEqual(await grid.locator('.shop-card-action').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor)),cards.filter(c=>c.href).map(c=>c.actionFill),name+': clear restores matching action colours');
             await progress.waitFor({state:'visible'});
             await page.waitForFunction(()=>Math.abs(document.querySelector('.shop-grid').scrollLeft)<=2&&Number(document.querySelector('.shop-progress input')?.value)===0);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+': no document overflow after catalogue navigation');
