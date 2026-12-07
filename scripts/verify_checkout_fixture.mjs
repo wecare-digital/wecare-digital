@@ -239,11 +239,14 @@ async function runScenario(browser,width,mode) {
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
     assert.deepEqual(selectedBasket.map(({productId,variantId,quantity})=>({productId,variantId,quantity})),[{productId,variantId,quantity:1}]);
     assert.equal(selectedBasket[0].name,'Contribute','New contribution selection stores the canonical name');
-    assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Signed-out contribution label contains no amount');
-    assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8');
-    assert.equal(await page.locator('.cart-row .cart-price').count(),0);
+    const assertSignedOutReviewHidden=async()=>{
+      await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+      for(const part of ['.cart-review-grid','.cart-customer-summary','.cart-order-summary','.cart-row','.cart-name','.cart-sku','.cart-quote','.cart-payment-panel','.cart-pay-website','.checkout-profile-grid'])assert.equal(await page.locator(part).count(),0,part+' must not mount before sign-in');
+      assert.doesNotMatch(await page.locator('.cart-in').innerText(),/₹|CNT5Q2M8|Amount payable/);
+      assert.equal(events.filter(action=>action==='profile'||action==='quote'||action==='prepare').length,0,'No profile, price or payment call before authentication');
+    };
+    await assertSignedOutReviewHidden();
     assert.equal(new URL(page.url()).searchParams.has('contribute'),false,'Contribution selector consumed');
-    assert.equal(await page.locator('.cart-row').count(),1);
     assert.equal(await page.locator('.cart-contribution-review').count(),0);
     assert.equal(await page.getByRole('button',{name:/Review contribution|Keep current cart/i}).count(),0);
     assert.equal(await page.getByText('Your contribution',{exact:true}).count(),0);
@@ -258,11 +261,11 @@ async function runScenario(browser,width,mode) {
     });
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
-    assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Old saved amount must not appear in checkout');
+    await assertSignedOutReviewHidden();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Legacy display repair must preserve selection and metadata');
     assert.equal(prepare,0,'Repairing the name must never prepare payment');
-    await page.locator('.cart-remove').click();
-    await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
+    // Synthetic storage clearing models a removed selection without exposing a signed-out remove control.
+    await page.evaluate(()=>localStorage.removeItem('wecare.cart.v1'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
     assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
@@ -270,6 +273,7 @@ async function runScenario(browser,width,mode) {
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
     assert.equal(prepare,0);
+    await assertSignedOutReviewHidden();
     await captureSnapshot('direct-contribution');
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
     assert.equal(await page.locator('.cart-pay-website').count(),0,'No Pay action without a verified quote');
@@ -338,6 +342,8 @@ async function runScenario(browser,width,mode) {
     assert.equal(prepare,0,'Saving during Auth never starts payment');
     // Existing customers land on the same editable, outlined fields, not a summary.
     await page.getByRole('region',{name:'Checkout details'}).waitFor();
+    assert.equal(await page.getByRole('link',{name:'Sign in to continue',exact:true}).count(),0,'Authenticated checkout replaces the sign-in gate');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Sign-in retains the selected contribution');
     assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
     assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
     assert.equal(await page.getByLabel('First name',{exact:true}).getAttribute('placeholder'),'John');
