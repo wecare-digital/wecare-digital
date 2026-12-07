@@ -297,11 +297,11 @@
 /* Track count follows the available form measure, not the overall device width.
  * This also handles a narrow pane on an unfolded/hinged device. Two columns
  * only when each field has at least 152px; full-width fields span either grid. */
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){
+:root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.auth-card).public-auth-task-container :is(.checkout-profile-grid,.address-grid){
   grid-template-columns:repeat(auto-fit,minmax(min(100%,max(152px,calc((100% - 16px)/2))),1fr));
   gap:16px; min-width:0;
 }
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid) .span-2{grid-column:1/-1}
+:root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.auth-card).public-auth-task-container :is(.checkout-profile-grid,.address-grid) .span-2{grid-column:1/-1}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row{flex-wrap:wrap;align-items:center}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row-main{flex:1 1 140px;min-width:0}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-row-controls{width:auto;max-width:100%}
@@ -314,7 +314,7 @@
 @media(max-width:767px){
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:20px}
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{padding-top:16px}
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.checkout-profile-grid,.address-grid){row-gap:14px}
+  :root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.auth-card).public-auth-task-container :is(.checkout-profile-grid,.address-grid){row-gap:14px}
 }
 
 /* The F004/F005 compact variant keeps the shared receipt calculation and uses Home's

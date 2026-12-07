@@ -5,7 +5,7 @@ import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import PublicNotice from './PublicNotice';
 
 type Props = { destination: string; skipComplete: boolean };
-type State = { kind: 'loading' | 'failed' | 'expired' } | { kind: 'ready'; token: string; profile: CheckoutProfileValue | null };
+type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'expired' } | { kind: 'ready'; token: string; profile: CheckoutProfileValue | null };
 
 /** Review only the current authenticated customer's details; no new auth,
  * browser-persisted profile, payment, request submission or recipient selection. */
@@ -61,8 +61,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
     <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
   </>;
   return <>
-    <h2>Customer details</h2>
-    <CheckoutProfile key={ state.token } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"
+    <CheckoutProfile key={ revision } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"
       requireAllDetails patchOptionalDetails regionLabel="Customer details" saveLabel="Save & continue"
       onSessionExpired={ () => setState( { kind: 'expired' } ) }
       onReady={ next => {

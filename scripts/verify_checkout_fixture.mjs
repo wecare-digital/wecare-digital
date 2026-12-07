@@ -116,8 +116,8 @@ async function runScenario(browser,width,mode) {
         const body=req.postDataJSON()||{};
         if(body.fullName){
           assert.ok(!('username' in body),'Blank optional username is not overwritten');
-          assert.equal(body.companyName,profile.companyName);
-          assert.equal(body.designation,profile.designation);
+          assert.equal(body.companyName??(profileSaved?profile.companyName:undefined),profile.companyName);
+          assert.equal(body.designation??(profileSaved?profile.designation:undefined),profile.designation);
           for(const key of ['addressLine1','addressLine2','locality','city','state','postalCode','country','countryCode'])assert.equal(body.address[key],profile.address[key],key+' is required');
           assert.deepEqual([body.firstName,body.lastName,body.fullName],['Synthetic','Customer','Synthetic Customer'],'Split fields preserve canonical profile payload');
           profileSaved=true;events.push('profile:saved');
@@ -264,14 +264,14 @@ async function runScenario(browser,width,mode) {
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).click();
     await page.locator('#auth-code').waitFor({state:'visible'});
     await captureSnapshot('auth');
-    await page.evaluate(()=>sessionStorage.setItem('qa-sign-in','yes'));
+    await page.evaluate(()=>{sessionStorage.setItem('qa-sign-in','yes');localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));});
     await page.locator('#auth-code').fill('000000');
     phase='auth verification and checkout navigation';
     await page.getByRole('button',{name:'Verify',exact:true}).click();
-    await page.waitForURL('**/checkout/');
+    await page.getByRole('region',{name:'Customer details'}).waitFor({state:'visible'});
+    assert.equal(new URL(page.url()).pathname.replace(/\/$/,''),'/auth','OTP success reviews owned profile before navigating');
     if(mode==='profile'){
-      phase='wait for required checkout profile';
-      await page.getByRole('region',{name:'Checkout details'}).waitFor({state:'visible'});
+      phase='complete required profile in Auth';
       phase='enter synthetic profile name';
       const firstName=page.getByLabel('First name',{exact:true});
       const lastName=page.getByLabel('Last name',{exact:true});
@@ -307,21 +307,33 @@ async function runScenario(browser,width,mode) {
       if(layout.columns===2)assert.ok(layout.nameSameRow,'Balanced desktop name row');
       assert.equal(await page.locator('[data-checkout-required] [aria-required="true"]').count(),11);
       assert.notEqual(await page.getByLabel('WhatsApp username',{exact:true}).getAttribute('aria-required'),'true');
-      const action = page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true});
+      const action = page.getByRole('region',{name:'Customer details'}).getByRole('button',{name:'Save & continue',exact:true});
       assert.ok(await action.isDisabled(),'Name alone cannot pay');
       for(const [label,value] of [['Organisation',profile.companyName],['Job title',profile.designation],['Street address',profile.address.addressLine1],['Apartment / suite / unit',profile.address.addressLine2],['Landmark / neighborhood',profile.address.locality],['City',profile.address.city],['Postal code',profile.address.postalCode]])await page.getByLabel(label,{exact:true}).fill(value);
       await page.getByRole('combobox',{name:'State / region',exact:true}).click();
       await page.getByRole('option',{name:'West Bengal',exact:true}).click();
       assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).inputValue(),'');
-      assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
-      assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
-      await captureSnapshot('complete-required-profile');
-      assert.equal(await action.count(),1,'The profile action is below the order');
-      await action.click();
-      await page.waitForFunction(()=>!document.querySelector('.checkout-profile'));
-      assert.ok(profileSaved);
-      assert.equal(prepare,0,'Without a reviewed preview, saving details cannot initiate payment');
+      await captureSnapshot('complete-required-auth-profile');
+      assert.equal(await action.count(),1,'One profile save action');
+    } else {
+      assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
+      assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
     }
+    await page.getByRole('region',{name:'Customer details'}).getByRole('button',{name:'Save & continue',exact:true}).click();
+    await page.waitForURL('**/checkout/');
+    assert.ok(profileSaved);
+    assert.equal(prepare,0,'Saving during Auth never starts payment');
+    // Existing customers land on the same editable, outlined fields, not a summary.
+    await page.getByRole('region',{name:'Checkout details'}).waitFor();
+    assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
+    assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
+    assert.equal(await page.getByLabel('First name',{exact:true}).getAttribute('placeholder'),'John');
+    assert.equal(await page.getByLabel('Last name',{exact:true}).getAttribute('placeholder'),'Doe');
+    assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
+    assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
+    await captureSnapshot('returning-checkout-profile');
+    // Explicitly leave the unchanged editor for the existing payment-rail tests.
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
     const pay=page.locator('.cart-pay-website');
     if(mode==='mismatch'){
       // Wait for the refusal produced by the mismatched authoritative quote,
@@ -759,6 +771,8 @@ async function verifyPaidRequestJourney(amendment = false) {
         if (url.pathname === '/auth/step' && method === 'POST') return json(route, { redirect: '/orders/' });
         if (url.pathname === '/api/ecommerce/customer-session' && method === 'POST') return json(route,
           { accessToken: 'qa-only-not-a-real-token', expiresAt: Date.now()+3600000 });
+        if (url.pathname === '/api/ecommerce/prepare-checkout' && method === 'POST' && req.postDataJSON().action === 'profile') return json(route,profile);
+        if (url.pathname === '/api/customer/profile' && method === 'POST') return json(route,profile);
         if (url.pathname === '/api/ecommerce/my-orders' && method === 'POST') return json(route, { orders: [{
           orderNumber: number, referenceId: 'qa-order-ref', createdAt: 1700000000,
           amountPaise: 30000, currency: 'INR', currencyUnexpected: false, status: 'captured',
@@ -858,9 +872,10 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.goto(new URL(legacyRequestPath, origin).href, { waitUntil: 'domcontentloaded' });
       await page.locator('#auth-code').waitFor();
       assert.equal(new URL(page.url()).hash, selection);
-      await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
+      await page.evaluate(() => {sessionStorage.setItem('qa-sign-in','yes');localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));});
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
+      await page.getByRole('region',{name:'Customer details'}).getByRole('button',{name:'Save & continue',exact:true}).click();
       await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === selection);
       await page.getByRole('textbox', { name: noteLabel }).fill('Synthetic request');
       await page.getByText('GST', { exact: true }).waitFor();
@@ -1207,6 +1222,7 @@ async function verifyAccountRecovery() {
       const a=await first.newPage(),b=await second.newPage();
       for(const page of [a,b])page.setDefaultTimeout(20000);
       await a.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+      await a.getByRole('button',{name:'Cancel',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       // A confirmed idle account returns to the existing basket, not an empty
       // recovery screen. A review hold remains on recovery and cannot offer Pay.
@@ -1214,6 +1230,7 @@ async function verifyAccountRecovery() {
       assert.ok(idleBasket);
       await a.goto(new URL('/checkout/?active=1',origin).href,{waitUntil:'domcontentloaded'});
       await a.waitForURL(url=>url.pathname==='/checkout/'&&!url.search&&!url.hash);
+      await a.getByRole('button',{name:'Cancel',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       assert.equal(await a.getByText('No active payment was found.',{exact:false}).count(),0);
       assert.equal(await a.getByRole('link',{name:'Review checkout',exact:true}).count(),0);
@@ -1231,6 +1248,7 @@ async function verifyAccountRecovery() {
       discoveryOverride=null;
       await checkAgain.click();
       await a.waitForURL(url=>url.pathname==='/checkout/'&&!url.search&&!url.hash);
+      await a.getByRole('button',{name:'Cancel',exact:true}).click();
       await a.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       assert.equal(await a.evaluate(()=>localStorage.getItem('wecare.cart.v1')),idleBasket);
       assert.equal(prepares,0);
@@ -1241,6 +1259,7 @@ async function verifyAccountRecovery() {
       assert.equal(prepares,1);
       // The second isolated browser has no attempt handoff from the first.
       await b.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
+      await b.getByRole('button',{name:'Cancel',exact:true}).click();
       await b.waitForFunction(()=>{const btn=document.querySelector('.cart-pay-website');return btn&&!btn.disabled;});
       const basket=await b.evaluate(()=>localStorage.getItem('wecare.cart.v1'));
       assert.ok(basket);
