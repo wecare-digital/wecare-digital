@@ -100,7 +100,7 @@ const required = [
   ],
   [
     "src/components/RssIcon.tsx",
-    "width:var(--tap-min);height:var(--tap-min);border-radius:var(--public-control-radius)"
+    "width:var(--tap-min);height:var(--tap-min);border-radius:50%"
   ],
   [
     "src/components/VayuLokUiPrimitives.tsx",
@@ -202,6 +202,10 @@ assert.ok(!/color:\s*(?:#000\b|#1a1a1a\b|rgba\(0,0,0,)/i.test(postCss),'No legac
 assert.ok(!postCss.includes('line-height:1.55') && !postCss.includes('-webkit-line-clamp'),'No private article leading or clipped adjacent titles');
 assert.ok(postCss.includes('@media(max-width:767px),(horizontal-viewport-segments:2)') && postCss.includes('grid-template-columns:minmax(0,1fr)') && postCss.includes('flex-wrap:wrap;overflow:visible'),'Fold-aware article furniture and wrapping tags');
 assert.ok(postCss.includes('--public-mobile-form-font-size') && postCss.includes('--public-card-padding-reflow') && postCss.includes('prefers-reduced-motion:reduce') && postCss.includes('forced-colors:active'),'Preserve mobile, extreme reflow and accessibility states');
+assert.ok(post.includes('data-post-card-slot="0" style={ postCardStyle(0) } rel="prev"') && post.includes('data-post-card-slot="1" style={ postCardStyle(1) } rel="next"') && post.includes('style={ postCardStyle(index + 2) }'),'Adjacent and related articles use one five-colour sequence');
+assert.ok(post.includes('background:var(--blog-card-fill,var(--public-card-surface));border:1px solid var(--blog-card-accent,var(--public-card-hairline));border-radius:13px'),'Adjacent cards use the shared fill and edge geometry');
+assert.ok(!post.includes('tailRef') && !postCss.includes('article.is-armed'),'Reading navigation paints settled without a hydration reveal');
+assert.ok(read('src/components/RssIcon.tsx').includes('background:var(--public-brand-lime);color:var(--public-brand-green)'),'RSS circle uses the brand fill and ink');
 const tags = read('src/components/BlogTags.tsx');
 assert.ok(tags.includes('color:var(--public-muted)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
 const shop = read('src/components/ShopListingView.tsx');

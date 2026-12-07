@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressSlider } from './PublicProgress';
+import { usePublicShelf } from './public/usePublicShelf';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import Link from 'next/link';
 import type { BlogCard } from '../lib/public-blog';
@@ -78,40 +79,13 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
   const [ category, setCategory ] = useState<string>( () => categories[ 0 ] || '' );
   const [ query, setQuery ] = useState<string>( '' );
-  const trackRef = useRef<HTMLUListElement | null>( null );
   const scoped = useMemo( () => category ? cards.filter( card => card.category === category ) : cards, [ cards, category ] );
   const filtered = useMemo( () => rankBlogContent( scoped, query ), [ scoped, query ] );
   // Use the original chronological order, so searching does not repaint cards.
   const cardPaletteBySlug = useMemo( () => new Map( scoped.map( ( card, index ) => [
     card.slug, PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length],
   ] as const ) ), [ scoped ] );
-  const [ shelfProgress, setShelfProgress ] = useState( 0 );
-  const [ canScrollShelf, setCanScrollShelf ] = useState( false );
-  const measureShelf = useCallback( () => {
-    const el = trackRef.current;
-    if ( !el ) return;
-    const travel = Math.max( 0, el.scrollWidth - el.clientWidth );
-    setCanScrollShelf( travel > 1 );
-    setShelfProgress( travel > 1 ? Math.round( Math.max( 0, Math.min( 100, Math.abs( el.scrollLeft ) / travel * 100 ) ) * 10 ) / 10 : 0 );
-  }, [] );
-  useEffect( () => {
-    const el = trackRef.current;
-    if ( !el ) { setCanScrollShelf( false ); setShelfProgress( 0 ); return; }
-    el.scrollLeft = 0;
-    measureShelf();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver( measureShelf );
-    observer?.observe( el );
-    if ( el.firstElementChild ) observer?.observe( el.firstElementChild );
-    window.addEventListener( 'resize', measureShelf );
-    return () => { observer?.disconnect(); window.removeEventListener( 'resize', measureShelf ); };
-  }, [ filtered, measureShelf ] );
-  const scrollShelf = ( value: number ) => {
-    const el = trackRef.current;
-    if ( !el ) return;
-    const sign = getComputedStyle( el ).direction === 'rtl' ? -1 : 1;
-    el.scrollLeft = sign * Math.max( 0, el.scrollWidth - el.clientWidth ) * value / 100;
-    measureShelf();
-  };
+  const { shelfRef: trackRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLUListElement>( filtered );
 
   return (
     <aside className="pbp" ref={ panelRef } aria-label={ heading } onFocusCapture={ () => setIndexRequested( true ) } onPointerDownCapture={ () => setIndexRequested( true ) }>
@@ -166,11 +140,11 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
             { initialCategories && !allCards && !failed ? 'Loading available perspectives…' : failed ? 'No matches in the available posts.' : 'No matching posts.' }
           </p>
         : (
-          <ul className="pbp-track" ref={ trackRef } tabIndex={ 0 }
+          <ul className="pbp-track" data-public-shelf-track="" ref={ trackRef } tabIndex={ 0 }
             aria-label={ heading } onScroll={ measureShelf }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }>
             { filtered.map( card => (
-              <li key={ card.slug } className="pbp-card"
+              <li key={ card.slug } className="pbp-card" data-public-shelf-card=""
                 style={ { '--blog-card-fill': cardPaletteBySlug.get( card.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( card.slug )?.accent } as React.CSSProperties }>
                 <Link className="pbp-link" href={ `/post/${card.slug}/` } prefetch={ false }>
                   <h3 className="pbp-title">{ card.title }</h3>
@@ -182,7 +156,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
           </ul>
         ) }
 
-      { canScrollShelf && <div className="pbp-nav">
+      { canScrollShelf && <div className="pbp-nav" data-public-shelf-progress="">
         <PublicProgressSlider value={ shelfProgress } step={ 0.1 } aria-label="Scroll perspectives" onChange={ scrollShelf } />
       </div> }
 
@@ -253,23 +227,17 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
         .pbp-empty{margin:0}
 
-        /* Native scrolling remains available until the measured slider is ready. */
-        .pbp-track{display:flex;flex-wrap:nowrap;gap:16px;align-items:stretch;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:4px;list-style:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-padding-inline:4px;-webkit-overflow-scrolling:touch}
-        .pbp-track[data-progress-ready="true"]{scrollbar-width:none}
-        .pbp-track[data-progress-ready="true"]::-webkit-scrollbar{display:none}
-        .pbp-track:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
-        .pbp-card{display:flex;flex:0 0 min(100%,224px);flex-direction:column;gap:12px;min-width:0;max-width:100%;min-height:274px;box-sizing:border-box;padding:18px;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
-        .pbp-nav{--public-progress-height:6px;display:flex;flex-direction:column;min-width:0;width:100%}
+        .pbp-card{flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding);background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))}
+        .pbp-nav{display:flex;flex-direction:column}
         .pbp-card :global(.pbp-link){display:flex;flex-direction:column;gap:12px;min-height:44px;padding:0;text-decoration:none;color:var(--public-brand-green)}
         .pbp-card :global(.pbp-link:hover){text-decoration:underline;text-underline-offset:3px}
         .pbp-card :global(.pbp-link:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:4px}
         .pbp-card :global(.pbp-tagrow){margin-top:auto;padding-top:0;border-top:0;flex-wrap:wrap;overflow:visible}
         .pbp-card :global(.pbp-tagrow a){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
-        .pbp-title{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+        .pbp-title{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
         .pbp-title::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .pbp-excerpt{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
         @media(max-width:767px){.pbp-h{font-size:var(--public-mobile-section-size)}.pbp-title{font-size:var(--public-mobile-card-size)}.pbp-search input{font-size:var(--public-mobile-form-font-size)}}
-        @media(max-width:279px){.pbp-card{padding:10px}}
         @media(forced-colors:active){.pbp-card{border:1px solid CanvasText}.pbp-title::after{background:CanvasText}.pbp-track:focus-visible,.pbp-card :global(.pbp-link:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
           .pbp-pill,.pbp-search input,.pbp :global(.pbp-browse){transition:none}

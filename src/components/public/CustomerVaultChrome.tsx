@@ -12,6 +12,7 @@ import Footer from '../Footer';
 import PublicShare from '../PublicShare';
 import SupportWidget from '../SupportWidget';
 import PublicPolicyDetails from './PublicPolicyDetails';
+import PublicPageFoundation from './PublicPageFoundation';
 import { SITE_ORIGIN } from '../../config/share';
 
 // Never share /vault/?file=<id>. Its opaque identifier identifies a private file;
@@ -21,6 +22,7 @@ const SAFE_VAULT_SHARE_URL = `${ SITE_ORIGIN }/orders/`;
 export default function CustomerVaultChrome ( { children }: { children: React.ReactNode } ): React.ReactElement {
   return (
     <>
+      <PublicPageFoundation />
       <Header />
       { children }
       <PublicPolicyDetails />
@@ -37,20 +39,10 @@ export default function CustomerVaultChrome ( { children }: { children: React.Re
       <Footer />
       <SupportWidget />
       <style jsx>{`
-        .vault-public-action-tail{
-          width:100%;max-width:var(--public-content-max);margin:0 auto;
-          padding:0 var(--public-responsive-gutter) 48px;
-          padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);box-sizing:border-box;
-          font-family:var(--font-sans);color:var(--public-text);
-          min-width:0;overflow-x:hidden;overflow-x:clip;
-        }
         .vault-share-note{
           max-width:var(--public-reading-max);margin:12px 0 0;
           font-size:var(--public-supporting-size);line-height:1.5;
           color:var(--public-muted);
-        }
-        @media(max-width:767px){
-          .vault-public-action-tail{padding-bottom:40px}
         }
       `}</style>
     </>

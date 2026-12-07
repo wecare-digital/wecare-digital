@@ -452,6 +452,26 @@ try {
           if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && !/No payment is offered on this page/.test(copy)) result.failures.push('Unpublished service policy must state no payment offered');
         }
       }
+      if (snapshot) {
+        stage = 'shared-public-shelf';
+        const shelves = await page.evaluate(() => [...document.querySelectorAll('[data-public-shelf-track]')].map(track => {
+          const style = getComputedStyle(track);
+          const cards = [...track.querySelectorAll(':scope > [data-public-shelf-card]')];
+          const cardStyles = cards.map(card => {
+            const cs = getComputedStyle(card), rect = card.getBoundingClientRect();
+            return {radius:cs.borderTopLeftRadius, minHeight:cs.minHeight, width:rect.width, flexBasis:cs.flexBasis};
+          });
+          return {display:style.display, wrap:style.flexWrap, gap:style.columnGap, overflow:style.overflowX,
+            width:track.clientWidth, cards:cardStyles};
+        }));
+        result.sharedShelves=shelves.map(s=>({cards:s.cards.length,width:s.width,wrap:s.wrap,gap:s.gap}));
+        const shelfExpected=route.path==='/shop/'||route.path.startsWith('/shop/page/')||route.path==='/blog/'||route.path.startsWith('/blog/page/')||route.path.startsWith('/blog/topic/');
+        if(shelfExpected && !shelves.length) result.failures.push('Expected shared catalogue/editorial shelf is missing');
+        for(const shelf of shelves){
+          if(shelf.display!=='flex'||shelf.wrap!=='nowrap'||shelf.gap!=='16px'||shelf.overflow!=='auto') result.failures.push('Common shelf track geometry mismatch');
+          if(!shelf.cards.length||shelf.cards.some(c=>c.radius!=='13px'||c.minHeight!=='274px'||c.width>shelf.width+2)) result.failures.push('Common shelf card geometry mismatch');
+        }
+      }
       if (route.path === '/shop/') {
         stage = 'shop-menu-and-sku';
         const shop=await page.evaluate(()=>{
@@ -607,6 +627,18 @@ try {
           check('.post-nav-step.is-off .post-nav-name',{...feature,ink:meta.ink});
           check('.byline',meta);
           if(!paragraphs)issues.push('Article sample has no readable body text');
+          const palette=[['#fef3c7','#f8d477'],['#ede9fe','#d8b8f7'],['#e0f7c8','#acdf9e'],['#dbeafe','#93c5fd'],['var(--public-home-surface)','var(--public-brand-lime)']];
+          const normalize=(value)=>{const sample=document.createElement('span');sample.style.color=value;article.append(sample);const color=getComputedStyle(sample).color;sample.remove();return color};
+          if(!matchMedia('(forced-colors: active)').matches){
+            for(const card of article.querySelectorAll('[data-post-card-slot]')){
+              const pair=palette[Number(card.getAttribute('data-post-card-slot'))],style=getComputedStyle(card);
+              if(!pair||style.backgroundColor!==normalize(pair[0])||style.borderTopColor!==normalize(pair[1])||style.borderTopLeftRadius!=='13px')issues.push('Reading card palette or radius mismatch');
+            }
+          }
+          for(const node of article.querySelectorAll('.post-nav,.post-related'))if(getComputedStyle(node).opacity!=='1')issues.push('Reading navigation must remain visible');
+          const rss=article.querySelector('.rss-icon');
+          if(!rss)issues.push('Article RSS link missing');
+          else {const s=getComputedStyle(rss),r=rss.getBoundingClientRect();if(s.borderTopLeftRadius!=='50%'||Math.abs(r.width-r.height)>1||r.width<44||rss.getAttribute('href')!=='/blog/rss.xml')issues.push('Article RSS is not a round 44px feed action');}
           if(body.ink!=='rgb(26, 58, 42)'||section.ink!==body.ink||feature.ink!==body.ink)issues.push('Article narrative and headings must use forest green');
           const touch=matchMedia('(min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2)').matches;
           if(body.size!==(touch?22:20))issues.push('Article body does not follow Home desktop/touch scale');
@@ -773,12 +805,12 @@ try {
         const geometry = await frame.evaluate(el => {
           const {height,width,left,right} = el.getBoundingClientRect();
           return {height,width,left,right,viewport:document.documentElement.clientWidth,
-            expectedHeight:Math.max(300,Math.min(380,innerWidth*.9))};
+            expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))};
         });
         result.contactPhoneGeometry = geometry;
         if (Math.abs(geometry.height-geometry.expectedHeight)>2 || geometry.width<=0
           || geometry.left < -2 || geometry.right > geometry.viewport+2)
-          result.failures.push('Phone Contact map geometry is clipped or shorter than its responsive height');
+          result.failures.push('Phone Contact map geometry differs from the approved 360–400px responsive height or overflows');
       }
       if (route.path === '/contact/' && !snapshot) {
         stage = 'contact-provider-presentation';

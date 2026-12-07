@@ -718,13 +718,13 @@ export default function OrdersPage (): React.ReactElement {
              inherited: with the global body rule absent an inheriting lockup falls to a serif
              while a declaring headline stays on Inter. */
           .ord-h2{
-            font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+            font-family:var(--font-sans);
             font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
             letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 14px;
           }
           /* The one body rung: 20px/400/1.4/-.125px at rgba(0,0,0,.898), 18px under 767px. */
           .ord-p,.ord-aside{
-            font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+            font-family:var(--font-sans);
             font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
             color:var(--public-body);margin:0;
           }
@@ -738,7 +738,7 @@ export default function OrdersPage (): React.ReactElement {
              the table wrapper rather than the page. No detail/receipt rows. */
           .ord-table{
             width:100%;border-collapse:collapse;
-            font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+            font-family:var(--font-sans);
           }
           /* max-inline-size:100% IS WHAT MAKES THE SCROLL CONTAINER SCROLL. .ord-list lays its
              children out with align-items:flex-start, so without a cap this wrapper is
@@ -765,7 +765,7 @@ export default function OrdersPage (): React.ReactElement {
              text in bold. "start", never "left" - the source gate forbids physical directions
              and text-align:left matches it. */
           .ord-td{
-            padding:16px;font-size:16px;line-height:1.5;color:#1a1a1a;vertical-align:top;
+            padding:16px;font-size:16px;line-height:1.5;color:var(--public-text);vertical-align:top;
             text-align:start;font-weight:400;
           }
           .ord-td-num{text-align:end;font-variant-numeric:tabular-nums}
@@ -774,7 +774,7 @@ export default function OrdersPage (): React.ReactElement {
              forcing an unnecessary minimum reference lane. */
           .ord-id-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
           .ord-id-text{display:flex;flex-direction:column;gap:4px;min-inline-size:0}
-          .ord-ordno{flex:none;font-size:16px;font-weight:700;letter-spacing:-.25px;color:#1a1a1a;white-space:nowrap}
+          .ord-ordno{flex:none;font-size:16px;font-weight:700;letter-spacing:-.25px;color:var(--public-text);white-space:nowrap}
           .ord-subdate{display:block;font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted);line-height:1.35;overflow-wrap:anywhere}
 
           .ord-amount{font-weight:700}
@@ -935,7 +935,6 @@ export default function OrdersPage (): React.ReactElement {
           @media(max-width:767px){
             .ord-page{gap:16px}
             .ord-shell{gap:12px}
-            .ord-p,.ord-aside{font-size:18px}
             .ord-list{padding:0;border-radius:var(--public-card-radius)}
             .ord-table{min-inline-size:480px}
             .ord-th{padding:10px 8px}
@@ -951,7 +950,6 @@ export default function OrdersPage (): React.ReactElement {
             .ord-page .ord-th,.ord-page .ord-subdate{font-size:16px}
             .ord-page .ord-td,.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
             .ord-page .ord-amount{font-size:20px}
-            .ord-page .ord-p,.ord-page .ord-aside{font-size:22px}
             .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px}
           }
 

@@ -227,7 +227,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
              form-controls.css's .ui-select-trigger now declares that exact set for the component
              that replaced it, so nothing about the closed state changes. What changes is the OPEN
              list, which was the one part no stylesheet could reach. */
-          .shopd-in{width:100%;max-width:700px;margin:0}
+          .shopd-in{width:100%;min-width:0;max-width:var(--public-reading-max);margin:0}
           
 
           /* The card rung - 22px/700/lh1.27/-.25px - in dark green rather than lime, for the
@@ -237,7 +237,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
             font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);
             color:var(--public-brand-green);margin:0;font-variant-numeric:tabular-nums;
           }
-          .shopd-oos{margin:12px 0 0;font-size:16px;font-weight:700;line-height:1.4;color:var(--public-muted)}
+          .shopd-oos{margin:12px 0 0;font-size:var(--public-supporting-size);font-weight:700;line-height:var(--public-body-leading);color:var(--public-muted)}
 
           .shopd-about{margin:0}
           /* The single body rung the contract allows, identical to .pdp-p and the blog excerpts. */
@@ -272,9 +272,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
           .shopd-in :global(.shopd-back a:hover){text-decoration:none}
           .shopd-in :global(.shopd-back a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
 
-          @media(max-width:767px){
-            .shopd-p{font-size:18px}
-          }
+          /* Narrative follows the shared public role on every viewport. */
 
         `}</style>
       </RotatingHero>

@@ -472,7 +472,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            by inventing a second type ladder for these two routes. */
         /* A word longer than the column breaks instead of pushing the page sideways at 280px. */
         .lgd-h2{margin:0 0 12px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
-        .lgd-h3{margin:0 0 10px;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .lgd-h3{margin:0 0 10px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         /* Separate the number and title into aligned columns; a real gap remains
            even for longer clause numbers, and wrapped titles keep their alignment. */
         .lgd-h2,.lgd-h3{
