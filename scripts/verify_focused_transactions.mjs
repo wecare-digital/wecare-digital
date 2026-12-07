@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { qaOrigin, canonicalOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
+import { initFocusedSessionHint } from './focused_fixture_session.mjs';
 
 const {origin,snapshot}=qaOrigin();
 const revision=await verifyQaRevision(origin);
@@ -26,11 +27,13 @@ async function run(name,width,fn,settings={}) {
   };
   try {
     if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',s=>s.close());
-    await context.addInitScript(layoutQA=>{if(layoutQA&&/^\/auth\/?$/.test(location.pathname))return;localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));},Boolean(settings.layoutQA));
+    await context.addInitScript(initFocusedSessionHint,Boolean(settings.layoutQA));
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),method=req.method();
-      if(settings.layoutQA && url.origin===origin.origin && url.pathname==='/auth/state' && method==='GET')
+      if(settings.layoutQA && url.origin===origin.origin && url.pathname==='/auth/state' && method==='GET') {
+        calls.push({path:url.pathname,action:'auth-state',body:{}});
         return json(route,{phase:'phone',csrf:'synthetic-layout-only',message:'',website:true,returnPath:'/checkout/',clientName:'',destination:''});
+      }
       if(settings.allowPrepare&&url.href==='https://checkout.razorpay.com/v1/checkout.js')return route.fulfill({
         status:200,contentType:'application/javascript',
         body:'window.Razorpay=class{constructor(o){this.o=o}on(){}open(){window.__focusedPaymentAmount=this.o.amount;window.__focusedPaymentOpens=(window.__focusedPaymentOpens||0)+1}};'
@@ -683,7 +686,13 @@ try{
         if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');
         return geometry;
       };
+      const beforeAuth=calls.length;
       await page.goto(new URL('/auth/?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+      // Verify the actual hydrated phone challenge rather than racing the static
+      // shell against a session restore from the previous Home reference page.
+      await page.waitForFunction(()=>document.querySelector('.auth-card form')?.getAttribute('aria-busy')==='false');
+      assert.ok(calls.slice(beforeAuth).some(c=>c.action==='auth-state'),'Signed-out layout must bootstrap the intercepted phone challenge');
+      assert.ok(!calls.slice(beforeAuth).some(c=>c.path==='/api/ecommerce/customer-session'),'Layout Auth must not restore a seeded session');
       await page.getByLabel('WhatsApp number',{exact:true}).waitFor();
       await check('Auth Home surface and responsive form',async()=>{
         await checkPanel('.auth-card.public-auth-task-container');

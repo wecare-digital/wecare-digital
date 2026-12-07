@@ -58,14 +58,12 @@ const indexAccent = ( section: LegalSection ): React.CSSProperties => {
 
 const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice } ) => {
   const topLevel = sections.filter( s => !s.number.includes( '.' ) );
-  const tocRef = useRef<HTMLDetailsElement>( null );
   const navRef = useRef<HTMLElement>( null );
   const searchId = useId();
   const [ activeId, setActiveId ] = useState( '' );
   const [ sectionQuery, setSectionQuery ] = useState( '' );
   const [ showContentsShortcut, setShowContentsShortcut ] = useState( false );
   const applySectionQuery = ( value: string ) => {
-    if ( tocRef.current ) tocRef.current.open = true;
     setSectionQuery( value.slice( 0, 120 ) );
   };
   const searchTerm = normalizeNavigationText( sectionQuery );
@@ -92,19 +90,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   const activeGroup = sections.find( section => section.id === activeId )?.number.split( '.' )[0];
   const lastScrollGroup = useRef( '' );
 
-  // Establish the default only on mount or at a breakpoint crossing; parent
-  // rerenders and fragment changes must not undo the reader's disclosure choice.
-  useEffect( () => {
-    const wide = window.matchMedia( '(min-width: 1100px)' );
-    const syncLayout = () => {
-      if ( tocRef.current ) tocRef.current.open = wide.matches;
-    };
-    syncLayout();
-    wide.addEventListener( 'change', syncLayout );
-    return () => wide.removeEventListener( 'change', syncLayout );
-  }, [] );
-
-  // Reveal the relevant subsection group without reopening a closed mobile panel.
+  // Reveal the relevant subsection group for native fragment navigation.
   useEffect( () => {
     const revealDeepLink = () => {
       const id = window.location.hash.slice( 1 );
@@ -145,7 +131,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         lastScrollGroup.current = groupNumber;
         const parent = sections.find( section => section.number === groupNumber );
         const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
-        if ( group instanceof HTMLDetailsElement && ( window.matchMedia( '(min-width: 1100px)' ).matches || !tocRef.current?.open ) ) group.open = true;
+        if ( group instanceof HTMLDetailsElement && window.matchMedia( '(min-width: 1100px)' ).matches ) group.open = true;
       }
     };
     const schedule = () => { if ( !frame ) frame = window.requestAnimationFrame( update ); };
@@ -163,11 +149,6 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     // Keep native fragment history and modifier-click semantics.
     if ( event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
     setActiveId( id );
-    if ( !window.matchMedia( '(min-width: 1100px)' ).matches && tocRef.current ) {
-      // Close before native fragment scrolling, so the target is not shifted up
-      // afterwards by the collapse of a long list above it.
-      tocRef.current.open = false;
-    }
   };
 
   /**
@@ -216,23 +197,16 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            count. Harmless below 1100px, where .lgd is not a grid and the property is
            ignored. */ }
       <nav ref={ navRef } className="lgd-toc" aria-label="Legal sections" style={ { gridRow: `1 / span ${columnOneRows}` } }>
-        {/* Search is a sibling of the native disclosure, never nested inside its
-            interactive summary. It remains available while the clause list is closed. */}
+        {/* Keep the search and bounded, always-available clause index together. */}
         <div className="lgd-toc-search">
           <div className="lgd-search-field" data-public-search-field="compact">
             <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Find a legal clause"
-              onFocus={ () => { if ( tocRef.current ) tocRef.current.open = true; } }
               onChange={ event => applySectionQuery( event.target.value ) }
               onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && sectionQuery ) { event.preventDefault(); applySectionQuery( '' ); } } } />
             <PublicSearchAccessories query={ sectionQuery } onClear={ () => applySectionQuery( '' ) } onTranscript={ applySectionQuery } />
           </div>
         </div>
-        <details className="lgd-contents" ref={ tocRef } open>
-          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Contents">
-            <span>Contents</span>
-            <span className="lgd-toc-show" aria-hidden="true">Show</span>
-            <span className="lgd-toc-hide" aria-hidden="true">Hide</span>
-          </summary>
+        <div className="lgd-contents">
           { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'clause' : 'clauses' } found</p> }
           { searchTerm ? <ol className="lgd-toc-list" aria-label="Matching clauses">
             { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
@@ -244,7 +218,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
               </> }
             </a></li> ) }
             { !matches.length && <li className="lgd-toc-empty">No matching clauses. Try a related word, such as payment or privacy, or a clause number.</li> }
-          </ol> : <ol className="lgd-toc-list">
+          </ol> : <ol className="lgd-toc-list" aria-label="Legal clause index">
             { topLevel.map( section => {
               const children = sections.filter( child => child.number.startsWith( `${section.number}.` ) );
               return (
@@ -281,18 +255,15 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
               );
             } ) }
           </ol> }
-        </details>
+        </div>
       </nav>
 
       { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open legal section search" title="Open legal section search" onClick={ () => {
-        if ( tocRef.current ) {
-          tocRef.current.open = true;
-          const parent = sections.find( section => section.number === activeGroup );
-          const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
-          if ( group instanceof HTMLDetailsElement ) group.open = true;
-          tocRef.current.querySelector<HTMLElement>( 'summary' )?.focus( { preventScroll: true } );
-          navRef.current?.scrollIntoView( { block: 'start', behavior: 'auto' } );
-        }
+        const parent = sections.find( section => section.number === activeGroup );
+        const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
+        if ( group instanceof HTMLDetailsElement ) group.open = true;
+        navRef.current?.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
+        navRef.current?.scrollIntoView( { block: 'start', behavior: 'auto' } );
       } }>
         <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </button> }
@@ -324,7 +295,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            stays aligned with the hero headline directly above it. Moving it left would
            indent the prose away from the h1 and break that vertical line.
            Below 1100px it collapses to one column and the contents return inline above
-           the document as a compact native disclosure on phones and tablets. */
+           the document as a compact scrollable index on phones and tablets. */
         .lgd{font-family:var(--font-sans)}
         /* Single column below the grid breakpoint. */
         @media(max-width:1099px){
@@ -360,7 +331,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             grid-column:2;
             position:sticky;top:128px;
             margin:0;
-            /* Only the clause list scrolls. Search and the contents heading stay visible. */
+            /* Only the clause list scrolls. Search stays visible. */
           }
           .lgd-toc-list{
             max-height:max(80px,calc(100vh - 325px));
@@ -384,7 +355,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
 
         /* Keep the Blog/Shop shared pale-lime search across the full rail.
            The bright brand lime belongs to the microphone, not the entire
-           legal index. A text-only native disclosure lives below the field. */
+           legal index. The clause list is always available below the field. */
         .lgd-toc{
           --lgd-toc-pad-block:12px;--lgd-toc-pad-inline:16px;
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
@@ -404,6 +375,16 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-search input::-webkit-search-cancel-button,.lgd-toc-search input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .lgd-toc-search input::-ms-clear{display:none}
         .lgd-toc-search input::placeholder{color:var(--public-muted)}
+        /* Match the public menu's straight keyboard indicator, without a curved
+           inset shadow. Forced colours keep the shared system focus outline. */
+        @media(forced-colors:none){
+          .lgd-search-field > input[type="search"]:focus-visible{
+            box-shadow:none!important;outline:0 none!important;
+            background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));
+            background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat;
+          }
+          :global([dir='rtl']) .lgd-search-field > input[type="search"]:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
+        }
         .lgd-toc-status,.lgd-toc-empty{font-size:var(--public-meta-size);color:var(--public-muted);margin:10px 0}
         .lgd-return-to-contents{display:none}
         @media(max-width:1099px){
@@ -416,18 +397,12 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           }
           .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
         }
-        .lgd-toc-summary,.lgd-toc-group-summary{
+        .lgd-toc-group-summary{
           display:flex;align-items:center;gap:10px;min-height:var(--tap-min);box-sizing:border-box;
           cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-control-radius);
         }
-        .lgd-toc-summary::-webkit-details-marker,.lgd-toc-group-summary::-webkit-details-marker{display:none}
-        .lgd-toc-summary::marker,.lgd-toc-group-summary::marker{content:''}
-        .lgd-toc-summary{
-          justify-content:space-between;padding:8px 0;margin-top:6px;
-          border-bottom:1px solid var(--public-hairline);font-size:var(--public-meta-size);font-weight:600;
-        }
-        .lgd-toc-show,.lgd-toc-hide{font-weight:400;color:var(--public-muted);text-decoration:underline;text-underline-offset:2px}
-        .lgd-contents[open]>.lgd-toc-summary .lgd-toc-show,.lgd-contents:not([open])>.lgd-toc-summary .lgd-toc-hide{display:none}
+        .lgd-toc-group-summary::-webkit-details-marker{display:none}
+        .lgd-toc-group-summary::marker{content:''}
         .lgd-toc-label{flex:1;min-width:0;overflow-wrap:anywhere}
         .lgd-group-chevron{
           display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size);fill:currentColor;
@@ -441,6 +416,12 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         :global([dir='rtl']) .lgd-toc-group:not([open])>.lgd-toc-group-summary .lgd-group-chevron{transform:scaleX(-1)}
         .lgd-toc-list,.lgd-toc-children{margin:0;padding:0;list-style:none}
         .lgd-toc-list{margin-top:8px;padding-top:4px}
+        @media(max-width:1099px){
+          .lgd-toc-list{
+            max-height:min(40vh,320px);max-height:min(40dvh,320px);
+            overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+          }
+        }
         .lgd-toc-list li{margin:0 0 2px;min-width:0}
         /* White reading rows, forest ink and a small stable accent under each
            number. Preserve the active reading position with weight and a
@@ -459,8 +440,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         }
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
-        .lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-summary:hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-nav-hover)}
-        .lgd-toc-link:focus-visible,.lgd-toc-summary:focus-visible,.lgd-toc-group-summary:focus-visible,.lgd-return-to-contents:focus-visible{
+        .lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-nav-hover)}
+        .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible,.lgd-return-to-contents:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
         }
         .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-muted);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
