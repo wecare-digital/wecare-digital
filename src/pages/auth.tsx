@@ -341,7 +341,6 @@ const AuthPage: React.FC = () => {
         frame={ review ? 'Customer details' : 'Sign in' }
         decorativeRotation
         words={ PUBLIC_TASK_HERO_WORDS.auth }
-        animateEntrance={ false }
         mobileFoundation
         compact
       >

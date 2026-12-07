@@ -1,3 +1,39 @@
+/** Capture any transient re-arming before hydration, including a class
+ * added and removed within one mutation delivery. No real network traffic. */
+export async function installHeroEntranceTrace(page) {
+  await page.addInitScript(() => {
+    const trace = [];
+    Object.defineProperty(window, '__wcHeroEntranceTrace', {value: trace});
+    const armed = '.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed';
+    const record = node => {
+      if (!(node instanceof Element)) return;
+      if (node.matches(armed) || node.querySelector(armed)) trace.push('armed hero');
+    };
+    new MutationObserver(records => {
+      for (const entry of records) {
+        if (entry.type === 'attributes' && entry.target instanceof Element &&
+            entry.target.matches('.rh-layout,.home-head .rp-mark,.rh-layout .rp-mark') &&
+            (entry.target.classList.contains('is-armed') || entry.oldValue?.split(/\s+/).includes('is-armed'))) trace.push('hero class rearmed');
+        for (const node of entry.addedNodes) record(node);
+      }
+      if (document.querySelector(armed)) trace.push('armed hero');
+    }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+  });
+}
+
+export async function heroEntranceIssues(page) {
+  return page.evaluate(() => {
+    if (!Array.isArray(window.__wcHeroEntranceTrace)) return ['Missing first-paint hero trace'];
+    if (window.__wcHeroEntranceTrace.length || document.querySelector('.rh-layout.is-armed,.home-head .rp-mark.is-armed,.rh-layout .rp-mark.is-armed')) return ['Hero replayed an entrance after first paint'];
+    const issues = [];
+    for (const dot of document.querySelectorAll('.home-head .rp-mark-dot,.rh-layout .rp-mark-dot')) {
+      const style = getComputedStyle(dot);
+      if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || dot.getBoundingClientRect().width <= 0) issues.push('Hero dot not fully visible');
+    }
+    return issues;
+  });
+}
+
 /**
  * Record real active words from before navigation. The continuous rotation
  * must cross the first complete cycle and remain user-controllable.
