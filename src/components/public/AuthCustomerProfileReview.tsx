@@ -1,0 +1,77 @@
+import React, { useEffect, useState } from 'react';
+import CheckoutProfile, { checkoutDetailsComplete, type CheckoutProfileValue } from '../CheckoutProfile';
+import { clearSession, getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
+import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
+import PublicNotice from './PublicNotice';
+
+type Props = { destination: string; skipComplete: boolean };
+type State = { kind: 'loading' | 'failed' | 'expired' } | { kind: 'ready'; token: string; profile: CheckoutProfileValue | null };
+
+/** Review only the current authenticated customer's details; no new auth,
+ * browser-persisted profile, payment, request submission or recipient selection. */
+export default function AuthCustomerProfileReview ( { destination, skipComplete }: Props ): React.ReactElement {
+  const [ state, setState ] = useState<State>( { kind: 'loading' } );
+  const [ revision, setRevision ] = useState( 0 );
+  const [ notice, setNotice ] = useState( '' );
+  useEffect( () => {
+    const controller = new AbortController();
+    const live = () => !controller.signal.aborted;
+    const accountChanged = ( event: StorageEvent ) => {
+      if ( event.key === 'wecare.customer.sessionHint' || event.key === null ) {
+        controller.abort();
+        setState( { kind: 'expired' } );
+      }
+    };
+    window.addEventListener( 'storage', accountChanged );
+    setState( { kind: 'loading' } );
+    const load = async () => {
+      try {
+        let session = await restoreSession();
+        if ( !live() ) return;
+        if ( !session ) { setState( { kind: 'expired' } ); return; }
+        let result = await readCustomerProfile( session.accessToken, controller.signal );
+        if ( !live() ) return;
+        if ( result.kind === 'expired' ) {
+          session = await restoreRejectedSession( session.accessToken );
+          if ( !live() ) return;
+          if ( !session ) { setState( { kind: 'expired' } ); return; }
+          result = await readCustomerProfile( session.accessToken, controller.signal );
+        }
+        if ( !live() ) return;
+        if ( result.kind !== 'ok' ) { setState( { kind: result.kind } ); return; }
+        if ( getSession()?.accessToken !== session.accessToken ) { setState( { kind: 'expired' } ); return; }
+        const profile = profileFrom( result.reply );
+        if ( skipComplete && profile?.addressComplete && result.reply.profileComplete !== false && checkoutDetailsComplete( profile ) ) {
+          window.location.replace( destination );
+          return;
+        }
+        setState( { kind: 'ready', token: session.accessToken, profile } );
+      } catch { if ( live() ) setState( { kind: 'failed' } ); }
+    };
+    void load();
+    return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); };
+  }, [ destination, revision, skipComplete ] );
+  if ( state.kind === 'loading' ) return <p role="status">Loading customer details…</p>;
+  if ( state.kind === 'expired' ) return <>
+    <PublicNotice mode="inline" tone="error" message="Your sign-in has expired. Sign in again to continue." />
+    <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { clearSession(); window.location.reload(); } }>Sign in again</button></div>
+  </>;
+  if ( state.kind === 'failed' ) return <>
+    <PublicNotice mode="inline" tone="error" message="We could not load your customer details. Try again." />
+    <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
+  </>;
+  return <>
+    <h2>Customer details</h2>
+    <CheckoutProfile key={ state.token } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"
+      requireAllDetails patchOptionalDetails regionLabel="Customer details" saveLabel="Save & continue"
+      onSessionExpired={ () => setState( { kind: 'expired' } ) }
+      onReady={ next => {
+        if ( getSession()?.accessToken !== state.token ) { setState( { kind: 'expired' } ); return; }
+        if ( !next.addressComplete || !checkoutDetailsComplete( next ) ) {
+          setNotice( 'Check and complete your customer details before continuing.' ); return;
+        }
+        window.location.replace( destination );
+      } } />
+    { notice && <PublicNotice mode="inline" tone="error" message={ notice } /> }
+  </>;
+}

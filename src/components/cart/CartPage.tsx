@@ -22,7 +22,7 @@ import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfi
 import CheckoutIdentityCard from '../CheckoutIdentityCard';
 import CheckoutReceipt from './CheckoutReceipt';
 import { SHOP_LISTINGS } from '../../content/shopProducts';
-import type { StoredAddress } from '../AddressFields';
+import { loadProfileStatus, profileFrom } from '../../lib/customerProfile';
 import Select from '../ui/Select';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
 import type { CustomerSession } from '../../lib/customerAuth';
@@ -262,23 +262,6 @@ type Notice =
 type ProfileStatus = 'unknown' | 'checking' | 'ready' | 'required';
 
 /** The `action:'profile'` reply. PROFILE_REQUIRED carries ONLY `status`; the rest are absent. */
-type ProfileReply = {
-  status?: string;
-  contactId?: string;
-  name?: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  emailVerified?: boolean;
-  companyName?: string;
-  designation?: string;
-  phone?: string;
-  profileComplete?: boolean;
-  addressComplete?: boolean;
-  address?: StoredAddress | null;
-};
-
 /**
  * ONE DERIVATION OF `profileStatus`, USED BY EVERY WRITER - the mount effect, `proceed`'s own
  * status call, the server arms and `onReady`.
@@ -293,62 +276,6 @@ const deriveStatus = ( status: string, addressComplete: boolean, profileComplete
     : status === 'PROFILE_READY' || status === 'PROFILE_REQUIRED' ? 'required'
       : 'unknown';
 
-/**
- * The reply projected onto the editor's value type, or `null` when there is no profile to hold.
- *
- * NULL FOR ANYTHING BUT `PROFILE_READY`, DELIBERATELY. `PROFILE_REQUIRED` carries one key, so a
- * projection of it would be an all-empty object - non-null, and therefore read by the CTA label
- * and by `initial` as "we know who this is". A first-time shopper would be shown "Pay securely"
- * over a form they have not filled in. Absent is the honest value for absent.
- */
-function profileFrom ( reply: ProfileReply ): CheckoutProfileValue | null {
-  if ( String( reply.status || '' ) !== 'PROFILE_READY' ) return null;
-  return {
-    contactId: String( reply.contactId || '' ),
-    name: String( reply.name || '' ),
-    username: String( reply.username || '' ),
-    firstName: String( reply.firstName || '' ),
-    lastName: String( reply.lastName || '' ),
-    email: String( reply.email || '' ),
-    emailVerified: reply.emailVerified === true,
-    companyName: String( reply.companyName || '' ),
-    designation: String( reply.designation || '' ),
-    phone: String( reply.phone || '' ),
-    addressComplete: Boolean( reply.addressComplete ),
-    address: reply.address || null,
-  };
-}
-
-/**
- * THE READINESS READ, WHICH NEVER THROWS. Returns the parsed reply, or `null` on a network
- * failure, a 4xx, a 5xx or a body that will not parse.
- *
- * Both answers are 200 and the state is in `status`, never in the status code - a 409 here would
- * make the browser treat a normal first-time customer as an error. It takes the token as an
- * ARGUMENT and closes over no state, so it adds no `useCallback` dependency and cannot go stale.
- */
-async function loadProfileStatus ( accessToken: string ): Promise<ProfileReply | null> {
-  try
-  {
-    const response = await fetch( PREPARE_CHECKOUT_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${ accessToken }`,
-      },
-      body: JSON.stringify( { action: 'profile' } ),
-    } );
-    if ( !response.ok ) return null;
-    const data = await response.json().catch( () => null );
-    if ( !data || typeof data !== 'object' ) return null;
-    return data as ProfileReply;
-  }
-  catch
-  {
-    // A lost readiness read is not an answer, and it is never a refusal either.
-    return null;
-  }
-}
 
 /**
  * What a `prepare` POST did, so the caller can act on it ONCE - including after a retry.
@@ -507,6 +434,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ pendingAttempt, setPendingAttempt ] = useState<{ id: string; basket: string } | null>( null );
   const [ notice, setNotice ] = useState<Notice>( { kind: 'none' } );
   const [ showProfile, setShowProfile ] = useState<boolean>( false );
+  const [ profileArrivalChecked, setProfileArrivalChecked ] = useState( false );
   const [ checkoutAccessToken, setCheckoutAccessToken ] = useState<string>( '' );
   const [ profile, setProfile ] = useState<CheckoutProfileValue | null>( null );
   const [ profileStatus, setProfileStatus ] = useState<ProfileStatus>( 'unknown' );
@@ -601,23 +529,27 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     }
     setReady( true );
 
-    // ASK THE READINESS QUESTION ONCE, ON ARRIVAL, so a returning customer is shown what we
-    // already know instead of a form they filled in weeks ago. A FAILURE BLOCKS NOTHING AND SAYS
-    // NOTHING: the status stays 'unknown' and `proceed` re-derives the truth on the click.
+    // Load owned details before mounting the editor: its initial values are
+    // intentionally read once. Returning customers review the same outlined
+    // fields as first-time customers. Never start payment from this read.
     let live = true;
     void ( async () => {
-      // A returning OTP-verified customer may have only a persisted session.
-      // Restore it before deciding the profile is absent on first cart load.
-      let session;
-      try { session = getSession() || await restoreSession(); }
-      catch { return; }
-      if ( !live || !session ) return;
-      setCheckoutAccessToken( session.accessToken );
-      const reply = await loadProfileStatus( session.accessToken );
-      if ( !live || !reply ) return;
-      const saved = profileFrom( reply );
-      setProfile( saved );
-      setProfileStatus( deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), checkoutDetailsComplete( saved ) && reply.profileComplete !== false ) );
+      try {
+        const session = getSession() || await restoreSession();
+        if ( !live || !session ) return;
+        setCheckoutAccessToken( session.accessToken );
+        const reply = await loadProfileStatus( session.accessToken );
+        if ( !live || !reply || getSession()?.accessToken !== session.accessToken ) return;
+        const saved = profileFrom( reply );
+        setProfile( saved );
+        const status = deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), checkoutDetailsComplete( saved ) && reply.profileComplete !== false );
+        setProfileStatus( status );
+        if ( status !== 'unknown' && isSingleCartItem( readCart() ) && !railTerminalRef.current && !modalOpenRef.current && !proceedInFlightRef.current ) {
+          setProfileMode( 'create' );
+          setShowProfile( true );
+        }
+      } catch { /* A failed read is not a new or empty customer. The quote/proceed path rechecks. */ }
+      finally { if ( live ) setProfileArrivalChecked( true ); }
     } )();
     return () => { live = false; };
   }, [] );
@@ -1901,9 +1833,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   } )();
   const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteFor && quoteFor === reviewedBasketFingerprint
-    && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
+    && profileArrivalChecked && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   // Display the ready amount, or a server preview during the required editor.
-  const editorActive = Boolean( showProfile && checkoutAccessToken && !railTerminal );
+  const editorActive = Boolean( profileArrivalChecked && showProfile && checkoutAccessToken && !railTerminal );
   const editorBlocked: boolean = busy || modalOpen || quoteLoading || basketClaimBusy || Boolean( contributionSelectionError )
     || needsSingleItem || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
@@ -2009,7 +1941,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 />
               ) }
 
-              { showProfile && checkoutAccessToken && (
+              { profileArrivalChecked && showProfile && checkoutAccessToken && (
                 <CheckoutProfile
                   /* `initial` is read ONCE at mount, so the editor is keyed on the mode: an
                      affordance that changes the mode gets a FRESH editor prefilled from the

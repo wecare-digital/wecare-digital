@@ -11,6 +11,10 @@ import { publicActionText, publicApiFailureText } from '../lib/publicActionNotic
 import { authStepFeedback } from '../lib/authStepFeedback';
 import { preserveOrderRequest } from '../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
+import { restoreSession } from '../lib/customerAuth';
+import { safeLocalReturnPath } from '../lib/safeReturnPath';
+import { verifiedMenuReturn } from '../lib/customerMenuDestination';
+import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
 
@@ -28,8 +32,27 @@ interface AuthStep {
 
 
 
+/** Existing OAuth redirects stay entirely outside the website review gate. */
+function websiteDestination ( backendReturn: string ): string {
+  const safe = safeLocalReturnPath( backendReturn );
+  const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), safe );
+  if ( menu ) return menu;
+  const selection = safe === '/orders/' && window.location.hash.startsWith( '#action=' )
+    ? parseRequestSelection( window.location.hash ) : null;
+  return selection ? requestHref( selection ) : preserveOrderRequest( safe, window.location.hash );
+}
+function websiteRecoveryHref ( redirect: string ): string | null {
+  if ( !/^\/auth\/?\?/.test( redirect ) ) return null;
+  const url = new URL( redirect, window.location.origin );
+  const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), safeLocalReturnPath( url.searchParams.get( 'return' ) ) );
+  if ( menu ) url.searchParams.set( 'menu', menu );
+  url.hash = window.location.hash;
+  return url.pathname + url.search + url.hash;
+}
+
 const AuthPage: React.FC = () => {
   const [ step, setStep ] = useState<AuthStep | null>( null );
+  const [ review, setReview ] = useState<{ destination: string; skipComplete: boolean } | null>( null );
   const [ dialCode, setDialCode ] = useState( DEFAULT_DIAL_CODE );
   const [ phone, setPhone ] = useState( '' );
   const [ code, setCode ] = useState( '' );
@@ -119,14 +142,28 @@ const AuthPage: React.FC = () => {
       try {
         const query = authStateQuery( new URLSearchParams( window.location.search ) );
         if ( query.size === 0 && sessionStorage.getItem( 'wecare.vault.authReturnFile' ) ) query.set( 'return', '/vault/' );
+        const website = [ ...query.keys() ].every( key => key === 'return' ) && query.getAll( 'return' ).length <= 1;
+        if ( website ) {
+          const session = await restoreSession();
+          if ( cancelled ) return;
+          if ( session ) {
+            const backendReturn = safeLocalReturnPath( query.get( 'return' ) );
+            const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), backendReturn );
+            setReview( { destination: websiteDestination( backendReturn ), skipComplete: Boolean( menu ) } );
+            return;
+          }
+        }
         const url = '/auth/state' + ( query.size ? `?${query.toString()}` : '' );
         const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store' } );
         const next = await response.json() as AuthStep;
         if ( !response.ok ) throw new Error( 'start' );
         if ( next.redirect ) {
-          const selection = next.redirect === '/orders/' && window.location.hash.startsWith( '#action=' )
-            ? parseRequestSelection( window.location.hash ) : null;
-          window.location.assign( selection ? requestHref( selection ) : preserveOrderRequest( next.redirect, window.location.hash ) );
+          if ( cancelled ) return;
+          if ( website ) {
+            const recovery = websiteRecoveryHref( next.redirect );
+            if ( recovery ) window.location.assign( recovery );
+            else setReview( { destination: websiteDestination( next.redirect ), skipComplete: false } );
+          } else window.location.assign( next.redirect );
           return;
         }
         if ( !cancelled ) {
@@ -222,10 +259,16 @@ const AuthPage: React.FC = () => {
         body: body.toString(),
       } );
       const next = await response.json() as AuthStep;
-      if ( next.redirect ) {
-        const selection = next.redirect === '/orders/' && window.location.hash.startsWith( '#action=' )
-            ? parseRequestSelection( window.location.hash ) : null;
-          window.location.assign( selection ? requestHref( selection ) : preserveOrderRequest( next.redirect, window.location.hash ) );
+      if ( response.ok && next.redirect ) {
+        if ( step.website ) {
+          const recovery = websiteRecoveryHref( next.redirect );
+          if ( recovery ) window.location.assign( recovery );
+          else {
+            setStep( null );
+            setCode( '' );
+            setReview( { destination: websiteDestination( next.redirect ), skipComplete: false } );
+          }
+        } else window.location.assign( next.redirect );
         return;
       }
       if ( !response.ok ) {
@@ -278,13 +321,13 @@ const AuthPage: React.FC = () => {
 
       <RotatingHero
         ariaLabel="WECARE.DIGITAL sign in"
-        frame="Sign in"
+        frame={ review ? 'Customer details' : 'Sign in' }
         words={ [] }
         mobileFoundation
         compact
       >
-        <section className="auth-card public-auth-task-container" aria-label="Sign in">
-          <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
+        <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
+          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
                         { step?.phase === 'phone' && (
               <div className="public-outlined-field" data-public-outline-static="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
@@ -418,7 +461,8 @@ const AuthPage: React.FC = () => {
                 ) }
               </div>
             ) }
-          </form>
+            { !step && error && <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => window.location.reload() }>Try again</button></div> }
+          </form> }
         </section>
       </RotatingHero>
 
