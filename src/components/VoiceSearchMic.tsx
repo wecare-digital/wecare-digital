@@ -203,7 +203,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         .voice-search-mic{
           position:absolute;inset-inline-end:-2px;bottom:0;top:auto;z-index:2;
           display:inline-grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;
-          border:0;border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);
+          border:0;border-radius:50%;background:var(--public-brand-lime);color:#1a1a1a;
           transform:none;cursor:pointer;
           transition:background-color .14s ease,color .14s ease,transform .14s ease,opacity .14s ease;
         }
@@ -214,11 +214,11 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         .voice-search-status.is-visible{position:static;display:block;flex:0 0 100%;inline-size:100%;block-size:auto;margin:4px 0 0;padding:6px 2px;clip:auto;overflow:visible;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.4 var(--font-sans)}
         .voice-search-mic svg{width:23px;height:23px;display:block;overflow:visible}
         .voice-search-mic-glyph{fill:currentColor}
-        @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-hover-surface);color:var(--public-brand-green)}}
+        @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-brand-lime);color:#1a1a1a}}
         .voice-search-mic:not(:disabled):active{transform:scale(.94)}
         .voice-search-mic:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px}
         .voice-search-mic.is-unavailable{color:#8a9288;opacity:.72;cursor:not-allowed}
-        .voice-search-mic.is-listening{color:#3da35a;animation:voice-search-pulse 1.1s ease-in-out infinite}
+        .voice-search-mic.is-listening{color:#1a1a1a;animation:voice-search-pulse 1.1s ease-in-out infinite}
         @keyframes voice-search-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
         @media(prefers-reduced-motion:reduce){.voice-search-mic{transition:none}.voice-search-mic.is-listening{animation:none}}
       `}</style>

@@ -415,8 +415,14 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           grid-template-columns:minmax(0,1fr) auto auto;
           align-items:center;
           gap:12px;
-          border-bottom:1px solid var(--border);
+          margin:8px;
+          border:2px solid transparent;
+          border-radius:var(--public-search-field-radius);
+          background:var(--public-search-field-surface);
+        }
+        .search-overlay .search-input-wrapper:focus-within{
           background:#fff;
+          border-color:var(--public-brand-lime);
         }
 
         .search-overlay .search-close{grid-column:3;min-height:44px;min-width:44px;padding:8px;border:0;border-radius:var(--public-control-radius);background:transparent;color:var(--public-brand-green);font:inherit;font-weight:600;cursor:pointer}
@@ -431,7 +437,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           margin:0;
           padding:8px 4px;
           border:0;
-          border-radius:0;
+          border-radius:var(--public-search-field-radius);
           background:transparent;
           color:var(--text);
           box-shadow:none;
