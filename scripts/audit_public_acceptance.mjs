@@ -602,7 +602,8 @@ try {
           };
           const paragraphs=check('.content p,.content li,.content blockquote',body);
           check('.content h2,.post-related-title',section);
-          check('.content h3,.post-related-card h3,.post-nav-name',feature);
+          check('.content h3,.post-related-card h3,.post-nav-step:not(.is-off) .post-nav-name',feature);
+          check('.post-nav-step.is-off .post-nav-name',{...feature,ink:meta.ink});
           check('.byline',meta);
           if(!paragraphs)issues.push('Article sample has no readable body text');
           if(body.ink!=='rgb(26, 58, 42)'||section.ink!==body.ink||feature.ink!==body.ink)issues.push('Article narrative and headings must use forest green');
