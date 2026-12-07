@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { editorialCardSlot, PUBLIC_SHELF_CARD_PALETTE } from '../src/lib/publicHeroRotation.ts';
 import { cleanReadingText, parseReadingText, readingText, readingSections, readingContents } from '../src/lib/blog-reading.ts';
 
 test('known migration spaces and hard breaks disappear without decoding arbitrary HTML',()=>{
@@ -78,4 +80,38 @@ test('empty rich wrappers vanish, authored h4 stays below h3 and list paragraphs
   assert.equal(list.nodes.length,1);
   assert.equal(list.nodes[0].nodes.length,2);
   assert.deepEqual(readingSections([h(2,'###')],'Actual fallback','Title','Author')[0].blocks.map(readingText),['Actual fallback']);
+});
+
+test('stable varied post starts use all five pairs exactly once per cycle',()=>{
+  const slugs=Array.from({length:100},(_,i)=>'editorial-article-'+i);
+  assert.equal(new Set(slugs.map(slug=>editorialCardSlot(slug,0))).size,5);
+  for(const slug of slugs){
+    const slots=Array.from({length:10},(_,index)=>editorialCardSlot(slug,index));
+    assert.equal(new Set(slots.slice(0,5)).size,5);
+    assert.deepEqual(slots.slice(0,5),slots.slice(5));
+    assert.deepEqual(slots,Array.from({length:10},(_,i)=>editorialCardSlot(slug,i)));
+    for(let i=1;i<slots.length;i++)assert.notEqual(slots[i-1],slots[i]);
+  }
+});
+test('editorial pastel fills clear AAA and accent-backed labels clear AA with shared forest ink',()=>{
+  const css=readFileSync(new URL('../src/styles/tokens.css',import.meta.url),'utf8');
+  const token=name=>css.match(new RegExp(name+':\\s*([^;]+);'))?.[1].trim();
+  const resolve=value=>value?.startsWith('var(')?resolve(token(value.slice(4,-1))):value;
+  const rgb=value=>{
+    const v=resolve(value);
+    if(v.startsWith('#'))return v.slice(1).match(/../g).map(x=>parseInt(x,16));
+    const m=v.match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/);
+    assert.ok(m,'Expected a shared color: '+v);
+    const alpha=Number(m[4]??1),background=rgb(token('--bg'));
+    return [1,2,3].map((n,i)=>Number(m[n])*alpha+background[i]*(1-alpha));
+  };
+  const luminance=c=>c.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  const ink=rgb(token('--public-text'));
+  assert.deepEqual(ink,[26,58,42]);
+  for(const role of ['--public-heading','--public-body','--public-brand-green'])assert.deepEqual(rgb(token(role)),ink);
+  for(const pair of PUBLIC_SHELF_CARD_PALETTE){
+    assert.ok(contrast(ink,rgb(pair.fill))>=7,'Insufficient AAA fill contrast '+pair.fill);
+    assert.ok(contrast(ink,rgb(pair.accent))>=4.5,'Insufficient AA accent-label contrast '+pair.accent);
+  }
 });

@@ -232,6 +232,7 @@ Reading refinement: remove empty migrated Markdown markers and empty rich struct
 
 Use the same shared search skin and stationary header with quiet separator on Home and every desktop/mobile public menu. The menu's native body scrolls independently, with outer scrolling available at extreme reflow. Keep all existing navigation artwork, 24px icon footprint, typography, logo, active lime rows, hierarchy, cart, login gate and legal/external exceptions. The "More products" continuation uses the shared pale-lime surface with its original lime circle and downward double-chevron, full width, minimum 44px target and no empty row when hidden. No new hero, colour or animation changes. Search result/clear/voice semantics and localized labels remain intact. Verify the actual exported responsive menu, not just the source contract.
 
+Editorial palette follow-up: stable article slug determines the initial shared color pair; every subsequent article section, adjacent navigation slot and Continue reading card advances the same five-color cycle. Even single-card posts vary across the archive. Shared forest ink (#1a3a2a) applies to all active editorial card text. All pastel fills must pass AAA normal text contrast; accent-backed labels must pass AA, including lime tint composited on the public background. Tags retain stable per-tag identity. Keep compact recommendation dimensions and the existing shared progress control unchanged. Unavailable adjacent links remain the established neutral disabled state.
 
 ### Search refinement — 7 December 2026
 
