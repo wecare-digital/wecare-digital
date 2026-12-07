@@ -112,3 +112,5 @@ assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } phase="final" /
 
 assert.ok(authPage.includes('animateEntrance={ false }') && read('src/components/RotatingHero.tsx').includes('if ( !animateEntrance ) return;'), 'Auth stays visually settled without replaying the hero entrance');
 assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
+
+assert.ok(menuAccess.includes('legacyPublicMenuRedirectScript') && read('src/pages/_document.tsx').includes("__NEXT_DATA__.page === '/auth'"), 'Exact legacy public menu links redirect before Auth hydration');
