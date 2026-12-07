@@ -21,10 +21,12 @@ assert.equal(target('ArrowRight',0,1),0);
 // Render actual TSX through React, without a Next router or staff session.
 const require=createRequire(import.meta.url);
 const bundle=buildSync({entryPoints:['src/components/PageShell.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
-const module={exports:{}};
-new Function('require','module','exports',bundle)(require,module,module.exports);
-const PageShell=module.exports.default;
+const loaded={exports:{}};
+new Function('require','module','exports',bundle)(require,loaded,loaded.exports);
+const PageShell=loaded.exports.default;
 const tabs=[{id:'a',label:'Overview'},{id:'b',label:'Records',icon:'R'},{id:'c',label:'History'}];
+// children is PageShell's render-prop API, which createElement's third argument cannot override via spread props.
+// eslint-disable-next-line react/no-children-prop
 const make=(props={})=>React.createElement(PageShell,{title:'Fixture',tabs,children:id=>React.createElement('p',null,id),...props});
 const html=renderToStaticMarkup(make({activeTab:'b'}));
 assert.equal((html.match(/role="tablist"/g)||[]).length,1);
