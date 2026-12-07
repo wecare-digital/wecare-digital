@@ -1,6 +1,6 @@
-/* Unified search surface and connected results. Pale lime idle surface,
- * white active field with a full brand-lime perimeter. Native inputs and
- * accessories remain DOM siblings; no duplicated borders. */
+/* Shared Material-inspired tonal search. Keep the reference pale-lime surface,
+ * a slightly stronger active tint, and stable lime border geometry.
+ * The actual input has a contrasting inner keyboard indicator, not a dark shell ring. */
 :is([data-public-search-field],[data-public-picker-search],[data-public-picker-panel]) {
   --public-brand-green: var(--public-forest-ink);
   --public-text: var(--public-forest-ink);
@@ -21,10 +21,9 @@
   box-shadow:none;
   outline:0 none;
 }
-/* Reserve the same border width in both states to avoid layout shift.
- * The separate keyboard-focus ring provides contrast beyond the lime accent. */
+/* Reserve the same border width in both states to avoid layout shift. */
 [data-public-search-field]:focus-within {
-  background:var(--public-bg); border-color:var(--public-brand-lime);
+  background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
   outline:none; outline-width:0;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
@@ -104,14 +103,36 @@
   box-shadow:none;
 }
 [data-public-picker-search]:focus-within {
-  background:var(--public-bg); border-color:var(--public-brand-lime);
+  background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
   outline:none; outline-width:0;
 }
+/* Use the homepage's shared Inter body typography without changing compact
+ * menu/picker dimensions or ordinary form fields. */
+:is([data-public-search-field] > input[type="search"], [data-public-picker-search] > input) {
+  font-family:var(--font-sans)!important;
+  font-weight:var(--public-body-weight)!important;
+  line-height:var(--public-body-leading)!important;
+  letter-spacing:var(--public-body-tracking)!important;
+}
+@media (min-width:1025px) {
+  [data-public-search-field="standard"] > input[type="search"] {font-size:var(--public-body-size)!important}
+}
+.public-search-match {
+  background:var(--public-search-active-surface); color:inherit;
+  font-weight:600; border-radius:2px;
+}
 @media (forced-colors:none) {
-  [data-public-search-field]:has(> input:focus-visible),
-  [data-public-picker-search]:has(> input:focus-visible) {
-    outline:2px solid var(--public-brand-green); outline-offset:2px;
+  [data-public-search-field] > input[type="search"]:focus-visible,
+  [data-public-picker-search] > input:focus-visible {
+    outline:0 none!important; box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
   }
+  [data-public-search-results] :is(a,button):focus-visible {
+    outline:0 none!important; box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
+  }
+}
+@media (forced-colors:active) {
+  .public-search-match {background:Highlight;color:HighlightText}
+  [data-public-search-results] :is(a,button):focus-visible {outline:2px solid Highlight!important;outline-offset:-2px!important}
 }
 [data-public-picker-search] > input:focus {
   caret-color:var(--public-brand-green);

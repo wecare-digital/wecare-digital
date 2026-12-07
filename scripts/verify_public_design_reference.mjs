@@ -164,14 +164,14 @@ try {
         const parent=el.parentElement, style=getComputedStyle(parent), inputStyle=getComputedStyle(el), bounds=parent.getBoundingClientRect();
         const buttons=[...parent.querySelectorAll(':scope > button.public-search-clear,:scope > button.voice-search-mic')];
         const controls=[el,...buttons].map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderTopLeftRadius,mic:node.classList.contains('voice-search-mic'),bg:getComputedStyle(node).backgroundColor};});
-        return {focusVisible:el.matches(':focus-visible'),radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+        return {focusVisible:el.matches(':focus-visible'),inputShadow:inputStyle.boxShadow,radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
       assert.equal(idle.radius,'10px','Rounded unified frame');
       assert.equal(idle.underline,'2px','Stable perimeter');
       assert.equal(idle.topWidth,'2px','Stable top edge');
       if (!scenario.forcedColors) {
-        assert.equal(idle.background,'rgb(243, 249, 223)','Pale lime field');
+        assert.equal(idle.background,'rgb(243, 249, 224)','Pale lime field');
         assert.equal(idle.image,'none','Flat field');
         assert.equal(idle.inputColor,'rgb(26, 58, 42)','Forest search text');
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
@@ -185,7 +185,7 @@ try {
       await search.focus();
       // Require actual focus and the approved frame without a dark perimeter.
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(255, 255, 255)', await search.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(235, 245, 210)', await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).borderTopColor === 'rgb(209, 244, 112)', await search.elementHandle());
       if (scenario.forcedColors) {
         assert.ok(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),'Forced-colours emulation is active');
@@ -196,11 +196,12 @@ try {
       }
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
-        assert.equal(focused.background,'rgb(255, 255, 255)','Shared white frame');
+        assert.equal(focused.background,'rgb(235, 245, 210)','Shared tonal active frame');
         assert.equal(focused.image,'none');
         assert.equal(idle.underlineColor,'rgba(0, 0, 0, 0)','Quiet idle border');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Active lime perimeter');
-        if(focused.focusVisible){assert.equal(focused.outlineStyle,'solid');assert.equal(focused.outlineWidth,'2px');}
+        assert.equal(focused.outlineStyle,'none');
+        if(focused.focusVisible)assert.match(focused.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
         assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
       } else {
@@ -212,7 +213,7 @@ try {
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
-      if (!scenario.forcedColors) {if(typed.focusVisible){assert.equal(typed.outlineStyle,'solid');assert.equal(typed.outlineWidth,'2px');}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
+      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none');if(typed.focusVisible)assert.match(typed.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
@@ -241,7 +242,7 @@ try {
       assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
       if (!scenario.forcedColors) {
         await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderTopColor==='rgb(209, 244, 112)',await combo.elementHandle());
-        assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(255, 255, 255)','Compact picker shares active search surface');
+        assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)','Compact picker shares active search surface');
       } else {
         assert.ok(await combo.evaluate(el=>{const s=getComputedStyle(el.parentElement);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;}),'Forced-colours picker retains system focus');
       }

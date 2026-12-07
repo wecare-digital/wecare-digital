@@ -13,6 +13,7 @@ import BrandLockup from './BrandLockup';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
+import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 import { catalogueDisplaySku } from '../lib/catalogueDisplaySku';
 
@@ -210,7 +211,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 data-shop-display-sku={ catalogueDisplaySku(listing) }
                 style={ { '--shop-card-fill': cardPaletteBySlug.get( listing.slug )?.fill, '--shop-card-accent': cardPaletteBySlug.get( listing.slug )?.accent } as React.CSSProperties }>
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
-                <h2 className="shop-card-name">{ listing.name }</h2>
+                <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2>
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
                 <p className="shop-card-sku" data-wc-no-translate="true">{ listing.sku ? 'SKU: ' : 'SKU (reference): ' }<strong>{ catalogueDisplaySku(listing) }</strong></p>
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
