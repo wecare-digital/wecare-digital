@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const required = [
   ["src/components/ElsewhereTravelAssistant.tsx", ".eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}"],
   ["src/components/BlogIndexView.tsx", ".meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:1.4;color:var(--public-muted)}"],
-  ["src/components/ShopListingView.tsx", 'className="shop-card-action" href={ listing.href } prefetch={ false }>{ listing.name }</Link>'],
+  ["src/components/ShopListingView.tsx", ' + listing.name }>Open</Link>'],
 
   ["src/styles/tokens.css", "--public-muted: var(--text-secondary);"],
   ["src/components/orders/OrdersPage.tsx", ".ord-list{padding:0;border-radius:var(--public-card-radius)}"],
@@ -182,6 +182,9 @@ function read(path) {
 }
 for (const [path, needle] of required) assert.ok(read(path).includes(needle), path + ': missing ' + needle);
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': obsolete ' + needle);
+const shop = read('src/components/ShopListingView.tsx');
+assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
+for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-price"','className="shop-card-sku"','className="shop-card-mark"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');
 const historyStart = orders.indexOf('<section className="ord-list"');
 const historyEnd = orders.indexOf('</section>', historyStart);

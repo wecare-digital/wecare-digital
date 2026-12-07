@@ -1,51 +1,84 @@
 import { SHOP_LISTING_DESCRIPTION } from './ShopListingHead';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
-import CheckoutAction from './CheckoutAction';
-import { addProductLine } from './ProductBuyBox';
-import { quickCheckoutLine } from '../config/productCheckout';
-import { fetchShopCataloguePrices, type ServicePrice } from '../lib/servicePricing';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
 import { buildPublicShopShelf, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
-import { rupeesFromFormattedPrice, trackMetaAddToCart } from '../lib/metaPixel';
-import PublicNotice from './public/PublicNotice';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
-import BrandLockup from './BrandLockup';
 import { homeHeroWords } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 
-/** Display-only summaries. The generated ProductsTable projection remains
- * authoritative for full catalogue descriptions, search terms, prices and routes.
- * Keep material limitations in full service details and do not invent benefits. */
+/** Browse-only discovery copy. Detail pages own pricing and availability. */
 const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
-  "grahak-os": "One workflow consultation. Deployment, integrations and third-party charges are separate unless agreed.",
-  "vayulok": "Local air-quality and weather insights; data may be delayed.",
-  "sehat": "Medical travel and appointment planning.",
-  "elsewhere-visa": "Visa preparation, paperwork and tracking.",
-  "elsewhere-trip": "Personalised trip and itinerary planning.",
-  "elsewhere-activities": "Activity planning around your itinerary.",
-  "expo-week": "Discover travel ideas at a virtual fair.",
-  "dastavez-drafting": "Business document drafting and review.",
-  "dastavez-registration": "Registration paperwork and filing support.",
-  "dastavez-legal-reference": "Legal research and official references; not legal advice.",
-  "guided-resolution": "Guided resolution and next-step coordination.",
-  "file-assist": "Organise and submit case materials.",
-  "paperwork": "Document preparation for active matters.",
-  "ritual-guru-puja-guidance": "Self-led puja guidance; practice varies by family, region and tradition.",
-  "ritual-guru-diy-puja-kit": "Puja essentials with a simple checklist.",
-  "ritual-guru-ritva": "Traditional Panchang, astrology and Vastu guidance.",
-  "anew": "Written reflection for a decision you are weighing. No calls.",
-  "hunar-kaushal": "Focused learning and skills development. No accredited qualification or job guarantee.",
-  "hunar-prastuti": "CV, profile and pitch deck support. No invented claims or guaranteed outcomes.",
-  "merchandise": "WECARE.DIGITAL partner merchandise.",
-  "kiosk": "Kiosk setup for supported locations."
+  'grahak-os':'Customer workflows and automation',
+  vayulok:'Air quality and weather insights',
+  'atmos-mattercount':'Environmental records and sustainability',
+  'mattercount-energy-calculator':'Factory energy saving estimates',
+  'mattercount-permit-tracker':'Permit limits and renewal dates',
+  'mattercount-scope-1-2-inventory':'Activity-data inventory',
+  'mattercount-cbam-supplier-pack':'Supplier data preparation',
+  sehat:'Medical travel and appointment planning',
+  'elsewhere-visa':'Visa preparation and tracking',
+  'elsewhere-trip':'Trip and itinerary planning',
+  'elsewhere-activities':'Activity planning',
+  'elsewhere-rail':'Rail journey enquiries',
+  'elsewhere-cruise':'Cruise journey enquiries',
+  'expo-week':'Virtual travel fair',
+  'dastavez-drafting':'Business document drafting',
+  'dastavez-registration':'Registration paperwork and filing support',
+  'dastavez-legal-reference':'Legal research and references',
+  'guided-resolution':'Guided resolution and coordination',
+  'file-assist':'Case material preparation and submission',
+  paperwork:'Document preparation',
+  'ritual-guru-puja-guidance':'Self-led puja guidance',
+  'ritual-guru-diy-puja-kit':'Puja essentials and checklist',
+  'ritual-guru-ritva':'Traditional calendar and ritual guidance',
+  anew:'Written reflection on a decision',
+  'hunar-kaushal':'Learning and skills development',
+  'hunar-prastuti':'CV, profile and pitch deck support',
+  'niji-setu-parichay':'Planned digital profile tool',
+  'niji-setu-khata':'Planned invoice creation tool',
+  'udyam-bids':'Planned tender discovery',
+  'get-kosh':'Planned prepaid card services',
+  'submit-request':'Raise a request for an existing order',
+  'request-amendment':'Change an existing request',
+  'drop-docs':'Document upload',
+  vault:'Request eligible private file access',
+  'shipments-track':'Shipment tracking request',
+  'request-pickup':'Pickup request',
+  merchandise:'Partner merchandise',
+  kiosk:'Kiosk setup',
+  contribute:'Support WECARE.DIGITAL',
+  'niji-setu':'Currently unavailable',
 };
+const SHOP_ACTION_COPY: Readonly<Record<string,string>> = {
+  '/orders/':'View your order history',
+  '/orders/#service=leave-review':'Share your experience',
+  '/orders/#service=subscribe':'Manage your subscription',
+  '/orders/#service=referral':'Referral enquiry',
+};
+function shopCategory(listing: ShopListing) {
+  const href=listing.href;
+  if(href==='/relay-os/')return 'Enterprise';
+  if(href.startsWith('/atmos/'))return 'Climate tech';
+  if(href.startsWith('/elsewhere/')||href==='/expo-week/')return 'Travel';
+  if(href.startsWith('/dastavez/'))return 'Documents';
+  if(['guided-resolution','file-assist','paperwork'].includes(listing.slug))return 'Resolution';
+  if(href.startsWith('/aastha/'))return 'Culture';
+  if(href==='/anew/')return 'Reflection';
+  if(href.startsWith('/hunar/'))return 'Skills';
+  if(href.startsWith('/niji-setu/')||listing.slug==='niji-setu')return 'Identity';
+  if(href==='/udyam-bids/')return 'Business';
+  if(href==='/get-kosh/')return 'Finance';
+  if(listing.slug==='contribute')return 'Community';
+  if(['merchandise','kiosk'].includes(listing.slug)||href.endsWith('#service=referral'))return 'Partner';
+  if(href.startsWith('/orders/'))return 'Customer services';
+  return 'Services';
+}
 // Home is the palette authority. Retain the established Home pale-lime
 // panel as a fifth swatch, not a second invented hero colour.
 const SHOP_CARD_FILLS = [
@@ -84,7 +117,6 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
 }));
 // Retain the master identity in the catalogue without reviving the retired public route.
 const UNAVAILABLE_LISTING: ShopListing = { slug:'niji-setu', name:'Niji Setu', sku:'NJS5K8Q3', blurb:'Currently unavailable for purchase.', href:'/shop/', source:'catalogue' };
-const money = (paise: number) => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(paise/100);
 
 interface ShopListingViewProps {
   /** This page's slice, in order. */
@@ -115,38 +147,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     return raw === null ? '' : String( raw ).slice( 0, MAX_QUERY ).trim();
   } );
 
-  const router = useRouter();
-  const [ selecting, setSelecting ] = useState( '' );
-  const selectingRef = React.useRef( false );
-  const [ selectionError, setSelectionError ] = useState( '' );
-  const [ prices, setPrices ] = useState<Awaited<ReturnType<typeof fetchShopCataloguePrices>> | null>(null);
-  React.useEffect(() => { let active = true; void fetchShopCataloguePrices().then(result => { if (active) setPrices(result); }); return () => { active = false; }; }, []);
-  const livePrice = (listing: ShopListing): ServicePrice | undefined => {
-    if (REQUEST_SKUS[listing.slug] || listing.slug === 'contribute') return prices?.requests[listing.slug];
-    const row = prices?.shop[listing.slug];
-    return row?.sku === listing.sku ? row : undefined;
-  };
-  const checkoutListing = (listing: ShopListing): ShopListing => {
-    const price = livePrice(listing);
-    return { ...listing, formattedPrice: price?.available && price.paise > 0 && price.breakdown ? money(price.paise) : undefined };
-  };
-  const selectForCheckout = async ( listing: ShopListing ) => {
-    const line = quickCheckoutLine( checkoutListing(listing) );
-    if ( !line || selectingRef.current ) return;
-    selectingRef.current = true;
-    setSelecting( listing.slug );
-    setSelectionError( '' );
-    try {
-      addProductLine( line );
-      trackMetaAddToCart( { productId: line.productId, variantId: line.variantId, name: line.name, value: rupeesFromFormattedPrice( line.formattedPrice ), currency: 'INR' } );
-      await router.push( '/checkout/' );
-    } catch {
-      setSelectionError( 'Could not update your cart. Try again.' );
-    } finally {
-      selectingRef.current = false;
-      setSelecting( '' );
-    }
-  };
   const filtering = Boolean( query.trim() );
 
   const shelfListings = useMemo( () => buildPublicShopShelf(
@@ -168,7 +168,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || '', listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
+      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
     } );
   }, [ filtering, query, shelfListings ] );
 
@@ -239,7 +239,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           noun="products"
         />
 
-        { selectionError && <PublicNotice mode="inline" tone="error" message={ selectionError } /> }
         { visible.length > 0 ? (
           <div className="shop-shelf">
           <section
@@ -250,31 +249,19 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             onScroll={ measureShelf }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
-            { visible.map( listing => {
-              const price = listing.discoveryStatus ? undefined : livePrice(listing);
-              const available = price?.available && !!price.breakdown;
-              return (
+            { visible.map( listing => (
               <article key={ listing.slug } className="shop-card"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
+                data-shop-sku={ listing.displaySku || listing.sku }
                 style={ { '--shop-card-fill': cardFillBySlug.get( listing.slug ) } as React.CSSProperties }>
-                <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
+                <p className="shop-card-category">{ shopCategory(listing) }</p>
                 <h2 className="shop-card-name">{ listing.name }</h2>
-                { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.displaySku || listing.sku }</p> }
-                <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
-                <span className="shop-card-foot">
-                  <span className="shop-card-price" data-wc-no-translate="true">{ listing.discoveryStatus || ( listing.slug === 'niji-setu' && !available ? 'Not currently offered' : available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' ) } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
-                  {available && price?.available && price.breakdown && price.paise > 0 && <small data-wc-no-translate="true"> · {money(price.breakdown.totalPayablePaise)} payable for one item</small>}
-                </span>
-                {/* Browse-only shelf visits should not download detail bundles for each card.
-                    Keep crawlable links and intent-based client navigation. */}
-                <div className="shop-card-actions">
-                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false }>{ listing.name }</Link> }
-                  {listing.slug === 'request-pickup' && <small>Pickup availability is confirmed in Orders.</small>}
-                  { !listing.discoveryStatus && quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
-                    disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
-                </div>
+                <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
+                { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
+                  <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
+                </div> }
               </article>
-            ); } ) }
+            ) ) }
           </section>
           { canScrollShelf && <div className="shop-progress">
             <PublicProgressSlider value={ shelfProgress } onChange={ scrollShelf }
@@ -290,7 +277,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-in :global(.bs){margin:0}
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
           .shop-grid{
-            display:flex;flex-wrap:nowrap;gap:20px;align-items:stretch;
+            display:flex;flex-wrap:nowrap;gap:16px;align-items:stretch;
             box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:4px;
             overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
             scroll-padding-inline:4px;-webkit-overflow-scrolling:touch;
@@ -300,39 +287,32 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-grid[data-progress-ready="true"]::-webkit-scrollbar{display:none}
           .shop-grid:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
           .shop-progress{--public-progress-height:6px;min-width:0;width:100%}
-          @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}.shop-card-mark{background:Canvas}.shop-card-name::after{background:Highlight}}
           .shop-card{
-            display:flex;flex:0 0 min(100%,max(224px,calc((100% - 80px)/5)));flex-direction:column;gap:12px;min-width:0;max-width:100%;
-            box-sizing:border-box;padding:var(--public-card-padding);
-            background:var(--shop-card-fill,var(--public-home-surface));border:var(--public-home-surface-border);border-radius:13px;
+            display:flex;flex:0 0 min(100%,224px);flex-direction:column;gap:12px;min-width:0;max-width:100%;min-height:274px;
+            box-sizing:border-box;padding:18px;
+            background:var(--shop-card-fill,var(--public-home-surface));border:var(--public-home-surface-border);border-radius:20px;
             overflow-wrap:anywhere;box-shadow:none;
           }
-          .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
-          .shop-card-mark{display:flex;align-items:center;justify-content:center;width:56px;height:56px;max-width:100%;flex:none;background:var(--public-bg);border-radius:9px}
-          .shop-card-mark :global(.brand-lockup){max-width:100%}
-          .shop-card-mark :global(.brand-lockup img){max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain}
-          .shop-card-name::after{content:'';display:block;width:32px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--public-brand-lime)}
-          .shop-card-sku{margin:-4px 0 0;color:var(--public-brand-green);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-          .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-brand-green)}
-          .shop-card-foot{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
-          .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-brand-green);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-          .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green)}
-          .shop-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
-          .shop-card-actions :global(.checkout-action){max-width:100%;white-space:normal}
-          .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-          .shop-in :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
-          .shop-in :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
-          /* Owner-approved Shop card CTA exception. Other public actions and
-             the shared search theme are unchanged. */
-          .shop-card .shop-card-actions :global(.shop-card-action){width:100%;align-self:stretch;background:var(--public-brand-lime);text-decoration:none}
+          .shop-card-category{margin:0;color:var(--public-muted);font-size:16px;font-weight:400;line-height:1.35}
+          .shop-card-name{margin:0;font-size:24px;font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+          .shop-card-tag{margin:0;font-size:18px;font-weight:var(--public-body-weight);line-height:1.4;color:var(--public-brand-green)}
+          .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
+          .shop-card .shop-card-actions :global(.shop-card-action){
+            display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:56px;min-width:0;max-width:100%;width:100%;
+            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:10px;
+            background:var(--public-brand-lime);color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
+          }
           @media(hover:hover) and (pointer:fine){
-            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--lime-hover)}
+            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--lime-hover);transform:none;box-shadow:none}
           }
           .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--lime-hover)}
-          @media(forced-colors:active){.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}}
-          @media(max-width:767px){.shop-grid{gap:12px}.shop-card{flex-basis:min(100%,max(236px,84%));padding:var(--public-card-padding-mobile)}.shop-card-name{font-size:var(--public-mobile-card-size)}}
-          @media(max-width:279px){.shop-card{padding:var(--public-card-padding-reflow)}.shop-card-mark{width:44px;height:44px}.shop-card-mark :global(.brand-lockup img){width:36px}}
-          @media(forced-colors:active){.shop-card{border:1px solid CanvasText}}
+          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--public-brand-lime)}
+          @media(max-width:279px){.shop-card{padding:10px}.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
+          @media(forced-colors:active){
+            .shop-card{border:1px solid CanvasText}
+            .shop-grid:focus-visible,.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}
+            .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}
+          }
           @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}}
         `}</style>
       </div>
