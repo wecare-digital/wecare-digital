@@ -25,5 +25,7 @@ const shop=read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:flex;flex-wrap:nowrap;/.test(shop) && /overflow-x:\s*auto/.test(shop),'Shop uses a single scrollable product row');
 assert.ok(shop.includes('<PublicProgressSlider') && shop.includes('aria-label="Scroll product catalogue"') && shop.includes('onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
 assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
+assert.ok(shop.includes('<BrandLockup compact iconOnly />') && shop.includes('className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
+assert.ok(shop.includes('homeHeroWords(') && shop.includes('cardFillBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 console.log('Shared public progress contract passed.');

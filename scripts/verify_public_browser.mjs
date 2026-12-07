@@ -248,9 +248,12 @@ async function installInteractionFixtures(page) {
   });
   await page.addInitScript(() => {
     class DeniedSpeechRecognition {
-      start() { queueMicrotask(() => { this.onerror?.({error:'not-allowed'}); this.onend?.(); }); }
-      stop() {}
-      abort() {}
+      start() { queueMicrotask(() => {
+        if (window.__publicVoiceAcceptFixture === true) this.onstart?.();
+        else { this.onerror?.({error:'not-allowed'}); this.onend?.(); }
+      }); }
+      stop() { queueMicrotask(() => this.onend?.()); }
+      abort() { queueMicrotask(() => this.onend?.()); }
     }
     Object.defineProperty(window, 'SpeechRecognition', {value:DeniedSpeechRecognition, configurable:true});
   });
@@ -267,7 +270,27 @@ async function verifyVoiceFallback(page, route, name) {
   const parent = field.locator('..');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
-  await parent.locator('button.voice-search-mic').click();
+  // Exercise the real component's recognition state machine, using the
+  // test-only recognition double so no actual microphone is activated.
+  const voice=parent.locator('button.voice-search-mic');
+  await voice.waitFor({state:'visible'});
+  const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
+  const idle=await voiceSkin();
+  if(!idle.forced)assert.equal(idle.bg,'rgb(209, 244, 112)',name+': idle microphone uses brand lime');
+  await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
+  try{
+    await voice.click();
+    await parent.getByText('Listening for your search',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
+    assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
+    const listening=await voiceSkin();
+    if(!idle.forced)assert.deepEqual(listening,idle,name+': identical idle and listening colour');
+    await voice.click();
+    await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
+    assert.equal(await voice.locator('svg path.voice-search-mic-glyph').count(),1,name+': microphone glyph restored');
+    assert.equal(await field.inputValue(),value,name+': cancellation preserves query');
+  }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
+  await voice.click();
   const feedback = parent.locator('.voice-search-status.is-visible');
   await feedback.waitFor({state:'visible'});
   assert.equal(await feedback.innerText(), 'Microphone access is unavailable. Check your permissions or type your search.', name + ': permission-specific fallback');
@@ -474,13 +497,42 @@ try {
                 sku:el.querySelector('.shop-card-sku')?.textContent,
                 label:link?.textContent,href:link?.getAttribute('href'),
                 actionWidth:link?.getBoundingClientRect().width,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
-                fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius};
+                fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
+                logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
+                logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
+                discovery:el.getAttribute('data-shop-discovery'),price:el.querySelector('.shop-card-price')?.textContent?.trim(),
+                checkout:!!el.querySelector('.checkout-action'),
+                titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.fill==='rgba(209, 244, 112, 0.22)'&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            const cataloguePaint=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
+            assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
+            const homeMarkUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
+            assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/#request=')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
-            assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
-            assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
+            const pricedCards=cards.filter(c=>!c.discovery);
+            assert.ok(pricedCards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every commerce card has its catalogue SKU');
+            assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': visible SKUs are unique');
+            const discoveryExpected={
+              '/atmos/mattercount/':'Pricing not listed',
+              '/elsewhere/rail/':'Pricing not listed',
+              '/elsewhere/cruise/':'Pricing not listed',
+              '/niji-setu/parichay/':'Not launched',
+              '/niji-setu/khata/':'Not launched',
+              '/udyam-bids/':'Not launched',
+              '/get-kosh/':'Not launched',
+              '/atmos/mattercount/energy-calculator/':'Free tool',
+              '/atmos/mattercount/permit-tracker/':'Free tool',
+              '/atmos/mattercount/scope-1-2-inventory/':'Free tool',
+              '/atmos/mattercount/cbam-supplier-pack/':'Free tool',
+            };
+            for(const [href,status] of Object.entries(discoveryExpected)){
+              const card=cards.find(c=>c.href===href);
+              assert.ok(card,name+': missing public product/tool '+href);
+              if(card.discovery)assert.ok(!card.sku&&!card.checkout&&card.price===status,name+': browse-only card has truthful status and no fabricated commerce fields '+href);
+            }
+            assert.ok(cards.filter(c=>c.discovery).every(c=>Object.hasOwn(discoveryExpected,c.href)&&!c.sku&&!c.checkout),name+': browse-only routes do not enter checkout');
             assert.equal(await grid.getByRole('button',{name:'Checkout Anew',exact:true}).count(),1,name+': reviewed service quick checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});
@@ -493,17 +545,22 @@ try {
             await page.waitForFunction(()=>{const el=document.querySelector('.shop-grid'), slider=document.querySelector('.shop-progress input');return Math.abs(el.scrollLeft)<=2&&Number(slider?.value)===0;});
             await grid.evaluate(el=>{el.scrollLeft=(getComputedStyle(el).direction==='rtl'?-1:1)*(el.scrollWidth-el.clientWidth)/2;});
             await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.shop-progress input')?.value)-50)<=1);
-            const first=cards[0];
+            const first=cards[3]; // A non-first slot must keep its colour when filtered.
             const search=page.locator('#shop-q');
             await search.fill(first.sku.slice(5));
             await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-sku')?.textContent===sku,first.sku);
             await progress.waitFor({state:'detached'});
+            assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
+            await search.fill('Khata');
+            await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').waitFor({state:'visible'});
+            assert.equal(await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').count(),1,name+': unpriced child is searchable without duplicates');
             await search.fill('zzzz-no-catalogue-match-9372');
             await page.locator('.shop-empty').waitFor({state:'visible'});
             assert.equal(await progress.count(),0,name+': empty results have no progress slider');
             await search.fill('');
             await page.waitForFunction(n=>document.querySelectorAll('.shop-card').length===n,cards.length);
+            assert.deepEqual(await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundColor)),cards.map(c=>c.fill),name+': clear restores original palette order');
             await progress.waitFor({state:'visible'});
             await page.waitForFunction(()=>Math.abs(document.querySelector('.shop-grid').scrollLeft)<=2&&Number(document.querySelector('.shop-progress input')?.value)===0);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+': no document overflow after catalogue navigation');
