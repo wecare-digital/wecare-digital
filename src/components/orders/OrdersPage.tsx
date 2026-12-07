@@ -12,19 +12,17 @@ import { featureFlags } from '../../config/featureFlags';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
 import { takeCustomerMenuAction } from '../../lib/customerMenuActions';
 import { formatPaiseINR } from '../../lib/money';
-import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
+import { fetchOrders, type OrderRow, type OrdersResponse } from '../../lib/customerOrders';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import { useCustomerDues } from './CustomerDues';
-import OrderServiceForm, { type AttachedService } from './OrderServiceForm';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
-import OrderInvoiceChooser from './OrderInvoiceChooser';
-import OrderDueChooser from './OrderDueChooser';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { usePublicToast } from '../public/PublicToastProvider';
-import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedDropDocsOrderFromHash, selectedOrderNumberFromHash, takeOrderRequest, websiteFormFromHash, paidOrderCheckoutHref, paidOrderServiceFromHash, dueCheckoutHref, type PaidOrderService, type OrderRequestId } from '../../lib/orderRequestSelection';
+import { takeOrderRequest } from '../../lib/orderRequestSelection';
+import { parseRequestSelection, requestHref, type RequestSelection } from '../../lib/orderActionRoute';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -64,7 +62,6 @@ import { orderRequestById, orderRequestFromHash, preserveOrderRequest, selectedD
  */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
-const MY_ORDERS_URL = `${ API_BASE }/ecommerce/my-orders`;
 const REQUEST_SUMMARIES_URL = `${ API_BASE }/ecommerce/checkout`;
 const PROFILE_URL = `${ API_BASE }/customer/profile`;
 
@@ -76,35 +73,12 @@ const PROFILE_URL = `${ API_BASE }/customer/profile`;
 const RECHECK_DELAY_MS = 4000;
 
 /** One page is 20 server-side; the request sends no `limit` and takes that default. */
-interface OrderRow {
-  orderNumber: string;
-  referenceId: string;
-  /** INT epoch SECONDS, UTC. Formatted in the browser so an IST reader sees their own day. */
-  createdAt: number | null;
-  amountPaise: number | null;
-  currency: string;
-  currencyUnexpected: boolean;
-  /** payment_status canonical. '' when unmappable. Never a raw provider spelling. */
-  status: string;
-}
-
-interface OrdersResponse {
-  orders?: OrderRow[];
-  cursor?: string;
-}
-
 /** A single history table, without per-order detail views. */
 type View = 'loading' | 'ready' | 'empty' | 'error';
 type Failure = 'rate' | 'unavailable';
 
 type AlertSource = 'orders' | 'link' | 'pagination' | 'invoice' | 'service' | 'copy';
 interface OrdersAlert { source: AlertSource; message: string; key?: string; tone?: 'info' | 'error'; }
-
-type Outcome =
-  | { kind: 'ok'; data: OrdersResponse }
-  | { kind: 'expired' }
-  | { kind: 'rate' }
-  | { kind: 'unavailable' };
 
 type LinkOutcome = 'ok' | 'expired' | 'ignored';
 
@@ -150,7 +124,6 @@ const rowKey = ( order: OrderRow, index: number ) =>
   order.referenceId || order.orderNumber || `row-${ index }`;
 
 /** Per-row invoice request state, never a second receipt display. */
-type InvoiceState = 'idle' | 'busy' | 'none' | 'failed' | 'rate';
 
 /**
  * Best-effort keyboard-copy recovery for browsers without a Clipboard API or
@@ -200,56 +173,19 @@ async function ensureCustomerLink ( token: string ): Promise<LinkOutcome> {
   }
 }
 
-async function fetchOrders ( token: string, cursor: string ): Promise<Outcome> {
-  try
-  {
-    const response = await fetch( MY_ORDERS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${ token }`,
-      },
-      // The body allowlist is {limit, cursor} and nothing else - any other key is a 400.
-      body: JSON.stringify( cursor ? { cursor } : {} ),
-    } );
-    // A 401 is the normal end of an hour-long token, not a fault. It is handled as a return to
-    // the signed-out state with the expiry line, never as the error state.
-    if ( response.status === 401 ) return { kind: 'expired' };
-    if ( response.status === 429 ) return { kind: 'rate' };
-    if ( !response.ok ) return { kind: 'unavailable' };
-    const data = ( await response.json() ) as OrdersResponse;
-    return { kind: 'ok', data };
-  }
-  catch
-  {
-    return { kind: 'unavailable' };
-  }
-}
 
 export default function OrdersPage (): React.ReactElement {
   const [ view, setView ] = useState<View>( 'loading' );
   const [ token, setToken ] = useState( '' );
-  const [ requestSelection, setRequestSelection ] = useState<OrderRequestId | null>( null );
-  const [ requestRevision, setRequestRevision ] = useState( 0 );
-  const [ invoiceChoice, setInvoiceChoice ] = useState<{ order: OrderRow; initialRef: string } | null>( null );
-  const requestPanel = useRef<HTMLDivElement>( null );
-  const [ dueChoice, setDueChoice ] = useState( false );
-  const selectedRequest = orderRequestById( requestSelection );
-  const [ requestOrderNumber, setRequestOrderNumber ] = useState( '' );
-  const [ attachedAction, setAttachedAction ] = useState<AttachedService | null>( null );
   const [ orders, setOrders ] = useState<OrderRow[]>( [] );
   const [ linkSettled, setLinkSettled ] = useState( false );
-  const { rows: requestSummaries, payments: servicePayments, trackUnavailable } = useCustomerOrderRequests(
-    REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ), requestRevision,
+  const { rows: requestSummaries, payments: servicePayments } = useCustomerOrderRequests(
+    REQUEST_SUMMARIES_URL, token, orders.map( order => order.orderNumber ).join( ',' ),
   );
   const [ cursor, setCursor ] = useState( '' );
   const [ rechecked, setRechecked ] = useState( false );
   const [ loadingMore, setLoadingMore ] = useState( false );
   const hasPaginatedRef = useRef( false );
-  /** Keyed on `order.referenceId`, written by `downloadInvoice` and read in the row locals. */
-  const [ invoiceState, setInvoiceState ] = useState<Record<string, InvoiceState>>( {} );
-  const invoiceFlight = useRef( new Set<string>() );
   const { showToast } = usePublicToast();
   const copyRequestId = useRef( 0 );
   // One actionable inline failure across invoices, Orders and copy fallback.
@@ -307,45 +243,6 @@ export default function OrdersPage (): React.ReactElement {
       ? null : current );
   };
 
-  const downloadInvoice = async ( order: OrderRow, serviceRef?: string ) => {
-    // The map's key. SAME NAME and same expression as the row callback's local, deliberately:
-    // this writes the map and the render reads it, so one grep finds both sides.
-    const invoiceKey = serviceRef || order.referenceId;
-    if ( !token || !order.referenceId || !invoiceKey || !Number.isInteger( order.createdAt )
-      || ( order.createdAt as number ) <= 0 || invoiceFlight.current.has( invoiceKey ) ) return;
-    invoiceFlight.current.add( invoiceKey );
-    dismissAlertFor( 'invoice', invoiceKey );
-    setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'busy' } ) );
-    const outcome = await fetchInvoiceUrl( token, order.referenceId, order.createdAt as number, serviceRef )
-      .finally( () => invoiceFlight.current.delete( invoiceKey ) );
-    if ( !liveRef.current ) return;
-    switch ( outcome.kind )
-    {
-      case 'expired': expire(); return;           // unmounts the table; no row state to set
-      case 'ok':
-        triggerDownload( outcome.url );
-        setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'idle' } ) );
-        dismissAlertFor( 'invoice', invoiceKey );
-        return;
-      case 'none':
-        setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'none' } ) );
-        setOrdersAlert( { source: 'invoice', key: invoiceKey,
-          message: publicActionText( 'blocked' ) } );
-        return;
-      case 'rate':
-        setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'rate' } ) );
-        setOrdersAlert( { source: 'invoice', key: invoiceKey,
-          message: publicActionText( 'blocked' ) } );
-        return;
-      case 'failed':
-        setInvoiceState( prev => ( { ...prev, [ invoiceKey ]: 'failed' } ) );
-        setOrdersAlert( { source: 'invoice', key: invoiceKey,
-          message: publicActionText( 'failure' ) } );
-        return;
-      default: { const unhandled: never = outcome; void unhandled; return; }
-    }
-  };
-
   /**
    * The 4-second window is DERIVED, not stored. A boolean set from inside an effect is the
    * react-hooks/set-state-in-effect shape PageTopBand works around with a timeout; there is
@@ -360,39 +257,9 @@ export default function OrdersPage (): React.ReactElement {
     setLinkSettled( false );
     setOrders( [] );
     setCursor( '' );
-    setInvoiceChoice( null );
-    setDueChoice( false );
-    setAttachedAction( null );
-    setRequestOrderNumber( '' );
-    window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
+    window.location.replace( '/auth?return=/orders/' );
   };
-
-  const closeAttached = () => {
-    setInvoiceChoice( null );
-    setDueChoice( false );
-    setAttachedAction( null );
-    setRequestSelection( null );
-    setRequestOrderNumber( '' );
-    if ( selectedDropDocsOrderFromHash( window.location.hash ) || orderRequestFromHash( window.location.hash ) || selectedOrderNumberFromHash( window.location.hash ) || websiteFormFromHash( window.location.hash ) ) window.history.replaceState( window.history.state, '', '/orders/' );
-  };
-  const openAttached = ( action: AttachedService, number = '' ) => {
-    closeAttached();
-    setRequestOrderNumber( number );
-    setAttachedAction( action );
-    if ( action === 'view-response' ) setRequestRevision( value => value + 1 );
-    setOrdersAlert( current => current?.source === 'service' ? null : current );
-  };
-  const openPaidRequest = ( number: string, service: PaidOrderService ) => {
-    void Router.push( paidOrderCheckoutHref( number, service ) );
-  };
-
-  const openInvoiceChoice = ( order: OrderRow, initialRef = '' ) => {
-    // Every action opens exactly one attached card. Leaving an unpaid local
-    // note discards it; an already-started attempt is still server-reconciled.
-    closeAttached();
-    setInvoiceChoice( { order, initialRef } );
-    setRequestRevision( value => value + 1 );
-  };
+  const openRequest = ( selection: RequestSelection ) => { void Router.push( requestHref( selection ) ); };
 
   const signOut = () => {
     clearSession();
@@ -429,6 +296,11 @@ export default function OrdersPage (): React.ReactElement {
         window.history.replaceState( window.history.state, '', '/orders/' );
       }
       try { window.sessionStorage.removeItem( 'wecare.pendingOrderView' ); } catch { /* storage disabled */ }
+      const selection = parseRequestSelection( window.location.hash );
+      const storedRequest = takeOrderRequest();
+      const storedAction = takeCustomerMenuAction();
+      const selected = selection || ( storedRequest ? { action: storedRequest } : storedAction ? { action: storedAction } : null );
+      if ( selected ) { window.location.replace( requestHref( selected ) ); return; }
       let session = getSession();
       if ( !session )
       {
@@ -438,28 +310,13 @@ export default function OrdersPage (): React.ReactElement {
       if ( !live ) return;
       if ( !session )
       {
-        window.location.replace( preserveOrderRequest( '/auth?return=/orders/', window.location.hash ) );
+        window.location.replace( '/auth?return=/orders/' );
         return;
       }
       setToken( session.accessToken );
-      const selection = takeOrderRequest();
-      const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
-      if ( requestedNumber ) {
-        window.location.replace( paidOrderCheckoutHref( requestedNumber, paidOrderServiceFromHash( window.location.hash ) ) );
-        return;
-      }
-      const dropDocsOrder = selectedDropDocsOrderFromHash( window.location.hash );
-      if ( dropDocsOrder ) { setRequestSelection( 'drop-docs' ); setRequestOrderNumber( dropDocsOrder ); }
-      else if ( selection ) setRequestSelection( selection );
-
       // Start the authorised history request first. Never prefetch another customer's data.
       setView( 'loading' );
       const firstPagePromise = fetchOrders( session.accessToken, '' );
-
-      // Old browser handoffs may still select a form, but are never permission to send.
-      const serviceAction = takeCustomerMenuAction();
-      const formAction = dropDocsOrder ? null : websiteFormFromHash( window.location.hash ) || ( selection ? null : serviceAction );
-      if ( formAction ) setAttachedAction( formAction );
 
       // The bootstrap may promote WhatsApp-first orders; run it concurrently
       // with the first read instead of holding the table behind the profile write.
@@ -548,18 +405,8 @@ export default function OrdersPage (): React.ReactElement {
 
   useEffect( () => {
     const onHashChange = () => {
-      const selected = orderRequestFromHash( window.location.hash );
-      void takeOrderRequest();
-      const requestedNumber = selectedOrderNumberFromHash( window.location.hash );
-      if ( requestedNumber ) {
-        window.location.replace( paidOrderCheckoutHref( requestedNumber, paidOrderServiceFromHash( window.location.hash ) ) );
-        return;
-      }
-      setInvoiceChoice( null );
-      const dropDocsOrder = selectedDropDocsOrderFromHash( window.location.hash );
-      setAttachedAction( dropDocsOrder ? null : websiteFormFromHash( window.location.hash ) );
-      setRequestOrderNumber( dropDocsOrder || '' );
-      setRequestSelection( dropDocsOrder ? 'drop-docs' : selected );
+      const selected = parseRequestSelection( window.location.hash );
+      if ( selected ) window.location.replace( requestHref( selected ) );
     };
     window.addEventListener( 'hashchange', onHashChange );
     return () => window.removeEventListener( 'hashchange', onHashChange );
@@ -568,14 +415,6 @@ export default function OrdersPage (): React.ReactElement {
   const signedIn = Boolean( token );
   const dues = useCustomerDues( REQUEST_SUMMARIES_URL,
     linkSettled && ( view === 'ready' || view === 'empty' ) ? token : '', expire );
-  useEffect( () => {
-    if ( signedIn && ( requestSelection || attachedAction ) && requestPanel.current ) {
-      requestPanel.current.focus( { preventScroll: true } );
-      requestPanel.current.scrollIntoView( { block: 'start' } );
-    }
-  }, [ signedIn, requestSelection, attachedAction ] );
-
-
   return (
     <>
       <PageMeta
@@ -695,7 +534,6 @@ export default function OrdersPage (): React.ReactElement {
                       const copyValue = order.orderNumber || order.referenceId || '';
                       // '' short-circuits rather than falling back to rowId: a row with no
                       // reference has no request this could ever key.
-                      const state = ( invoiceKey && invoiceState[ invoiceKey ] ) || 'idle';
                       const amount = order.currencyUnexpected
                         ? ''
                         : formatPaiseINR( order.amountPaise, order.currency );
@@ -707,13 +545,13 @@ export default function OrdersPage (): React.ReactElement {
                       // all evaluated BEFORE any state is consulted. Computed as a word so the
                       // ladder stays readable and the JSX stays one short chain over one value.
                       const invoiceCell:
-                        'absent' | 'ineligible' | InvoiceState =
+                        'absent' | 'ineligible' | 'idle' =
                           !featureFlags.invoiceDownload ? 'absent'
                             : !INVOICE_ELIGIBLE.has( order.status ) ? 'ineligible'
                               : !invoiceKey ? 'ineligible'
                                 : !Number.isInteger( order.createdAt )
                                   || ( order.createdAt as number ) <= 0 ? 'ineligible'
-                                  : state;
+                                  : 'idle';
 
                       return (
                           <React.Fragment key={ rowId }>
@@ -769,29 +607,19 @@ export default function OrdersPage (): React.ReactElement {
                             <td className="ord-td ord-invoice-cell">
                               <span className="ord-invoice-actions">
                               <OrderActionsMenu orderNumber={ order.orderNumber }
-                                 onInvoiceDownload={ invoiceCell !== 'absent' && invoiceCell !== 'ineligible' ? () => { void downloadInvoice( order ); } : undefined }
-                                 invoiceBusy={ invoiceCell === 'busy' }
-                                 reviewPayHref={ dues.rows.length === 1 ? dueCheckoutHref( dues.rows[0].invoiceId ) || undefined : undefined }
-                                 onReviewPay={ dues.rows.length > 1 ? () => { closeAttached(); setDueChoice( true ); } : undefined }
+                                 onInvoiceDownload={ invoiceCell === 'idle' ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
+                                 reviewPayHref={ dues.rows.length === 1 ? requestHref( { action: 'review-pay', invoice: dues.rows[0].invoiceId } ) : undefined }
+                                 onReviewPay={ dues.rows.length > 1 ? () => openRequest( { action: 'review-pay' } ) : undefined }
                                  serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
                                    ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku ) + ' invoice',
                                      subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
-                                     busy: invoiceState[ paid.referenceId ] === 'busy', download: () => { void downloadInvoice( order, paid.referenceId ); } } ) ) : [] }
+                                     busy: false, download: () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
                                  onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
                                    && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
-                                   ? () => openInvoiceChoice( order ) : undefined }
-                                 onService={ action => openAttached( action ) }
-                                 onResponse={ () => openAttached( 'view-response', order.orderNumber ) }
-                                 onRequest={ id => {
-                                if ( id === 'submit-request' || id === 'request-amendment' || id === 'request-pickup' ) {
-                                  openPaidRequest( order.orderNumber, id );
-                                  return;
-                                }
-                                closeAttached();
-                                setRequestOrderNumber( order.orderNumber );
-                                setRequestSelection( id );
-                                window.history.replaceState( window.history.state, '', `/orders/#request=${id}` );
-                              } } />
+                                   ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
+                                 onService={ action => openRequest( { action } ) }
+                                 onResponse={ () => openRequest( { action: 'view-response', order: order.orderNumber } ) }
+                                 onRequest={ action => openRequest( action === 'vault' ? { action } : { action, order: order.orderNumber } ) } />
                               </span>
                             </td>
                           </tr>
@@ -811,8 +639,7 @@ export default function OrdersPage (): React.ReactElement {
                                 { featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
                                   && ( order.createdAt as number ) > 0 && paid.referenceId && <OrderActionsMenu invoiceOnly
                                   orderNumber={ order.orderNumber } invoiceTarget={ paid.requestReference || paid.referenceId }
-                                  invoiceBusy={ invoiceState[ paid.referenceId ] === 'busy' }
-                                  onInvoiceDownload={ () => { void downloadInvoice( order, paid.referenceId ); } } /> }
+                                  onInvoiceDownload={ () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } /> }
                               </td>
                             </tr>
                           ) ) }
@@ -824,7 +651,7 @@ export default function OrdersPage (): React.ReactElement {
                         <th scope="row" className="ord-td"><span className="ord-ordno" data-wc-no-translate>{ due.invoiceNumber }</span></th>
                         <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span></td>
                         <td className="ord-td"><span className="ord-status">Unpaid</span></td>
-                        <td className="ord-td ord-invoice-cell"><OrderActionsMenu reviewOnly orderNumber={ due.invoiceNumber } reviewPayHref={ dueCheckoutHref( due.invoiceId ) || undefined } /></td>
+                        <td className="ord-td ord-invoice-cell"><OrderActionsMenu reviewOnly orderNumber={ due.invoiceNumber } reviewPayHref={ requestHref( { action: 'review-pay', invoice: due.invoiceId } ) } /></td>
                       </tr>
                     ) ) }
                   </tbody>
@@ -846,32 +673,6 @@ export default function OrdersPage (): React.ReactElement {
                 </div>
               ) }
             </section>
-                { /* Keep every explicitly opened action after the complete order table. */ }
-                { dueChoice && <OrderDueChooser dues={ dues.rows } onClose={ closeAttached } /> }
-                { invoiceChoice && <OrderInvoiceChooser key={ invoiceChoice.order.referenceId + ':' + invoiceChoice.initialRef }
-                  orderNumber={ invoiceChoice.order.orderNumber } originalRef={ invoiceChoice.order.referenceId }
-                  originalDate={ invoiceChoice.order.createdAt } originalAmount={ invoiceChoice.order.amountPaise }
-                  currency={ invoiceChoice.order.currency } originalAvailable={ INVOICE_ELIGIBLE.has( invoiceChoice.order.status ) }
-                  payments={ servicePayments[ invoiceChoice.order.orderNumber ] || [] }
-                  paymentsReady={ Object.prototype.hasOwnProperty.call( servicePayments, invoiceChoice.order.orderNumber ) }
-                  initialRef={ invoiceChoice.initialRef } busy={ invoiceState }
-                  token={ token } summariesEndpoint={ REQUEST_SUMMARIES_URL } onExpired={ expire }
-                  onRefresh={ () => setRequestRevision( value => value + 1 ) }
-                  onDownload={ ref => { void downloadInvoice( invoiceChoice.order, ref || undefined ); } }
-                  onClose={ () => setInvoiceChoice( null ) } /> }
-                { ( selectedRequest?.id === 'submit-request' || selectedRequest?.id === 'request-amendment' || selectedRequest?.id === 'request-pickup' ) && (
-                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <p>Choose an order and select { selectedRequest.label }.</p>
-                  </div>
-                ) }
-                { ( attachedAction || ( selectedRequest && selectedRequest.id !== 'submit-request' && selectedRequest.id !== 'request-amendment' && selectedRequest.id !== 'request-pickup' ) ) && (
-                  <div ref={ requestPanel } tabIndex={ -1 } className="ord-request-action">
-                    <OrderServiceForm key={ [ token, attachedAction || selectedRequest?.id, requestOrderNumber ].join( ':' ) }
-                      action={ attachedAction || ( selectedRequest!.id as AttachedService ) } token={ token }
-                      orderNumber={ requestOrderNumber } orderNumbers={ orders.map( row => row.orderNumber ) }
-                      requestsByOrder={ requestSummaries } trackUnavailable={ trackUnavailable } onClose={ closeAttached } onExpired={ expire } />
-                  </div>
-                ) }
               </div>
             </div>
           ) }
