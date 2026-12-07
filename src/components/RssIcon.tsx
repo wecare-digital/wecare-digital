@@ -52,8 +52,8 @@ const RssIcon: React.FC<RssIconProps> = ( { className } ) => (
          tappable rather than merely clickable. Lime fill, dark-green glyph for contrast. */
       .rss-icon{
         display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-        width:var(--tap-min);height:var(--tap-min);border-radius:var(--public-control-radius);
-        background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration:none;
+        width:var(--tap-min);height:var(--tap-min);border-radius:50%;
+        box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration:none;
         transition:background-color .2s;
       }
       .rss-icon:hover{
@@ -67,6 +67,10 @@ const RssIcon: React.FC<RssIconProps> = ( { className } ) => (
       .rss-icon-sr{
         position:absolute;width:1px;height:1px;padding:0;margin:-1px;
         overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+      }
+      @media(forced-colors:active){
+        .rss-icon{border:1px solid ButtonText}
+        .rss-icon:focus-visible{outline-color:Highlight}
       }
       @media(prefers-reduced-motion:reduce){
         .rss-icon{transition:none}

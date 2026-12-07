@@ -627,6 +627,18 @@ try {
           check('.post-nav-step.is-off .post-nav-name',{...feature,ink:meta.ink});
           check('.byline',meta);
           if(!paragraphs)issues.push('Article sample has no readable body text');
+          const palette=[['#fef3c7','#f8d477'],['#ede9fe','#d8b8f7'],['#e0f7c8','#acdf9e'],['#dbeafe','#93c5fd'],['var(--public-home-surface)','var(--public-brand-lime)']];
+          const normalize=(value)=>{const sample=document.createElement('span');sample.style.color=value;article.append(sample);const color=getComputedStyle(sample).color;sample.remove();return color};
+          if(!matchMedia('(forced-colors: active)').matches){
+            for(const card of article.querySelectorAll('[data-post-card-slot]')){
+              const pair=palette[Number(card.getAttribute('data-post-card-slot'))],style=getComputedStyle(card);
+              if(!pair||style.backgroundColor!==normalize(pair[0])||style.borderTopColor!==normalize(pair[1])||style.borderTopLeftRadius!=='13px')issues.push('Reading card palette or radius mismatch');
+            }
+          }
+          for(const node of article.querySelectorAll('.post-nav,.post-related'))if(getComputedStyle(node).opacity!=='1')issues.push('Reading navigation must remain visible');
+          const rss=article.querySelector('.rss-icon');
+          if(!rss)issues.push('Article RSS link missing');
+          else {const s=getComputedStyle(rss),r=rss.getBoundingClientRect();if(s.borderTopLeftRadius!=='50%'||Math.abs(r.width-r.height)>1||r.width<44||rss.getAttribute('href')!=='/blog/rss.xml')issues.push('Article RSS is not a round 44px feed action');}
           if(body.ink!=='rgb(26, 58, 42)'||section.ink!==body.ink||feature.ink!==body.ink)issues.push('Article narrative and headings must use forest green');
           const touch=matchMedia('(min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2)').matches;
           if(body.size!==(touch?22:20))issues.push('Article body does not follow Home desktop/touch scale');

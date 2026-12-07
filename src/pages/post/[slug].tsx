@@ -2,7 +2,7 @@ import { type PageCrumb } from '../../lib/breadcrumbs';
 import { buildPageTitle } from '../../lib/page-title';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import RotatingHero from '../../components/RotatingHero';
@@ -121,6 +121,12 @@ function inlineFormat ( text: string ) {
   } );
 }
 
+/** The reading tail uses one five-colour sequence: two adjacent slots, then three related slots. */
+function postCardStyle(slot: number): CSSProperties {
+  const pair = PUBLIC_SHELF_CARD_PALETTE[slot % PUBLIC_SHELF_CARD_PALETTE.length];
+  return { '--blog-card-fill': pair.fill, '--blog-card-accent': pair.accent } as CSSProperties;
+}
+
 export default function BlogPostPage ( {
   post, newer, older, related = [], streamHref = '/blog/', streamLabel = 'Blog',
 }: Props ) {
@@ -128,30 +134,6 @@ export default function BlogPostPage ( {
   const title = buildPageTitle( post.seoTitle || post.title );
   const description = post.metaDescription || post.excerpt || '';
 
-  /**
-   * THE ENTRANCE, RUN THE WAY THE HOME PAGE RUNS ITS OWN - see the reveal effect in
-   * pages/index.tsx, whose rules these follow exactly.
-   *
-   * CSS SHIPS THE FINISHED STATE. The pre-animation state lives behind .is-armed, and script adds
-   * that class only after confirming it can finish the job. So a reader with no JavaScript, a
-   * crawler, or a webview where the bundle failed gets the share row, the pager and the related
-   * cards fully visible rather than a permanently transparent block. Doing it the other way round
-   * - opacity:0 in CSS, opacity:1 from script - is how a page ships an invisible section.
-   *
-   * IT ARMS THE ARTICLE BUT WATCHES THE POST NAVIGATION. The article starts at the top of the
-   * page and is already intersecting on load, so observing it would fire the reveal immediately
-   * and the animation would play off-screen. The newer/older navigation is the first article-tail
-   * control now that the global action dock is app-owned, so it is the honest "reader reached the
-   * end" trigger.
-   *
-   * classList, NOT setState: this is a visual side effect that changes nothing React renders,
-   * which is the documented use for an effect and avoids a cascading render. It is also what
-   * keeps react-hooks/set-state-in-effect quiet.
-   *
-   * One-shot. It is an entrance, not a scroll effect, so the observer disconnects on the first
-   * hit and scrolling back up does not replay it.
-   */
-  const tailRef = useRef<HTMLElement | null>( null );
   const postSearchFormRef = useRef<HTMLFormElement | null>( null );
   const postSearchInputRef = useRef<HTMLInputElement | null>( null );
   const [ postSearchQuery, setPostSearchQuery ] = useState( '' );
@@ -159,27 +141,6 @@ export default function BlogPostPage ( {
     if ( postSearchInputRef.current ) postSearchInputRef.current.value = '';
     setPostSearchQuery( '' );
   };
-  useEffect( () => {
-    const el = tailRef.current;
-    const article = el?.closest( 'article' );
-    if ( !el || !article ) return;
-    if ( typeof IntersectionObserver === 'undefined' ) return;
-    // Asked before arming, so a reader who prefers less motion never enters the pre-state at all.
-    if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) return;
-
-    article.classList.add( 'is-armed' );
-    const io = new IntersectionObserver(
-      entries => {
-        if ( entries.some( e => e.isIntersecting ) ) {
-          article.classList.add( 'is-in' );
-          io.disconnect();
-        }
-      },
-      { threshold: 0.18 }
-    );
-    io.observe( el );
-    return () => io.disconnect();
-  }, [] );
   const richNodes = ( post.richContent?.nodes || [] ) as RicosNode[];
   const blocks = fallbackBlocks( post.content || '' );
   /**
@@ -398,26 +359,12 @@ export default function BlogPostPage ( {
           {/* Contribute + Subscribe + Share is mounted once by _app after the route policy.
               This article therefore owns only its reading-tail navigation and related posts. */}
 
-          {/* WALKING THE STREAM, ONE POST AT A TIME.
-              Until now the only way out of a post was back up to the listing, so reading two in a
-              row cost a round trip through /blog/ and a hunt for where you had got to.
-
-              IT MIRRORS THE INDEX PAGER ON PURPOSE - the same rel=prev/next, the same
-              "dead direction is rendered, not omitted" rule, the same 44px/12px-radius/#1a3a2a
-              rung. Two different pagination idioms on one blog would read as two products.
-
-              NEWER/OLDER RATHER THAN PREVIOUS/NEXT, because that is what /blog/ already calls
-              these two directions, and "previous post" is ambiguous in a newest-first list - it
-              means the one published before this, which is the one BELOW it. The rel attributes
-              still say prev/next: those describe position in the document sequence, and the
-              sequence is newest-first, so prev is the newer post. Same mapping the index uses.
-
-              THE DEAD END IS RENDERED AND aria-hidden. Rendering it keeps the two boxes the same
-              size so the row does not reflow between posts, and aria-hidden stops a screen reader
-              announcing a control that does nothing. Copied from .pager-step.is-off. */}
-          <nav ref={ tailRef } className="post-nav" aria-label="Newer and older posts">
+          {/* The full reading tail is visible at first paint. Adjacent articles keep the
+              category's newest-first sequence, rel=prev/next, and neutral unavailable ends.
+              All available links share the five-colour Shop/Blog palette. */}
+          <nav className="post-nav" aria-label="Newer and older posts">
             { newer
-              ? <Link className="post-nav-step is-prev" rel="prev" href={ `/post/${newer.slug}/` }>
+              ? <Link className="post-nav-step is-prev" data-post-card-slot="0" style={ postCardStyle(0) } rel="prev" href={ `/post/${newer.slug}/` }>
                 <span className="post-nav-dir"><i className="post-nav-mark" aria-hidden="true" />Newer</span>
                 <span className="post-nav-name">{ newer.title }</span>
               </Link>
@@ -426,7 +373,7 @@ export default function BlogPostPage ( {
                 <span className="post-nav-name">This is the newest</span>
               </span> }
             { older
-              ? <Link className="post-nav-step is-next" rel="next" href={ `/post/${older.slug}/` }>
+              ? <Link className="post-nav-step is-next" data-post-card-slot="1" style={ postCardStyle(1) } rel="next" href={ `/post/${older.slug}/` }>
                 <span className="post-nav-dir">Older<i className="post-nav-mark" aria-hidden="true" /></span>
                 <span className="post-nav-name">{ older.title }</span>
               </Link>
@@ -442,10 +389,7 @@ export default function BlogPostPage ( {
               <h2 className="post-related-title" id="post-related-title">More in { streamLabel }</h2>
               <ul className="post-related-list">
                 { related.map( ( item, index ) => (
-                  <li key={ item.slug } className="post-related-card" style={ {
-                    '--blog-card-fill': PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length].fill,
-                    '--blog-card-accent': PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length].accent,
-                  } as CSSProperties }>
+                  <li key={ item.slug } className="post-related-card" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
                     <h3><Link href={ `/post/${item.slug}/` }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
@@ -511,20 +455,15 @@ export default function BlogPostPage ( {
         .article-shell :global(.tags){margin-top:40px;padding:24px 4px 6px;flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
         .article-shell :global(.tags a){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
-        /* Navigation is visible without JS; retain the existing one-shot reveal
-           and keyboard/reduced-motion escape hatches. */
-        article.is-armed .post-nav,article.is-armed .post-related{opacity:0;transform:translateY(14px);transition:opacity .56s cubic-bezier(.22,.61,.36,1),transform .56s cubic-bezier(.22,.61,.36,1)}
-        article.is-armed.is-in .post-related,article.is-armed.is-in .post-nav,article.is-armed:focus-within .post-nav,article.is-armed:focus-within .post-related{opacity:1;transform:none}
-        article.is-armed.is-in .post-nav{transition-delay:.1s}
-        article.is-armed.is-in .post-related{transition-delay:.2s}
-
-        .post-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
-        .post-nav :global(.post-nav-step){display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:44px;padding:var(--public-card-padding);background:var(--public-card-surface);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere;box-shadow:none}
-        .post-nav :global(a.post-nav-step:hover){background:var(--public-hover-surface)}
+        /* Keep reading navigation visible even before hydration and at restored scroll. */
+        .post-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
+        .post-nav :global(.post-nav-step){display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:44px;padding:var(--public-card-padding);background:var(--blog-card-fill,var(--public-card-surface));border:1px solid var(--blog-card-accent,var(--public-card-hairline));border-radius:13px;color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere;box-shadow:none}
+        .post-nav :global(a.post-nav-step:hover .post-nav-name){text-decoration:underline;text-underline-offset:3px}
         .post-nav :global(.post-nav-step:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
-        .post-nav :global(.post-nav-step.is-off){color:var(--public-muted);cursor:default}
+        .post-nav :global(.post-nav-step.is-off){background:var(--public-card-surface);border-color:var(--public-card-hairline);color:var(--public-muted);cursor:default}
         .post-nav :global(.post-nav-step.is-next){align-items:flex-end;text-align:end}
         .post-nav :global(.post-nav-dir){display:inline-flex;align-items:center;gap:8px;max-width:100%;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking)}
+        .post-nav :global(a.post-nav-step .post-nav-dir){background:var(--blog-card-accent);padding:4px 10px;border-radius:999px;box-sizing:border-box;flex-wrap:wrap}
         .post-nav :global(.post-nav-mark),.post-related :global(.post-nav-mark){width:6px;height:6px;flex:0 0 auto;border-top:2px solid currentColor;border-right:2px solid currentColor}
         .post-nav :global(.is-prev .post-nav-mark){transform:rotate(-135deg)}
         .post-nav :global(.is-next .post-nav-mark),.post-related :global(.post-nav-mark){transform:rotate(45deg)}
@@ -541,6 +480,7 @@ export default function BlogPostPage ( {
         .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:var(--public-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
+        .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
         .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
         /* Non-Home labelled actions follow the shared Submit Request action
@@ -574,11 +514,12 @@ export default function BlogPostPage ( {
         @media(forced-colors:active){
           .post-nav :global(.post-nav-step),.post-related-card,.post-related :global(.post-related-all){border:1px solid CanvasText}
           .content :global(blockquote){border-inline-start-color:CanvasText}
+          .post-nav :global(a.post-nav-step .post-nav-dir){border:1px solid CanvasText}
+          .post-related-card h3 :global(a)::after{background:CanvasText}
           .content :global(a:focus-visible),.post-nav :global(.post-nav-step:focus-visible),.post-related-card h3 :global(a:focus-visible),.post-related :global(.post-related-all:focus-visible){outline-color:Highlight}
         }
         @media(prefers-reduced-motion:reduce){
           .post-search input,.post-related :global(.post-related-all){transition:none}
-          article.is-armed .post-nav,article.is-armed .post-related{opacity:1;transform:none;transition:none}
         }
       `}</style>
     </>
