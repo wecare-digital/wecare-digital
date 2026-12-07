@@ -52,6 +52,9 @@ function websiteRecoveryHref ( redirect: string ): string | null {
 
 const AuthPage: React.FC = () => {
   const [ step, setStep ] = useState<AuthStep | null>( null );
+  // Keep typed input through a failed challenge bootstrap; retry in place.
+  const [ startupAttempt, setStartupAttempt ] = useState( 0 );
+  const [ startupError, setStartupError ] = useState( '' );
   const [ review, setReview ] = useState<{ destination: string; skipComplete: boolean } | null>( null );
   const [ dialCode, setDialCode ] = useState( DEFAULT_DIAL_CODE );
   const [ phone, setPhone ] = useState( '' );
@@ -138,6 +141,7 @@ const AuthPage: React.FC = () => {
 
   useEffect( () => {
     let cancelled = false;
+    const controller = new AbortController();
     const begin = async () => {
       try {
         const incoming = new URLSearchParams( window.location.search );
@@ -159,7 +163,7 @@ const AuthPage: React.FC = () => {
           }
         }
         const url = '/auth/state' + ( query.size ? `?${query.toString()}` : '' );
-        const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store' } );
+        const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
         const next = await response.json() as AuthStep;
         if ( !response.ok ) throw new Error( 'start' );
         if ( next.redirect ) {
@@ -172,18 +176,19 @@ const AuthPage: React.FC = () => {
           return;
         }
         if ( !cancelled ) {
+          if ( !next.csrf || ![ 'phone', 'code', 'registration' ].includes( next.phase ) ) throw new Error( 'start' );
           setStep( next );
           const notice = authStepFeedback( next.message, next.outcome );
           if ( notice?.tone === 'error' ) setError( notice.message );
           else if ( notice ) setFeedback( notice.message );
         }
       } catch {
-        if ( !cancelled ) setError( publicActionText( 'blocked' ) );
+        if ( !cancelled ) setStartupError( publicActionText( 'blocked' ) );
       }
     };
     void begin();
-    return () => { cancelled = true; };
-  }, [] );
+    return () => { cancelled = true; controller.abort(); };
+  }, [ startupAttempt ] );
 
   const countries = useMemo( () => {
     const query = countryQuery.trim().toLocaleLowerCase();
@@ -332,7 +337,7 @@ const AuthPage: React.FC = () => {
         compact
       >
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
-          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !error ) }>
+          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
             { ( !step || step.phase === 'phone' ) && (
               <div className="public-outlined-field" data-public-outline-static="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
@@ -446,10 +451,11 @@ const AuthPage: React.FC = () => {
               </div>
             ) }
 
+            { startupError && <PublicNotice mode="inline" tone="error" message={ startupError } /> }
             { error && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }
             { !error && feedback && <PublicNotice mode="inline" tone="info" message={ feedback } /> }
 
-            { ( step || !error ) && (
+            { !startupError && (
               <div className="auth-actions">
                 <button className="auth-action auth-primary" type="submit" disabled={ busy || !step }>
                   { step && step.phase !== 'phone' ? 'Verify' : 'Sign in' }
@@ -466,7 +472,7 @@ const AuthPage: React.FC = () => {
                 ) }
               </div>
             ) }
-            { !step && error && <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => window.location.reload() }>Try again</button></div> }
+            { !step && startupError && <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { setStartupError( '' ); setStartupAttempt( n => n + 1 ); } }>Try again</button></div> }
           </form> }
         </section>
       </RotatingHero>
