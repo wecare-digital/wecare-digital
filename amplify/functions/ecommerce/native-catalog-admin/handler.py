@@ -18,7 +18,10 @@ import re
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Mapping
-from uuid import uuid4
+import secrets
+import string
+
+from lambda_utils.ecommerce import express_policy, unified_pricing, contribute_taxable
 
 import boto3
 
@@ -31,6 +34,11 @@ PRODUCTS_TABLE = os.environ.get(
 )
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SKU = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
+DISPLAY_SKU = re.compile(r"^[A-Y0-9][A-Z0-9]{7}$")
+# Z-prefixed codes are reserved for public browse references, never payment variants.
+SKU_ALPHABET = string.ascii_uppercase + string.digits
+ORDER_ONLY_SLUGS = {"submit-request", "request-amendment", "drop-docs", "vault", "shipments-track", "request-pickup"}
+RETIRED_SLUGS = {"niji-setu"}
 STAFF_ROLES = {"Viewer", "Operator", "Admin"}
 STATUS = {"draft", "active", "archived"}
 CATALOG_IMAGE_PREFIX = "secure/d/public/catalog-deploy/catalog/products/"  # approved masters, served via catalog-media
@@ -129,17 +137,145 @@ def _canonical_path(value: Any) -> str:
     return path if path.endswith("/") else path + "/"
 
 
-def _validate_variant(variant: Any) -> dict[str, Any]:
+def _used_codes(rows: list[dict[str, Any]]) -> set[str]:
+    return {str(v[key]).casefold() for row in rows for v in row.get("variants", [])
+            for key in ("sku", "id", "displaySku") if v.get(key)}
+
+
+def _validate_variant(variant: Any, taken: set[str]) -> dict[str, Any]:
     if not isinstance(variant, dict):
         raise ValueError("variant must be an object")
-    sku = variant.get("sku") or str(uuid4())
-    if not isinstance(sku, str) or not SKU.fullmatch(sku):
-        raise ValueError("invalid variant sku")
+    sku = variant.get("sku")
+    if sku is None or sku == "":
+        for _ in range(100):
+            candidate = "P" + "".join(secrets.choice(SKU_ALPHABET) for _ in range(7))
+            if candidate.casefold() not in taken:
+                sku = candidate
+                break
+    if not isinstance(sku, str) or not DISPLAY_SKU.fullmatch(sku):
+        raise ValueError("new SKU must be eight uppercase alphanumeric characters and not use the reserved Z prefix")
+    if sku.casefold() in taken:
+        raise ValueError("SKU already belongs to a catalogue variant")
+    taken.add(sku.casefold())
     return {
         "sku": sku,
         "label": _text(variant.get("label") or "Standard", "variant label", 100),
         "priceMinor": _minor(variant.get("priceMinor")),
+        "expressPaise": express_policy.STANDARD_EXPRESS_PAISE,
     }
+
+
+def _exact_paise(value: Any) -> int:
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value != value.to_integral_value():
+            raise ValueError("price must be exact integer paise")
+        value = int(value)
+    if type(value) is not int or value < 0 or value > 100_000_000:
+        raise ValueError("invalid integer-paise price")
+    return value
+
+
+def _catalogue_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Read-only check of canonical identities and the exact checkout money policy.
+
+    Includes archived/draft identities in the collision set so history cannot
+    be reused. No payment, Meta publishing or order mutation is performed.
+    Price cards are indicative one-item server calculations, not payable quotes.
+    """
+    errors: list[str] = []
+    identities: dict[str, tuple[str, int]] = {}
+    aliases: dict[str, tuple[str, int]] = {}
+    slugs: set[str] = set()
+    public_paths: set[str] = set()
+    price_cards: list[dict[str, Any]] = []
+    checked = 0
+    for row in rows:
+        pid, slug = str(row.get("id") or ""), str(row.get("slug") or "")
+        variants = row.get("variants") or []
+        active = row.get("status") == "active"
+        website, meta = row.get("websiteEnabled") is True, row.get("metaEnabled") is True
+        if not pid or not SLUG.fullmatch(slug) or slug in slugs:
+            errors.append(slug + ": invalid or duplicate product slug")
+        slugs.add(slug)
+        if (website or meta) and not active:
+            errors.append(slug + ": inactive product has publication enabled")
+        if website:
+            path = row.get("canonicalPath")
+            if (not isinstance(path, str) or not re.fullmatch(r"/[a-z0-9-]+(?:/[a-z0-9-]+)*/?", path)
+                    or slug in ORDER_ONLY_SLUGS or slug in RETIRED_SLUGS or slug == "page"
+                    or path.startswith("/atmos/mattercount/") and path.rstrip("/") != "/atmos/mattercount"
+                    or path.rstrip("/") in public_paths):
+                errors.append(slug + ": invalid or duplicate public product route")
+            elif isinstance(path, str):
+                public_paths.add(path.rstrip("/"))
+            if len(variants) != 1:
+                errors.append(slug + ": public Shop requires exactly one approved variant")
+        if not isinstance(variants, list) or not variants:
+            errors.append(slug + ": product has no variants")
+            continue
+        for index, variant in enumerate(variants):
+            checked += 1
+            owner = (pid, index)
+            if not isinstance(variant, Mapping):
+                errors.append(slug + ": invalid variant")
+                continue
+            sku = variant.get("sku") or variant.get("id")
+            display = variant.get("displaySku", sku)
+            if not isinstance(sku, str) or not SKU.fullmatch(sku) or sku.casefold() in identities:
+                errors.append(slug + ": invalid or duplicate canonical SKU")
+                continue
+            identities[sku.casefold()] = owner
+            if not isinstance(display, str) or not DISPLAY_SKU.fullmatch(display) or display.casefold() in aliases:
+                errors.append(slug + ": invalid or duplicate display SKU")
+                continue
+            aliases[display.casefold()] = owner
+            if pid in express_policy.INTERNAL_QA_VARIANTS or not active:
+                continue
+            # Orders-only and retired records are still audited, but never
+            # interpreted as new publicly purchasable product listings.
+            if not (website or meta or slug in ORDER_ONLY_SLUGS or slug in RETIRED_SLUGS):
+                continue
+            try:
+                if row.get("currency", "INR") != "INR":
+                    raise ValueError("currency must be INR")
+                price = _exact_paise(variant.get("priceMinor"))
+                expected = express_policy.expected_express_paise(pid, sku)
+                fee = express_policy.verified_registered_fee(variant.get("expressPaise"), expected)
+                if pid == express_policy.SHIPMENT_TRACK_PRODUCT_ID:
+                    if price != 0 or fee != 0:
+                        raise ValueError("Shipment Track must remain free")
+                    parts = dict.fromkeys(("itemSubtotalPaise", "supplyGstPaise", "delightPaise",
+                                           "expressPaise", "convenienceFeePaise", "convenienceGstPaise",
+                                           "totalPayablePaise"), 0)
+                elif pid == express_policy.CONTRIBUTE_PRODUCT_ID:
+                    parts = contribute_taxable.breakdown(price)
+                else:
+                    parts = unified_pricing.price_components(price, express_paise=fee)
+                total = (parts["itemSubtotalPaise"] + parts["supplyGstPaise"] - parts["delightPaise"]
+                         + parts["expressPaise"] + parts["convenienceFeePaise"] + parts["convenienceGstPaise"])
+                if total != parts["totalPayablePaise"]:
+                    raise ValueError("price breakdown does not reconcile")
+                price_cards.append({
+                    "productId": pid, "slug": slug, "sku": display, "variantId": sku,
+                    "name": str(row.get("title") or row.get("name") or slug),
+                    "catalogPricePaise": price,
+                    "availability": "retired" if slug in RETIRED_SLUGS else ("free" if price == 0 else "guarded" if slug in ORDER_ONLY_SLUGS else "published"),
+                    **parts,
+                })
+            except (TypeError, ValueError) as error:
+                errors.append(slug + ": " + str(error))
+    for key, owner in aliases.items():
+        if key in identities and identities[key] != owner:
+            errors.append("Display SKU collides with another canonical SKU: " + key.upper())
+    return {"ok": not errors, "productCount": len(rows), "variantCount": checked,
+            "issues": errors, "priceCards": sorted(price_cards, key=lambda card: (card["name"], card["sku"]))}
+
+
+def _validate_catalogue_change(rows: list[dict[str, Any]], proposed: dict[str, Any]) -> None:
+    updated = [r for r in rows if r.get("id") != proposed.get("id")] + [proposed]
+    report = _catalogue_check(updated)
+    if not report["ok"]:
+        raise ValueError("Catalogue validation failed: " + "; ".join(report["issues"][:5]))
 
 
 def _public_row(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -183,13 +319,13 @@ def _create(table, body: dict[str, Any], who: str) -> tuple[int, dict[str, Any]]
     variants = body.get("variants")
     if not isinstance(variants, list) or not 1 <= len(variants) <= 50:
         raise ValueError("1–50 product variants required")
-    rows = [_validate_variant(x) for x in variants]
-    if len(set(v["sku"] for v in rows)) != len(rows):
-        raise ValueError("variant skus must be unique")
+    existing = _scan(table)
+    taken = _used_codes(existing)
+    rows = [_validate_variant(x, taken) for x in variants]
     # New catalog identities are deterministically slug-keyed, preventing two
     # concurrent creators racing on the same new slug. Legacy UUID products are
     # checked first to preserve existing canonical URL identities.
-    if any(r.get("slug") == slug for r in _scan(table)):
+    if any(r.get("slug") == slug for r in existing):
         return 409, {"error": "SLUG_EXISTS"}
     now = _now()
     image_key = ""
@@ -219,6 +355,7 @@ def _create(table, body: dict[str, Any], who: str) -> tuple[int, dict[str, Any]]
         "updatedAt": now,
         "lastEditedBy": who,
     }
+    _validate_catalogue_change(existing, row)
     try:
         table.put_item(Item=row, ConditionExpression="attribute_not_exists(id)")
     except Exception as error:
@@ -274,6 +411,10 @@ def _update(table, product_id: str, body: dict[str, Any], who: str
     if "metaEnabled" in body:
         updates["metaEnabled"] = _channel_flag(body["metaEnabled"], "metaEnabled")
     target_status = str(updates.get("status", old.get("status") or "draft"))
+    # Archive is a reversible publication withdrawal, not a physical delete.
+    if target_status == "archived":
+        updates["websiteEnabled"] = False
+        updates["metaEnabled"] = False
     target_image = str(updates.get("catalogImageKey", old.get("catalogImageKey") or ""))
     target_website = bool(updates.get("websiteEnabled", old.get("websiteEnabled", False)))
     target_meta = bool(updates.get("metaEnabled", old.get("metaEnabled", False)))
@@ -290,6 +431,7 @@ def _update(table, product_id: str, body: dict[str, Any], who: str
         new_updated = (previous + timedelta(milliseconds=1)).isoformat(
             timespec="milliseconds").replace("+00:00", "Z")
     updates.update({"updatedAt": new_updated, "lastEditedBy": who})
+    _validate_catalogue_change(_scan(table), {**old, **updates})
     names = {"#id": "id", "#updated": "updatedAt"}
     values = {":expected": expected}
     sets = []
@@ -371,6 +513,15 @@ def _update_variant(table, product_id: str, sku: str,
         vals[":label"] = _text(body["label"], "label", 100)
         names["#label"] = "label"
         setters.append(f"#vs[{index}].#label = :label")
+    proposed_variants = [dict(v) for v in variants]
+    if "priceMinor" in body:
+        proposed_variants[index]["priceMinor"] = vals[":price"]
+    if "label" in body:
+        proposed_variants[index]["label"] = vals[":label"]
+    proposed = {**old, "variants": proposed_variants}
+    if ":floor" in vals:
+        proposed["priceMinor"] = vals[":floor"]
+    _validate_catalogue_change(_scan(table), proposed)
     try:
         table.update_item(
             Key={"id": product_id},
@@ -425,6 +576,7 @@ def handle_request(event: dict[str, Any], table) -> dict[str, Any]:
             return _resp(200, {
                 "products": [_public_row(r) for r in rows],
                 "total": len(rows), "source": "AWS_PRODUCTS_TABLE",
+                "catalogueCheck": _catalogue_check(rows),
             }, origin)
         body = _parse_body(event)
         if method == "POST" and not product_id:

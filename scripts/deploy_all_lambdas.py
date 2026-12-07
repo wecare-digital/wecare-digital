@@ -456,6 +456,9 @@ SPECS: List[Spec] = [
     # --- ecommerce ---
     Spec("wecare-product-image-gen", "ecommerce/product-image-gen", required_layers=[PILLOW_LAYER_ARN]),
     Spec("wecare-catalog-management", "ecommerce/catalog-management"),
+    # The existing staff-only ProductsTable API now follows the guarded code
+    # release fleet; its role, routes and original provisioning remain unchanged.
+    Spec("wecare-native-catalog-admin", "ecommerce/native-catalog-admin"),
 ]
 
 # wecare-seo-tools uses a different in-zip layout (a shim at the root importing

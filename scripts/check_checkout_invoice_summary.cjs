@@ -36,3 +36,6 @@ assert.match(requestHtml,/SKU: <span[^>]*>RSR7M2P9<\/span>/);
 assert.equal((requestHtml.match(/₹49\.00/g)||[]).length,1,'Only one item subtotal');
 assert.deepEqual([...requestHtml.matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(x=>[x[1],x[2]]),[['Items Subtotal','₹49.00'],['Delight','−₹0.28'],['Express','₹15.00'],['Convenience Fee','₹1.81'],['GST','₹9.15'],['Amount payable','₹74.68']]);
 console.log('REQUEST_INVOICE_SUMMARY_PASS');
+
+const tripQuote = {currency:'INR',items:[{name:'Elsewhere · Trip',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,discountPaise:530,deliveryPaise:4500,supplyGstPaise:16182,convenienceFeePaise:2751,convenienceGstPaise:495,totalPaise:113298,discountLabel:'Delight',deliveryLabel:'Express'}};
+assert.deepEqual(rows(tripQuote.charges),[['Items Subtotal','₹899.00'],['Delight','−₹5.30'],['Express','₹45.00'],['Convenience Fee','₹27.51'],['GST','₹166.77'],['Amount payable','₹1,132.98']],'Trip checkout shows exact approved price breakdown');
