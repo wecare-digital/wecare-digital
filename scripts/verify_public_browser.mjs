@@ -744,10 +744,10 @@ try {
               const name = getComputedStyle(el).animationName;
               await Promise.all(el.getAnimations().map(animation => animation.finished.catch(()=>{})));
               const style = getComputedStyle(el);
-              return {name, opacity: style.opacity, transform: style.transform};
+              return {name, opacity: style.opacity, transform: style.transform, duration: style.animationDuration};
             });
             if (reducedMotion === 'reduce') assert.equal(motion.name,'none',name+': reduced-motion eyebrow');
-            else if (snapshot) assert.match(motion.name,/rh-eyebrow-enter/,name+': shared eyebrow animation');
+            else if (snapshot) { assert.match(motion.name,/rh-eyebrow-enter/,name+': shared eyebrow animation'); assert.equal(motion.duration,'0.48s',name+': approved 480ms eyebrow entrance'); }
             assert.equal(motion.opacity,'1',name+': visible settled eyebrow');
           }
 

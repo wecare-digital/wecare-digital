@@ -33,7 +33,7 @@ export async function heroEntranceIssues(page) {
     }
     for(const brow of brows){
       const style=getComputedStyle(brow);
-      if(reduce ? style.animationName!=='none' : !valid(style,'rh-eyebrow-enter',320,0)) issues.push('Shared eyebrow entrance timing mismatch');
+      if(reduce ? style.animationName!=='none' : !valid(style,'rh-eyebrow-enter',480,0)) issues.push('Shared eyebrow entrance timing mismatch');
     }
     const animations=[...marks.flatMap(el=>el.getAnimations({subtree:true})),...brows.flatMap(el=>el.getAnimations())].filter(a=>/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(a.animationName||''));
     await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
