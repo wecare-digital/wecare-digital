@@ -306,6 +306,25 @@ def notify(commit: str, reason: str, dry_run: bool) -> None:
     session.client("sns").publish(TopicArn=TOPIC, Subject=subject[:100], Message=body)
 
 
+def record_express49_package_evidence(commit: str) -> None:
+    """Read-only evidence from the same release runner, not cutover approval."""
+    proc = run([sys.executable, "scripts/build_express49_release_hashes.py", "--commit", commit])
+    if proc.returncode != 0:
+        failures.append("Express cutover candidate package evidence failed")
+        return
+    candidate = json.loads(proc.stdout)
+    if candidate.get("sourceCommit") != commit or candidate.get("candidateOnly") is not True:
+        raise ValueError("Express cutover candidate evidence is not revision-pinned")
+    log("EXPRESS49_CANDIDATE " + json.dumps(candidate, sort_keys=True))
+    rows = []
+    for name, expected in candidate["hashes"].items():
+        live = lam.get_function_configuration(FunctionName=name, Qualifier="live")
+        rows.append({"function": name, "version": live["Version"],
+                     "packageMatches": live["CodeSha256"] == expected,
+                     "active": live.get("State") == "Active"})
+    log("EXPRESS49_LIVE_COMPARISON " + json.dumps({"sourceCommit": commit, "candidateOnly": True, "functions": rows}, sort_keys=True))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--commit", required=True)
@@ -318,7 +337,8 @@ def main() -> int:
         sys.exit(f"Checkout is at {head}, not {args.commit}")
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     for step in (lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
-                 lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run)):
+                 lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run),
+                 lambda: record_express49_package_evidence(args.commit)):
         try:
             step()
         except Exception as exc:  # noqa: BLE001 - one failed step must not hide the others
