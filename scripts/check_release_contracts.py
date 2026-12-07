@@ -19,6 +19,7 @@ CHECKS = (
     "check_product_catalogue_price.mjs",
     "check_site_language_batches.mjs",
     "check_export_link_review.mjs",
+    "check_export_editorial_text.mjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",
     "check_home_palette.mjs",

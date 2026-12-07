@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {editorialText,repeatedWords} from './export_editorial_text.mjs';
+const repeats=text=>[...editorialText(text).matchAll(repeatedWords)].map(match=>match[0]);
+assert.deepEqual(repeats('An added &#x27;in order to&#x27; to justify itself.'),[]);
+assert.deepEqual(repeats('An added &lsquo;in order to&rsquo; to justify itself.'),[]);
+assert.deepEqual(repeats('The &quot;to&quot; to review is deliberate.'),[]);
+assert.deepEqual(repeats('Please check the&nbsp;the address.'),['the the']);
+assert.deepEqual(repeats('Please go to &#160;to checkout.'),['to  to']);
+assert.deepEqual(repeats('It is is ready.'),['is is']);
+console.log('Export editorial text regression passed');
