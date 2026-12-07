@@ -168,7 +168,7 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
               })}
               <dt>WECARE profile username</dt><dd>{contact.profileUsername || '—'}</dd>
               <dt>Email</dt><dd>{contact.email || '—'}</dd>
-              <dt>Organisation</dt><dd>{contact.companyName || '—'}</dd>
+              <dt>Organization</dt><dd>{contact.companyName || '—'}</dd>
               <dt>Job title</dt><dd>{contact.designation || '—'}</dd>
             </dl>
           </section>

@@ -61,7 +61,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
 
         { identity.companyName && (
           <div className="identity-row">
-            <dt>Organisation</dt>
+            <dt>Organization</dt>
             <dd><span className="identity-value">{ identity.companyName }</span></dd>
           </div>
         ) }

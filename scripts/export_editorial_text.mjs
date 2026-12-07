@@ -9,3 +9,7 @@ export function editorialText(value){
     .replace(/&[a-z0-9#]+;/gi,' ');
 }
 export const repeatedWords=/\b(the|and|to|of|a|an|is)\s+\1\b/gi;
+
+// American English is the editorial default. Flag possible regional variants;
+// names, quotations, legal text and legitimate regional terminology need review.
+export const americanEnglishReview=/\b(?:organis(?:ation|ations|ational|e|es|ed|ing|er|ers)|neighbour(?:s|hood|hoods|ing|ly)?|colour(?:s|ed|ing|ful|less)?|behaviour(?:s|al)?|centre(?:s|d)?|centred|customis(?:e|es|ed|ing|ation)|catalogue(?:s|d)?|authoris(?:e|es|ed|ing|ation|ations)|recognis(?:e|es|ed|ing)|optimis(?:e|es|ed|ing|ation)|localis(?:e|es|ed|ing|ation)|prioritis(?:e|es|ed|ing|ation)|standardis(?:e|es|ed|ing|ation)|licence(?:s)?|defence|offence|cancelled|cancelling|traveller(?:s)?|travelling|favourite(?:s)?|labour|honour(?:s|ed|ing)?|programme(?:s)?|analys(?:e|es|ed|ing)|fulfil(?:led|ling|ment|s)?|grey)\b/gi;

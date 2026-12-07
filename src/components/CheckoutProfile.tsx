@@ -304,7 +304,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           </label>
 
           <label>
-            <span>{ subscribeCopy ? 'Organization' : 'Organisation' }</span>
+            <span>Organization</span>
             <input
               placeholder=" "
               value={ companyName }

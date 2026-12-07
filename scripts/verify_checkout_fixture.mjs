@@ -309,7 +309,7 @@ async function runScenario(browser,width,mode) {
       assert.notEqual(await page.getByLabel('WhatsApp username',{exact:true}).getAttribute('aria-required'),'true');
       const action = page.getByRole('region',{name:'Customer details'}).getByRole('button',{name:'Save & continue',exact:true});
       assert.ok(await action.isDisabled(),'Name alone cannot pay');
-      for(const [label,value] of [['Organisation',profile.companyName],['Job title',profile.designation],['Street address',profile.address.addressLine1],['Apartment / suite / unit',profile.address.addressLine2],['Landmark / neighbourhood',profile.address.locality],['City',profile.address.city],['Postal code',profile.address.postalCode]])await page.getByLabel(label,{exact:true}).fill(value);
+      for(const [label,value] of [['Organization',profile.companyName],['Job title',profile.designation],['Street address',profile.address.addressLine1],['Apartment / suite / unit',profile.address.addressLine2],['Landmark / neighborhood',profile.address.locality],['City',profile.address.city],['Postal code',profile.address.postalCode]])await page.getByLabel(label,{exact:true}).fill(value);
       await page.getByRole('combobox',{name:'State / region',exact:true}).click();
       await page.getByRole('option',{name:'West Bengal',exact:true}).click();
       assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).inputValue(),'');

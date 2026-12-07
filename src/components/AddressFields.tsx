@@ -154,7 +154,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         </label>
 
         <label className="span-2">
-          <span>Landmark / neighbourhood</span>
+          <span>Landmark / neighborhood</span>
           <input
             placeholder=" "
             value={ value.locality }
