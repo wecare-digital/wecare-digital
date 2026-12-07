@@ -74,6 +74,12 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     if ( exactId ) return [ exactId.section ];
     return rankNavigation( sectionIndex, sectionQuery ).map( item => item.section );
   }, [ searchTerm, sectionQuery, sectionIndex ] );
+  // A new query or clearing it must start at the top of the new list, not
+  // inherit a previous scroll offset from the independently scrolling rail.
+  useEffect( () => {
+    const list = navRef.current?.querySelector<HTMLOListElement>( '.lgd-toc-list' );
+    if ( list ) list.scrollTop = 0;
+  }, [ sectionQuery ] );
   const activeGroup = sections.find( section => section.id === activeId )?.number.split( '.' )[0];
   const lastScrollGroup = useRef( '' );
 
@@ -204,9 +210,6 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         {/* Search is a sibling of the native disclosure, never nested inside its
             interactive summary. It remains available while the clause list is closed. */}
         <div className="lgd-toc-search">
-          <label className="lgd-search-icon" htmlFor={ searchId }>
-            <svg className="lgd-contents-icon" viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
-          </label>
           <div className="lgd-search-field" data-public-search-field="compact">
             <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Find a legal clause"
               onFocus={ () => { if ( tocRef.current ) tocRef.current.open = true; } }
@@ -319,7 +322,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         @media(min-width:1100px){
           .lgd{
             display:grid;
-            grid-template-columns:minmax(0,720px) minmax(260px,1fr);
+            grid-template-columns:minmax(0,720px) minmax(320px,1fr);
             column-gap:56px;
             align-items:start;
           }
@@ -368,9 +371,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-muted);
         }
 
-        /* One search-led toolbar: view_list at the start, the same underline-only
-           search treatment as Header, and a native double_arrow disclosure at the end.
-           The search field is never hidden or trapped inside an interactive summary. */
+        /* Match Header's compact shared search: no leading icon, pale-lime shell,
+           brand-lime mic at the end, and a separate native disclosure. Reserve the
+           disclosure width even on narrow screens; voice feedback may wrap below. */
         .lgd-toc{
           --lgd-toc-pad-block:12px;--lgd-toc-pad-inline:16px;
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
@@ -381,21 +384,16 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           display:flex;align-items:center;gap:8px;min-height:var(--tap-min);
           padding-inline-end:calc(var(--tap-min) + 8px);margin:0;
         }
-        .lgd-search-icon{display:flex;align-items:center;justify-content:center;flex:0 0 var(--tap-min);min-height:var(--tap-min);color:var(--public-brand-green);cursor:text}
-        .lgd-search-field{position:relative;flex:1;min-width:0}
-        @media(max-width:279px){.lgd-toc-search{padding-inline-end:0;gap:4px;flex-wrap:wrap}.lgd-search-field{flex:1 1 96px}}
+        .lgd-search-field{position:relative;flex:1;min-width:0;margin:0}
         .lgd-toc-search input{
-          display:block;min-width:0;width:100%;margin:0;min-height:max(var(--tap-min),var(--public-search-compact-height));box-sizing:border-box;
+          display:block;width:0;flex:1 1 64px;min-width:0;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;
           appearance:none;-webkit-appearance:none;
-          border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;
-          padding:0 10px;padding-inline-end:46px;padding-inline-end:var(--public-search-end-padding,46px);font-size:16px;font-weight:400;line-height:1.3;color:var(--public-body);
-          font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;
+          border:0;border-radius:var(--public-search-field-radius);background:transparent;
+          padding-block:0;padding-inline:10px 2px;font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;
         }
         .lgd-toc-search input::-webkit-search-cancel-button,.lgd-toc-search input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .lgd-toc-search input::-ms-clear{display:none}
-        .lgd-toc-search input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .lgd-toc-search input::placeholder{color:var(--public-muted)}
-        .lgd-toc-search input:focus-visible{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
         .lgd-toc-status,.lgd-toc-empty{font-size:var(--public-meta-size);color:var(--public-muted);margin:10px 0}
         .lgd-return-to-contents{display:none}
         @media(max-width:1099px){
@@ -415,11 +413,11 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-summary::-webkit-details-marker,.lgd-toc-group-summary::-webkit-details-marker{display:none}
         .lgd-toc-summary::marker,.lgd-toc-group-summary::marker{content:''}
         .lgd-toc-summary{
-          position:absolute;inset-block-start:var(--lgd-toc-pad-block);inset-inline-end:var(--lgd-toc-pad-inline);
+          position:absolute;inset-block-start:calc(var(--lgd-toc-pad-block) + 4px);inset-inline-end:var(--lgd-toc-pad-inline);
           width:var(--tap-min);height:var(--tap-min);justify-content:center;padding:0;
         }
         .lgd-toc-label{flex:1;min-width:0;overflow-wrap:anywhere}
-        .lgd-contents-icon,.lgd-contents-chevron,.lgd-group-chevron{
+        .lgd-contents-chevron,.lgd-group-chevron{
           display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size);fill:currentColor;
         }
         .lgd-contents-chevron,.lgd-group-chevron{color:var(--public-nav-arrow);transition:transform .18s ease}
