@@ -43,6 +43,7 @@ export type PickupFields = { pickup_address: string; preferred_date: string; pic
 export interface SubmitRequestFormProps {
   orderNumber: string;
   service?: PaidOrderService;
+  savedPickupAddress?: string;
   quote: SubmitRequestQuote | null;
   quoteUnavailable?: boolean;
   paymentState: SubmitRequestPaymentState;
@@ -65,7 +66,7 @@ export interface SubmitRequestFormProps {
 const MAX_NOTE_LENGTH = 300;
 
 export default function SubmitRequestForm ( {
-  orderNumber, service = 'submit-request', quote, quoteUnavailable = false, paymentState, failureReason = '',
+  orderNumber, service = 'submit-request', savedPickupAddress = '', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
   resumeAvailable = false, windowExpired = false, recoveryBusy = false, onResume, onCheckPayment,
@@ -73,6 +74,10 @@ export default function SubmitRequestForm ( {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
   const [ pickupAddress, setPickupAddress ] = useState( '' );
+  const pickupEdited = useRef( false );
+  useEffect( () => {
+    if ( service === 'request-pickup' && paymentState === 'idle' && !pickupEdited.current && savedPickupAddress ) setPickupAddress( savedPickupAddress );
+  }, [ service, paymentState, savedPickupAddress ] );
   const [ pickupDate, setPickupDate ] = useState( '' );
   const [ pickupWindow, setPickupWindow ] = useState( '' );
   const isAmendment = service === 'request-amendment';
@@ -155,7 +160,7 @@ export default function SubmitRequestForm ( {
         { isPickup && <>
           <div className="public-outlined-field">
             <label htmlFor={ id + '-address' }>Pickup address</label>
-            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupAddress( event.target.value ) } />
+            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => { pickupEdited.current = true; setPickupAddress( event.target.value ); } } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
           <div className="public-outlined-field">

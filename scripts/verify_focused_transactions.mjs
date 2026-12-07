@@ -784,7 +784,9 @@ try{
           if(service==='request-amendment')await form.getByRole('textbox',{name:'Existing request'}).fill('WD-SR-QA0001');
           if(service==='request-pickup'){
             assert.ok(await action.isDisabled());
-            await form.getByRole('textbox',{name:'Pickup address'}).fill('Synthetic address');
+            const pickupAddress=form.getByRole('textbox',{name:'Pickup address'});
+            await page.waitForFunction(el=>el.value==='Synthetic street, Kolkata',await pickupAddress.elementHandle());
+            await pickupAddress.fill('Synthetic address');
             await form.locator('input[type="date"]').fill('2027-01-15');
             const picker=form.getByRole('combobox',{name:'Preferred pickup window'});
             await picker.click();
