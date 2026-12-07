@@ -1,0 +1,214 @@
+import { CUSTOMER_MENU_HREFS } from './customerMenuActions';
+import { PLAY_STORE } from '../config/analytics';
+
+export interface NavLink {
+  label: string;
+  /** Omitted only for a visible grouping label such as Elsewhere. */
+  href?: string;
+  /** router.pathname value that marks this link as the one current page. */
+  match?: string;
+  /** Extra menu words that should find this destination in navigation search. */
+  searchTerms?: string[];
+  /** Child destinations shown directly beneath this family item. */
+  children?: NavLink[];
+  /** True for absolute URLs off this app. Same tab either way. */
+  external?: boolean;
+}
+
+export interface NavSection {
+  /** '' renders the links with no structural heading above them. */
+  heading: string;
+  /** Some structural headings are also real destinations. */
+  headingHref?: string;
+  headingMatch?: string;
+  /** Render this section's destinations with the standard nested-row treatment. */
+  nestedLinks?: boolean;
+  /** Non-link heading that can disclose its own destination list. */
+  collapsible?: boolean;
+  links: NavLink[];
+}
+
+/** One column of the mega menu. Columns may hold more than one section. */
+export interface NavColumn {
+  sections: NavSection[];
+}
+
+/**
+ * PUBLIC MENU SOURCE OF TRUTH.
+ *
+ * Structural headings stay on the existing small uppercase rung.
+ * Every interactive family, section disclosure and destination uses the shared menu row typography.
+ * Product families are non-clickable labels; only their child destinations are pages.
+ * Search is derived from this same graph.
+ */
+export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
+  {
+    sections: [
+      {
+        heading: '',
+        links: [
+          { label: 'Home', href: '/', match: '/' },
+          { label: 'Shop', href: '/shop/', match: '/shop' },
+        ],
+      },
+      {
+        heading: 'Products',
+        links: [
+          { label: 'Relay OS', href: '/relay-os/', match: '/relay-os', searchTerms: [ 'messaging', 'customer engagement', 'WhatsApp', 'SMS', 'RCS', 'email', 'voice' ] },
+          {
+            label: 'Atmos',
+            searchTerms: [ 'environment', 'climate', 'sustainability' ],
+            children: [
+              { label: 'Nano Climate', href: '/atmos/nano-climate/', match: '/atmos/nano-climate', searchTerms: [ 'air quality', 'weather', 'forecast', 'AQI' ] },
+              { label: 'MatterCount', href: '/atmos/mattercount/', match: '/atmos/mattercount', searchTerms: [ 'environmental records', 'sustainability' ] },
+            ],
+          },
+          {
+            label: 'Elsewhere',
+            searchTerms: [ 'travel' ],
+            children: [
+              { label: 'Visa', href: '/elsewhere/visa/', match: '/elsewhere/visa', searchTerms: [ 'elsewhere' ] },
+              { label: 'Trip', href: '/elsewhere/trip/', match: '/elsewhere/trip', searchTerms: [ 'elsewhere', 'travel' ] },
+              { label: 'Activities', href: '/elsewhere/activities/', match: '/elsewhere/activities', searchTerms: [ 'elsewhere' ] },
+              { label: 'Rail', href: '/elsewhere/rail/', match: '/elsewhere/rail', searchTerms: [ 'train', 'railway', 'travel' ] },
+              { label: 'Cruise', href: '/elsewhere/cruise/', match: '/elsewhere/cruise', searchTerms: [ 'ship', 'voyage', 'travel' ] },
+              { label: 'Arogya Yatra', href: '/elsewhere/arogya-yatra/', match: '/elsewhere/arogya-yatra', searchTerms: [ 'medical tourism', 'medical travel', 'health', 'appointment', 'booking' ] },
+            ],
+          },
+          { label: 'Expo Week', href: '/expo-week/', match: '/expo-week' },
+          {
+            label: 'Dastavez',
+            children: [
+              { label: 'Drafting', href: '/dastavez/drafting/', match: '/dastavez/drafting', searchTerms: [ 'dastavez' ] },
+              { label: 'Registration', href: '/dastavez/registration/', match: '/dastavez/registration', searchTerms: [ 'dastavez' ] },
+              { label: 'Legal Reference', href: '/dastavez/legal-reference/', match: '/dastavez/legal-reference', searchTerms: [ 'dastavez' ] },
+            ],
+          },
+          {
+            label: 'Clear Closure',
+            children: [
+              { label: 'Guided Resolution', href: '/shop/guided-resolution/' },
+              { label: 'Case Submission', href: '/shop/file-assist/' },
+              { label: 'Paperwork', href: '/shop/paperwork/' },
+            ],
+          },
+          {
+            label: 'Aastha',
+            searchTerms: [ 'ritual guru', 'rituals', 'spiritual guidance' ],
+            children: [
+              { label: 'Vidhi', href: '/aastha/vidhi/', match: '/aastha/vidhi', searchTerms: [ 'puja guidance', 'ritual sequence' ] },
+              { label: 'Samagri', href: '/aastha/samagri/', match: '/aastha/samagri', searchTerms: [ 'diy puja kit', 'puja essentials' ] },
+              { label: 'Panchang', href: '/aastha/panchang/', match: '/aastha/panchang', searchTerms: [ 'ritva', 'astrology', 'vastu', 'panchanga', 'panjika', 'ritual calendar', 'tithi', 'nakshatra' ] },
+            ],
+          },
+          { label: 'Anew', href: '/anew/', match: '/anew' },
+          {
+            label: 'Hunar',
+            searchTerms: [ 'skills', 'learning', 'cv', 'resume', 'profile', 'pitch deck' ],
+            children: [
+              { label: 'Kaushal', href: '/hunar/kaushal/', match: '/hunar/kaushal', searchTerms: [ 'hunar', 'skills', 'learning' ] },
+              { label: 'Prastuti', href: '/hunar/prastuti/', match: '/hunar/prastuti', searchTerms: [ 'hunar', 'cv', 'resume', 'profile', 'pitch', 'deck' ] },
+            ],
+          },
+          {
+            label: 'Niji Setu',
+            searchTerms: [ 'identity', 'bio', 'invoicing' ],
+            children: [
+              { label: 'Parichay', href: '/niji-setu/parichay/', match: '/niji-setu/parichay', searchTerms: [ 'bio', 'digital identity', 'profile', 'links' ] },
+              { label: 'Khata', href: '/niji-setu/khata/', match: '/niji-setu/khata', searchTerms: [ 'invoice', 'billing', 'invoice creation' ] },
+            ],
+          },
+          { label: 'UdyamBids', href: '/udyam-bids/', match: '/udyam-bids', searchTerms: [ 'tenders', 'bids', 'procurement', 'tender information' ] },
+          { label: 'GetKosh', href: '/get-kosh/', match: '/get-kosh', searchTerms: [ 'prepaid cards', 'payment cards', 'stored value' ] },
+        ],
+      },
+    ],
+  },
+  {
+    sections: [
+      {
+        heading: 'Request',
+        links: [
+          // Service controls will live on the authenticated order history. Preserve
+          // Old service URLs now fall through to Home. Explicit authenticated
+          // menu actions still open the Orders hub; exact Vault file links stay intact.
+          { label: 'Orders', href: '/orders/', match: '/orders' },
+          { label: 'Submit Request', href: '/orders/', match: '/orders', searchTerms: [ 'submit request' ] },
+          { label: 'Request Amendment', href: '/orders/', match: '/orders', searchTerms: [ 'amend request' ] },
+          { label: 'Drop Docs', href: '/orders/', match: '/orders', searchTerms: [ 'upload documents' ] },
+          { label: 'Vault', href: '/orders/', match: '/orders', searchTerms: [ 'files' ] },
+          {
+            label: 'Shipments',
+            searchTerms: [ 'track', 'pickup' ],
+            children: [
+              { label: 'Track', href: '/orders/', match: '/orders', searchTerms: [ 'shipments', 'tracking' ] },
+              { label: 'Pickup Request', href: '/orders/', match: '/orders', searchTerms: [ 'shipments', 'pickup' ] },
+            ],
+          },
+          { label: 'Leave Review', href: CUSTOMER_MENU_HREFS['leave-review'], match: '/orders' },
+          { label: 'Subscribe', href: CUSTOMER_MENU_HREFS.subscribe, match: '/orders' },
+        ],
+      },
+    ],
+  },
+  {
+    sections: [
+      {
+        heading: 'Refer & Earn',
+        links: [
+          {
+            label: 'Partner',
+            searchTerms: [ 'refer', 'earn' ],
+            children: [
+              { label: 'Referral', href: CUSTOMER_MENU_HREFS.referral, match: '/orders', searchTerms: [ 'partner', 'refer', 'earn' ] },
+              { label: 'Merchandise', href: '/shop/merchandise/', searchTerms: [ 'partner', 'refer', 'earn' ] },
+              { label: 'Kiosk', href: '/shop/kiosk/', searchTerms: [ 'partner', 'refer', 'earn' ] },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Extras',
+        links: [
+          {
+            label: 'App',
+            searchTerms: [ 'mobile apps', 'app download' ],
+            children: [
+              { label: 'Android', href: PLAY_STORE.developerUrl, external: true, searchTerms: [ 'android', 'play store', 'google play store' ] },
+              // Temporary destination explicitly requested by the owner. This is
+              // not an App Store listing or a claim that an iOS app is available.
+              { label: 'iOS', href: PLAY_STORE.developerUrl, external: true, searchTerms: [ 'ios', 'iphone', 'ipad', 'apple', 'app store' ] },
+            ],
+          },
+          {
+            label: 'AI',
+            searchTerms: [ 'with ai', 'artificial intelligence', 'assistant' ],
+            children: [
+              { label: 'ChatGPT', href: 'https://chatgpt.com/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'openai' ] },
+              { label: 'Claude', href: 'https://claude.ai/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'anthropic' ] },
+              { label: 'Gemini', href: 'https://gemini.google.com/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'google' ] },
+            ],
+          },
+        ],
+      },
+      {
+        heading: 'Contact',
+        nestedLinks: true,
+        collapsible: true,
+        links: [
+          { label: 'Contact us', href: '/contact/', match: '/contact' },
+        ],
+      },
+      {
+        heading: 'Legal Stuff',
+        nestedLinks: true,
+        collapsible: true,
+        links: [
+          { label: 'Terms', href: '/terms/', match: '/terms' },
+          { label: 'Privacy', href: '/privacy/', match: '/privacy' },
+        ],
+      },
+    ],
+  },
+];
+
