@@ -427,10 +427,29 @@ try{
        const sizes=await page.evaluate(()=>{
          const size=s=>getComputedStyle(document.querySelector(s)).fontSize;
          const t=document.querySelector('.ord-table'),wrap=document.querySelector('.ord-tablewrap');
-         return {head:size('.rh-head'),order:size('.ord-ordno'),amount:size('.ord-amount'),status:size('.ord-status-label'),date:size('.ord-subdate'),header:size('.ord-th'),due:size('.ord-due-row .ord-status'),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:t.getBoundingClientRect().width,wrap:wrap.getBoundingClientRect().width,overflow:getComputedStyle(wrap).overflowX};
+         const headers=[...t.querySelectorAll('thead > tr > th')].map(n=>getComputedStyle(n).fontSize);
+         const bodyCells=[...t.querySelectorAll('tbody > tr > :is(th,td)')].map(n=>getComputedStyle(n).fontSize);
+         // Negative control: the old compact rule still applies to a plain legacy table.
+         // This synthetic table is inert, invisible, out of flow and removed before geometry sampling.
+         let legacy=null;
+         if(matchMedia('(max-width: 768px)').matches){
+           const fixture=document.createElement('table');
+           fixture.inert=true;fixture.setAttribute('aria-hidden','true');
+           fixture.style.cssText='position:fixed;visibility:hidden;inset:0 auto auto 0;pointer-events:none';
+           fixture.innerHTML='<thead><tr><th>Fixture heading</th></tr></thead><tbody><tr><td>Fixture cell</td></tr></tbody>';
+           document.body.append(fixture);
+           try{
+             legacy=[...fixture.querySelectorAll('th,td')].map(n=>{const s=getComputedStyle(n);return [s.fontSize,s.paddingTop,s.paddingLeft,s.whiteSpace];});
+           }finally{fixture.remove();}
+         }
+         return {head:size('.rh-head'),order:size('.ord-ordno'),amount:size('.ord-amount'),status:size('.ord-status-label'),date:size('.ord-subdate'),header:size('.ord-th'),due:size('.ord-due-row .ord-status'),headers,bodyCells,legacy,scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:t.getBoundingClientRect().width,wrap:wrap.getBoundingClientRect().width,overflow:getComputedStyle(wrap).overflowX};
        });
        assert.equal(sizes.order,mobile?'18px':'16px');assert.equal(sizes.amount,mobile?'20px':'17px');
        assert.equal(sizes.status,mobile?'18px':'14px');assert.equal(sizes.date,mobile?'16px':'14px');assert.equal(sizes.header,mobile?'16px':'14px');
+       assert.equal(sizes.headers.length,4,'All four semantic column headers exist');
+       assert.ok(sizes.headers.every(s=>s===(mobile?'16px':'14px')),'Orders heading cells: '+JSON.stringify(sizes.headers));
+       assert.ok(sizes.bodyCells.length>=8&&sizes.bodyCells.every(s=>s===(mobile?'18px':'16px')),'Orders data cells, including native row headers: '+JSON.stringify(sizes.bodyCells));
+       if(sizes.legacy!==null)assert.deepEqual(sizes.legacy,[['12px','8px','10px','nowrap'],['12px','8px','10px','nowrap']],'Legacy mobile table retains its existing compact geometry');
        if(mobile){assert.equal(sizes.due,'18px');assert.ok(hinge?sizes.head==='34px':parseFloat(sizes.head)>=30&&parseFloat(sizes.head)<=44);}
        assert.ok(sizes.scroll<=sizes.viewport+1&&sizes.overflow==='auto'&&sizes.table>=sizes.wrap-1,JSON.stringify(sizes));
        assert.deepEqual(await page.locator('.ord-table thead th').allTextContents(),['Order #','Amount','Status','Actions']);
