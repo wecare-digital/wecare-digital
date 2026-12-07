@@ -161,6 +161,27 @@ try{
         assert.equal(await nav.locator('.nav-item:visible').first().evaluate(el=>getComputedStyle(el).borderRadius),'13px','original row radius');
         const search=nav.getByRole('searchbox',{name:'Search navigation'});
         assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px','search-only radius');
+        const field=nav.locator('.nav-search-field');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 223)','Shared pale-lime idle search');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderRadius),'10px','Shared outer field radius');
+        await search.focus();
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','Shared white active field');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(209, 244, 112)','Shared active perimeter');
+        await search.evaluate(el=>el.blur());
+        const body=nav.locator('.nav-content');
+        const stationary=await body.evaluate(el=>{
+          const header=el.previousElementSibling, before=header.getBoundingClientRect().top, start=el.scrollTop;
+          el.scrollTop=el.scrollHeight;
+          const moved=el.scrollTop>start, after=header.getBoundingClientRect().top;
+          el.scrollTop=start;
+          return {moved,delta:Math.abs(after-before)};
+        });
+        if(stationary.moved)assert.ok(stationary.delta<1,'Search remains stationary while the menu body scrolls');
+        await search.fill('Visa');
+        await nav.getByRole('link',{name:'Visa',exact:true}).waitFor({state:'visible'});
+        assert.equal(await body.evaluate(el=>el.scrollTop),0,'New query starts at the first result');
+        await search.fill('');
+        await search.evaluate(el=>el.blur());
         const group=nav.locator('.nav-group-link:visible').first();
         if(await group.count()){
           await page.mouse.move(0,0);
@@ -176,11 +197,15 @@ try{
           await page.mouse.move(0,0);
           const style=await cue.evaluate(el=>{
             const s=getComputedStyle(el),svg=el.querySelector('svg'),v=getComputedStyle(svg),r=el.getBoundingClientRect(),m=new DOMMatrix(v.transform);
-            return {radius:s.borderRadius,background:s.backgroundColor,width:r.width,height:r.height,fill:v.fill,iconWidth:v.width,d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),rotation:[m.a,m.b,m.c,m.d]};
+            const glyph=el.querySelector('.nav-products-more-glyph'),g=getComputedStyle(glyph);
+            return {radius:s.borderRadius,background:s.backgroundColor,width:r.width,height:r.height,fill:v.fill,iconWidth:v.width,d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),rotation:[m.a,m.b,m.c,m.d],glyphRadius:g.borderRadius,glyphBackground:g.backgroundColor,label:el.querySelector('.nav-products-more-label')?.textContent};
           });
           const row=await nav.locator('.nav-row-chevron').first().evaluate(svg=>({d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),fill:getComputedStyle(svg).fill}));
-          assert.equal(style.radius,'50%');
-          assert.equal(style.background,'rgb(209, 244, 112)');
+          assert.equal(style.radius,'10px');
+          assert.equal(style.background,'rgb(243, 249, 223)');
+          assert.equal(style.glyphRadius,'50%');
+          assert.equal(style.glyphBackground,'rgb(209, 244, 112)');
+          assert.equal(style.label,'More products');
           assert.ok(style.width>=44&&style.height>=44);
           assert.equal(style.iconWidth,'24px');
           assert.equal(style.fill,row.fill);

@@ -96,6 +96,7 @@ const Header: React.FC = () => {
   const rootRef = useRef<HTMLDivElement | null>( null );
   const triggerRef = useRef<HTMLButtonElement | null>( null );
   const menuRef = useRef<HTMLElement | null>( null );
+  const menuContentRef = useRef<HTMLDivElement | null>( null );
 
   const term = query.trim().toLocaleLowerCase();
   const searching = term.length > 0;
@@ -145,6 +146,7 @@ const Header: React.FC = () => {
 
   const applySearchQuery = useCallback( ( value: string ) => {
     syncLocalizedSearchText();
+    if ( menuContentRef.current ) menuContentRef.current.scrollTop = 0;
     setQuery( value.slice( 0, 120 ) );
   }, [ syncLocalizedSearchText ] );
 
@@ -315,7 +317,7 @@ const Header: React.FC = () => {
   }, [ currentPath, open, searching ] );
 
   // The Products rail is intentionally capped at seven rows on desktop and mobile. A scrollbar
-  // alone is easy to miss inside the menu, so expose one small icon-only continuation cue while
+  // alone is easy to miss inside the menu, so expose the labelled continuation cue while
   // content remains below the fold. The cue is derived from real scroll geometry, not product
   // count, so it stays correct if row heights or the catalogue hierarchy change.
   useEffect( () => {
@@ -461,6 +463,7 @@ const Header: React.FC = () => {
                   searching is the only way to use it, but this menu is readable at a
                   glance - popping the on-screen keyboard over the whole catalogue on a
                   phone would cost more than it saves. */}
+              <div className="nav-search-header">
               <div className="nav-search-field" data-public-search-field="compact">
                 <input
                   className="nav-search"
@@ -474,7 +477,9 @@ const Header: React.FC = () => {
                   onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && query ) { event.preventDefault(); event.stopPropagation(); applySearchQuery( '' ); } } }
                 />
                 <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
-
+              </div>
+              </div>
+              <div className="nav-content" ref={ menuContentRef }>
               {/* Flat results while searching: column headings over a filtered list
                   describe categories that are no longer all present, which reads as
                   missing items rather than as a narrowed list. */}
@@ -515,8 +520,6 @@ const Header: React.FC = () => {
                   </div>
                 </>
               ) }
-
-              </div>
 
               { !searching && (
                 <div className="nav-cols">
@@ -690,14 +693,17 @@ const Header: React.FC = () => {
                                         tabIndex={ showProductsMore ? 0 : -1 }
                                         onClick={ scrollProductsForward }
                                       >
-                                        <svg
-                                          className="nav-products-more-icon"
-                                          viewBox={ ROW_CHEVRON_VIEW_BOX }
-                                          aria-hidden="true"
-                                          focusable="false"
-                                        >
-                                          <path d={ ROW_CHEVRON_PATH } />
-                                        </svg>
+                                        <span className="nav-products-more-label">More products</span>
+                                        <span className="nav-products-more-glyph" aria-hidden="true">
+                                          <svg
+                                            className="nav-products-more-icon"
+                                            viewBox={ ROW_CHEVRON_VIEW_BOX }
+                                            aria-hidden="true"
+                                            focusable="false"
+                                          >
+                                            <path d={ ROW_CHEVRON_PATH } />
+                                          </svg>
+                                        </span>
                                       </button>
                                     </div>
                                   ) }
@@ -711,6 +717,7 @@ const Header: React.FC = () => {
                   ) ) }
                 </div>
               ) }
+              </div>
             </nav>
           </div>
         </div>
@@ -906,20 +913,21 @@ const Header: React.FC = () => {
            within the visible viewport on all routes. Use physical coordinates
            deliberately: the geometry already accounts for RTL and safe areas.
            The popup owns vertical scrolling and never widens the document. */
-        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .2s,transform .2s,visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .2s,transform .2s,visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
         .nav-menu.open{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .2s,transform .2s,visibility 0s}
 
-        /* Search field. Sized off the language panel's input rather than a new set of
-           numbers - same 42px row, same 10px radius, same focus ring - so the two
-           search fields on the site are recognisably the same control. */
-        /* THE SITE-WIDE SEARCH LOOK: borderless bottom hairline plus the shared lime voice mic. */
-        .nav-search-field{position:relative;margin:0 0 12px}
-        .nav-search{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-        .nav-search:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
+        /* Owner-approved shared lime search: the header is stationary while the
+           actual results/catalogue body scrolls. At extreme keyboard or zoom
+           heights the outer panel can also scroll, so no control becomes trapped.
+           The common data-public-search-field skin owns surface, perimeter,
+           microphone, focus and clear states; do not add a local underline. */
+        .nav-search-header{flex:0 0 auto;min-width:0;padding-block-end:10px;margin-block-end:10px;border-block-end:1px solid var(--public-hairline)}
+        .nav-search-field{min-width:0;margin:0}
+        .nav-search{width:0;flex:1 1 96px;min-width:0;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-radius:var(--public-search-field-radius);background:transparent;padding-block:0;padding-inline:10px 2px;font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit}
         .nav-search::-webkit-search-cancel-button,.nav-search::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .nav-search::-ms-clear{display:none}
         .nav-search::placeholder{color:var(--public-muted)}
-        .nav-search:focus-visible{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
+        .nav-content{flex:1 1 auto;min-width:0;min-height:64px;overflow-y:auto;overflow-x:hidden;scroll-padding-block:8px;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}
 
         /* Three equal columns with minmax(0,1fr) rather than 1fr: a bare 1fr uses
            min-content as its floor, so "Request Amendment" would force its column
@@ -993,16 +1001,18 @@ const Header: React.FC = () => {
              either half - src/test/ScrollbarDeclarations.test.ts pins the file set. */
           scrollbar-width:thin;
         }
-        /* The Products continuation cue uses exactly the same double chevron artwork
-           as expandable navigation rows, rotated down. Its original circular lime
-           surface and separate row stay intact, including the 44px mobile target.
-           Keep the vertical direction in RTL as well; this scrolls down, not sideways. */
-        .nav-products-cue-row{height:46px;display:flex;align-items:center;justify-content:flex-end;flex:0 0 46px;margin-top:6px;padding-inline-end:4px;box-sizing:border-box}
-        .nav-products-cue-row.is-hidden{visibility:hidden;pointer-events:none}
-        .nav-products-more{display:flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:var(--public-brand-lime);color:var(--public-nav-active-ink);cursor:pointer;transition:background-color .16s ease,transform .16s ease,box-shadow .16s ease}
-        .nav-products-more:hover{background:var(--public-button-hover);transform:translateY(-1px) scale(1.06);box-shadow:0 4px 12px rgba(0,0,0,.16)}
-        .nav-products-more:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
+        /* Approved labelled cue. Keep the exact shared double-chevron SVG and
+           lime circular icon; place it in a full-width pale-lime action.
+           Preserve the native scroll action and its minimum touch target. */
+        .nav-products-cue-row{display:flex;align-items:center;min-height:46px;margin-top:6px;box-sizing:border-box;min-width:0}
+        .nav-products-cue-row.is-hidden{display:none}
+        .nav-products-more{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;width:100%;min-width:0;min-height:46px;padding:4px 6px;border:0;border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);color:var(--public-nav-active-ink);cursor:pointer;font:600 var(--public-menu-search-size)/1.3 var(--font-sans);transition:background-color .16s ease}
+        .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:center}
+        .nav-products-more-glyph{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--public-brand-lime)}
+        @media(hover:hover) and (pointer:fine){.nav-products-more:hover{background:var(--public-brand-lime)}}
+        .nav-products-more:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .nav-products-more-icon{fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
+        @media(forced-colors:active){.nav-products-more{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}.nav-products-more-glyph{background:ButtonFace}.nav-products-more-icon{fill:ButtonText}.nav-products-more:focus-visible{outline-color:Highlight}}
         /* The Customer service heading is a link, so it needs an affordance the plain
            headings do not have - without one it looks like the same inert label. */
         .nav-group-link{color:var(--public-brand-green);text-decoration:none;border-radius:8px}
@@ -1104,7 +1114,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{height:44px;flex-basis:44px;margin-top:4px}.nav-products-more{width:44px;height:44px;min-width:44px;min-height:44px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{min-height:44px;margin-top:4px}.nav-products-more{min-height:44px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag
@@ -1162,7 +1172,6 @@ const Header: React.FC = () => {
         /* One public navigation scale: independent of the current page and route
            style mount order. Keep desktop and extreme zoom typography intact. */
         @media (max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2) {
-          .nav-menu .nav-products-cue-row.is-hidden{display:none}
           .nav-menu .nav-cols{row-gap:4px}
           .nav-menu .nav-col{gap:4px}
         }

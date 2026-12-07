@@ -83,7 +83,16 @@ assert.ok(read('src/styles/public-button-theme.css').includes(':not(:where([data
 assert.ok(!/public-search-icon|public-field-icon-top/.test(css),'No magnifier or reserved padding');
 assert.match(css,/-webkit-appearance:\s*none;/);
 assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*border-radius:var\(--public-search-field-radius\)[^}]*box-shadow:none/,'Flat picker search');
-assert.ok(read('src/components/Header.tsx').includes('data-public-search-results=""'),'Navigation results are connected to the search frame');
+const menu=read('src/components/Header.tsx');
+assert.ok(menu.includes('data-public-search-results=""') && menu.includes('className="nav-content" ref={ menuContentRef }'),'Navigation results stay within the same menu panel and its native scroll body');
+assert.ok(menu.includes('className="nav-search-header"') && menu.includes('className="nav-search-field" data-public-search-field="compact"'),'One shared search skin in the stationary menu header');
+assert.match(menu,/\.nav-search-header\{[^}]*flex:0 0 auto/,'Search stays above the scrolling body');
+assert.match(menu,/\.nav-content\{[^}]*overflow-y:auto/,'Menu content scrolls independently of the search');
+assert.match(menu,/\.nav-search\{[^}]*border:0;[^}]*border-radius:var\(--public-search-field-radius\)/,'No local input underline or alternate search radius');
+assert.doesNotMatch(menu,/\.nav-search(?:\:focus-visible)?\{[^}]*border-bottom/,'Menu must not override the unified active perimeter');
+assert.ok(menu.includes('className="nav-products-more-label">More products') && menu.includes('className="nav-products-more-glyph"') && menu.includes('viewBox={ ROW_CHEVRON_VIEW_BOX }'),'Approved labelled continuation retains its original SVG');
+assert.match(menu,/\.nav-products-more\{[^}]*background:var\(--public-search-field-surface\)/,'Continuation uses the approved pale-lime surface');
+assert.match(menu,/\.nav-products-cue-row\.is-hidden\{display:none\}/,'No empty continuation row on any device');
 assert.ok(read('src/styles/public-button-theme.css').includes('--public-search-radius: var(--public-search-field-radius);'),'Shared accessory radius');
 for(const token of ['--public-search-shell-radius','--public-picker-option-height','--public-picker-panel-shadow','--public-choice-radius','--public-control-surface']) assert.ok(css.includes(token),token);
 assert.ok(css.includes('forced-colors:active') && css.includes('.public-switch:focus-visible'));
