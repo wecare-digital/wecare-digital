@@ -677,8 +677,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 .sf-card-overview-copy{min-width:0;flex:1}
                 .sf-card-kicker{margin:0 0 4px;font-size:11px;letter-spacing:.13em;font-weight:800;
                   color:var(--public-brand-green)}
-                .sf-card-title{margin:0;font-size:clamp(22px,2.4vw,27px);font-weight:750;line-height:1.2;
-                  letter-spacing:-.04em;color:var(--public-heading)}
+                .sf-card-title{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);
+                  letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
                 .sf-load-error{display:grid;gap:12px;width:100%;padding-top:8px}
                 .sf-load-error .sf-file-action-button{min-width:140px;justify-content:center}
                 .sf-form{display:block}
@@ -707,8 +707,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 .sf-expired-button:disabled{opacity:1;cursor:not-allowed}
                 .sf-payment-options{display:grid;gap:12px;min-width:0}
                 .sf-payment-lead{margin:0 0 3px;font-size:var(--public-supporting-size);color:var(--public-heading);font-weight:650;line-height:1.5}
-                .sf-payment-option{display:grid;gap:10px;padding:16px;border:1px solid #dce8d6;border-radius:14px;background:#fff}
-                .sf-payment-option-primary{background:#f6fbf0;border-color:#bedcac}
+                .sf-payment-option{display:grid;gap:10px;padding:16px;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-card-surface)}
+                .sf-payment-option-primary{background:var(--public-lime-tint);border-color:var(--public-card-hairline)}
                 .sf-payment-choice-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
                 .sf-payment-option strong{font-weight:800;color:var(--public-brand-green);font-size:var(--public-supporting-size)}
                 .sf-payment-option span{font-size:var(--public-supporting-size);color:var(--public-muted);line-height:1.5}
@@ -731,7 +731,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                   }
                   .sf-card-overview{align-items:flex-start;gap:12px}
                   .sf-vault-icon{width:44px;height:44px;border-radius:13px}
-                  .sf-card-title{font-size:22px}
+                  .sf-card-title{font-size:var(--public-mobile-card-size)}
                   .sf-file-head{gap:12px}
                   .sf-file-icon{width:42px;height:42px}
                   .sf-file-action-button:not(.sf-download-button){width:100%;justify-content:center;text-align:center}

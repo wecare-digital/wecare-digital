@@ -8,6 +8,7 @@ import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
+import { usePublicShelf } from './public/usePublicShelf';
 import BrandLockup from './BrandLockup';
 import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
@@ -162,34 +163,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     } ) );
   }, [ filtering, query, shelfListings ] );
 
-  // One native horizontal shelf, one shared progress control. Measure actual
-  // scroll travel (not product count); native touch, trackpad and keyboard
-  // scrolling remain available. Modern RTL scrollLeft uses a negative offset.
-  const shelfRef = React.useRef<HTMLElement>( null );
-  const [ shelfProgress, setShelfProgress ] = useState( 0 );
-  const [ canScrollShelf, setCanScrollShelf ] = useState( false );
-  const measureShelf = React.useCallback( () => {
-    const el = shelfRef.current;
-    if ( !el ) return;
-    const travel = Math.max( 0, el.scrollWidth - el.clientWidth );
-    setCanScrollShelf( travel > 1 );
-    setShelfProgress( travel > 1 ? Math.round( Math.max( 0, Math.min( 100, Math.abs( el.scrollLeft ) / travel * 100 ) ) ) : 0 );
-  }, [] );
-  React.useEffect( () => {
-    const el = shelfRef.current;
-    if ( !el ) {
-      setCanScrollShelf( false );
-      setShelfProgress( 0 );
-      return;
-    }
-    // A new search starts at the first matching product, not the old offset.
-    el.scrollLeft = 0;
-    measureShelf();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver( measureShelf );
-    observer?.observe( el );
-    if ( el.firstElementChild ) observer?.observe( el.firstElementChild );
-    window.addEventListener( 'resize', measureShelf );
-    return () => {
+  const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visible );
+
+  return () => {
       observer?.disconnect();
       window.removeEventListener( 'resize', measureShelf );
     };
@@ -234,14 +210,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           <div className="shop-shelf">
           <section
             ref={ shelfRef }
-            className="shop-grid"
+            className="shop-grid" data-public-shelf-track=""
             aria-label={ filtering ? 'Matching products' : 'Catalogue' }
             tabIndex={ 0 }
             onScroll={ measureShelf }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
             { visible.map( listing => (
-              <article key={ listing.slug } className="shop-card"
+              <article key={ listing.slug } className="shop-card" data-public-shelf-card=""
                 data-shop-discovery={ listing.discoveryStatus || undefined }
                 data-shop-sku={ listing.displaySku || listing.sku }
                 data-shop-display-sku={ catalogueDisplaySku(listing) }
@@ -256,8 +232,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
               </article>
             ) ) }
           </section>
-          { canScrollShelf && <div className="shop-progress">
-            <PublicProgressSlider value={ shelfProgress } onChange={ scrollShelf }
+          { canScrollShelf && <div className="shop-progress" data-public-shelf-progress="">
+            <PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf }
               aria-label="Scroll product catalogue" valueText={ shelfProgress + '%' } />
           </div> }
           </div>
@@ -269,27 +245,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-in{width:100%;min-width:0;display:flex;flex-direction:column;gap:24px}
           .shop-in :global(.bs){margin:0}
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
-          .shop-grid{
-            display:flex;flex-wrap:nowrap;gap:16px;align-items:stretch;
-            box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:4px;
-            overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
-            scroll-padding-inline:4px;-webkit-overflow-scrolling:touch;
-          }
-          /* Keep the native scrollbar until the interactive replacement is ready. */
-          .shop-grid[data-progress-ready="true"]{scrollbar-width:none}
-          .shop-grid[data-progress-ready="true"]::-webkit-scrollbar{display:none}
-          .shop-grid:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
-          .shop-progress{--public-progress-height:6px;min-width:0;width:100%}
           .shop-card{
-            display:flex;flex:0 0 min(100%,224px);flex-direction:column;gap:12px;min-width:0;max-width:100%;min-height:274px;
-            box-sizing:border-box;padding:18px;
-            background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime));border-radius:13px;
-            overflow-wrap:anywhere;box-shadow:none;
+            flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding);
+            background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime));
           }
           .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:44px;max-width:100%;flex:none;background:transparent}
           .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain;background:transparent}
           .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
-          .shop-card-name{margin:0;font-size:24px;font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+          .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:18px;font-weight:var(--public-body-weight);line-height:1.4;color:var(--public-brand-green)}
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong{font-weight:600}
@@ -304,7 +267,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           }
           .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--shop-card-accent,var(--public-brand-lime));box-shadow:inset 0 0 0 2px var(--public-brand-green)}
           .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--shop-card-accent,var(--public-brand-lime))}
-          @media(max-width:279px){.shop-card{padding:10px}.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
+          @media(max-width:279px){.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
             .shop-card{border:1px solid CanvasText}
             .shop-card-name::after{background:CanvasText}

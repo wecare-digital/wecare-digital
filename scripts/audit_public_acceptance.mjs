@@ -451,6 +451,26 @@ try {
           if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && !/No payment is offered on this page/.test(copy)) result.failures.push('Unpublished service policy must state no payment offered');
         }
       }
+      if (snapshot) {
+        stage = 'shared-public-shelf';
+        const shelves = await page.evaluate(() => [...document.querySelectorAll('[data-public-shelf-track]')].map(track => {
+          const style = getComputedStyle(track);
+          const cards = [...track.querySelectorAll(':scope > [data-public-shelf-card]')];
+          const cardStyles = cards.map(card => {
+            const cs = getComputedStyle(card), rect = card.getBoundingClientRect();
+            return {radius:cs.borderTopLeftRadius, minHeight:cs.minHeight, width:rect.width, flexBasis:cs.flexBasis};
+          });
+          return {display:style.display, wrap:style.flexWrap, gap:style.columnGap, overflow:style.overflowX,
+            width:track.clientWidth, cards:cardStyles};
+        }));
+        result.sharedShelves=shelves.map(s=>({cards:s.cards.length,width:s.width,wrap:s.wrap,gap:s.gap}));
+        const shelfExpected=route.path==='/shop/'||route.path.startsWith('/shop/page/')||route.path==='/blog/'||route.path.startsWith('/blog/page/')||route.path.startsWith('/blog/topic/');
+        if(shelfExpected && !shelves.length) result.failures.push('Expected shared catalogue/editorial shelf is missing');
+        for(const shelf of shelves){
+          if(shelf.display!=='flex'||shelf.wrap!=='nowrap'||shelf.gap!=='16px'||shelf.overflow!=='auto') result.failures.push('Common shelf track geometry mismatch');
+          if(!shelf.cards.length||shelf.cards.some(c=>c.radius!=='13px'||c.minHeight!=='274px'||c.width>shelf.width+2)) result.failures.push('Common shelf card geometry mismatch');
+        }
+      }
       if (route.path === '/shop/') {
         stage = 'shop-menu-and-sku';
         const shop=await page.evaluate(()=>{

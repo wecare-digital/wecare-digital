@@ -532,7 +532,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;
         }
         .eta-tab.active .eta-tab-icon{background:rgba(17,21,18,.09)}
-        .eta-panel{min-width:0;padding:28px 30px 26px}
+        .eta-panel{min-width:0;padding:var(--public-card-padding)}
         .eta-response-view{
           min-height:180px;max-height:460px;max-height:min(48dvh,460px);overflow-y:auto;overflow-x:hidden;
           padding-block:2px 8px;padding-inline:0 4px;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-width:thin;
@@ -554,7 +554,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-result-main{min-width:0}
         .eta-result-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
         .eta-result h3{
-          margin:0;color:var(--public-heading);font-size:var(--public-card-size);font-weight:var(--public-card-weight);
+          margin:0;color:var(--public-heading);font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);
           line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere;
         }
         .eta-rank{
@@ -676,7 +676,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
             line-height:1.2;letter-spacing:-.1px;
           }
           .eta-tab-icon{width:28px;height:28px;flex-basis:28px;font-size:19px}
-          .eta-panel{padding-block:20px;padding-inline:var(--public-mobile-page-gutter)}
+          .eta-panel{padding-block:var(--public-card-padding-mobile);padding-inline:var(--public-mobile-page-gutter)}
           /* Phones use the page itself as the vertical scroller, like Home. A capped
              response pane made result cards disappear under the composer and forced a
              second scroll gesture inside the card. Let the conversation take its
@@ -691,7 +691,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-tab{padding-inline:12px}
           .eta-keyhint{display:none}
           .eta-panel{padding-inline:var(--public-mobile-page-gutter)}
-          .eta-result{padding-inline:16px}
+          .eta-result{padding-inline:var(--public-mobile-page-gutter)}
           .eta-actions{gap:6px}
         }
         @media(prefers-reduced-motion:reduce){

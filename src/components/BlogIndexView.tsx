@@ -1,7 +1,7 @@
 import { blogCrumbs } from '../lib/breadcrumbs';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { POSTS_PER_PAGE, type BlogCard } from '../lib/public-blog';
 import { topicSlug } from '../lib/blog-index-props';
@@ -11,6 +11,7 @@ import Breadcrumbs from './Breadcrumbs';
 import RssIcon from './RssIcon';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { PublicProgressSlider } from './PublicProgress';
+import { usePublicShelf } from './public/usePublicShelf';
 
 const HERO_WORDS: CycleWord[] = homeHeroWords( ['clarity', 'practice', 'meaning', 'change'] );
 
@@ -94,39 +95,11 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
     ? '/blog/'
     : `/blog/topic/${topicSlug( activeCategory )}/`;
 
-  const shelfRef = useRef<HTMLElement>( null );
-  const [ shelfProgress, setShelfProgress ] = useState( 0 );
-  const [ canScrollShelf, setCanScrollShelf ] = useState( false );
-  const measureShelf = useCallback( () => {
-    const el = shelfRef.current;
-    if ( !el ) return;
-    const travel = Math.max( 0, el.scrollWidth - el.clientWidth );
-    setCanScrollShelf( travel > 1 );
-    setShelfProgress( travel > 1 ? Math.round( Math.max( 0, Math.min( 100, Math.abs( el.scrollLeft ) / travel * 100 ) ) * 10 ) / 10 : 0 );
-  }, [] );
-
   const firstPageSlug = posts[0]?.slug;
-  useEffect( () => {
-    const el = shelfRef.current;
-    if ( !el ) { setCanScrollShelf( false ); setShelfProgress( 0 ); return; }
-    el.scrollLeft = 0;
-    // A legacy page URL still opens at its original first post, not the start
-    // of the archive. Only move the horizontal shelf, never the document.
-    if ( !searching && hasFullShelf && page > 1 && firstPageSlug ) {
-      const anchor = Array.from( el.children ).find( child => child.getAttribute( 'data-post-slug' ) === firstPageSlug );
-      if ( anchor ) {
-        const rtl = getComputedStyle( el ).direction === 'rtl';
-        const cardRect = anchor.getBoundingClientRect();
-        const shelfRect = el.getBoundingClientRect();
-        el.scrollLeft += rtl ? cardRect.right - shelfRect.right + 4 : cardRect.left - shelfRect.left - 4;
-      }
-    }
-    measureShelf();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver( measureShelf );
-    observer?.observe( el );
-    if ( el.firstElementChild ) observer?.observe( el.firstElementChild );
-    window.addEventListener( 'resize', measureShelf );
-    return () => { observer?.disconnect(); window.removeEventListener( 'resize', measureShelf ); };
+  const anchorSlug = !searching && hasFullShelf && page > 1 ? firstPageSlug : undefined;
+  const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLElement>( visiblePosts, anchorSlug );
+
+  return () => { observer?.disconnect(); window.removeEventListener( 'resize', measureShelf ); };
   }, [ visiblePosts, searching, hasFullShelf, page, firstPageSlug, measureShelf ] );
 
   const scrollShelf = ( value: number ) => {
@@ -191,10 +164,10 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
 
             { visiblePosts.length > 0 ? (
               <div className="blog-shelf">
-                <section ref={ shelfRef } className="post-grid" aria-label={ searching ? 'Matching posts' : 'Published posts' }
+                <section ref={ shelfRef } className="post-grid" data-public-shelf-track="" aria-label={ searching ? 'Matching posts' : 'Published posts' }
                   tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                   { visiblePosts.map( post => (
-                    <article key={ post.slug } data-post-slug={ post.slug } className="post-card"
+                    <article key={ post.slug } data-post-slug={ post.slug } className="post-card" data-public-shelf-card=""
                       style={ { '--blog-card-fill': cardPaletteBySlug.get( post.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( post.slug )?.accent } as React.CSSProperties }>
                       <div className="post-copy">
                         { post.category && <span className="category">{ post.category }</span> }
@@ -205,7 +178,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                     </article>
                   ) ) }
                 </section>
-                { canScrollShelf && <div className="blog-progress">
+                { canScrollShelf && <div className="blog-progress" data-public-shelf-progress="">
                   <PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf } aria-label="Scroll published posts" />
                 </div> }
               </div>
@@ -224,15 +197,10 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         .category-switch{display:flex;gap:8px;overflow-x:auto;margin:0 0 32px;padding:2px 0 6px;scrollbar-width:thin;align-items:center}
         .category-switch :global([data-public-choice="pill"]){flex:0 0 auto}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
-        .post-grid{display:flex;flex-wrap:nowrap;gap:16px;align-items:stretch;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:4px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-padding-inline:4px;-webkit-overflow-scrolling:touch}
-        .post-grid[data-progress-ready="true"]{scrollbar-width:none}
-        .post-grid[data-progress-ready="true"]::-webkit-scrollbar{display:none}
-        .post-grid:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
-        .blog-progress{--public-progress-height:6px;min-width:0;width:100%}
-        .post-card{display:flex;flex:0 0 min(100%,224px);min-width:0;max-width:100%;min-height:274px;box-sizing:border-box;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
-        .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:18px}
+        .post-card{background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))}
+        .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:var(--public-shelf-card-padding)}
         .category{display:inline-block;align-self:flex-start;color:var(--public-brand-green);font-size:var(--public-meta-size);font-weight:600;margin-bottom:12px}
-        h2{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 12px;color:var(--public-brand-green)}
+        h2{font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 12px;color:var(--public-brand-green)}
         h2::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         h2 :global(a){display:block;padding-block:8px;margin-block:-8px;color:var(--public-brand-green);text-decoration:none;text-underline-offset:3px}
         h2 :global(a:hover){text-decoration:underline}
@@ -258,7 +226,6 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           .category-switch{margin-bottom:24px;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
           h2{font-size:var(--public-mobile-card-size)}
         }
-        @media(max-width:279px){.post-copy{padding:10px}}
         @media(forced-colors:active){.post-card{border:1px solid CanvasText}h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){.blog-search input,.category-switch :global(a){transition:none}}
       `}</style>
