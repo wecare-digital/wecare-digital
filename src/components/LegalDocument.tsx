@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
 import { PublicSearchAccessories } from './PublicSearchControls';
+import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import { CONTENTS_ICON, CONTENTS_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX } from '../lib/publicNavigationIcons';
 
 /**
@@ -46,6 +47,14 @@ const withLinks = ( text: string, keyBase: string ): React.ReactNode => {
 };
 
 
+
+// Reuse the Blog/Shop five-slot sequence as a quiet number accent, not a
+// coloured legal card. Subsections and filtered results retain their parent slot.
+const indexAccent = ( section: LegalSection ): React.CSSProperties => {
+  const slot = Number( section.number.split( '.' )[0] ) - 1;
+  const palette = PUBLIC_SHELF_CARD_PALETTE[slot % PUBLIC_SHELF_CARD_PALETTE.length];
+  return { '--lgd-index-accent': palette?.accent } as React.CSSProperties;
+};
 
 const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice } ) => {
   const topLevel = sections.filter( s => !s.number.includes( '.' ) );
@@ -219,12 +228,14 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           </div>
         </div>
         <details className="lgd-contents" ref={ tocRef } open>
-          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Toggle legal section list" title="Toggle legal section list">
-            <svg className="lgd-contents-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ ROW_CHEVRON_PATH } /></svg>
+          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Toggle legal section list">
+            <span>Contents</span>
+            <span className="lgd-toc-show" aria-hidden="true">Show</span>
+            <span className="lgd-toc-hide" aria-hidden="true">Hide</span>
           </summary>
           { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'clause' : 'clauses' } found</p> }
           { searchTerm ? <ol className="lgd-toc-list" aria-label="Matching clauses">
-            { matches.map( section => <li key={ section.id }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
+            { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
               { section.number.includes( '.' ) ? <>
                 <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
                 <span className="lgd-toc-label"><span className="lgd-toc-num">{ section.number }</span>{ ' ' }{ section.heading }</span>
@@ -237,7 +248,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             { topLevel.map( section => {
               const children = sections.filter( child => child.number.startsWith( `${section.number}.` ) );
               return (
-                <li key={ section.id }>
+                <li key={ section.id } style={ indexAccent( section ) }>
                   { children.length ? (
                     <details id={ `lgd-toc-group-${section.id}` } className="lgd-toc-group">
                       <summary data-public-disclosure="navigation" className={ `lgd-toc-group-summary ${activeGroup === section.number ? 'is-current' : ''}`.trim() }>
@@ -349,11 +360,11 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             grid-column:2;
             position:sticky;top:128px;
             margin:0;
-            /* Only the clause list scrolls. Search and its toggle stay visible. */
+            /* Only the clause list scrolls. Search and the contents heading stay visible. */
           }
           .lgd-toc-list{
-            max-height:max(80px,calc(100vh - 270px));
-            max-height:max(80px,calc(100dvh - 270px));
+            max-height:max(80px,calc(100vh - 325px));
+            max-height:max(80px,calc(100dvh - 325px));
             overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
           }
         }
@@ -371,9 +382,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-muted);
         }
 
-        /* Match Header's compact shared search: no leading icon, pale-lime shell,
-           brand-lime mic at the end, and a separate native disclosure. Reserve the
-           disclosure width even on narrow screens; voice feedback may wrap below. */
+        /* Keep the Blog/Shop shared pale-lime search across the full rail.
+           The bright brand lime belongs to the microphone, not the entire
+           legal index. A text-only native disclosure lives below the field. */
         .lgd-toc{
           --lgd-toc-pad-block:12px;--lgd-toc-pad-inline:16px;
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
@@ -381,10 +392,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         }
         .lgd-contents{min-width:0}
         .lgd-toc-search{
-          display:flex;align-items:center;gap:8px;min-height:var(--tap-min);
-          padding-inline-end:calc(var(--tap-min) + 8px);margin:0;
+          display:flex;align-items:center;min-height:var(--tap-min);margin:0;
         }
-        .lgd-search-field{position:relative;flex:1;min-width:0;margin:0}
+        .lgd-search-field{position:relative;flex:1;min-width:0;width:100%;margin:0}
         .lgd-toc-search input{
           display:block;width:0;flex:1 1 64px;min-width:0;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;
           appearance:none;-webkit-appearance:none;
@@ -413,28 +423,28 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-summary::-webkit-details-marker,.lgd-toc-group-summary::-webkit-details-marker{display:none}
         .lgd-toc-summary::marker,.lgd-toc-group-summary::marker{content:''}
         .lgd-toc-summary{
-          position:absolute;inset-block-start:calc(var(--lgd-toc-pad-block) + 4px);inset-inline-end:var(--lgd-toc-pad-inline);
-          width:var(--tap-min);height:var(--tap-min);justify-content:center;padding:0;
+          justify-content:space-between;padding:8px 0;margin-top:6px;
+          border-bottom:1px solid var(--public-hairline);font-size:var(--public-meta-size);font-weight:600;
         }
+        .lgd-toc-show,.lgd-toc-hide{font-weight:400;color:var(--public-muted);text-decoration:underline;text-underline-offset:2px}
+        .lgd-contents[open]>.lgd-toc-summary .lgd-toc-show,.lgd-contents:not([open])>.lgd-toc-summary .lgd-toc-hide{display:none}
         .lgd-toc-label{flex:1;min-width:0;overflow-wrap:anywhere}
-        .lgd-contents-chevron,.lgd-group-chevron{
+        .lgd-group-chevron{
           display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size);fill:currentColor;
         }
-        .lgd-contents-chevron,.lgd-group-chevron{color:var(--public-nav-arrow);transition:transform .18s ease}
+        .lgd-group-chevron{color:var(--public-nav-arrow);transition:transform .18s ease}
         .lgd-sub-icon{display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size);margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--public-nav-arrow)}
         .lgd-sub-icon path{vector-effect:non-scaling-stroke}
         .lgd-sub-icon .lgd-sub-dots{fill:currentColor;stroke:none}
         :global([dir='rtl']) .lgd-sub-icon{transform:scaleX(-1)}
-        .lgd-contents[open]>.lgd-toc-summary .lgd-contents-chevron,
         .lgd-toc-group[open]>.lgd-toc-group-summary .lgd-group-chevron{transform:rotate(90deg)}
-        :global([dir='rtl']) .lgd-contents:not([open])>.lgd-toc-summary .lgd-contents-chevron,
         :global([dir='rtl']) .lgd-toc-group:not([open])>.lgd-toc-group-summary .lgd-group-chevron{transform:scaleX(-1)}
         .lgd-toc-list,.lgd-toc-children{margin:0;padding:0;list-style:none}
         .lgd-toc-list{margin-top:8px;padding-top:4px}
         .lgd-toc-list li{margin:0 0 2px;min-width:0}
-        /* Match the document's actual Inter body type, including mobile. Clause
-           numbers remain muted; the blue from both legal heroes marks reading
-           position, while the established lime tint is reserved for hover/focus. */
+        /* White reading rows, forest ink and a small stable accent under each
+           number. Preserve the active reading position with weight and a
+           quiet lime surface, never five full-colour legal cards. */
         .lgd-toc-link,.lgd-toc-group-summary{
           display:flex;align-items:flex-start;gap:8px;min-height:max(44px,var(--tap-min));
           box-sizing:border-box;padding:8px;border-radius:var(--public-control-radius);
@@ -443,10 +453,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           color:var(--public-body);text-decoration:none;
         }
         .lgd-toc-group-summary{font-weight:600}
-        .lgd-toc-group-summary.is-current{background:var(--public-accent-blue-tint)}
-        .lgd-toc-link[aria-current="location"]{
-          background:var(--public-accent-blue-tint);font-weight:600;
-          border-inline-start:3px solid var(--public-accent-blue);padding-inline-start:5px;
+        .lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{
+          background:var(--public-search-active-surface);font-weight:600;
+          border-inline-start:3px solid var(--public-brand-green);padding-inline-start:5px;
         }
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
@@ -454,9 +463,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-link:focus-visible,.lgd-toc-summary:focus-visible,.lgd-toc-group-summary:focus-visible,.lgd-return-to-contents:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
         }
-        .lgd-toc-num{flex:0 0 auto;min-width:22px;font-weight:600;color:var(--public-muted)}
+        .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-muted);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
+        @media(forced-colors:active){.lgd-toc-num{border-block-end-color:CanvasText}.lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{border-inline-start-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
-          .lgd-contents-chevron,.lgd-group-chevron,.lgd-toc-search input{transition:none}
+          .lgd-group-chevron,.lgd-toc-search input{transition:none}
         }
 
         /* scroll-margin-top clears the fixed 108px header. Without it, following a
