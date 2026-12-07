@@ -153,30 +153,38 @@ export default function SubmitRequestForm ( {
       { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
         { isPickup && <>
-          <label htmlFor={ id + '-address' }>Pickup address</label>
-          <textarea id={ id + '-address' } rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupAddress( event.target.value ) } />
+          <div className="public-outlined-field">
+            <label htmlFor={ id + '-address' }>Pickup address</label>
+            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupAddress( event.target.value ) } />
+          </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
-          <label htmlFor={ id + '-date' }>Preferred date</label>
-          <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
+          <div className="public-outlined-field">
+            <label htmlFor={ id + '-date' }>Preferred date</label>
+            <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
+          </div>
           <Select id={ id + '-window' } label="Preferred pickup window" required value={ pickupWindow }
             onChange={ setPickupWindow } placeholder="Select a window" menuClassName="public-checkout-select"
             options={ [ { value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' },
               { value: 'evening', label: 'Evening' }, { value: 'flexible', label: 'Flexible' } ] } />
         </> }
         { isAmendment && <>
-          <label htmlFor={ id + '-existing' }>Existing Request</label>
-          <input id={ id + '-existing' } type="text" required maxLength={ 100 } value={ existingRequest }
+          <div className="public-outlined-field">
+            <label htmlFor={ id + '-existing' }>Existing Request</label>
+            <input id={ id + '-existing' } placeholder=" " type="text" required maxLength={ 100 } value={ existingRequest }
             aria-describedby={ id + '-existing-count' }
             onChange={ event => setExistingRequest( event.target.value ) } />
+          </div>
           <div className="sr-count sr-count-next" id={ id + '-existing-count' }>{ existingRequest.length } / 100</div>
         </> }
-        <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change Requested' : 'Note' }</label>
-        <textarea
-          id={ id + '-note' } ref={ field } rows={ 3 } maxLength={ noteLimit }
+        <div className="public-outlined-field">
+          <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change Requested' : 'Note' }</label>
+          <textarea
+          id={ id + '-note' } placeholder=" " ref={ field } rows={ 3 } maxLength={ noteLimit }
           value={ note } required aria-invalid={ invalid || undefined }
           aria-describedby={ id + '-count' + ( invalid ? ' ' + id + '-error' : '' ) }
           onChange={ event => { setNote( event.target.value ); setInvalid( false ); } }
         />
+        </div>
         <div className="sr-count" id={ id + '-count' }>{ note.length } / { noteLimit }</div>
         { invalid && <p className="sr-error" id={ id + '-error' } role="alert">{ isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
       </> }

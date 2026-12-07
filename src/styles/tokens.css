@@ -254,7 +254,12 @@
   --public-button-hover: var(--lime-hover);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);
-  --public-form-control-height: 52px;
+  --public-form-control-height: 52px; /* labelled actions and specialized controls */
+  --public-outlined-field-height: 56px;
+  --public-outlined-radius: 4px;
+  --public-outlined-padding: 16px;
+  --public-outlined-label-size: 12px;
+  --public-outlined-border: var(--text-secondary);
   --public-form-textarea-height: 116px;
   --public-form-focus-width: 2px;
   --public-form-focus-color: var(--public-brand-lime);

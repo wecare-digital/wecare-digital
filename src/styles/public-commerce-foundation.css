@@ -1,5 +1,5 @@
 /* Public customer commerce foundation.
- * The approved borderless paid request forms are the field reference. This file
+ * The approved Material 3 outlined Checkout fields are the reference. This file
  * uses the existing non-Home route marker; it is not an app-wide reset.
  * Search, country pickers, rich live-data controls, native field behavior,
  * payment provider chrome and internal workspaces retain their own contracts.
@@ -677,12 +677,14 @@
   margin:0 0 16px;color:var(--public-text);font-size:var(--public-supporting-size);line-height:1.4;overflow-wrap:anywhere;
 }
 
-/* One ordinary public form skin, from Checkout to Request and Auth.
- * Keep the common underline two pixels high in every state, so focusing a
- * field never shifts layout. Existing native/file/choice/provider roles are
- * not replaced by custom controls. Match the foundation specificity once,
- * rather than relying on route-specific overrides. */
+/* Material 3 outlined public fields. Keep native controls, accessible names,
+ * real values, existing form/panel geometry and provider boundaries. */
 @media (forced-colors: none) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) {--public-outlined-surface:var(--public-bg);}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-auth-task-container {
+    --public-outlined-surface:#f5fde0;
+    --public-outlined-surface:color-mix(in srgb,var(--public-brand-lime) 22%,var(--public-bg));
+  }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
   [data-public-form-field],
@@ -691,15 +693,15 @@
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]) {
-    border:0;
-    border-block-end:2px solid var(--public-hairline);
-    border-radius:0;
-    background-color:transparent;
-    outline:0;
-    box-shadow:none;
-    min-block-size:var(--public-ordinary-field-min-block-size,var(--public-form-control-height));
-    padding-inline:2px;
-    transition:border-color .18s;
+    --public-outlined-stroke:1px;
+    border:var(--public-outlined-stroke) solid var(--public-outlined-border);
+    border-radius:var(--public-outlined-radius);
+    background-color:transparent;outline:0;box-shadow:none;
+    min-block-size:var(--public-ordinary-field-min-block-size,var(--public-outlined-field-height));
+    padding-block:calc(11px - var(--public-outlined-stroke));
+    padding-inline:calc(var(--public-outlined-padding) + 1px - var(--public-outlined-stroke));
+    transition:border-color .15s;
+    scroll-margin-block:16px;caret-color:var(--public-text);
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
@@ -708,8 +710,8 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,:focus-within,[aria-expanded="true"],.ui-select-trigger) {
-    border-block-end-color:var(--public-form-focus-color);
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is([aria-invalid="true"],.phone-control:has(>input[aria-invalid="true"])) {
+    --public-outlined-stroke:2px;border-color:var(--public-brand-green);border-style:dashed;
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
@@ -718,38 +720,59 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):focus {scroll-margin-block:16px;}
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,:focus-within,[aria-expanded="true"]) {
+    --public-outlined-stroke:2px;border-color:var(--public-brand-green);border-style:solid;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input, .sr-form textarea, .sr-form select,
+  [data-public-form-field],
+  .checkout-profile-grid input, .address-fields input,
+  .osf-field input, .osf-field textarea,
+  [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
+  .code-control, .phone-control, .public-form-select .ui-select-trigger
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):not(:disabled):hover {border-color:var(--public-brand-green);}
+  }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"], [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"]), input[data-public-form-field]:is([type="date"],[type="time"],[type="datetime-local"])) {
-    --control-border-w:0 0 2px 0;
-    --control-radius:0px;
-    --control-border:var(--public-hairline);
-    --control-border-hover:var(--public-hairline);
-    --control-border-focus:var(--public-form-focus-color);
-    --control-bg:transparent;
-    --focus-ring:none;
+    --control-h:var(--public-outlined-field-height);
+    --control-border-w:var(--public-outlined-stroke);
+    --control-radius:var(--public-outlined-radius);
+    --control-px:calc(var(--public-outlined-padding) + 1px - var(--public-outlined-stroke));
+    --control-border:var(--public-outlined-border);
+    --control-border-hover:var(--public-brand-green);
+    --control-border-focus:var(--public-brand-green);
+    --control-bg:transparent;--focus-ring:none;
   }
-  /* The nested phone input never paints a second line. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input {border:0;background:transparent;box-shadow:none;outline:0;}
-  /* Preserve the 44px arrow/phone target and the multiline resize affordance. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
-  .sr-form input, .sr-form textarea, .sr-form select,
-  [data-public-form-field],
-  .checkout-profile-grid input, .address-fields input,
-  .osf-field input, .osf-field textarea,
-  [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
-  .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]).phone-control {padding-inline:8px;}
-  /* A readable existing label supplies a secondary keyboard-focus cue,
-   * without a dark border or an extra status label. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(label:has(> :is(input,textarea,select):focus-visible),label:has(+ :is(input,textarea,select):focus-visible),.auth-label:has(+ .phone-control input:focus-visible)),
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-form-select:has(.ui-select-trigger:focus-visible) .ui-field-label {
-    text-decoration:underline;text-underline-offset:3px;
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control {
+    padding-block:0;padding-inline:calc(9px - var(--public-outlined-stroke));
   }
-  /* Chromium owns the autofill background. Match the existing panel tint,
-   * or the page surface outside a task panel, without introducing a colour. */
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) {--public-autofill-surface:var(--public-bg);}
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-auth-task-container {
-    --public-autofill-surface:color-mix(in srgb,var(--public-brand-lime) 22%,var(--public-bg));
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input {border:0;background:transparent;box-shadow:none;outline:0;min-block-size:52px;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control .country-trigger {min-block-size:52px;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-form-select .ui-select-trigger {padding-inline-end:calc(13px - var(--public-outlined-stroke));}
+  /* Labels remain in the flow and cut out the top border. Empty short labels
+   * move inside only when the actual field has enough width. Native dates,
+   * compound controls, meaningful placeholders and narrow fields stay floated. */
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)) {display:flex;flex-direction:column;gap:0;min-inline-size:0;container-type:inline-size;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)) > :is(label,span:first-child,.ui-field-label) {
+    position:relative;z-index:1;align-self:flex-start;max-inline-size:calc(100% - 24px);
+    margin:0 0 -10px;margin-inline-start:12px;padding:0 4px;
+    background:var(--public-outlined-surface);color:var(--public-text);
+    font-size:var(--public-outlined-label-size);font-weight:500;line-height:20px;
+    letter-spacing:normal;overflow-wrap:anywhere;
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)) > :is(small,.osf-copy) {margin-block-start:6px;}
+  @container (min-width:220px) {
+    :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)):not([data-public-outline-static]):has(> :is(input,textarea)[placeholder=" "]:placeholder-shown:not(:focus):not(:disabled):not([aria-invalid="true"])) > :is(label,span:first-child,.ui-field-label) {
+      transform:translateY(28px);background:transparent;color:var(--public-muted);
+      font-size:16px;font-weight:400;pointer-events:none;
+    }
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)):is(:focus-within,:has(> .ui-select-trigger[aria-expanded="true"])) > :is(label,span:first-child,.ui-field-label) {
+    transform:none;background:var(--public-brand-lime);color:var(--public-text);
+    border-radius:2px;font-weight:600;
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)):has(> :is(input,textarea,select,.ui-select-trigger):focus-visible, > .phone-control input:focus-visible) > :is(label,span:first-child,.ui-field-label) {
+    text-decoration:underline;text-underline-offset:2px;
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
@@ -760,7 +783,7 @@
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):-webkit-autofill,
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input:-webkit-autofill {
-    -webkit-box-shadow:0 0 0 1000px var(--public-autofill-surface) inset;
+    -webkit-box-shadow:0 0 0 1000px var(--public-outlined-surface) inset;
     -webkit-text-fill-color:var(--public-text);
   }
 }
@@ -772,8 +795,16 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,[aria-expanded="true"]),
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control:focus-within {
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]) {border:1px solid ButtonText;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"], [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"]), input[data-public-form-field]:is([type="date"],[type="time"],[type="datetime-local"])) {--control-border-w:1px;--control-border:ButtonText;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
+  .sr-form input, .sr-form textarea, .sr-form select,
+  [data-public-form-field],
+  .checkout-profile-grid input, .address-fields input,
+  .osf-field input, .osf-field textarea,
+  [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
+  .code-control, .phone-control, .public-form-select .ui-select-trigger
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,:focus-within,[aria-expanded="true"]) {
     outline:var(--public-form-focus-width) solid Highlight;
     outline-offset:var(--public-form-focus-offset);
   }

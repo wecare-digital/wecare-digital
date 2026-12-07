@@ -286,7 +286,7 @@ const AuthPage: React.FC = () => {
         <section className="auth-card public-auth-task-container" aria-label="Sign in">
           <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
                         { step?.phase === 'phone' && (
-              <>
+              <div className="public-outlined-field" data-public-outline-static="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
                   <div className="country-picker" ref={ countryRef }
@@ -371,14 +371,15 @@ const AuthPage: React.FC = () => {
                     aria-describedby={ error ? 'auth-error' : undefined }
                   />
                 </div>
-              </>
+              </div>
             ) }
 
             { step && step.phase !== 'phone' && (
-              <>
+              <div className="public-outlined-field">
                 <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
                   id="auth-code"
+                  placeholder=" "
                   className="code-control"
                   type="text"
                   inputMode="numeric"
@@ -394,7 +395,7 @@ const AuthPage: React.FC = () => {
                   aria-invalid={ Boolean( error ) }
                   aria-describedby={ error ? 'auth-error' : undefined }
                 />
-              </>
+              </div>
             ) }
 
             { error && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }

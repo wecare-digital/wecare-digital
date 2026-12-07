@@ -24,11 +24,13 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
   const errId = `${ id }-error`;
   return (
     <div className={ `gl-field${ error ? ' has-error' : '' }` }>
-      <label htmlFor={ id } className="gl-label">
+      <div className="public-outlined-field">
+        <label htmlFor={ id } className="gl-label">
         { labelOverride ?? spec.label }
         { spec.unit ? <span className="gl-unit"> ({ spec.unit })</span> : null }
       </label>
-      { children( { id, 'aria-invalid': Boolean( error ), 'aria-describedby': error ? errId : undefined } ) }
+        { children( { id, 'aria-invalid': Boolean( error ), 'aria-describedby': error ? errId : undefined } ) }
+      </div>
       { error ? (
         <p id={ errId } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { error }</p>
       ) : null }
