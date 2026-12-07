@@ -5,16 +5,15 @@ import CartPage from '../../components/cart/CartPage';
 import RotatingHero from '../../components/RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutStatus from './status';
-import CheckoutRequest from '../../components/cart/CheckoutRequest';
 import CheckoutActive from '../../components/cart/CheckoutActive';
-import CheckoutDue from '../../components/cart/CheckoutDue';
+import { requestHref } from '../../lib/orderActionRoute';
 import { discardBasketToken } from '../../lib/whatsappBasket';
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, checkoutStatusHref, resolveCheckoutRoute, type CheckoutRoute } from '../../lib/checkoutRoute';
 
 /** Review and payment outcomes share one pathname; a URL hint is never proof of payment. */
 export default function CheckoutPage (): React.ReactElement {
   const router = useRouter();
-  const [ screen, setScreen ] = useState<Exclude<CheckoutRoute, { kind: 'recover' }> | null>( null );
+  const [ screen, setScreen ] = useState<Exclude<CheckoutRoute, { kind: 'recover' | 'request' | 'due' }> | null>( null );
   useEffect( () => {
     if ( !router.isReady ) return;
     const update = () => {
@@ -37,6 +36,15 @@ export default function CheckoutPage (): React.ReactElement {
       if ( route.kind === 'review' && !route.explicit && resume !== null ) {
         setScreen( null );
         window.location.replace( checkoutStatusHref( resume ) );
+        return;
+      }
+      // Previously issued checkout fragments still work, but all service and
+      // original-invoice forms now resolve to the single Request pathname.
+      if ( route.kind === 'request' || route.kind === 'due' ) {
+        setScreen( null );
+        window.location.replace( requestHref( route.kind === 'request'
+          ? { action: route.service, order: route.number }
+          : { action: 'review-pay', invoice: route.invoiceId } ) );
         return;
       }
       setScreen( route );
@@ -81,7 +89,7 @@ export default function CheckoutPage (): React.ReactElement {
   );
   if ( screen.kind === 'active' ) return <CheckoutActive />;
   if ( screen.kind === 'status' ) return <CheckoutStatus key={ screen.attempt } />;
-  if ( screen.kind === 'due' ) return <CheckoutDue key={ screen.invoiceId } invoiceId={ screen.invoiceId } />;
-  if ( screen.kind === 'request' ) return <CheckoutRequest key={ screen.number + ':' + screen.service } orderNumber={ screen.number } service={ screen.service } />;
+
+
   return <CartPage />;
 }
