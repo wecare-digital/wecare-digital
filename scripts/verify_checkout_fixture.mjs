@@ -307,6 +307,7 @@ async function runScenario(browser,width,mode) {
       assert.equal(activeName.color,'rgb(26, 58, 42)');
       assert.equal(activeName.width,'2px');
       assert.equal(activeName.top,'2px');
+      await page.waitForFunction(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor==='rgb(209, 244, 112)',await firstName.elementHandle(),{timeout:3000});
       assert.equal(await firstName.evaluate(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor),'rgb(209, 244, 112)');
       assert.equal(activeName.w,idleName.w);
       assert.equal(activeName.h,idleName.h);
@@ -1523,7 +1524,7 @@ async function verifyMenuAuthentication() {
     for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
       const context=await browser.newContext({viewport,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
       let authReads=0,ordersReads=0,mutations=0,profileReads=0,releaseState,authenticated=false;
-      const visited=[];
+      const visited=[], unexpectedOperations=[], refusedReadPaths=[];
       const stateGate=new Promise(resolve=>{releaseState=resolve;});
       try {
         await context.route('**/*',async route=>{
@@ -1537,8 +1538,23 @@ async function verifyMenuAuthentication() {
             return json(route,{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:target,clientName:'WECARE.DIGITAL',destination:'synthetic'});
           }
           if(isFixtureApi(url)&&method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+          // A refresh is a POST because it is CSRF-protected, not a payment,
+          // OTP or profile edit. A revoked synthetic session must receive 401
+          // even if a final read races the signed-out navigation. Every
+          // request is intercepted and unknown payloads still fail the test.
+          if(isFixtureApi(url)&&method==='POST'&&!authenticated){
+            const body=req.postDataJSON();
+            const refresh=url.pathname==='/api/ecommerce/customer-session'&&body?.action==='refresh'&&Object.keys(body).length===1&&req.headers()['x-customer-csrf']==='qa-csrf';
+            const readProfile=url.pathname==='/api/ecommerce/prepare-checkout'&&body?.action==='profile'&&Object.keys(body).length===1&&req.headers().authorization==='Bearer qa-menu-session-only';
+            const ownProfile=url.pathname==='/api/customer/profile'&&body&&Object.keys(body).length===0&&req.headers().authorization==='Bearer qa-menu-session-only';
+            if(refresh||readProfile||ownProfile){refusedReadPaths.push(url.pathname);return json(route,{error:'SYNTHETIC_SESSION_REVOKED'},401);}
+          }
           if(isFixtureApi(url)&&method==='POST'&&authenticated){
-            if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:'qa-menu-session-only',expiresAt:Date.now()+3600000});
+            if(url.pathname==='/api/ecommerce/customer-session'){
+              assert.deepEqual(req.postDataJSON(),{action:'refresh'});
+              assert.equal(req.headers()['x-customer-csrf'],'qa-csrf');
+              return json(route,{accessToken:'qa-menu-session-only',expiresAt:Date.now()+3600000});
+            }
             if(url.pathname==='/api/ecommerce/prepare-checkout'&&req.postDataJSON()?.action==='profile'){
               assert.equal(req.headers().authorization,'Bearer qa-menu-session-only');
               profileReads++;
@@ -1549,7 +1565,10 @@ async function verifyMenuAuthentication() {
               return json(route,{...profile,phone:'+12025550123'});
             }
           }
-          if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method))mutations++;
+          if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method)){
+            mutations++;
+            unexpectedOperations.push({method,path:url.pathname});
+          }
           return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
         });
         const page=await context.newPage();
@@ -1639,7 +1658,8 @@ async function verifyMenuAuthentication() {
         await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
-        assert.equal(mutations,0,'No real OTP, profile write or payment operation');
+        console.log(JSON.stringify({engine,viewport,refusedReadPaths,unexpectedOperations,syntheticOnly:true}));
+        assert.equal(mutations,0,'No real OTP, profile write or payment operation: '+JSON.stringify(unexpectedOperations));
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
       } finally {releaseState();await context.close();}
     }

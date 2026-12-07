@@ -228,7 +228,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           </div>
         </div>
         <details className="lgd-contents" ref={ tocRef } open>
-          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Toggle legal section list">
+          <summary data-public-disclosure="navigation" className="lgd-toc-summary" aria-label="Contents">
             <span>Contents</span>
             <span className="lgd-toc-show" aria-hidden="true">Show</span>
             <span className="lgd-toc-hide" aria-hidden="true">Hide</span>

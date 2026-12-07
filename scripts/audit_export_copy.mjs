@@ -63,3 +63,8 @@ const blogOutput=process.env.PUBLIC_BLOG_STATIC_REPORT||join(tmpdir(),'wecare-bl
 await writeFile(blogOutput,JSON.stringify(blogReport,null,2));
 console.log('Blog archive static audit: '+JSON.stringify({posts:blogRows.length,failures:blogFailures.length,review:blogReport.review.length,examples:blogFailures.slice(0,8),report:blogOutput}));
 if(!blogRows.length||blogFailures.length)throw new Error('Blog archive static audit failed');
+if(unresolvedPages){
+  const examples=linkReview.filter(row=>row.unresolved.length).slice(0,12).map(({path,unresolved})=>({path,unresolved}));
+  console.error('Unresolved exported destinations: '+JSON.stringify(examples));
+  throw new Error('Resolve or remove unverified internal and unsafe links before release');
+}
