@@ -268,21 +268,3 @@
 @media (forced-colors: active) {
   [data-public-overlay-panel] { border: 1px solid CanvasText; box-shadow: none; }
 }
-
-/* Policy Details shares the outlined field geometry, but retains its dedicated
- * pale-lime action surface in every state and its native disclosure semantics. */
-@media (forced-colors: none) {
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"] {
-    border:1px solid var(--public-outlined-border);border-radius:var(--public-outlined-radius);
-    background:var(--public-policy-surface);color:var(--public-brand-green);
-  }
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy[open] > summary[data-public-disclosure="action"],
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"]:focus-visible {
-    border-color:var(--public-brand-green);background:var(--public-policy-surface);
-  }
-  @media (hover:hover) and (pointer:fine) {
-    :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"]:hover {
-      border-color:var(--public-brand-green);background:var(--public-policy-surface);
-    }
-  }
-}

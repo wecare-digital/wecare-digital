@@ -35,7 +35,9 @@ const required = [
   [read('src/styles/tokens.css'), '--public-outlined-field-height: 56px;'],
   [read('src/styles/tokens.css'), '--public-outlined-radius: 4px;'],
   [read('src/pages/auth.tsx'), 'className="public-outlined-field"'],
-  [theme, '.wc-policy[open] > summary[data-public-disclosure="action"]'],
+  [theme, '.wc-policy summary'],
+  [read('src/components/CheckoutProfile.tsx'), 'placeholder="John"'],
+  [read('src/components/CheckoutProfile.tsx'), 'placeholder="Doe"'],
   [forms, 'background-color:transparent;'],
   [forms, '--control-border-w:var(--public-outlined-stroke);'],
   [read('src/components/orders/SubmitRequestForm.tsx'), 'unified-checkout-container public-auth-task-container'],
@@ -87,3 +89,6 @@ console.log('Public experience source contract passed (' + (required.length + 11
 assert.ok(read('src/pages/orders/request.tsx').includes('<RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation'), 'Paid request checkout must share the fold-aware Home hero');
 assert.ok(read('src/content/checkoutHero.ts').includes('...CHECKOUT_REVIEW_HERO') && read('src/content/checkoutHero.ts').includes("frame: 'Your request, ready to'"), 'Request hero inherits the four Checkout words and Home rhythm');
 assert.ok(read('src/components/orders/SubmitRequestForm.tsx').includes('>Checkout</button>') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');
+
+assert.ok(!theme.includes('.wc-policy > summary[data-public-disclosure="action"]') && !read('src/components/public/PolicyDetails.tsx').includes('--public-action-fill:'), 'Policy Details must not have a separate field border or action fill');
+assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-required-note'), 'No extra customer details instruction');
