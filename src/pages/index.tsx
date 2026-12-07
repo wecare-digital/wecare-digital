@@ -57,7 +57,9 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  * unscoped rules for generic names and styled-jsx does not shield a page from them.
  */
 
-import React from 'react';
+import React, { useRef } from 'react';
+import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
+import { PUBLIC_BRAND_LOGO_URL } from '../components/BrandLockup';
 import Head from 'next/head';
 // next/link, not a bare <a>, for the one internal link on this page. The mega-menu and the
 // product CTAs still use <a> - they escape @next/next/no-html-link-for-pages only because
@@ -149,6 +151,8 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
 
 const HomePage: React.FC = () => {
+  const flowListRef = useRef<HTMLUListElement | null>( null );
+  usePublicMotionReveal( flowListRef );
   // The same RotatingPill owns the finite first-paint entrance, four-word
   // rotation, palette, pause and reduced-motion behavior on all public heroes.
   // ClosingBand owns the separately triggered scroll reveal.
@@ -173,6 +177,7 @@ const HomePage: React.FC = () => {
           and the root is the one canonical that cannot be derived from a pathname. */}
       <Head>
         <link rel="canonical" key="canonical" href="https://wecare.digital/" />
+        <link rel="preload" as="image" href={ PUBLIC_BRAND_LOGO_URL } fetchPriority="high" key="public-brand-logo" />
       </Head>
       {/* NO aria-label ON <main>. It carried aria-label="WECARE.DIGITAL home", which was
           character-for-character the same as the header's home link (Header.tsx:299). A
@@ -340,7 +345,7 @@ const HomePage: React.FC = () => {
                   Beat 1 names no auth mechanism either: no account, no sign-in, no OTP.
                   That was "One account. One continuous experience. / Sign in once..." and
                   promised a login model the owner has not committed to. */}
-              <ul className="home-flow-list">
+              <ul className="home-flow-list" ref={ flowListRef }>
                 <li>
                   <strong>Pick up where you left off.</strong>
                   <span>What you’ve already shared stays connected, so the next thing you need isn’t a fresh start.</span>
@@ -533,6 +538,15 @@ const HomePage: React.FC = () => {
         .home-flow-list li{padding-inline-start:18px;border-inline-start:3px solid #3da35a}
         .home-flow-list li:nth-child(2){border-inline-start-color:#2563eb}
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
+        /* Approved readable one-shot motion; no layout or rotation changes. */
+        @media(prefers-reduced-motion:no-preference){
+          .home-head-line{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-sub{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
+          .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
+          @keyframes home-readable-rise{from{opacity:.75;transform:translateY(8px)}to{opacity:1;transform:none}}
+        }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
         /* BOTH RUNGS WERE OFF THE CONTRACT LADDER, measured against every other text

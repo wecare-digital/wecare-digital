@@ -1,4 +1,6 @@
 import { Html, Head, Main, NextScript, type DocumentProps } from 'next/document';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { META } from '../config/analytics';
 import { MATERIAL_SYMBOLS_STYLESHEET } from '../config/materialSymbols';
@@ -24,6 +26,11 @@ import { MATERIAL_SYMBOLS_STYLESHEET } from '../config/materialSymbols';
  * Set NEXT_PUBLIC_GTM_ID to '' to disable all Google tracking at build time.
  */
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-TXZ8JT78';
+
+// Reuse the pinned stylesheet's exact face declaration in the static HTML.
+// Avoid an extra render-blocking request without changing the font or fallback.
+const INTER_FACE = readFileSync( join( process.cwd(), 'public/fonts/inter-4.1.css' ), 'utf8' )
+  .replace( "url('./InterVariable-4.1.woff2')", "url('/fonts/InterVariable-4.1.woff2')" );
 
 /**
  * Routes that get no Google Tag Manager and no Meta Pixel, with their sub-paths. The staff apps
@@ -236,7 +243,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
         {/* Pinned, same-origin Inter v4.1; keep the established family and fallback chain.
             Local font delivery works in isolated snapshots and native WebViews. */ }
         <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link href="/fonts/inter-4.1.css" rel="stylesheet" />
+        <style id="wc-inter-font-face">{ INTER_FACE }</style>
         {/* Material Symbols still uses its separate provider stylesheet. */ }
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

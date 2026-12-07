@@ -916,12 +916,12 @@ try {
             local:new URL(el.href,location.href).origin===location.origin,
             loaded:!!el.sheet&&!el.disabled
           }));
-          return {links,interFaces:[...document.fonts].filter(f=>f.family.replace(/["']/g,'').toLowerCase()==='inter')
+          return {links,inlineInter:document.getElementById('wc-inter-font-face')?.textContent || '',interFaces:[...document.fonts].filter(f=>f.family.replace(/["']/g,'').toLowerCase()==='inter')
             .map(f=>({weight:f.weight,status:f.status}))};
         });
         const delivery=result.styleDelivery;
         const globals=delivery.links.filter(l=>/^\/vendor\/global-(public|workspace)(?:\.[a-f0-9]{64})?\.css$/.test(l.path));
-        const font=delivery.links.find(l=>l.path==='/fonts/inter-4.1.css'&&l.local&&l.loaded);
+        const font=delivery.inlineInter.includes("font-family: 'Inter'")&&delivery.inlineInter.includes("url('/fonts/InterVariable-4.1.woff2')")&&delivery.inlineInter.includes('font-display: swap');
         const global=globals.length===1&&globals[0].local&&globals[0].loaded&&globals[0].path.match(/^\/vendor\/global-public\.([a-f0-9]{64})\.css$/);
         if (global) {
           const response=await page.request.get(new URL(globals[0].path,origin).href,{maxRedirects:0});

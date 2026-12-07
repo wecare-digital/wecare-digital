@@ -137,14 +137,16 @@ const Header: React.FC = () => {
       aliases[ key ] = pieces.join( ' ' ).toLocaleLowerCase();
     }
     setLocalizedSearchText( previous => {
-      const next = { ...previous };
+      let next = previous;
       for ( const [ key, value ] of Object.entries( aliases ) )
       {
         const prior = next[ key ] || '';
         // Preserve aliases harvested before the menu switched into flat search results.
         // Otherwise a translated family term (for example Elsewhere) is lost when a
         // translated child is searched first and React re-renders that child in English.
-        next[ key ] = prior.includes( value ) ? prior : ( prior ? `${prior} ${value}` : value ).slice( -512 );
+        if ( prior.includes( value ) ) continue;
+        if ( next === previous ) next = { ...previous };
+        next[ key ] = ( prior ? `${prior} ${value}` : value ).slice( -512 );
       }
       return next;
     } );
@@ -207,24 +209,32 @@ const Header: React.FC = () => {
   useEffect( () => {
     if ( !open || typeof window === 'undefined' ) return undefined;
     syncMenuGeometry();
+    // Initial opening is still synchronous. Coalesce overlapping viewport,
+    // resize, direction and fold signals into one measurement per frame.
+    let frame = 0;
+    const scheduleGeometry = () => {
+      if ( frame ) return;
+      frame = window.requestAnimationFrame( () => { frame = 0; syncMenuGeometry(); } );
+    };
     const visual = window.visualViewport;
-    window.addEventListener( 'resize', syncMenuGeometry );
-    visual?.addEventListener( 'resize', syncMenuGeometry );
-    visual?.addEventListener( 'scroll', syncMenuGeometry );
+    window.addEventListener( 'resize', scheduleGeometry );
+    visual?.addEventListener( 'resize', scheduleGeometry );
+    visual?.addEventListener( 'scroll', scheduleGeometry );
     const foldQuery = window.matchMedia( '(horizontal-viewport-segments: 2)' );
-    foldQuery.addEventListener?.( 'change', syncMenuGeometry );
+    foldQuery.addEventListener?.( 'change', scheduleGeometry );
     const observed = rootRef.current?.closest<HTMLElement>( '.hdr-in' ) || rootRef.current;
     const observer = typeof ResizeObserver !== 'undefined' && observed
-      ? new ResizeObserver( syncMenuGeometry ) : null;
+      ? new ResizeObserver( scheduleGeometry ) : null;
     if ( observer && observed ) observer.observe( observed );
     const directionObserver = typeof MutationObserver !== 'undefined'
-      ? new MutationObserver( syncMenuGeometry ) : null;
+      ? new MutationObserver( scheduleGeometry ) : null;
     directionObserver?.observe( document.documentElement, { attributes: true, attributeFilter: [ 'dir', 'lang' ] } );
     return () => {
-      window.removeEventListener( 'resize', syncMenuGeometry );
-      visual?.removeEventListener( 'resize', syncMenuGeometry );
-      visual?.removeEventListener( 'scroll', syncMenuGeometry );
-      foldQuery.removeEventListener?.( 'change', syncMenuGeometry );
+      window.cancelAnimationFrame( frame );
+      window.removeEventListener( 'resize', scheduleGeometry );
+      visual?.removeEventListener( 'resize', scheduleGeometry );
+      visual?.removeEventListener( 'scroll', scheduleGeometry );
+      foldQuery.removeEventListener?.( 'change', scheduleGeometry );
       observer?.disconnect();
       directionObserver?.disconnect();
     };

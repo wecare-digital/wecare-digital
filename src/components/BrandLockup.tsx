@@ -2,7 +2,8 @@ import React from 'react';
 
 // The derivative is an SVG container holding a verified 192px transparent PNG.
 // The original remains at its canonical URL for fallback and other uses.
-const LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg';
+export const PUBLIC_BRAND_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg';
+const LOGO_URL = PUBLIC_BRAND_LOGO_URL;
 const MASTER_LOGO_URL = 'https://wecare.digital/get/o/stream/media/m/wecaredigital.png';
 
 interface BrandLockupProps {
@@ -67,6 +68,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
       } }
       decoding="async"
       loading={ compact && !iconOnly ? 'lazy' : 'eager' }
+      fetchPriority={ className === 'public-header' ? 'high' : 'auto' }
     />
     {/* WECARE.DIGITAL, split across the same two lines the wordmark has always used.
         The owner asked for "WECARE.DIGITAL" to become WECARE.DIGITAL everywhere; this
