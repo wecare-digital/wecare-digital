@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Router, { useRouter } from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
 import RotatingHero from '../../components/RotatingHero';
+import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
 import OrderServiceFrame from '../../components/orders/OrderServiceFrame';
 import OrderServiceForm, { type AttachedService } from '../../components/orders/OrderServiceForm';
 import SubmitRequestJourney from '../../components/orders/SubmitRequestJourney';
@@ -155,7 +156,7 @@ export default function OrderRequestPage (): React.ReactElement {
   if ( selection?.action === 'review-pay' && selection.invoice ) return <CheckoutDue key={ selection.invoice } invoiceId={ selection.invoice } requestPage />;
   return <>
     <Head><title>Request | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero frame="Request" words={ [] } compact mobileFoundation ariaLabel="Order request">
+    <RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation ariaLabel="Order request">
       { selection ? <RequestBody key={ requestHref( selection ) } selection={ selection } />
         : <OrderServiceFrame title="Request" heading={ resolved ? 'Choose a service from Orders' : 'Loading…' }><Link className="osf-action" href="/orders/">Back to orders</Link></OrderServiceFrame> }
     </RotatingHero>
