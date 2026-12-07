@@ -71,7 +71,7 @@ interface SearchableNavLink extends NavLink {
  * PUBLIC MENU SOURCE OF TRUTH.
  *
  * Structural headings stay on the existing small uppercase rung.
- * Every family and every destination uses the same 19px/600 navigation rung.
+ * Every interactive family, section disclosure and destination uses the shared menu row typography.
  * Product families are non-clickable labels; only their child destinations are pages.
  * Search is derived from this same graph.
  */
@@ -335,7 +335,7 @@ const Header: React.FC = () => {
       const family = anchor.closest<HTMLElement>( '.nav-tree-item[aria-label]' )?.getAttribute( 'aria-label' );
       if ( family ) pieces.push( family );
       const heading = anchor.closest<HTMLElement>( '.nav-group' )
-        ?.querySelector<HTMLElement>( '.nav-group-label' )?.textContent;
+        ?.querySelector<HTMLElement>( '.nav-group-label,.nav-section-toggle,.nav-group-link' )?.textContent;
       if ( heading ) pieces.push( heading );
       aliases[ key ] = pieces.join( ' ' ).toLocaleLowerCase();
     }
@@ -733,7 +733,7 @@ const Header: React.FC = () => {
                             <a
                               href={ section.headingHref }
                               data-nav-search-key={ menuSearchKey( { label: section.heading, href: section.headingHref } ) }
-                              className={ `nav-group-label nav-group-link ${headingActive ? 'active' : ''}`.trim() }
+                              className={ `nav-item nav-group-link ${headingActive ? 'active' : ''}`.trim() }
                               aria-current={ headingActive ? 'page' : undefined }
                               onClick={ () => close() }
                             >
@@ -747,11 +747,11 @@ const Header: React.FC = () => {
                                   <path d={ sectionIconPath } />
                                 </svg>
                               ) : null }
-                              <span>{ section.heading }</span>
+                              <span className="nav-item-label">{ section.heading }</span>
                             </a>
                           )
                           : section.collapsible ? (
-                            <button type="button" className="nav-group-label nav-section-toggle"
+                            <button type="button" className="nav-item nav-family-label nav-section-toggle"
                               aria-expanded={ sectionOpen } aria-controls={ sectionId }
                               onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ sectionId ]: !sectionOpen } ) ) }>
                               { sectionIconPath ? (
@@ -764,7 +764,7 @@ const Header: React.FC = () => {
                                   <path d={ sectionIconPath } />
                                 </svg>
                               ) : null }
-                              <span>{ section.heading }</span>
+                              <span className="nav-item-label">{ section.heading }</span>
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
                                 <path d={ ROW_CHEVRON_PATH } />
                               </svg>
@@ -1112,7 +1112,7 @@ const Header: React.FC = () => {
            search fields on the site are recognisably the same control. */
         /* THE SITE-WIDE SEARCH LOOK: borderless bottom hairline plus the shared lime voice mic. */
         .nav-search-field{position:relative;margin:0 0 12px}
-        .nav-search{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:16px;font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .nav-search{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
         .nav-search:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .nav-search::-webkit-search-cancel-button,.nav-search::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .nav-search::-ms-clear{display:none}
@@ -1228,7 +1228,7 @@ const Header: React.FC = () => {
            and 46px still clears the 44px minimum touch target. */
         /* position:relative so the divider hairline and the animated sweep (::after /
            ::before below) can be absolutely positioned within each row. */
-        .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-nav-row-desktop);padding:0 12px;font-size:19px;font-weight:600;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
+        .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
         .nav-row-chevron{margin-inline-start:auto;fill:var(--public-nav-arrow);stroke:none}
         .nav-item-label{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding-block:5px}
         /* ACTIVE AND HOVER MUST READ AS DIFFERENT STATES. They were both the same
@@ -1271,14 +1271,14 @@ const Header: React.FC = () => {
         .nav-family-label[aria-expanded='true'] .nav-row-chevron,.nav-section-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)}
         :global([dir='rtl']) .nav-family-label:not([aria-expanded='true']) .nav-row-chevron,:global([dir='rtl']) .nav-section-toggle:not([aria-expanded='true']) .nav-row-chevron{transform:scaleX(-1)}
         .nav-family-children[hidden],.nav-section-children[hidden]{display:none}
-        .nav-section-toggle{width:100%;box-sizing:border-box;min-height:var(--tap-min);background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
+        .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
         .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere}
-        .nav-section-toggle:hover{background:var(--public-nav-hover)}
+        .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)}
         .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}
-        .nav-result-description{display:block;font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted);line-height:1.35;margin-top:3px}
+        .nav-result-description{display:block;font-size:var(--public-menu-description-size);font-weight:400;color:var(--public-muted);line-height:1.35;margin-top:3px}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
         .nav-suggestions{display:flex;flex-wrap:wrap;gap:8px}.nav-suggestions button{min-height:var(--tap-min);border:1px solid var(--public-hairline);border-radius:var(--public-nav-radius);background:var(--public-bg);padding:6px 12px;color:var(--public-brand-green);font:inherit;cursor:pointer}.nav-suggestions button:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:2px}
-        .nav-child{font-size:19px;font-weight:600;min-height:var(--public-nav-row-desktop);padding-inline-start:24px;gap:8px}
+        .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}
 
         /* The panel breaks to fewer columns before the columns get too narrow to hold
            "Request Amendment" on one line. Measured rather than guessed: at 19px/17px
@@ -1303,7 +1303,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols,.nav-results{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{font-size:20px;font-weight:600;min-height:var(--public-nav-row-mobile)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{height:44px;flex-basis:44px;margin-top:4px}.nav-products-more{width:44px;height:44px;min-width:44px;min-height:44px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols,.nav-results{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{height:44px;flex-basis:44px;margin-top:4px}.nav-products-more{width:44px;height:44px;min-width:44px;min-height:44px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag
@@ -1324,7 +1324,7 @@ const Header: React.FC = () => {
           .logo-nav{gap:6px}
           /* Keep the 24px icon visible on Fold-width screens. Give long labels
              room to wrap instead of hiding their icons or shrinking tap targets. */
-          .nav-item,.nav-child{font-size:18px;padding-inline:10px;gap:7px}
+          .nav-item,.nav-child{padding-inline:10px;gap:7px}
           .nav-group-label{padding-inline:10px;gap:7px}
           .nav-child{padding-inline-start:18px}
         }
@@ -1367,14 +1367,9 @@ const Header: React.FC = () => {
           .nav-menu .nav-col{gap:4px}
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
-          .nav-menu{--public-mobile-form-font-size:18px;--public-nav-heading-size:17px}
-          .nav-menu .nav-item,.nav-menu .nav-child{font-size:22px;min-height:var(--public-nav-row-mobile)}
-          .nav-menu .nav-search{font-size:18px}
-          .nav-menu .nav-result-description,.nav-menu .nav-empty{font-size:16px}
+          .nav-menu{--public-mobile-form-font-size:var(--public-menu-search-size);--public-nav-heading-size:17px}
+          .nav-menu .nav-empty{font-size:var(--public-menu-description-size)}
           .nav-menu .nav-products-scroll{max-height:364px;overscroll-behavior:auto}
-        }
-        @media (min-width:280px) and (max-width:340px){
-          .nav-menu .nav-item,.nav-menu .nav-child{font-size:20px}
         }
         @media(prefers-reduced-motion:reduce){
           .nav-menu{transition:none}

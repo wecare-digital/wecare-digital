@@ -108,7 +108,7 @@ try{
     });
     try{
       const page=await context.newPage();
-      for(const route of ['/','/shop/']){
+      for(const route of ['/','/shop/','/contact/']){
         await page.goto(new URL(route,origin).href,{waitUntil:'domcontentloaded'});
         await page.mouse.move(0,0);
         const brand=page.locator('header .brand-lockup.public-header');
@@ -164,7 +164,7 @@ try{
         const group=nav.locator('.nav-group-link:visible').first();
         if(await group.count()){
           await page.mouse.move(0,0);
-          assert.equal(await group.evaluate(el=>getComputedStyle(el).borderRadius),'8px','original group heading radius');
+          assert.equal(await group.evaluate(el=>getComputedStyle(el).borderRadius),'13px','interactive section link uses row radius');
         }
         const scroll=nav.locator('.nav-products-scroll');
         const overflows=await scroll.evaluate(el=>el.scrollHeight>el.clientHeight+1);
@@ -202,38 +202,43 @@ try{
             await cue.waitFor({state:'visible',timeout:5000});
           }
         }
-        // Compare the entire shared menu scale on both routes, not just the
-        // first link. Preserve the 160px reflow and desktop controls.
-        const menuType=await nav.evaluate(el=>{
-          const visible=selector=>[...el.querySelectorAll(selector)].filter(n=>n.getClientRects().length);
-          const sizes=selector=>[...new Set(visible(selector).map(n=>getComputedStyle(n).fontSize))];
-          const fonts=visible('.nav-item').map(n=>getComputedStyle(n).fontFamily);
-          return {rows:sizes('.nav-item'),groups:sizes('.nav-group-label'),
-            search:sizes('.nav-search'),fonts};
-        });
+        // Inspect all rendered entries including hidden child rows; exercise every disclosure.
         const normalMobile=width>=280&&width<=1024;
         const expected=normalMobile?(width<=340?'20px':'22px'):(width<=340?'18px':'19px');
-        assert.deepEqual(menuType.rows,[expected],'All visible navigation rows use the shared scale: '+route);
-        assert.deepEqual(menuType.groups,[normalMobile?'17px':'15px'],'Navigation group scale: '+route);
-        assert.deepEqual(menuType.search,[normalMobile?'18px':'16px'],'Navigation search scale: '+route);
-        assert.ok(menuType.fonts.every(font=>font.includes('Inter')),'Navigation retains Inter');
-        if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':'-shop')+'.png')});
-        // Contact is a section toggle, just like Legal Stuff.
-        const contact=nav.getByRole('button',{name:'Contact',exact:true});
-        const contactId=await contact.getAttribute('aria-controls');
-        assert.ok(contactId,'Contact toggle controls its submenu');
-        const contactPanel=nav.locator('[id="'+contactId+'"]');
-        const contactLink=contactPanel.getByRole('link',{name:'Contact us',exact:true});
-        assert.equal(await contact.getAttribute('aria-expanded'),'false');
-        await contactPanel.waitFor({state:'hidden'});
-        await contact.click();
-        assert.equal(await contact.getAttribute('aria-expanded'),'true');
-        await contactLink.waitFor({state:'visible'});
-        assert.equal(await contactLink.getAttribute('href'),'/contact/');
-        assert.equal(await contactLink.evaluate(el=>getComputedStyle(el).fontSize),expected,'Nested link uses the same scale as every menu row');
-        await contact.press('Space');
-        assert.equal(await contact.getAttribute('aria-expanded'),'false');
-        await contactPanel.waitFor({state:'hidden'});
+        const menuType=await nav.evaluate(el=>{
+          const controls=[...el.querySelectorAll('.nav-cols a,.nav-cols button:not(.nav-products-more)')];
+          return {rows:controls.map(n=>{const s=getComputedStyle(n);return {label:n.textContent.trim(),row:n.classList.contains('nav-item'),size:s.fontSize,weight:s.fontWeight,active:n.classList.contains('active'),case:s.textTransform,font:s.fontFamily};}),
+            groups:[...el.querySelectorAll('.nav-group-label')].map(n=>getComputedStyle(n).fontSize),
+            search:getComputedStyle(el.querySelector('.nav-search')).fontSize};
+        });
+        assert.ok(menuType.rows.length>=61,'Menu inventory includes all main and nested entries');
+        for(const row of menuType.rows)assert.ok(row.row&&row.size===expected&&row.weight===(row.active?'800':'600')&&row.case==='none'&&row.font.includes('Inter'),JSON.stringify({route,width,row}));
+        assert.ok(menuType.groups.length===4&&menuType.groups.every(s=>s===(normalMobile?'17px':'15px')),'Only true category labels are smaller');
+        assert.equal(menuType.search,normalMobile?'18px':'16px');
+        for(const name of ['Atmos','Elsewhere','Dastavez','Clear Closure','Aastha','Hunar','Niji Setu','Shipments','Partner','App','AI','Contact','Legal Stuff']){
+          const toggle=nav.getByRole('button',{name,exact:true});
+          const id=await toggle.getAttribute('aria-controls');
+          assert.ok(id,name+' controls a submenu');
+          const panel=nav.locator('[id="'+id+'"]');
+          const wasOpen=await toggle.getAttribute('aria-expanded')==='true';
+          if(!wasOpen)await toggle.click();
+          await panel.waitFor({state:'visible'});
+          assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+          const children=await panel.locator('.nav-child').evaluateAll(els=>els.map(n=>({size:getComputedStyle(n).fontSize,weight:getComputedStyle(n).fontWeight,active:n.classList.contains('active'),height:n.getBoundingClientRect().height})));
+          assert.ok(children.length>0&&children.every(c=>c.size===expected&&c.weight===(c.active?'800':'600')&&c.height>=44),name+' nested rows share scale and tap targets');
+          if(name==='Contact')assert.equal(await panel.getByRole('link',{name:'Contact us',exact:true}).getAttribute('href'),'/contact/');
+          if(name==='Legal Stuff')assert.deepEqual(await panel.locator('a').evaluateAll(els=>els.map(n=>n.getAttribute('href'))),['/terms/','/privacy/']);
+          await toggle.press('Space');
+          await panel.waitFor({state:'hidden'});
+          assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+          if(wasOpen){await toggle.click();await panel.waitFor({state:'visible'});}
+        }
+        await search.fill('Privacy');
+        const privacy=nav.locator('.nav-results .nav-item').filter({hasText:'Privacy'}).first();
+        await privacy.waitFor({state:'visible'});
+        assert.equal(await privacy.evaluate(el=>getComputedStyle(el).fontSize),expected,'Search result uses the same row scale');
+        await search.fill('');
+        if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':route.replace(/\//g,'-'))+'.png')});
         await search.focus();
         await search.press('Escape');
         await nav.waitFor({state:'hidden'});

@@ -11,16 +11,20 @@ interface PublicMenuGeometryInput {
   horizontalSegments?: readonly { left: number; width: number }[];
 }
 
-/** Layout-viewport coordinates, constrained to the current visible viewport. */
-export function publicMenuGeometry( { viewport, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom, horizontalSegments }: PublicMenuGeometryInput ) {
-  let v = viewport;
+/** Intersect the visual viewport with the fold pane containing the trigger. */
+export function menuViewportWithinPane( viewport: PublicMenuViewport, anchor: Pick<PublicMenuAnchor, 'left' | 'right'>, horizontalSegments?: PublicMenuGeometryInput['horizontalSegments'] ): PublicMenuViewport {
   const center = ( anchor.left + anchor.right ) / 2;
   const panes = ( horizontalSegments || [] ).filter( pane => Number.isFinite( pane.left ) && Number.isFinite( pane.width ) && pane.width > 0 )
     .map( pane => ( { left: Math.max( pane.left, viewport.left ), right: Math.min( pane.left + pane.width, viewport.left + viewport.width ) } ) )
     .filter( pane => pane.right > pane.left );
   const pane = panes.find( pane => center >= pane.left && center <= pane.right )
     || panes.sort( ( a, b ) => ( b.right - b.left ) - ( a.right - a.left ) )[0];
-  if ( pane ) v = { ...viewport, left: pane.left, width: pane.right - pane.left };
+  return pane ? { ...viewport, left: pane.left, width: pane.right - pane.left } : viewport;
+}
+
+/** Layout-viewport coordinates, constrained to the current visible viewport. */
+export function publicMenuGeometry( { viewport, anchor, headerBottom, direction, safeLeft, safeRight, safeBottom, horizontalSegments }: PublicMenuGeometryInput ) {
+  const v = menuViewportWithinPane( viewport, anchor, horizontalSegments );
   const compact = v.width < 768;
   const gutter = compact ? 16 : 24;
   const leftEdge = v.left + Math.min( Math.max( gutter, safeLeft ), v.width / 3 );

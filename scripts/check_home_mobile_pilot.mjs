@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { publicMenuGeometry } from '../src/lib/publicMenuGeometry.ts';
+import { publicMenuGeometry, menuViewportWithinPane } from '../src/lib/publicMenuGeometry.ts';
+import { authCountryPanelGeometry } from '../src/lib/authCountryPanelGeometry.ts';
 const base={viewport:{left:0,top:0,width:720,height:900},anchor:{left:180,right:226,bottom:72},headerBottom:96,direction:'ltr',safeLeft:16,safeRight:16,safeBottom:0};
 const segments=[{left:0,width:350},{left:370,width:350}];
 const left=publicMenuGeometry({...base,horizontalSegments:segments});
@@ -12,14 +13,28 @@ assert.equal(zoom.left,416);assert.equal(zoom.left+zoom.width,584);
 const normal=publicMenuGeometry(base);assert.equal(normal.width,688);
 const invalid=publicMenuGeometry({...base,horizontalSegments:[{left:0,width:0},{left:NaN,width:350}]});
 assert.deepEqual(invalid,normal);
-console.log('Fold-pane menu geometry: five scenarios passed');
+const foldViewport={left:0,top:0,width:740,height:900};
+const foldPanes=[{left:0,width:358},{left:382,width:358}];
+for(const [anchor,expected] of [[{left:220,right:264,top:250,bottom:294},[0,358]],[{left:520,right:564,top:250,bottom:294},[382,740]]]){
+  const v=menuViewportWithinPane(foldViewport,anchor,foldPanes);
+  const popup=authCountryPanelGeometry({layoutWidth:740,layoutHeight:900,viewportLeft:v.left,viewportTop:v.top,viewportWidth:v.width,viewportHeight:v.height,anchor,rtl:false});
+  assert.ok(popup.left>=expected[0]&&popup.left+popup.width<=expected[1],'Order Action popup must not cross a fold hinge');
+}
+assert.deepEqual(menuViewportWithinPane(foldViewport,{left:100,right:144},[]),foldViewport);
+console.log('Fold-pane geometry: Header and Orders action popup scenarios passed');
 
 const header=readFileSync('src/components/Header.tsx','utf8');
 const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8');
-assert.match(header,/\.nav-menu \.nav-item,\.nav-menu \.nav-child\{font-size:22px;min-height:var\(--public-nav-row-mobile\)\}/);
-assert.match(header,/\.nav-menu \.nav-item,\.nav-menu \.nav-child\{font-size:20px\}/);
-assert.match(header,/--public-mobile-form-font-size:18px;--public-nav-heading-size:17px/);
-assert.match(header,/\.nav-menu \.nav-search\{font-size:18px\}/);
+const tokens=readFileSync('src/styles/tokens.css','utf8');
+const actionMenu=readFileSync('src/components/orders/OrderActionsMenu.tsx','utf8');
+for(const source of [header,actionMenu]){
+  assert.ok(source.includes('font-size:var(--public-menu-row-size)'),'Both menus consume the same row scale');
+  assert.ok(source.includes('font-size:var(--public-menu-search-size)'),'Both menus consume the same search scale');
+  assert.ok(source.includes('var(--public-menu-row-height)'),'Both menus consume the same minimum row height');
+}
+assert.ok(tokens.includes('--public-menu-row-size: 22px;')&&tokens.includes('--public-menu-row-size: 20px;')&&tokens.includes('--public-menu-row-size: 19px;'));
+assert.ok(header.includes('className="nav-item nav-family-label nav-section-toggle"'),'Interactive section disclosures are navigation rows');
+assert.ok(header.includes('--public-nav-heading-size:17px'),'Only genuine category labels retain the category scale');
 assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');
 assert.doesNotMatch(header,/const horizontalSegments = router\.pathname/,'Public navigation must use fold pane geometry on every route');
 console.log('Unified public menu source contracts passed');

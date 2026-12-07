@@ -205,6 +205,11 @@
   --public-nav-stroke: 2;
   --public-nav-row-desktop: 46px;
   --public-nav-row-mobile: 52px;
+  /* Interactive menu roles shared by Header and portaled Order actions. */
+  --public-menu-row-size: 19px;
+  --public-menu-row-height: var(--public-nav-row-desktop);
+  --public-menu-search-size: 16px;
+  --public-menu-description-size: 14px;
   --public-nav-hover: var(--public-hover-surface);
   --public-focus-ring: 3px;
   --public-cta-height: 52px;
@@ -1057,4 +1062,22 @@ body {
 .skeleton {
   background: var(--bg-hover);
   animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* The same menu roles work in browsers and native WebViews; no UA branching. */
+@media (max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2) {
+  :root { --public-menu-row-height: var(--public-nav-row-mobile); }
+}
+@media (max-width:279px) {
+  :root { --public-menu-row-size: 18px; }
+}
+@media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+  :root {
+    --public-menu-row-size: 22px;
+    --public-menu-search-size: 18px;
+    --public-menu-description-size: 16px;
+  }
+}
+@media (min-width:280px) and (max-width:340px) {
+  :root { --public-menu-row-size: 20px; }
 }
