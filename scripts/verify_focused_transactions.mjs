@@ -215,9 +215,11 @@ try{
         await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
         const authContainer=auth.locator('.auth-card.public-auth-task-container');
         await authContainer.waitFor();
-        await auth.getByRole('region',{name:'Customer details'}).waitFor();
-        assert.equal(await auth.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
-        assert.equal(await auth.getByLabel('Organization',{exact:true}).inputValue(),profile.companyName);
+        const details=authContainer.getByRole('region',{name:'Customer details',exact:true});
+        await details.waitFor({state:'visible'});
+        assert.equal(await details.count(),1,'Exactly one customer details region');
+        assert.equal(await details.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
+        assert.equal(await details.getByLabel('Organization',{exact:true}).inputValue(),profile.companyName);
         const authGeometry=await authContainer.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]}});
         assert.ok(Math.abs(geometry.width-authGeometry.width)<2,'Checkout width matches Auth');
         assert.deepEqual(geometry.padding,authGeometry.padding,'Checkout padding matches Auth');

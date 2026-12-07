@@ -15,6 +15,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { canonicalOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
+import { sdk } from './checkout_fixture_payment_sdk.mjs';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
 
 const {origin, snapshot} = qaOrigin();
@@ -54,7 +55,7 @@ const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:20645,totalPaise:20645}],charges:{merchandisePaise:20645,supplyGstPaise:3716,discountPaise:121,deliveryPaise:4900,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
-const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(e,fn){if(e==="payment.failed")window.__qaFail=fn;}close(){window.__qaRazorpayClosed=(window.__qaRazorpayClosed||0)+1;this.o.modal.ondismiss();}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
+
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
@@ -400,11 +401,13 @@ async function runScenario(browser,width,mode) {
     if (['prepared-race','malformed-options','prepared-amount-change'].includes(mode)) {
       await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
       assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0,'Unreviewed options must never open a payment window');
+      assert.equal(await page.evaluate(()=>Number(sessionStorage.getItem('qa-checkout-sdk-open-count')||0)),0,'Unreviewed options must not open even across navigation');
       assert.equal(prepare,1);assert.equal(verify,0);
       console.log(JSON.stringify({engine,width,mode,preparedRecovery:true,prepare,verify,syntheticOnly:true}));
       return;
     }
     await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','Exactly one initial SDK opening');
     assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
@@ -419,8 +422,12 @@ async function runScenario(browser,width,mode) {
     await captureSnapshot('dismissed');
     // Standard Checkout cannot cancel an existing provider order. The exact
     // same order remains an exceptional explicit retry, not a new checkout.
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','No SDK reopening before explicit retry');
     await page.getByRole('button',{name:mode==='failed-window'?'Open a new payment window':'Continue existing payment',exact:true}).click();
-    await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
+    // Shallow navigation can retain window counters; full navigation resets
+    // them. The tab-local count must prove exactly one additional SDK opening.
+    await page.waitForFunction(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')==='2'&&typeof window.__qaCapture==='function');
+    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
@@ -429,6 +436,8 @@ async function runScenario(browser,width,mode) {
     assert.ok(statusRejected&&statusRefreshed,'A rejected status token must renew before displaying the receipt');
     assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
     await captureSnapshot('inline-receipt');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'2','No extra SDK opening after capture');
+    assert.equal(resumed,1);assert.equal(prepare,1);assert.equal(verify,1);
     await page.getByRole('link',{name:'View orders',exact:true}).click();
     await page.waitForURL('**/orders/**',{timeout:30000});
     // The prior receipt can still be visible while client navigation mounts Orders.
