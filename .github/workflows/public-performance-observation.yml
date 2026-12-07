@@ -17,7 +17,6 @@ jobs:
     if: github.ref == 'refs/heads/wecare.digital'
     env:
       PUBLIC_QA_REVISION: ${{ inputs.production_revision }}
-      PUBLIC_QA_OUTPUT: ${{ runner.temp }}/live-public-performance
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,6 +35,8 @@ jobs:
           ln -s "$RUNNER_TEMP/live-perf-deps/node_modules" node_modules
           "$RUNNER_TEMP/live-perf-deps/node_modules/.bin/playwright" install --with-deps chromium
       - name: Measure actual public HTTPS
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/live-public-performance
         run: node scripts/measure_live_public_performance.mjs
       - name: Retain production observation
         if: always()
