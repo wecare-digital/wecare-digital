@@ -208,6 +208,12 @@ jobs:
           adb shell input keyevent 82
           adb install "$PROJECT/android/app/build/outputs/apk/debug/app-debug.apk"
           adb shell dumpsys webviewupdate > native-qa-evidence/android-webview-version.txt
+          # The WebView loads the Auth origin once; wait until the guest can reach the host fixture.
+          for i in $(seq 1 60); do
+            adb shell "echo | toybox nc -w 2 10.0.2.2 4443" >/dev/null 2>&1 && break
+            sleep 2
+          done
+          adb shell "echo | toybox nc -w 2 10.0.2.2 4443"
           adb shell am start -W -n "$WECARE_PUBLIC_APP_ID/.MainActivity" > native-qa-evidence/android-auth-launch.txt
           for i in $(seq 1 30); do
             adb shell uiautomator dump /sdcard/native-auth-qa.xml >/dev/null || true
