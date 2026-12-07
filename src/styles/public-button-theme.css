@@ -170,7 +170,7 @@
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .orm-item, .orm-family-title,
-  .ps-menu-item, .lgd-toc-link, .lgd-toc-summary, .lgd-toc-group-summary,
+  .ps-menu-item, .lgd-toc-link, .lgd-toc-group-summary,
   .public-checkout-select .ui-select-option,
   .vl-live-search-results li, .vl-live-utility-results li
 ) {
