@@ -86,7 +86,7 @@ try{
     // Translation-provider contract only. A failed language switch must
     // restore both English text and document language/direction.
     const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:true});
-    let translations=0,privateTextSent=false;
+    let translations=0,privateTextSent=false,failedBengali=false;
     const fixtureCors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'content-type'};
     try{
       await context.route('**/*',async route=>{
@@ -99,7 +99,7 @@ try{
           assert.equal(body.sourceLanguage,'en');
           privateTextSent ||= body.texts.some(text=>text.includes('QA-PROTECTED-CUSTOMER')||text.includes('QA-PRIVATE-INPUT'));
           translations++;
-          if(body.targetLanguage==='bn')return route.fulfill({status:503,headers:fixtureCors,json:{error:'synthetic failure'}});
+          if(body.targetLanguage==='bn'){failedBengali=true;return route.fulfill({status:503,headers:fixtureCors,json:{error:'synthetic failure'}});}
           assert.ok(['ar','hi'].includes(body.targetLanguage));
           assert.ok(body.texts.every(text=>Buffer.byteLength(text,'utf8')<=8500));
           assert.ok(body.texts.length<=30&&body.texts.reduce((n,t)=>n+Buffer.byteLength(t,'utf8'),0)<=20000);
@@ -121,6 +121,7 @@ try{
         probe.append(label,protectedText,input);root.append(probe);
       });
       const choose=async name=>{
+        await page.waitForFunction(()=>document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
         await chip.click();
         const panel=page.locator('.wc-panel');
         await panel.getByRole('combobox',{name:'Search language'}).fill(name);
@@ -144,7 +145,8 @@ try{
       await choose('Arabic');
       await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
       await choose('Bengali');
-      await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
+      await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
+      assert.equal(failedBengali,true,'Recovery must follow the synthetic Bengali failure');
       assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
       assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
