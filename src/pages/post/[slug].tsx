@@ -141,7 +141,7 @@ export default function BlogPostPage ( {
   const [ postSearchCards, setPostSearchCards ] = useState<BlogCard[] | null>( null );
   const [ postSearchState, setPostSearchState ] = useState<'idle' | 'loading' | 'ready' | 'failed'>( 'idle' );
   const [ postSearchAttempt, setPostSearchAttempt ] = useState( 0 );
-  const seedCards = useMemo( () => {
+  const seedCards = useMemo<BlogCard[]>( () => {
     const current: BlogCard = { slug: post.slug, title: post.title, excerpt: post.excerpt, category: post.category, tags: post.tags };
     return Array.from( new Map( [ current, ...related, ...( newer ? [ newer ] : [] ), ...( older ? [ older ] : [] ) ].map( card => [ card.slug, card ] as const ) ).values() );
   }, [ post, related, newer, older ] );
