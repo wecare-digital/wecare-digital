@@ -18,7 +18,8 @@ Use DESIGN-STANDARD.md as the target. BASELINE-AUDIT.md is the starting evidence
 | --- | --- |
 | Home | Original four terms, approved amber/purple/green/royal-blue sequence, exact typography and shell geometry; unique existing button and content retained |
 | All rotating heroes | Four distinct meaningful words, exact Home palette in order, full loop twice and pause/resume; all mode changes, hidden tabs, reduced motion, no clip or layout shift |
-| Product/Shop/Blog/News/legal/Contact | Existing copy/URLs, generated page inventory, equivalent headings and sections, common non-Home actions, four-word rules only for actual rotations |
+| Product/Shop/Blog/News/legal/Contact | Existing copy/URLs, generated page inventory, equivalent headings and sections, common non-Home actions except the approved Shop Open CTA, four-word rules only for actual rotations |
+| Shop horizontal catalogue | Single row, local scroll only, approved tint/border and CTA, real progress readback at 0/50/100%, keyboard range, one-result/no-match reset, unchanged SKU/link/price and checkout eligibility |
 | Auth, Orders, Vault, paid-request forms | All form states, accessibility, shared field/button roles, existing authentication/ownership/recovery behavior |
 | Checkout and legacy routes | Review, active, due, invoice/receipt, status/recovery, loading and amount changes; no promotional tail introduced, common theme present pre-hydration, no real charge or production writes |
 | Nano Climate | Air and Weather mode, same clock/pill behavior and four terms, all scientific colours/readings, map/forecast/selection semantics unchanged |
