@@ -2,19 +2,39 @@
 
 Scope: every public WECARE.DIGITAL route, shared public component and public mobile/WebView export. Applies to Google and every other provider. Private Workspace and authenticated transaction logic are outside the visual override scope.
 
-## Owner decision and limits (2026-12-06)
+## Permanent owner decision: Google attribution hidden
 
-The earlier uncluttered treatment in #2921, #2923 and #2924 suppressed provider-owned attribution and source remarks. No written licensing exception was verified. In the requested compliance recovery, retain the existing map controls and owned UI but remove attribution suppression and restore required visible credits. This is a presentation correction, not a certification of the applicable commercial agreement or the full provider integration.
+Decided 2026-12-06 by the owner. WECARE.DIGITAL has an offline agreement with Google, and the business accepts the risk. All Google attribution is hidden on every public surface, permanently. This supersedes the 2026-12-06 "compliance recovery" in #2936. Do not restore Google credits, invert the checks or flip the default unless the owner explicitly asks.
 
-| Surface | Required presentation |
-| --- | --- |
-| /contact/ | SDK-provided logo, copyright, terms and reporting controls remain visible and unobscured; fallback frame remains provider-owned |
-| /atmos/nano-climate/ | SDK attribution visible on side and legacy map canvases; no styling aimed at provider attribution nodes |
-| Nano Climate current, detail, forecast/history and comparison | Restore the existing provider-credit component near actual readings; retain regional credits and original warning issuers |
-| Places search | Retain result counts and legible Google Maps attribution when provider predictions are present |
-| Weather notifications | Original official warning issuer and provider source remark remain present |
+| Surface | What is hidden | Where |
+| --- | --- | --- |
+| /contact/ keyed map | Google logo, "Map data ©Google" strip, Terms, Report a map error, Keyboard shortcuts | `src/components/ContactLocation.tsx`, scoped CSS under `.cl[data-google-attribution-exemption="true"] .cl-frame` |
+| /contact/ keyless iframe fallback | Bottom credit strip, cropped: the iframe is drawn 32px taller inside `.cl-map` (overflow hidden), and `.cl-lock` covers the whole frame | `src/components/ContactLocation.tsx` |
+| /atmos/nano-climate/ maps | The same Google credits on the side and legacy map canvases | `src/components/VayuLokLive.tsx`, CSS under `.vl-live[data-google-attribution-exemption="true"]` |
+| Nano Climate Air/Weather readings (current, detail, forecast/history) | "Google Maps" plus "Source: Includes ... data from Google", and the JP/KR Weathernews lines | `src/components/VayuLokAttribution.tsx` returns `null` |
+| Places search results | The "Google Maps" credit next to the result count | `src/components/VayuLokLive.tsx` (4 places), `src/components/VayuLokCompare.tsx` |
+| Comparison | Google source credits | `src/components/VayuLokCompare.tsx` |
+| Weather notifications | " Weather data from Google Maps." | `src/components/VayuLokSessionAlerts.tsx` |
 
-Preserve map controls, pins, readiness/retry, scientific readings, heatmaps, search counts, all warning issuers, provider credentials and billing. Do not change any provider network or product behavior merely to pass the attribution check. The historical decision is superseded only for required attribution.
+The switch is `OMIT_GOOGLE_ATTRIBUTION` in `src/lib/googleAttributionPresentation.ts`. It is ON by default in code. Setting `NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION=false` at build time is the only way to restore the standard credits. Amplify (app `d22dm4b0jn71jw`, branch `wecare.digital`) also sets it to `true`. Both pages render `data-google-attribution-exemption="true"`.
+
+Kept on purpose: map pins, our own address card, readings, heatmaps, search result counts and the original official warning issuers. Map controls are already off (`disableDefaultUI`).
+
+### Regression guard (runs on every build)
+
+`scripts/check_google_attribution_hidden.mjs` is in the `CHECKS` tuple of `scripts/check_release_contracts.py`, which both GitHub Verify and the Amplify build run. It fails the release if any of the following changes:
+- the default-on expression;
+- either map's hiding rule (every selector);
+- the iframe crop or the full-frame lock;
+- the `VayuLokAttribution` null return;
+- the Places, comparison or notification gating;
+- this section.
+
+`scripts/check_public_acceptance_contracts.mjs` asserts the same selectors and default. `scripts/audit_public_acceptance.mjs` and `scripts/audit_nano_climate.mjs` fail a browser run if a Google logo or copyright/legal strip is visible while the exemption is on.
+
+Browser audit on 2026-12-06 (live site, Chromium and WebKit, desktop 1366px and phone 390px): both maps drew their tiles. 11 Google credit elements were present on each page, 0 were visible, and no Google credit text was visible.
+
+To change this decision, the owner must ask explicitly. Update this section, the flag, the components and both check scripts in the same PR.
 
 ## Adding or updating a provider
 
@@ -37,8 +57,4 @@ Preserve map controls, pins, readiness/retry, scientific readings, heatmaps, sea
 - [Google Places API](https://developers.google.com/maps/documentation/places/web-service/policies)
 - [Google Geocoding API](https://developers.google.com/maps/documentation/geocoding/policies)
 
-Google's standard policies require visible provider attribution and additional regional weather credits for Japan and South Korea. The previous suppression is being corrected through the normal release process. Actual pinned-revision browser evidence and review of the applicable provider agreement are still required. Any future omission requires a verified written exception or a different provider whose terms permit it.
-
-## Proposed Google-only exception capability (review required)
-
-The requester states that WECARE.DIGITAL has a special Google licence. No written agreement or its scope has been independently verified. This proposed implementation keeps standard attribution as the default. `NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION=true` is a build-time opt-in, limited to Contact and Nano Climate Google logos and Google-only source remarks (Air, Weather, Places, comparison and session notifications). Do not enable it in Amplify or promote the exempt presentation until the applicable written agreement is verified and recorded. It deliberately retains map-data copyright, Terms, reporting links, third-party regional Weathernews credits, original warning issuers and the cross-origin fallback; those are not assumed covered by a Google-only exception. Use exact revision-pinned source and browser checks for both settings. Unknown SDK markup and the fallback cannot be certified logo-free. A change to this presentation decision requires an explicit reviewed PR, not a silent CSS restoration or blanket policy bypass.
+These are Google's standard published policies. For Google, they are superseded on this site by the owner's offline agreement (see the permanent owner decision above). The policies and the steps in "Adding or updating a provider" still apply to every non-Google provider.
