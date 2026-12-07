@@ -5,6 +5,7 @@ import { addItem, type CartItem } from '../lib/cart';
 import type { ShopProduct } from '../content/shop';
 import { CHECKOUT_PATH } from '../lib/serviceEntry';
 import { productCheckoutLine } from '../config/productCheckout';
+import { useProductCataloguePrice } from '../lib/productCataloguePrice';
 import CheckoutAction from './CheckoutAction';
 import PublicNotice from './public/PublicNotice';
 import { publicActionText } from '../lib/publicActionNotices';
@@ -32,7 +33,6 @@ interface ProductBuyBoxProps {
 
 const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   slug,
-  displayPrice,
   offerNote = 'One-time purchase',
 } ) => {
   const router = useRouter();
@@ -43,29 +43,32 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   useEffect( () => () => { alive.current = false; }, [] );
 
   const line = productCheckoutLine( slug );
+  const livePrice = useProductCataloguePrice( slug, line?.variantId || '' );
+  const ready = livePrice.state === 'ready';
+  const formattedPrice = livePrice.state === 'ready' ? livePrice.formattedPrice : '';
 
   useEffect( () => {
-    if ( !line ) return;
+    if ( !line || !formattedPrice ) return;
     trackMetaViewContent( {
       productId: line.productId,
       variantId: line.variantId,
       name: line.name,
-      value: rupeesFromFormattedPrice( line.formattedPrice ),
+      value: rupeesFromFormattedPrice( formattedPrice ),
       currency: 'INR',
     } );
-  }, [ line ] );
+  }, [ line, formattedPrice ] );
 
   const onContinue = useCallback( async () => {
-    if ( !line || busy ) return;
+    if ( !line || busy || !formattedPrice ) return;
     setError( null );
     setBusy( true );
     try {
-      addProductLine( line );
+      addProductLine( { ...line, formattedPrice } );
       trackMetaAddToCart( {
         productId: line.productId,
         variantId: line.variantId,
         name: line.name,
-        value: rupeesFromFormattedPrice( line.formattedPrice ),
+        value: rupeesFromFormattedPrice( formattedPrice ),
         currency: 'INR',
       } );
       await router.push( CHECKOUT_PATH );
@@ -75,7 +78,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         setBusy( false );
       }
     }
-  }, [ busy, router, line ] );
+  }, [ busy, router, line, formattedPrice ] );
 
   // No fresh catalog line yet: keep the public product page, but offer no stale checkout action.
   if ( !line ) return null;
@@ -84,7 +87,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
     <div className="pbb">
       <CheckoutAction
         onClick={ () => { void onContinue(); } }
-        disabled={ busy }
+        disabled={ busy || !ready }
         busy={ busy }
       >
         { busy ? 'One moment…' : 'Checkout' }
@@ -92,9 +95,9 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
 
       {/* Configured price and one supporting line are one canonical rail. */}
       <p className="pbb-buy">
-        <span className="pbb-price" data-wc-no-translate="true">{ displayPrice ?? line.formattedPrice }</span>
+        <span className="pbb-price" data-wc-no-translate="true">{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
       </p>
-      <p className="pbb-offer-note">{ offerNote }</p>
+      { ready && <p className="pbb-offer-note">{ offerNote }</p> }
 
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
 
