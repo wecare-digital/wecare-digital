@@ -1,0 +1,45 @@
+name: QA-only production #1214 evidence
+# Isolated observation branch. No deploy, no secrets or write permissions. Never merge this branch.
+'on':
+  push:
+    branches: ['qa/live-observation-1214-20261207']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PUBLIC_QA_REVISION: '22b0f81758d5349ad30c57c1e886467d3a6e3e73'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Verify exact live revision before installing browser
+        run: node --input-type=module -e 'import {verifyQaRevision,canonicalOrigin} from "./scripts/public_qa_origin.mjs"; console.log("LIVE_REVISION_CONFIRMED "+await verifyQaRevision(canonicalOrigin,process.env.PUBLIC_QA_REVISION));'
+      - name: Install isolated Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/live-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1
+          ln -s "$RUNNER_TEMP/live-qa-deps/node_modules" node_modules
+          "$RUNNER_TEMP/live-qa-deps/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify live caching and all seven approved effects
+        id: motion
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/live-motion-evidence
+        run: node scripts/qa_live_motion_1214.mjs
+      - name: Anonymous lab performance on deployed revision
+        if: ${{ !cancelled() && (steps.motion.outcome == 'success' || steps.motion.outcome == 'failure') }}
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/live-performance-evidence
+        run: node scripts/measure_live_public_performance.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: live-1214-evidence
+          path: |
+            ${{ runner.temp }}/live-motion-evidence
+            ${{ runner.temp }}/live-performance-evidence
+          retention-days: 7
