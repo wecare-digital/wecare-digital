@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import BrandBadge from './BrandBadge';
 import RotatingPill from './RotatingPill';
 
@@ -28,11 +28,11 @@ import RotatingPill from './RotatingPill';
  *   pill width  0.52s cubic-bezier(.16,1,.3,1)
  *   word        0.42s opacity + transform, same easing
  *   tint        0.52s background-color, same easing
- *   dot         0.5s cubic-bezier(.34,1.56,.64,1) with a .72s delay
+ *   dot         visible at first paint
  *
  * ANIMATION CONSTANTS - do not retune one surface alone:
- *   2400ms interval, cubic-bezier(.16,1,.3,1) for the wipe and the width glide,
- *   cubic-bezier(.34,1.56,.64,1) .72s for the dot pop, .33em dot with a .18em gap.
+ *   2400ms interval, cubic-bezier(.16,1,.3,1) for the colour and word transitions,
+ *   .33em dot with a .18em gap; no page-entry animation.
  *
  * WORD LENGTH IS LAYOUT. The pill animates to each word's MEASURED width, so the
  * spread between shortest and longest is how far the line's tail travels every tick.
@@ -146,67 +146,8 @@ interface RotatingHeroProps {
 }
 
 const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
-  /**
-   * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
-   * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
-   * additive - no JS, a failed bundle or reduced motion all render a complete pill.
-   */
-  const [ phase, setPhase ] = useState<'final' | 'armed' | 'shown'>( 'final' );
-
-  useEffect( () => {
-    // THE ENTRANCE IS OPT-IN, NOT OPT-OUT, and this was a real defect on twelve pages.
-    //
-    // The shutter used to default to scaleX(1) - a white panel covering the pill's tint - and
-    // the dot to scale(0), with .rh-layout.show removing both once this effect had run. So
-    // anything that stopped that class arriving left the headline followed by a blank white
-    // lozenge with no dot, permanently. Measured on a built product-family child page with scripting
-    // disabled: shutter matrix(1,0,0,1,0,0), dot matrix(0,0,0,0,0,0).
-    //
-    // index.tsx carried the same bug and was fixed; this component was not, so every page
-    // using it kept it - the seven product pages and the five Customer service pages.
-    //
-    // The CSS now ships the FINISHED state and this effect adds .is-armed, which is what puts
-    // it back to the start, and only once it knows the animation can play. No JS, a failed
-    // bundle or reduced motion therefore all render a complete pill instead of an empty one.
-    //
-    // classList rather than state: a visual side-effect that changes nothing React renders,
-    // which is the case react-hooks/set-state-in-effect exists to steer away from state.
-    // DECLARATIVE, NOT classList - AND THAT MATTERS HERE SPECIFICALLY.
-    //
-    // The closing band on the home page arms itself with classList, which is right there: that
-    // node never re-renders. THIS component used to re-render every 2400ms, because cycleIndex
-    // advances the rotation - and React rewrites className on every render, silently dropping
-    // any class added imperatively. Measured: with classList the built page showed
-    // "rh-layout show" and no is-armed at all.
-    //
-    // It still animated, by accident: the first re-render lands at 60ms, which is exactly when
-    // is-armed should come off, and because the CSS default is the finished state every later
-    // re-render is a no-op. Correct output, for a reason nobody could rely on - adding
-    // is-armed to the className template would have broken it.
-    //
-    // A phase variable makes the class attribute the single source of truth, so the rotation's
-    // own re-renders cannot interfere. Scheduled in a timeout rather than set in the effect
-    // body because that is the react-hooks/set-state-in-effect case, and because matchMedia is
-    // browser-only and must not run during the static export.
-    let cancelled = false;
-    let reveal = 0;
-    const start = window.setTimeout( () => {
-      if ( cancelled ) return;
-      const reduce = typeof window.matchMedia === 'function'
-        && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-      // Stay at 'final': the CSS default is already the finished pill, so there is nothing
-      // to do and nothing to animate.
-      if ( reduce ) return;
-      setPhase( 'armed' );
-      reveal = window.setTimeout( () => { if ( !cancelled ) setPhase( 'shown' ); }, 60 );
-    }, 0 );
-    return () => {
-      cancelled = true;
-      window.clearTimeout( start );
-      window.clearTimeout( reveal );
-    };
-  }, [] );
-
+  // Every public hero is fully painted in the export and stays settled on
+  // hydration. Only RotatingPill owns the ongoing, user-pausable word clock.
   // The landmark and the heading level move together: a subordinate hero is a section of
   // someone else's page, so it must not claim either role. Styling is by class throughout, so
   // the rendered result is pixel-identical - only the semantics differ.
@@ -222,11 +163,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
       homeRhythm ? 'uses-home-rhythm' : '',
       enlargedMobileType ? 'uses-enlarged-type' : '',
     ].filter( Boolean ).join( ' ' ) } aria-label={ ariaLabel }>
-      <div className={ [
-        'rh-layout',
-        phase === 'armed' || phase === 'shown' ? 'is-armed' : '',
-        phase === 'shown' ? 'show' : '',
-      ].filter( Boolean ).join( ' ' ) }>
+      <div className="rh-layout">
         <div className={ visual ? 'rh-split' : undefined }>
           <div className="rh-hero">
           {/* Wrapper carries the spacing. BrandBadge paints itself - styled-jsx
@@ -244,7 +181,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
               <Head className="rh-head rh-title">{ frame }</Head>
               <div className="rh-head rh-head-rotate rh-decoration">
                 { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                <RotatingPill key={ pillKey } words={ words } phase="final" />
               </div>
             </>
           ) : (
@@ -253,7 +190,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                 <>
                   <span className="rh-head-line rh-head-inline-rotate">
                     <span>{ frame }</span>
-                    <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                    <RotatingPill key={ pillKey } words={ words } phase="final" />
                   </span>
                   { secondLine && <span className="rh-head-line">{ secondLine }</span> }
                 </>
@@ -262,7 +199,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                   <span className="rh-head-line">{ frame }</span>
                   <span className="rh-head-line rh-head-rotate">
                     { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                    <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                    <RotatingPill key={ pillKey } words={ words } phase="final" />
                   </span>
                 </>
               ) }
@@ -316,21 +253,6 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-split{grid-template-columns:minmax(0,1fr);gap:40px}
         }
         .rh-eyebrow{display:flex;align-items:center;justify-content:flex-start;align-self:flex-start;margin:0 0 12px;min-width:0;max-width:100%}
-
-        /* A quiet, one-shot entrance in the same phase as the rotating headline.
-           The eyebrow is visible by default, including before hydration and
-           without JavaScript. Only transform and a small opacity change animate;
-           neither the layout nor the brand colours change.
-           The shown phase remains stable as the headline words rotate. */
-        @media(prefers-reduced-motion:no-preference){
-          .rh-layout.is-armed.show .rh-eyebrow{
-            animation:rh-eyebrow-enter .32s cubic-bezier(.16,1,.3,1) both;
-          }
-          @keyframes rh-eyebrow-enter{
-            from{opacity:.85;transform:translateY(4px)}
-            to{opacity:1;transform:translateY(0)}
-          }
-        }
 
         /* Hero h1 rung: 600, LIGHTER than the 700 section level. That inversion is
            notion's and is intentional - the same guard sits on Home's .home-head, and

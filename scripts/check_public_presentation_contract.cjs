@@ -184,6 +184,24 @@ for (const [path, needle] of required) assert.ok(read(path).includes(needle), pa
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': obsolete ' + needle);
 const post = read('src/pages/post/[slug].tsx');
 assert.ok(post.includes('PUBLIC_SHELF_CARD_PALETTE') && post.includes('background:var(--blog-card-fill,var(--public-home-surface))') && !post.includes('.post-related-card:hover{border-color:'),'Related blog cards use flat shared palette fills');
+const postCss = post.slice(post.indexOf('<style jsx>{`'),post.lastIndexOf('`}</style>'));
+assert.ok(post.includes('data-public-post-type="home"') && postCss.includes('max-width:var(--public-reading-max);margin:0;color:var(--public-text);font-family:var(--font-sans)'),'Article uses the Home shell, font and reading measure');
+for (const [selector, roles] of [
+  ['.content :global(li)', ['--public-body-size','--public-body-weight','--public-body-leading','--public-body-tracking','--public-body']],
+  ['.content :global(h2)', ['--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading']],
+  ['.content :global(h3)', ['--public-feature-heading-size','--public-card-weight','--public-card-leading','--public-card-tracking','--public-heading']],
+  ['.content :global(blockquote)', ['--public-body-size','--public-body-leading','--public-body']],
+  ['.byline', ['--public-meta-size','--public-muted']],
+  ['.post-related-card h3', ['--public-feature-heading-size','--public-heading']],
+  ['.post-nav :global(.post-nav-name)', ['--public-feature-heading-size','--public-card-leading']],
+]) {
+  const rule=postCss.split(selector+'{')[1]?.split('}')[0] || '';
+  for (const role of roles) assert.ok(rule.includes('var('+role+')'),'Article '+selector+' missing '+role);
+}
+assert.ok(!/color:\s*(?:#000\b|#1a1a1a\b|rgba\(0,0,0,)/i.test(postCss),'No legacy black article ink');
+assert.ok(!postCss.includes('line-height:1.55') && !postCss.includes('-webkit-line-clamp'),'No private article leading or clipped adjacent titles');
+assert.ok(postCss.includes('@media(max-width:767px),(horizontal-viewport-segments:2)') && postCss.includes('grid-template-columns:minmax(0,1fr)') && postCss.includes('flex-wrap:wrap;overflow:visible'),'Fold-aware article furniture and wrapping tags');
+assert.ok(postCss.includes('--public-mobile-form-font-size') && postCss.includes('--public-card-padding-reflow') && postCss.includes('prefers-reduced-motion:reduce') && postCss.includes('forced-colors:active'),'Preserve mobile, extreme reflow and accessibility states');
 const tags = read('src/components/BlogTags.tsx');
 assert.ok(tags.includes('color:var(--public-muted)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
 const shop = read('src/components/ShopListingView.tsx');

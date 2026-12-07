@@ -13,7 +13,7 @@ import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
+import { installHeroTrace, verifyHeroRotation, installHeroEntranceTrace, heroEntranceIssues } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
@@ -106,7 +106,11 @@ try {
     ['Blog pagination', /^\/blog\/page\/[1-9]\d*\/$/],
     ['Shop pagination', /^\/shop\/page\/[1-9]\d*\/$/],
   ]) {
-    const path = urls.find(p => pattern.test(p));
+    // Reproduce the reported article when it is still published; other
+    // revisions may retire it, in which case keep a real sitemap sample.
+    const reportedArticle = '/post/independence-can-be-a-success-that-feels-like-loss/';
+    const path = name === 'Blog article' && urls.includes(reportedArticle)
+      ? reportedArticle : urls.find(p => pattern.test(p));
     if (path) routes.push({ path, name, kind: 'indexable', sample: true });
     else if (name === 'Blog article' || name === 'Shop detail') inventoryIssues.push(name + ': no sample found in sitemap');
   }
@@ -319,6 +323,7 @@ try {
       });
       await page.addInitScript(installPublicLayoutShiftTrace);
       await installHeroTrace(page);
+      if (snapshot) await installHeroEntranceTrace(page);
       stage = 'navigation';
       const target = new URL(route.path, origin).href;
       if (route.kind === 'missing') {
@@ -567,6 +572,56 @@ try {
             result.failures.push('Embedded climate hero escapes its pane host: '+JSON.stringify({host,layout,copy:[g.heroLeft,g.heroRight]}));
         }
       }
+      if (snapshot && /^\/post\/[^/]+\/$/.test(route.path)) {
+        stage = 'post-home-typography';
+        const articleType = await page.evaluate(() => {
+          const article = document.querySelector('article.article-shell[data-public-post-type="home"]');
+          if (!article) return {issues:['Missing Home article typography marker']};
+          const probe = document.createElement('span');
+          probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;';
+          article.append(probe);
+          const role = (size,weight,leading,tracking,ink) => {
+            Object.assign(probe.style,{fontFamily:'var(--font-sans)',fontSize:'var('+size+')',fontWeight:weight.startsWith('--')?'var('+weight+')':weight,lineHeight:'var('+leading+')',letterSpacing:'var('+tracking+')',color:'var('+ink+')'});
+            const s=getComputedStyle(probe);
+            return {size:parseFloat(s.fontSize),weight:s.fontWeight,leading:parseFloat(s.lineHeight),tracking:parseFloat(s.letterSpacing),ink:s.color};
+          };
+          const body=role('--public-body-size','--public-body-weight','--public-body-leading','--public-body-tracking','--public-body');
+          const section=role('--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading');
+          const feature=role('--public-feature-heading-size','--public-card-weight','--public-card-leading','--public-card-tracking','--public-heading');
+          const meta=role('--public-meta-size','600','--public-body-leading','--public-body-tracking','--public-muted');
+          probe.remove();
+          const issues=[], measured={body,section,feature,meta};
+          const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<.15;
+          const check=(selector,expected)=>{
+            const nodes=[...article.querySelectorAll(selector)];
+            for(const node of nodes){
+              const s=getComputedStyle(node);
+              if(!s.fontFamily.toLowerCase().includes('inter')||!close(parseFloat(s.fontSize),expected.size)||s.fontWeight!==expected.weight||!close(parseFloat(s.lineHeight),expected.leading)||!close(parseFloat(s.letterSpacing),expected.tracking)||s.color!==expected.ink)
+                issues.push('Home type role mismatch: '+selector+' '+JSON.stringify({size:s.fontSize,weight:s.fontWeight,leading:s.lineHeight,tracking:s.letterSpacing,ink:s.color,font:s.fontFamily}));
+            }
+            return nodes.length;
+          };
+          const paragraphs=check('.content p,.content li,.content blockquote',body);
+          check('.content h2,.post-related-title',section);
+          check('.content h3,.post-related-card h3,.post-nav-step:not(.is-off) .post-nav-name',feature);
+          check('.post-nav-step.is-off .post-nav-name',{...feature,ink:meta.ink});
+          check('.byline',meta);
+          if(!paragraphs)issues.push('Article sample has no readable body text');
+          if(body.ink!=='rgb(26, 58, 42)'||section.ink!==body.ink||feature.ink!==body.ink)issues.push('Article narrative and headings must use forest green');
+          const touch=matchMedia('(min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2)').matches;
+          if(body.size!==(touch?22:20))issues.push('Article body does not follow Home desktop/touch scale');
+          const rect=article.getBoundingClientRect(),hero=document.querySelector('.rh-hero')?.getBoundingClientRect();
+          if(!hero||Math.abs((getComputedStyle(article).direction==='rtl'?rect.right-hero.right:rect.left-hero.left))>2)issues.push('Article reading column not aligned with hero logical start');
+          if(rect.width>700.5||article.scrollWidth>article.clientWidth+2)issues.push('Article reading column overflow');
+          if(matchMedia('(max-width:767px),(horizontal-viewport-segments:2)').matches){
+            for(const nav of article.querySelectorAll('.post-nav,.post-related-list'))if(getComputedStyle(nav).gridTemplateColumns.trim().split(/\s+/).length!==1)issues.push('Article navigation must fit one column on phone/fold pane');
+          }
+          return {issues,measured,rect:{left:rect.left,right:rect.right,width:rect.width}};
+        });
+        result.postTypography=articleType;
+        result.failures.push(...articleType.issues);
+        if(profile.hinge&&articleType.rect&&!(articleType.rect.right<=profile.hinge.offset+2||articleType.rect.left>=profile.hinge.offset+profile.hinge.maskLength-2))result.failures.push('Article reading column crosses simulated fold hinge');
+      }
       const frameFits = await hero.evaluate(el => {
         const bounds = el.getBoundingClientRect();
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -584,6 +639,7 @@ try {
       stage = 'hero-rotation';
       const rotation = staticHeading ? {trace:[],issues:[]} : await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
       result.rotationTrace = rotation.trace;
+      if (snapshot) result.failures.push(...await heroEntranceIssues(page));
       result.failures.push(...rotation.issues);
       // Immutable candidate evidence must enforce the new Home standard.
       // Live observation during a PR still observes its older deployed base.

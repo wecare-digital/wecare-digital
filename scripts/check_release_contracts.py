@@ -68,6 +68,8 @@ def main() -> int:
     assert len(project_statements) == 1 and project_statements[0]["Resource"] == "arn:aws:codebuild:us-east-1:775261844268:project/wecare-release-automation"
     assert set(project_statements[0]["Action"]) == {"codebuild:StartBuild", "codebuild:ListBuildsForProject", "codebuild:BatchGetBuilds"}
     print("Release automation build-list pagination guard passed.", flush=True)
+    print("== test_amplify_revision.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
     for name in CHECKS:
         print(f"== {name} ==", flush=True)
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
