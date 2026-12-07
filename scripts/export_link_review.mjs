@@ -1,0 +1,46 @@
+// Offline export-link inventory. Unresolved paths can be valid CDN redirects
+// or application-generated routes, so report them for review rather than
+// silently declaring them broken or making live requests.
+const origin='https://wecare.digital';
+const norm=pathname=>pathname.replace(/\/+$/,'')||'/';
+const pathForFile=file=>'/'+file.split('/').map(encodeURIComponent).join('/');
+export function pageExportUrl(file){
+  const path=pathForFile(file);
+  return new URL(path.endsWith('/index.html')?path.slice(0,-10):path,origin);
+}
+export function exportedRoutes(files){
+  const routes=new Map();
+  for(const file of files){
+    const path=pathForFile(file);
+    routes.set(norm(path),file);
+    if(path.endsWith('/index.html'))routes.set(norm(path.slice(0,-10)),file);
+    else if(path.endsWith('.html'))routes.set(norm(path.slice(0,-5)),file);
+  }
+  return routes;
+}
+function htmlAttr(value){
+  return value.replace(/&amp;/gi,'&').replace(/&#38;|&#x26;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'");
+}
+export function extractExportLinks(html){
+  const links=[];
+  for(const m of html.matchAll(/<a\b[^>]*>/gi)){
+    const href=/(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[0]);
+    if(href)links.push(htmlAttr(href[1]??href[2]).trim());
+  }
+  return links;
+}
+export function reviewExportLinks(file,links,routes){
+  const missing=new Set(),checked=new Set();
+  let external=0,dynamic=0;
+  for(const href of links){
+    if(!href||href.startsWith('#'))continue;
+    let url;
+    try{url=new URL(href,pageExportUrl(file));}catch{missing.add('Invalid internal link syntax');continue;}
+    if(url.origin!==origin){external++;continue;}
+    if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/_next/')){dynamic++;continue;}
+    const path=norm(url.pathname);
+    checked.add(path);
+    if(!routes.has(path))missing.add(path);
+  }
+  return {checked:checked.size,external,dynamic,unresolved:[...missing].sort()};
+}

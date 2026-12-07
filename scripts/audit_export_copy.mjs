@@ -7,6 +7,7 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve,relative} from 'node:path';
 import {tmpdir} from 'node:os';
+import {exportedRoutes,extractExportLinks,reviewExportLinks} from './export_link_review.mjs';
 
 const root=resolve(process.argv[2]||'out');
 const typos=/\b(?:recieve|recieved|seperate|occured|definately|sucessful|sucessfully|adress|grammer|accomodation|enviroment|tommorow)\b/gi;
@@ -14,6 +15,7 @@ const repeated=/\b(the|and|to|of|a|an|is)\s+\1\b/gi;
 const style=/\b(?:organization|organizations|organize|organized|color|colors|behavior|behaviors|center|centers|customize|catalog)\b/gi;
 const findings=[];
 let pages=0;
+const files=[],pageLinks=[];
 function report(path,kind,pattern,value) {
   const words=[...value.matchAll(pattern)].map(m=>m[0].toLowerCase());
   if(words.length) findings.push({path,kind,count:words.length,terms:[...new Set(words)].sort()});
@@ -25,11 +27,14 @@ async function walk(dir) {
       if(!['_next','node_modules'].includes(entry.name)) await walk(file);
       continue;
     }
-    if(!entry.isFile()||!entry.name.endsWith('.html')) continue;
+    if(!entry.isFile()) continue;
+    const path=relative(root,file).split('\\').join('/');
+    files.push(path);
+    if(!entry.name.endsWith('.html')) continue;
     pages++;
-    const path=relative(root,file);
     const html=await readFile(file,'utf8');
     const clean=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style|pre|code|svg|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
+    pageLinks.push({path,links:extractExportLinks(clean)});
     const labels=[...clean.matchAll(/\b(?:aria-label|placeholder|alt|title|content)=["']([^"']*)["']/gi)].map(m=>m[1]);
     const copy=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&[a-z0-9#]+;/gi,' ');
     const values=[copy,...labels].map(s=>s.replace(/\b(?:https?:\/\/|mailto:)\S+/gi,' '));
@@ -42,6 +47,9 @@ async function walk(dir) {
 }
 await walk(root);
 if(!pages) throw new Error('No exported HTML pages to audit');
+const routes=exportedRoutes(files);
+const linkReview=pageLinks.map(({path,links})=>({path,...reviewExportLinks(path,links,routes)}));
+const unresolvedPages=linkReview.filter(row=>row.unresolved.length).length;
 const output=process.env.PUBLIC_COPY_REPORT||join(tmpdir(),'wecare-copy-report.json');
-await writeFile(output,JSON.stringify({pages,findings,reviewRequired:findings.length>0},null,2));
-console.log('Static editorial audit: '+JSON.stringify({pages,findings:findings.length,report:output}));
+await writeFile(output,JSON.stringify({pages,findings,linkReview,unresolvedPages,reviewRequired:findings.length>0||unresolvedPages>0},null,2));
+console.log('Static editorial audit: '+JSON.stringify({pages,findings:findings.length,unresolvedPages,report:output}));

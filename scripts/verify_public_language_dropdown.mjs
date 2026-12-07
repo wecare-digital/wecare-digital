@@ -82,4 +82,78 @@ try{
       assert.equal(attemptedTranslation,false);
     }finally{await context.close();}
   }
+  if(snapshot){
+    // Translation-provider contract only. A failed language switch must
+    // restore both English text and document language/direction.
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:true});
+    let translations=0,privateTextSent=false,failedBengali=false;
+    const fixtureCors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'content-type'};
+    try{
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if(url.pathname.endsWith('/site-language/languages')&&method==='GET')return route.fulfill({json:{languages},headers:fixtureCors});
+        if(url.pathname.endsWith('/site-language/translate')){
+          if(method==='OPTIONS')return route.fulfill({status:204,headers:fixtureCors});
+          if(method!=='POST')return route.abort();
+          const body=req.postDataJSON();
+          assert.equal(body.sourceLanguage,'en');
+          privateTextSent ||= body.texts.some(text=>text.includes('QA-PROTECTED-CUSTOMER')||text.includes('QA-PRIVATE-INPUT'));
+          translations++;
+          if(body.targetLanguage==='bn'){failedBengali=true;return route.fulfill({status:503,headers:fixtureCors,json:{error:'synthetic failure'}});}
+          assert.ok(['ar','hi'].includes(body.targetLanguage));
+          assert.ok(body.texts.every(text=>Buffer.byteLength(text,'utf8')<=8500));
+          assert.ok(body.texts.length<=30&&body.texts.reduce((n,t)=>n+Buffer.byteLength(t,'utf8'),0)<=20000);
+          const map=body.targetLanguage==='ar'?{'Translation probe label':'اختبار الترجمة','Translation probe placeholder':'نص تجريبي'}:{'Translation probe label':'अनुवाद परीक्षण','Translation probe placeholder':'परीक्षण पाठ'};
+          return route.fulfill({headers:fixtureCors,json:{translations:body.texts.map(text=>({translatedText:map[text]||text}))}});
+        }
+        return url.origin===origin.origin&&['GET','HEAD'].includes(method)?route.continue():route.abort();
+      });
+      const page=await context.newPage();
+      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      const chip=page.locator('.wc-pill .wc-chip');
+      await chip.waitFor();
+      await page.evaluate(()=>{
+        const root=document.querySelector('#__next')||document.querySelector('main');
+        const probe=document.createElement('section');probe.id='qa-translation-probe';
+        const label=document.createElement('span');label.textContent='Translation probe label';
+        const protectedText=document.createElement('span');protectedText.dataset.wcNoTranslate='true';protectedText.textContent='QA-PROTECTED-CUSTOMER';
+        const input=document.createElement('input');input.placeholder='Translation probe placeholder';input.value='QA-PRIVATE-INPUT';
+        probe.append(label,protectedText,input);root.append(probe);
+      });
+      const choose=async name=>{
+        await page.waitForFunction(()=>document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
+        await chip.click();
+        const panel=page.locator('.wc-panel');
+        await panel.getByRole('combobox',{name:'Search language'}).fill(name);
+        await panel.locator('.wc-row').filter({hasText:name}).first().click();
+      };
+      await choose('Arabic');
+      await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
+      const probe=page.locator('#qa-translation-probe');
+      assert.equal(await probe.locator('span').first().textContent(),'اختبار الترجمة');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'نص تجريبي');
+      assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
+      assert.equal(await probe.locator('span').last().textContent(),'QA-PROTECTED-CUSTOMER');
+      await choose('Hindi');
+      await page.waitForFunction(()=>document.documentElement.lang==='hi'&&document.documentElement.dir==='ltr');
+      assert.equal(await probe.locator('span').first().textContent(),'अनुवाद परीक्षण');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'परीक्षण पाठ');
+      await choose('English');
+      await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
+      assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
+      await choose('Arabic');
+      await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
+      await choose('Bengali');
+      await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
+      assert.equal(failedBengali,true,'Recovery must follow the synthetic Bengali failure');
+      assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
+      assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
+      assert.equal(privateTextSent,false,'Customer values must never enter translation requests');
+      assert.ok(translations>=4);
+      console.log('Synthetic language switch, protected values and failed-switch recovery PASS');
+    }finally{await context.close();}
+  }
+
 }finally{await browser.close();}

@@ -24,6 +24,8 @@ on:
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
       - 'scripts/audit_export_copy.mjs'
+      - 'scripts/export_link_review.mjs'
+      - 'scripts/check_export_link_review.mjs'
       - 'src/components/ProductPage.tsx'
       - 'src/components/orders/SubmitRequestForm.tsx'
       - 'src/components/orders/SubmitRequestJourney.tsx'

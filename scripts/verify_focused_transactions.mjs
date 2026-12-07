@@ -785,7 +785,9 @@ try{
           if(service==='request-pickup'){
             assert.ok(await action.isDisabled());
             const pickupAddress=form.getByRole('textbox',{name:'Pickup address'});
-            await page.waitForFunction(el=>el.value==='Synthetic street, Kolkata',await pickupAddress.elementHandle());
+            // This responsive scenario deliberately has an unsaved profile.
+            // The complete-profile case is covered independently in Checkout QA.
+            assert.equal(await pickupAddress.inputValue(),'','No pickup default without saved details');
             await pickupAddress.fill('Synthetic address');
             await form.locator('input[type="date"]').fill('2027-01-15');
             const picker=form.getByRole('combobox',{name:'Preferred pickup window'});

@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import {exportedRoutes,extractExportLinks,pageExportUrl,reviewExportLinks} from './export_link_review.mjs';
+const routes=exportedRoutes(['index.html','shop/index.html','shop/item/index.html','terms.html','downloads/guide.pdf','café/index.html']);
+assert.equal(pageExportUrl('shop/item/index.html').href,'https://wecare.digital/shop/item/');
+assert.equal(pageExportUrl('index.html').href,'https://wecare.digital/');
+const links=extractExportLinks('<a href="../">Shop</a><a href="/terms?source=shop&amp;one=1">Terms</a><a href="/downloads/guide.pdf">Guide</a><a href="/café/">Café</a><a href="/missing/">Missing</a><a href="#form">Fragment</a><a href="/api/download">API</a><a href="https://example.com/">External</a><a data-href="/not-a-link">Not a link</a>');
+assert.equal(links[1],'/terms?source=shop&one=1');
+assert.deepEqual(reviewExportLinks('shop/item/index.html',links,routes),{checked:5,external:1,dynamic:1,unresolved:['/missing']});
+console.log('Static export-link review contract passed');

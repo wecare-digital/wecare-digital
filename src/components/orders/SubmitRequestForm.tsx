@@ -73,11 +73,10 @@ export default function SubmitRequestForm ( {
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
-  const [ pickupAddress, setPickupAddress ] = useState( '' );
-  const pickupEdited = useRef( false );
-  useEffect( () => {
-    if ( service === 'request-pickup' && paymentState === 'idle' && !pickupEdited.current ) setPickupAddress( savedPickupAddress );
-  }, [ service, paymentState, savedPickupAddress ] );
+  // Null means no explicit edit, so a newly read customer address may
+  // populate this field. An empty string is also a deliberate customer edit.
+  const [ pickupEdit, setPickupEdit ] = useState<string | null>( null );
+  const pickupAddress = pickupEdit ?? savedPickupAddress;
   const [ pickupDate, setPickupDate ] = useState( '' );
   const [ pickupWindow, setPickupWindow ] = useState( '' );
   const isAmendment = service === 'request-amendment';
@@ -161,7 +160,7 @@ export default function SubmitRequestForm ( {
         { isPickup && <>
           <div className="public-outlined-field">
             <label htmlFor={ id + '-address' }>Pickup address</label>
-            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => { pickupEdited.current = true; setPickupAddress( event.target.value ); } } />
+            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupEdit( event.target.value ) } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
           <div className="public-outlined-field">

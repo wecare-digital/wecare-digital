@@ -1407,8 +1407,67 @@ async function verifyProductCataloguePrice() {
   });
 }
 
+/** Verify both complete and incomplete profiles using only owned fixture reads. */
+async function verifyPickupProfileReuse() {
+  return withIsolatedBrowser(async browser=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    const token='qa-pickup-profile-only';
+    const requestPath='/orders/request/#action=request-pickup&order='+order;
+    let address=profile.address.fullAddress, ready=true, reads=0, mutations=0;
+    try {
+      await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+      await context.route('**/*',async route=>{
+        const req=route.request(), url=new URL(req.url()), method=req.method();
+        if(method==='OPTIONS'&&isFixtureApi(url))return route.fulfill({status:204,headers:cors});
+        if(isFixtureApi(url)&&method==='POST'){
+          const body=req.postDataJSON();
+          if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:token,expiresAt:Date.now()+3600000});
+          assert.equal(req.headers().authorization,'Bearer '+token);
+          if(url.pathname==='/api/ecommerce/prepare-checkout'&&body.action==='profile'){
+            reads++;
+            assert.deepEqual(body,{action:'profile'});
+            return json(route,ready?{...profile,address:{...profile.address,fullAddress:address}}:{status:'PROFILE_REQUIRED'});
+          }
+          if(url.pathname==='/api/ecommerce/checkout'){
+            assert.equal(body.selectedOrderNumber,order);
+            if(body.action==='request-pickup-web-status')return json(route,{serviceCode:'REQUEST_PICKUP',state:'idle',orderNumber:order});
+            if(body.action==='request-pickup-web-quote')return json(route,{serviceCode:'REQUEST_PICKUP',requestKey:'a'.repeat(32),quote:{orderNumber:order,currency:'INR',itemSubtotalPaise:4900,supplyGstPaise:882,delightPaise:28,expressPaise:4900,convenienceFeePaise:266,convenienceGstPaise:48,totalPayablePaise:10968}});
+          }
+          mutations++;
+          return route.abort();
+        }
+        if(['GET','HEAD'].includes(method)&&allowedStatic(url))return route.continue();
+        return route.abort();
+      });
+      const page=await context.newPage();
+      await page.goto(new URL(requestPath,origin).href,{waitUntil:'domcontentloaded'});
+      const field=page.getByRole('textbox',{name:'Pickup address',exact:true});
+      await field.waitFor();
+      await page.waitForFunction(el=>el.value==='Synthetic street, Synthetic unit, Synthetic area, Kolkata',await field.elementHandle());
+      address='Updated synthetic address';
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(el=>el.value==='Updated synthetic address',await field.elementHandle());
+      await field.fill('Customer-selected pickup location');
+      address='Second synthetic profile update';
+      const read=page.waitForResponse(res=>res.url().includes('/ecommerce/prepare-checkout')&&res.request().method()==='POST'&&res.request().postDataJSON()?.action==='profile');
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+      await (await read).finished();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await field.inputValue(),'Customer-selected pickup location','Profile refresh must not overwrite a manual edit');
+      ready=false;
+      await page.reload({waitUntil:'domcontentloaded'});
+      await field.waitFor();
+      assert.equal(await field.inputValue(),'','No address may be invented for an incomplete profile');
+      assert.ok(reads>=3);
+      assert.equal(mutations,0,'Address reuse never mutates a profile or starts payment');
+      console.log(JSON.stringify({engine,pickupProfileReuse:true,reads,syntheticOnly:true}));
+    } finally {await context.close();}
+  });
+}
+
 try {
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyPickupProfileReuse();}catch(e){failures.push(engine+' pickup profile fixture: '+String(e.message).slice(0,500));}
     try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
   }
   if((snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1'){
