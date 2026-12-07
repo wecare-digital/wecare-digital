@@ -456,7 +456,7 @@ const AuthPage: React.FC = () => {
         .country-row>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .country-row>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
         .country-empty{margin:0;padding:18px 14px;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
-        @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-hover-surface)}}
+        @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)}}
         .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}
         @media(forced-colors:active){.country-row[aria-selected='true']{border-inline-start-color:Highlight}}
         /* Shared action treatment for Sign in, Verify, Resend and Edit on all viewports. */

@@ -81,7 +81,7 @@ try {
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
         for(const search of await searches.all()){
           const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>getComputedStyle(node).borderRadius));
-          assert.ok(radii.every(radius=>radius==='0px'),route+' square search shell/input/accessories: '+radii.join(', '));
+          assert.ok(radii[0]==='13px'&&radii.slice(1).every(radius=>radius==='9px'),route+' shared search shell/input/accessories: '+radii.join(', '));
         }
         const pager=page.locator('.pager:visible').first();
         if(await pager.count()){

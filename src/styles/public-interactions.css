@@ -59,6 +59,7 @@
   }
 }
 [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable),
+[data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover,
 [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
   background-color:transparent; color:var(--public-brand-green); animation:none;
 }

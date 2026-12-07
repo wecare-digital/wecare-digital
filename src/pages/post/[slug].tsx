@@ -505,7 +505,7 @@ export default function BlogPostPage ( {
         }
         .post-search input{
           width:100%;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);
-          font-size:17px;font-family:inherit;color:#1a1a1a;background:transparent;
+          font-size:17px;font-family:inherit;color:var(--public-brand-green);background:transparent;
           border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
           transition:border-color .2s,box-shadow .2s;
         }

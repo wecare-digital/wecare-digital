@@ -1027,7 +1027,7 @@ const SupportWidget: React.FC = () => {
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
-        .wc-row.is-active{background:var(--public-nav-hover)}
+        .wc-row.is-active{background:var(--public-brand-lime);outline:1px solid var(--public-brand-green);outline-offset:-2px}
         .wc-row.is-on{background:var(--public-brand-lime)}
         .wc-row:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:-3px}
         .wc-row-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
