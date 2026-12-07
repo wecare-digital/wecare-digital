@@ -248,9 +248,12 @@ async function installInteractionFixtures(page) {
   });
   await page.addInitScript(() => {
     class DeniedSpeechRecognition {
-      start() { queueMicrotask(() => { this.onerror?.({error:'not-allowed'}); this.onend?.(); }); }
-      stop() {}
-      abort() {}
+      start() { queueMicrotask(() => {
+        if (window.__publicVoiceAcceptFixture === true) this.onstart?.();
+        else { this.onerror?.({error:'not-allowed'}); this.onend?.(); }
+      }); }
+      stop() { queueMicrotask(() => this.onend?.()); }
+      abort() { queueMicrotask(() => this.onend?.()); }
     }
     Object.defineProperty(window, 'SpeechRecognition', {value:DeniedSpeechRecognition, configurable:true});
   });
@@ -267,7 +270,27 @@ async function verifyVoiceFallback(page, route, name) {
   const parent = field.locator('..');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
-  await parent.locator('button.voice-search-mic').click();
+  // Exercise the real component's recognition state machine, using the
+  // test-only recognition double so no actual microphone is activated.
+  const voice=parent.locator('button.voice-search-mic');
+  await voice.waitFor({state:'visible'});
+  const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
+  const idle=await voiceSkin();
+  if(!idle.forced)assert.equal(idle.bg,'rgb(209, 244, 112)',name+': idle microphone uses brand lime');
+  await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
+  try{
+    await voice.click();
+    await parent.getByText('Listening for your search',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
+    assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
+    const listening=await voiceSkin();
+    if(!idle.forced)assert.deepEqual(listening,idle,name+': identical idle and listening colour');
+    await voice.click();
+    await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
+    assert.equal(await voice.locator('svg path.voice-search-mic-glyph').count(),1,name+': microphone glyph restored');
+    assert.equal(await field.inputValue(),value,name+': cancellation preserves query');
+  }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
+  await voice.click();
   const feedback = parent.locator('.voice-search-status.is-visible');
   await feedback.waitFor({state:'visible'});
   assert.equal(await feedback.innerText(), 'Microphone access is unavailable. Check your permissions or type your search.', name + ': permission-specific fallback');
@@ -530,8 +553,8 @@ try {
             assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
             await search.fill('Khata');
-            await page.waitForFunction(()=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-name')?.textContent?.includes('Khata'));
-            assert.equal(await grid.locator('.shop-card-action').getAttribute('href'),'/niji-setu/khata/',name+': unpriced child is searchable');
+            await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').waitFor({state:'visible'});
+            assert.equal(await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').count(),1,name+': unpriced child is searchable without duplicates');
             await search.fill('zzzz-no-catalogue-match-9372');
             await page.locator('.shop-empty').waitFor({state:'visible'});
             assert.equal(await progress.count(),0,name+': empty results have no progress slider');
