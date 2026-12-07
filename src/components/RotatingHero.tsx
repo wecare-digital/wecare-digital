@@ -141,9 +141,11 @@ interface RotatingHeroProps {
   compact?: boolean;
   /** Keep Home's section rhythm in a content-fit transactional shell. */
   homeRhythm?: boolean;
+  /** Opt in only on explicitly approved routes; keep other shared heroes unchanged. */
+  enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false, enlargedMobileType = false } ) => {
   /**
    * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
    * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
@@ -218,6 +220,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
       mobileFoundation ? 'uses-mobile-foundation' : '',
       compact ? 'is-compact' : '',
       homeRhythm ? 'uses-home-rhythm' : '',
+      enlargedMobileType ? 'uses-enlarged-type' : '',
     ].filter( Boolean ).join( ' ' ) } aria-label={ ariaLabel }>
       <div className={ [
         'rh-layout',
@@ -411,6 +414,12 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
         @media(max-width:279px){
           .rh-shell.uses-mobile-foundation .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
           .rh-shell.uses-mobile-foundation .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
+        }
+        @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+          .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:clamp(30px,10.3vw,44px);line-height:1.1}
+        }
+        @media (min-width:280px) and (horizontal-viewport-segments:2){
+          .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:34px}
         }
         @media(max-width:480px){
         }

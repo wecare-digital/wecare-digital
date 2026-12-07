@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import OrderActionIcon from './OrderActionIcon';
 import { PublicSearchAccessories } from '../PublicSearchControls';
 import { authCountryPanelGeometry } from '../../lib/authCountryPanelGeometry';
+import { menuViewportWithinPane } from '../../lib/publicMenuGeometry';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, menuActionForLabel } from '../../lib/customerMenuActions';
 import type { CustomerMenuAction } from '../../lib/customerMenuActions';
 import { orderRequestForLabel, orderRequestMenuHref, type OrderRequestId } from '../../lib/orderRequestSelection';
@@ -117,14 +118,22 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
     const viewport = window.visualViewport;
     const layoutWidth = document.documentElement.clientWidth || window.innerWidth;
     const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
+    const triggerStyle = getComputedStyle( trigger );
+    const segments = window.matchMedia( '(horizontal-viewport-segments: 2)' ).matches
+      ? [ 0, 1 ].map( i => ( {
+        left: Number.parseFloat( triggerStyle.getPropertyValue( '--order-menu-pane-left-' + i ) ),
+        width: Number.parseFloat( triggerStyle.getPropertyValue( '--order-menu-pane-width-' + i ) ),
+      } ) ) : undefined;
+    const visible = menuViewportWithinPane( {
+      left: viewport?.offsetLeft ?? 0, top: viewport?.offsetTop ?? 0,
+      width: viewport?.width ?? layoutWidth, height: viewport?.height ?? layoutHeight,
+    }, rect, segments );
     setPosition( { position: 'fixed', ...authCountryPanelGeometry( {
       layoutWidth, layoutHeight,
-      viewportLeft: viewport?.offsetLeft ?? 0,
-      viewportTop: viewport?.offsetTop ?? 0,
-      viewportWidth: viewport?.width ?? layoutWidth,
-      viewportHeight: viewport?.height ?? layoutHeight,
+      viewportLeft: visible.left, viewportTop: visible.top,
+      viewportWidth: visible.width, viewportHeight: visible.height,
       anchor: rect,
-      rtl: getComputedStyle( trigger ).direction === 'rtl',
+      rtl: triggerStyle.direction === 'rtl',
     } ) } );
   }, [] );
 
@@ -152,6 +161,8 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
     window.addEventListener( 'scroll', onScroll, true );
     window.visualViewport?.addEventListener( 'resize', reposition );
     window.visualViewport?.addEventListener( 'scroll', reposition );
+    const foldQuery = window.matchMedia( '(horizontal-viewport-segments: 2)' );
+    foldQuery.addEventListener?.( 'change', reposition );
     // Like the homepage menu, don't open the mobile keyboard on every tap.
     if ( window.matchMedia?.( '(hover: hover) and (pointer: fine)' ).matches ) {
       searchRef.current?.focus();
@@ -163,6 +174,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       window.removeEventListener( 'scroll', onScroll, true );
       window.visualViewport?.removeEventListener( 'resize', reposition );
       window.visualViewport?.removeEventListener( 'scroll', reposition );
+      foldQuery.removeEventListener?.( 'change', reposition );
     };
   }, [ open, reposition ] );
 
@@ -411,7 +423,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
              at 280px the dock covered the voice-search button in this dialog. */
           z-index:1400;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
           /* Shared public overlay panel owns border, radius and elevation. */
-          font-family:var(--font-sans);
+          font-family:var(--font-sans);--public-mobile-form-font-size:var(--public-menu-search-size);
           color:var(--public-brand-green);text-align:start;white-space:normal;
           -webkit-overflow-scrolling:touch;
         }
@@ -424,7 +436,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           border:0;border-block-end:2px solid var(--public-search-underline);
           border-radius:var(--public-hover-radius);background:transparent;
           padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);
-          font-size:16px;font-weight:400;line-height:1.3;
+          font-size:var(--public-menu-search-size);font-weight:400;line-height:1.3;
           color:var(--public-body);font-family:inherit;outline:none;
           transition:border-color .2s,box-shadow .2s;
         }
@@ -449,7 +461,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-family-title> :global(svg:first-child),.orm-local-action> :global(svg:first-child){flex:none}
         .orm-item,.orm-family-title{
           position:relative;display:flex;align-items:center;gap:10px;
-          min-block-size:var(--public-picker-option-height);padding:7px 10px;border-radius:var(--public-picker-option-radius);
+          min-block-size:var(--public-menu-row-height);box-sizing:border-box;padding:7px 10px;border-radius:var(--public-picker-option-radius);
           color:var(--public-brand-green);text-decoration:none;
         }
         @media (hover:hover) and (pointer:fine){.orm-item:hover{background:var(--public-nav-hover)}}
@@ -471,23 +483,27 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-sub-dots{fill:currentColor;stroke:none}
         :global([dir='rtl']) .orm-sub-icon{transform:scaleX(-1)}
         .orm-copy{min-inline-size:0;display:flex;flex:1;flex-direction:column;gap:1px}
-        .orm-title{font-size:17px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
-        .orm-sub{font-size:12px;line-height:1.35;font-weight:400;color:var(--public-muted)}
+        .orm-title{font-size:var(--public-menu-row-size);line-height:1.25;font-weight:600;text-transform:none;overflow-wrap:anywhere}
+        .orm-sub{font-size:var(--public-menu-description-size);line-height:1.35;font-weight:400;color:var(--public-muted);overflow-wrap:anywhere}
         .orm-next{
           inline-size:var(--public-nav-icon-size);block-size:var(--public-nav-icon-size);flex:none;fill:var(--public-nav-arrow);
           stroke:none;
         }
         :global([dir='rtl']) .orm-next{transform:scaleX(-1)}
-        .orm-family-title{font-size:18px;font-weight:700;cursor:default}
-        .orm-family-title span{flex:1}
+        .orm-family-title{font-size:var(--public-menu-row-size);line-height:1.25;font-weight:600;text-transform:none;cursor:default}
+        .orm-family-title span{flex:1;min-width:0;overflow-wrap:anywhere}
         .orm-child{padding-inline-start:26px}
-        .orm-empty{margin:0;padding:16px;font-size:14px;color:var(--public-muted)}
+        .orm-empty{margin:0;padding:16px;font-size:var(--public-menu-description-size);color:var(--public-muted)}
         .orm-footer{display:flex;justify-content:space-between;gap:12px;
           padding:12px 18px;background:var(--public-lime-tint);
-          font-size:12px;font-weight:650}
-        @media(max-width:480px){
-          .orm-title{font-size:16px}
-          .orm-item,.orm-family-title{min-block-size:var(--public-nav-row-mobile)}
+          font-size:var(--public-menu-description-size);font-weight:650;flex-wrap:wrap}
+        @media(horizontal-viewport-segments:2){
+          .orm-more{
+            --order-menu-pane-left-0:env(viewport-segment-left 0 0);
+            --order-menu-pane-width-0:env(viewport-segment-width 0 0);
+            --order-menu-pane-left-1:env(viewport-segment-left 1 0);
+            --order-menu-pane-width-1:env(viewport-segment-width 1 0);
+          }
         }
         /* The 280px acceptance fixture caught a clipped voice-search target.
            Reserve a separate row for both compact controls rather than squeeze

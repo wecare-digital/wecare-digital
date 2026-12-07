@@ -135,7 +135,7 @@ export default function CustomerOrderRequests ( {
       </li> ) }
     </ul>
     <style jsx>{`
-      .order-requests{margin-block:8px 0;max-inline-size:min(100%,24rem);scroll-margin-top:128px;overflow-wrap:anywhere;color:var(--public-text);font-size:var(--public-supporting-size);font-weight:400}
+      .order-requests{margin-block:8px 0;max-inline-size:min(100%,24rem);scroll-margin-top:128px;overflow-wrap:anywhere;color:var(--public-text);font-size:var(--ord-history-detail-size,var(--public-supporting-size));font-weight:400}
       summary{cursor:pointer;color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
       ul{list-style:none;margin:8px 0 0;padding:0}
       li{padding:8px 0;border-block-start:1px solid var(--public-hairline)}

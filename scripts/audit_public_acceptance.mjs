@@ -799,6 +799,7 @@ try {
             return {menu:sample(el.querySelector('.nav-item:not(.active)')),
               active:sample(el.querySelector('.nav-item.active')),
               group:sample(el.querySelector('.nav-group-label')),
+              rows:[...el.querySelectorAll('.nav-cols a,.nav-cols button:not(.nav-products-more)')].map(n=>({label:n.textContent.trim(),row:n.classList.contains('nav-item'),active:n.classList.contains('active'),case:getComputedStyle(n).textTransform,...sample(n)})),
               brandDot:sample(document.querySelector('.brand-dot')),
               search:sample(el.querySelector('.nav-search')),
               interFaces:faces.map(face=>({weight:face.weight,status:face.status})),
@@ -816,6 +817,9 @@ try {
               || !nav.menu.font.includes('Inter') || nav.left < -2 || nav.right > nav.viewport+2))
             result.failures.push('Mobile navigation font, earlier forest ink or menu containment mismatch');
           if (unified || pilot) {
+            const expectedSize=larger?(profile.width<=340?'20px':'22px'):(profile.width<=340?'18px':'19px');
+            const mismatches=nav.rows.filter(r=>!r.row||r.size!==expectedSize||r.weight!==(r.active?'800':'600')||r.case!=='none'||!r.font.includes('Inter'));
+            if(nav.rows.length<61||mismatches.length)result.failures.push('Menu/submenu row typography mismatch: '+JSON.stringify({count:nav.rows.length,mismatches}));
             if (profile.hinge && !(nav.right<=profile.hinge.offset+2 || nav.left>=profile.hinge.offset+profile.hinge.maskLength-2))
               result.failures.push('Public menu crosses the simulated fold hinge');
             const scroll=menu.locator('.nav-products-scroll');

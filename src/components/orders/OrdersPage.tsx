@@ -587,6 +587,7 @@ export default function OrdersPage (): React.ReactElement {
            consumed and removed before they can become new outgoing links. */ }
       <RotatingHero
         compact
+        enlargedMobileType
         frame="Orders"
         words={ [] }
         ariaLabel="Your orders"
@@ -1138,6 +1139,17 @@ export default function OrdersPage (): React.ReactElement {
             .ord-td{padding:8px 8px}
             .ord-th:first-child,.ord-td:first-child{padding-inline-start:10px}
             .ord-tablewrap{overflow-x:auto;border-inline:0;border-radius:0}
+          }
+
+          /* Orders-specific data scale: keep the table and attached form contracts intact.
+             Only the table scrolls horizontally; labels and statuses may wrap. */
+          @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+            .ord-list{--ord-history-detail-size:18px}
+            .ord-page .ord-th,.ord-page .ord-subdate{font-size:16px}
+            .ord-page .ord-td,.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
+            .ord-page .ord-amount{font-size:20px}
+            .ord-page .ord-p,.ord-page .ord-aside,.ord-page .ord-request-action>p{font-size:22px}
+            .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px}
           }
 
           /* NO ENTRANCE ANIMATION OF ITS OWN, and the absence is the point: opacity:0 does not

@@ -408,6 +408,71 @@ try{
  // Exercise actual row actions with intercepted read-only fixture data.
  const orderPanelWidths=process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280];
  const panelOrder={orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'};
+ const orderTypeProfiles=process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[[1440,900,false]]:[[1440,900,false],[280,653,true],[320,800,true],[344,882,true],[390,844,true],[430,900,true],[720,900,true],[844,390,true],[900,1000,true],[740,900,true,'hinge']];
+ for(const [width,height,touch,hinge] of orderTypeProfiles){
+   await run('orders typography',width,async({page,calls,check})=>{
+     if(hinge){
+       const cdp=await page.context().newCDPSession(page);
+       await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false,screenWidth:width,screenHeight:height,displayFeature:{orientation:'vertical',offset:358,maskLength:24}});
+       await cdp.send('Emulation.setDevicePostureOverride',{posture:{type:'folded'}});
+     }
+     await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
+     const row=page.locator('.ord-table tbody tr').filter({hasText:'WD-ORD-QA0001'}).first();
+     await row.waitFor();
+     const due=page.locator('.ord-due-row').filter({hasText:'INV-QA-TYPE'});
+     await due.waitFor();
+     const mobile=width>=280&&width<=1024;
+     const expected=mobile?(width<=340?'20px':'22px'):'19px';
+     await check('Order history table and heading use readable type with local scroll',async()=>{
+       const sizes=await page.evaluate(()=>{
+         const size=s=>getComputedStyle(document.querySelector(s)).fontSize;
+         const t=document.querySelector('.ord-table'),wrap=document.querySelector('.ord-tablewrap');
+         return {head:size('.rh-head'),order:size('.ord-ordno'),amount:size('.ord-amount'),status:size('.ord-status-label'),date:size('.ord-subdate'),header:size('.ord-th'),due:size('.ord-due-row .ord-status'),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,table:t.getBoundingClientRect().width,wrap:wrap.getBoundingClientRect().width,overflow:getComputedStyle(wrap).overflowX};
+       });
+       assert.equal(sizes.order,mobile?'18px':'16px');assert.equal(sizes.amount,mobile?'20px':'17px');
+       assert.equal(sizes.status,mobile?'18px':'14px');assert.equal(sizes.date,mobile?'16px':'14px');assert.equal(sizes.header,mobile?'16px':'14px');
+       if(mobile){assert.equal(sizes.due,'18px');assert.ok(hinge?sizes.head==='34px':parseFloat(sizes.head)>=30&&parseFloat(sizes.head)<=44);}
+       assert.ok(sizes.scroll<=sizes.viewport+1&&sizes.overflow==='auto'&&sizes.table>=sizes.wrap-1,JSON.stringify(sizes));
+       assert.deepEqual(await page.locator('.ord-table thead th').allTextContents(),['Order #','Amount','Status','Actions']);
+     });
+     const inspect=async trigger=>{
+       await trigger.click();
+       const menu=page.getByRole('dialog',{name:'Order actions'});
+       await menu.waitFor();
+       const values=await menu.evaluate(el=>{
+         const style=n=>{const s=getComputedStyle(n);return {label:n.textContent.trim(),size:s.fontSize,weight:s.fontWeight,case:s.textTransform,font:s.fontFamily};};
+         const r=el.getBoundingClientRect();
+         return {titles:[...el.querySelectorAll('.orm-title,.orm-family-title')].map(style),
+           descriptions:[...el.querySelectorAll('.orm-sub')].map(style),search:getComputedStyle(el.querySelector('.orm-search')).fontSize,
+           rows:[...el.querySelectorAll('.orm-item')].map(n=>n.getBoundingClientRect().height),left:r.left,right:r.right,viewport:document.documentElement.clientWidth};
+       });
+       assert.ok(values.titles.length>0&&values.titles.every(t=>t.size===expected&&t.weight==='600'&&t.case==='none'&&t.font.includes('Inter')),JSON.stringify(values));
+       assert.ok(values.descriptions.length>0&&values.descriptions.every(t=>t.size===(mobile?'16px':'14px')&&t.weight==='400'),JSON.stringify(values.descriptions));
+       assert.equal(values.search,mobile?'18px':'16px');
+       assert.ok(values.rows.every(h=>h>=(mobile?52:46)-1));
+       assert.ok(values.left>=-1&&values.right<=values.viewport+1);
+       if(hinge)assert.ok(values.right<=359||values.left>=381,'Order Actions must not cross the fold hinge');
+       return menu;
+     };
+     await check('Every paid-order action and submenu uses shared menu roles',async()=>{
+       const menu=await inspect(row.locator('.orm-more'));
+       const labels=await menu.locator('.orm-title').allTextContents();
+       for(const label of ['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Leave Review','Subscribe','Referral','View Response','Review & Pay','Contribute'])assert.ok(labels.includes(label),label);
+       await menu.getByRole('searchbox',{name:'Search order actions'}).fill('Pickup Request');
+       const pickup=menu.locator('.orm-title').filter({hasText:'Pickup Request'});await pickup.waitFor();
+       assert.equal(await pickup.evaluate(el=>getComputedStyle(el).fontSize),expected);
+       await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+       await menu.waitFor({state:'hidden'});
+     });
+     await check('Review-only due menu shares the scale and retains exact invoice target',async()=>{
+       const menu=await inspect(due.locator('.orm-more'));
+       assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Review & Pay']);
+       assert.equal(await menu.getByRole('link',{name:'Review & Pay',exact:true}).getAttribute('href'),'/checkout/#due=qa-invoice-type');
+       await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+     });
+     assert.ok(!calls.some(c=>/prepare|submit|verify-callback|upload|resume/.test(c.action)),'Menu typography inspection never starts a payment or write');
+   },{orderForms:true,orders:[panelOrder],dues:[{invoiceId:'qa-invoice-type',invoiceNumber:'INV-QA-TYPE',amountPaise:12345,currency:'INR'}],touch,height});
+ }
  for(const width of orderPanelWidths){
    await run('order form surfaces',width,async({page,calls,check})=>{
      const items=[
