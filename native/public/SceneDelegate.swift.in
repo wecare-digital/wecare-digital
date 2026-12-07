@@ -1,0 +1,90 @@
+import UIKit
+import WebKit
+
+// Connected QA only. No CAPBridgeViewController, no script message handlers,
+// no copied cookies, no TLS trust override, no cross-origin credential proxy.
+final class PublicOriginController: UIViewController, WKNavigationDelegate {
+    private let origin = URL(string: "__ORIGIN__")!
+    private var web: WKWebView!
+    private func allowed(_ url: URL) -> Bool {
+        let p = url.path
+        return url.scheme == "https" && url.host == origin.host
+          && (url.port ?? 443) == (origin.port ?? 443)
+          && url.user == nil && url.password == nil
+          && p != "/workspace" && !p.hasPrefix("/workspace/")
+          && p != "/admin" && !p.hasPrefix("/admin/")
+    }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        #if DEBUG
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false
+        web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = self
+        web.allowsBackForwardNavigationGestures = true
+        web.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .white
+        view.addSubview(web)
+        NSLayoutConstraint.activate([
+            web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        ])
+        // Allow only exact-origin fixture/preview resources, including subresources.
+        let host = NSRegularExpression.escapedPattern(for: origin.absoluteString)
+        let rules: [[String: Any]] = [
+            ["trigger": ["url-filter": ".*"], "action": ["type": "block"]],
+            ["trigger": ["url-filter": "^" + host + "/"], "action": ["type": "ignore-previous-rules"]]
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: rules),
+              let json = String(data: data, encoding: .utf8) else { return }
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "public-origin-qa", encodedContentRuleList: json) { [weak self] list, error in
+            guard let self = self, let list = list, error == nil else { return }
+            DispatchQueue.main.async {
+                self.web.configuration.userContentController.add(list)
+                self.web.load(URLRequest(url: self.origin.appendingPathComponent("auth/")))
+            }
+        }
+        #endif
+    }
+    // Synthetic fixture evidence only. Never evaluate or persist any credentials.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        #if DEBUG
+        guard origin.host == "localhost" else { return }
+        pollFixtureTitle(attempts: 60)
+        #endif
+    }
+    private func pollFixtureTitle(attempts: Int) {
+        guard attempts > 0 else { return }
+        web.evaluateJavaScript("document.title") { [weak self] value, error in
+            guard let self = self else { return }
+            if let title = value as? String, ["AUTH_ORIGIN_PROBE_PASSED", "AUTH_ORIGIN_PROBE_FAILED"].contains(title) {
+                let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("native-auth-qa.txt")
+                try? title.write(to: file, atomically: true, encoding: .utf8)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.pollFixtureTitle(attempts: attempts - 1) }
+            }
+        }
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+        if allowed(url), navigationAction.targetFrame != nil { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        if navigationAction.navigationType == .linkActivated, url.scheme == "https",
+           url.user == nil, url.password == nil, !allowed(url) {
+            UIApplication.shared.open(url)
+        }
+    }
+}
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        window = UIWindow(windowScene: windowScene)
+        window?.rootViewController = PublicOriginController()
+        window?.makeKeyAndVisible()
+    }
+}
