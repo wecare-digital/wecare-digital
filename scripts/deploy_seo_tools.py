@@ -52,6 +52,9 @@ ENV_VARS = {
     # Derived-SEO cost posture (seo_config.py). FREE is the fail-safe default: the deterministic
     # engine and the scheduled freshness check need nothing more.
     "COST_MODE": "FREE",
+    # Google Business Profile read (business_profile.py). Switched on 2026-12-07 at the
+    # owner's request; it returns no data until Google grants Basic API Access.
+    "GBP_LOCALBUSINESS_ENABLED": "true",
 }
 
 

@@ -35,15 +35,6 @@ export const featureFlags = {
    */
   invoiceDownload: flag( process.env.NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD ),
 
-  /**
-   * The attributed "Leave a review" action on /orders/. It opens a customer-initiated
-   * WhatsApp message carrying the order reference. The public menu's unattributed Leave Review
-   * action is always available through REVIEW_ENTRY_URL and is not controlled by this flag.
-   *
-   * OFF until the per-order attribution flow is ready end to end. With it OFF, /orders/
-   * renders no review row. This gates a link, never a send.
-   */
-  reviewCta: flag( process.env.NEXT_PUBLIC_ENABLE_REVIEW_CTA ),
 } as const;
 
 

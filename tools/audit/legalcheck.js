@@ -144,6 +144,20 @@ function loadTs ( relative ) {
   }
   if ( publicPolicyDetailsForRoute( '/' ) === null && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Home and embedded policy exclusions preserved' );
   else bad( 'unexpected duplicate or Home policy disclosure' );
+  const { EMBEDDED_POLICY_ROUTES } = loadTs( 'src/content/publicPolicyDetails.ts' );
+  const { pages } = require( path.join( REPO, 'config/public-pages.json' ) );
+  for ( const { path: route } of pages ) {
+    if ( route === '/' || EMBEDDED_POLICY_ROUTES.has( route ) ) continue;
+    const policy = publicPolicyDetailsForRoute( route );
+    if ( policy && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof policy[key] === 'string' && policy[key].trim() ) ) ok( `public route policy: ${route}` );
+    else bad( `missing public route policy: ${route}` );
+  }
+  const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/air', '/elsewhere/rail', '/elsewhere/cruise' ];
+  for ( const route of draftRoutes ) {
+    const policy = publicPolicyDetailsForRoute( route );
+    if ( policy && /No payment is (?:offered|required) (?:on|for) this page/.test( policy.refunds ) ) ok( `unpublished service policy: ${route}` );
+    else bad( `unpublished service must not imply a payable offer: ${route}` );
+  }
   const { productPolicyCopy } = loadTs( 'src/content/productCommerce.ts' );
   if ( /tracking itself is free/i.test( productPolicyCopy( 'shipments-track', 'Shipment Track' ).refunds ) ) ok( 'free shipment tracking does not inherit paid refund copy' );
   else bad( 'shipment tracking refund policy is not free-specific' );

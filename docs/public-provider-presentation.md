@@ -9,7 +9,7 @@ Decided 2026-12-06 by the owner. WECARE.DIGITAL has an offline agreement with Go
 | Surface | What is hidden | Where |
 | --- | --- | --- |
 | /contact/ keyed map | Google logo, "Map data ©Google" strip, Terms, Report a map error, Keyboard shortcuts | `src/components/ContactLocation.tsx`, scoped CSS under `.cl[data-google-attribution-exemption="true"] .cl-frame` |
-| /contact/ keyless iframe fallback | Bottom credit strip, cropped: the iframe is drawn 32px taller inside `.cl-map` (overflow hidden), and `.cl-lock` covers the whole frame | `src/components/ContactLocation.tsx` |
+| /contact/ keyless iframe fallback | Bottom credit strip and the corner satellite/camera controls, cropped: the iframe is drawn 72px larger on the top and bottom inside `.cl-map` (overflow hidden), so the pin stays centred, and `.cl-lock` covers the whole frame | `src/components/ContactLocation.tsx` |
 | /atmos/nano-climate/ maps | The same Google credits on the side and legacy map canvases | `src/components/VayuLokLive.tsx`, CSS under `.vl-live[data-google-attribution-exemption="true"]` |
 | Nano Climate Air/Weather readings (current, detail, forecast/history) | "Google Maps" plus "Source: Includes ... data from Google", and the JP/KR Weathernews lines | `src/components/VayuLokAttribution.tsx` returns `null` |
 | Places search results | The "Google Maps" credit next to the result count | `src/components/VayuLokLive.tsx` (4 places), `src/components/VayuLokCompare.tsx` |
