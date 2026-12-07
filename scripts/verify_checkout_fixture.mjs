@@ -657,12 +657,12 @@ async function runAppointmentGate(browser){
     const shell=dropdown.locator('[data-public-picker-search]');
     assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
     await search.focus();
-    // Match the gallery's condition-based focus observation. A synchronous
-    // sample can see the initial lime underline while the portal settles.
-    // Still fail if the real focused search never reaches the approved grey.
-    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
+    // Measure the current connected search design, not the retired underline.
+    // Some engines report a nonzero computed width with outline-style:none;
+    // this is unpainted. Require real focus and no painted perimeter.
+    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
     try {
-      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineStyle==='none' && getComputedStyle(el.parentElement).outlineWidth==='0px',await search.elementHandle(),{timeout:5000});
+      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineStyle==='none',await search.elementHandle(),{timeout:5000});
     } catch (error) {
       const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
       throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});

@@ -49,7 +49,7 @@ try{
         const layout=await panel.evaluate(el=>{
           const p=getComputedStyle(el),r=el.getBoundingClientRect(),search=el.querySelector('.wc-search'),s=getComputedStyle(search),input=search.querySelector('input'),i=getComputedStyle(input),row=el.querySelector('.wc-row[aria-selected="true"]'),q=getComputedStyle(row),b=row.getBoundingClientRect(),footer=getComputedStyle(el.querySelector('.wc-more'));
           return {panel:{radius:p.borderRadius,background:p.backgroundColor,shadow:p.boxShadow,inside:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1},
-            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth},
+            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth},
             row:{radius:q.borderRadius,background:q.backgroundColor,height:b.height,inset:Math.min(b.left-r.left,r.right-b.right)},footer:{background:footer.backgroundColor}};
         });
         assert.equal(layout.panel.radius,'13px',tag+' panel radius');

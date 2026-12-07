@@ -164,7 +164,7 @@ try {
         const parent=el.parentElement, style=getComputedStyle(parent), inputStyle=getComputedStyle(el), bounds=parent.getBoundingClientRect();
         const buttons=[...parent.querySelectorAll(':scope > button.public-search-clear,:scope > button.voice-search-mic')];
         const controls=[el,...buttons].map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderTopLeftRadius};});
-        return {radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+        return {radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
       assert.equal(idle.radius,'13px','Rounded unified frame');
@@ -186,10 +186,7 @@ try {
       // Require actual focus and the approved frame without a dark perimeter.
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(255, 255, 255)', await search.elementHandle());
-      if (!scenario.forcedColors) await page.waitForFunction(el => {
-        const style = getComputedStyle(el.parentElement);
-        return style.outlineStyle === 'none' && style.outlineWidth === '0px';
-      }, await search.elementHandle(), { timeout: 5000 });
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).outlineStyle === 'none', await search.elementHandle());
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(255, 255, 255)','Shared white frame');
@@ -197,9 +194,13 @@ try {
         assert.equal(idle.underlineColor,'rgb(209, 244, 112)','Lime top accent');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Accent retained during focus');
         assert.equal(focused.outlineStyle,'none','No dark focus border');
-        assert.equal(focused.outlineWidth,'0px');
+        // Newer engines preserve the computed width of an unpainted outline.
+        // sharedSurface measures its painted width; still reject any visible ring.
+        assert.equal(focused.outlineWidth,'0px','No painted focus outline');
         assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
+      } else {
+        assert.ok(!['none','hidden'].includes(focused.outlineStyle)&&parseFloat(focused.outlineWidth)>=2,'Forced-colours search retains a visible outline');
       }
       await assertRoundedSearch('focus');
       assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused placeholder hidden');
@@ -234,8 +235,12 @@ try {
       assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
       await combo.focus();
       assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
-      if (!scenario.forcedColors) await page.waitForFunction(el=>getComputedStyle(el.parentElement).outlineColor==='rgb(26, 58, 42)',await combo.elementHandle());
-      if (!scenario.forcedColors) assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(242, 249, 222)','Compact picker shares search surface');
+      if (!scenario.forcedColors) {
+        await page.waitForFunction(el=>getComputedStyle(el.parentElement).outlineStyle==='none',await combo.elementHandle());
+        assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(242, 249, 222)','Compact picker shares search surface');
+      } else {
+        assert.ok(await combo.evaluate(el=>{const s=getComputedStyle(el.parentElement);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;}),'Forced-colours picker retains system focus');
+      }
       await combo.fill('zzzzzz-no-match');
       await gallery.locator('.public-picker-empty').waitFor({state:'visible'});
       assert.equal(await gallery.locator('.public-picker-list').getByRole('option').count(),0,'No fabricated matches');
@@ -251,7 +256,7 @@ try {
       assert.equal(await matchedOption.getAttribute('aria-selected'),'false','Active result is not yet the committed selection');
       assert.equal(await combo.getAttribute('aria-activedescendant'),await matchedOption.getAttribute('id'),'Keyboard active descendant matches the real result');
       if (!scenario.forcedColors) assert.equal(await matchedOption.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));return getComputedStyle(el).backgroundColor}),'rgb(209, 244, 112)','Active matching option uses brand lime');
-      else assert.ok(await matchedOption.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Forced-colors active option remains visible');
+      else assert.ok(await matchedOption.evaluate(el=>(()=>{const s=getComputedStyle(el);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;})()),'Forced-colors active option remains visible');
       await audit('open filtered picker');
       await combo.press('Enter');
       assert.match(await trigger.innerText(), /Humidity/);
@@ -276,7 +281,7 @@ try {
       await slider.focus(); await slider.press('Home'); await slider.press(scenario.rtl ? 'ArrowLeft' : 'ArrowRight');
       assert.equal(await slider.inputValue(), '1');
       assert.equal(await slider.getAttribute('aria-valuetext'), '1 percent');
-      assert.ok(await slider.evaluate(el => parseFloat(getComputedStyle(el.nextElementSibling).outlineWidth) >= 2), 'Keyboard slider focus must remain visible');
+      assert.ok(await slider.evaluate(el => {const s=getComputedStyle(el.nextElementSibling);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;}), 'Keyboard slider focus must remain visible');
       assert.ok(await gallery.getByRole('slider', { name: 'Disabled opacity' }).isDisabled());
       const progress = gallery.getByRole('progressbar', { name: 'Sample humidity' });
       assert.equal(await progress.getAttribute('aria-valuenow'), '64');
