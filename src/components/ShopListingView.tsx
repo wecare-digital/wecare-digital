@@ -9,7 +9,7 @@ import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
 import BrandLockup from './BrandLockup';
-import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE } from '../lib/publicHeroRotation';
+import { PUBLIC_SHELF_CARD_PALETTE as SHOP_CARD_PALETTE, PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
@@ -205,7 +205,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   return (
     <RotatingHero
       frame="Shop"
-      words={ [] }
+      decorativeRotation
+      words={ PUBLIC_TASK_HERO_WORDS.shop }
       ariaLabel="WECARE.DIGITAL shop"
     >
       <div className="shop-in">

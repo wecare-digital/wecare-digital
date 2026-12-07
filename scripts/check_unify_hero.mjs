@@ -149,3 +149,47 @@ test('acceptance includes portrait, landscape, unfolded and actual hinge emulati
   assert.match(audit,/Fold hinge emulation did not activate/);
   assert.match(audit,/Home actual next section gap mismatch/);
 });
+
+const taskLabels = {
+  auth: ['verify', 'review', 'update', 'continue'],
+  shop: ['products', 'services', 'requests', 'contributions'],
+  orders: ['orders', 'payments', 'invoices', 'purchases'],
+  paymentStatus: ['status', 'verification', 'details', 'next steps'],
+  paymentRecovery: ['payment status', 'verification', 'details', 'next steps'],
+  invoice: ['invoice', 'amount', 'details', 'review'],
+  '/udyam-bids/': ['Tender discovery', 'Tender tracking', 'Availability', 'Not launched'],
+  '/get-kosh/': ['Prepaid cards', 'Service information', 'Availability', 'Not launched'],
+};
+for (const [surface, labels] of Object.entries(taskLabels)) test(`${surface} has exactly four truthful Home-colour cues`, () => {
+  const words = rotation.PUBLIC_TASK_HERO_WORDS?.[surface];
+  assert.ok(words, `Missing rotating vocabulary: ${surface}`);
+  assert.deepEqual(words.map(w => w.word), labels);
+  assert.equal(new Set(labels).size, 4);
+  assert.deepEqual(colours(words.map((_, i) => rotation.heroWordAt(words, i))), paint);
+  assert.equal(words.length * rotation.HERO_ROTATION_INTERVAL_MS, 9600);
+});
+
+test('customer task and holding routes bind the shared four-slot vocabulary without losing fixed state headings', () => {
+  const surfaces = {
+    'src/pages/auth.tsx': 'auth',
+    'src/components/ShopListingView.tsx': 'shop',
+    'src/components/orders/OrdersPage.tsx': 'orders',
+    'src/pages/checkout/status.tsx': 'paymentStatus',
+    'src/components/cart/CheckoutActive.tsx': 'paymentRecovery',
+    'src/components/cart/CheckoutDue.tsx': 'invoice',
+  };
+  for (const [path, key] of Object.entries(surfaces)) {
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes('PUBLIC_TASK_HERO_WORDS.' + key), path);
+    assert.doesNotMatch(source, /words\s*[:=]\s*(?:\{\s*)?\[\s*\]/, path);
+    assert.ok(source.includes('decorativeRotation'), path);
+  }
+  const upcoming = readFileSync('src/components/public/UpcomingProductPage.tsx', 'utf8');
+  assert.ok(upcoming.includes('PUBLIC_TASK_HERO_WORDS[path]'));
+  assert.ok(upcoming.includes('Not launched') && upcoming.includes('decorativeRotation'));
+  assert.ok(readFileSync('src/pages/auth.tsx','utf8').includes("review ? 'Customer details' : 'Sign in'"));
+  assert.ok(readFileSync('src/pages/checkout/status.tsx','utf8').includes('frame={ copy.title }'));
+  assert.ok(readFileSync('src/pages/checkout/success.tsx','utf8').includes("export { default } from './status'"));
+  assert.ok(readFileSync('src/components/RotatingHero.tsx','utf8').includes('homeRhythm = true'));
+  assert.doesNotMatch(readFileSync('src/pages/404.tsx','utf8'), /Rotating(?:Hero|Pill)/);
+});

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import RotatingHero from '../components/RotatingHero';
+import { PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import PublicNotice from '../components/public/PublicNotice';
 import { DEFAULT_DIAL_CODE, DIAL_CODES, isValidNationalLength } from '../lib/dialCodes';
 import { rankNavigation } from '../lib/navigationSearch';
@@ -322,7 +323,8 @@ const AuthPage: React.FC = () => {
       <RotatingHero
         ariaLabel="WECARE.DIGITAL sign in"
         frame={ review ? 'Customer details' : 'Sign in' }
-        words={ [] }
+        decorativeRotation
+        words={ PUBLIC_TASK_HERO_WORDS.auth }
         mobileFoundation
         compact
       >

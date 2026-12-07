@@ -8,6 +8,7 @@ import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { requestHref } from '../../lib/orderActionRoute';
 import { CHECKOUT_PATH, checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import RotatingHero from '../RotatingHero';
+import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
 type State = 'loading' | 'signed-out' | 'review' | 'error';
@@ -71,7 +72,7 @@ export default function CheckoutActive (): React.ReactElement {
     return () => { live = false; controller.abort(); };
   }, [ revision ] );
   return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero ariaLabel="Payment recovery" frame="Payment status" words={ [] } compact>
+    <RotatingHero ariaLabel="Payment recovery" frame="Payment status" decorativeRotation words={ PUBLIC_TASK_HERO_WORDS.paymentRecovery } compact mobileFoundation>
       <section className="co-card unified-checkout-container" aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Sign in to check your payments.'

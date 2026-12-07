@@ -2,10 +2,11 @@ import Head from 'next/head';
 import React from 'react';
 import PageShell from './PageShell';
 import RotatingHero from '../RotatingHero';
+import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 
 interface UpcomingProductPageProps {
   name: string;
-  path: string;
+  path: '/udyam-bids/' | '/get-kosh/';
   description: string;
   subject: string;
 }
@@ -20,8 +21,9 @@ export default function UpcomingProductPage( { name, path, description }: Upcomi
       <RotatingHero
         badgeLabel={ `${name} by WECARE.DIGITAL` }
         ariaLabel={ name }
-        frame={ name }
-        words={ [{ word: 'Not launched', tint: '#ede9fe', dot: '#9849e8' }] }
+        frame={ `${name} — Not launched` }
+        decorativeRotation
+        words={ PUBLIC_TASK_HERO_WORDS[path] }
         sub={ description }
         mobileFoundation
       />
