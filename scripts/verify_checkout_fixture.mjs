@@ -498,15 +498,15 @@ async function runScenario(browser,width,mode) {
       const corners=node=>{const s=getComputedStyle(node);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius];};
       return {input:corners(el),shell:shell?corners(shell):null,underline:shell?getComputedStyle(shell).borderBottomWidth:null};
     });
-    const assertSquareOrderSearch=async()=>{
+    const assertRoundedOrderSearch=async()=>{
       const g=await searchGeometry();
-      assert.deepEqual(g.input,['0px','0px','0px','0px'],'Orders search input square corners');
-      assert.deepEqual(g.shell,['0px','0px','0px','0px'],'Orders unified search surface square corners');
-      assert.equal(g.underline,'2px','Orders unified search surface underline');
+      assert.deepEqual(g.input,['9px','9px','9px','9px'],'Orders search input rounded corners');
+      assert.deepEqual(g.shell,['13px','13px','13px','13px'],'Orders unified search frame');
+      assert.equal(g.underline,'1px','Orders quiet frame edge');
     };
-    await assertSquareOrderSearch();
+    await assertRoundedOrderSearch();
     await searchActions.focus();
-    await assertSquareOrderSearch();
+    await assertRoundedOrderSearch();
     await searchActions.fill('Submit Request');
     const submitRequest = menu.getByRole('link',{name:/Submit Request/});
     assert.ok(await submitRequest.isVisible());
@@ -644,14 +644,14 @@ async function runAppointmentGate(browser){
     // Match the gallery's condition-based focus observation. A synchronous
     // sample can see the initial lime underline while the portal settles.
     // Still fail if the real focused search never reaches the approved grey.
-    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.borderBottomColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
+    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.outlineColor,outline:s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
     try {
-      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).borderBottomColor==='rgb(107, 114, 128)',await search.elementHandle(),{timeout:5000});
+      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineColor==='rgb(26, 58, 42)',await search.elementHandle(),{timeout:5000});
     } catch (error) {
       const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
       throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
     }
-    const expectedSearchSkin={radius:'0px',bg:'rgb(242, 249, 222)',bottom:'2px',color:'rgb(107, 114, 128)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
+    const expectedSearchSkin={radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',color:'rgb(26, 58, 42)',outline:'2px',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
     assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
 
     await search.fill('not-a-real-option');
@@ -664,7 +664,7 @@ async function runAppointmentGate(browser){
     assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
     const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
     assert.ok(row.height>=48,'Result remains a full-size touch target');
-    assert.equal(row.bg,'rgb(242, 249, 222)','Keyboard-highlighted match uses soft lime');
+    assert.equal(row.bg,'rgb(209, 244, 112)','Keyboard-highlighted match uses brand lime');
     await search.press('Enter');
     assert.match(await picker.textContent(),/Apollo Hospitals/);
     assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Apollo Hospitals');

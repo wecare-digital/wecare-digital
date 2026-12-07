@@ -457,7 +457,7 @@
 :root:has([data-public-auth-button-theme="active"]) .public-form-select .ui-select-trigger[aria-expanded="true"] { background: var(--public-task-field-surface); outline: var(--public-form-focus-width) solid var(--public-form-focus-color); outline-offset: var(--public-form-focus-offset); }
 :root:has([data-public-auth-button-theme="active"]) .country-panel {
   border-block-start: 3px solid var(--public-brand-lime);
-  border-radius: var(--public-popover-radius);
+  border-radius: var(--public-search-shell-radius);
   box-shadow: 0 6px 18px rgba(16,32,24,.10);
 }
 :root:has([data-public-auth-button-theme="active"]) .country-row {
@@ -483,7 +483,7 @@
 :root:has([data-public-auth-button-theme="active"]) .ui-popover.public-checkout-select {
   border: 1px solid var(--public-hairline);
   border-block-start: 3px solid var(--public-brand-lime);
-  border-radius: var(--public-popover-radius);
+  border-radius: var(--public-search-shell-radius);
   background: var(--public-bg);
   box-shadow: 0 6px 18px rgba(16,32,24,.10);
   padding: 4px 6px 0;
@@ -503,7 +503,7 @@
   overflow-wrap: anywhere;
 }
 :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[data-active="true"]:not([aria-selected="true"]):not([aria-disabled="true"]),
-:root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option:not([aria-selected="true"]):not([aria-disabled="true"]):hover { background: var(--public-nav-hover); }
+:root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option:not([aria-selected="true"]):not([aria-disabled="true"]):hover { background: var(--public-brand-lime); }
 :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
   background: var(--public-brand-lime);
   box-shadow: none;
@@ -521,10 +521,10 @@
   background: var(--public-search-field-surface);
   border-radius: var(--public-search-field-radius);
 }
-.public-checkout-select .public-select-search:focus-within { border-block-end-color: var(--public-search-focus-underline); }
+.public-checkout-select .public-select-search:focus-within { outline:2px solid var(--public-brand-green); outline-offset:-2px; }
 .public-checkout-select .public-select-search input {
   flex: 1 1 68px; min-width: 0; width: 0; min-height: 44px;
-  padding: 0; margin: 0; border: 0; border-radius: 0;
+  padding: 0; margin: 0; border: 0; border-radius: var(--public-search-field-radius);
   background: transparent; color: var(--public-brand-green);
   font: 600 var(--public-supporting-size)/1.4 var(--font-sans); box-shadow: none; outline: 0;
 }

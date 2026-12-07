@@ -4604,7 +4604,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-air-aqi-number{font-size:var(--vl-hero-size);line-height:var(--public-hero-leading);font-weight:var(--public-hero-weight);letter-spacing:var(--public-hero-tracking);color:var(--green)!important}
         .vl-live-clock-layout .vl-live-air-gauge-word{font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
         .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)}
-        .vl-live-suggestion-panel{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;background:#fff;border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:8px;padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .vl-live-suggestion-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
@@ -4691,7 +4691,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=false]:hover{background:var(--public-hover-surface)}
         /* Optional Route uses the same shared search shell as world time. */
-        .vl-live-clock-layout .vl-live-suggestion-panel{border:0;border-radius:8px;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .vl-live-clock-layout .vl-live-suggestion-panel{border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow)}
         .vl-live-clock-layout .vl-live-suggestion-count{border:0}
         .vl-live-clock-layout .vl-live-amount-line{border:0;border-radius:8px;background:#f3f5f0;padding:0 12px}
         .vl-live-clock-layout .vl-live-amount-line:focus-within{outline:2px solid var(--green);outline-offset:1px}
@@ -4765,8 +4765,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill.is-active){background:var(--public-brand-lime);box-shadow:none}
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-section :global(.vl-ui-compact-pill:not(.is-active):hover){background:var(--public-hover-surface)}
         .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-trigger){min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight)}
-        .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search){border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent}
-        .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search:focus-within){outline:none;box-shadow:var(--public-search-focus-shadow)}
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search:focus-within),.vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill.is-active){outline:2px solid Highlight;outline-offset:-2px}}
 
         .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
@@ -4877,8 +4875,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{min-height:var(--public-search-compact-height);font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green)}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input:focus-visible{outline:none}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-trigger){min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search){border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search:focus-within){outline:none;box-shadow:var(--public-search-focus-shadow)}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result{margin:0;padding:4px 0 0;min-height:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference{margin:16px 0 0;padding:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
@@ -5335,7 +5331,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace :global(.public-picker-trigger){background:transparent;border:0;border-bottom:2px solid var(--public-brand-lime);border-radius:0;padding-inline:4px;min-height:52px;box-shadow:none}
         .vl-live-connected-workspace :global(.public-picker-count),.vl-live-connected-workspace :global(.public-picker-footer),.vl-live-connected-workspace .vl-live-suggestion-count>span[role=status]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .vl-live-connected-workspace :global(.public-picker-label),.vl-live-connected-workspace :global(.public-picker-list button>span){overflow-wrap:break-word;word-break:normal}
-        .vl-live-connected-workspace :global(.public-picker-search){background:var(--public-lime-tint,#f2f9de);border:0}
         .vl-live-connected-workspace :global(.public-picker-panel){background:var(--public-bg);border:0;z-index:80}
         .vl-live-connected-workspace :global(.public-picker-list button){min-height:48px}
         .vl-live-connected-workspace :global(.public-picker.is-compact-currency .public-picker-label){flex-wrap:wrap;white-space:normal;overflow:visible}
@@ -5454,7 +5449,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-hero-clock{min-width:0;align-self:center;margin:0}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{align-self:stretch;margin:28px 0 0;width:100%;max-width:none}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:17px 0 0;align-self:stretch;width:100%;min-width:0;max-width:100%;container-type:inline-size}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{padding:0;min-height:var(--public-search-compact-height);box-shadow:none}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{min-height:var(--public-search-compact-height)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
@@ -5544,7 +5539,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px;padding:0}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:16px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head small{font-size:13px;color:#536259;font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>small{font-size:12px;color:#536259}
