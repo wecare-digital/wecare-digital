@@ -31,9 +31,10 @@ try {
       assert.equal(await panel.evaluate(el => getComputedStyle(el).borderRadius),'13px');
       await search.focus();
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor),'rgb(209, 244, 112)');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineColor),'rgb(26, 58, 42)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'none');
+      if(await search.evaluate(el=>el.matches(':focus-visible')))assert.match(await search.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'2px');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(255, 255, 255)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');

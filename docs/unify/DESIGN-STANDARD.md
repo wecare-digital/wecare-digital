@@ -231,3 +231,8 @@ Reading refinement: remove empty migrated Markdown markers and empty rich struct
 ### Approved menu refinement — 7 December 2026
 
 Use the same shared search skin and stationary header with quiet separator on Home and every desktop/mobile public menu. The menu's native body scrolls independently, with outer scrolling available at extreme reflow. Keep all existing navigation artwork, 24px icon footprint, typography, logo, active lime rows, hierarchy, cart, login gate and legal/external exceptions. The "More products" continuation uses the shared pale-lime surface with its original lime circle and downward double-chevron, full width, minimum 44px target and no empty row when hidden. No new hero, colour or animation changes. Search result/clear/voice semantics and localized labels remain intact. Verify the actual exported responsive menu, not just the source contract.
+
+
+### Search refinement — 7 December 2026
+
+Use the pale-lime #F3F9E0 default and #EBF5D2 active tonal surface with a stable lime accent and 10px field corners. Use existing homepage Inter body typography tokens and preserve compact density. Replace the dark outer search keyboard outline with an accessible inner focus line, retain forced-colours outlines. The #3032 stationary menu header, quiet separator, original icons and full-width continuation remain intact. Rank genuine lexical matches before typo fallback; group by actual menu hierarchy and highlight literal matched text. See docs/public-control-foundation.md.

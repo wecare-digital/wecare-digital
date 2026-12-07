@@ -10,7 +10,7 @@ const block = selector => {
   return css.slice(start, css.indexOf('}', start));
 };
 assert.match(tokens, /--public-search-field-radius:\s*10px\s*;/, 'Search-only corner radius');
-assert.match(tokens, /--public-search-field-surface:\s*#f3f9df\s*;/i, 'Pale lime resting surface');
+assert.match(tokens, /--public-search-field-surface:\s*#f3f9e0\s*;/i, 'Pale lime resting surface');
 for (const selector of ['[data-public-search-field]', '[data-public-picker-search]']) {
   const idle = block(selector);
   assert.match(idle, /border-radius:\s*var\(--public-search-field-radius\)/, selector + ' radius');
@@ -19,8 +19,9 @@ for (const selector of ['[data-public-search-field]', '[data-public-picker-searc
   assert.match(idle, /box-shadow:\s*none/, selector + ' flat resting state');
   const active = block(selector + ':focus-within');
   assert.match(active, /border-color:\s*var\(--public-brand-lime\)/, selector + ' active lime border');
-  assert.match(active, /background:\s*var\(--public-bg\)/, selector + ' active white surface');
+  assert.match(active, /background:\s*var\(--public-search-active-surface\)/, selector + ' active tonal surface');
 }
+assert.match(tokens, /--public-search-active-surface:\s*#ebf5d2\s*;/i, 'Active tonal search surface');
 const mic = block('[data-public-search-field] > button.voice-search-mic');
 assert.match(mic, /border-radius:\s*50%/, 'Circular microphone');
 assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microphone fill');
