@@ -37,3 +37,9 @@ test('menu insertion and reordering update automatically; non-menu commerce rema
   assert.ok(rows.some(r=>r.slug==='contribute'));
   assert.ok(rows.some(r=>r.slug==='climate'));
 });
+
+test('nested menu links retain their declared order rather than catalogue data order',()=>{
+  const tree=[{sections:[{heading:'Products',links:[{label:'Family',href:'/family/',children:[{label:'Second',href:'/family/b/'},{label:'First',href:'/family/a/'}]}]}]}];
+  const rows=[row('a','First','/family/a/'),row('b','Second','/family/b/'),row('root','Family','/family/')];
+  assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,[],resolve).map(r=>r.slug),['root','b','a']);
+});
