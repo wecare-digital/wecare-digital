@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useActionCopy } from '../hooks/useActionCopy';
+import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, stashCustomerMenuAction } from '../lib/customerMenuActions';
 import { useCustomerMenuQuickSend } from '../hooks/useCustomerMenuQuickSend';
 import { whatsappShareHref } from '../config/share';
@@ -47,6 +48,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ canCopy, setCanCopy ] = useState( false );
 
   const rootRef = useRef<HTMLElement | null>( null );
+  usePublicMotionReveal( rootRef );
   const contributeTriggerRef = useRef<HTMLButtonElement | null>( null );
   const shareTriggerRef = useRef<HTMLButtonElement | null>( null );
 
@@ -326,7 +328,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           border:2px solid var(--public-hairline);background:#fff;color:var(--public-brand-green);
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
-          transition:background-color .18s,border-color .18s,transform .18s,box-shadow .18s;
+          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
         }
         .ps-action:hover{
           border-color:var(--public-brand-green);background:var(--public-hover-surface);transform:none;
@@ -337,7 +339,17 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-contribute{background:#eef7d6;border-color:var(--public-brand-green)}
         .ps-subscribe{background:var(--public-brand-lime);border-color:var(--public-brand-green)}
         .ps-subscribe:hover{background:var(--public-hover-surface)}
-        .ps-action:active{transform:translateY(0)}
+        /* Existing artwork and surfaces stay intact; motion only. */
+        @media(prefers-reduced-motion:no-preference){
+          .public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
+          .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .2s backwards}
+          .public-share[data-public-motion-in] .ps-subscribe{animation-delay:.32s}
+          .public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.44s}
+          @keyframes ps-eyebrow-enter{from{opacity:.3;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+          @keyframes ps-icon-enter{from{opacity:.35;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+        }
+        @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
+        .ps-action:active{transform:translateY(0);translate:none}
         .ps-action:focus-visible,.ps-menu-item:focus-visible{
           outline:3px solid var(--public-brand-green);outline-offset:3px;
         }

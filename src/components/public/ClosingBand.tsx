@@ -68,6 +68,11 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           margin:0 0 14px;font-size:14px;font-weight:700;
           letter-spacing:.08em;text-transform:uppercase;color:var(--public-brand-green);
         }
+        /* Only Home's existing Everyday Bharat eyebrow joins its existing scroll reveal. */
+        @media(prefers-reduced-motion:no-preference){
+          .cb.home-close.is-armed.is-in .cb-eyebrow{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
+          @keyframes cb-eyebrow-enter{from{opacity:.3;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+        }
         .cb-title{
           margin:0 0 16px;max-width:19ch;
           font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
