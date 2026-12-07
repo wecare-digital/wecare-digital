@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { editorialCardSlot, PUBLIC_SHELF_CARD_PALETTE } from '../src/lib/publicHeroRotation.ts';
+import { auditPostHtml } from './blog_archive_audit.mjs';
 import { cleanReadingText, parseReadingText, readingText, readingSections, readingContents } from '../src/lib/blog-reading.ts';
 
 test('known migration spaces and hard breaks disappear without decoding arbitrary HTML',()=>{
@@ -149,4 +150,18 @@ test('long plain prose reflow does not break abbreviations or lose punctuation',
   assert.ok(blocks.length>1);
   assert.equal(blocks.map(readingText).join(' '),original);
   assert.ok(blocks.every(b=>!readingText(b).endsWith('Dr.')));
+});
+
+test('static archive audit checks source identity, card count and actual palette without treating no subheading as a failure',()=>{
+  const slug='sample-editorial';
+  const pair=PUBLIC_SHELF_CARD_PALETTE[editorialCardSlot(slug,0)];
+  const post={slug,title:'A & B',content:'First paragraph.\nSecond paragraph.'};
+  const html='<article class="article-shell"><h1 class="post-title">A &amp; B</h1><div data-public-reading-cards=""><div class="reading-card" data-article-card-slot="'+editorialCardSlot(slug,0)+'" style="--blog-card-fill:'+pair.fill+';--blog-card-accent:'+pair.accent+'"><p>First paragraph.</p><p>Second paragraph.</p></div></div></article><script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:{post}}})+'</script>';
+  const row=auditPostHtml(html,'post/'+slug+'/index.html');
+  assert.deepEqual(row.failures,[]);
+  assert.deepEqual(row.review,[]);
+  assert.equal(row.paragraphs,2);
+  assert.equal(row.cards,1);
+  assert.ok(auditPostHtml(html.replace('--blog-card-fill:'+pair.fill,'--blog-card-fill:#000000'),'post/'+slug+'/index.html').failures.length);
+  assert.ok(auditPostHtml(html,'post/wrong/index.html').failures.length);
 });
