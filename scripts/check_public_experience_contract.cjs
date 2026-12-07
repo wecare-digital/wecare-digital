@@ -90,5 +90,5 @@ assert.ok(read('src/pages/orders/request.tsx').includes('<RotatingHero { ...CHEC
 assert.ok(read('src/content/checkoutHero.ts').includes('...CHECKOUT_REVIEW_HERO') && read('src/content/checkoutHero.ts').includes("frame: 'Your request, ready to'"), 'Request hero inherits the four Checkout words and Home rhythm');
 assert.ok(read('src/components/orders/SubmitRequestForm.tsx').includes('>Checkout</button>') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');
 
-assert.ok(!theme.includes('.wc-policy > summary[data-public-disclosure="action"]') && !read('src/components/public/PolicyDetails.tsx').includes('--public-action-fill:'), 'Policy Details must not have a separate field border or action fill');
+assert.ok(!theme.includes('.wc-policy > summary[data-public-disclosure="action"]') && read('src/components/public/PolicyDetails.tsx').includes('--public-action-fill:var(--public-policy-surface);'), 'Policy Details uses shared borderless action geometry with secondary fill');
 assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-required-note'), 'No extra customer details instruction');
