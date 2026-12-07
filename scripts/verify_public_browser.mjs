@@ -119,7 +119,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       nonHome:!!document.querySelector('[data-public-auth-button-theme="active"]'),
       focused:el === document.activeElement, forcedColors:matchMedia('(forced-colors: active)').matches,
       outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow, caretColor:style.caretColor,
-      menuSearch:parent.classList.contains('nav-search-field'),focusImage:style.backgroundImage,focusSize:style.backgroundSize,
+      straightFocus:parent.matches('.nav-search-field,.lgd-search-field'),focusImage:style.backgroundImage,focusSize:style.backgroundSize,
       topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
       shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
@@ -145,7 +145,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
     assert.equal(geometry.shellOutlineStyle,'none',name+': no dark shell perimeter');
     if(geometry.focusVisible){
-      if(geometry.menuSearch){assert.equal(geometry.focusShadow,'none',name+': no curved menu input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short straight contrasting focus indicator');}
+      if(geometry.straightFocus){assert.equal(geometry.focusShadow,'none',name+': no curved menu or legal input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short straight contrasting focus indicator');}
       else assert.match(geometry.focusShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/,name+': contrasting inner keyboard indicator');
     }
     if (geometry.focused) {
@@ -173,16 +173,16 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
 
 // The legal sidebar is narrower than the global menu, but its real controls
 // must share a row at supported viewport widths. Voice feedback can still use
-// a separate row; check the full-width toolbar, text disclosure and stable number accents.
+// a separate row; check the full-width toolbar, always-available list and stable number accents.
 async function assertLegalSearchToolbar(field, name) {
   const geometry = await field.evaluate(el => {
     const shell = el.parentElement;
     const panel = el.closest('.lgd-toc');
     const toolbar = panel.querySelector('.lgd-toc-search');
-    const toggle = panel.querySelector('.lgd-toc-summary');
+    const toggle = panel.querySelector('.lgd-toc-summary,.lgd-toc-show,.lgd-toc-hide,[aria-label="Toggle legal section list"]');
     const list = panel.querySelector('.lgd-toc-list');
     const rect = node => node?.getBoundingClientRect();
-    const input = rect(el), frame = rect(shell), header = rect(toolbar), disclosure = rect(toggle), contents = rect(list);
+    const input = rect(el), frame = rect(shell), header = rect(toolbar), contents = rect(list);
     const accessories = [...shell.querySelectorAll('button.public-search-clear,button.voice-search-mic')]
       .filter(node => node.getClientRects().length).map(rect);
     const centerY = r => (r.top + r.bottom) / 2;
@@ -193,10 +193,11 @@ async function assertLegalSearchToolbar(field, name) {
       noLeadingIcon: toolbar.children.length === 1 && toolbar.firstElementChild === shell,
       row: input.width > 0 && accessories.every(r => Math.abs(centerY(r) - centerY(input)) <= 2),
       fullWidth: Math.abs(frame.left - header.left) <= 1 && Math.abs(frame.right - header.right) <= 1,
-      disclosureBelow: disclosure.width >= 44 && disclosure.height >= 44
-        && disclosure.top >= frame.bottom - 1 && !toggle.querySelector('svg')
-        && toggle.textContent.includes('Contents'),
-      contentsBelow: !contents?.height || contents.top >= disclosure.bottom - 1,
+      noContentsToggle: !toggle,
+      contentsBelow: !!contents?.height && contents.top >= frame.bottom - 1,
+      scrollableList: !!list && getComputedStyle(list).overflowY === 'auto'
+        && Number.isFinite(parseFloat(getComputedStyle(list).maxHeight))
+        && (innerWidth >= 1100 || contents.height <= 322),
       palette: numbered.every(node => {
         const number = Number(node.textContent.trim().split('.')[0]);
         return getComputedStyle(node).getPropertyValue('--lgd-index-accent').trim().toLowerCase()
@@ -863,6 +864,8 @@ try {
             const legalRoute = route.name === 'terms' || route.name === 'privacy';
             if (legalRoute) {
               await assertLegalSearchToolbar(field, name + '-idle');
+              await field.focus();
+              await assertSharedSearchGeometry(field, name + '-empty-focus');
               await page.locator('.lgd-toc-list').evaluate(list => { list.scrollTop = list.scrollHeight; });
             }
             await field.fill(route.query);

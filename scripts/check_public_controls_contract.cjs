@@ -114,3 +114,10 @@ assert.ok(climate.includes('className="vl-live-utility-search" data-public-searc
 assert.ok(publicSelect.includes('No matching items') && publicSelect.includes('public-select-count') && publicSelect.includes('aria-activedescendant'),'Preserve real result, empty and keyboard states');
 assert.ok(!climate.includes('.vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight);opacity:1}'),'World time must not override focused placeholder');
 console.log('Shared public controls contract passed.');
+
+// Legal search retains the actual clause index, not a second outer toggle or curved focus shadow.
+const legalSearch=read('src/components/LegalDocument.tsx');
+assert.doesNotMatch(legalSearch,/<summary[^>]*className="lgd-toc-summary"/,"No top-level Contents/Show/Hide toggle");
+assert.doesNotMatch(legalSearch,/<details className="lgd-contents"|tocRef\.current\.open/,"Legal index never depends on an outer disclosure");
+assert.match(legalSearch,/\.lgd-search-field\s*>\s*input\[type="search"\]:focus-visible\s*\{[^}]*box-shadow:none!important;[^}]*background-size:24px 2px/,"Short straight legal search keyboard indicator");
+assert.match(legalSearch,/@media\s*\(max-width:1099px\)\s*\{[^{}]*\.lgd-toc-list\s*\{[^}]*max-height:[^;]+;[^}]*overflow-y:auto/,"Legal list remains independently scrollable on narrow screens");
