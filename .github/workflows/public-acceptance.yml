@@ -13,6 +13,14 @@ on:
       - 'src/components/public/ClosingBand.tsx'
       - 'src/lib/publicHeroRotation.ts'
       - 'scripts/verify_checkout_fixture.mjs'
+      - 'scripts/verify_public_language_dropdown.mjs'
+      - 'src/components/ProductBuyBox.tsx'
+      - 'src/pages/shop/[slug].tsx'
+      - 'src/lib/productCataloguePrice.ts'
+      - 'src/lib/productPriceMatch.ts'
+      - 'src/lib/servicePricing.ts'
+      - 'src/components/SupportWidget.tsx'
+      - 'src/styles/public-commerce-foundation.css'
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
       - 'scripts/verify_phase7_vault_handoff.mjs'
@@ -175,6 +183,11 @@ jobs:
         env:
           PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture/vault
         run: node scripts/verify_phase7_vault_handoff.mjs
+      - name: Verify language selection and keyboard navigation
+        if: ${{ !cancelled() && steps.snapshot.outcome == 'success' && matrix.engine == 'chromium' }}
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture/language
+        run: node scripts/verify_public_language_dropdown.mjs
       - name: Retain synthetic screenshots and report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1368,7 +1368,49 @@ async function verifyDueJourney() {
   });
 }
 
+// Verify the real product-page component with synthetic catalogue reads.
+// No customer auth, live provider request or payment initiation is permitted.
+async function verifyProductCataloguePrice() {
+  return withIsolatedBrowser(async browser=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    let base=12300,sku='ETR6M3K8',reads=0,checkoutMutation=0;
+    try {
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&url.pathname==='/api/ecommerce/service-prices'){
+          if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+          if(method!=='GET')return route.abort();
+          reads++;
+          const gst=Math.floor((base*1800+5000)/10000),delight=Math.max(1,Math.floor((base+gst)*50/10000)),express=4900,collection=base+gst-delight+express,fee=Math.floor((collection*250+5000)/10000),feeGst=Math.floor((fee*1800+5000)/10000);
+          return json(route,{currency:'INR',prices:{},shopPrices:{'elsewhere-trip':{available:true,sku,paise:base,breakdown:{itemSubtotalPaise:base,supplyGstPaise:gst,supplyGstBps:1800,delightPaise:delight,expressPaise:express,collectionBeforeConveniencePaise:collection,convenienceFeePaise:fee,convenienceGstPaise:feeGst,convenienceGstBps:1800,totalPayablePaise:collection+fee+feeGst}}}});
+        }
+        if(method!=='GET'&&method!=='HEAD'){checkoutMutation++;return route.abort();}
+        return allowedStatic(url)?route.continue():route.abort();
+      });
+      const page=await context.newPage();
+      const path=new URL('/elsewhere/trip/',origin).href;
+      await page.goto(path,{waitUntil:'domcontentloaded'});
+      const action=page.getByRole('button',{name:'Checkout',exact:true});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹123.00');
+      assert.equal(await action.isEnabled(),true);
+      base=45600;
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹456.00');
+      assert.equal(await action.isEnabled(),true);
+      sku='Z0E3I1WP';
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Price unavailable');
+      assert.equal(await action.isDisabled(),true,'Mismatched catalogue identity cannot enter checkout');
+      assert.ok(reads>=3);assert.equal(checkoutMutation,0);
+      console.log(JSON.stringify({engine,productCataloguePrice:true,reads,syntheticOnly:true}));
+    } finally {await context.close();}
+  });
+}
+
 try {
+  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
+  }
   if((snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyDueJourney();}catch(e){failures.push(engine+' dues fixture: '+String(e.message).slice(0,500));}
     try{await verifyAccountRecovery();}catch(e){failures.push(engine+' account recovery fixture: '+String(e.message).slice(0,500));}
