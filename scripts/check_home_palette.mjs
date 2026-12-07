@@ -16,10 +16,12 @@ function resolve(name, seen = new Set()) {
   return alias ? resolve(alias[1], new Set([...seen, name])) : value.toLowerCase().replace(/\s/g, '');
 }
 const roles = {
-  '--accent': '#1a1a1a', '--accent-hover': '#1a1a1a',
-  '--public-brand-green': '#1a1a1a', '--public-brand-lime': '#d1f470',
-  '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#0f2a1d',
-  '--public-nav-active-ink': '#1a1a1a',
+  '--accent': '#1a3a2a', '--accent-hover': '#1a3a2a',
+  '--public-brand-green': '#1a3a2a', '--public-brand-lime': '#d1f470',
+  '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#1a3a2a',
+  '--public-nav-active-ink': '#1a3a2a',
+  '--text': '#1a3a2a', '--public-text': '#1a3a2a', '--public-heading': '#1a3a2a', '--public-body': '#1a3a2a',
+  '--text-secondary': '#52635a', '--text-muted': '#52635a', '--public-muted': '#52635a',
   '--bg': '#ffffff', '--bg-secondary': '#ffffff',
   '--bg-hover': '#f2f9de', '--bg-active': '#d1f470',
   '--public-control-surface': 'rgba(209,244,112,0.22)',
@@ -36,13 +38,30 @@ test('JavaScript and CSS ordinary surface and ink roles agree', () => {
 });
 
 
-test('Public export restores forest brand ink while Workspace keeps neutral ink', () => {
+test('Both global variants use the same forest/lime role definitions', () => {
   const variants = generator.assembleGlobalStyles(process.cwd());
-  const palette = /:root\{--public-brand-green:var\(--public-forest-ink\);--public-nav-active-ink:var\(--public-forest-active-ink\);\}/;
-  assert.match(variants.public, palette);
-  assert.doesNotMatch(variants.workspace, palette);
+  for (const stylesheet of Object.values(variants)) {
+    assert.match(stylesheet, /--text:\s*#1a3a2a;/);
+    assert.match(stylesheet, /--lime:\s*#d1f470;/);
+    assert.match(stylesheet, /--public-heading:\s*var\(--text\);/);
+    assert.match(stylesheet, /--public-body:\s*var\(--text\);/);
+    assert.doesNotMatch(stylesheet, /:root\{--public-brand-green:var\(--public-forest-ink\)/);
+  }
   const header = readFileSync('src/components/Header.tsx', 'utf8');
   assert.match(header, /\.nav-item\.active\{font-weight:800;background:var\(--public-brand-lime\);color:var\(--public-nav-active-ink\)\}/);
+});
+test('Workspace and selection controls inherit the common palette', () => {
+  const ws = readFileSync('src/components/ws/WsNotionTheme.tsx', 'utf8');
+  assert.match(ws, /--ws-ink:var\(--public-forest-ink\)/);
+  assert.match(ws, /--ws-green:var\(--public-forest-ink\)/);
+  assert.match(ws, /--ws-selected:var\(--public-brand-lime\)/);
+  const controls = readFileSync('src/styles/form-controls.css', 'utf8');
+  for (const mark of ['tick','dot','dash']) {
+    assert.ok(declarations.get('--control-' + mark).includes('%231a3a2a'));
+    assert.match(controls, new RegExp('background-color: var\\(--lime\\);\\s*border-color: var\\(--accent\\);\\s*background-image: var\\(--control-' + mark + '\\)'));
+  }
+  assert.equal(colors.textSecondary, resolve('--text-secondary'));
+  assert.equal(colors.textMuted, resolve('--text-muted'));
 });
 
 // Scoped to the reviewed shared shell surfaces. Historical comments are not
@@ -122,7 +141,7 @@ const sharedInkFiles = [
 ];
 const retiredInk = /(?:#|%23)(?:1a3a2a|0f2a1d|0a1f15)\b|rgba?\(\s*(?:26\s*,\s*58\s*,\s*42|15\s*,\s*42\s*,\s*29|10\s*,\s*31\s*,\s*21)\s*(?:[,)]|\/)/i;
 for (const path of sharedInkFiles) {
-  test('No retired brand ink in ' + path, () => {
+  test('No component-local forest hardcode in ' + path, () => {
     const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(source, retiredInk, path);
   });
