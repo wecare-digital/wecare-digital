@@ -713,7 +713,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     const payLabel = 'Checkout';
     const serviceContext = amendment ? { serviceCode: 'REQUEST_AMENDMENT' } : {};
     const number = 'WD-ORD-7ZTSG8X7', reference = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'AB1234CD', requestKey = 'a'.repeat(32);
-    const selection = '#action=' + service + '&order=' + number;
+    const selection = '#action=' + (amendment ? 'request-amendment' : 'submit-request') + '&order=' + number;
     const legacyRequestPath = '/checkout/#order=' + number + (amendment ? '&service=request-amendment' : '');
     const requestPath = '/orders/request/' + selection;
     const freshKey = 'b'.repeat(32), secondKey = 'c'.repeat(32), thirdKey = 'd'.repeat(32);
