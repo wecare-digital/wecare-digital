@@ -47,7 +47,14 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
         margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
         font-family:var(--font-sans);
       }
-      .wc-policy summary{inline-size:max-content;max-inline-size:100%;list-style:none}
+      .wc-policy summary{
+        /* Override only this disclosure's action fill. The shared action
+           stylesheet keeps its typography, dimensions, focus and behavior. */
+        --public-action-fill:var(--public-policy-surface);
+        --public-button-hover:var(--public-policy-surface);
+        background:var(--public-policy-surface);
+        inline-size:max-content;max-inline-size:100%;list-style:none;
+      }
       .wc-policy summary::-webkit-details-marker{display:none}
       .wc-policy-body{padding:4px 0 0}
       .wc-policy p{
