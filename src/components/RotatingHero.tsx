@@ -80,6 +80,8 @@ interface RotatingHeroProps {
   secondLine?: string;
   /** Keep the exact article or product title as the heading; put the visual rotation below it. */
   decorativeRotation?: boolean;
+  /** The common editorial masthead is visual; the page supplies its own unique h1 below. */
+  headingInContent?: boolean;
   words: CycleWord[];
   /** Optional remount key for the rotating pill when an external mode must become the first word. */
   pillKey?: React.Key;
@@ -145,14 +147,14 @@ interface RotatingHeroProps {
   enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
   // Every public hero is fully painted in the export and stays settled on
   // hydration. Only RotatingPill owns the ongoing, user-pausable word clock.
   // The landmark and the heading level move together: a subordinate hero is a section of
   // someone else's page, so it must not claim either role. Styling is by class throughout, so
   // the rendered result is pixel-identical - only the semantics differ.
   const Shell = subordinate || insideMain ? 'section' : 'main';
-  const Head = subordinate ? 'h2' : 'h1';
+  const Head = headingInContent ? 'div' : subordinate ? 'h2' : 'h1';
 
   return (
     <Shell className={ [
@@ -185,7 +187,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
               </div>
             </>
           ) : (
-            <Head className={ pillPrefix ? 'rh-head has-prefix' : 'rh-head' }>
+            <Head className={ pillPrefix ? 'rh-head has-prefix' : 'rh-head' } data-public-hero-visual-heading={ headingInContent ? 'true' : undefined }>
               { pillAfterFrame ? (
                 <>
                   <span className="rh-head-line rh-head-inline-rotate">
