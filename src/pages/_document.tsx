@@ -2,7 +2,6 @@ import { Html, Head, Main, NextScript, type DocumentProps } from 'next/document'
 
 import { META } from '../config/analytics';
 import { MATERIAL_SYMBOLS_STYLESHEET } from '../config/materialSymbols';
-import { legacyPublicMenuRedirectScript } from '../lib/customerMenuDestination';
 
 /**
  * Custom Document — Security meta tags + Google Tag Manager.
@@ -213,8 +212,6 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
   return (
     <Html lang="en" dir="ltr">
       <Head>
-        {/* Auth-only: exact legacy public menu links leave before React hydration. */}
-        { __NEXT_DATA__.page === '/auth' && <script dangerouslySetInnerHTML={ { __html: legacyPublicMenuRedirectScript() } } /> }
         {/* Asset guard still listens before deferred build files can fail. */}
         <script dangerouslySetInnerHTML={ { __html: deploySkewGuard } } />
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />

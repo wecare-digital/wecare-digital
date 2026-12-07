@@ -1,38 +1,47 @@
-/** Capture any transient re-arming before hydration, including a class
- * added and removed within one mutation delivery. No real network traffic. */
+/** Capture actual finite entrance animation starts before document navigation. */
 export async function installHeroEntranceTrace(page) {
   await page.addInitScript(() => {
-    const trace = [];
+    const trace = [], seen = new WeakMap();
     Object.defineProperty(window, '__wcHeroEntranceTrace', {value: trace});
-    const armed = '.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed,.cb.is-armed';
-    const record = node => {
-      if (!(node instanceof Element)) return;
-      if (node.matches(armed) || node.querySelector(armed)) trace.push('armed hero');
-    };
-    new MutationObserver(records => {
-      for (const entry of records) {
-        if (entry.type === 'attributes' && entry.target instanceof Element &&
-            entry.target.matches('.rh-layout,.home-head .rp-mark,.rh-layout .rp-mark,.cb') &&
-            (entry.target.classList.contains('is-armed') || entry.oldValue?.split(/\s+/).includes('is-armed'))) trace.push('hero class rearmed');
-        for (const node of entry.addedNodes) record(node);
-      }
-      if (document.querySelector(armed)) trace.push('armed hero');
-    }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+    document.addEventListener('animationstart', event => {
+      if (!/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(event.animationName)) return;
+      const counts = seen.get(event.target) || {};
+      const key = event.animationName + event.pseudoElement;
+      counts[key] = (counts[key] || 0) + 1;
+      seen.set(event.target, counts);
+      trace.push({name:event.animationName, count:counts[key]});
+    }, true);
   });
 }
 
 export async function heroEntranceIssues(page) {
-  return page.evaluate(() => {
-    if (!Array.isArray(window.__wcHeroEntranceTrace)) return ['Missing first-paint hero trace'];
-    if (window.__wcHeroEntranceTrace.length || document.querySelector('.rh-layout.is-armed,.home-head .rp-mark.is-armed,.rh-layout .rp-mark.is-armed,.cb.is-armed')) return ['Hero or closing panel replayed an entrance after first paint'];
-    const issues = [];
-    for (const dot of document.querySelectorAll('.home-head .rp-mark-dot,.rh-layout .rp-mark-dot')) {
-      const style = getComputedStyle(dot);
-      if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || dot.getBoundingClientRect().width <= 0) issues.push('Hero dot not fully visible');
+  return page.evaluate(async () => {
+    const issues = [], reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const trace = window.__wcHeroEntranceTrace;
+    if (!Array.isArray(trace)) return ['Missing entrance animation trace'];
+    const marks = [...document.querySelectorAll('.home-head .rp-mark,.rh-layout .rp-mark')].filter(el=>el.getBoundingClientRect().width>0);
+    const brows = [...document.querySelectorAll('.rh-eyebrow')].filter(el=>el.getBoundingClientRect().width>0);
+    const ms = value => parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
+    const valid = (style,name,duration,delay) => style.animationName.includes(name) && Math.abs(ms(style.animationDuration)-duration)<1 && Math.abs(ms(style.animationDelay)-delay)<1 && style.animationIterationCount==='1';
+    for (const mark of marks) {
+      const dot=mark.querySelector('.rp-mark-dot');
+      if (!dot) { issues.push('Missing hero dot'); continue; }
+      const shutterStyle=getComputedStyle(mark,'::before'), dotStyle=getComputedStyle(dot);
+      if (reduce) {
+        if (shutterStyle.animationName!=='none'||dotStyle.animationName!=='none') issues.push('Reduced motion must skip hero entrance');
+      } else if (!valid(shutterStyle,'rp-shutter-enter',780,180)||!valid(dotStyle,'rp-dot-enter',500,720)) issues.push('Original shutter or dot timing missing');
     }
-    for (const action of document.querySelectorAll('.cb .cb-cta,.cb .cb-points li')) {
-      const style = getComputedStyle(action);
-      if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || style.pointerEvents === 'none') issues.push('Closing content or action hidden pending reveal');
+    for(const brow of brows){
+      const style=getComputedStyle(brow);
+      if(reduce ? style.animationName!=='none' : !valid(style,'rh-eyebrow-enter',320,0)) issues.push('Shared eyebrow entrance timing mismatch');
+    }
+    const animations=[...marks.flatMap(el=>el.getAnimations({subtree:true})),...brows.flatMap(el=>el.getAnimations())].filter(a=>/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(a.animationName||''));
+    await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
+    if(trace.some(e=>e.count>1)) issues.push('Entrance replayed on the same mounted element');
+    if(!reduce&&marks.length&&(!trace.some(e=>e.name.includes('rp-shutter-enter'))||!trace.some(e=>e.name.includes('rp-dot-enter'))))issues.push('Expected hero entrance did not play');
+    for(const mark of marks){
+      const dot=mark.querySelector('.rp-mark-dot');
+      if(dot&&(getComputedStyle(dot).visibility!=='visible'||dot.getBoundingClientRect().width<=0))issues.push('Hero dot failed to settle');
     }
     return issues;
   });

@@ -595,7 +595,7 @@ try {
             await verifyVoiceFallback(page, route, name);
             if (route.path === '/' || route.path === '/shop/') await verifySupport(page, name, width, height);
             assertNoTranslation();
-            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': settled first paint');
+            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
             continue;
           }
@@ -623,13 +623,13 @@ try {
               assert.equal(await page.locator('.wc-langbar').count(),0,name + ': focused checkout dock');
             }
             await page.screenshot({path: join(output, name + '-baseline.png')});
-            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': settled first paint');
+            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
             continue;
           }
           if (menuOnly) {
             await verifyMenu(page, name, width, height, touch);
-            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': settled first paint');
+            if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
             continue;
           }
@@ -740,15 +740,15 @@ try {
               && Math.abs(layout.topInset - 5) <= 1 && Math.abs(layout.bottomInset - 5) <= 1,
               name + ': unequal or excessive eyebrow padding ' + JSON.stringify(layout));
             const wrapper = eyebrow.locator('..');
-            // The candidate no longer replays the eyebrow entrance. Live observation
-            // may still be on an older deployed base while a PR is being checked.
-            const motion = await wrapper.evaluate(async (el, candidate) => {
-              if (!candidate) await Promise.all(el.getAnimations().map(animation => animation.finished.catch(()=>{})));
+            const motion = await wrapper.evaluate(async el => {
+              const name = getComputedStyle(el).animationName;
+              await Promise.all(el.getAnimations().map(animation => animation.finished.catch(()=>{})));
               const style = getComputedStyle(el);
-              return {name: style.animationName, opacity: style.opacity, transform: style.transform};
-            }, snapshot);
-            if (snapshot || reducedMotion === 'reduce') assert.deepEqual(motion, {name:'none',opacity:'1',transform:'none'}, name + ': fully painted eyebrow');
-            else assert.equal(motion.opacity,'1',name + ': visible eyebrow');
+              return {name, opacity: style.opacity, transform: style.transform};
+            });
+            if (reducedMotion === 'reduce') assert.equal(motion.name,'none',name+': reduced-motion eyebrow');
+            else if (snapshot) assert.match(motion.name,/rh-eyebrow-enter/,name+': shared eyebrow animation');
+            assert.equal(motion.opacity,'1',name+': visible settled eyebrow');
           }
 
           if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
@@ -879,7 +879,7 @@ try {
               await clear.waitFor({state: 'hidden'});
             }
           }
-          if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': settled first paint');
+          if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});
         } catch (error) {
           results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'fail', error: String(error)});

@@ -361,8 +361,8 @@ const Header: React.FC = () => {
     } );
   }, [] );
 
-  // Public catalogue/menu links follow their real href without an Auth waypoint.
-  // Only customer-owned destinations use the existing verified session/profile gate.
+  // Owner-approved: primary first-party menu activations use the original
+  // verified session/profile gate. Terms, Privacy and external links are exempt.
   // Internal destinations stay inside the site/WebView. In a Capacitor shell an external
   // destination is handed to the native browser instead of being trapped inside the WebView.
   const handleNavClick = useCallback( ( event: React.MouseEvent<HTMLAnchorElement>, link: NavLink ) => {

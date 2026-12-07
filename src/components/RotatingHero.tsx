@@ -28,11 +28,11 @@ import RotatingPill from './RotatingPill';
  *   pill width  0.52s cubic-bezier(.16,1,.3,1)
  *   word        0.42s opacity + transform, same easing
  *   tint        0.52s background-color, same easing
- *   dot         visible at first paint
+ *   dot         original .5s spring pop after .72s
  *
  * ANIMATION CONSTANTS - do not retune one surface alone:
  *   2400ms interval, cubic-bezier(.16,1,.3,1) for the colour and word transitions,
- *   .33em dot with a .18em gap; no page-entry animation.
+ *   .33em dot with a .18em gap; one finite CSS entrance per mounted hero.
  *
  * WORD LENGTH IS LAYOUT. The pill animates to each word's MEASURED width, so the
  * spread between shortest and longest is how far the line's tail travels every tick.
@@ -148,8 +148,8 @@ interface RotatingHeroProps {
 }
 
 const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
-  // Every public hero is fully painted in the export and stays settled on
-  // hydration. Only RotatingPill owns the ongoing, user-pausable word clock.
+  // The shared finite entrance is driven by CSS from first paint, never by
+  // hydration state. RotatingPill owns the ongoing user-pausable word clock.
   // The landmark and the heading level move together: a subordinate hero is a section of
   // someone else's page, so it must not claim either role. Styling is by class throughout, so
   // the rendered result is pixel-identical - only the semantics differ.
@@ -183,7 +183,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
               <Head className="rh-head rh-title">{ frame }</Head>
               <div className="rh-head rh-head-rotate rh-decoration">
                 { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                <RotatingPill key={ pillKey } words={ words } phase="final" />
+                <RotatingPill key={ pillKey } words={ words } />
               </div>
             </>
           ) : (
@@ -192,7 +192,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                 <>
                   <span className="rh-head-line rh-head-inline-rotate">
                     <span>{ frame }</span>
-                    <RotatingPill key={ pillKey } words={ words } phase="final" />
+                    <RotatingPill key={ pillKey } words={ words } />
                   </span>
                   { secondLine && <span className="rh-head-line">{ secondLine }</span> }
                 </>
@@ -201,7 +201,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                   <span className="rh-head-line">{ frame }</span>
                   <span className="rh-head-line rh-head-rotate">
                     { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                    <RotatingPill key={ pillKey } words={ words } phase="final" />
+                    <RotatingPill key={ pillKey } words={ words } />
                   </span>
                 </>
               ) }
@@ -255,6 +255,10 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-split{grid-template-columns:minmax(0,1fr);gap:40px}
         }
         .rh-eyebrow{display:flex;align-items:center;justify-content:flex-start;align-self:flex-start;margin:0 0 12px;min-width:0;max-width:100%}
+        @media(prefers-reduced-motion:no-preference){
+          .rh-eyebrow{animation:rh-eyebrow-enter .32s cubic-bezier(.16,1,.3,1) backwards}
+          @keyframes rh-eyebrow-enter{from{opacity:.85;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+        }
 
         /* Hero h1 rung: 600, LIGHTER than the 700 section level. That inversion is
            notion's and is intentional - the same guard sits on Home's .home-head, and
