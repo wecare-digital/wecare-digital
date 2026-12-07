@@ -22,7 +22,8 @@ for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['Va
   assert.ok(!source.includes(forbidden),name+' redundant control');
 }
 const shop=read('src/components/ShopListingView.tsx');
-assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:grid;grid-template-columns:repeat\(auto-fit/.test(shop),'Shop uses an adaptive catalogue grid');
-assert.ok(!/PublicProgressSlider|shop-pager|shop-arrow|overflow-x:\s*auto/.test(shop),'Shop has no redundant horizontal catalogue controls');
+assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:flex;flex-wrap:nowrap;/.test(shop) && /overflow-x:\s*auto/.test(shop),'Shop uses a single scrollable product row');
+assert.ok(shop.includes('<PublicProgressSlider') && shop.includes('aria-label="Scroll product catalogue"') && shop.includes('onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
+assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 console.log('Shared public progress contract passed.');
