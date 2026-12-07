@@ -486,11 +486,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             margin:0 0 18px;
             border:2px solid transparent;
             border-radius:var(--public-search-field-radius,10px);
-            background:var(--public-search-field-surface,#f3f9df);
+            background:var(--public-search-field-surface,#f3f9e0);
             box-shadow:none;
           }
           .ws-sidebar-search:focus-within{
-            background:#fff;
+            background:var(--public-search-active-surface,#ebf5d2);
             border-color:var(--public-brand-lime,#d1f470);
           }
           .ws-sidebar-search-input{
@@ -530,8 +530,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             box-shadow:none!important;
           }
           .ws-sidebar-search-input:focus-visible{
-            outline:2px solid var(--public-brand-green)!important;
-            outline-offset:-2px;
+            outline:0 none!important;
+            box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
           }
           .ws-search-empty{
             margin:6px 8px;
