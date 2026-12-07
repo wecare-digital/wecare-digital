@@ -35,7 +35,7 @@ const css=read('src/styles/public-interactions.css');
 assert.match(read('src/styles/tokens.css'),/--public-search-field-radius:\s*0px\s*;/,'Shared search inputs have square corners');
 assert.ok(css.includes('--public-hover-radius: var(--public-search-field-radius)'),'Search focus and hover share input-specific radius');
 assert.match(css,/\[data-public-search-field\]\s*\{[^}]*background-color: var\(--public-search-field-surface\);[^}]*border-block-end: 2px solid var\(--public-search-underline\)/,'Unified container owns the single surface and underline');
-assert.match(read('src/styles/tokens.css'),/--public-search-focus-underline:\s*var\(--text-muted\)\s*;/,'Focus aliases existing neutral grey');
+assert.match(read('src/styles/tokens.css'),/--public-search-focus-underline:\s*var\(--color-grey-500\)\s*;/,'Focus aliases existing neutral grey');
 assert.match(css,/\[data-public-search-field\]:focus-within\s*\{[^}]*border-block-end-color: var\(--public-search-focus-underline\)/,'Shared focus uses neutral grey');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Only the focused visual placeholder is hidden');
 assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{border-bottom-color:var\(--public-search-focus-underline\)\}/,'Picker focus shares neutral grey');

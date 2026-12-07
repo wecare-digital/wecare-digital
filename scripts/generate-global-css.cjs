@@ -40,9 +40,8 @@ function assembleGlobalStyles(root) {
   }));
   const join = names => names.map(name => '/* source: ' + name + ' */\n' + sources.get(name)).join('\n');
   return {
-    // Restore the earlier public brand/label ink without changing Workspace,
-    // narrative text, semantic states or the shared TypeScript palette.
-    public: join([...EARLY, ...LATE]) + '\n:root{--public-brand-green:var(--public-forest-ink);--public-nav-active-ink:var(--public-forest-active-ink);}\n',
+    // Public and Workspace consume the same canonical brand ink and action roles.
+    public: join([...EARLY, ...LATE]),
     workspace: join(ORDER),
   };
 }

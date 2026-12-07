@@ -16,10 +16,11 @@ function resolve(name, seen = new Set()) {
   return alias ? resolve(alias[1], new Set([...seen, name])) : value.toLowerCase().replace(/\s/g, '');
 }
 const roles = {
-  '--accent': '#1a1a1a', '--accent-hover': '#1a1a1a',
-  '--public-brand-green': '#1a1a1a', '--public-brand-lime': '#d1f470',
-  '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#0f2a1d',
-  '--public-nav-active-ink': '#1a1a1a',
+  '--brand-ink': '#1a3a2a', '--text': '#1a3a2a', '--accent': '#1a3a2a', '--accent-hover': '#1a3a2a',
+  '--public-text': '#1a3a2a', '--public-heading': '#1a3a2a', '--public-body': '#1a3a2a',
+  '--public-brand-green': '#1a3a2a', '--public-brand-lime': '#d1f470', '--public-action-fill': '#d1f470',
+  '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#1a3a2a',
+  '--public-nav-active-ink': '#1a3a2a', '--public-button-hover': '#c5e866',
   '--bg': '#ffffff', '--bg-secondary': '#ffffff',
   '--bg-hover': '#f2f9de', '--bg-active': '#d1f470',
   '--public-control-surface': 'rgba(209,244,112,0.22)',
@@ -36,11 +37,14 @@ test('JavaScript and CSS ordinary surface and ink roles agree', () => {
 });
 
 
-test('Public export restores forest brand ink while Workspace keeps neutral ink', () => {
+test('Both exports consume the same forest ink and lime action roles', () => {
   const variants = generator.assembleGlobalStyles(process.cwd());
-  const palette = /:root\{--public-brand-green:var\(--public-forest-ink\);--public-nav-active-ink:var\(--public-forest-active-ink\);\}/;
-  assert.match(variants.public, palette);
-  assert.doesNotMatch(variants.workspace, palette);
+  for(const css of [variants.public,variants.workspace]){
+    assert.match(css,/--brand-ink:\s*#1a3a2a;/);
+    assert.match(css,/--public-brand-green:\s*var\(--brand-ink\);/);
+    assert.match(css,/--public-action-fill:\s*var\(--public-brand-lime\);/);
+    assert.doesNotMatch(css,/:root\{--public-brand-green:var\(--public-forest-ink\);/);
+  }
   const header = readFileSync('src/components/Header.tsx', 'utf8');
   assert.match(header, /\.nav-item\.active\{font-weight:800;background:var\(--public-brand-lime\);color:var\(--public-nav-active-ink\)\}/);
 });
@@ -122,7 +126,7 @@ const sharedInkFiles = [
 ];
 const retiredInk = /(?:#|%23)(?:1a3a2a|0f2a1d|0a1f15)\b|rgba?\(\s*(?:26\s*,\s*58\s*,\s*42|15\s*,\s*42\s*,\s*29|10\s*,\s*31\s*,\s*21)\s*(?:[,)]|\/)/i;
 for (const path of sharedInkFiles) {
-  test('No retired brand ink in ' + path, () => {
+  test('No local legacy forest palette literals in ' + path, () => {
     const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(source, retiredInk, path);
   });
@@ -132,4 +136,13 @@ test('Shared icon ink matches the CSS text role', () => {
   const icons = readFileSync('src/lib/icons.tsx', 'utf8');
   assert.match(icons, /color:\s*colors\.text/);
   assert.match(icons, /color\s*=\s*colors\.text/);
+});
+
+test('Ordinary native selection pairs lime with a forest mark',()=>{
+  const controls=readFileSync('src/styles/form-controls.css','utf8');
+  for(const token of ['tick','dot','dash']){
+    assert.ok(css.split('\n').find(line=>line.includes('--control-'+token+':'))?.includes('%231a3a2a'));
+    assert.ok(controls.includes('background-color: var(--lime);\n  background-image: var(--control-'+token+')'));
+  }
+  assert.ok(css.split('\n').find(line=>line.includes('--control-arrow:'))?.includes('%231a3a2a'));
 });

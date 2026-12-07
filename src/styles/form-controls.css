@@ -530,7 +530,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   cursor: pointer;
   /* A fallback for any engine that ignores appearance: none. Inert in Blink once it lands,
      which is why the drawn indicator below cannot rely on it. */
-  accent-color: var(--accent);
+  accent-color: var(--lime);
 }
 
 /* 8px AT RUNTIME, not the 6px tokens.css:139 declares: inner-ux.css:91 redeclares --radius-sm
@@ -550,12 +550,12 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 
 /* THE CHECKED STATES. Each one sets the FILL as well as the MARK, and that pairing is not
-   optional: a white tick, dot or dash on --control-bg is a white mark on a white box, which is
+   optional: a forest tick, dot or dash without the lime fill loses the selection cue, which is
    an empty box - the exact "looks permanently unchecked" failure this batch exists to prevent.
    Measured: no rule in src/styles declares an !important background on a selector that reaches
    a checkbox, so these non-important fills at (0,5,1) win outright. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
-  background-color: var(--accent);
+  background-color: var(--lime);
   background-image: var(--control-tick) !important;
 }
 
@@ -569,7 +569,7 @@ input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-inp
    makes box-shadow mean one thing on both control types, which FormControlsCss.test.ts states
    as a negative - no :checked and no :indeterminate rule here may set box-shadow. */
 input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
-  background-color: var(--accent);
+  background-color: var(--lime);
   background-image: var(--control-dot) !important;
 }
 
@@ -578,7 +578,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    harness here can load. Its evidence is DataTabCheckbox.test.tsx, which is a DOM-STATE test
    (jsdom computes no background-image), plus the owner's signed-in pass. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):indeterminate {
-  background-color: var(--accent);
+  background-color: var(--lime);
   background-image: var(--control-dash) !important;
 }
 
@@ -819,7 +819,8 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   background-color: var(--bg-hover);
 }
 .ui-select-option[aria-selected="true"] {
-  color: var(--accent);
+  background-color: var(--lime);
+  color: var(--text);
   font-weight: var(--font-semibold);
 }
 .ui-select-option[aria-disabled="true"] {
@@ -1101,8 +1102,8 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   box-shadow: inset 0 0 0 2px var(--control-border-hover);
 }
 .ui-date-day[data-selected="true"] {
-  background-color: var(--accent);
-  color: var(--control-bg);
+  background-color: var(--lime);
+  color: var(--text);
   font-weight: var(--font-semibold);
 }
 .ui-date-day[aria-disabled="true"] {
@@ -1177,7 +1178,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 /* THE SECOND INDICATOR. A check mark drawn from two borders, shown only on the chosen swatch:
    colour alone must not be the only thing distinguishing it, least of all on a control whose
-   whole subject is colour. --control-tick cannot be reused here because it is white, and half
+   whole subject is colour. --control-tick cannot be reused here because it is fixed forest ink, and half
    this palette is white or near-white. */
 .ui-color-check {
   display: none;

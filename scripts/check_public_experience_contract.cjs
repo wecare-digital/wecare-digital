@@ -7,7 +7,7 @@ const forms = read('src/styles/public-commerce-foundation.css');
 const scope = ':is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope])';
 const required = [
   [theme, scope],
-  [theme, 'background: var(--public-lime-tint); color: var(--public-brand-green);'],
+  [theme, 'background: var(--public-action-fill); color: var(--public-brand-green);'],
   [theme, 'text-decoration: underline;'],
   [theme, 'min-height: var(--public-form-control-height)'],
   [theme, '.osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button'],
