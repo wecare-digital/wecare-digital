@@ -126,7 +126,7 @@ assert.ok(contactSource.includes("setMapAttempt( n => n + 1 )") && contactSource
 const providerPresentationDoc=readFileSync('docs/public-provider-presentation.md','utf8');
 assert.ok(providerPresentationDoc.includes('Mandatory public provider-presentation standard'));
 const presentationConfig=readFileSync('src/lib/googleAttributionPresentation.ts','utf8');
-assert.ok(presentationConfig.includes("process.env.NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION === 'true'"),'Exception is explicitly opt-in and defaults to standard attribution');
+assert.ok(presentationConfig.includes("process.env.NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION !== 'false'"),'Owner decision: Google attribution hidden by default; only an explicit false restores it');
 const logoSelectors=["a[aria-label=\"Google Maps\"]","a[aria-label^=\"Open this area in Google Maps\"]","img[alt=\"Google\"]","img[alt=\"Google Maps\"]",".gm-style-cc","a[aria-label^=\"Terms\"]","a[aria-label^=\"Report a map error\"]","a[href*=\"maps.google.com/maps?ll\"]","a[href*=\"google.com/intl/\"][href*=\"terms\"]","button[aria-label=\"Keyboard shortcuts\"]"];
 const scopesBySource=[[contactSource,['.cl[data-google-attribution-exemption="true"] .cl-frame']],[climateSource,['.vl-live[data-google-attribution-exemption="true"] .vl-live-side-map-canvas','.vl-live[data-google-attribution-exemption="true"] .vl-live-map-canvas']]];
 const normalizeCss=s=>s.replace(/\s+/g,' ').replace(/\s*([,{}:;])\s*/g,'$1');

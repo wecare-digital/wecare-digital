@@ -27,6 +27,7 @@ CHECKS = (
     "check_checkout_invoice_summary.cjs",
     "check_checkout_profile_layout.cjs",
     "check_public_acceptance_contracts.mjs",
+    "check_google_attribution_hidden.mjs",
     "check_public_hero_trace.mjs",
     "check_nano_climate_build_flags.mjs",
     "check_nano_climate_hero.mjs",
