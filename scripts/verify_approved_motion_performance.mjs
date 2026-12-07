@@ -60,7 +60,7 @@ async function install(page){
     document.addEventListener('animationstart',e=>{
       const n=e.animationName,el=e.target;
       if(!/home-readable-rise|cb-eyebrow-enter|ps-eyebrow-enter|ps-icon-enter|rp-dot-enter|rp-shutter-enter/.test(n)||!(el instanceof HTMLElement))return;
-      const s=getComputedStyle(el);
+      const s=getComputedStyle(el,e.pseudoElement||null);
       window.__approvedMotion.push({name:n,classes:el.className,delay:s.animationDelay,duration:s.animationDuration});
     },true);
     try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.__lab.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});}catch{}
@@ -182,12 +182,24 @@ async function verifyMotion(d,reduce){
   }finally{await context.close();}
 }
 async function warmCache(){
-  const context=await contextFor(devices[0]);
-  // No route interception here: it disables the browser HTTP cache. The
-  // Chromium launch proxy/host rules prohibit external access instead.
+  // A real trusted TLS context, not an intercepted or certificate-error page.
+  // Keep the same browser page for both ordinary navigations; no reload bypass.
+  const context=await browser.newContext({viewport:{width:1440,height:900},ignoreHTTPSErrors:false,serviceWorkers:'block'});
+  const cacheHeaders={};
+  const assetKind=path=>path==='/fonts/InterVariable-4.1.woff2'?'font':/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(path)?'css':null;
   try{
+    const page=await context.newPage();
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:false});
+    const cached=new Set(),requests=new Map();
+    cdp.on('Network.requestWillBeSent',e=>requests.set(e.requestId,e.request.url));
+    cdp.on('Network.requestServedFromCache',e=>{if(requests.has(e.requestId))cached.add(requests.get(e.requestId));});
+    page.on('response',response=>{
+      const url=new URL(response.url()),kind=url.origin===origin.origin&&assetKind(url.pathname);
+      if(kind&&!cacheHeaders[kind])cacheHeaders[kind]=response.headers()['cache-control']||'';
+    });
     for(let i=0;i<2;i++){
-      const page=await context.newPage();
+      if(i===1)await page.goto(new URL('/revision.txt',origin).href,{waitUntil:'load'});
       await page.goto(new URL('/',origin).href,{waitUntil:'load'});await settle(page);
       const result=await page.evaluate(()=>{
         const entries=performance.getEntriesByType('resource');
@@ -196,11 +208,18 @@ async function warmCache(){
         return {fontBytes:font?.transferSize??null,cssBytes:css?.transferSize??null};
       });
       assert.notEqual(result.fontBytes,null,'Actual font resource timing');assert.notEqual(result.cssBytes,null,'Actual hashed CSS resource timing');
-      await page.close();
-      if(i===1)return result;
+      if(i===0){
+        assert.ok(cacheHeaders.font&&cacheHeaders.css,'Observed both actual cache response headers');
+        if(mode==='candidate'){
+          assert.equal(cacheHeaders.font,'public, max-age=31536000, immutable','Exact versioned font cache header');
+          assert.equal(cacheHeaders.css,'public, max-age=31536000, immutable','Exact hashed CSS cache header');
+        }
+        console.log('APPROVED_COLD_CACHE '+JSON.stringify({mode,...result,cacheHeaders}));
+      }else return {...result,cacheHeaders,cachedAssets:[...cached].map(u=>new URL(u).pathname).filter(p=>assetKind(p))};
     }
   }finally{await context.close();}
 }
+
 try{
   for(const device of devices)for(const path of ['/','/relay-os/'])for(let run=0;run<3;run++)await sample(device,path,run);
   if(mode==='candidate'){
