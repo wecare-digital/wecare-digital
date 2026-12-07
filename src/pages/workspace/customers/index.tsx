@@ -1274,16 +1274,16 @@ const Customers: React.FC<PageProps> = () => {
         <div className="contacts-section-head">
           <div>
             <strong>Work details</strong>
-            <span>Optional organization context</span>
+            <span>Optional organisation context</span>
           </div>
         </div>
         <div className="contacts-form-grid">
           <div>
             <label htmlFor="contact-company-name" style={S.label}>
-              Organization <span className="contacts-optional">Optional</span>
+              Organisation <span className="contacts-optional">Optional</span>
             </label>
             <input id="contact-company-name" style={S.input} value={formCompanyName}
-              onChange={e => setFormCompanyName(e.target.value)} placeholder="Organization" maxLength={200}
+              onChange={e => setFormCompanyName(e.target.value)} placeholder="Organisation" maxLength={200}
               autoComplete="organization" onFocus={focusStyle} onBlur={blurStyle} />
           </div>
           <div>

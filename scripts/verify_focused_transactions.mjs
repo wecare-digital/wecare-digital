@@ -303,7 +303,7 @@ try{
       await page.getByLabel('Organisation',{exact:true}).fill(profile.companyName);
       await page.getByLabel('Job title',{exact:true}).fill(profile.designation);
       await page.getByLabel('Apartment / suite / unit',{exact:true}).fill(profile.address.addressLine2);
-      await page.getByLabel('Landmark / neighborhood',{exact:true}).fill(profile.address.locality);
+      await page.getByLabel('Landmark / neighbourhood',{exact:true}).fill(profile.address.locality);
       await page.getByLabel('Street address',{exact:true}).fill('Synthetic street');
       await page.getByLabel('City',{exact:true}).fill('Kolkata');
       await page.getByRole('combobox',{name:'State / region',exact:true}).click();
