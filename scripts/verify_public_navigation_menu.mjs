@@ -160,7 +160,7 @@ try{
         assert.equal(await nav.evaluate(el=>getComputedStyle(el).borderRadius),tight?'14px':'24px','original panel radius');
         assert.equal(await nav.locator('.nav-item:visible').first().evaluate(el=>getComputedStyle(el).borderRadius),'13px','original row radius');
         const search=nav.getByRole('searchbox',{name:'Search navigation'});
-        assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'999px','search-only radius');
+        assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px','search-only radius');
         const group=nav.locator('.nav-group-link:visible').first();
         if(await group.count()){
           await page.mouse.move(0,0);

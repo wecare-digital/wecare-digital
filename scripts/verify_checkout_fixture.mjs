@@ -516,9 +516,9 @@ async function runScenario(browser,width,mode) {
     });
     const assertRoundedOrderSearch=async()=>{
       const g=await searchGeometry();
-      assert.deepEqual(g.input,['9px','9px','9px','9px'],'Orders search input rounded corners');
-      assert.deepEqual(g.shell,['13px','13px','13px','13px'],'Orders unified search frame');
-      assert.equal(g.underline,'1px','Orders quiet frame edge');
+      assert.deepEqual(g.input,['10px','10px','10px','10px'],'Orders search input rounded corners');
+      assert.deepEqual(g.shell,['10px','10px','10px','10px'],'Orders unified search frame');
+      assert.equal(g.underline,'2px','Orders stable frame edge');
     };
     await assertRoundedOrderSearch();
     await searchActions.focus();
@@ -660,14 +660,14 @@ async function runAppointmentGate(browser){
     // Measure the current connected search design, not the retired underline.
     // Some engines report a nonzero computed width with outline-style:none;
     // this is unpainted. Require real focus and no painted perimeter.
-    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
+    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,borderColor:s.borderTopColor,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
     try {
-      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineStyle==='none',await search.elementHandle(),{timeout:5000});
+      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).borderTopColor==='rgb(209, 244, 112)',await search.elementHandle(),{timeout:5000});
     } catch (error) {
       const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
       throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
     }
-    const expectedSearchSkin={radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',outlineStyle:'none',outline:'0px',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
+    const expectedSearchSkin={radius:'10px',bg:'rgb(255, 255, 255)',bottom:'2px',borderColor:'rgb(209, 244, 112)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
     assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
 
     await search.fill('not-a-real-option');
