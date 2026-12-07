@@ -153,16 +153,7 @@ const HomePage: React.FC = () => {
   // intro shutter or temporary loading state. RotatingPill still owns the
   // existing four-word clock, palette, pause and reduced-motion behavior.
 
-  return () => {
-      cancelled = true;
-      window.clearTimeout( start );
-      window.clearTimeout( reveal );
-    };
-  }, [] );
-
-  // The hero's rotation, its width re-measure and all the pill CSS live in RotatingPill.
-  // This page owns only the one-shot entrance phase it hands the pill. ClosingBand owns its
-  // separate scroll reveal.
+  // RotatingPill owns rotation and its width measurement; ClosingBand keeps its separate reveal.
 
   return (
     <>
