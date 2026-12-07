@@ -499,34 +499,32 @@ try {
             assert.ok(rail.display==='flex'&&rail.wrap==='nowrap'&&rail.overflow==='auto'&&rail.travel>1&&rail.left>=-2&&rail.right<=dimensions.width+2,name+': bounded horizontal catalogue row');
             const cards=await grid.locator('.shop-card').evaluateAll(nodes=>nodes.map(el=>{
               const link=el.querySelector('.shop-card-action'),rect=el.getBoundingClientRect(),style=getComputedStyle(el);
-              return {top:rect.top,width:rect.width,contentFits:el.scrollWidth<=el.clientWidth+2,
+              return {top:rect.top,width:rect.width,height:rect.height,contentFits:el.scrollWidth<=el.clientWidth+2,
                 name:el.querySelector('.shop-card-name')?.textContent,
                 text:el.querySelector('.shop-card-tag')?.textContent,
-                sku:el.querySelector('.shop-card-sku')?.textContent,
+                sku:el.getAttribute('data-shop-sku'),category:el.querySelector('.shop-card-category')?.textContent,
                 label:link?.textContent,href:link?.getAttribute('href'),
-                actionWidth:link?.getBoundingClientRect().width,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
+                actionWidth:link?.getBoundingClientRect().width,actionHeight:link?.getBoundingClientRect().height,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
+                actionFill:link&&getComputedStyle(link).backgroundColor,actionInk:link&&getComputedStyle(link).color,actionRadius:link&&getComputedStyle(link).borderTopLeftRadius,actionDecoration:link&&getComputedStyle(link).textDecorationLine,
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
-                logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
-                logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
-                discovery:el.getAttribute('data-shop-discovery'),price:el.querySelector('.shop-card-price')?.textContent?.trim(),
-                checkout:!!el.querySelector('.checkout-action'),
-                titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor,
+                discovery:el.getAttribute('data-shop-discovery'),
+                clutter:!!el.querySelector('.shop-card-mark,.shop-card-sku,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
+                interactive:el.querySelectorAll('a,button,input').length,
                 ink:getComputedStyle(el.querySelector('.shop-card-name')).color,descriptionInk:getComputedStyle(el.querySelector('.shop-card-tag')).color};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&Math.abs(c.width-Math.min(224,rail.width-8))<=2&&c.height>=273&&Math.abs(c.height-cards[0].height)<=1&&c.contentFits&&c.text&&c.category&&c.radius==='20px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
             const cataloguePaint=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
-            const homeMarkUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
-            assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===c.name&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width item-name links and truthful unavailable state');
+            assert.ok(cards.every(c=>!c.clutter),name+': browse cards have no decorative logo, visible SKU, price or Checkout controls');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='10px'&&c.actionFill==='rgb(209, 244, 112)'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             const requiredOrder=['/relay-os/','/atmos/nano-climate/','/atmos/mattercount/','/atmos/mattercount/energy-calculator/','/elsewhere/visa/','/elsewhere/trip/','/elsewhere/activities/','/elsewhere/rail/','/elsewhere/cruise/','/elsewhere/arogya-yatra/','/expo-week/','/dastavez/drafting/','/dastavez/registration/','/dastavez/legal-reference/','/shop/guided-resolution/','/shop/file-assist/','/shop/paperwork/','/aastha/vidhi/','/aastha/samagri/','/aastha/panchang/','/anew/','/hunar/kaushal/','/hunar/prastuti/','/niji-setu/parichay/','/niji-setu/khata/','/udyam-bids/','/get-kosh/','/orders/','/orders/#request=submit-request','/orders/#request=request-amendment','/orders/#request=drop-docs','/orders/#request=vault','/orders/#request=shipments-track','/orders/#request=request-pickup','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral','/shop/merchandise/','/shop/kiosk/','/shop/contribute/'];
             let previous=-1;
             for(const href of requiredOrder){const index=cards.findIndex(c=>c.href===href);assert.ok(index>previous,name+': missing or out-of-order catalogue destination '+href);previous=index;}
             const pricedCards=cards.filter(c=>!c.discovery);
-            assert.ok(pricedCards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every commerce card has its catalogue SKU');
-            assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': visible SKUs are unique');
+            assert.ok(pricedCards.every(c=>c.sku&&/^[A-Z0-9]{8}$/.test(c.sku)),name+': commerce SKU identity remains available for search');
+            assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');
             const discoveryExpected={
               '/atmos/mattercount/':'Pricing not listed',
               '/elsewhere/rail/':'Pricing not listed',
@@ -543,10 +541,10 @@ try {
             for(const [href,status] of Object.entries(discoveryExpected)){
               const card=cards.find(c=>c.href===href);
               assert.ok(card,name+': missing public product/tool '+href);
-              if(card.discovery)assert.ok(!card.sku&&!card.checkout&&card.price===status,name+': browse-only card has truthful status and no fabricated commerce fields '+href);
+              if(card.discovery)assert.ok(!card.sku&&!card.clutter&&card.discovery===status,name+': browse-only card retains truthful status metadata and no fabricated commerce fields '+href);
             }
-            assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.checkout&&['Pricing not listed','Not launched','Free tool','Sign-in required'].includes(c.price)),name+': browse-only routes do not enter checkout');
-            assert.equal(await grid.getByRole('button',{name:'Checkout Anew',exact:true}).count(),1,name+': reviewed service quick checkout');
+            assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.clutter&&['Pricing not listed','Not launched','Free tool','Sign-in required'].includes(c.discovery)),name+': browse-only routes do not enter checkout');
+            assert.equal(await grid.getByRole('button',{name:/Checkout/}).count(),0,name+': all purchases start on the detail page');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});
             await progress.waitFor({state:'visible'});
@@ -561,8 +559,8 @@ try {
             const first=cards.find((c,i)=>i>0&&c.sku); // A non-first commerce slot retains its colour when filtered.
             assert.ok(first,name+': non-first SKU available for search test');
             const search=page.locator('#shop-q');
-            await search.fill(first.sku.slice(5));
-            await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-sku')?.textContent===sku,first.sku);
+            await search.fill(first.sku);
+            await page.waitForFunction(sku=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card')?.getAttribute('data-shop-sku')===sku,first.sku);
             await progress.waitFor({state:'detached'});
             assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
