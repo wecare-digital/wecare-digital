@@ -2,7 +2,7 @@ import { type PageCrumb } from '../../lib/breadcrumbs';
 import { buildPageTitle } from '../../lib/page-title';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import RotatingHero from '../../components/RotatingHero';
@@ -11,7 +11,9 @@ import {
   SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_TYPE, SOCIAL_CARD_ALT, SHARE_CARD_TYPE,
 } from '../../config/share';
 import { ORG_ID, ORIGIN, WEBSITE_ID, SITE_ENTITIES, ld } from '../../lib/schema';
-import { getPublicBlogPost, listPublicBlogPosts, PublicBlogPost } from '../../lib/public-blog';
+import { getPublicBlogPost, listPublicBlogPosts, PublicBlogPost, type BlogCard } from '../../lib/public-blog';
+import { loadBlogCardIndex } from '../../lib/blog-card-index';
+import { rankBlogContent } from '../../lib/navigationSearch';
 import { postContext, type PostLink } from '../../lib/post-neighbours';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
@@ -134,13 +136,34 @@ export default function BlogPostPage ( {
   const title = buildPageTitle( post.seoTitle || post.title );
   const description = post.metaDescription || post.excerpt || '';
 
-  const postSearchFormRef = useRef<HTMLFormElement | null>( null );
-  const postSearchInputRef = useRef<HTMLInputElement | null>( null );
   const [ postSearchQuery, setPostSearchQuery ] = useState( '' );
-  const clearPostSearch = () => {
-    if ( postSearchInputRef.current ) postSearchInputRef.current.value = '';
-    setPostSearchQuery( '' );
+  const [ postSearchRequested, setPostSearchRequested ] = useState( false );
+  const [ postSearchCards, setPostSearchCards ] = useState<BlogCard[] | null>( null );
+  const [ postSearchState, setPostSearchState ] = useState<'idle' | 'loading' | 'ready' | 'failed'>( 'idle' );
+  const [ postSearchAttempt, setPostSearchAttempt ] = useState( 0 );
+  const seedCards = useMemo( () => {
+    const current: BlogCard = { slug: post.slug, title: post.title, excerpt: post.excerpt, category: post.category, tags: post.tags };
+    return Array.from( new Map( [ current, ...related, ...( newer ? [ newer ] : [] ), ...( older ? [ older ] : [] ) ].map( card => [ card.slug, card ] as const ) ).values() );
+  }, [ post, related, newer, older ] );
+  useEffect( () => {
+    if ( !postSearchRequested ) return;
+    let active = true;
+    setPostSearchState( 'loading' );
+    loadBlogCardIndex( postSearchAttempt > 0 )
+      .then( cards => {
+        if ( !cards.length || !cards.some( card => card.slug === post.slug ) ) throw new Error( 'Blog index unavailable' );
+        if ( active ) { setPostSearchCards( cards ); setPostSearchState( 'ready' ); }
+      } )
+      .catch( () => { if ( active ) { setPostSearchCards( null ); setPostSearchState( 'failed' ); } } );
+    return () => { active = false; };
+  }, [ postSearchRequested, postSearchAttempt, post.slug ] );
+  const applyPostSearchQuery = ( value: string ) => {
+    setPostSearchQuery( value.slice( 0, 120 ) );
+    if ( value.trim() ) setPostSearchRequested( true );
   };
+  const clearPostSearch = () => applyPostSearchQuery( '' );
+  const trimmedPostQuery = postSearchQuery.trim();
+  const postSearchResults = useMemo( () => trimmedPostQuery ? rankBlogContent( postSearchCards || seedCards, trimmedPostQuery ) : [], [ trimmedPostQuery, postSearchCards, seedCards ] );
   const richNodes = ( post.richContent?.nodes || [] ) as RicosNode[];
   const blocks = fallbackBlocks( post.content || '' );
   /**
@@ -295,24 +318,33 @@ export default function BlogPostPage ( {
               control on this page below the site's 12px/700 smallest UI rung. The page's own
               JSON-LD has always declared a BreadcrumbList; now the page shows one. */}
           <Breadcrumbs items={ crumbs.map( ( { name, href } ) => ( { label: name, href } ) ) } />
-          {/* THE GLOBAL BORDERLESS SEARCH, button-less - the same field as /blog/ and the /anew/
-              panel, so a reader meets one search control across the blog. On a POST page there is
-              no post list in the page to filter live, so this is a real GET form to /blog/: typing
-              a term and pressing Enter navigates to /blog/?q=<term>, where the index reads ?q= and
-              filters the full corpus. name="q" is the param /blog/ reads. There is still no visible
-              submit button; the shared lime mic is the one icon on this borderless field. The form submits on
-              Enter, and the sr-only label gives it an accessible name. */}
-          <form ref={ postSearchFormRef } className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get">
+          {/* The shared search responds to typing and voice on the article itself.
+              The GET action also preserves the native Enter-to-search fallback. */}
+          <form className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get">
             <label className="post-search-sr" htmlFor="post-q">Search the blog</label>
-            <input ref={ postSearchInputRef } id="post-q" name="q" type="search" maxLength={ 120 } autoComplete="off" placeholder="Search posts"
-              onChange={ e => setPostSearchQuery( e.target.value ) }
+            <input id="post-q" name="q" type="search" maxLength={ 120 } autoComplete="off" placeholder="Search posts" value={ postSearchQuery }
+              onFocus={ () => setPostSearchRequested( true ) }
+              onChange={ e => applyPostSearchQuery( e.target.value ) }
               onKeyDown={ e => { if ( e.nativeEvent.isComposing ) return; if ( e.key === 'Escape' && postSearchQuery ) { e.preventDefault(); clearPostSearch(); } } } />
-            <PublicSearchAccessories query={ postSearchQuery } onClear={ clearPostSearch } onTranscript={ transcript => {
-                if ( !postSearchInputRef.current ) return;
-                postSearchInputRef.current.value = transcript.slice( 0, 120 );
-                if ( postSearchFormRef.current?.requestSubmit ) postSearchFormRef.current.requestSubmit();
-                else postSearchFormRef.current?.submit();
-              } } />
+            <PublicSearchAccessories query={ postSearchQuery } onClear={ clearPostSearch } onTranscript={ applyPostSearchQuery } />
+            { trimmedPostQuery && (
+              <section className="post-search-results" data-public-search-results="" aria-label="Matching posts">
+                <p role="status" aria-live="polite">
+                  { postSearchState === 'ready'
+                    ? ( postSearchResults.length ? postSearchResults.length + ( postSearchResults.length === 1 ? ' matching post' : ' matching posts' ) : 'No matching posts.' )
+                    : postSearchState === 'failed' ? 'Full archive unavailable. Searching available posts.' : 'Searching available posts while the archive loads…' }
+                </p>
+                { postSearchState === 'failed' && <button type="button" onClick={ () => setPostSearchAttempt( value => value + 1 ) }>Try again</button> }
+                { postSearchResults.length > 0 && <ul>
+                  { postSearchResults.slice( 0, 8 ).map( card => (
+                    <li key={ card.slug }><Link href={ '/post/' + card.slug + '/' } prefetch={ false } onClick={ clearPostSearch }>
+                      <span>{ card.title }</span>{ card.category && <small>{ card.category }</small> }
+                    </Link></li>
+                  ) ) }
+                </ul> }
+                { postSearchResults.length > 8 && <Link className="post-search-all" href={ '/blog/?q=' + encodeURIComponent( trimmedPostQuery ) } prefetch={ false }>View all results</Link> }
+              </section>
+            ) }
           </form>
           { post.category && <div className="category">{ post.category }</div> }
           {/* NO PUBLISHED DATE IN THE BYLINE, on owner instruction. It rendered beside the
@@ -427,6 +459,15 @@ export default function BlogPostPage ( {
         .post-search input::-ms-clear{display:none}
         .post-search input::placeholder{color:var(--public-muted)}
         .post-search input:focus-visible{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
+        .post-search-results{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;padding:4px 8px 8px;color:var(--public-brand-green);border-radius:var(--public-search-field-radius);background:var(--public-bg)}
+        .post-search-results p{font:500 var(--public-supporting-size)/1.4 var(--font-sans);margin:8px 0;color:var(--public-muted)}
+        .post-search-results ul{list-style:none;padding:0;margin:0;max-height:360px;overflow:auto}
+        .post-search-results li{margin:0;padding:0}
+        .post-search-results :global(a){display:flex;flex-direction:column;justify-content:center;min-height:var(--tap-min);box-sizing:border-box;border-radius:var(--public-search-field-radius);padding:8px 10px;text-decoration:none;color:var(--public-brand-green);overflow-wrap:anywhere}
+        .post-search-results :global(a:hover){background:var(--public-brand-lime)}
+        .post-search-results :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .post-search-results :global(small){color:var(--public-muted);font-size:var(--public-supporting-size)}
+        .post-search-results button{min-height:var(--tap-min);font:inherit;color:var(--public-brand-green);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-search-field-radius);cursor:pointer}
 
         .category{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:999px;padding:6px 12px;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin-bottom:16px}
         .byline{font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-muted);margin-bottom:32px}

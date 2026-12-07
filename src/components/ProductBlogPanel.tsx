@@ -80,11 +80,18 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
   const [ category, setCategory ] = useState<string>( () => categories[ 0 ] || '' );
   const [ query, setQuery ] = useState<string>( '' );
   const scoped = useMemo( () => category ? cards.filter( card => card.category === category ) : cards, [ cards, category ] );
-  const filtered = useMemo( () => rankBlogContent( scoped, query ), [ scoped, query ] );
+  const searching = !!query.trim();
+  const filtered = useMemo( () => searching ? rankBlogContent( cards, query ) : scoped, [ cards, scoped, query, searching ] );
   // Use the original chronological order, so searching does not repaint cards.
-  const cardPaletteBySlug = useMemo( () => new Map( scoped.map( ( card, index ) => [
-    card.slug, PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length],
-  ] as const ) ), [ scoped ] );
+  const cardPaletteBySlug = useMemo( () => {
+    const positions = new Map<string, number>();
+    return new Map( cards.map( card => {
+      const key = card.category || '';
+      const index = positions.get( key ) || 0;
+      positions.set( key, index + 1 );
+      return [ card.slug, PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length] ] as const;
+    } ) );
+  }, [ cards ] );
   const { shelfRef: trackRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLUListElement>( filtered );
 
   return (
@@ -98,7 +105,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       {/* Category switch - the two real categories, no "All". Lime when active, hairline when
           not; the site's pill language, no new colours. */}
-      <div className="pbp-pills" data-public-choice-group="pills" role="group" aria-label="Filter posts by category">
+      { !searching && <div className="pbp-pills" data-public-choice-group="pills" role="group" aria-label="Filter posts by category">
         { categories.map( c => (
           <button
             key={ c }
@@ -109,9 +116,9 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
             onClick={ () => setCategory( c ) }
           >{ c }</button>
         ) ) }
-      </div>
+      </div> }
 
-      {/* Borderless live search with the shared site voice mic. */}
+      {/* Live search across the loaded blog archive with the shared voice control. */}
       <div className="pbp-search" data-public-search-field="standard">
         <label className="pbp-sr" htmlFor="pbp-q">Search the blog</label>
         <input

@@ -218,6 +218,7 @@ async function verifyMenu(page, name, width, height, touch) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': clear focus');
   await field.fill('zzzzzzzzzzzzzzzz');
   await nav.getByText('No matching page.', {exact: false}).waitFor({state: 'visible'});
+  assert.equal(await nav.locator('.nav-empty button').count(), 0, name + ': no canned example searches in an empty menu');
   if (touch && height >= 390) {
     // Resized viewport is a keyboard-size stress approximation, not native IME testing.
     await page.setViewportSize({width, height: Math.max(220, Math.floor(height * .6))});
@@ -833,6 +834,34 @@ try {
             await field.press('Escape');
             assert.equal(await field.inputValue(), '');
             await clear.waitFor({state: 'hidden'});
+            if (route.name === 'blog') {
+              const response = await page.request.get(new URL('/blog/search-index.json', page.url()).href);
+              assert.ok(response.ok(), name + ': exported archive index is available');
+              const archive = await response.json();
+              const cards = archive.posts.filter(card => /^[a-z0-9-]+$/i.test(card.slug) && typeof card.title === 'string' && card.title.length > 4 && card.title.length <= 120);
+              const currentCategory = (await page.getByRole('navigation', {name: 'Blog categories'}).locator('[aria-current="page"]').textContent())?.trim();
+              const target = cards.find(card => card.category && card.category !== currentCategory);
+              const source = cards.find(card => card.category === currentCategory && card.slug !== target?.slug);
+              assert.ok(target && source, name + ': real cross-category blog fixtures');
+              await field.fill(target.title);
+              await page.getByRole('region', {name: 'Matching posts'}).locator('a[href="/post/' + target.slug + '/"]').first().waitFor({state: 'visible', timeout: 15000});
+              await clear.click();
+              const articlePage = await page.context().newPage();
+              try {
+                await articlePage.goto(new URL('/post/' + source.slug + '/', page.url()).href, {waitUntil:'domcontentloaded'});
+                const postInput = articlePage.locator('#post-q');
+                const articleUrl = articlePage.url();
+                await postInput.fill(target.title);
+                const results = articlePage.getByRole('region', {name: 'Matching posts'});
+                await results.locator('a[href="/post/' + target.slug + '/"]').first().waitFor({state:'visible', timeout:15000});
+                assert.equal(articlePage.url(), articleUrl, name + ': typing must not navigate away from an article');
+                await postInput.fill('zzzzzzzzzzzzzzzzzzzzzzzz');
+                await results.getByText('No matching posts.', {exact:true}).waitFor({state:'visible'});
+                await articlePage.locator('.post-search').getByRole('button', {name:'Clear search',exact:true}).click();
+                assert.equal(await postInput.inputValue(), '');
+                await results.waitFor({state:'hidden'});
+              } finally { await articlePage.close(); }
+            }
           }
           if (route.name === 'atmos-nano-climate') {
             for (const side of ['from', 'to']) {

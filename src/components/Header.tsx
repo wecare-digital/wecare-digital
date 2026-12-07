@@ -511,7 +511,7 @@ const Header: React.FC = () => {
                       <span className="nav-item-label">{ link.label }{ link.description && <span className="nav-result-description">{ link.description }</span> }</span>
                     </a>
                   ) ) }
-                  { !filtered.length && <div className="nav-empty"><p>No matching page. Try a service or product name.</p><div className="nav-suggestions">{ [ 'Visa', 'Invoice', 'Orders', 'Contact' ].map( suggestion => <button type="button" key={ suggestion } onClick={ () => applySearchQuery( suggestion ) }>{ suggestion }</button> ) }</div></div> }
+                  { !filtered.length && <div className="nav-empty" role="status"><p>No matching page.</p></div> }
                   </div>
                 </>
               ) }
@@ -1079,7 +1079,6 @@ const Header: React.FC = () => {
         .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}
         .nav-result-description{display:block;font-size:var(--public-menu-description-size);font-weight:400;color:var(--public-muted);line-height:1.35;margin-top:3px}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
-        .nav-suggestions{display:flex;flex-wrap:wrap;gap:8px}.nav-suggestions button{min-height:var(--tap-min);border:1px solid var(--public-hairline);border-radius:var(--public-nav-radius);background:var(--public-bg);padding:6px 12px;color:var(--public-brand-green);font:inherit;cursor:pointer}.nav-suggestions button:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:2px}
         .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}
 
         /* The panel breaks to fewer columns before the columns get too narrow to hold
@@ -1158,7 +1157,6 @@ const Header: React.FC = () => {
         .nav-dropdown[data-nav-tight='true'] .nav-child{padding-inline-start:8px}
         .nav-dropdown[data-nav-tight='true'] .nav-products-scroll{padding-inline-end:2px}
         .nav-dropdown[data-nav-tight='true'] .nav-empty{padding-inline:4px}
-        .nav-suggestions button{max-width:100%;overflow-wrap:anywhere}
         .nav-item:focus-visible,.nav-group-link:focus-visible,.nav-section-toggle:focus-visible{scroll-margin-block:8px}
 
         /* One public navigation scale: independent of the current page and route
