@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import BlogHero from '../../components/BlogHero';
-import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
+import { PUBLIC_SHELF_CARD_PALETTE, editorialCardSlot } from '../../lib/publicHeroRotation';
 import {
   SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_TYPE, SOCIAL_CARD_ALT, SHARE_CARD_TYPE,
 } from '../../config/share';
@@ -114,7 +114,7 @@ function inlineFormat ( text: string ) {
   } );
 }
 
-/** The reading tail uses one five-colour sequence: two adjacent slots, then three related slots. */
+/** The complete article and reading tail share one stable five-colour cycle. */
 function postCardStyle(slot: number): CSSProperties {
   const pair = PUBLIC_SHELF_CARD_PALETTE[slot % PUBLIC_SHELF_CARD_PALETTE.length];
   return { '--blog-card-fill': pair.fill, '--blog-card-accent': pair.accent } as CSSProperties;
@@ -160,6 +160,10 @@ export default function BlogPostPage ( {
   const author = cleanReadingText( post.authorName || 'Anew by WECARE.DIGITAL' ).trim() || 'Anew by WECARE.DIGITAL';
   const sections = useMemo( () => readingSections( ( post.richContent?.nodes || [] ) as RicosNode[], post.content || '', post.title, author ), [ post.richContent, post.content, post.title, author ] );
   const contents = useMemo( () => readingContents( sections ), [ sections ] );
+  const readingSlot = (index: number) => editorialCardSlot(post.slug,index);
+  const newerSlot = readingSlot(sections.length);
+  const olderSlot = readingSlot(sections.length + 1);
+  const relatedSlot = (index: number) => readingSlot(sections.length + 2 + index);
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLUListElement>( related );
   /**
    * THE STORED-SCHEMA BRANCH IS NOW VALIDATED RATHER THAN TRUSTED.
@@ -349,7 +353,7 @@ export default function BlogPostPage ( {
           ) }
           <div className="content" data-public-reading-cards="">
             { sections.map( ( section, index ) => (
-              <div key={ section.id } id={ section.id } className="reading-card" data-article-card-slot={ index % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index) }>
+              <div key={ section.id } id={ section.id } className="reading-card" data-article-card-slot={ readingSlot(index) } style={ postCardStyle(readingSlot(index)) }>
                 { section.blocks.map( ( node, block ) => renderRicosNode( node, section.id+'-'+block ) ) }
               </div>
             ) ) }
@@ -369,7 +373,7 @@ export default function BlogPostPage ( {
               All available links share the five-colour Shop/Blog palette. */}
           <nav className="post-nav" aria-label="Newer and older posts">
             { newer
-              ? <Link className="post-nav-step is-prev" data-post-card-slot="0" style={ postCardStyle(0) } rel="prev" href={ `/post/${newer.slug}/` }>
+              ? <Link className="post-nav-step is-prev" data-post-card-slot={ newerSlot } style={ postCardStyle(newerSlot) } rel="prev" href={ `/post/${newer.slug}/` }>
                 <span className="post-nav-dir"><i className="post-nav-mark" aria-hidden="true" />Newer</span>
                 <span className="post-nav-name">{ newer.title }</span>
               </Link>
@@ -378,7 +382,7 @@ export default function BlogPostPage ( {
                 <span className="post-nav-name">This is the newest</span>
               </span> }
             { older
-              ? <Link className="post-nav-step is-next" data-post-card-slot="1" style={ postCardStyle(1) } rel="next" href={ `/post/${older.slug}/` }>
+              ? <Link className="post-nav-step is-next" data-post-card-slot={ olderSlot } style={ postCardStyle(olderSlot) } rel="next" href={ `/post/${older.slug}/` }>
                 <span className="post-nav-dir">Older<i className="post-nav-mark" aria-hidden="true" /></span>
                 <span className="post-nav-name">{ older.title }</span>
               </Link>
@@ -393,7 +397,7 @@ export default function BlogPostPage ( {
               <h2 className="post-related-title" id="post-related-title">Continue reading</h2>
               { related.length > 0 && <ul ref={ shelfRef } className="post-related-list" data-public-shelf-track="" data-public-reading-shelf="" aria-label="Recommended posts" tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                 { related.map( ( item, index ) => (
-                  <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
+                  <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-post-card-slot={ relatedSlot(index) } style={ postCardStyle(relatedSlot(index)) }>
                     <h3><Link href={ `/post/${item.slug}/` } prefetch={ false }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
@@ -460,7 +464,7 @@ export default function BlogPostPage ( {
            fallback: the root promotes these same tokens on phone, coarse-pointer
            tablet and two-segment foldables. No article-specific font ladder. */
         .content{display:flex;flex-direction:column;gap:16px;min-width:0;max-width:100%;font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);overflow-wrap:anywhere}
-        .reading-card{box-sizing:border-box;min-width:0;max-width:100%;padding:var(--public-card-padding);border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;background:var(--blog-card-fill,var(--public-home-surface));scroll-margin-top:calc(var(--public-shell-header-height) + 24px);overflow-wrap:anywhere}
+        .reading-card{box-sizing:border-box;min-width:0;max-width:100%;color:var(--public-text);padding:var(--public-card-padding);border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;background:var(--blog-card-fill,var(--public-home-surface));scroll-margin-top:calc(var(--public-shell-header-height) + 24px);overflow-wrap:anywhere}
         .reading-card > :global(:first-child){margin-top:0}
         .reading-card > :global(:last-child){margin-bottom:0}
         .reading-card > :global(h2:first-child::after),.reading-card > :global(h3:first-child::after),.reading-card > :global(h4:first-child::after),.reading-card > :global(h5:first-child::after),.reading-card > :global(h6:first-child::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
@@ -514,7 +518,7 @@ export default function BlogPostPage ( {
         .post-related-list{min-width:0;align-items:stretch}
         .post-related-list[data-public-reading-shelf] > .post-related-card{flex:0 0 min(100%,300px);min-height:0;height:auto}
         .post-related-progress{margin-top:8px;min-width:0}
-        .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
+        .post-related-card{display:flex;min-width:0;color:var(--public-text);overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .post-related-card h3 :global(a){display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
         .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:0;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime));flex:0 0 auto}

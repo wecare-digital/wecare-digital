@@ -51,6 +51,16 @@ export const PUBLIC_SHELF_CARD_PALETTE = [
   { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
 ];
 
+/** Stable per-post start, then cycle all five pairs without a hydration-dependent choice. */
+export function editorialCardSlot(slug: string, index: number): number {
+  let hash = 2166136261;
+  for (const character of slug.trim().toLowerCase()) {
+    hash = Math.imul(hash ^ character.codePointAt(0)!, 16777619) >>> 0;
+  }
+  const count = PUBLIC_SHELF_CARD_PALETTE.length;
+  return ((hash % count + index) % count + count) % count;
+}
+
 /** Contextual vocabulary for shared customer-facing task and holding heroes.
  * Payment and launch outcomes remain in the fixed heading, never inferred from a pill. */
 export const PUBLIC_TASK_HERO_WORDS = {
