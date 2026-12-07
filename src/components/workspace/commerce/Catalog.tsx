@@ -403,7 +403,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                         <div style={muted}>SKU: {v.displaySku || v.sku}</div>
                         {v.displaySku && v.displaySku!==v.sku && <div style={muted}>Canonical variant: {v.sku}</div>}
                         {card && <div style={{marginTop:10}} aria-label="Server price breakdown">
-                          <strong>{card.availability==='retired'?'Historical pricing only':card.availability==='free'?'Free nonpayment action':'One-item price calculation'}</strong>
+                          <strong>{card.availability==='retired'?'Historical pricing only':card.availability==='draft'?'Draft price · not payable':card.availability==='free'?'Free nonpayment action':'One-item price calculation'}</strong>
                           <dl style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'5px 12px',margin:'8px 0'}}>
                             {([
                               ['Item subtotal',card.itemSubtotalPaise],['Supply GST',card.supplyGstPaise],
