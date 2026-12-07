@@ -22,12 +22,13 @@
     linear-gradient(var(--public-search-field-surface),var(--public-search-field-surface)) content-box,
     var(--public-bg);
   box-shadow:var(--public-picker-panel-shadow);
+  outline:0 none;
 }
 /* Keep the approved shell unchanged while typing. The editable field has a
  * visible forest caret; accessories and results retain their own keyboard focus.
  * Forced colours below retain an explicit system focus indicator. */
 [data-public-search-field]:focus-within {
-  outline:none; outline-width:0;
+  outline:0 none;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
