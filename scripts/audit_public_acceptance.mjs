@@ -793,12 +793,12 @@ try {
         const geometry = await frame.evaluate(el => {
           const {height,width,left,right} = el.getBoundingClientRect();
           return {height,width,left,right,viewport:document.documentElement.clientWidth,
-            expectedHeight:Math.max(300,Math.min(380,innerWidth*.9))};
+            expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))};
         });
         result.contactPhoneGeometry = geometry;
         if (Math.abs(geometry.height-geometry.expectedHeight)>2 || geometry.width<=0
           || geometry.left < -2 || geometry.right > geometry.viewport+2)
-          result.failures.push('Phone Contact map geometry is clipped or shorter than its responsive height');
+          result.failures.push('Phone Contact map geometry differs from the approved 360–400px responsive height or overflows');
       }
       if (route.path === '/contact/' && !snapshot) {
         stage = 'contact-provider-presentation';

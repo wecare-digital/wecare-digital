@@ -60,3 +60,16 @@ test('public product, legal, travel, appointment knowledge and receipt presentat
   assert.ok(receipt.includes('.receipt-items strong{font-size:var(--public-supporting-size)'));
   assert.ok(policy.includes('padding:0 var(--public-responsive-gutter) var(--public-page-bottom)'));
 });
+
+test('shared shelf has no retired closures and narrative and map roles stay aligned', () => {
+  for (const name of ['ShopListingView','BlogIndexView','ProductBlogPanel']) {
+    const source=read('src/components/'+name+'.tsx');
+    assert.equal((source.match(/= usePublicShelf</g)||[]).length,1,name);
+    assert.ok(!source.includes('const scrollShelf ='),name);
+    assert.ok(!source.includes('observer?.disconnect(); window.removeEventListener'),name);
+  }
+  assert.ok(read('src/components/ShopListingView.tsx').includes('.shop-card-tag{margin:0;font-size:var(--public-body-size)'));
+  assert.ok(!read('src/pages/shop/[slug].tsx').includes('.shopd-p{font-size:18px}'));
+  assert.ok(read('scripts/audit_public_acceptance.mjs').includes('expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))'));
+  assert.ok(read('src/components/ContactLocation.tsx').includes('height:clamp(360px,92vw,400px)'));
+});

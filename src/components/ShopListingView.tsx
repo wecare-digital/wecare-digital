@@ -221,7 +221,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           </section>
           { canScrollShelf && <div className="shop-progress" data-public-shelf-progress="">
             <PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf }
-              aria-label="Scroll product catalogue" valueText={ shelfProgress + '%' } />
+              aria-label="Scroll product catalogue" />
           </div> }
           </div>
         ) : (
@@ -240,7 +240,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain;background:transparent}
           .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
-          .shop-card-tag{margin:0;font-size:18px;font-weight:var(--public-body-weight);line-height:1.4;color:var(--public-brand-green)}
+          .shop-card-tag{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong{font-weight:600}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}

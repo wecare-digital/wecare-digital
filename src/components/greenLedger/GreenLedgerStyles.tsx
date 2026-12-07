@@ -6,14 +6,14 @@ import React from 'react';
 export default function GreenLedgerStyles() {
   return <style jsx global>{`
         .gl-page{
-          --gl-forest:#1a3a2a;
-          --gl-lime:#d1f470;
-          --gl-ink:#1a1a1a;
-          --gl-muted:#4b5563;
-          --gl-border:#6b7280;
-          --gl-surface:#ffffff;
-          --gl-tint:#f3f9dd;
-          --gl-hairline:#d1d5db;
+          --gl-forest:var(--public-brand-green);
+          --gl-lime:var(--public-brand-lime);
+          --gl-ink:var(--public-body);
+          --gl-muted:var(--public-muted);
+          --gl-border:var(--public-muted);
+          --gl-surface:var(--public-bg);
+          --gl-tint:var(--public-lime-tint);
+          --gl-hairline:var(--public-hairline);
           /* form-controls.css sets select min-height from this variable with !important, so raise it here to reach 44px touch targets. */
           --control-h:44px;
         }
@@ -26,7 +26,7 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-wrap a{color:var(--gl-forest);text-decoration:underline;text-underline-offset:3px}
         .gl-page .gl-list{padding-left:22px;margin:12px 0}
         .gl-page .gl-intro,.gl-page .gl-form{background:transparent;border:0;border-radius:0;padding:0;margin-bottom:var(--space-6)}
-        .gl-page .gl-hint{color:var(--gl-muted);font-size:15px;margin:6px 0 0}
+        .gl-page .gl-hint{color:var(--gl-muted);font-size:var(--public-supporting-size);margin:6px 0 0}
         .gl-page .gl-fieldset{min-inline-size:0;border:0;border-block-start:1px solid var(--public-card-hairline);border-radius:0;margin:var(--space-6) 0;padding:var(--space-4) 0}
         .gl-page .gl-fieldset legend{font-weight:700;color:var(--public-brand-green);padding:0 var(--space-2) 0 0;font-size:var(--public-card-size)}
         .gl-page .gl-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -40,7 +40,7 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-error-text{margin:0;padding:var(--space-2);color:var(--public-status-neutral-ink);background:var(--public-status-neutral-surface);border-radius:var(--public-control-radius);font-size:var(--public-supporting-size);font-weight:500}
         .gl-page .gl-check-row{display:flex;gap:12px;align-items:flex-start;min-height:44px}
         .gl-page .gl-checkbox{width:24px;height:24px;margin:10px 0 0;flex:none;accent-color:var(--gl-forest)}
-        .gl-page .gl-help{font-size:15px;color:var(--gl-muted)}
+        .gl-page .gl-help{font-size:var(--public-supporting-size);color:var(--gl-muted)}
         .gl-page .gl-help summary{width:max-content;max-width:100%;min-height:44px}
         .gl-page .gl-help p{margin:0 0 8px;padding:10px 12px;background:var(--gl-tint);border-radius:8px;color:var(--gl-ink)}
         .gl-page .gl-btn{min-width:44px;max-width:100%} /* Shared non-Home Submit Request action theme. */

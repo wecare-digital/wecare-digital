@@ -330,8 +330,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           transition:background-color .18s,border-color .18s,transform .18s,box-shadow .18s;
         }
         .ps-action:hover{
-          border-color:var(--public-brand-green);background:var(--public-hover-surface);transform:translateY(-2px);
-          box-shadow:0 4px 12px rgba(0,0,0,.10);
+          border-color:var(--public-brand-green);background:var(--public-hover-surface);transform:none;
+          box-shadow:none;
         }
         /* Keep the round rupee icon consistent with Subscribe and Share. The dropdown
            intentionally makes no price or checkout promise while fulfillment is pending. */
@@ -379,8 +379,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-share-menu::before{inset-inline-start:78px}
         .ps-share-menu.has-contribute::before{inset-inline-start:138px}
         .ps-menu-head{padding:9px 11px 10px;border-bottom:1px solid #f0f1ed}
-        .ps-menu-title{margin:0;color:#1a1a1a;font-size:18px;font-weight:700;line-height:1.3}
-        .ps-menu-sub{margin:4px 0 0;color:var(--public-muted);font-size:15px;font-weight:500;line-height:1.4}
+        .ps-menu-title{margin:0;color:var(--public-heading);font-size:var(--public-data-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading)}
+        .ps-menu-sub{margin:4px 0 0;color:var(--public-muted);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading)}
         .ps-menu-list{padding-top:6px}
         .ps-menu-item{
           width:100%;min-height:56px;display:grid;
@@ -402,7 +402,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-menu-copy{min-width:0;overflow-wrap:anywhere}
         .ps-menu-name{display:block;color:var(--public-brand-green);font-size:17px;font-weight:700;line-height:1.25}
         .ps-menu-note{display:block;margin-top:3px;color:var(--public-muted);font-size:15px;font-weight:500;line-height:1.35}
-        .ps-chevron{display:inline-block;font-size:20px;color:rgba(0,0,0,.55);transform:scaleX(1);transform-origin:center}
+        .ps-chevron{display:inline-block;font-size:20px;color:var(--public-muted);transform:scaleX(1);transform-origin:center}
 
         .ps-sr-only{
           position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
