@@ -112,7 +112,7 @@ const homePage = read('src/pages/index.tsx');
 assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } />'), 'Home uses the common animated pill');
 const sharedHero = read('src/components/RotatingHero.tsx');
 const sharedPill = read('src/components/RotatingPill.tsx');
-assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 3 && sharedHero.includes('animation:rh-eyebrow-enter .32s') && !sharedHero.includes('setPhase'), 'All shared hero layouts use one finite eyebrow entrance and common pill');
+assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 3 && sharedHero.includes('animation:rh-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards') && sharedHero.includes('from{opacity:.3;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}') && sharedHero.includes('@media(prefers-reduced-motion:no-preference)') && !sharedHero.includes('setPhase'), 'All shared hero layouts use one finite eyebrow entrance and common pill');
 assert.ok(sharedPill.includes('animation:rp-shutter-enter .78s cubic-bezier(.16,1,.3,1) .18s backwards') && sharedPill.includes('animation:rp-dot-enter .5s cubic-bezier(.34,1.56,.64,1) .72s backwards') && sharedPill.includes('createHeroRotationClock'), 'Original shutter and dot timings; continuous rotation preserved');
 assert.ok(sharedPill.includes('@media(prefers-reduced-motion:no-preference)') && !sharedPill.includes('setPhase'), 'Finite entrance respects reduced motion and has no hydration reset');
 const closing = read('src/components/public/ClosingBand.tsx');
@@ -121,3 +121,9 @@ assert.ok(closing.includes('prefers-reduced-motion:reduce') && closing.includes(
 assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
 
 assert.ok(!read('src/pages/_document.tsx').includes('legacyPublicMenuRedirectScript'), 'Legacy menu links never bypass Auth in the static document');
+
+// Scoped refinement: preserve Home's badge-free hero and the contribution dropdown.
+assert.ok(!homePage.includes('<BrandBadge') && !homePage.includes('className="rh-eyebrow"'), 'Home remains without a hero eyebrow');
+const approvedShare = read('src/components/PublicShare.tsx');
+assert.ok(!approvedShare.includes('CONTRIBUTION_AMOUNT_LABEL') && approvedShare.includes('aria-label="Contribute"') && /className="ps-menu-title contribute-label">\s*Contribute\s*<\/div>/.test(approvedShare), 'Contribute label omits the price only');
+assert.ok(approvedShare.includes('aria-controls="ps-contribute-menu"') && approvedShare.includes("toggleMenu( 'contribute' )") && approvedShare.includes('id="ps-contribute-menu"') && approvedShare.includes('href={ CUSTOMER_MENU_HREFS.contribute }') && approvedShare.includes('Give back') && approvedShare.includes('A gesture of appreciation'), 'Preserve original dropdown and checkout flow');

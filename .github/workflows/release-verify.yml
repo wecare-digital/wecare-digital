@@ -46,3 +46,29 @@ jobs:
         run: npm run build
       - name: Verify exported customer routes and Vault CSS
         run: python3 scripts/checkout_release_check.py --export-dir out
+      - name: Identify eyebrow or contribution changes
+        id: motion-scope
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -Eq '^(src/components/(RotatingHero|PublicShare)\.tsx|scripts/verify_approved_eyebrow_contribute\.mjs|\.github/workflows/release-verify\.yml)$'; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify approved eyebrow and contribution label in desktop and mobile browsers
+        if: steps.motion-scope.outputs.required == 'true'
+        run: |
+          set -euo pipefail
+          QA_DEPS="$RUNNER_TEMP/approved-motion-qa"
+          npm install --prefix "$QA_DEPS" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1
+          "$QA_DEPS/node_modules/.bin/playwright" install --with-deps chromium
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/motion-qa.key" -out "$RUNNER_TEMP/motion-qa.crt" -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' >/dev/null 2>&1
+          git rev-parse HEAD > out/revision.txt
+          PUBLIC_QA_TLS_KEY="$RUNNER_TEMP/motion-qa.key" PUBLIC_QA_TLS_CERT="$RUNNER_TEMP/motion-qa.crt" node scripts/serve_public_qa.mjs out > "$RUNNER_TEMP/motion-qa-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent --cacert "$RUNNER_TEMP/motion-qa.crt" https://127.0.0.1:4173/revision.txt >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --cacert "$RUNNER_TEMP/motion-qa.crt" https://127.0.0.1:4173/revision.txt
+          PUBLIC_MOTION_QA_DEPS="$QA_DEPS" PUBLIC_QA_REVISION="$(git rev-parse HEAD)" node scripts/verify_approved_eyebrow_contribute.mjs

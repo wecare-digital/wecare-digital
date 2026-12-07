@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useActionCopy } from '../hooks/useActionCopy';
 import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, stashCustomerMenuAction } from '../lib/customerMenuActions';
 import { useCustomerMenuQuickSend } from '../hooks/useCustomerMenuQuickSend';
-import { CONTRIBUTION_AMOUNT_LABEL } from '../config/contribution';
 import { whatsappShareHref } from '../config/share';
 
 /**
@@ -139,7 +138,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
               ref={ contributeTriggerRef }
               type="button"
               className="ps-action ps-contribute"
-              aria-label={ `Contribute ${CONTRIBUTION_AMOUNT_LABEL}` }
+              aria-label="Contribute"
               aria-expanded={ openMenu === 'contribute' }
               aria-controls="ps-contribute-menu"
               onClick={ () => toggleMenu( 'contribute' ) }
@@ -197,7 +196,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         >
           <div className="ps-menu-head">
             <div className="ps-menu-title contribute-label">
-              { `Contribute ${CONTRIBUTION_AMOUNT_LABEL}` }
+              Contribute
             </div>
             <p className="ps-menu-sub">Give back</p>
           </div>
