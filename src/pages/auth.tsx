@@ -13,7 +13,7 @@ import { preserveOrderRequest } from '../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
 import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
-import { verifiedMenuReturn } from '../lib/customerMenuDestination';
+import { legacyPublicMenuReturn, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
@@ -140,10 +140,15 @@ const AuthPage: React.FC = () => {
     let cancelled = false;
     const begin = async () => {
       try {
-        const query = authStateQuery( new URLSearchParams( window.location.search ) );
-        if ( query.size === 0 && sessionStorage.getItem( 'wecare.vault.authReturnFile' ) ) query.set( 'return', '/vault/' );
+        const incoming = new URLSearchParams( window.location.search );
+        const query = authStateQuery( incoming );
         const website = [ ...query.keys() ].every( key => key === 'return' ) && query.getAll( 'return' ).length <= 1;
         if ( website ) {
+          const publicDestination = legacyPublicMenuReturn( incoming );
+          if ( publicDestination ) { window.location.replace( publicDestination ); return; }
+          if ( query.size === 0 ) {
+            try { if ( sessionStorage.getItem( 'wecare.vault.authReturnFile' ) ) query.set( 'return', '/vault/' ); } catch { /* Storage unavailable. */ }
+          }
           const session = await restoreSession();
           if ( cancelled ) return;
           if ( session ) {
@@ -327,8 +332,8 @@ const AuthPage: React.FC = () => {
         compact
       >
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
-          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
-                        { step?.phase === 'phone' && (
+          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !error ) }>
+            { ( !step || step.phase === 'phone' ) && (
               <div className="public-outlined-field" data-public-outline-static="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
@@ -407,7 +412,7 @@ const AuthPage: React.FC = () => {
                     value={ phone }
                     onChange={ event => {
                       setPhone( event.target.value.replace( /[^0-9 ]/g, '' ) );
-                      if ( error ) setError( '' );
+                      if ( error && step ) setError( '' );
                     } }
                     disabled={ busy }
                     aria-invalid={ Boolean( error ) }
@@ -444,12 +449,12 @@ const AuthPage: React.FC = () => {
             { error && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }
             { !error && feedback && <PublicNotice mode="inline" tone="info" message={ feedback } /> }
 
-            { step && (
+            { ( step || !error ) && (
               <div className="auth-actions">
-                <button className="auth-action auth-primary" type="submit" disabled={ busy }>
-                  { step.phase === 'phone' ? 'Sign in' : 'Verify' }
+                <button className="auth-action auth-primary" type="submit" disabled={ busy || !step }>
+                  { step && step.phase !== 'phone' ? 'Verify' : 'Sign in' }
                 </button>
-                { step.phase !== 'phone' && (
+                { step && step.phase !== 'phone' && (
                   <>
                     <button className="auth-action" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
                       Resend
