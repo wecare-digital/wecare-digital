@@ -21,7 +21,8 @@ export function menuDestination ( value: string | null ): string | null {
 
 export function menuAuthHref ( href: string ): string | null {
   const destination = menuDestination( href );
-  if ( !destination ) return null;
+  // Home is always a public landing page, including a menu click.
+  if ( !destination || destination === '/' ) return null;
   const backendReturn = safeLocalReturnPath( destination.split( /[?#]/ )[0] );
   return '/auth/?' + new URLSearchParams( { return: backendReturn, menu: destination } ).toString();
 }

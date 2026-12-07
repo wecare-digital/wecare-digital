@@ -52,6 +52,8 @@ function websiteRecoveryHref ( redirect: string ): string | null {
 
 const AuthPage: React.FC = () => {
   const [ step, setStep ] = useState<AuthStep | null>( null );
+  const [ startFailed, setStartFailed ] = useState( false );
+  const [ startAttempt, setStartAttempt ] = useState( 0 );
   const [ review, setReview ] = useState<{ destination: string; skipComplete: boolean } | null>( null );
   const [ dialCode, setDialCode ] = useState( DEFAULT_DIAL_CODE );
   const [ phone, setPhone ] = useState( '' );
@@ -138,12 +140,22 @@ const AuthPage: React.FC = () => {
 
   useEffect( () => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout( () => {
+      cancelled = true;
+      controller.abort();
+      setStartFailed( true );
+      setError( publicActionText( 'blocked' ) );
+    }, 12000 );
     const begin = async () => {
       try {
         const query = authStateQuery( new URLSearchParams( window.location.search ) );
         if ( query.size === 0 && sessionStorage.getItem( 'wecare.vault.authReturnFile' ) ) query.set( 'return', '/vault/' );
         const website = [ ...query.keys() ].every( key => key === 'return' ) && query.getAll( 'return' ).length <= 1;
         if ( website ) {
+          // Old bookmarked Home-menu handoffs no longer require sign-in.
+          const menu = verifiedMenuReturn( new URLSearchParams( window.location.search ), safeLocalReturnPath( query.get( 'return' ) ) );
+          if ( menu === '/' ) { window.location.replace( '/' ); return; }
           const session = await restoreSession();
           if ( cancelled ) return;
           if ( session ) {
@@ -154,7 +166,7 @@ const AuthPage: React.FC = () => {
           }
         }
         const url = '/auth/state' + ( query.size ? `?${query.toString()}` : '' );
-        const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store' } );
+        const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
         const next = await response.json() as AuthStep;
         if ( !response.ok ) throw new Error( 'start' );
         if ( next.redirect ) {
@@ -173,12 +185,12 @@ const AuthPage: React.FC = () => {
           else if ( notice ) setFeedback( notice.message );
         }
       } catch {
-        if ( !cancelled ) setError( publicActionText( 'blocked' ) );
-      }
+        if ( !cancelled ) { setStartFailed( true ); setError( publicActionText( 'blocked' ) ); }
+      } finally { window.clearTimeout( timeout ); }
     };
     void begin();
-    return () => { cancelled = true; };
-  }, [] );
+    return () => { cancelled = true; controller.abort(); window.clearTimeout( timeout ); };
+  }, [ startAttempt ] );
 
   const countries = useMemo( () => {
     const query = countryQuery.trim().toLocaleLowerCase();
@@ -327,8 +339,8 @@ const AuthPage: React.FC = () => {
         compact
       >
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
-          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy }>
-                        { step?.phase === 'phone' && (
+          { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startFailed ) }>
+            { ( !step || step.phase === 'phone' ) && (
               <div className="public-outlined-field" data-public-outline-static="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
@@ -444,12 +456,12 @@ const AuthPage: React.FC = () => {
             { error && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }
             { !error && feedback && <PublicNotice mode="inline" tone="info" message={ feedback } /> }
 
-            { step && (
+            { !startFailed && (
               <div className="auth-actions">
-                <button className="auth-action auth-primary" type="submit" disabled={ busy }>
-                  { step.phase === 'phone' ? 'Sign in' : 'Verify' }
+                <button className="auth-action auth-primary" type="submit" disabled={ busy || !step }>
+                  { !step || step.phase === 'phone' ? 'Sign in' : 'Verify' }
                 </button>
-                { step.phase !== 'phone' && (
+                { step && step.phase !== 'phone' && (
                   <>
                     <button className="auth-action" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
                       Resend
@@ -461,7 +473,9 @@ const AuthPage: React.FC = () => {
                 ) }
               </div>
             ) }
-            { !step && error && <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => window.location.reload() }>Try again</button></div> }
+            { startFailed && <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => {
+              setStartFailed( false ); setError( '' ); setFeedback( '' ); setStartAttempt( n => n + 1 );
+            } }>Try again</button></div> }
           </form> }
         </section>
       </RotatingHero>

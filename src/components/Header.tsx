@@ -93,6 +93,7 @@ const Header: React.FC = () => {
   const [ productsOverflowing, setProductsOverflowing ] = useState( false );
   const [ localizedSearchText, setLocalizedSearchText ] = useState<Record<string, string>>( {} );
   const router = useRouter();
+  const menuNavigationRef = useRef<AbortController | null>( null );
   const rootRef = useRef<HTMLDivElement | null>( null );
   const triggerRef = useRef<HTMLButtonElement | null>( null );
   const menuRef = useRef<HTMLElement | null>( null );
@@ -363,7 +364,26 @@ const Header: React.FC = () => {
 
   // Internal destinations stay inside the site/WebView. In a Capacitor shell an external
   // destination is handed to the native browser instead of being trapped inside the WebView.
+  // Never let a slow profile check navigate after a newer selection or a
+  // route change. The current page stays visible throughout the check.
+  useEffect( () => {
+    const cancel = () => { menuNavigationRef.current?.abort(); menuNavigationRef.current = null; };
+    router.events.on( 'routeChangeStart', cancel );
+    window.addEventListener( 'pagehide', cancel );
+    window.addEventListener( 'popstate', cancel );
+    return () => {
+      cancel();
+      router.events.off( 'routeChangeStart', cancel );
+      window.removeEventListener( 'pagehide', cancel );
+      window.removeEventListener( 'popstate', cancel );
+    };
+  }, [ router.events ] );
+
   const handleNavClick = useCallback( ( event: React.MouseEvent<HTMLAnchorElement>, link: NavLink ) => {
+    if ( isPrimaryMenuActivation( event ) ) {
+      menuNavigationRef.current?.abort();
+      menuNavigationRef.current = null;
+    }
     const request = orderRequestForLabel( link.label );
     if ( isPrimaryMenuActivation( event ) && link.href === '/orders/' ) {
       // Explicit new navigation supersedes an interrupted selection. Selecting
@@ -381,7 +401,25 @@ const Header: React.FC = () => {
       if ( signIn ) {
         event.preventDefault();
         close();
-        window.location.assign( signIn );
+        const controller = new AbortController();
+        menuNavigationRef.current = controller;
+        const origin = window.location.href;
+        const current = () => menuNavigationRef.current === controller && window.location.href === origin;
+        const navigate = ( href: string ) => {
+          if ( !current() || controller.signal.aborted ) return;
+          menuNavigationRef.current = null;
+          window.location.assign( href );
+        };
+        // Do not stall navigation indefinitely if the session service is slow.
+        // Timeout falls back to Auth, never to an unverified protected action.
+        const timer = window.setTimeout( () => {
+          if ( current() ) { navigate( signIn ); controller.abort(); }
+        }, 2500 );
+        controller.signal.addEventListener( 'abort', () => window.clearTimeout( timer ), { once: true } );
+        void import( '../lib/customerMenuVerification' )
+          .then( ( { verifiedCustomerMenuHref } ) => verifiedCustomerMenuHref( signIn, controller.signal ) )
+          .then( navigate, () => navigate( signIn ) )
+          .finally( () => window.clearTimeout( timer ) );
         return;
       }
     }

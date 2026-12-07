@@ -1465,8 +1465,92 @@ async function verifyPickupProfileReuse() {
   });
 }
 
+/** Menu navigation keeps Home public and skips the Auth document only for a
+ * fresh, complete, owned profile. Delay the auth-state reply deliberately to
+ * prove that the real phone field is present before it arrives. */
+async function verifyFastMenuNavigation() {
+  return withIsolatedBrowser(async browser=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    let mode='guest', profileReads=0, sessionReads=0, authReads=0, writes=0;
+    let releaseState;
+    const holdState=new Promise(resolve=>{releaseState=resolve;});
+    try{
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if(method==='OPTIONS'&&isFixtureApi(url))return route.fulfill({status:204,headers:cors});
+        if(url.origin===origin.origin&&url.pathname==='/auth/state'&&method==='GET'){
+          authReads++;
+          if(mode==='guest')await holdState;
+          return json(route,{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:'/',clientName:'WECARE.DIGITAL',destination:'synthetic fixture'});
+        }
+        if(isFixtureApi(url)&&method==='POST'){
+          if(url.pathname==='/api/ecommerce/customer-session'){
+            sessionReads++;
+            assert.equal(req.postDataJSON().action,'refresh');
+            return json(route,{accessToken:'qa-menu-only',expiresAt:Date.now()+3600000});
+          }
+          if(url.pathname==='/api/ecommerce/prepare-checkout'&&req.postDataJSON().action==='profile'){
+            profileReads++;
+            assert.equal(req.headers().authorization,'Bearer qa-menu-only');
+            return json(route,mode==='incomplete'?{status:'PROFILE_REQUIRED'}:profile);
+          }
+          writes++;
+          return route.abort();
+        }
+        if(['GET','HEAD'].includes(method)&&(allowedStatic(url)||(url.origin===origin.origin&&url.pathname==='/elsewhere/visa/')))return route.continue();
+        if(method!=='GET'&&method!=='HEAD')writes++;
+        return route.abort();
+      });
+      const page=await context.newPage();
+      const visited=[];
+      page.on('framenavigated',frame=>{if(frame===page.mainFrame())visited.push(new URL(frame.url()).pathname);});
+      const choose=async(label,path)=>{
+        await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+        const nav=page.getByRole('navigation',{name:'Public navigation'});
+        await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
+        await nav.locator('.nav-results a').filter({hasText:label}).and(nav.locator('a[href="'+path+'"]')).first().click();
+      };
+      await page.goto(new URL('/elsewhere/visa/',origin).href,{waitUntil:'domcontentloaded'});
+      await choose('Home','/');
+      await page.waitForURL(url=>url.pathname==='/');
+      await page.locator('main.home-shell').waitFor();
+      assert.equal(sessionReads+profileReads+authReads,0,'Home menu must not call Auth or profile services');
+      assert.ok(!visited.includes('/auth/'),'Home must not visit an Auth document');
+      await choose('Visa','/elsewhere/visa/');
+      await page.waitForURL(url=>url.pathname==='/auth/'&&url.searchParams.get('menu')==='/elsewhere/visa/');
+      const phone=page.getByLabel('WhatsApp number',{exact:true});
+      await phone.waitFor();
+      await phone.fill('9000000000');
+      const submit=page.getByRole('button',{name:'Sign in',exact:true});
+      assert.ok(await submit.isDisabled(),'No OTP request before server CSRF state');
+      releaseState();
+      await page.waitForFunction(el=>!el.disabled,await submit.elementHandle());
+      assert.equal(await phone.inputValue(),'9000000000','Early typing survives auth-state response');
+      // Fresh authenticated documents read only the fixture-owned profile.
+      await page.evaluate(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+      mode='complete';
+      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      visited.length=0;
+      const readsBefore=profileReads;
+      await choose('Visa','/elsewhere/visa/');
+      await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+      assert.equal(profileReads,readsBefore+1,'One fresh owned profile read before direct navigation');
+      assert.ok(!visited.includes('/auth/'),'Complete profile must skip Auth document');
+      mode='incomplete';
+      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      await choose('Visa','/elsewhere/visa/');
+      await page.waitForURL(url=>url.pathname==='/auth/');
+      await page.getByRole('region',{name:'Customer details'}).waitFor();
+      assert.ok(await page.getByRole('button',{name:'Save & continue',exact:true}).isDisabled(),'Incomplete customer cannot bypass the editor');
+      assert.equal(writes,0,'Navigation and prefill never submit OTP, mutate profiles or start payment');
+      console.log(JSON.stringify({engine,fastMenuNavigation:true,sessionReads,profileReads,authReads,syntheticOnly:true}));
+    }finally{releaseState();await context.close();}
+  });
+}
+
 try {
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyFastMenuNavigation();}catch(e){failures.push(engine+' fast menu navigation fixture: '+String(e.message).slice(0,500));}
     try{await verifyPickupProfileReuse();}catch(e){failures.push(engine+' pickup profile fixture: '+String(e.message).slice(0,500));}
     try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
   }

@@ -96,6 +96,10 @@ assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-require
 // Customer identity review is the same owned editor and read contract in Auth/Checkout.
 assert.ok(read('src/pages/auth.tsx').includes('AuthCustomerProfileReview') && read('src/pages/auth.tsx').includes('restoreSession()'), 'Auth must review after OTP / restore');
 assert.ok(read('src/components/public/AuthCustomerProfileReview.tsx').includes('requireAllDetails patchOptionalDetails') && read('src/components/public/AuthCustomerProfileReview.tsx').includes('checkoutDetailsComplete( next )'), 'Do not continue with incomplete details');
-assert.ok(read('src/components/Header.tsx').includes('menuAuthHref( orderRequestMenuHref('), 'Primary menu click checks the customer session');
+assert.ok(read('src/components/Header.tsx').includes('menuAuthHref( orderRequestMenuHref(') && read('src/components/Header.tsx').includes('verifiedCustomerMenuHref( signIn, controller.signal )'), 'Primary menu click checks the customer session before opening Auth');
+assert.ok(read('src/lib/customerMenuDestination.ts').includes("!destination || destination === '/'"), 'Home menu never requires sign-in');
+const menuVerification=read('src/lib/customerMenuVerification.ts');
+assert.ok(menuVerification.includes('readCustomerProfile( session.accessToken, signal )') && menuVerification.includes('getSession()?.accessToken !== session.accessToken') && menuVerification.includes('checkoutDetailsComplete( profile )') && menuVerification.includes('result.reply.profileComplete !== false'), 'Direct navigation requires a current complete owned server profile');
+assert.ok(read('src/pages/auth.tsx').includes("( !step || step.phase === 'phone' )") && read('src/pages/auth.tsx').includes('disabled={ busy || !step }'), 'Auth paints the phone field immediately but cannot submit before real CSRF state');
 assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMNS') && read('src/lib/customerMenuDestination.ts').includes('safeLocalReturnPath'), 'Menu return must not widen the backend allowlist');
 assert.ok(read('src/components/cart/CartPage.tsx').includes('profileArrivalChecked') && read('src/components/cart/CartPage.tsx').includes('setShowProfile( true )'), 'Checkout preloads the shared editor');
