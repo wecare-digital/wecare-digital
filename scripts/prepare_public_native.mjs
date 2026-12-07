@@ -16,7 +16,7 @@ const qa=process.env.WECARE_PUBLIC_NATIVE_QA==='yes';
 const mode=process.env.WECARE_PUBLIC_NATIVE_MODE||'local';
 assert.match(id,/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/,'Explicit public application ID required');
 assert.ok(!['wecare.digital','digital.wecare.stackcrm'].includes(id),'CRM identity forbidden');
-assert.equal(id,qa?'digital.wecare.public.ci':'wcare.digital','Public identity mismatch: QA uses the historical CI-only ID; release uses wcare.digital');
+assert.equal(id,qa?'digital.wecare.publicqa.ci':'wcare.digital','Public identity mismatch: QA uses the historical CI-only ID; release uses wcare.digital');
 assert.ok(['local','auth-qa','connected-preview'].includes(mode));
 assert.ok(mode==='local'||qa,'Connected experiments are CI-only, not release builds');
 assert.ok(mode==='local'||!process.argv.includes('--open'),'Do not open a connected QA project for distribution');

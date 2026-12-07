@@ -37,7 +37,7 @@ jobs:
           node --check scripts/prepare_public_native.mjs
           node --check scripts/verify_public_native_identity.mjs
           python3 -m py_compile native/public/auth_fixture.py
-          for id in '' wecare.digital digital.wecare.stackcrm digital.wecare.public.ci digital.wecare.public; do
+          for id in '' wecare.digital digital.wecare.stackcrm digital.wecare.publicqa.ci digital.wecare.public; do
             if WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID="$id" node scripts/prepare_public_native.mjs android --check-identity; then
               echo "Unexpected acceptance of invalid release ID"; exit 1
             fi
@@ -47,7 +47,7 @@ jobs:
           fi
           WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID=wcare.digital node scripts/prepare_public_native.mjs android --check-identity
           WECARE_PUBLIC_NATIVE_QA=no WECARE_PUBLIC_APP_ID=wcare.digital node scripts/prepare_public_native.mjs ios --check-identity
-          WECARE_PUBLIC_NATIVE_QA=yes WECARE_PUBLIC_APP_ID=digital.wecare.public.ci node scripts/prepare_public_native.mjs android --check-identity
+          WECARE_PUBLIC_NATIVE_QA=yes WECARE_PUBLIC_APP_ID=digital.wecare.publicqa.ci node scripts/prepare_public_native.mjs android --check-identity
   qa:
     needs: contract
     strategy:
@@ -69,7 +69,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
-      WECARE_PUBLIC_APP_ID: digital.wecare.public.ci
+      WECARE_PUBLIC_APP_ID: digital.wecare.publicqa.ci
       WECARE_PUBLIC_NATIVE_QA: 'yes'
       WECARE_PUBLIC_NATIVE_MODE: ${{ matrix.mode }}
       NEXT_TELEMETRY_DISABLED: '1'

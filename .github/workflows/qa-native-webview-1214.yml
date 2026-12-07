@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      WECARE_PUBLIC_APP_ID: digital.wecare.public.ci
+      WECARE_PUBLIC_APP_ID: digital.wecare.publicqa.ci
       WECARE_NATIVE_QA_ISOLATED: 'yes'
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - name: Prepare disposable offline public Android shell
         run: |
           set -euo pipefail
-          test "$WECARE_PUBLIC_APP_ID" = digital.wecare.public.ci
+          test "$WECARE_PUBLIC_APP_ID" = digital.wecare.publicqa.ci
           python3 - <<'PY'
           import os
           from pathlib import Path

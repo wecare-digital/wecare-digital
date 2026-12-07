@@ -10,7 +10,7 @@ import { KeyboardResize } from '@capacitor/keyboard';
  * Require an explicit matching environment value before preparing native projects.
  */
 const appId = process.env.WECARE_PUBLIC_APP_ID;
-const expectedAppId = process.env.WECARE_PUBLIC_NATIVE_QA === 'yes' ? 'digital.wecare.public.ci' : 'wcare.digital';
+const expectedAppId = process.env.WECARE_PUBLIC_NATIVE_QA === 'yes' ? 'digital.wecare.publicqa.ci' : 'wcare.digital';
 if ( !appId || appId !== expectedAppId ) {
   throw new Error( 'WECARE_PUBLIC_APP_ID must match the selected public app identity: ' + expectedAppId );
 }
