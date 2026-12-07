@@ -13,6 +13,7 @@ on:
       - 'src/components/public/ClosingBand.tsx'
       - 'src/lib/publicHeroRotation.ts'
       - 'scripts/verify_checkout_fixture.mjs'
+      - 'scripts/verify_public_product_prices.mjs'
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
       - 'scripts/verify_phase7_vault_handoff.mjs'
@@ -169,7 +170,9 @@ jobs:
           # This is a synthetic-only runner; no accessibility checks are disabled.
           DEBUG: ${{ matrix.engine == 'firefox' && 'pw:browser' || '' }}
           PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture
-        run: node scripts/verify_checkout_fixture.mjs
+        run: |
+          node scripts/verify_public_product_prices.mjs
+          node scripts/verify_checkout_fixture.mjs
       - name: Verify anonymous Vault handoffs
         if: ${{ !cancelled() && steps.snapshot.outcome == 'success' }}
         env:

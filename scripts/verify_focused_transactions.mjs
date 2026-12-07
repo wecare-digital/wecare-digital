@@ -755,7 +755,7 @@ try{
         for(const g of grids)assert.equal(g.columns,g.width>=320?2:1,'Form columns follow available width');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       });
-      for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change Requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
+      for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
         // Default Submit Request has only the order selector; the two alternate
         // services append the explicit service. Keep the production parser strict.
         const selection='#action='+service+'&order=WD-ORD-QA0001';
@@ -781,7 +781,7 @@ try{
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
           const action=form.getByRole('button',{name:'Checkout',exact:true});
           assert.equal(await action.count(),1);
-          if(service==='request-amendment')await form.getByRole('textbox',{name:'Existing Request'}).fill('WD-SR-QA0001');
+          if(service==='request-amendment')await form.getByRole('textbox',{name:'Existing request'}).fill('WD-SR-QA0001');
           if(service==='request-pickup'){
             assert.ok(await action.isDisabled());
             await form.getByRole('textbox',{name:'Pickup address'}).fill('Synthetic address');

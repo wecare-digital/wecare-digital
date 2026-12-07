@@ -323,8 +323,8 @@ try {
       // A focus change does not move a mouse. Distinguish hovered and resting
       // states after narrow-pane scrolling, while retaining both assertions.
       if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
-        await sampleNote.hover();
         await sampleSubmit.focus();
+        await sampleNote.hover();
         await page.waitForFunction(el=>!el.matches(':focus') && el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await sampleNote.elementHandle());
         await sampleSubmit.hover();
       }

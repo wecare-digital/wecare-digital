@@ -89,7 +89,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
       </CheckoutAction>
 
       <p className="pbb-buy" role="status">
-        { livePrice ? <span className="pbb-price" data-wc-no-translate="true">{ livePrice }</span> : <span>Price at checkout</span> }
+        { livePrice ? <><span className="pbb-price" data-wc-no-translate="true">{ livePrice }</span><span>Base price</span></> : <span>Price at checkout</span> }
       </p>
       { offerNote && <p className="pbb-offer-note">{ offerNote }</p> }
 

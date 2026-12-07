@@ -720,7 +720,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     const serviceTitle = amendment ? 'Request Amendment' : 'Submit Request';
     const sku = amendment ? 'RAM5Q8K4' : 'RSR7M2P9';
     const actionPrefix = amendment ? 'request-amendment-web-' : 'request-service-web-';
-    const noteLabel = amendment ? 'Change Requested' : 'Note';
+    const noteLabel = amendment ? 'Change requested' : 'Note';
     const draftHeading = amendment ? 'Request Amendment' : 'Add a note';
     const receivedHeading = amendment ? 'Amendment received' : 'Request received';
     const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
@@ -890,7 +890,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
       assert.equal(await payButton.count(),1);
       if (amendment) {
-        const existing = form.getByRole('textbox', { name: 'Existing Request' });
+        const existing = form.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.getAttribute('maxlength'), '100');
         assert.equal(await form.getByRole('textbox', { name: noteLabel }).getAttribute('maxlength'), '300');
         assert.equal(await payButton.isEnabled(), false);
@@ -922,7 +922,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await serviceIcon.locator('path').getAttribute('d'), NAV_ICON_PATHS[serviceTitle]);
       assert.equal(await serviceIcon.evaluate(el => el.classList.contains('sr-service-icon-fill')), FILLED_NAV_ICON_LABELS.has(serviceTitle));
       const fields = [form.getByRole('textbox', { name: noteLabel })];
-      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
+      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing request' }));
       for (const field of fields) {
         // Match Checkout: forest outlined field, stronger focus stroke.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
@@ -1024,7 +1024,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).isEnabled(), false);
       // A definitive pre-payment refusal expires the draft without opening a modal.
       if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        const existing = page.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.inputValue(), '');
         await existing.fill('WD-SR-ABCDEF12');
       }
@@ -1035,7 +1035,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.evaluate(() => window.fixtureOpen), 2);
       await page.getByText('GST', { exact: true }).waitFor();
       if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        const existing = page.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.inputValue(), '');
         await existing.fill('WD-SR-ABCDEF12');
       }
