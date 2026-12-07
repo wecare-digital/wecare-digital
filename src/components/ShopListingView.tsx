@@ -13,6 +13,8 @@ import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
 import { PublicProgressSlider } from './PublicProgress';
+import BrandLockup from './BrandLockup';
+import { homeHeroWords } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 
@@ -42,6 +44,29 @@ const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   "merchandise": "WECARE.DIGITAL partner merchandise.",
   "kiosk": "Kiosk setup for supported locations."
 };
+// Home is the palette authority. Retain the established Home pale-lime
+// panel as a fifth swatch, not a second invented hero colour.
+const SHOP_CARD_FILLS = [
+  ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint } ) => tint ),
+  'var(--public-home-surface)',
+];
+type ShopDisplayListing = ShopListing & { discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' };
+// Existing public navigation destinations and MatterCount tools that do not
+// yet have a commerce listing. These are browse-only; never invent a SKU,
+// imply booking/launch availability, or feed them into cart/payment.
+const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
+  { slug:'atmos-mattercount', name:'MatterCount', blurb:'Environmental records and sustainability tracking. Scope and availability are being defined.', href:'/atmos/mattercount/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  { slug:'niji-setu-parichay', name:'Niji Setu · Parichay', blurb:'Planned digital bio and personal profile tool.', href:'/niji-setu/parichay/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'niji-setu-khata', name:'Niji Setu · Khata', blurb:'Planned professional invoice creation tool.', href:'/niji-setu/khata/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'udyam-bids', name:'UdyamBids', blurb:'Tender discovery and tracking are not yet available.', href:'/udyam-bids/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'get-kosh', name:'GetKosh', blurb:'Prepaid card services are not yet available.', href:'/get-kosh/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'mattercount-energy-calculator', name:'MatterCount · Energy calculator', blurb:'A browser-based factory energy saving estimate.', href:'/atmos/mattercount/energy-calculator/', discoveryStatus:'Free tool', source:'catalogue' },
+  { slug:'mattercount-permit-tracker', name:'MatterCount · Permit tracker', blurb:'A register of permit limits and renewal dates.', href:'/atmos/mattercount/permit-tracker/', discoveryStatus:'Free tool', source:'catalogue' },
+  { slug:'mattercount-scope-1-2-inventory', name:'MatterCount · Scope 1 and 2 inventory', blurb:'Build an activity-data inventory from quantities and dates you enter.', href:'/atmos/mattercount/scope-1-2-inventory/', discoveryStatus:'Free tool', source:'catalogue' },
+  { slug:'mattercount-cbam-supplier-pack', name:'MatterCount · CBAM supplier pack', blurb:'Prepare a draft data list for an EU buyer.', href:'/atmos/mattercount/cbam-supplier-pack/', discoveryStatus:'Free tool', source:'catalogue' },
+];
 const MAX_QUERY = 120;
 const REQUEST_SKUS: Readonly<Record<string,string>> = {
   'submit-request':'RSR7M2P9', 'request-amendment':'RAM5Q8K4', 'drop-docs':'RDD9P3M7',
@@ -123,10 +148,17 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   };
   const filtering = Boolean( query.trim() );
 
-  const shelfListings = useMemo(
-    () => [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])],
-    [ allListings ],
-  );
+  const shelfListings = useMemo<ShopDisplayListing[]>( () => {
+    const known = [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])];
+    // A later real catalogue publication replaces the browse-only entry.
+    const slugs = new Set( known.map( row => row.slug ) );
+    const paths = new Set( known.map( row => row.href.replace( /\/$/, '' ) ) );
+    return [...known, ...DISCOVERY_LISTINGS.filter( row => !slugs.has( row.slug ) && !paths.has( row.href.replace( /\/$/, '' ) ) )];
+  }, [ allListings ] );
+  // Assign colours before filtering or ranking to keep every product's colour.
+  const cardFillBySlug = useMemo( () => new Map( shelfListings.map( ( listing, index ) =>
+    [ listing.slug, SHOP_CARD_FILLS[index % SHOP_CARD_FILLS.length] ] as const
+  ) ), [ shelfListings ] );
 
   /**
    * Live purchase-only entries can stay in `allListings` for their
@@ -219,15 +251,18 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
             { visible.map( listing => {
-              const price = livePrice(listing);
+              const price = listing.discoveryStatus ? undefined : livePrice(listing);
               const available = price?.available && !!price.breakdown;
               return (
-              <article key={ listing.slug } className="shop-card">
+              <article key={ listing.slug } className="shop-card"
+                data-shop-discovery={ listing.discoveryStatus || undefined }
+                style={ { '--shop-card-fill': cardFillBySlug.get( listing.slug ) } as React.CSSProperties }>
+                <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name">{ listing.name }</h2>
                 { listing.sku && <p className="shop-card-sku" data-wc-no-translate="true">SKU: { listing.displaySku || listing.sku }</p> }
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || listing.blurb }</p>
                 <span className="shop-card-foot">
-                  <span className="shop-card-price" data-wc-no-translate="true">{ listing.slug === 'niji-setu' && !available ? 'Not currently offered' : available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
+                  <span className="shop-card-price" data-wc-no-translate="true">{ listing.discoveryStatus || ( listing.slug === 'niji-setu' && !available ? 'Not currently offered' : available && price?.available ? (price.paise === 0 ? 'Free' : money(price.paise)) : prices ? 'Price unavailable' : 'Checking price…' ) } {available && price?.available && price.paise > 0 && listing.slug !== 'contribute' && <small>base</small>}</span>
                   {available && price?.available && price.breakdown && price.paise > 0 && <small data-wc-no-translate="true"> · {money(price.breakdown.totalPayablePaise)} payable for one item</small>}
                 </span>
                 {/* Browse-only shelf visits should not download detail bundles for each card.
@@ -235,7 +270,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 <div className="shop-card-actions">
                   { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( REQUEST_SKUS[listing.slug] ? 'Open in Orders: ' : 'Open ' ) + listing.name }>{REQUEST_SKUS[listing.slug] ? 'Open in Orders' : 'Open'}</Link> }
                   {listing.slug === 'request-pickup' && <small>Pickup availability is confirmed in Orders.</small>}
-                  { quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
+                  { !listing.discoveryStatus && quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
                     disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
                 </div>
               </article>
@@ -265,14 +300,18 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-grid[data-progress-ready="true"]::-webkit-scrollbar{display:none}
           .shop-grid:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
           .shop-progress{--public-progress-height:6px;min-width:0;width:100%}
-          @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}}
+          @media(forced-colors:active){.shop-grid:focus-visible{outline-color:Highlight}.shop-card-mark{background:Canvas}.shop-card-name::after{background:Highlight}}
           .shop-card{
-            display:flex;flex:0 0 min(100%,max(260px,40%));flex-direction:column;gap:12px;min-width:0;max-width:100%;
+            display:flex;flex:0 0 min(100%,max(224px,calc((100% - 80px)/5)));flex-direction:column;gap:12px;min-width:0;max-width:100%;
             box-sizing:border-box;padding:var(--public-card-padding);
-            background:var(--public-home-surface);border:var(--public-home-surface-border);border-radius:13px;
+            background:var(--shop-card-fill,var(--public-home-surface));border:var(--public-home-surface-border);border-radius:13px;
             overflow-wrap:anywhere;box-shadow:none;
           }
           .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+          .shop-card-mark{display:flex;align-items:center;justify-content:center;width:56px;height:56px;max-width:100%;flex:none;background:var(--public-bg);border-radius:9px}
+          .shop-card-mark :global(.brand-lockup){max-width:100%}
+          .shop-card-mark :global(.brand-lockup img){max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain}
+          .shop-card-name::after{content:'';display:block;width:32px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--public-brand-lime)}
           .shop-card-sku{margin:-4px 0 0;color:var(--public-muted);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body)}
           .shop-card-foot{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
@@ -292,7 +331,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--lime-hover)}
           @media(forced-colors:active){.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}}
           @media(max-width:767px){.shop-grid{gap:12px}.shop-card{flex-basis:min(100%,max(236px,84%));padding:var(--public-card-padding-mobile)}.shop-card-name{font-size:var(--public-mobile-card-size)}}
-          @media(max-width:279px){.shop-card{padding:var(--public-card-padding-reflow)}}
+          @media(max-width:279px){.shop-card{padding:var(--public-card-padding-reflow)}.shop-card-mark{width:44px;height:44px}.shop-card-mark :global(.brand-lockup img){width:36px}}
           @media(forced-colors:active){.shop-card{border:1px solid CanvasText}}
           @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}}
         `}</style>
