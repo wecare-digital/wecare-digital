@@ -1545,7 +1545,7 @@ async function verifyMenuAuthentication() {
           await page.getByRole('button',{name:'Open navigation',exact:true}).click();
           const nav=page.getByRole('navigation',{name:'Public navigation'});
           await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
-          const href={Visa:'/elsewhere/visa/',Home:'/',Orders:'/orders/'}[label];
+          const href={Visa:'/elsewhere/visa/',Home:'/',Orders:'/orders/',Subscribe:'/orders/#service=subscribe'}[label];
           assert.ok(href,'Known synthetic menu target');
           const result=nav.locator('.nav-results a[href="'+href+'"]');
           await result.waitFor({state:'visible'});
