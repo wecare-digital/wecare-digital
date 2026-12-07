@@ -119,6 +119,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       nonHome:!!document.querySelector('[data-public-auth-button-theme="active"]'),
       focused:el === document.activeElement, forcedColors:matchMedia('(forced-colors: active)').matches,
       outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow, caretColor:style.caretColor,
+      menuSearch:parent.classList.contains('nav-search-field'),focusImage:style.backgroundImage,focusSize:style.backgroundSize,
       topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
       shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
@@ -143,7 +144,10 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
     assert.equal(geometry.shellOutlineStyle,'none',name+': no dark shell perimeter');
-    if(geometry.focusVisible){assert.match(geometry.focusShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/,name+': contrasting inner keyboard indicator');}
+    if(geometry.focusVisible){
+      if(geometry.menuSearch){assert.equal(geometry.focusShadow,'none',name+': no curved menu input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short straight contrasting focus indicator');}
+      else assert.match(geometry.focusShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/,name+': contrasting inner keyboard indicator');
+    }
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
       if(!geometry.focusVisible)assert.equal(geometry.focusShadow,'none',name + ': no redundant pointer focus shadow');
