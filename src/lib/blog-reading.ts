@@ -5,84 +5,123 @@ export interface ReadingNode {
   textData?: { text?: string; decorations?: Array<Record<string, any>> };
   headingData?: { level?: number };
   orderedListData?: { start?: number };
+  migratedList?: boolean;
 }
 export interface ReadingSection {
   id: string;
   heading: string;
   blocks: ReadingNode[];
 }
-
 export function cleanReadingText(text: string): string {
-  // Only known escaped space artifacts: do not decode arbitrary HTML.
-  return text.replace(/&(?:amp;)?(?:#(?:x0*20|0*32|x0*a0|0*160)|nbsp);/gi, ' ').replace(/\u00a0/g, ' ');
-}
-
-function cleanLine(text: string): string {
-  // Markdown hard-break escapes from migrated prose, including standalone "\" lines.
-  // Keep literal internal backslashes and escaped content.
-  return cleanReadingText(text).replace(/(^|[.!?;:]|[ \t]+)\\[ \t]*(?=\r?$)/gm, '$1');
+  return text.replace(/&(?:amp;)?(?:#(?:x0*20|0*32|x0*a0|0*160)|nbsp);/gi,' ').replace(/\u00a0/g,' ');
 }
 const textNode = (text: string): ReadingNode => ({type:'TEXT',textData:{text}});
-const paragraph = (text: string): ReadingNode => ({type:'PARAGRAPH',nodes:[textNode(text)]});
-
+const paragraph = (nodes: ReadingNode[]): ReadingNode => ({type:'PARAGRAPH',nodes});
+const mediaTypes = new Set(['IMAGE','GALLERY','GIF','VIDEO']);
+const runText = (node: ReadingNode): string => cleanReadingText(node.textData?.text || '');
 export function readingText(node: ReadingNode): string {
-  return node.type === 'TEXT' ? cleanReadingText(node.textData?.text || '') : (node.nodes || []).map(readingText).join('');
+  return node.type === 'TEXT' ? runText(node) : (node.nodes || []).map(readingText).join('');
 }
 function label(text: string): string {
-  return text.replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1').trim();
+  return text.replace(/\*\*\*([^*]+)\*\*\*/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1').trim();
 }
+const markerOnly = (text: string): boolean => !text.trim() || /^(?:(?:#{1,6}|[-+*]|\d+[.)]|>)\s*)?(?:[*_#\\\s]*)$/.test(cleanReadingText(text).trim());
+const headingLevel = (node: ReadingNode) => Math.max(2,Math.min(6,Math.trunc(Number(node.headingData?.level)||2)));
 
-/** Plain-text migration fallback supports actual Markdown headings, flat lists and quotes.
- * No truncation, generated headings or rewriting of prose. */
+/** Slice combined inline text without losing each run's formatting or link. */
+function sliceRuns(runs: ReadingNode[], start: number, end: number): ReadingNode[] {
+  let at=0;
+  const result: ReadingNode[]=[];
+  for(const run of runs){
+    const text=runText(run), from=Math.max(0,start-at), to=Math.min(text.length,end-at);
+    if(to>from)result.push({...run,textData:{...run.textData,text:text.slice(from,to)}});
+    at+=text.length;
+  }
+  return result;
+}
+function splitRuns(runs: ReadingNode[]): ReadingNode[][] {
+  const lines: ReadingNode[][]=[[]];
+  for(const run of runs){
+    const pieces=runText(run).split(/\r\n|\r|\n/);
+    pieces.forEach((text,index)=>{
+      if(index)lines.push([]);
+      if(text)lines[lines.length-1].push({...run,textData:{...run.textData,text}});
+    });
+  }
+  return lines;
+}
+function appendBlock(blocks: ReadingNode[], node: ReadingNode) {
+  const previous=blocks[blocks.length-1];
+  if(node.migratedList && previous?.migratedList && previous.type===node.type) {
+    // Loose lists and repeated Markdown "1." markers are one numbered sequence.
+    previous.nodes=[...(previous.nodes||[]),...(node.nodes||[])];
+  } else blocks.push(node);
+}
+/** Parse structural Markdown across rich runs. Empty markers never produce headings or items.
+ * Do not manufacture headings or infer text from missing markers. */
+function parseRuns(runs: ReadingNode[], inList=false): ReadingNode[] {
+  const blocks: ReadingNode[]=[];
+  for(const line of splitRuns(runs)){
+    const raw=line.map(runText).join('');
+    const start=raw.length-raw.trimStart().length;
+    const cleaned=raw.trimEnd().replace(/([.!?;:]|[ \t]+)\\$/,'$1').trimEnd();
+    const value=cleaned.slice(start);
+    if(markerOnly(value))continue;
+    const heading=/^(#{1,6})[ \t]+/.exec(value);
+    const bullet=/^[-+*][ \t]+/.exec(value);
+    const ordered=/^(\d+)[.)][ \t]+/.exec(value);
+    const quote=/^>[ \t]?/.exec(value);
+    const prefix=heading||bullet||ordered||quote;
+    const suffix=heading ? (/\s+#+$/.exec(value)?.[0].length||0) : 0;
+    const body=sliceRuns(line,start+(prefix?.[0].length||0),cleaned.length-suffix);
+    if(markerOnly(body.map(runText).join('')))continue;
+    if(heading && !inList) {
+      blocks.push({type:'HEADING',headingData:{level:Math.max(2,heading[1].length)},nodes:body});
+    } else if((bullet||ordered) && !inList) {
+      appendBlock(blocks,{type:ordered?'ORDERED_LIST':'BULLETED_LIST',migratedList:true,
+        nodes:[{type:'LIST_ITEM',nodes:[paragraph(body)]}],...(ordered?{orderedListData:{start:Number(ordered[1])}}:{})});
+    } else if(quote && !inList) {
+      const previous=blocks[blocks.length-1];
+      if(previous?.type==='BLOCKQUOTE')previous.nodes!.push(paragraph(body));
+      else blocks.push({type:'BLOCKQUOTE',nodes:[paragraph(body)]});
+    } else blocks.push(paragraph(body));
+  }
+  return blocks;
+}
 export function parseReadingText(content: string): ReadingNode[] {
-  const blocks: ReadingNode[] = [];
-  let list: ReadingNode | undefined;
-  for (const source of cleanLine(content).split(/\r?\n/)) {
-    const line = source.trim();
-    if (!line || line === '\\') { list = undefined; continue; }
-    const heading = /^(#{1,6})[ \t]+(.+)$/.exec(line);
-    const bullet = /^[-+*][ \t]+(.+)$/.exec(line);
-    const ordered = /^(\d+)[.)][ \t]+(.+)$/.exec(line);
-    if (heading) {
-      list = undefined;
-      blocks.push({type:'HEADING',headingData:{level:heading[1].length >= 3 ? 3 : 2},nodes:[textNode(heading[2])]});
-    } else if (bullet || ordered) {
-      const type = ordered ? 'ORDERED_LIST' : 'BULLETED_LIST';
-      if (!list || list.type !== type) {
-        list = {type,nodes:[],...(ordered ? {orderedListData:{start:Number(ordered[1])}} : {})};
-        blocks.push(list);
-      }
-      list.nodes!.push({type:'LIST_ITEM',nodes:[paragraph((ordered ? ordered[2] : bullet![1]))]});
-    } else {
-      list = undefined;
-      const quote = /^>[ \t]?(.*)$/.exec(line);
-      if (quote) {
-        const previous = blocks[blocks.length-1];
-        if (previous?.type === 'BLOCKQUOTE') previous.nodes!.push(paragraph(quote[1]));
-        else blocks.push({type:'BLOCKQUOTE',nodes:[paragraph(quote[1])]});
-      } else blocks.push(paragraph(line));
+  return parseRuns([textNode(content)]);
+}
+function normalizeNodes(nodes: ReadingNode[], inList=false): ReadingNode[] {
+  const blocks: ReadingNode[]=[];
+  for(const node of nodes){
+    if(mediaTypes.has(node.type||''))continue; // not rendered on the existing text-only Blog
+    if(node.type==='PARAGRAPH' && (node.nodes||[]).every(child=>child.type==='TEXT')){
+      for(const block of parseRuns(node.nodes||[],inList))appendBlock(blocks,block);
+      continue;
     }
+    if(node.type==='TEXT'){
+      const text=runText(node);
+      if(text)blocks.push({...node,textData:{...node.textData,text}});
+      continue;
+    }
+    if(node.type==='HEADING' && (node.nodes||[]).every(child=>child.type==='TEXT')){
+      const runs=node.nodes||[], raw=runs.map(runText).join('');
+      const start=raw.length-raw.trimStart().length;
+      const value=raw.trim(), prefix=/^#{1,6}[ \t]+/.exec(value);
+      const suffix=/\s+#+$/.exec(value);
+      const children=sliceRuns(runs,start+(prefix?.[0].length||0),start+value.length-(suffix?.[0].length||0));
+      if(!markerOnly(children.map(runText).join('')))blocks.push({...node,nodes:children,headingData:{...node.headingData,level:headingLevel(node)}});
+      continue;
+    }
+    const children=normalizeNodes(node.nodes||[],inList||node.type==='LIST_ITEM');
+    if(children.length && !markerOnly(children.map(readingText).join('')))blocks.push({...node,nodes:children});
   }
   return blocks;
 }
 
-/** Prefer structured nodes. A single unformatted migrated paragraph may itself contain
- * Markdown syntax; parse only that case, preserving all genuine rich marks and links. */
-function normalizeNodes(nodes: ReadingNode[]): ReadingNode[] {
-  return nodes.flatMap(node => {
-    if (node.type === 'PARAGRAPH' && node.nodes?.length === 1 &&
-        node.nodes[0].type === 'TEXT' && !node.nodes[0].textData?.decorations?.length) {
-      return parseReadingText(node.nodes[0].textData?.text || '');
-    }
-    if (node.type === 'TEXT') return [{...node,textData:{...node.textData,text:cleanReadingText(node.textData?.text || '')}}];
-    const children = normalizeNodes(node.nodes || []);
-    if (node.type === 'PARAGRAPH' && !children.some(child => readingText(child).trim())) return [];
-    return [{...node,nodes:children}];
-  });
-}
-
 export function readingSections(rich: ReadingNode[], fallback: string, title: string, author: string): ReadingSection[] {
   let blocks = rich.length ? normalizeNodes(rich) : parseReadingText(fallback);
+  if (!blocks.some(node=>!markerOnly(readingText(node))) && fallback) blocks=parseReadingText(fallback);
   // Retire only exact standalone title/byline duplicates at article boundaries.
   // Do not remove an author's name or matching phrase inside the narrative.
   const identity = new Set([title,author,'By '+author].filter(Boolean).map(value=>label(cleanReadingText(value)).toLowerCase()));
@@ -91,9 +130,9 @@ export function readingSections(rich: ReadingNode[], fallback: string, title: st
   while (first < last && duplicate(blocks[first])) first++;
   while (last > first && duplicate(blocks[last-1])) last--;
   blocks = blocks.slice(first,last);
-  const isHeading = (node: ReadingNode) => node.type === 'HEADING' && Boolean(label(readingText(node)));
-  const hasMajor = blocks.some(node => isHeading(node) && Number(node.headingData?.level || 2) < 3);
-  const startsSection = (node: ReadingNode) => isHeading(node) && (!hasMajor || Number(node.headingData?.level || 2) < 3);
+  const isHeading = (node: ReadingNode) => node.type === 'HEADING' && !markerOnly(label(readingText(node)));
+  const topLevel = Math.min(6,...blocks.filter(isHeading).map(headingLevel));
+  const startsSection = (node: ReadingNode) => isHeading(node) && headingLevel(node)===topLevel;
   const sections: ReadingSection[] = [];
   for (const node of blocks) {
     if (!sections.length || startsSection(node)) sections.push({id:'post-section-'+(sections.length+1),heading:startsSection(node)?label(readingText(node)):'',blocks:[]});

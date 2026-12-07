@@ -65,8 +65,8 @@ function inlineNodes ( nodes: RicosNode[] = [], prefix = 'inline' ): ReactNode[]
 
 function listItemContent ( node: RicosNode, prefix: string ): ReactNode {
   return ( node.nodes || [] ).map( ( child, index ) => {
-    if ( child.type === 'PARAGRAPH' || child.type === 'HEADING' ) {
-      return <Fragment key={ `${prefix}-${index}` }>{ inlineNodes( child.nodes || [], `${prefix}-${index}` ) }</Fragment>;
+    if ( child.type === 'HEADING' ) {
+      return <p key={ `${prefix}-${index}` }><strong>{ inlineNodes( child.nodes || [], `${prefix}-${index}` ) }</strong></p>;
     }
     return renderRicosNode( child, `${prefix}-${index}` );
   } );
@@ -75,12 +75,12 @@ function listItemContent ( node: RicosNode, prefix: string ): ReactNode {
 function renderRicosNode ( node: RicosNode, key: string ): ReactNode {
   switch ( node.type ) {
     case 'PARAGRAPH':
-      if ( !( node.nodes || [] ).length ) return <div key={ key } className="spacer" aria-hidden="true" />;
+      if ( !( node.nodes || [] ).length ) return null;
       return <p key={ key }>{ inlineNodes( node.nodes || [], key ) }</p>;
     case 'HEADING': {
-      const level = Number( node.headingData?.level || 2 );
-      if ( level >= 3 ) return <h3 key={ key }>{ inlineNodes( node.nodes || [], key ) }</h3>;
-      return <h2 key={ key }>{ inlineNodes( node.nodes || [], key ) }</h2>;
+      const level = Math.max(2,Math.min(6,Math.trunc(Number(node.headingData?.level)||2)));
+      const Heading = ('h'+level) as 'h2'|'h3'|'h4'|'h5'|'h6';
+      return <Heading key={ key }>{ inlineNodes( node.nodes || [], key ) }</Heading>;
     }
     case 'BLOCKQUOTE':
       return <blockquote key={ key }>{ ( node.nodes || [] ).map( ( child, index ) => renderRicosNode( child, `${key}-${index}` ) ) }</blockquote>;
@@ -391,7 +391,7 @@ export default function BlogPostPage ( {
           {/* Related articles retain their semantic h2/h3 hierarchy and the shared shelf palette. */}
           <section className="post-related" aria-labelledby="post-related-title">
               <h2 className="post-related-title" id="post-related-title">Continue reading</h2>
-              { related.length > 0 && <ul ref={ shelfRef } className="post-related-list" data-public-shelf-track="" aria-label="Recommended posts" tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
+              { related.length > 0 && <ul ref={ shelfRef } className="post-related-list" data-public-shelf-track="" data-public-reading-shelf="" aria-label="Recommended posts" tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                 { related.map( ( item, index ) => (
                   <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
                     <h3><Link href={ `/post/${item.slug}/` } prefetch={ false }>{ item.title }</Link></h3>
@@ -463,16 +463,22 @@ export default function BlogPostPage ( {
         .reading-card{box-sizing:border-box;min-width:0;max-width:100%;padding:var(--public-card-padding);border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;background:var(--blog-card-fill,var(--public-home-surface));scroll-margin-top:calc(var(--public-shell-header-height) + 24px);overflow-wrap:anywhere}
         .reading-card > :global(:first-child){margin-top:0}
         .reading-card > :global(:last-child){margin-bottom:0}
-        .reading-card > :global(h2:first-child::after),.reading-card > :global(h3:first-child::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
+        .reading-card > :global(h2:first-child::after),.reading-card > :global(h3:first-child::after),.reading-card > :global(h4:first-child::after),.reading-card > :global(h5:first-child::after),.reading-card > :global(h6:first-child::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .content :global(p),.content :global(li){font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
-        .content :global(p){margin:0}
-        .content :global(p + p){margin-top:24px}
-        .content :global(.spacer){height:24px}
-        .content :global(h2){font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:48px 0 16px;overflow-wrap:anywhere}
-        .content :global(h3){font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:32px 0 12px;overflow-wrap:anywhere}
-        .content :global(h2 + p),.content :global(h3 + p){margin-top:0}
-        .content :global(ul),.content :global(ol){margin:24px 0;padding-inline-start:clamp(16px,4vw,28px);min-width:0;box-sizing:border-box}
-        .content :global(li + li){margin-top:8px}
+        .content :global(p){margin:0;white-space:pre-line}
+        .reading-card > :global(* + p){margin-top:20px}
+        .content :global(p + p){margin-top:20px}
+        .content :global(li p + p){margin-top:12px}
+        .content :global(h2){font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:28px 0 14px;overflow-wrap:anywhere}
+        .content :global(h3){font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:24px 0 12px;overflow-wrap:anywhere}
+        .content :global(h4),.content :global(h5),.content :global(h6){font-size:var(--public-body-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-body-tracking);color:var(--public-heading);margin:20px 0 10px;overflow-wrap:anywhere}
+        .reading-card > :global(h2 + p),.reading-card > :global(h3 + p),.reading-card > :global(h4 + p),.reading-card > :global(h5 + p),.reading-card > :global(h6 + p){margin-top:0}
+        .reading-card > :global(:first-child){margin-top:0}
+        .reading-card > :global(:last-child){margin-bottom:0}
+        .content :global(ul),.content :global(ol){margin:16px 0;padding-inline-start:clamp(16px,4vw,28px);min-width:0;box-sizing:border-box}
+        .content :global(li + li){margin-top:10px}
+        .content :global(li::marker){color:var(--public-brand-green);font-weight:var(--public-card-weight)}
+        .content :global(li ul),.content :global(li ol){margin:10px 0}
         .content :global(blockquote){box-sizing:border-box;min-width:0;margin:24px 0;padding:var(--public-card-padding-mobile);border-inline-start:3px solid var(--public-brand-green);border-radius:9px;background:var(--public-bg);font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(blockquote p){font:inherit;color:inherit;letter-spacing:inherit}
         .content :global(a){color:var(--public-brand-green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
@@ -505,12 +511,13 @@ export default function BlogPostPage ( {
         /* Continue reading is a native shelf; the full article above is never a carousel. */
         .post-related{margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
         .post-related-title{margin:0 0 24px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
-        .post-related-list{min-width:0}
+        .post-related-list{min-width:0;align-items:stretch}
+        .post-related-list[data-public-reading-shelf] > .post-related-card{flex:0 0 min(100%,300px);min-height:0;height:auto}
         .post-related-progress{margin-top:8px;min-width:0}
         .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
-        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
-        .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
+        .post-related-card h3 :global(a){display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
+        .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:0;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime));flex:0 0 auto}
         .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
         .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
         /* Non-Home labelled actions follow the shared Submit Request action
@@ -526,7 +533,8 @@ export default function BlogPostPage ( {
           .post-search{max-width:100%}
           .post-search input{font-size:var(--public-mobile-form-font-size)}
           .post-article-header{margin-bottom:24px}
-          .content :global(h2){margin-top:32px}
+          .content :global(h2){margin-top:24px}
+          .reading-card > :global(h2:first-child){margin-top:0}
           .post-nav{grid-template-columns:minmax(0,1fr);gap:12px}
           .content{gap:12px}
           .reading-card,.post-article-header,.post-contents{padding:var(--public-card-padding-mobile)}
