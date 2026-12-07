@@ -37,10 +37,37 @@ assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Rounded outer sh
 assert.match(tokens,/--public-search-field-radius:\s*9px\s*;/,'Rounded inner field');
 assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Brand lime top edge');
 assert.match(css,/\[data-public-search-field\]\s*\{[^}]*border-block-start:var\(--public-search-shell-top\) solid var\(--public-brand-lime\)[^}]*background:linear-gradient[^}]*content-box/,'White frame and recessed typing surface');
-assert.match(css,/\[data-public-search-field\]:focus-within\s*\{\s*outline:none;/,'No dark perimeter while typing');
-assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{\s*outline:none;/,'No dark picker perimeter while typing');
-assert.match(css,/\[data-public-search-field\]:focus-within\s*\{[^}]*outline-width:0;/,'No computed outer focus width');
-assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{[^}]*outline-width:0;/,'No computed picker focus width');
+// Both approved declarations reset style and width. Keep this source contract
+// strict about zero width and no visible outline, not one CSS spelling.
+const zeroOutline=block=>{
+ const declarations=block.replace(/\/\*[\s\S]*?\*\//g,'').split(';').map(s=>s.trim()).filter(Boolean);
+ let style=null,width=null;
+ for(const declaration of declarations){
+  const m=declaration.match(/^(outline|outline-style|outline-width)\s*:\s*(.*)$/);
+  if(!m)continue;
+  const [,property,value]=m;
+  if(property==='outline'){
+   const tokens=value.split(/\s+/);
+   style=tokens.includes('none')?'none':null;
+   width=tokens.some(t=>/^(?:0|0px)$/.test(t))?'0':null;
+  }else if(property==='outline-style')style=value==='none'?'none':null;
+  else width=/^(?:0|0px)$/.test(value)?'0':null;
+ }
+ return style==='none'&&width==='0';
+};
+for(const [selector,label] of [
+ [/\[data-public-search-field\]:focus-within\s*\{([^{}]*)\}/,'No dark perimeter while typing'],
+ [/\[data-public-picker-search\]:focus-within\s*\{([^{}]*)\}/,'No dark picker perimeter while typing'],
+]){
+ const block=css.match(selector)?.[1];
+ assert.ok(block&&zeroOutline(block),label+' (explicit zero width and no outline style)');
+}
+for(const valid of ['outline:none; outline-width:0;', 'outline:0 none;', 'outline: none 0px;', 'outline-style: none; outline-width:0px;']){
+ assert.ok(zeroOutline(valid),'Accept equivalent explicit zero outline: '+valid);
+}
+for(const invalid of ['outline:none;', 'outline-width:0;', 'outline:2px solid Highlight;', 'outline:0 none; outline-width:3px;', 'outline:0 none; outline-style:solid;']){
+ assert.ok(!zeroOutline(invalid),'Reject an incomplete or nonzero reset: '+invalid);
+}
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
 assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
 assert.match(css,/\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight/,'System focus remains in forced colours');
