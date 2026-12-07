@@ -113,8 +113,8 @@ ROUTES = [
     ("GET", "/secure-files/mine"),
     ("GET", "/secure-files/{fileId}/download"),
     # Drop Docs: promote a document into secure/ and register it against a paid request,
-    # and read back the caller's own documents for one request. Both flag-gated OFF by
-    # DROPDOCS_ATTACH_ENABLED; the routes exist so the flag has something to switch. The
+    # and read back the caller's own documents for one request. Both answer only while
+    # DROPDOCS_ATTACH_ENABLED is true (on since 2026-12-07). The
     # `dropdocs` segment is literal, so neither collides with the {fileId} routes above.
     ("POST", "/secure-files/dropdocs/attach"),
     ("GET", "/secure-files/dropdocs/{requestId}/documents"),
@@ -488,9 +488,8 @@ def environment() -> dict:
         # The Phase O-1 request store. A Drop Docs document is registered against a REQ#
         # row there, not in SecureFilesTable.
         "SERVICE_REQUESTS_TABLE": REQUESTS_TABLE,
-        # Drop Docs document attach. Ships OFF and stays off: there is no upload UI in
-        # Phase O-2, so the only thing turning this on would do is open a route nothing calls.
-        "DROPDOCS_ATTACH_ENABLED": "false",
+        # Drop Docs document attach. Switched on 2026-12-07 at the owner's request.
+        "DROPDOCS_ATTACH_ENABLED": "true",
         # A secret NAME, never a value. See .kiro/steering/secret-handling.md (retired; now .kiro/steering/00-common.md).
         "RAZORPAY_SECRET_ID": RAZORPAY_SECRET_NAME,
     }
