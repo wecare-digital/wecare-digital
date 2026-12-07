@@ -1,16 +1,16 @@
 /**
  * Design Tokens - WECARE.DIGITAL
  * Unified Theme System - Inspired by Home Page
- * Black/White/Grey color scheme with consistent typography
+ * Forest-green ink and lime actions with consistent typography
  */
 
 :root {
   /* ========================================
-   * COLORS - Clean Black/White/Grey Palette
+   * COLORS - Forest green and brand lime
    * ======================================== */
 
   /* Primary Colors */
-  --color-black: #1a1a1a;
+  --color-black: var(--text);
   --color-white: #ffffff;
   --color-grey-50: #fafafa;
   --color-grey-100: #f5f5f5;
@@ -40,9 +40,9 @@
   --surface-hover: var(--public-hover-surface);
 
   /* Text */
-  --text: #1a1a1a;
-  --text-secondary: rgba(0, 0, 0, 0.54);
-  --text-muted: #6b7280;
+  --text: #1a3a2a;
+  --text-secondary: #52635a;
+  --text-muted: var(--text-secondary);
   --text-light: #9ca3af;
 
   /* Borders */
@@ -50,7 +50,7 @@
   --border-dark: #d1d5db;
   --border-light: #f0f0f0;
 
-  /* Home palette: existing black ink + lime. The public-brand-green name remains a compatibility alias. */
+  /* Owner-approved shared brand: forest ink and lime, for public and staff surfaces. */
   --accent: var(--text);
   --accent-light: var(--public-hover-surface);
   --accent-hover: var(--text);
@@ -95,17 +95,17 @@
    * ======================================== */
   --public-bg: var(--bg);
   --public-text: var(--text);
-  --public-heading: rgba(0, 0, 0, 0.95);
-  --public-body: rgba(0, 0, 0, 0.898);
+  --public-heading: var(--text);
+  --public-body: var(--text);
   --public-brand-green: var(--accent);
-  /* Public export restores the earlier brand ink; common/Workspace roles remain neutral. */
-  --public-forest-ink: #1a3a2a;
-  --public-forest-active-ink: #0f2a1d;
+  /* Compatibility names resolve to the same ink on every route. */
+  --public-forest-ink: var(--text);
+  --public-forest-active-ink: var(--text);
   --public-nav-active-ink: var(--public-text);
   --public-brand-lime: var(--lime);
   --public-hairline: var(--border);
   /* Keep normal-size metadata at AA contrast on tinted public cards. */
-  --public-muted: rgba(0, 0, 0, 0.60);
+  --public-muted: var(--text-secondary);
   --public-lime-tint: var(--lime-tint);
   /*
    * One small, mobile-safe action-toast design shared by public and Workspace.
@@ -114,7 +114,7 @@
    */
   --wc-toast-surface: #f6fce4;
   --wc-toast-stripe: #d8f382;
-  --wc-toast-ink: #1a1a1a;
+  --wc-toast-ink: var(--text);
   --wc-toast-neutral-surface: #f3f5f0;
   --wc-toast-neutral-stripe: #52635a;
   --wc-toast-neutral-ink: #374151;
@@ -406,7 +406,7 @@
   /* Pages.css compatibility */
   --color-primary: var(--accent);
   --color-secondary: var(--accent-hover);
-  --color-muted: #6b7280;
+  --color-muted: var(--text-muted);
   --color-border: #e5e7eb;
   --color-bg: #fff;
   --color-bg-secondary: var(--bg-secondary);
@@ -420,7 +420,7 @@
    * ======================================== */
   /* Notion-style: subtler, tighter 2px glow (was 3px / 0.45 alpha). */
   --focus-ring: 0 0 0 2px rgba(209, 244, 112, 0.35);
-  --focus-ring-strong: 0 0 0 2px rgba(0, 0, 0, 0.3);
+  --focus-ring-strong: 0 0 0 2px var(--text);
   --focus-ring-offset: 2px;
 
   /* ========================================
@@ -591,13 +591,13 @@
      #1a3a2a is --accent; a data URI cannot read a custom property, so this is the one
      hardcoded hue in the block and FormControlsCss.test.ts pins it. */
   /* 1.3a */
-  --control-arrow: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  /* The checkbox tick. White on --accent, drawn at --control-indicator-size and CENTRED, so it
+  --control-arrow: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a3a2a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* The checkbox tick. Forest green on --lime, drawn at --control-indicator-size and CENTRED, so it
      is the same tick in an 18px box and in the 44px box the <=768px floor block restores. */
   /* 1.3a */
-  --control-tick: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E");
-  /* The RADIO's checked dot, as a background-image and NOT as an inset box-shadow. White disc
-     on the --accent fill, same centred fixed-size mechanism as the tick. THIS IS NOT A STYLE
+  --control-tick: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a3a2a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E");
+  /* The RADIO's checked dot, as a background-image and NOT as an inset box-shadow. Forest-green disc
+     on the --lime fill, same centred fixed-size mechanism as the tick. THIS IS NOT A STYLE
      CHOICE: the focus ring is also a box-shadow and carries !important, so a dot drawn with
      box-shadow vanishes the moment the radio is focused - both sit at (0,5,1) with one
      pseudo-class each, and a keyboard-focused checked radio would render as a solid accent
@@ -609,15 +609,15 @@
      lands at ~5px inside the 12px indicator box, the same optical weight as the 4px inset ring
      it replaces. */
   /* 1.3c */
-  --control-dot: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='%23ffffff'/%3E%3C/svg%3E");
-  /* The indeterminate dash. White on --accent, drawn at --control-indicator-size and CENTRED,
+  --control-dot: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5' fill='%231a3a2a'/%3E%3C/svg%3E");
+  /* The indeterminate dash. Forest green on --lime, drawn at --control-indicator-size and CENTRED,
      same mechanism as --control-tick. Its ONE consumer in the tree is
      src/components/dashboard/tabs/DataTab.tsx:182's tri-state "select all" checkbox, which no
      harness here can load. The :indeterminate rule MUST also set background-color:
-     var(--accent), or this is a white dash on a white box - an empty box, which is the precise
+     var(--lime), so the dash has an explicit selected-state fill - an empty box, which is the precise
      "looks permanently unchecked" failure batch 1.3c exists to prevent. */
   /* 1.3c */
-  --control-dash: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  --control-dash: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231a3a2a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
 }
 
 /* ========================================
