@@ -71,10 +71,11 @@ try {
         if(selector){
           await page.locator(selector).first().waitFor({state:'visible',timeout:15000});
           const s=await readStyle(page,selector);
-          assert.equal(s.background,s.tint,route+' action surface');
+          // Approved Shop-only bright-lime Open CTA; other labelled actions retain their existing contract.
+          assert.equal(s.background,route==='/shop/'?s.lime:s.tint,route+' action surface');
           assert.equal(s.color,s.green,route+' action ink');
           assert.equal(s.radius,'6px',route+' action radius');
-          assert.ok(s.decoration.includes('underline'),route+' action label');
+          assert.ok(route==='/shop/'?s.decoration==='none':s.decoration.includes('underline'),route+' action label');
           assert.ok(s.height>=51,route+' action height');
         }
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
