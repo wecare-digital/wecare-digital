@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    name: Public release regression checks
+    name: Prepare export and performance evidence
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -318,3 +318,24 @@ jobs:
             ${{ runner.temp }}/menu-acceptance
             ${{ runner.temp }}/responsive-recovery
           retention-days: 7
+
+  release-gate:
+    # This exact name is the existing required production check. It must not
+    # go green when only the export/performance preparation has passed.
+    name: Public release regression checks
+    if: always()
+    needs: [verify, browser-acceptance, browser-interactions]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail closed unless every required browser and preparation job passed
+        env:
+          PREPARATION: ${{ needs.verify.result }}
+          ACCEPTANCE: ${{ needs.browser-acceptance.result }}
+          INTERACTIONS: ${{ needs.browser-interactions.result }}
+        run: |
+          set -euo pipefail
+          printf 'preparation=%s\nacceptance=%s\ninteractions=%s\n' "$PREPARATION" "$ACCEPTANCE" "$INTERACTIONS"
+          test "$PREPARATION" = success
+          test "$ACCEPTANCE" = success
+          test "$INTERACTIONS" = success

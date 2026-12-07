@@ -1302,9 +1302,26 @@ async function verifyAccountRecovery() {
       await b.evaluate(()=>{void window.__recoveryCapture()});
       await b.getByText(recoveryNumber,{exact:true}).waitFor({state:'visible'});
       assert.equal(await b.evaluate(()=>localStorage.getItem('wecare.cart.v1')),basket,'Another device must not clear its unrelated local basket');
+      // Observe the exact account-owned grant request and actual download. Keep
+      // both promises observed even if the click fails; an unhandled timeout
+      // must not terminate the remaining independent synthetic scenarios.
+      const invoiceButton=b.getByRole('button',{name:'Download invoice',exact:true});
+      const grant=b.waitForResponse(response=>new URL(response.url()).pathname==='/api/ecommerce/my-invoice'&&response.request().method()==='POST',{timeout:20000});
       const download=b.waitForEvent('download',{timeout:20000});
-      await b.getByRole('button',{name:'Download invoice',exact:true}).click();
-      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      const evidence=Promise.allSettled([grant,download]);
+      let clickError=null;
+      try { await invoiceButton.click(); } catch(e) { clickError=e; }
+      const [grantResult,downloadResult]=await evidence;
+      const grantStatus=grantResult.status==='fulfilled'?grantResult.value.status():null;
+      const diagnostics={grantStatus,invoiceReads,downloadReceived:downloadResult.status==='fulfilled',
+        signedInNotice:await b.getByText('Sign in to download your invoice from Orders.',{exact:true}).count(),
+        unavailableNotice:await b.getByText('Your invoice is not available yet. Check again later.',{exact:true}).count(),
+        retryNotice:await b.getByText('Could not download your invoice. Please try again.',{exact:true}).count()};
+      console.log(JSON.stringify({engine,accountRecoveryInvoiceDiagnostics:diagnostics,syntheticOnly:true}));
+      if(clickError)throw clickError;
+      assert.equal(grantStatus,200,'Account recovery invoice grant: '+JSON.stringify(diagnostics));
+      assert.equal(downloadResult.status,'fulfilled','Account recovery actual download: '+JSON.stringify(diagnostics));
+      assert.equal(downloadResult.value.suggestedFilename(),'synthetic-checkout-fixture.txt');
       assert.equal(prepares,2);assert.equal(resumed,2);assert.equal(verifies,1);assert.equal(invoiceReads,1);assert.ok(discoveries>=1);
       const axe=await new AxeBuilder({page:b}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
       assert.equal(axe.violations.length,0,JSON.stringify(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))));
