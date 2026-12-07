@@ -668,6 +668,7 @@ const SupportWidget: React.FC = () => {
       restore();
       // The text is English again, so the direction must be too.
       currentRef.current = 'en';
+      document.documentElement.lang = 'en';
       applyDirection( 'en' );
       setCurrent( 'en' );
       setStatus( publicActionText( 'blocked' ) );

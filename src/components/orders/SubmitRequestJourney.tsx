@@ -59,23 +59,42 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const isAmendment = service === 'request-amendment';
   const isPickup = service === 'request-pickup';
   const [ savedPickup, setSavedPickup ] = useState<{ token: string; address: string } | null>( null );
-  useEffect( () => {
-    if ( !isPickup || !accessToken ) return;
-    const controller = new AbortController();
-    void readCustomerProfile( accessToken, controller.signal ).then( result => {
-      if ( controller.signal.aborted || getSession()?.accessToken !== accessToken || result.kind !== 'ok' ) return;
-      const customer = profileFrom( result.reply );
-      const address = String( customer?.address?.fullAddress || '' ).trim();
-      if ( customer?.addressComplete && address && address.length <= 500 ) setSavedPickup( { token: accessToken, address } );
-    } );
-    return () => controller.abort();
-  }, [ isPickup, accessToken ] );
   const [ ready, setReady ] = useState( false );
   const [ unavailable, setUnavailable ] = useState( false );
   const [ quote, setQuote ] = useState<SubmitRequestQuote | null>( null );
   const [ quoteUnavailable, setQuoteUnavailable ] = useState( false );
   const [ paymentState, setPaymentState ] = useState<SubmitRequestPaymentState>( 'idle' );
   const [ generation, setGeneration ] = useState( 0 );
+  // Reuse only the signed-in customer's current address; never overwrite an
+  // explicit pickup edit or write back a delivery address merely by opening.
+  useEffect( () => {
+    if ( !isPickup || !accessToken ) return;
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      if ( getSession()?.accessToken !== accessToken ) { setSavedPickup( null ); return; }
+      const run = new AbortController();
+      controller = run;
+      void readCustomerProfile( accessToken, run.signal ).then( result => {
+        if ( run.signal.aborted ) return;
+        if ( getSession()?.accessToken !== accessToken || result.kind !== 'ok' ) { setSavedPickup( null ); return; }
+        const customer = profileFrom( result.reply );
+        const address = String( customer?.address?.fullAddress || '' ).trim();
+        setSavedPickup( customer?.addressComplete && address && address.length <= 500 ? { token: accessToken, address } : null );
+      } );
+    };
+    const accountChanged = ( event: StorageEvent ) => {
+      if ( event.key === 'wecare.customer.sessionHint' || event.key === null ) { controller?.abort(); setSavedPickup( null ); }
+    };
+    refresh();
+    window.addEventListener( 'focus', refresh );
+    window.addEventListener( 'storage', accountChanged );
+    return () => {
+      controller?.abort();
+      window.removeEventListener( 'focus', refresh );
+      window.removeEventListener( 'storage', accountChanged );
+    };
+  }, [ isPickup, accessToken, generation ] );
   const [ failureReason, setFailureReason ] = useState( '' );
   const [ attemptAmount, setAttemptAmount ] = useState( 0 );
   const [ supportReference, setSupportReference ] = useState( '' );
