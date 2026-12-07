@@ -6,7 +6,9 @@ import CheckoutAction from './CheckoutAction';
 import { addProductLine } from './ProductBuyBox';
 import { quickCheckoutLine } from '../config/productCheckout';
 import { fetchShopCataloguePrices, type ServicePrice } from '../lib/servicePricing';
-import { ORDER_REQUESTS } from '../lib/orderRequestSelection';
+import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
+import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
+import { buildPublicShopShelf, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import { rupeesFromFormattedPrice, trackMetaAddToCart } from '../lib/metaPixel';
 import PublicNotice from './public/PublicNotice';
 import RotatingHero from './RotatingHero';
@@ -50,7 +52,6 @@ const SHOP_CARD_FILLS = [
   ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint } ) => tint ),
   'var(--public-home-surface)',
 ];
-type ShopDisplayListing = ShopListing & { discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' };
 // Existing public navigation destinations and MatterCount tools that do not
 // yet have a commerce listing. These are browse-only; never invent a SKU,
 // imply booking/launch availability, or feed them into cart/payment.
@@ -79,7 +80,7 @@ const REQUEST_NAMES: Readonly<Record<string,string>> = {
 };
 const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
   slug:item.id, name:REQUEST_NAMES[item.id], sku:REQUEST_SKUS[item.id],
-  blurb:item.description, href:'/orders/#request=' + item.id, source:'catalogue',
+  blurb:item.description, href:orderRequestMenuHref(item.label, '/orders/'), source:'catalogue',
 }));
 // Retain the master identity in the catalogue without reviving the retired public route.
 const UNAVAILABLE_LISTING: ShopListing = { slug:'niji-setu', name:'Niji Setu', sku:'NJS5K8Q3', blurb:'Currently unavailable for purchase.', href:'/shop/', source:'catalogue' };
@@ -148,13 +149,12 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   };
   const filtering = Boolean( query.trim() );
 
-  const shelfListings = useMemo<ShopDisplayListing[]>( () => {
-    const known = [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])];
-    // A later real catalogue publication replaces the browse-only entry.
-    const slugs = new Set( known.map( row => row.slug ) );
-    const paths = new Set( known.map( row => row.href.replace( /\/$/, '' ) ) );
-    return [...known, ...DISCOVERY_LISTINGS.filter( row => !slugs.has( row.slug ) && !paths.has( row.href.replace( /\/$/, '' ) ) )];
-  }, [ allListings ] );
+  const shelfListings = useMemo( () => buildPublicShopShelf(
+    PUBLIC_NAV_COLUMNS,
+    [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])],
+    DISCOVERY_LISTINGS,
+    orderRequestMenuHref,
+  ), [ allListings ] );
   // Assign colours before filtering or ranking to keep every product's colour.
   const cardFillBySlug = useMemo( () => new Map( shelfListings.map( ( listing, index ) =>
     [ listing.slug, SHOP_CARD_FILLS[index % SHOP_CARD_FILLS.length] ] as const
@@ -268,7 +268,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 {/* Browse-only shelf visits should not download detail bundles for each card.
                     Keep crawlable links and intent-based client navigation. */}
                 <div className="shop-card-actions">
-                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( REQUEST_SKUS[listing.slug] ? 'Open in Orders: ' : 'Open ' ) + listing.name }>{REQUEST_SKUS[listing.slug] ? 'Open in Orders' : 'Open'}</Link> }
+                  { listing.slug !== 'niji-setu' && <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>{listing.href.startsWith('/orders/') ? 'Open in Orders' : 'Open'}</Link> }
                   {listing.slug === 'request-pickup' && <small>Pickup availability is confirmed in Orders.</small>}
                   { !listing.discoveryStatus && quickCheckoutLine( checkoutListing(listing) ) && <CheckoutAction ariaLabel={ 'Checkout ' + listing.name } busy={ selecting === listing.slug }
                     disabled={ Boolean( selecting ) } onClick={ () => { void selectForCheckout( listing ); } }>Checkout</CheckoutAction> }
@@ -307,16 +307,16 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             background:var(--shop-card-fill,var(--public-home-surface));border:var(--public-home-surface-border);border-radius:13px;
             overflow-wrap:anywhere;box-shadow:none;
           }
-          .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+          .shop-card-name{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-mark{display:flex;align-items:center;justify-content:center;width:56px;height:56px;max-width:100%;flex:none;background:var(--public-bg);border-radius:9px}
           .shop-card-mark :global(.brand-lockup){max-width:100%}
           .shop-card-mark :global(.brand-lockup img){max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain}
           .shop-card-name::after{content:'';display:block;width:32px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--public-brand-lime)}
-          .shop-card-sku{margin:-4px 0 0;color:var(--public-muted);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-          .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-body)}
+          .shop-card-sku{margin:-4px 0 0;color:var(--public-brand-green);font-size:var(--public-meta-size);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+          .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.5;color:var(--public-brand-green)}
           .shop-card-foot{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:auto;padding-top:14px;border-top:1px solid var(--public-hairline);min-width:0}
-          .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-          .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-muted)}
+          .shop-card-price{font-size:var(--public-card-size);font-weight:700;line-height:1.3;color:var(--public-brand-green);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+          .shop-card-price small{font-size:var(--public-meta-size);font-weight:400;color:var(--public-brand-green)}
           .shop-card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
           .shop-card-actions :global(.checkout-action){max-width:100%;white-space:normal}
           .shop-in :global(.shop-card-action){display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:var(--tap-min);max-width:100%;min-width:0;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;padding:var(--space-2) clamp(6px,4vw,18px);border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:600;text-decoration:underline;text-underline-offset:3px}
