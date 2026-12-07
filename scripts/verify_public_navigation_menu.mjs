@@ -186,7 +186,7 @@ try{
         assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['18px','500','rgb(255, 255, 255)'],'Compact white result even for best match');
         assert.equal(await visaResult.locator('.nav-result-description').evaluate(el=>getComputedStyle(el).fontSize),'14px','Compact metadata');
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
-        await search.fill('d');
+        await search.fill('Drafting');
         const compactResults=nav.locator('.nav-results[data-compact="true"]');
         await compactResults.locator('a[href="/dastavez/drafting/"]').waitFor({state:'visible'});
         assert.equal(await compactResults.locator('.nav-result-group-heading:visible').count(),0,'Small result sets have no visible category headings');
