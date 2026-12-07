@@ -251,6 +251,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label className="span-2">
               <span>Full name</span>
               <input
+                placeholder=" "
                 value={ fullName }
                 disabled={ saving }
                 onChange={ event => setFullName( event.target.value ) }
@@ -263,6 +264,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label>
               <span>First name</span>
               <input
+                placeholder=" "
                 value={ nameParts.firstName }
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ) }
@@ -275,6 +277,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label>
               <span>Last name</span>
               <input
+                placeholder=" "
                 value={ nameParts.lastName }
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, lastName: event.target.value } ) ) }
@@ -290,6 +293,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label className={ subscribeCopy ? undefined : 'span-2' }>
             <span>WhatsApp username</span>
             <input
+              placeholder=" "
               value={ username }
               disabled={ saving }
               onChange={ event => setUsername( event.target.value ) }
@@ -302,6 +306,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label>
             <span>{ subscribeCopy ? 'Organization' : 'Organisation' }</span>
             <input
+              placeholder=" "
               value={ companyName }
               disabled={ saving }
               onChange={ event => setCompanyName( event.target.value ) }
@@ -316,6 +321,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label>
             <span>Job title</span>
             <input
+              placeholder=" "
               value={ designation }
               disabled={ saving }
               onChange={ event => setDesignation( event.target.value ) }
@@ -335,6 +341,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label className="span-2">
             <span>Email</span>
             <input
+              placeholder=" "
               type="email"
               value={ email }
               disabled={ saving }

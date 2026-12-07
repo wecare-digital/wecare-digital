@@ -126,6 +126,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         <label className="span-2">
           <span>Street address</span>
           <input
+            placeholder=" "
             value={ value.addressLine1 }
             onChange={ event => patch( 'addressLine1', event.target.value ) }
             autoComplete="address-line1"
@@ -140,6 +141,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         <label className="span-2">
           <span>Apartment / suite / unit</span>
           <input
+            placeholder=" "
             value={ value.addressLine2 }
             onChange={ event => patch( 'addressLine2', event.target.value ) }
             autoComplete="address-line2"
@@ -154,6 +156,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         <label className="span-2">
           <span>Landmark / neighborhood</span>
           <input
+            placeholder=" "
             value={ value.locality }
             onChange={ event => patch( 'locality', event.target.value ) }
             autoComplete="address-level3"
@@ -168,6 +171,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         <label>
           <span>City</span>
           <input
+            placeholder=" "
             value={ value.city }
             onChange={ event => patch( 'city', event.target.value ) }
             autoComplete="address-level2"
@@ -198,6 +202,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           <label>
             <span>State / region</span>
             <input
+              placeholder=" "
               value={ value.state }
               onChange={ event => patch( 'state', event.target.value ) }
               autoComplete="address-level1"
@@ -213,6 +218,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
         <label>
           <span>Postal code</span>
           <input
+            placeholder=" "
             value={ value.postalCode }
             onChange={ event => patch(
               'postalCode',
