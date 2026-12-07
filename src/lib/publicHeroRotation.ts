@@ -27,7 +27,7 @@ const HOME_HERO_PALETTE = [
   { tint: '#fef3c7', dot: '#f0a818' },
   { tint: '#ede9fe', dot: '#9849e8' },
   { tint: '#e0f7c8', dot: '#3da35a' },
-  { tint: '#e5e7eb', dot: '#374151' },
+  { tint: '#dbeafe', dot: '#2563eb' },
 ] as const;
 
 type PaintedWord = { word: string; tint: string; dot: string };

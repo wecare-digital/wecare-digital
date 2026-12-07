@@ -524,7 +524,7 @@ try {
           ['rgb(254, 243, 199)', 'rgb(240, 168, 24)'],
           ['rgb(237, 233, 254)', 'rgb(152, 73, 232)'],
           ['rgb(224, 247, 200)', 'rgb(61, 163, 90)'],
-          ['rgb(229, 231, 235)', 'rgb(55, 65, 81)'],
+          ['rgb(219, 234, 254)', 'rgb(37, 99, 235)'],
         ];
         if (result.words.length !== 4) result.failures.push('Rotating hero must use four Home slots');
         if (rotation.trace.some(entry => {
