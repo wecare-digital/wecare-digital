@@ -197,12 +197,8 @@ assert.match(vaultPage, /source: 'download'/,
 
 // Vault hero rotates like Home. Only its keywords change; retain the fixed
 // explanation and card heading without repeating a second security subtitle.
-const vaultKeywords = vaultPage.match(/const GET_WORDS: CycleWord\[\] = \[([\s\S]*?)\n\];/);
-assert.ok(vaultKeywords, 'Vault must retain the shared hero word list');
-for (const word of ['document', 'file', 'download', 'access']) {
-  assert.match(vaultKeywords[1], new RegExp("word:\\s*'" + word + "'"),
-    'Missing rotating Vault hero keyword: ' + word);
-}
+assert.match(vaultPage, /const GET_WORDS: CycleWord\[\] = homeHeroWords\( \['document', 'file', 'download', 'access'\] \);/,
+  'Vault must use the shared four-slot painter with its existing ordered keywords');
 assert.match(vaultPage, /sub="Check the status and choose your next step\."/,
   'Vault subtitle must explain the task without repeating the file heading');
 assert.match(vaultPage, /<p className="sf-card-kicker">PRIVATE VAULT<\/p>/,
