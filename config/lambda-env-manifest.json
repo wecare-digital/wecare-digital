@@ -2,7 +2,7 @@
   "_comment": "Recorded state of live Lambda environment variables, including tracked immutable alias configuration. Not deployed by anything - this is the source of truth to diff against. Regenerate with scripts/env_manifest.py --export; verify with no arguments.",
   "_region": "us-east-1",
   "_functions": 66,
-  "_variables": 450,
+  "_variables": 452,
   "_aliases": 0,
   "_alias_variables": 0,
   "_fingerprinted": 12,
@@ -231,6 +231,7 @@
     "wecare-faq-handler": {},
     "wecare-get-miss-redirect": {},
     "wecare-inbound-whatsapp": {
+      "COEXISTENCE_INGEST_ENABLED": "true",
       "CONTACTS_TABLE": "stack-wecare-digital-ContactsTable",
       "IAM_REFRESH": "1772814879",
       "INBOUND_TABLE": "stack-wecare-digital-WhatsAppInboundTable",
@@ -455,6 +456,7 @@
       "COGNITO_USER_POOL_ID": "us-east-1_cSx0RHCIR",
       "COST_MODE": "FREE",
       "CREDENTIAL_PURGE_EPOCH": "2026-09-23T03:05:00Z",
+      "GBP_LOCALBUSINESS_ENABLED": "true",
       "LOG_LEVEL": "INFO",
       "SEO_TOOLS_TABLE": "stack-wecare-digital-SeoToolsTable",
       "WEBHOOK_DEDUP_TABLE": "stack-wecare-digital-WebhookDedup"
