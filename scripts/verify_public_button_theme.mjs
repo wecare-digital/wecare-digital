@@ -48,7 +48,9 @@ try {
       await go('/');
       assert.equal(await page.locator(marker).count(),0);
       const home=await readStyle(page,'.home-close-cta');
-      assert.equal(home.background,home.lime);
+      assert.equal(home.background,'rgb(209, 244, 112)');
+      assert.equal(home.color,'rgb(26, 58, 42)');
+      assert.equal(await page.locator('h1.home-head').evaluate(el=>getComputedStyle(el).color),'rgb(26, 58, 42)');
       assert.equal(home.decoration,'none');
       const original={};
       for(const selector of componentSelectors) original[selector]=await readStyle(page,selector);
@@ -71,8 +73,9 @@ try {
         if(selector){
           await page.locator(selector).first().waitFor({state:'visible',timeout:15000});
           const s=await readStyle(page,selector);
-          // Approved Shop-only bright-lime Open CTA; other labelled actions retain their existing contract.
-          assert.equal(s.background,route==='/shop/'?s.lime:s.tint,route+' action surface');
+          // All shared ordinary labelled actions use the approved lime and forest roles.
+          assert.equal(s.background,'rgb(209, 244, 112)',route+' action surface');
+          assert.equal(s.color,'rgb(26, 58, 42)',route+' forest action ink');
           assert.equal(s.color,s.green,route+' action ink');
           assert.equal(s.radius,'6px',route+' action radius');
           assert.ok(route==='/shop/'?s.decoration==='none':s.decoration.includes('underline'),route+' action label');

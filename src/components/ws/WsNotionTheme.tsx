@@ -15,7 +15,7 @@ const WsNotionTheme: React.FC = () => (
     --ws-sidebar:#ffffff;
     --ws-soft-panel:#fbfcf9;
     --ws-ink:var(--brand-ink);
-    --ws-muted:rgba(26,58,42,.78);
+    --ws-muted:var(--brand-muted);
     --ws-hairline:#e8e8e5;
     --ws-hover:#f0f0ee;
     --ws-green:var(--brand-ink);

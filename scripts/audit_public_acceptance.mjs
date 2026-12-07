@@ -826,7 +826,7 @@ try {
           if (!nav.interLoaded) result.notes.push('Inter font download not verified; configured Inter may use a fallback.');
           if ((snapshot || unified || pilot) && (!nav.interLoaded || !nav.menu || (homeRoute&&!nav.active) || !nav.group
               || nav.menu.color!=='rgb(26, 58, 42)' || nav.group.color!=='rgb(26, 58, 42)'
-              || (nav.active&&nav.active.color!=='rgb(15, 42, 29)') || nav.brandDot?.color!=='rgb(26, 58, 42)'
+              || (nav.active&&nav.active.color!=='rgb(26, 58, 42)') || nav.brandDot?.color!=='rgb(26, 58, 42)'
               || nav.menu.weight!=='600' || nav.menu.size!==(larger?(profile.width<=340?'20px':'22px'):(profile.width<=340?'18px':'19px'))
                || (larger && (nav.group.size!=='17px' || nav.search?.size!=='18px'))
               || !nav.menu.font.includes('Inter') || nav.left < -2 || nav.right > nav.viewport+2))

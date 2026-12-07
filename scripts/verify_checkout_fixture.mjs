@@ -894,7 +894,8 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.ok(parseFloat(formStyle.sectionSize) >= 28 && parseFloat(formStyle.sectionSize) <= 32);
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '6px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(209, 244, 112)');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).color), 'rgb(26, 58, 42)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
       // Both forms use the exact Requests menu glyph, optical crop and fill mode.
       const serviceIcon = form.locator('.sr-service-icon');

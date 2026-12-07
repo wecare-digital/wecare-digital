@@ -277,7 +277,7 @@ try {
       const buttonStyle = await primary.evaluate(el => ({ height: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius, background: getComputedStyle(el).backgroundColor }));
       assert.ok(buttonStyle.height >= 44, 'Primary action target');
       assert.equal(buttonStyle.radius, '6px');
-      if (!scenario.forcedColors) assert.equal(buttonStyle.background, 'rgba(209, 244, 112, 0.22)');
+      if (!scenario.forcedColors) assert.equal(buttonStyle.background, 'rgb(209, 244, 112)');
       await primary.click();
       await gallery.getByText('Sample action completed.', { exact: true }).waitFor();
       assert.ok(await gallery.getByRole('button', { name: 'Disabled action' }).isDisabled());

@@ -124,7 +124,7 @@
   font-size: 18px;
   cursor: pointer;
   transition: all 0.15s ease;
-  color: #1a1a1a;
+  color: var(--brand-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,7 +134,7 @@
 .refresh-btn:hover {
   background: #f9fafb;
   border-color: #d1f470;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .refresh-btn:disabled {
@@ -145,7 +145,7 @@
 .refresh-btn svg {
   width: 20px;
   height: 20px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 /* Tabs - Chip/Pill Style */
@@ -180,13 +180,13 @@
 
 .dash-tabs .tab:hover {
   border-color: #000;
-  color: #000;
+  color: var(--brand-ink);
 }
 
 .dash-tabs .tab.active {
   border-color: #000;
   border-width: 2px;
-  color: #000;
+  color: var(--brand-ink);
   font-weight: 600;
 }
 
@@ -236,7 +236,7 @@
 .stat-card .stat-value {
   font-size: 28px;
   font-weight: 700;
-  color: #000000;
+  color: var(--brand-ink);
   line-height: 1;
 }
 
@@ -277,7 +277,7 @@
 .section h3 {
   font-size: 16px;
   font-weight: 600;
-  color: #000000;
+  color: var(--brand-ink);
   margin: 0 0 var(--space-md) 0;
   display: flex;
   align-items: center;
@@ -303,7 +303,7 @@
 }
 
 .link:hover {
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 /* Quick Actions Grid - Compact */
@@ -322,7 +322,7 @@
   background: var(--notion-bg-secondary);
   border-radius: var(--radius-md);
   text-decoration: none;
-  color: #000000;
+  color: var(--brand-ink);
   transition: all 0.15s ease;
   border: 1px solid transparent;
 }
@@ -339,7 +339,7 @@
 .action-card .icon {
   font-size: 24px;
   margin-bottom: 4px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .action-card span:last-child {
@@ -406,7 +406,7 @@
 .msg-item .name {
   font-weight: 600;
   font-size: 13px;
-  color: #000000;
+  color: var(--brand-ink);
   min-width: 100px;
   max-width: 100px;
   overflow: hidden;
@@ -455,7 +455,7 @@
 .phone-card .phone-name {
   font-weight: 600;
   font-size: 13px;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .phone-card .phone-num {
@@ -478,7 +478,7 @@
 
 .phone-card .badge.green {
   background: #f0f0f0;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 /* Messages Tab */
@@ -558,7 +558,7 @@
 
 .payment-info strong {
   font-family: var(--font-mono);
-  color: #000;
+  color: var(--brand-ink);
 }
 
 /* Data Table - Compact Style */
@@ -609,13 +609,13 @@
 .data-table .badge.captured,
 .data-table .badge.success {
   background: #f0f0f0;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .data-table .badge.failed,
 .data-table .badge.error {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 /* Data Tab */
@@ -628,7 +628,7 @@
 .data-tab h3 {
   font-size: 16px;
   font-weight: 600;
-  color: #000000;
+  color: var(--brand-ink);
   margin: 0;
 }
 
@@ -653,7 +653,7 @@
 .delete-options button:hover {
   background: #f9fafb;
   border-color: #d1f470;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .delete-options button.active {
@@ -710,7 +710,7 @@
   display: block;
   font-size: 12px;
   font-weight: 500;
-  color: #000000;
+  color: var(--brand-ink);
   margin-bottom: 4px;
 }
 
@@ -816,7 +816,7 @@
 }
 
 .cleanup-item-count.has-data {
-  color: #1a1a1a;
+  color: var(--brand-ink);
   font-weight: 600;
 }
 
@@ -832,7 +832,7 @@
 .cleanup-results-title {
   font-weight: 600;
   margin-bottom: 6px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .cleanup-result-row {
@@ -843,12 +843,12 @@
 }
 
 .cleanup-result-success {
-  color: #1a1a1a;
+  color: var(--brand-ink);
   font-weight: 500;
 }
 
 .cleanup-result-error {
-  color: #1a1a1a;
+  color: var(--brand-ink);
   font-weight: 500;
 }
 
@@ -862,13 +862,13 @@
 
 .cleanup-confirm-text {
   font-size: 13px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
   margin-bottom: 8px;
 }
 
 .cleanup-confirm-list {
   font-size: 11px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
   margin: 0 0 8px 16px;
 }
 
@@ -908,7 +908,7 @@
 .select-header button {
   background: none;
   border: none;
-  color: #000000;
+  color: var(--brand-ink);
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
@@ -946,7 +946,7 @@
 .msg-select-row .content {
   flex: 1;
   font-size: 13px;
-  color: #000000;
+  color: var(--brand-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1039,7 +1039,7 @@
 .billing-total .amount {
   font-size: 28px;
   font-weight: 700;
-  color: #000000;
+  color: var(--brand-ink);
   font-family: var(--font-mono);
 }
 
@@ -1057,7 +1057,7 @@
 
 .billing-meta .period {
   font-size: 12px;
-  color: #000000;
+  color: var(--brand-ink);
   font-weight: 500;
 }
 
@@ -1100,12 +1100,12 @@
 
 .billing-table .service-name {
   font-weight: 500;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .billing-table .service-cost {
   font-family: var(--font-mono);
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .billing-table .status-badge,
@@ -1120,19 +1120,19 @@
 .billing-table .status-badge.free,
 .billing-table .badge.free {
   background: #f0f0f0;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .billing-table .status-badge.warning,
 .billing-table .badge.warning {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .billing-table .status-badge.paid,
 .billing-table .badge.paid {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 /* Expand button for billing rows */
@@ -1188,7 +1188,7 @@
   gap: 6px;
   padding: 10px 16px;
   background: #d1f470;
-  color: #1a1a1a;
+  color: var(--brand-ink);
   border: none;
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -1380,7 +1380,7 @@
 
 
 .guide-list li strong {
-  color: #000;
+  color: var(--brand-ink);
 }
 
 /* Search Tab */
@@ -1444,7 +1444,7 @@
 .result-item .name {
   font-weight: 500;
   font-size: 13px;
-  color: #000;
+  color: var(--brand-ink);
 }
 
 .result-item .phone {
@@ -1466,7 +1466,7 @@
 .empty-state .icon {
   font-size: 32px;
   margin-bottom: var(--space-sm);
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .empty-state p {
@@ -2082,12 +2082,12 @@
 }
 
 .result-item .icon {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .result-item .name {
   font-weight: 500;
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 .result-item .phone {
@@ -2153,7 +2153,7 @@
 .guide-card h4 {
   font-size: 16px;
   font-weight: 600;
-  color: #000000;
+  color: var(--brand-ink);
   margin: 0 0 var(--space-sm) 0;
 }
 
@@ -2183,7 +2183,7 @@
 }
 
 .guide-list li strong {
-  color: #000000;
+  color: var(--brand-ink);
 }
 
 
@@ -2213,7 +2213,7 @@
 }
 
 .issue-card-header strong {
-  color: #000;
+  color: var(--brand-ink);
 }
 
 .issue-badge {
@@ -2284,7 +2284,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 0.5rem;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .category-card .category-name {
@@ -2308,17 +2308,17 @@
 
 .count-badge.error {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .count-badge.warning {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .count-badge.ok {
   background: #f9fafb;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 /* Health Status Card */
@@ -2346,20 +2346,20 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 1rem;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .health-status-card.info .status-icon {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .health-status-card h3 {
-  color: #1a1a1a;
+  color: var(--brand-ink);
   margin: 0 0 0.5rem;
 }
 
 .health-status-card.info h3 {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .health-status-card p {
@@ -2385,7 +2385,7 @@
 
 .info-banner-blue a {
   margin-inline-start: 8px;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 /* Loading State */
@@ -2399,7 +2399,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 1rem;
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .loading-state p {
@@ -2413,7 +2413,7 @@
 }
 
 .stat-card.error .stat-value {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .stat-card.warning {
@@ -2422,7 +2422,7 @@
 }
 
 .stat-card.warning .stat-value {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .stat-card.success {
@@ -2431,7 +2431,7 @@
 }
 
 .stat-card.success .stat-value {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .stat-card.accent {
@@ -2440,7 +2440,7 @@
 }
 
 .stat-card.accent .stat-value {
-  color: #1a1a1a;
+  color: var(--brand-ink);
 }
 
 .stat-card .status-icon {
@@ -2458,5 +2458,5 @@
   margin: 0 0 0.75rem;
   font-size: 16px;
   font-weight: 600;
-  color: #000;
+  color: var(--brand-ink);
 }
