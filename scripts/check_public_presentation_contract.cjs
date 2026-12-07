@@ -192,7 +192,6 @@ for (const [selector, roles] of [
   ['.content :global(h3)', ['--public-feature-heading-size','--public-card-weight','--public-card-leading','--public-card-tracking','--public-heading']],
   ['.content :global(blockquote)', ['--public-body-size','--public-body-leading','--public-body']],
   ['.post-title', ['--public-section-size','--public-section-weight','--public-section-leading','--public-section-tracking','--public-heading']],
-  ['.post-deck', ['--public-body-size','--public-body-leading','--public-body']],
   ['.byline', ['--public-meta-size','--public-text']],
   ['.post-related-card h3', ['--public-feature-heading-size','--public-heading']],
   ['.post-nav :global(.post-nav-name)', ['--public-feature-heading-size','--public-card-leading']],
@@ -209,14 +208,18 @@ assert.ok(post.includes('background:var(--blog-card-fill,var(--public-card-surfa
 assert.ok(!post.includes('tailRef') && !postCss.includes('article.is-armed'),'Reading navigation paints settled without a hydration reveal');
 assert.ok(read('src/components/RssIcon.tsx').includes('background:var(--public-brand-lime);color:var(--public-brand-green)'),'RSS circle uses the brand fill and ink');
 const tags = read('src/components/BlogTags.tsx');
-assert.ok(tags.includes('color:var(--public-text)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
+assert.ok(tags.includes('color:var(--public-text)') && tags.includes('PUBLIC_SHELF_CARD_PALETTE[slot]') && tags.includes('background:var(--blog-tag-fill,var(--public-home-surface))') && tags.includes('return h % PUBLIC_SHELF_CARD_PALETTE.length') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use stable five-colour pairs, forest roles and no decorative lift');
 const editorialHero=read('src/components/BlogHero.tsx');
 const index=read('src/components/BlogIndexView.tsx');
 assert.ok(index.includes('<BlogHero>') && post.includes('<BlogHero articleTitle={ post.title }>'),'Blog and all posts consume a single shared masthead');
-assert.ok(editorialHero.includes('badgeLabel="Blog"') && editorialHero.includes('frame="Notes on"') && editorialHero.includes("homeHeroWords(['clarity', 'practice', 'meaning', 'change'])") && editorialHero.includes('headingInContent={ articleTitle !== undefined }'),'Shared masthead keeps the same identity, words and descriptive copy');
+assert.ok(editorialHero.includes('badgeLabel="Blog"') && editorialHero.includes('frame="Notes on"') && editorialHero.includes("homeHeroWords(['clarity', 'practice', 'meaning', 'change'])") && editorialHero.includes('headingInContent={ articleTitle !== undefined }'),'Shared masthead keeps the same identity and words');
 assert.ok(read('src/components/RotatingHero.tsx').includes("const Head = headingInContent ? 'div' : subordinate ? 'h2' : 'h1'"),'Article owns its unique semantic h1');
 assert.ok(post.includes('<h1 className="post-title">{ post.title }</h1>') && !post.includes('frame={ post.title }'),'Article title lives in the centered reading column');
 assert.ok(post.includes('<section className="post-related" aria-labelledby="post-related-title">') && post.includes('related.length > 0 && <ul'),'Keep category navigation even without recommendations');
+assert.ok(!editorialHero.includes('sub=') && !post.includes('className="post-deck"') && post.includes('content={ description }'),'Descriptions remain metadata only, not duplicated in the visible hero/body');
+assert.ok(post.includes('readingSections(') && post.includes('readingContents(') && post.includes('data-public-reading-cards=""') && post.includes('data-article-card-slot=') && post.includes('className="byline-mark"'),'Complete vertical reading cards, native contents anchors and shared signature');
+assert.ok(post.includes('>Continue reading</h2>') && post.includes('data-public-shelf-track=""') && post.includes('usePublicShelf<HTMLUListElement>( related )') && post.includes('<PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf } aria-label="Scroll recommended posts" />'),'Continue reading uses the shared native shelf and real scroll progress');
+assert.ok(post.includes('canScrollShelf && <div className="post-related-progress"') && !post.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}\n        .post-related-list'),'Only show progress for real shelf overflow');
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(shop.includes('data-shop-display-sku={ catalogueDisplaySku(listing) }') && shop.includes('<strong>{ catalogueDisplaySku(listing) }</strong>') && shop.includes("'SKU (reference): '"), 'Every card has a display code; browse references are visibly distinct from commerce SKUs');

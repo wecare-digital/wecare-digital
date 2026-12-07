@@ -38,8 +38,8 @@ export interface PostContext {
   streamLabel: string;
 }
 
-/** Three fits the 700px article measure as one column without becoming a second index page. */
-const RELATED_COUNT = 3;
+/** Six small slug/title pairs provide useful native shelf travel without shipping the corpus. */
+const RELATED_COUNT = 6;
 
 const toPostLink = ( post: PublicBlogPost ): PostLink => ( { slug: post.slug, title: post.title } );
 

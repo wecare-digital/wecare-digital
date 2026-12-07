@@ -18,7 +18,6 @@ export default function BlogHero({articleTitle, children}: BlogHeroProps) {
       mobileFoundation
       frame="Notes on"
       words={ BLOG_HERO_WORDS }
-      sub="Short pieces on the distinctions that change how a thing is seen — written by the people doing the work."
       ariaLabel={ articleTitle || 'WECARE.DIGITAL blog' }
       headingInContent={ articleTitle !== undefined }
     >

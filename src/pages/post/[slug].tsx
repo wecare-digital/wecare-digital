@@ -19,6 +19,9 @@ import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
 import RssIcon from '../../components/RssIcon';
 import { PublicSearchAccessories } from '../../components/PublicSearchControls';
+import { PublicProgressSlider } from '../../components/PublicProgress';
+import { usePublicShelf } from '../../components/public/usePublicShelf';
+import { cleanReadingText, readingSections, readingContents, type ReadingNode as RicosNode } from '../../lib/blog-reading';
 
 /**
  * EVERY FIELD BELOW `post` IS OPTIONAL, and that is not defensiveness - it is what keeps
@@ -37,18 +40,8 @@ interface Props {
   streamLabel?: string;
 }
 
-interface RicosNode {
-  type?: string;
-  nodes?: RicosNode[];
-  textData?: {
-    text?: string;
-    decorations?: Array<Record<string, any>>;
-  };
-  headingData?: { level?: number };
-}
-
 function textRun ( node: RicosNode, key: string ): ReactNode {
-  let child: ReactNode = node.textData?.text || '';
+  let child: ReactNode = inlineFormat( cleanReadingText( node.textData?.text || '' ) );
   for ( const decoration of node.textData?.decorations || [] ) {
     const type = String( decoration.type || '' ).toUpperCase();
     if ( type === 'BOLD' ) child = <strong>{ child }</strong>;
@@ -94,9 +87,11 @@ function renderRicosNode ( node: RicosNode, key: string ): ReactNode {
     case 'BULLETED_LIST':
       return <ul key={ key }>{ ( node.nodes || [] ).map( ( child, index ) => renderRicosNode( child, `${key}-${index}` ) ) }</ul>;
     case 'ORDERED_LIST':
-      return <ol key={ key }>{ ( node.nodes || [] ).map( ( child, index ) => renderRicosNode( child, `${key}-${index}` ) ) }</ol>;
+      return <ol key={ key } start={ node.orderedListData?.start }>{ ( node.nodes || [] ).map( ( child, index ) => renderRicosNode( child, `${key}-${index}` ) ) }</ol>;
     case 'LIST_ITEM':
       return <li key={ key }>{ listItemContent( node, key ) }</li>;
+    case 'TEXT':
+      return textRun( node, key );
     case 'IMAGE':
     case 'GALLERY':
     case 'GIF':
@@ -105,10 +100,6 @@ function renderRicosNode ( node: RicosNode, key: string ): ReactNode {
     default:
       return <Fragment key={ key }>{ ( node.nodes || [] ).map( ( child, index ) => renderRicosNode( child, `${key}-${index}` ) ) }</Fragment>;
   }
-}
-
-function fallbackBlocks ( content: string ) {
-  return content.split( /\r?\n/ ).map( line => line.trim() ).filter( Boolean );
 }
 
 function inlineFormat ( text: string ) {
@@ -129,8 +120,10 @@ function postCardStyle(slot: number): CSSProperties {
   return { '--blog-card-fill': pair.fill, '--blog-card-accent': pair.accent } as CSSProperties;
 }
 
+const EMPTY_RELATED: PostLink[] = [];
+
 export default function BlogPostPage ( {
-  post, newer, older, related = [], streamHref = '/blog/', streamLabel = 'Blog',
+  post, newer, older, related = EMPTY_RELATED, streamHref = '/blog/', streamLabel = 'Blog',
 }: Props ) {
   const canonical = `https://wecare.digital/post/${post.slug}/`;
   const title = buildPageTitle( post.seoTitle || post.title );
@@ -164,8 +157,10 @@ export default function BlogPostPage ( {
   const clearPostSearch = () => applyPostSearchQuery( '' );
   const trimmedPostQuery = postSearchQuery.trim();
   const postSearchResults = useMemo( () => trimmedPostQuery ? rankBlogContent( postSearchCards || seedCards, trimmedPostQuery ) : [], [ trimmedPostQuery, postSearchCards, seedCards ] );
-  const richNodes = ( post.richContent?.nodes || [] ) as RicosNode[];
-  const blocks = fallbackBlocks( post.content || '' );
+  const author = cleanReadingText( post.authorName || 'Anew by WECARE.DIGITAL' ).trim() || 'Anew by WECARE.DIGITAL';
+  const sections = useMemo( () => readingSections( ( post.richContent?.nodes || [] ) as RicosNode[], post.content || '', post.title, author ), [ post.richContent, post.content, post.title, author ] );
+  const contents = useMemo( () => readingContents( sections ), [ sections ] );
+  const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLUListElement>( related );
   /**
    * THE STORED-SCHEMA BRANCH IS NOW VALIDATED RATHER THAN TRUSTED.
    *
@@ -340,33 +335,31 @@ export default function BlogPostPage ( {
           <header className="post-article-header">
             { post.category && <div className="category">{ post.category }</div> }
             <h1 className="post-title">{ post.title }</h1>
-            { description && <p className="post-deck">{ description }</p> }
             {/* Keep published dates in structured data only; author names are not translated. */}
             <div className="byline" data-wc-no-translate="true">
-              { post.authorName || 'Anew by WECARE.DIGITAL' }
+              <span className="byline-mark" aria-hidden="true">{ Array.from( author )[0]?.toUpperCase() }</span>
+              <span>{ author }</span>
             </div>
           </header>
-          <div className="content">
-            { richNodes.length > 0
-              ? richNodes.map( ( node, index ) => renderRicosNode( node, `block-${index}` ) )
-              : blocks.map( ( line, index ) => {
-                if ( line.startsWith( '### ' ) ) return <h3 key={ index }>{ inlineFormat( line.slice( 4 ) ) }</h3>;
-                if ( line.startsWith( '## ' ) ) return <h2 key={ index }>{ inlineFormat( line.slice( 3 ) ) }</h2>;
-                if ( line.startsWith( '# ' ) ) return <h2 key={ index }>{ inlineFormat( line.slice( 2 ) ) }</h2>;
-                return <p key={ index }>{ inlineFormat( line ) }</p>;
-              } ) }
+          { contents.length > 0 && (
+            <nav className="post-contents" aria-label="In this article">
+              <h2>In this article</h2>
+              <ul>{ contents.map( section => <li key={ section.id }><a href={ '#'+section.id }>{ section.heading }</a></li> ) }</ul>
+            </nav>
+          ) }
+          <div className="content" data-public-reading-cards="">
+            { sections.map( ( section, index ) => (
+              <div key={ section.id } id={ section.id } className="reading-card" data-article-card-slot={ index % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index) }>
+                { section.blocks.map( ( node, block ) => renderRicosNode( node, section.id+'-'+block ) ) }
+              </div>
+            ) ) }
           </div>
-          {/* TAGS ARE LINKS, AND THEY GO WHERE TAGS ARE ALREADY USED - the markup, the hue hash
-              and the whole .tags/.tag-h0..3 style block moved to components/BlogTags.tsx so a tag
-              reads as the SAME object here and on the /anew/ panel rather than being re-typed per
-              surface. The behaviour is unchanged: each tag is a next/link to /blog/?q=<tag>, the
-              one destination that matches what the field is for (generate-blog-search-index.js
-              records that `tags` is carried FOR SEARCH, not for display), and the search works
-              with JavaScript off because it is a plain navigation.
-              className="tags" so this page's layout rule still applies, and the aria-label names
-              the landmark - copying .category-switch rather than adding a visible heading, which
-              typecheck.js would hold to the 40px/700 section-h2 rung. */}
-          <BlogTags tags={ post.tags || [] } className="tags" ariaLabel="Tags on this post" />
+          { Boolean( post.tags?.some( tag => tag.trim() ) ) && (
+            <section className="post-topics" aria-labelledby="post-topics-title">
+              <h2 id="post-topics-title">Explore topics</h2>
+              <BlogTags tags={ post.tags || [] } className="tags" ariaLabel="Tags on this post" />
+            </section>
+          ) }
 
           {/* Contribute + Subscribe + Share is mounted once by _app after the route policy.
               This article therefore owns only its reading-tail navigation and related posts. */}
@@ -397,14 +390,17 @@ export default function BlogPostPage ( {
 
           {/* Related articles retain their semantic h2/h3 hierarchy and the shared shelf palette. */}
           <section className="post-related" aria-labelledby="post-related-title">
-              <h2 className="post-related-title" id="post-related-title">{ related.length > 0 ? `More in ${streamLabel}` : `Browse ${streamLabel}` }</h2>
-              { related.length > 0 && <ul className="post-related-list">
+              <h2 className="post-related-title" id="post-related-title">Continue reading</h2>
+              { related.length > 0 && <ul ref={ shelfRef } className="post-related-list" data-public-shelf-track="" aria-label="Recommended posts" tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                 { related.map( ( item, index ) => (
-                  <li key={ item.slug } className="post-related-card" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
-                    <h3><Link href={ `/post/${item.slug}/` }>{ item.title }</Link></h3>
+                  <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
+                    <h3><Link href={ `/post/${item.slug}/` } prefetch={ false }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
               </ul> }
+              { canScrollShelf && <div className="post-related-progress" data-public-shelf-progress="">
+                <PublicProgressSlider value={ shelfProgress } step={ 0.1 } onChange={ scrollShelf } aria-label="Scroll recommended posts" />
+              </div> }
               {/* Back to the listing this post is actually on - /blog/ for the default category,
                   /blog/topic/<slug>/ for the others. The same branch BlogIndexView uses for its
                   pills, so the link cannot point at a listing that does not contain this post. */}
@@ -447,15 +443,27 @@ export default function BlogPostPage ( {
         .post-search-results button{min-height:var(--tap-min);font:inherit;color:var(--public-brand-green);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-search-field-radius);cursor:pointer}
 
         .category{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:999px;padding:6px 12px;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin-bottom:16px}
-        .post-article-header{min-width:0;margin:0 0 32px}
+        .post-article-header{min-width:0;margin:0 0 24px;padding:var(--public-card-padding);border:1px solid var(--public-hairline);border-radius:13px;background:var(--public-bg);box-sizing:border-box}
         .post-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 16px;overflow-wrap:anywhere;text-wrap:balance}
-        .post-deck{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);margin:0 0 16px;overflow-wrap:anywhere}
-        .byline{font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-text);margin:0}
+        .byline{display:flex;align-items:center;gap:10px;min-width:0;font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-text);margin:0}
+        .byline-mark{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight)}
+        .byline span:last-child{min-width:0;overflow-wrap:anywhere}
+        .post-contents{box-sizing:border-box;min-width:0;background:var(--public-home-surface);border:1px solid var(--public-brand-lime);border-radius:13px;padding:var(--public-card-padding);margin:0 0 24px}
+        .post-contents h2{margin:0 0 8px;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .post-contents ul{list-style:none;margin:0;padding:0}
+        .post-contents li+li{border-top:1px solid var(--public-hairline)}
+        .post-contents a{display:flex;align-items:center;min-height:var(--tap-min);padding:6px 0;color:var(--public-brand-green);font-size:var(--public-body-size);line-height:var(--public-body-leading);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+        .post-contents a:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
+
 
         /* Home is the typography authority for rich content AND plain-text
            fallback: the root promotes these same tokens on phone, coarse-pointer
            tablet and two-segment foldables. No article-specific font ladder. */
-        .content{min-width:0;max-width:100%;font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);overflow-wrap:anywhere}
+        .content{display:flex;flex-direction:column;gap:16px;min-width:0;max-width:100%;font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);overflow-wrap:anywhere}
+        .reading-card{box-sizing:border-box;min-width:0;max-width:100%;padding:var(--public-card-padding);border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;background:var(--blog-card-fill,var(--public-home-surface));scroll-margin-top:calc(var(--public-shell-header-height) + 24px);overflow-wrap:anywhere}
+        .reading-card > :global(:first-child){margin-top:0}
+        .reading-card > :global(:last-child){margin-bottom:0}
+        .reading-card > :global(h2:first-child::after),.reading-card > :global(h3:first-child::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .content :global(p),.content :global(li){font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(p){margin:0}
         .content :global(p + p){margin-top:24px}
@@ -465,7 +473,7 @@ export default function BlogPostPage ( {
         .content :global(h2 + p),.content :global(h3 + p){margin-top:0}
         .content :global(ul),.content :global(ol){margin:24px 0;padding-inline-start:clamp(16px,4vw,28px);min-width:0;box-sizing:border-box}
         .content :global(li + li){margin-top:8px}
-        .content :global(blockquote){box-sizing:border-box;min-width:0;margin:24px 0;padding:4px 0;padding-inline-start:clamp(12px,3vw,24px);border-inline-start:3px solid var(--public-brand-lime);font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
+        .content :global(blockquote){box-sizing:border-box;min-width:0;margin:24px 0;padding:var(--public-card-padding-mobile);border-inline-start:3px solid var(--public-brand-green);border-radius:9px;background:var(--public-bg);font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(blockquote p){font:inherit;color:inherit;letter-spacing:inherit}
         .content :global(a){color:var(--public-brand-green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
         .content :global(a:hover){text-decoration-thickness:2px}
@@ -473,7 +481,9 @@ export default function BlogPostPage ( {
         .content :global(strong){font-weight:var(--public-card-weight)}
         /* Reading-page tags wrap within the column (including fold cover and
            hinge panes); Anew's card-specific tag layout remains independent. */
-        .article-shell :global(.tags){margin-top:40px;padding:24px 4px 6px;flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
+        .post-topics{margin-top:40px;min-width:0}
+        .post-topics h2{margin:0 0 16px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
+        .article-shell :global(.tags){margin-top:0;border-top:0;padding:4px 4px 6px;flex-wrap:wrap;overflow:visible;min-width:0;max-width:100%;box-sizing:border-box}
         .article-shell :global(.tags a){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
         /* Keep reading navigation visible even before hydration and at restored scroll. */
@@ -492,15 +502,14 @@ export default function BlogPostPage ( {
         :global([dir='rtl']) .post-nav :global(.is-next .post-nav-mark),:global([dir='rtl']) .post-related :global(.post-nav-mark){transform:rotate(-135deg)}
         .post-nav :global(.post-nav-name){max-width:100%;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);overflow-wrap:anywhere}
 
-        /* Related posts use the already-approved five-colour editorial palette;
-           a short collection stays a grid, not a fake numbered carousel. */
+        /* Continue reading is a native shelf; the full article above is never a carousel. */
         .post-related{margin-top:var(--public-hero-section-gap);padding-top:24px;border-top:1px solid var(--public-hairline);min-width:0}
         .post-related-title{margin:0 0 24px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);overflow-wrap:anywhere}
-        .post-related-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
-        .post-related-list li:last-child:nth-child(odd){grid-column:1 / -1}
+        .post-related-list{min-width:0}
+        .post-related-progress{margin-top:8px;min-width:0}
         .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
-        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:var(--public-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
+        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
         .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
         .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
@@ -518,10 +527,11 @@ export default function BlogPostPage ( {
           .post-search input{font-size:var(--public-mobile-form-font-size)}
           .post-article-header{margin-bottom:24px}
           .content :global(h2){margin-top:32px}
-          .post-nav,.post-related-list{grid-template-columns:minmax(0,1fr);gap:12px}
+          .post-nav{grid-template-columns:minmax(0,1fr);gap:12px}
+          .content{gap:12px}
+          .reading-card,.post-article-header,.post-contents{padding:var(--public-card-padding-mobile)}
           .post-nav :global(.post-nav-step){padding:var(--public-card-padding-mobile)}
           .post-nav :global(.post-nav-step.is-next){align-items:flex-start;text-align:start}
-          .post-related-card h3 :global(a){padding:var(--public-card-padding-mobile)}
           .post-related :global(.post-related-all){width:100%}
         }
         @media(min-width:768px) and (max-width:1024px) and (any-pointer:coarse){
@@ -529,15 +539,15 @@ export default function BlogPostPage ( {
         }
         @media(max-width:279px){
           .article-shell{--public-section-size:26px}
-          .post-nav :global(.post-nav-step),.post-related-card h3 :global(a){padding:var(--public-card-padding-reflow)}
+          .post-nav :global(.post-nav-step),.reading-card,.post-article-header,.post-contents{padding:var(--public-card-padding-reflow)}
           .post-related :global(.post-related-all){padding-inline:8px}
         }
         @media(forced-colors:active){
-          .post-nav :global(.post-nav-step),.post-related-card,.post-related :global(.post-related-all){border:1px solid CanvasText}
+          .post-nav :global(.post-nav-step),.post-related-card,.reading-card,.post-contents,.post-article-header,.post-related :global(.post-related-all){border:1px solid CanvasText}
           .content :global(blockquote){border-inline-start-color:CanvasText}
           .post-nav :global(a.post-nav-step .post-nav-dir){border:1px solid CanvasText}
           .post-related-card h3 :global(a)::after{background:CanvasText}
-          .content :global(a:focus-visible),.post-nav :global(.post-nav-step:focus-visible),.post-related-card h3 :global(a:focus-visible),.post-related :global(.post-related-all:focus-visible){outline-color:Highlight}
+          .post-contents a:focus-visible,.content :global(a:focus-visible),.post-nav :global(.post-nav-step:focus-visible),.post-related-card h3 :global(a:focus-visible),.post-related :global(.post-related-all:focus-visible){outline-color:Highlight}
         }
         @media(prefers-reduced-motion:reduce){
           .post-search input,.post-related :global(.post-related-all){transition:none}
