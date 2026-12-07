@@ -50,25 +50,25 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   '/get-kosh': {
     shipping: 'Prepaid card services are not yet available. Any future fulfilment arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return and replacement conditions and applicable consumer remedies will apply.',
-    refunds: 'If a paid service is offered, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'GetKosh is a pre-launch information page. Card issuance, activation and payment services are not offered here.',
   },
   '/udyam-bids': {
     shipping: 'Tender discovery and tracking services are not yet available. Any future service delivery arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return or correction conditions and applicable consumer remedies will apply.',
-    refunds: 'If a paid service is offered, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'UdyamBids is a pre-launch information page. Tender discovery and tracking are not yet available; no tender outcome is promised.',
   },
   '/niji-setu/parichay': {
     shipping: 'Any profile service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital profile deliverables may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
-    refunds: 'If a paid profile service is offered, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'No payment is offered on this page. If a paid profile service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Parichay is a planned digital profile tool. Availability must be confirmed; share personal information only with intended recipients.',
   },
   '/niji-setu/khata': {
     shipping: 'Any invoice creation service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital invoice services may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
-    refunds: 'If a paid invoice service is offered, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'No payment is offered on this page. If a paid invoice service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Khata is a planned invoice creation tool, not tax or accounting advice. Verify invoice particulars and applicable tax requirements.',
   },
   '/atmos/mattercount': {
@@ -94,19 +94,19 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   '/elsewhere/air': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
     returns: 'Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
-    refunds: 'Any confirmed booking refund depends on the disclosed fare terms, recoverable charges and applicable law.',
-    disclaimer: 'Air enquiries do not guarantee flights, fares, seats, schedules or booking availability. No payment is offered until the service price and scope are approved.',
+    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed fare terms, recoverable charges and applicable law.',
+    disclaimer: 'Air enquiries do not guarantee flights, fares, seats, schedules or booking availability. A separate confirmed service offer is required before purchase.',
   },
   '/elsewhere/rail': {
     shipping: 'Rail planning and any confirmed ticket or booking arrangements follow the relevant operator\'s delivery and travel conditions.',
     returns: 'Ticket changes and cancellations depend on the operator\'s fare rules and applicable passenger rights.',
-    refunds: 'Any booking refund is subject to the disclosed fare conditions, recoverable charges and applicable law. Our service charges follow the agreed terms.',
+    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed fare conditions, recoverable charges and applicable law.',
     disclaimer: 'Rail enquiries do not guarantee tickets, fares, seats or schedules. Confirm travel details with the operator before departure.',
   },
   '/elsewhere/cruise': {
     shipping: 'Cruise planning and any confirmed booking documents follow the agreed arrangements and relevant operator conditions.',
     returns: 'Booking changes or cancellations depend on the operator\'s fare conditions and applicable passenger rights.',
-    refunds: 'Refund eligibility depends on the confirmed booking, disclosed cancellation charges and applicable law. Our service charges follow the agreed terms.',
+    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed cancellation charges and applicable law.',
     disclaimer: 'Cruise itineraries, availability, prices, entry requirements and sailing schedules are subject to operator confirmation.',
   },
   '/vault': {
