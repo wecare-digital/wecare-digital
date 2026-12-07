@@ -41,8 +41,8 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
 
     <style jsx>{`
       /* Use the same Home colour accents on the four policy text rules.
-         Keep the original underlined lime disclosure, without a decorative
-         arrow, and retain the shared unboxed layout on all policy pages. */
+         Use the shared outlined secondary disclosure, without a decorative
+         arrow, and retain the unboxed policy text on all pages. */
       .wc-policy{
         margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
         font-family:var(--font-sans);

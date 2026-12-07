@@ -268,3 +268,21 @@
 @media (forced-colors: active) {
   [data-public-overlay-panel] { border: 1px solid CanvasText; box-shadow: none; }
 }
+
+/* Policy details is a secondary disclosure, not a primary payment action.
+ * Retain native summary/details and the shared action target. */
+@media (forced-colors: none) {
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"] {
+    border:1px solid var(--public-outlined-border);border-radius:var(--public-outlined-radius);
+    background:transparent;color:var(--public-brand-green);text-decoration:underline;
+  }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy[open] > summary[data-public-disclosure="action"],
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"]:focus-visible {
+    border-color:var(--public-brand-green);background:var(--public-brand-lime);
+  }
+  @media (hover:hover) and (pointer:fine) {
+    :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .wc-policy > summary[data-public-disclosure="action"]:hover {
+      border-color:var(--public-brand-green);background:var(--public-brand-lime);
+    }
+  }
+}
