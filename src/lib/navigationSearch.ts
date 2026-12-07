@@ -17,45 +17,97 @@ function closeWord ( a: string, b: string ): boolean {
   }
   return d[a.length][b.length] <= limit;
 }
+function queryTokens ( query: string ): string[] {
+  const tokens = words( query.slice( 0, 120 ) );
+  const meaningful = tokens.length > 1 ? tokens.filter( word => !QUERY_FILLERS.has( word ) ) : tokens;
+  return Array.from( new Set( meaningful.length ? meaningful : tokens ) ).slice( 0, 12 );
+}
 export function rankNavigation<T extends { label: string; searchText: string }> (
   entries: readonly T[], query: string, localized: ( entry: T ) => string = () => '',
 ): T[] {
   const term = normalizeNavigationText( query.slice( 0, 120 ) );
   if ( !term ) return [];
-  const queryWords = words( term );
-  const focused = queryWords.length > 1 ? queryWords.filter( word => !QUERY_FILLERS.has( word ) ) : queryWords;
-  const tokens = Array.from( new Set( focused.length ? focused : queryWords ) ).slice( 0, 12 );
+  const tokens = queryTokens( term );
   const focusTerm = tokens.join( ' ' );
-  // Large content indexes reuse many words. Cache each fuzzy comparison only
-  // for this query; no unbounded global cache or repeated distance matrices.
-  const fuzzy = new Map<string, boolean>();
+  const records = entries.map( ( entry, index ) => {
+    const label = normalizeNavigationText( entry.label );
+    const text = normalizeNavigationText( label + ' ' + entry.searchText + ' ' + localized( entry ) );
+    return { entry, index, label, text, title: words( label ), candidates: Array.from( new Set( words( text ) ) ) };
+  } );
+  const cache = new Map<string, boolean>();
   const near = ( token: string, word: string ) => {
-    if ( !/^[a-z]{4,32}$/.test( token ) || !/^[a-z]{3,32}$/.test( word ) || Math.abs( token.length - word.length ) > ( token.length >= 7 ? 2 : 1 ) ) return false;
+    if ( !/^[a-z]{4,32}$/.test( token ) || !/^[a-z]{3,32}$/.test( word ) ) return false;
     const key = token + ':' + word;
-    const cached = fuzzy.get( key );
+    const cached = cache.get( key );
     if ( cached !== undefined ) return cached;
     const match = closeWord( token, word );
-    // Cap the cache even for very large public indexes.
-    if ( fuzzy.size < 20000 ) fuzzy.set( key, match );
+    if ( cache.size < 20000 ) cache.set( key, match );
     return match;
   };
-  const hits: { entry: T; score: number; index: number }[] = [];
-  entries.forEach( ( entry, index ) => {
-    const label = normalizeNavigationText( entry.label );
-    const haystack = normalizeNavigationText( entry.searchText + ' ' + localized( entry ) );
-    const candidates = Array.from( new Set( words( haystack ) ) );
-    const exact = new Set( candidates );
-    const titleWords = new Set( words( label ) );
-    let score = label === term ? 1000 : label === focusTerm ? 850 : label.startsWith( term ) ? 600 : label.includes( focusTerm ) ? 400 : haystack.includes( focusTerm ) ? 200 : 0;
+  const score = ( record: typeof records[number], allowTypo: boolean ) => {
+    const { label, text, title, candidates } = record;
+    const phrase = ' ' + focusTerm + ' ';
+    let value = label === term ? 1200 : label === focusTerm ? 1000 : label.startsWith( focusTerm ) ? 650 : ( ' ' + label + ' ' ).includes( phrase ) ? 500 : ( ' ' + text + ' ' ).includes( phrase ) ? 180 : 0;
+    let typos = 0;
     for ( const token of tokens ) {
-      if ( exact.has( token ) ) score += titleWords.has( token ) ? 80 : 40;
-      else if ( candidates.some( word => word.startsWith( token ) ) ) score += 20;
-      else if ( candidates.some( word => near( token, word ) ) ) score += 5;
-      else return;
+      if ( title.includes( token ) ) value += 100;
+      else if ( title.some( word => word.startsWith( token ) ) ) value += 70;
+      else if ( candidates.includes( token ) ) value += 45;
+      else if ( token.length >= 2 && candidates.some( word => word.startsWith( token ) ) ) value += 20;
+      else if ( allowTypo && typos === 0 && ( title.some( word => near( token, word ) ) || ( token.length >= 5 && candidates.some( word => near( token, word ) ) ) ) ) { typos++; value += 5; }
+      else return null;
     }
-    hits.push( { entry, score, index } );
+    return value;
+  };
+  const collect = ( allowTypo: boolean ) => records.flatMap( record => {
+    const value = score( record, allowTypo );
+    return value === null ? [] : [{ entry: record.entry, index: record.index, score: value }];
   } );
+  const strong = collect( false );
+  const hits = strong.length ? strong : collect( true );
   return hits.sort( ( a, b ) => b.score - a.score || a.index - b.index ).map( hit => hit.entry );
+}
+/** Resolve only explicit, known navigation intentions; no invented pages or broad cross-domain substitutions. */
+export function navigationIntentLabel ( query: string ): string | undefined {
+  const text = normalizeNavigationText( query.slice( 0, 120 ) ).replace( /\btoday s\b/g, 'today' );
+  const compact = text.split( ' ' ).filter( word => !QUERY_FILLERS.has( word ) ).join( ' ' );
+  if ( /^(?:track|check|view|see) (?:order|orders)(?: status|history)?$/.test( compact ) || /^order status$/.test( compact ) ) return 'Orders';
+  if ( /^(?:track|check) (?:parcel|package|shipment|shipments)(?: status)?$/.test( compact ) ) return 'Track';
+  if ( /^(?:apply|application) (?:travel )?visa$/.test( compact ) ) return 'Visa';
+  if ( /^(?:make|create|generate) (?:invoice|bill)$/.test( compact ) ) return 'Khata';
+  if ( /^(?:money back|refund status)$/.test( compact ) ) return 'Terms';
+  if ( /^(?:today|current) weather$/.test( compact ) || /^weather (?:today|forecast)$/.test( compact ) ) return 'Nano Climate';
+  return undefined;
+}
+export function rankMenuNavigation<T extends { label: string; searchText: string }> (
+  entries: readonly T[], query: string, localized: ( entry: T ) => string = () => '',
+): T[] {
+  const intent = navigationIntentLabel( query );
+  if ( intent ) return entries.filter( entry => entry.label === intent );
+  return rankNavigation( entries, query, localized );
+}
+export function groupNavigationResults<T extends { label: string; group: string }> ( results: readonly T[], query: string ): { key: string; heading: string; items: T[] }[] {
+  const groups = new Map<string, { key: string; heading: string; items: T[] }>();
+  const exact = normalizeNavigationText( navigationIntentLabel( query ) || query );
+  const best = results[0] && normalizeNavigationText( results[0].label ) === exact ? results[0] : undefined;
+  if ( best ) groups.set( 'best', { key: 'best', heading: 'Best match', items: [best] } );
+  for ( const result of results ) {
+    if ( result === best ) continue;
+    const key = 'group:' + result.group;
+    const group = groups.get( key );
+    if ( group ) group.items.push( result );
+    else groups.set( key, { key, heading: result.group, items: [result] } );
+  }
+  return [...groups.values()];
+}
+/** Match whole visible words or their prefixes, preserving source text and Unicode. */
+export function searchHighlightParts ( text: string, query: string ): { text: string; match: boolean }[] {
+  const tokens = queryTokens( query );
+  const pieces = text.split( /([\p{L}\p{N}\p{M}]+)/gu ).filter( Boolean );
+  return pieces.map( piece => {
+    const word = normalizeNavigationText( piece );
+    return { text: piece, match: !!word && tokens.some( token => word === token || ( token.length >= 2 && word.startsWith( token ) ) ) };
+  } );
 }
 /** Curated topical synonyms and Hindi/Bengali terms. Expand only documents
  * that already contain the corresponding English topic, never invent content.

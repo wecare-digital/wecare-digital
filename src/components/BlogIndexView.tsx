@@ -1,6 +1,7 @@
 import { blogCrumbs } from '../lib/breadcrumbs';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
+import SearchMatchText from './SearchMatchText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { POSTS_PER_PAGE, type BlogCard } from '../lib/public-blog';
@@ -164,8 +165,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                       style={ { '--blog-card-fill': cardPaletteBySlug.get( post.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( post.slug )?.accent } as React.CSSProperties }>
                       <div className="post-copy">
                         { post.category && <span className="category">{ post.category }</span> }
-                        <h2><Link href={ `/post/${post.slug}/` } prefetch={ false }>{ post.title }</Link></h2>
-                        { post.excerpt && <p>{ post.excerpt }</p> }
+                        <h2><Link href={ `/post/${post.slug}/` } prefetch={ false }><SearchMatchText text={ post.title } query={ query } /></Link></h2>
+                        { post.excerpt && <p><SearchMatchText text={ post.excerpt } query={ query } /></p> }
                         { post.authorName && <div className="meta" data-wc-no-translate="true">{ post.authorName }</div> }
                       </div>
                     </article>

@@ -14,6 +14,7 @@ import { ORG_ID, ORIGIN, WEBSITE_ID, SITE_ENTITIES, ld } from '../../lib/schema'
 import { getPublicBlogPost, listPublicBlogPosts, PublicBlogPost, type BlogCard } from '../../lib/public-blog';
 import { loadBlogCardIndex } from '../../lib/blog-card-index';
 import { rankBlogContent } from '../../lib/navigationSearch';
+import SearchMatchText from '../../components/SearchMatchText';
 import { postContext, type PostLink } from '../../lib/post-neighbours';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
@@ -324,7 +325,7 @@ export default function BlogPostPage ( {
                 { postSearchResults.length > 0 && <ul>
                   { postSearchResults.slice( 0, 8 ).map( card => (
                     <li key={ card.slug }><Link href={ '/post/' + card.slug + '/' } prefetch={ false } onClick={ clearPostSearch }>
-                      <span>{ card.title }</span>{ card.category && <small>{ card.category }</small> }
+                      <span><SearchMatchText text={ card.title } query={ trimmedPostQuery } /></span>{ card.category && <small>{ card.category }</small> }
                     </Link></li>
                   ) ) }
                 </ul> }
