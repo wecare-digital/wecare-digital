@@ -5,11 +5,11 @@ import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
-import { menuAuthHref } from '../lib/customerMenuDestination';
+import { menuAuthHref, resolveMenuNavigation } from '../lib/customerMenuDestination';
 import { PUBLIC_NAV_COLUMNS as COLUMNS, type NavLink } from '../lib/publicNavigation';
 import { rankMenuNavigation, groupNavigationResults, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
-import { orderRequestForLabel, orderRequestMenuHref, stashOrderRequest, takeOrderRequest } from '../lib/orderRequestSelection';
+import { orderRequestMenuHref, takeOrderRequest } from '../lib/orderRequestSelection';
 import {
   NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, MATERIAL_SECTION_ICON_LABELS,
   navIconViewBox, sectionIconViewBox, FALLBACK_NAV_ICON_PATH,
@@ -98,6 +98,7 @@ const Header: React.FC = () => {
   const [ localizedSearchText, setLocalizedSearchText ] = useState<Record<string, string>>( {} );
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement | null>( null );
+  const navigationRevision = useRef( 0 );
   const triggerRef = useRef<HTMLButtonElement | null>( null );
   const menuRef = useRef<HTMLElement | null>( null );
   const menuContentRef = useRef<HTMLDivElement | null>( null );
@@ -374,24 +375,24 @@ const Header: React.FC = () => {
   // Internal destinations stay inside the site/WebView. In a Capacitor shell an external
   // destination is handed to the native browser instead of being trapped inside the WebView.
   const handleNavClick = useCallback( ( event: React.MouseEvent<HTMLAnchorElement>, link: NavLink ) => {
-    const request = orderRequestForLabel( link.label );
-    if ( isPrimaryMenuActivation( event ) && link.href === '/orders/' ) {
-      // Explicit new navigation supersedes an interrupted selection. Selecting
-      // a request is not permission to dispatch any earlier unsent invitation.
-      if ( request ) {
-        void takeCustomerMenuAction();
-        // A same-page fragment updates the existing Orders view immediately.
-        // Do not leave another storage handoff to reopen on a later visit.
-        if ( /^\/orders\/?$/.test( window.location.pathname ) ) void takeOrderRequest();
-        else stashOrderRequest( request.id );
-      } else void takeOrderRequest();
+    const primary = isPrimaryMenuActivation( event );
+    const revision = primary ? ++navigationRevision.current : navigationRevision.current;
+    if ( primary && link.href === '/orders/' ) {
+      // The exact destination URL now preserves selection. Clear obsolete
+      // one-time intents; navigation itself is never permission to send.
+      void takeCustomerMenuAction();
+      void takeOrderRequest();
     }
-    if ( isPrimaryMenuActivation( event ) && link.href && !link.external ) {
+    if ( primary && link.href && !link.external ) {
       const signIn = menuAuthHref( orderRequestMenuHref( link.label, link.href ) );
       if ( signIn ) {
         event.preventDefault();
         close();
-        window.location.assign( signIn );
+        const from = window.location.href;
+        const destination = orderRequestMenuHref( link.label, link.href );
+        void resolveMenuNavigation( destination, signIn ).then( target => {
+          if ( navigationRevision.current === revision && window.location.href === from ) window.location.assign( target );
+        } );
         return;
       }
     }

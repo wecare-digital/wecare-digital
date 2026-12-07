@@ -1506,6 +1506,7 @@ async function verifyMenuAuthentication() {
     for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
       const context=await browser.newContext({viewport,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
       let authReads=0,ordersReads=0,mutations=0,profileReads=0,releaseState,authenticated=false;
+      const visited=[];
       const stateGate=new Promise(resolve=>{releaseState=resolve;});
       try {
         await context.route('**/*',async route=>{
@@ -1531,6 +1532,7 @@ async function verifyMenuAuthentication() {
           return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
         });
         const page=await context.newPage();
+        page.on('framenavigated',frame=>{if(frame===page.mainFrame())visited.push(new URL(frame.url()).pathname);});
         await page.addInitScript(()=>{
           window.__qaEntranceStarts=[];
           document.addEventListener('animationstart',event=>{if(/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(event.animationName))window.__qaEntranceStarts.push(event.animationName);},true);
@@ -1582,6 +1584,20 @@ async function verifyMenuAuthentication() {
         await page.goto(legacy.href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
         assert.ok(profileReads>=1,'Legacy destination waits for verified customer profile');
+        await home();
+        const before=profileReads, navigationStart=visited.length, challenges=authReads;
+        await select('Visa');
+        await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
+        assert.ok(profileReads>before,'Primary navigation verifies the profile before leaving the current page');
+        assert.equal(authReads,challenges,'Already signed-in customer does not bootstrap Auth');
+        assert.ok(!visited.slice(navigationStart).includes('/auth/'),'Already signed-in customer never visits Auth');
+        // Signed-out legacy Subscribe links go straight to Auth, not Request.
+        authenticated=false;
+        await page.evaluate(()=>localStorage.removeItem('wecare.customer.sessionHint'));
+        const signedOutStart=visited.length;
+        await page.goto(new URL('/orders/#service=subscribe',origin).href,{waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
+        assert.ok(!visited.slice(signedOutStart).includes('/orders/request/'),'No pre-auth subscription request navigation');
         assert.equal(mutations,0,'No real OTP, profile write or payment operation');
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
       } finally {releaseState();await context.close();}
