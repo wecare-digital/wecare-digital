@@ -249,6 +249,8 @@
   --public-search-focus-underline: var(--text-muted);
   --public-search-focus-shadow: inset 0 -2px 0 var(--public-search-focus-underline);
   --public-action-fill: var(--public-brand-lime);
+  /* Policy Details only: owner reference screenshot, 7 December 2026. */
+  --public-policy-surface: #e3f7a3;
   --public-button-hover: var(--lime-hover);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);

@@ -424,6 +424,15 @@ try {
         if (metadata.descriptions.length !== 1 || !metadata.descriptions[0]?.trim()) result.failures.push('Missing or duplicate description');
         if (metadata.canonicals.length !== 1 || metadata.canonicals[0] !== new URL(route.path, canonicalOrigin).href) result.failures.push('Unexpected canonical');
       }
+      // Embedded and shared-tail policies use one disclosure surface. Do not
+      // require a new disclosure on Home, redirect or focused transaction routes.
+      stage = 'policy-disclosure-surface';
+      result.policySurfaces = await page.locator('details.wc-policy > summary').evaluateAll(nodes=>nodes.map(el=>{
+        const style=getComputedStyle(el);
+        return {background:style.backgroundColor,ink:style.color,forcedColors:matchMedia('(forced-colors: active)').matches};
+      }));
+      if (result.policySurfaces.some(s=>!s.forcedColors&&s.background!=='rgb(227, 247, 163)'))
+        result.failures.push('Policy details pale-lime background mismatch: '+JSON.stringify(result.policySurfaces));
       stage = 'hero-layout';
       if (profile.hinge) {
         result.hinge = await page.evaluate(() => ({segments:matchMedia('(horizontal-viewport-segments: 2)').matches, width:innerWidth}));
