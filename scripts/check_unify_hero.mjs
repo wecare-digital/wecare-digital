@@ -142,10 +142,11 @@ test('Home and standard heroes consume the same top, bottom and section spacing'
     '--public-page-bottom: 48px;','--public-page-bottom: 40px;',
     '--public-hero-description-gap: 24px;']) assert.ok(tokens.includes(value),value);
 });
-test('acceptance includes portrait, landscape, unfolded and actual hinge emulation',()=>{
+// The Public acceptance audit workflow was removed on 7 Dec 2026 (owner: no slow PR
+// browser audits; it starved runners for the required release check). The audit
+// script stays runnable locally, so its hinge emulation contract is still checked.
+test('acceptance audit script keeps actual hinge emulation',()=>{
   const audit=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
-  const workflow=readFileSync('.github/workflows/public-acceptance.yml','utf8');
-  for(const name of ['landscape','fold','fold-unfolded','fold-hinge']) assert.ok(workflow.includes(name),name);
   assert.match(audit,/Emulation\.setDeviceMetricsOverride/);
   assert.match(audit,/displayFeature:\{orientation:'vertical', \.\.\.profile\.hinge\}/);
   assert.match(audit,/horizontal-viewport-segments: 2/);
