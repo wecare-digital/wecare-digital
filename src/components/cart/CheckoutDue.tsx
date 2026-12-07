@@ -3,6 +3,7 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { formatPaiseINR } from '../../lib/money';
+import { requestSignInHref } from '../../lib/orderActionRoute';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
@@ -39,7 +40,7 @@ function parseReview ( value: unknown, invoiceId: string ): Review | null {
 
 /** An existing invoice is never converted into a cart. Only the server can offer
  * payment options; this component does not enable the production release gate. */
-export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): React.ReactElement {
+export default function CheckoutDue ( { invoiceId, requestPage = false }: { invoiceId: string; requestPage?: boolean } ): React.ReactElement {
   const [ state, setState ] = useState<State>( 'loading' );
   const [ review, setReview ] = useState<Review | null>( null );
   const [ progress, setProgress ] = useState<Progress | null>( null );
@@ -243,11 +244,11 @@ export default function CheckoutDue ( { invoiceId }: { invoiceId: string } ): Re
     finally { operation.current = false; if ( mounted.current ) setBusy( false ); }
   };
 
-  return <><Head><title>Invoice checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero ariaLabel="Original invoice checkout" frame="Invoice" words={ [] } compact>
+  return <><Head><title>{ requestPage ? "Request" : "Invoice checkout" } | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
+    <RotatingHero ariaLabel="Original invoice checkout" frame={ requestPage ? "Request" : "Invoice" } words={ [] } compact>
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
-        { state === 'signed-out' && <Link className="checkout-action" href={ '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
+        { state === 'signed-out' && <Link className="checkout-action" href={ requestPage ? requestSignInHref( { action: 'review-pay', invoice: invoiceId } ) : '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
         { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
         { state === 'ready' && review && <>
           <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
