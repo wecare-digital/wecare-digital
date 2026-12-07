@@ -64,7 +64,7 @@ const required = [
   ],
   [
     "src/components/BlogIndexView.tsx",
-    "background:var(--public-card-surface);border:1px solid var(--public-card-hairline)"
+    "background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))"
   ],
   [
     "src/components/BlogIndexView.tsx",
