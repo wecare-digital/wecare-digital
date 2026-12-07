@@ -652,7 +652,7 @@ async function runAppointmentGate(browser){
     const dropdown=page.locator('.ui-popover.public-checkout-select');
     const search=dropdown.locator('input');
     await search.waitFor({state:'visible'});
-    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'8px');
+    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'13px','Shared picker shell radius');
     assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderTopWidth),'3px');
     const shell=dropdown.locator('[data-public-picker-search]');
     assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
@@ -660,14 +660,14 @@ async function runAppointmentGate(browser){
     // Match the gallery's condition-based focus observation. A synchronous
     // sample can see the initial lime underline while the portal settles.
     // Still fail if the real focused search never reaches the approved grey.
-    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.outlineColor,outline:s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
+    const searchSkin=()=>shell.evaluate(el=>{const s=getComputedStyle(el),input=el.querySelector('input'),i=getComputedStyle(input);return {radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineWidth,inputBg:i.backgroundColor,placeholder:getComputedStyle(input,'::placeholder').opacity};});
     try {
-      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineColor==='rgb(26, 58, 42)',await search.elementHandle(),{timeout:5000});
+      await page.waitForFunction(el=>el===document.activeElement && el.parentElement.matches(':focus-within') && getComputedStyle(el.parentElement).outlineStyle==='none' && getComputedStyle(el.parentElement).outlineWidth==='0px',await search.elementHandle(),{timeout:5000});
     } catch (error) {
       const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
       throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
     }
-    const expectedSearchSkin={radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',color:'rgb(26, 58, 42)',outline:'2px',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
+    const expectedSearchSkin={radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',outlineStyle:'none',outline:'0px',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
     assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
 
     await search.fill('not-a-real-option');
@@ -720,7 +720,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     const serviceTitle = amendment ? 'Request Amendment' : 'Submit Request';
     const sku = amendment ? 'RAM5Q8K4' : 'RSR7M2P9';
     const actionPrefix = amendment ? 'request-amendment-web-' : 'request-service-web-';
-    const noteLabel = amendment ? 'Change Requested' : 'Note';
+    const noteLabel = amendment ? 'Change requested' : 'Note';
     const draftHeading = amendment ? 'Request Amendment' : 'Add a note';
     const receivedHeading = amendment ? 'Amendment received' : 'Request received';
     const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
@@ -890,7 +890,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);
       assert.equal(await payButton.count(),1);
       if (amendment) {
-        const existing = form.getByRole('textbox', { name: 'Existing Request' });
+        const existing = form.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.getAttribute('maxlength'), '100');
         assert.equal(await form.getByRole('textbox', { name: noteLabel }).getAttribute('maxlength'), '300');
         assert.equal(await payButton.isEnabled(), false);
@@ -922,7 +922,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await serviceIcon.locator('path').getAttribute('d'), NAV_ICON_PATHS[serviceTitle]);
       assert.equal(await serviceIcon.evaluate(el => el.classList.contains('sr-service-icon-fill')), FILLED_NAV_ICON_LABELS.has(serviceTitle));
       const fields = [form.getByRole('textbox', { name: noteLabel })];
-      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing Request' }));
+      if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing request' }));
       for (const field of fields) {
         // Match Checkout: forest outlined field, stronger focus stroke.
         const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
@@ -1024,7 +1024,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).isEnabled(), false);
       // A definitive pre-payment refusal expires the draft without opening a modal.
       if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        const existing = page.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.inputValue(), '');
         await existing.fill('WD-SR-ABCDEF12');
       }
@@ -1035,7 +1035,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.evaluate(() => window.fixtureOpen), 2);
       await page.getByText('GST', { exact: true }).waitFor();
       if (amendment) {
-        const existing = page.getByRole('textbox', { name: 'Existing Request' });
+        const existing = page.getByRole('textbox', { name: 'Existing request' });
         assert.equal(await existing.inputValue(), '');
         await existing.fill('WD-SR-ABCDEF12');
       }
@@ -1368,7 +1368,49 @@ async function verifyDueJourney() {
   });
 }
 
+// Verify the real product-page component with synthetic catalogue reads.
+// No customer auth, live provider request or payment initiation is permitted.
+async function verifyProductCataloguePrice() {
+  return withIsolatedBrowser(async browser=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    let base=12300,sku='ETR6M3K8',reads=0,checkoutMutation=0;
+    try {
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url()),method=req.method();
+        if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&url.pathname==='/api/ecommerce/service-prices'){
+          if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+          if(method!=='GET')return route.abort();
+          reads++;
+          const gst=Math.floor((base*1800+5000)/10000),delight=Math.max(1,Math.floor((base+gst)*50/10000)),express=4900,collection=base+gst-delight+express,fee=Math.floor((collection*250+5000)/10000),feeGst=Math.floor((fee*1800+5000)/10000);
+          return json(route,{currency:'INR',prices:{},shopPrices:{'elsewhere-trip':{available:true,sku,paise:base,breakdown:{itemSubtotalPaise:base,supplyGstPaise:gst,supplyGstBps:1800,delightPaise:delight,expressPaise:express,collectionBeforeConveniencePaise:collection,convenienceFeePaise:fee,convenienceGstPaise:feeGst,convenienceGstBps:1800,totalPayablePaise:collection+fee+feeGst}}}});
+        }
+        if(method!=='GET'&&method!=='HEAD'){if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&url.pathname.startsWith('/api/ecommerce/'))checkoutMutation++;return route.abort();}
+        return allowedStatic(url)?route.continue():route.abort();
+      });
+      const page=await context.newPage();
+      const path=new URL('/elsewhere/trip/',origin).href;
+      await page.goto(path,{waitUntil:'domcontentloaded'});
+      const action=page.getByRole('button',{name:'Checkout',exact:true});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹123.00');
+      assert.equal(await action.isEnabled(),true);
+      base=45600;
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹456.00');
+      assert.equal(await action.isEnabled(),true);
+      sku='Z0E3I1WP';
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Price unavailable');
+      assert.equal(await action.isDisabled(),true,'Mismatched catalogue identity cannot enter checkout');
+      assert.ok(reads>=3);assert.equal(checkoutMutation,0);
+      console.log(JSON.stringify({engine,productCataloguePrice:true,reads,syntheticOnly:true}));
+    } finally {await context.close();}
+  });
+}
+
 try {
+  if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
+  }
   if((snapshot || process.env.PUBLIC_QA_ALL_CHECKOUT === '1') && process.env.PUBLIC_QA_F004_ONLY !== '1'){
     try{await verifyDueJourney();}catch(e){failures.push(engine+' dues fixture: '+String(e.message).slice(0,500));}
     try{await verifyAccountRecovery();}catch(e){failures.push(engine+' account recovery fixture: '+String(e.message).slice(0,500));}

@@ -342,13 +342,13 @@ export async function fetchContributionPrice (): Promise<ServicePrice> {
 /** Read the public approved Shop SKU prices and order-action prices together.
  * No browser-supplied price is used for checkout; absent rows are unavailable.
  */
-export async function fetchShopCataloguePrices (): Promise<{
+export async function fetchShopCataloguePrices ( signal?: AbortSignal ): Promise<{
   shop: Record<string, ServicePrice & { sku?: string }>;
   requests: Record<string, ServicePrice>;
 }> {
   const empty = { shop: {}, requests: {} };
   try {
-    const response = await fetch( SERVICE_PRICES_URL, { headers: { Accept: 'application/json' } } );
+    const response = await fetch( SERVICE_PRICES_URL, { cache: 'no-store', signal, headers: { Accept: 'application/json' } } );
     if ( !response.ok ) return empty;
     const payload = await response.json();
     if ( !payload || payload.currency !== SERVICES_PRICE_CURRENCY ) return empty;

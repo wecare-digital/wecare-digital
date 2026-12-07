@@ -16,6 +16,7 @@ import CheckoutAction from '../../components/CheckoutAction';
 import { productDisplaySku, productPolicyCopy } from '../../content/productCommerce';
 import { shopHeroWords } from '../../content/shopHeroWords';
 import { productCheckoutLine } from '../../config/productCheckout';
+import { useProductCataloguePrice } from '../../lib/productCataloguePrice';
 import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } from '../../lib/metaPixel';
 
 /**
@@ -54,19 +55,24 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
   const analyticsVariant = checkoutLine?.variantId
     || ( product.variants?.length === 1 ? product.variants[ 0 ]?.id : undefined );
 
+  const contribution = product.id === CONTRIBUTION_PRODUCT_ID;
+  const chosenVariant = variantId || analyticsVariant || '';
+  const livePrice = useProductCataloguePrice( product.slug, chosenVariant, contribution );
+  const formattedPrice = livePrice.state === 'ready' ? livePrice.formattedPrice : '';
+
   React.useEffect( () => {
-    if ( product.id === CONTRIBUTION_PRODUCT_ID || !analyticsVariant ) return;
+    if ( contribution || !analyticsVariant || !formattedPrice ) return;
     trackMetaViewContent( {
       productId: checkoutLine?.productId || product.id,
       variantId: analyticsVariant,
       name: product.name,
-      value: rupeesFromFormattedPrice( product.formattedPrice ),
+      value: rupeesFromFormattedPrice( formattedPrice ),
       currency: product.currency || 'INR',
     } );
-  }, [ analyticsVariant, checkoutLine, product ] );
+  }, [ analyticsVariant, checkoutLine, product, contribution, formattedPrice ] );
 
   const onCheckout = useCallback( async (): Promise<void> => {
-    if ( busy ) return;
+    if ( busy || !formattedPrice ) return;
     setBusy( true );
     try {
       if ( product.id === CONTRIBUTION_PRODUCT_ID ) {
@@ -75,14 +81,13 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
         await router.push( CONTRIBUTE_CTA_HREF );
         return;
       }
-      const chosenVariant = variantId || analyticsVariant;
-      addItem( product, 1, chosenVariant || undefined );
+      addItem( { ...product, formattedPrice }, 1, chosenVariant || undefined );
       if ( chosenVariant ) {
         trackMetaAddToCart( {
           productId: checkoutLine?.productId || product.id,
           variantId: chosenVariant,
           name: product.name,
-          value: rupeesFromFormattedPrice( product.formattedPrice ),
+          value: rupeesFromFormattedPrice( formattedPrice ),
           currency: product.currency || 'INR',
         } );
       }
@@ -90,7 +95,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
     } finally {
       setBusy( false );
     }
-  }, [ busy, product, variantId, analyticsVariant, checkoutLine, router ] );
+  }, [ busy, product, chosenVariant, checkoutLine, router, formattedPrice ] );
 
   return (
     <>
@@ -160,7 +165,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               />
             ) }
             <CheckoutAction
-              disabled={ busy || ( !!product.variants && product.variants.length > 1 && !variantId ) }
+              disabled={ busy || !formattedPrice || ( !!product.variants && product.variants.length > 1 && !variantId ) }
               busy={ busy }
               onClick={ () => { void onCheckout(); } }
               ariaLabel={ `Checkout ${product.name}` }
@@ -168,8 +173,8 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               Checkout
             </CheckoutAction>
 
-            <p className="shopd-price" data-wc-no-translate="true">{ product.formattedPrice } <span>base price</span></p>
-            <p className="shopd-offer-note">One-time purchase</p>
+            <p className="shopd-price" data-wc-no-translate="true">{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) } { formattedPrice && <span>{ contribution ? 'total' : 'base price' }</span> }</p>
+            { formattedPrice && !contribution && <p className="shopd-offer-note">One-time purchase</p> }
 
             <div className="shopd-policy-wrap">
               { sku && (

@@ -521,7 +521,7 @@
   background: var(--public-search-field-surface);
   border-radius: var(--public-search-field-radius);
 }
-.public-checkout-select .public-select-search:focus-within { outline:2px solid var(--public-brand-green); outline-offset:-2px; }
+.public-checkout-select .public-select-search:focus-within { outline:none; outline-width:0; }
 .public-checkout-select .public-select-search input {
   flex: 1 1 68px; min-width: 0; width: 0; min-height: 44px;
   padding: 0; margin: 0; border: 0; border-radius: var(--public-search-field-radius);
