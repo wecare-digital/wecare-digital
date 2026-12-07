@@ -22,7 +22,7 @@ export default function ContributeStaffControls({price,templates,loadingPrice,re
   return()=>{active=false;};
  },[templates?.templateIds?.nativePay,templates?.nativePay,refresh]);
  const b=price.available?price.breakdown:undefined;
- const exact=price.available&&price.paise===30000&&b?.totalPayablePaise===30000&&b.itemSubtotalPaise===23541&&b.supplyGstPaise===4237&&b.delightPaise===138&&b.expressPaise===1500&&b.convenienceFeePaise===729&&b.convenienceGstPaise===131&&b.collectionBeforeConveniencePaise===29140;
+ const exact=price.available&&price.paise===30000&&b?.totalPayablePaise===30000&&b.itemSubtotalPaise===20645&&b.supplyGstPaise===3716&&b.delightPaise===121&&b.expressPaise===4900&&b.convenienceFeePaise===729&&b.convenienceGstPaise===131&&b.collectionBeforeConveniencePaise===29140;
  const canReview=!!selected&&exact&&!loadingPrice&&!editing&&!locked&&!sending;
  const send=async()=>{if(busy.current||!review||!canReview||readiness!=='ready'||!approved||!selected)return;busy.current=true;let attempted=false;
   try{const yes=await confirm({title:'Send ₹300 payment request?',message:`${selected.name} · ${selected.phone}. Total ₹300 including GST, Express and fees. Send one approved WhatsApp Review and Pay request?`,confirmText:'Send ₹300 request'});if(!yes)return;setSending(true);setOutcome('');

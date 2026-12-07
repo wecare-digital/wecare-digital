@@ -1,11 +1,10 @@
 """WECARE Shop Express policy, in integer paise.
 
 A customer basket pays ONE Express amount, not one amount per line:
-* Contribute: ₹15 within its existing exact ₹300 gross contract.
-* Vault: ₹25 once per standalone Vault checkout.
-* Submit Request: ₹15 once per standalone checkout.
+* Every paid customer checkout: ₹49, including Contribute, Vault and Submit Request.
+* Contribute retains its exact ₹300 gross contract.
 * Shipment Track: free nonpayment action; never enters paid checkout.
-* The other 25 customer SKUs: ₹45 once per checkout.
+* Checkout isolation remains tied to identity, not fee tiers.
 The unlisted commerce verification SKUs are internal QA, not customer items.
 
 Customer payment amounts are now calculated by unified_pricing.py using
@@ -20,19 +19,19 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
-CONTRIBUTE_EXPRESS_PAISE = 1_500
-SUBMIT_REQUEST_EXPRESS_PAISE = 1_500
+STANDARD_EXPRESS_PAISE = 4_900
+CONTRIBUTE_EXPRESS_PAISE = STANDARD_EXPRESS_PAISE
+SUBMIT_REQUEST_EXPRESS_PAISE = STANDARD_EXPRESS_PAISE
 SUBMIT_REQUEST_PRODUCT_ID = "f829697a-b1db-5c4e-bfce-51d1487278a7"
 SUBMIT_REQUEST_VARIANT_ID = "RSR7M2P9"
-VAULT_EXPRESS_PAISE = 2_500
-STANDARD_EXPRESS_PAISE = 4_500
+VAULT_EXPRESS_PAISE = STANDARD_EXPRESS_PAISE
 SHIPMENT_TRACK_PRODUCT_ID = "f45dec5c-5bcc-5fca-9c50-5f63b57554d2"
 SHIPMENT_TRACK_VARIANT_ID = "SHT8M5P3"
 VAULT_PRODUCT_ID = "d4cfc6e8-10b3-5c47-94c8-3c69f4c03907"
 VAULT_VARIANT_ID = "RVT6K4Q8"
 CONTRIBUTE_PRODUCT_ID = "24fa0f39-330b-5365-b7eb-9caf27ad37f1"
 CONTRIBUTE_VARIANT_ID = "CNT5Q2M8"
-STANDARD_EXPRESS_POLICY = "shop-express-noncontribute-2026-11-02"
+STANDARD_EXPRESS_POLICY = "shop-express-49-2026-12-07"
 
 # Internal verification only; absent from all public shop and Meta catalog lists.
 INTERNAL_QA_PRODUCT_ID = "native:commerce-test-2"
@@ -62,7 +61,7 @@ def expected_express_paise(product_id: object, variant_id: object) -> int:
     """Rate for a ProductsTable product/variant, never a buyer-supplied price.
 
     Stable SKU identity is validated against the product id so a newly introduced
-    Vault or Contribute variant cannot silently inherit the Rs45 default.
+    Vault or Contribute variant cannot silently inherit the Rs49 default.
     """
     product = str(product_id or "").strip().lower()
     variant = str(variant_id or "").strip()
@@ -104,30 +103,33 @@ def frozen_customer_cart_express_paise(items: Sequence[Mapping[str, Any]]) -> in
     """One per *checkout*, not quantity or line. Vault is kept separate.
 
     Each line was read from ProductsTable; no browser amount is accepted.
-    A mixed Rs25 Vault/ Rs45 ordinary cart must be separated rather than
-    choosing an arbitrary fee or silently charging twice.
+    Vault and Submit Request retain their original separate-checkout rules
+    even when the uniform fee is identical for every paid item.
     """
     if not items:
         raise ValueError("EXPRESS_CART_EMPTY")
     fees = set()
+    products = set()
     for item in items:
         if not isinstance(item, Mapping):
             raise ValueError("EXPRESS_INVALID_LINE")
-        expected = expected_express_paise(item.get("productId"), item.get("variantId"))
+        product = str(item.get("productId") or "").strip().lower()
+        products.add(product)
+        expected = expected_express_paise(product, item.get("variantId"))
         if str(item.get("productId") or "").strip().lower() == SHIPMENT_TRACK_PRODUCT_ID:
             raise ValueError("SHIPMENT_TRACK_FREE_NONPAYMENT_ONLY")
         if expected == 0 or str(item.get("productId") or "").strip().lower() == CONTRIBUTE_PRODUCT_ID:
             raise ValueError("EXPRESS_SEPARATE_CONTRIBUTE_OR_QA_REQUIRED")
         fees.add(verified_registered_fee(item.get("expressPaise"), expected))
-    if len(fees) != 1:
+    if len(fees) != 1 or (VAULT_PRODUCT_ID in products and len(products) != 1):
         raise ValueError("EXPRESS_MIXED_VAULT_CART_NOT_ALLOWED")
-    if SUBMIT_REQUEST_EXPRESS_PAISE in fees and (len(items) != 1 or items[0].get("quantity") != 1):
+    if SUBMIT_REQUEST_PRODUCT_ID in products and (len(items) != 1 or items[0].get("quantity") != 1):
         raise ValueError("SUBMIT_REQUEST_SEPARATE_CHECKOUT_REQUIRED")
     return next(iter(fees))
 
 
 def with_standard_express(base: Any) -> Any:
-    """Freeze one ₹45 Express charge into a server-priced ordinary cart.
+    """Freeze one ₹49 Express charge into a server-priced ordinary cart.
 
     The input quote already includes the correct existing catalog/discount policy.
     The shipping resolver is currently free; refuse a future nonzero shipment

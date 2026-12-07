@@ -82,8 +82,8 @@ def _collect_breakdown(kind: str, item_subtotal_paise: int) -> Optional[Dict[str
 def _contribution_breakdown(catalog_gross_paise: int) -> Dict[str, int]:
     """Exact 30000-paise Contribute quote under its own taxable policy.
 
-    This preserves Contribute's separate Rs15 Express and exact gross target
-    rather than applying the Rs45 customer-service policy. Product catalog stores the gross 30000 paise while the mandatory
+    This preserves Contribute's exact gross target with the common Rs49 Express.
+    Product catalog stores the gross 30000 paise while the mandatory
     native payment lines transparently reconcile back to that same total.
     A missing/drifting price fails closed instead of silently repricing.
     """

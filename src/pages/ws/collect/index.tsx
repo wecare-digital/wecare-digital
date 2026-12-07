@@ -10,7 +10,7 @@
  *     sendPaymentLinkResult, intent-deduped, no auto-retry).
  *   - Log: invoice / payment / receipt / delivery activity.
  *   - Vault: the private-file + paid-access half of the same proven money surface (upload-init no
- *     retry, full server quote breakdown, expectedTotalPaise, Express always ₹25).
+ *     retry, full server quote breakdown, expectedTotalPaise, Express always ₹49).
  *
  * MONEY SAFETY: every read and mutation routes through src/api/collect.ts, src/api/vault.ts and
  * the src/api/client.ts helpers. No new endpoints and no bare fetch() to the payments/secure-files

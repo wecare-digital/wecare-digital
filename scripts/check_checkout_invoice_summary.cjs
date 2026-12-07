@@ -30,12 +30,12 @@ assert.deepEqual(rows({merchandisePaise:10000,discountPaise:50,deliveryPaise:250
 console.log('INVOICE_SUMMARY_PASS');
 
 // Paid request receipts use the same rows as the cart; the service row carries only identity.
-const requestQuote = {currency:'INR',items:[{name:'Submit Request',quantity:1,unitPricePaise:4900,totalPaise:4900}],charges:{merchandisePaise:4900,discountPaise:28,deliveryPaise:1500,supplyGstPaise:882,convenienceFeePaise:181,convenienceGstPaise:33,totalPaise:7468,discountLabel:'Delight',deliveryLabel:'Express'}};
+const requestQuote = {currency:'INR',items:[{name:'Submit Request',quantity:1,unitPricePaise:4900,totalPaise:4900}],charges:{merchandisePaise:4900,discountPaise:28,deliveryPaise:4900,supplyGstPaise:882,convenienceFeePaise:266,convenienceGstPaise:48,totalPaise:10968,discountLabel:'Delight',deliveryLabel:'Express'}};
 const requestHtml = renderToStaticMarkup(React.createElement(Receipt,{quote:requestQuote,requestSummary:true,itemSku:'RSR7M2P9'}));
 assert.match(requestHtml,/SKU: <span[^>]*>RSR7M2P9<\/span>/);
-assert.equal((requestHtml.match(/₹49\.00/g)||[]).length,1,'Only one item subtotal');
-assert.deepEqual([...requestHtml.matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(x=>[x[1],x[2]]),[['Items Subtotal','₹49.00'],['Delight','−₹0.28'],['Express','₹15.00'],['Convenience Fee','₹1.81'],['GST','₹9.15'],['Amount payable','₹74.68']]);
+assert.equal((requestHtml.match(/₹49\.00/g)||[]).length,2,'One subtotal and one equal Express charge');
+assert.deepEqual([...requestHtml.matchAll(/<dt>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(x=>[x[1],x[2]]),[['Items Subtotal','₹49.00'],['Delight','−₹0.28'],['Express','₹49.00'],['Convenience Fee','₹2.66'],['GST','₹9.30'],['Amount payable','₹109.68']]);
 console.log('REQUEST_INVOICE_SUMMARY_PASS');
 
-const tripQuote = {currency:'INR',items:[{name:'Elsewhere · Trip',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,discountPaise:530,deliveryPaise:4500,supplyGstPaise:16182,convenienceFeePaise:2751,convenienceGstPaise:495,totalPaise:113298,discountLabel:'Delight',deliveryLabel:'Express'}};
-assert.deepEqual(rows(tripQuote.charges),[['Items Subtotal','₹899.00'],['Delight','−₹5.30'],['Express','₹45.00'],['Convenience Fee','₹27.51'],['GST','₹166.77'],['Amount payable','₹1,132.98']],'Trip checkout shows exact approved price breakdown');
+const tripQuote = {currency:'INR',items:[{name:'Elsewhere · Trip',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,discountPaise:530,deliveryPaise:4900,supplyGstPaise:16182,convenienceFeePaise:2761,convenienceGstPaise:497,totalPaise:113710,discountLabel:'Delight',deliveryLabel:'Express'}};
+assert.deepEqual(rows(tripQuote.charges),[['Items Subtotal','₹899.00'],['Delight','−₹5.30'],['Express','₹49.00'],['Convenience Fee','₹27.61'],['GST','₹166.79'],['Amount payable','₹1,137.10']],'Trip checkout shows exact approved price breakdown');

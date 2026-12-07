@@ -75,7 +75,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
             children: [
               { label: 'Visa', href: '/elsewhere/visa/', match: '/elsewhere/visa', searchTerms: [ 'elsewhere' ] },
               { label: 'Trip', href: '/elsewhere/trip/', match: '/elsewhere/trip', searchTerms: [ 'elsewhere', 'travel' ] },
-              { label: 'Air', href: '/elsewhere/air/', match: '/elsewhere/air', searchTerms: [ 'elsewhere', 'flights', 'airline', 'air travel', 'flight tickets' ] },
+              { label: 'Air', href: '/elsewhere/air/', match: '/elsewhere/air', searchTerms: [ 'elsewhere', 'flights', 'airline', 'air travel', 'flight tickets', 'express air' ] },
               { label: 'Activities', href: '/elsewhere/activities/', match: '/elsewhere/activities', searchTerms: [ 'elsewhere' ] },
               { label: 'Rail', href: '/elsewhere/rail/', match: '/elsewhere/rail', searchTerms: [ 'train', 'railway', 'travel' ] },
               { label: 'Cruise', href: '/elsewhere/cruise/', match: '/elsewhere/cruise', searchTerms: [ 'ship', 'voyage', 'travel' ] },

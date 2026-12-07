@@ -21,14 +21,14 @@ nodes = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in w
 exec(compile(ast.Module(body=nodes,type_ignores=[]),str(source),"exec"),globals())
 taken={"p1234567"}
 v=_validate_variant({"priceMinor":89900,"label":"Standard"},taken)
-assert DISPLAY_SKU.fullmatch(v["sku"]) and v["sku"].casefold() in taken and v["expressPaise"]==4500
+assert DISPLAY_SKU.fullmatch(v["sku"]) and v["sku"].casefold() in taken and v["expressPaise"]==4900
 for bad in ("P1234567","Z1234567","invalid","legacy-uuid"):
     try:_validate_variant({"sku":bad,"priceMinor":100},taken)
     except ValueError:pass
     else:raise AssertionError("invalid new SKU accepted: "+bad)
 plan=json.loads((ROOT/"scripts/catalogue_display_sku_migration.json").read_text())
 aliases={x["canonicalSku"]:x["displaySku"] for x in plan}
-manifest=json.loads((ROOT/"scripts/shop_express_register_20261102.json").read_text())["items"]
+manifest=json.loads((ROOT/"scripts/shop_express_register_20261207.json").read_text())["items"]
 rows=[]
 for x in manifest:
     variant={"sku":x["variantId"],"priceMinor":x["basePricePaise"],"expressPaise":x["expressPaise"]}
@@ -41,10 +41,10 @@ report=_catalogue_check(rows)
 assert report["ok"], report["issues"]
 assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==29
 cards={c["slug"]:c for c in report["priceCards"]}
-assert cards["elsewhere-trip"]["totalPayablePaise"]==113298
+assert cards["elsewhere-trip"]["totalPayablePaise"]==113710
 assert cards["contribute"]["totalPayablePaise"]==30000
 assert cards["shipments-track"]["totalPayablePaise"]==0
-assert cards["vault"]["totalPayablePaise"]==8497
+assert cards["vault"]["totalPayablePaise"]==10968
 assert cards["niji-setu"]["availability"]=="retired"
 approved=ast.parse((ROOT/"scripts/check_shop_unified_pricing.py").read_text())
 pairs=ast.literal_eval(next(n.value for n in approved.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="APPROVED_PAIRS" for t in n.targets)))
@@ -63,3 +63,11 @@ _validate_catalogue_change(rows,archive)
 assert 'updates["websiteEnabled"] = False' in source.read_text()
 assert 'updates["metaEnabled"] = False' in source.read_text()
 print("PASS: automatic SKU assignment, reserved reference namespace, global collision check, archive withdrawal and all 29 owner-approved price cards")
+
+draft_plan=json.loads((ROOT/"scripts/catalogue_drafts_20261207.json").read_text())["products"]
+draft_rows=[{"id":d["productId"],"slug":d["slug"],"title":d["title"],"status":"draft","currency":"INR","websiteEnabled":False,"metaEnabled":False,"canonicalPath":d["canonicalPath"],"variants":[{"sku":d["sku"],"priceMinor":d["basePricePaise"],"expressPaise":4900}]} for d in draft_plan]
+draft_report=_catalogue_check(rows+draft_rows)
+assert draft_report["ok"],draft_report["issues"]
+assert len(draft_report["priceCards"])==37
+assert sum(c["availability"]=="draft" for c in draft_report["priceCards"])==8
+assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-air")["totalPayablePaise"]==113710

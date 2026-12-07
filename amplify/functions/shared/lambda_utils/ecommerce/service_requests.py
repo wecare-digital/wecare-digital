@@ -66,7 +66,7 @@ Delight (0.5% of base plus supply GST, capped at Rs.50 per basket), one
 Rs.25 Vault / Rs.45 other Express, 2.5% convenience and 18% fee GST.
 Website, WhatsApp Review & Pay, Workspace orders and invoices read one frozen
 quote and reconcile exactly. Contribute is not a request service and keeps its
-separate Rs300 gross-target policy with Rs15 Express.
+separate Rs300 gross-target policy with Rs49 Express.
 
 Integer paise throughout. No float pricing is introduced here.
 """
@@ -156,8 +156,7 @@ SERVICE_PURCHASES_ENABLED = True
 SERVICE_LINE_MIN_PAISE = 1
 SERVICE_LINE_MAX_PAISE = 5_000_000
 
-#: Customer-facing Express is once per checkout. Vault Rs25, Drop Docs and
-#: all other non-Contribute customer items Rs45. Delight excludes Express.
+#: Customer-facing Express is Rs49 once per paid checkout. Delight excludes Express.
 VAULT_EXPRESS_PAISE = express_policy.VAULT_EXPRESS_PAISE
 DROP_DOCS_EXPRESS_PAISE = express_policy.STANDARD_EXPRESS_PAISE
 # Retained solely for legacy imports: this means Drop Docs, NOT Vault.

@@ -117,3 +117,12 @@ test('every card has a unique eight-character display SKU; browse references can
   assert.throws(()=>validateShelfDisplaySkus([row('a','A','/a/',{sku:'Z1234567'})]));
   assert.throws(()=>validateShelfDisplaySkus([row('a','A','/a/',{sku:'DUPL1234'}),row('b','B','/b/',{sku:'DUPL1234'})]));
 });
+
+test('Air is the next slot after Trip; the five-colour cycle and Contribute reflow',()=>{
+  const links=['visa','trip','air','activities','rail','cruise'].map(s=>({label:s,href:'/elsewhere/'+s+'/'}));
+  const tree=[{sections:[{heading:'Products',links}]}];
+  const rows=catalogue.buildPublicShopShelf(tree,[],[],resolve);
+  assert.equal(rows[2].href,'/elsewhere/air/');
+  assert.equal(rows.at(-1).slug,'contribute');
+  assert.deepEqual([...catalogue.cataloguePaletteBySlug(rows,[1,2,3,4,5]).values()],[1,2,3,4,5,1,2]);
+});

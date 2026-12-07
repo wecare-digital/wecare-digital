@@ -8,7 +8,7 @@ import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-
  * here as a sub-view of /ws/collect rather than as a parallel payment path. The LOOK is redesigned
  * mobile-first; the BEHAVIOUR mirrors src/components/workspace/pay/VaultWorkspace.tsx exactly:
  *   - the full server quote breakdown is rendered from fetchServicePrices().vault and expressPaise
- *     MUST equal 2500 (₹25) before a send is enabled — a quote without it blocks payment;
+ *     MUST equal 4900 (₹49) before a send is enabled — a quote without it blocks payment;
  *   - requestSecureFilePayment is called with expectedTotalPaise; a VAULT_QUOTE_CHANGED outcome
  *     clears the sent-intent and the quote so staff must re-review;
  *   - upload-init (startVaultUpload) throws VaultUploadRefused on a 4xx and is NEVER retried on an
@@ -46,7 +46,7 @@ function Breakdown( { quote }: { quote: ServicePriceBreakdown } ) {
     [ 'Request · Vault', quote.itemSubtotalPaise ],
     [ 'Supply GST (18%)', quote.supplyGstPaise ],
     [ 'Delight', -quote.delightPaise ],
-    [ 'Express · always ₹25', quote.expressPaise ],
+    [ 'Express · always ₹49', quote.expressPaise ],
     [ 'Convenience fee', quote.convenienceFeePaise ],
     [ 'GST on convenience fee (18%)', quote.convenienceGstPaise ],
     [ 'Customer pays', quote.totalPayablePaise ],
@@ -115,7 +115,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
   const loadQuote = React.useCallback( async () => {
     setQuote( null );
     const value = ( await fetchServicePrices() ).vault;
-    if ( !value?.available || !value.breakdown || value.breakdown.expressPaise !== 2500 ) throw Error( 'The current Vault quote with ₹25 Express is unavailable. Nothing can be sent.' );
+    if ( !value?.available || !value.breakdown || value.breakdown.expressPaise !== 4900 ) throw Error( 'The current Vault quote with ₹49 Express is unavailable. Nothing can be sent.' );
     setQuote( value.breakdown );
     return value.breakdown;
   }, [] );
@@ -283,7 +283,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         <span className="vc-step">3 · Review &amp; send</span>
         <h2 className="vc-h2">Request · Vault</h2>
         { quote ? <Breakdown quote={ quote } /> : <p className="vc-help">Live pricing unavailable. Payment is disabled.</p> }
-        <p className="vc-help">Express is always ₹25. The server owns all amounts. Payment unlocks this exact file; customer identity verification is required.</p>
+        <p className="vc-help">Express is always ₹49. The server owns all amounts. Payment unlocks this exact file; customer identity verification is required.</p>
         { selected && (
           <div className="vc-summary">
             <strong>{ selected.originalFilename }</strong>

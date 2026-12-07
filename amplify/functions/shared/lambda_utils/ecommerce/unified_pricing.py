@@ -2,9 +2,9 @@
 
 This module is the one money policy for all customer shop SKUs except Contribute:
     ProductsTable base -> 18% supply GST -> Delight (0.5%, max Rs50)
-    -> Rs15 Submit Request / Rs25 Vault / Rs45 other Express ONCE per basket -> 2.5% convenience -> 18% GST on fee.
+    -> Rs49 Express ONCE per basket -> 2.5% convenience -> 18% GST on fee.
 
-Contribute retains its exact Rs300 gross-target policy, including Rs15 Express,
+Contribute retains its exact Rs300 gross-target policy, including Rs49 Express,
 in contribute_taxable.py. Internal Rs2 commerce QA bypasses this customer policy.
 
 All computation uses integer paise. The browser never supplies monetary terms.
@@ -21,7 +21,7 @@ from lambda_utils.ecommerce import (
 )
 
 SUPPLY_GST_BPS = 1800
-POLICY = "shop-gst-exclusive-f004-15-2026-11-28"
+POLICY = "shop-gst-exclusive-express49-2026-12-07"
 
 
 def price_components(item_subtotal_paise: int, *,
