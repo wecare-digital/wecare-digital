@@ -53,6 +53,7 @@ interface Props {
   onSessionExpired?: () => void;
   onCancel?: () => void;
   saveLabel?: string;
+  regionLabel?: string;
   subscribeCopy?: boolean;
   /** Checkout asks only for necessary fields; profile/Subscribe retain optional metadata. */
   essentialOnly?: boolean;
@@ -90,7 +91,7 @@ export function checkoutDetailsComplete ( profile: Pick<CheckoutProfileValue, 'f
 }
 
 const CheckoutProfile: React.FC<Props> = ( {
-  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, subscribeCopy = false, essentialOnly = false, optionalAddress = false, patchOptionalDetails = false, requireAllDetails = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
+  accessToken, mode = 'create', allowIdentityBootstrap = false, initial, onReady, onSessionExpired, onCancel, saveLabel, regionLabel = 'Checkout details', subscribeCopy = false, essentialOnly = false, optionalAddress = false, patchOptionalDetails = false, requireAllDetails = false, actionsTarget, actionDisabled = false, onSaveStart, onSaveFailure,
 } ) => {
   const [ fullName, setFullName ] = useState(
     initial?.name || [ initial?.firstName, initial?.lastName ].filter( Boolean ).join( ' ' )
@@ -242,7 +243,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       </div>
   );
   return (
-    <section className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label="Checkout details" aria-busy={ saving }>
+    <section className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label={ regionLabel } aria-busy={ saving }>
 
       { showProfile && (
         <div className="checkout-profile-grid">

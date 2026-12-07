@@ -26,7 +26,7 @@ async function run(name,width,fn,settings={}) {
   };
   try {
     if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',s=>s.close());
-    await context.addInitScript(()=>localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false})));
+    await context.addInitScript(layoutQA=>{if(layoutQA&&/^\/auth\/?$/.test(location.pathname))return;localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));},Boolean(settings.layoutQA));
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),method=req.method();
       if(settings.layoutQA && url.origin===origin.origin && url.pathname==='/auth/state' && method==='GET')
@@ -175,6 +175,15 @@ try{
     });
     await check('no unverified Pay',async()=>assert.equal(await page.locator('.cart-pay-website').count(),0));
     releaseQuote();
+    await page.getByRole('region',{name:'Checkout details'}).waitFor();
+    await check('returning customer sees editable saved details',async()=>{
+      assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
+      assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
+      assert.equal(await page.getByLabel('Organisation',{exact:true}).inputValue(),profile.companyName);
+      assert.equal(await page.getByLabel('Street address',{exact:true}).inputValue(),profile.address.addressLine1);
+      assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+    });
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
     await page.waitForFunction(()=>{const b=document.querySelector('.cart-pay-website');return b&&!b.disabled;});
     await check('exact invoice rows',async()=>assert.deepEqual(await page.locator('.cart-payment-panel .receipt-charges > div').evaluateAll(rows=>rows.map(row=>[row.querySelector('dt').textContent.trim(),row.querySelector('dd').textContent.trim()])),[['Items Subtotal','₹0.99'],['Delight','−₹0.01'],['Convenience Fee','₹0.02'],['Amount payable','₹1.00']]));
     await check('one Checkout action directly below total',async()=>{
@@ -203,10 +212,25 @@ try{
         await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
         const authContainer=auth.locator('.auth-card.public-auth-task-container');
         await authContainer.waitFor();
+        await auth.getByRole('region',{name:'Customer details'}).waitFor();
+        assert.equal(await auth.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
+        assert.equal(await auth.getByLabel('Organisation',{exact:true}).inputValue(),profile.companyName);
         const authGeometry=await authContainer.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]}});
         assert.ok(Math.abs(geometry.width-authGeometry.width)<2,'Checkout width matches Auth');
         assert.deepEqual(geometry.padding,authGeometry.padding,'Checkout padding matches Auth');
       }finally{await auth.close();}
+    });
+    await check('menu click verifies saved profile and preserves selected destination',async()=>{
+      const nav=await page.context().newPage();
+      try {
+        await nav.goto(new URL('/shop/',origin).href,{waitUntil:'domcontentloaded'});
+        const before=calls.filter(c=>c.action==='profile').length;
+        await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
+        await nav.locator('nav[aria-label="Public navigation"]').getByRole('link',{name:'Relay OS',exact:true}).click();
+        await nav.waitForURL(url=>url.pathname==='/relay-os/');
+        assert.ok(calls.filter(c=>c.action==='profile').length>before,'Menu requires owned profile read');
+        assert.equal(calls.filter(c=>c.action==='prepare').length,0);
+      } finally { await nav.close(); }
     });
   });
   await run('Relay OS SKU without repeated price',width,async({page,calls,releaseQuote,check})=>{

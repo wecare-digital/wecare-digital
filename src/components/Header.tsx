@@ -5,6 +5,7 @@ import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
+import { menuAuthHref } from '../lib/customerMenuDestination';
 import { PUBLIC_NAV_COLUMNS as COLUMNS, type NavLink } from '../lib/publicNavigation';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
 import { orderRequestForLabel, orderRequestMenuHref, stashOrderRequest, takeOrderRequest } from '../lib/orderRequestSelection';
@@ -375,6 +376,15 @@ const Header: React.FC = () => {
         else stashOrderRequest( request.id );
       } else void takeOrderRequest();
     }
+    if ( isPrimaryMenuActivation( event ) && link.href && !link.external ) {
+      const signIn = menuAuthHref( orderRequestMenuHref( link.label, link.href ) );
+      if ( signIn ) {
+        event.preventDefault();
+        close();
+        window.location.assign( signIn );
+        return;
+      }
+    }
     const capacitor = typeof window !== 'undefined'
       ? ( window as typeof window & { Capacitor?: { isNativePlatform?: () => boolean } } ).Capacitor
       : undefined;
@@ -525,7 +535,7 @@ const Header: React.FC = () => {
                               data-nav-search-key={ menuSearchKey( { label: section.heading, href: section.headingHref } ) }
                               className={ `nav-item nav-group-link ${headingActive ? 'active' : ''}`.trim() }
                               aria-current={ headingActive ? 'page' : undefined }
-                              onClick={ () => close() }
+                              onClick={ event => handleNavClick( event, { label: section.heading, href: section.headingHref } ) }
                             >
                               { sectionIconPath ? (
                                 <svg
