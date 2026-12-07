@@ -16,7 +16,7 @@ Use DESIGN-STANDARD.md as the target. BASELINE-AUDIT.md is the starting evidence
 
 | Surface | Required checks |
 | --- | --- |
-| Home | Original four terms/colour sequence, exact typography and shell geometry; unique existing button and content retained |
+| Home | Original four terms, approved amber/purple/green/royal-blue sequence, exact typography and shell geometry; unique existing button and content retained |
 | All rotating heroes | Four distinct meaningful words, exact Home palette in order, full loop twice and pause/resume; all mode changes, hidden tabs, reduced motion, no clip or layout shift |
 | Product/Shop/Blog/News/legal/Contact | Existing copy/URLs, generated page inventory, equivalent headings and sections, common non-Home actions, four-word rules only for actual rotations |
 | Auth, Orders, Vault, paid-request forms | All form states, accessibility, shared field/button roles, existing authentication/ownership/recovery behavior |
@@ -32,7 +32,7 @@ Inventory generated HTML and dynamic page families separately. Compare actual pa
 ## C. Acceptance checklist
 
 - Home/reference: exact existing copy, typography and styles; only requested brand ink/field corrections. Zero added visible buttons, labels, features, invented keywords, unrelated colour roles or fonts.
-- Actual rotating pills: exactly 4 distinct words; all four expected fill/dot pairs in order; 2400ms shared clock, 9600ms full cycle, same transition styles; record two complete cycles, keyboard/pointer pause/resume, visibility/reduced-motion/cleanup. Confirm first and each later slot, not just SSR initial tint. No layout movement or clipped text as words or fonts change. Classify static/recovery/unavailable-product exceptions explicitly.
+- Actual rotating pills: exactly 4 distinct words; all four approved fill/dot pairs in order (amber #FEF3C7/#F0A818, purple #EDE9FE/#9849E8, green #E0F7C8/#3DA35A, royal blue #DBEAFE/#2563EB); 2400ms shared clock, 9600ms full cycle, same transition styles; record two complete cycles, keyboard/pointer pause/resume, visibility/reduced-motion/cleanup. Confirm first and each later slot, not just SSR initial tint. No layout movement or clipped text as words or fonts change. Classify static/recovery/unavailable-product exceptions explicitly.
 - Palette: shared CSS/TS roles agree; no active retired forest/dark forest in general styling, no new palette, no gratuitous grey UI background. Preserve documented functional exceptions.
 - Typography: actual computed Home-equivalent sizes/weights/line heights/tracking, responsive wrapping and font family; check loaded font/fallback and text zoom. Keep functional density, numerical alignment and scientific semantics.
 - Layout: measure header rectangle, logo spacing, reserved top inset, hero start, headline/paragraph gap, major section gap, closing panel outer and inner distances, footer padding. Normal Home-equivalent gaps must match actual reference at same viewport (allow only subpixel rounding); report approved compact exceptions and no double safe areas.
