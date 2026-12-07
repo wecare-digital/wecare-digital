@@ -95,6 +95,10 @@ assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-require
 
 // Customer identity review is the same owned editor and read contract in Auth/Checkout.
 assert.ok(read('src/pages/auth.tsx').includes('AuthCustomerProfileReview') && read('src/pages/auth.tsx').includes('restoreSession()'), 'Auth must review after OTP / restore');
+const startupAuth=read('src/pages/auth.tsx'),startupHome=read('src/pages/index.tsx');
+assert.ok(startupAuth.includes("( !step || step.phase === 'phone' )") && startupAuth.includes('disabled={ busy || !step }') && startupAuth.includes('if ( !step || busy ) return;'), 'Auth paints its phone form before secure state; submission remains gated');
+assert.ok(startupAuth.includes('setStartupAttempt( n => n + 1 )') && startupAuth.includes('controller.abort()'), 'Auth retry must be in-place and cancel obsolete initialization');
+assert.ok(startupHome.includes('<RotatingPill words={ CYCLE_WORDS } />') && !startupHome.includes("setPhase( 'armed' )"), 'Home must keep its settled first paint without replaying the entrance');
 assert.ok(read('src/components/public/AuthCustomerProfileReview.tsx').includes('requireAllDetails patchOptionalDetails') && read('src/components/public/AuthCustomerProfileReview.tsx').includes('checkoutDetailsComplete( next )'), 'Do not continue with incomplete details');
 assert.ok(read('src/components/Header.tsx').includes('menuAuthHref( orderRequestMenuHref('), 'Primary menu click checks the customer session');
 assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMNS') && read('src/lib/customerMenuDestination.ts').includes('safeLocalReturnPath'), 'Menu return must not widen the backend allowlist');

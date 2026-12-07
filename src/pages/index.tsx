@@ -5,9 +5,8 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  *
  * The rotating headline pill is the SAME mechanism as the Grahak OS hero and the
  * VayuLok headline, not a lookalike: the same continuous rotation interval and easings
- * (.16,1,.3,1 for the wipe and the width glide, .34,1.56,.64,1 for the dot pop),
- * identical white entrance shutter and .33em dot. The three pages are meant to
- * animate as one family, so if you retune one, retune all three.
+ * (.16,1,.3,1 for the width glide), and the same .33em dot. Home starts in the
+ * settled state without replaying the decorative entrance shutter on hydration.
  *
  * COPY IS PROVISIONAL, and carries the owner's positioning: AI worth having reduces
  * cost and complexity, favours real-world utility over scale, and compounds across
@@ -57,7 +56,7 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  * unscoped rules for generic names and styled-jsx does not shield a page from them.
  */
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Head from 'next/head';
 // next/link, not a bare <a>, for the one internal link on this page. The mega-menu and the
 // product CTAs still use <a> - they escape @next/next/no-html-link-for-pages only because
@@ -149,54 +148,10 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
 
 const HomePage: React.FC = () => {
-  // 'final' FIRST, AND THAT IS THE NO-JS FIX. The static export renders this initial value, so
-  // the shipped HTML must carry the settled pill: tint showing, dot popped. Until 2026-10-26
-  // this page passed phase={ shown ? 'shown' : 'armed' }, so the export rendered 'armed' - the
-  // white shutter over the tint and the dot at scale(0) - permanently, for anyone whose
-  // JavaScript did not run: no-JS, a failed bundle, or a page caught mid-load by a deploy.
-  // That arrived with #420, which moved the pill into RotatingPill and deleted the
-  // .home-layout.is-armed CSS a classList call here used to drive, so the call did nothing.
-  const [ phase, setPhase ] = useState<'final' | 'armed' | 'shown'>( 'final' );
-
-  useEffect( () => {
-    // One-shot entrance, same 60ms beat as VayuLok. No observer: there is a single
-    // block above the fold, so there is nothing to reveal on scroll.
-    //
-    // THE ENTRANCE IS OPT-IN, AND THAT IS THE WHOLE POINT - the same inversion the closing
-    // band already uses. The CSS ships the FINISHED pill: shutter gone, dot popped. This
-    // effect moves the phase to 'armed' (RotatingPill then adds .is-armed), which is what puts
-    // it back to the start state, and it only does so once it knows the animation can actually
-    // play. So the failure modes all degrade to
-    // "no animation" rather than "no content": without JavaScript, with a failed bundle, or
-    // under reduced motion, the pill renders complete.
-    //
-    // Previously the shutter defaulted to scaleX(1) and the dot to scale(0), with .show
-    // removing them - so anything that stopped .show arriving left the headline followed by a
-    // blank white lozenge, permanently. Measured with scripting disabled.
-    //
-    // THE SAME MACHINE AS RotatingHero, deliberately: final -> armed -> shown, each step in a
-    // timeout, because setting state in the effect body is the react-hooks/set-state-in-effect
-    // case and matchMedia is browser-only, so it must not run during the static export.
-    //
-    // NO VISIBLE WIPE, AND THAT IS PARITY RATHER THAN A LOSS. Measured live on 2026-10-26:
-    // /grahak-os/, /vayulok/ and /contact/ show the settled pill from first paint and the
-    // shutter never moves, because 'armed' lands after first paint and 'shown' arrives inside
-    // the shutter's .18s transition delay. Before #420 Home armed the same way (a classList
-    // call after first paint), so it had no visible wipe either. The wipe it showed after #420
-    // came from shipping 'armed' in the HTML - the defect above - not from a design. Making the
-    // entrance genuinely play is a RotatingPill change for all four heroes.
-    let cancelled = false;
-    let reveal = 0;
-    const start = window.setTimeout( () => {
-      if ( cancelled ) return;
-      const reduce = typeof window.matchMedia === 'function'
-        && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-      // Leave the finished state alone - there is nothing to animate.
-      if ( reduce ) return;
-      setPhase( 'armed' );
-      reveal = window.setTimeout( () => { if ( !cancelled ) setPhase( 'shown' ); }, 60 );
-    }, 0 );
-    return () => {
+  // The exported headline is already complete. Do not re-arm its one-shot
+  // shutter after hydration: first paint stays visible even on a slow device.
+  // RotatingPill still owns its accessible, pausable word rotation.
+  return () => {
       cancelled = true;
       window.clearTimeout( start );
       window.clearTimeout( reveal );
@@ -235,7 +190,7 @@ const HomePage: React.FC = () => {
           which is the only reason to name a landmark at all. A page with a single <main>
           and an <h1> needs no accessible name; the h1 already describes it. */}
       <main className="home-shell" data-home-mobile-pilot="v1">
-        <div className={ `home-layout ${phase === 'shown' ? 'show' : ''}`.trim() }>
+        <div className="home-layout">
           <div className="home-hero">
             {/* THE LIME BRAND BADGE WAS HERE AND IT REPEATED THE HEADER.
                 It rendered the same bag mark at 18px plus WECARE.DIGITAL at 14px/600,
@@ -289,7 +244,7 @@ const HomePage: React.FC = () => {
                 because the hero size shrinks there. */}
             <h1 className="home-head">
               <span className="home-head-line">Everyday&nbsp;AI, built&nbsp;for</span>
-              <RotatingPill words={ CYCLE_WORDS } phase={ phase } />
+              <RotatingPill words={ CYCLE_WORDS } />
             </h1>
 
             {/* The one body level the contract allows: 20px/400/1.4/-.125px at
@@ -764,7 +719,7 @@ const HomePage: React.FC = () => {
            markup: this is what stops the h1's height depending on which word is active.
            The pill itself - its lozenge, dot, width glide, word fade and one-shot entrance
            - now lives in RotatingPill, which self-scopes its own rp-* CSS and is driven by
-           the phase prop (final -> armed -> shown, owned by this page). styled-jsx here cannot
+           the settled default phase (no entrance replay on Home). styled-jsx here cannot
            reach a child component's markup, which is why the pill owns its own styles. */
         .home-head-line{display:block;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
         .home-sub,.home-flow-title,.home-flow-lead,.home-flow-list li{overflow-wrap:anywhere}

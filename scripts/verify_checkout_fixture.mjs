@@ -1408,6 +1408,77 @@ async function verifyProductCataloguePrice() {
 }
 
 /** Verify both complete and incomplete profiles using only owned fixture reads. */
+// Slow-state regression: the real exported form must paint before any network
+// response. All non-static requests are intercepted; no live OTP or session.
+async function verifyImmediateAuthAndHome() {
+  return withIsolatedBrowser(async browser => {
+    const path='/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F';
+    const staticContext=await browser.newContext({viewport:{width:1440,height:900},javaScriptEnabled:false,serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
+    try {
+      await staticContext.route('**/*',route=>['GET','HEAD'].includes(route.request().method())&&allowedStatic(new URL(route.request().url()))?route.continue():route.abort());
+      const page=await staticContext.newPage();
+      await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded'});
+      assert.ok(await page.locator('#auth-phone').isVisible(),'Auth form must be visible in static HTML');
+      assert.ok(await page.locator('.auth-card button[type=submit]').isDisabled(),'Unhydrated sign-in must not submit');
+    } finally {await staticContext.close();}
+    const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
+    let releaseState; const held=new Promise(resolve=>{releaseState=resolve;});
+    let states=0,otp=0;
+    try {
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===origin.origin&&url.pathname==='/auth/state'&&req.method()==='GET'){
+          states++;
+          assert.equal(url.searchParams.get('return'),'/');
+          assert.equal(url.searchParams.has('menu'),false,'Menu remains client-verified, never forwarded to auth state');
+          if(states===1){await held;return json(route,{error:'synthetic startup failure'},503);}
+          return json(route,{phase:'phone',csrf:'qa-only-csrf',message:'',website:true,returnPath:'/',clientName:'',destination:''});
+        }
+        if(url.origin===origin.origin&&url.pathname==='/auth/step')otp++;
+        if(['GET','HEAD'].includes(req.method())&&allowedStatic(url))return route.continue();
+        return route.abort();
+      });
+      const page=await context.newPage();
+      await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded'});
+      const phone=page.locator('#auth-phone'),signIn=page.locator('.auth-card button[type=submit]');
+      await phone.waitFor({state:'visible'});
+      await page.waitForFunction(()=>document.querySelector('#auth-phone')?.getBoundingClientRect().width>0);
+      assert.ok(await signIn.isDisabled(),'Pending state must not authorize OTP');
+      await phone.fill('9999999999');
+      await phone.press('Enter');
+      assert.equal(otp,0);
+      releaseState();
+      const retry=page.getByRole('button',{name:'Try again',exact:true});
+      await retry.waitFor({state:'visible'});
+      assert.equal(await phone.inputValue(),'9999999999','Startup failure must preserve typed input');
+      await retry.click();
+      await page.waitForFunction(()=>document.querySelector('.auth-card button[type=submit]')?.disabled===false);
+      assert.equal(states,2,'Retry starts exactly one new auth-state request');
+      assert.equal(await phone.inputValue(),'9999999999','Secure initialization must preserve input');
+      assert.equal(otp,0);
+      assert.equal(new URL(page.url()).searchParams.get('menu'),'/elsewhere/visa/');
+      await page.addInitScript(()=>{
+        window.__qaHomeRearmed=false;
+        const observer=new MutationObserver(records=>{
+          for(const record of records){
+            if(record.target instanceof Element&&record.target.matches('.home-head .rp-mark')&&(record.target.classList.contains('is-armed')||record.oldValue?.split(/\s+/).includes('is-armed')))window.__qaHomeRearmed=true;
+          }
+          if(document.querySelector('.home-head .rp-mark.is-armed'))window.__qaHomeRearmed=true;
+        });
+        observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+      });
+      await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+      const pill=page.locator('h1.home-head .rp-mark');
+      await pill.waitFor({state:'visible'});
+      const first=await pill.locator('.rp-cyc-word.on').textContent();
+      await page.waitForFunction(word=>document.querySelector('h1.home-head .rp-cyc-word.on')?.textContent!==word,first,{timeout:10000});
+      assert.equal(await page.evaluate(()=>window.__qaHomeRearmed),false,'Home must never re-arm the entrance after paint');
+      assert.equal(await pill.evaluate(el=>el.classList.contains('is-armed')),false);
+      evidence.push({engine,scene:'auth-home-first-paint',staticForm:true,secureStateRetry:true,typedInputPreserved:true,homeEntranceReplay:false,syntheticOnly:true});
+    } finally {releaseState();await context.close();}
+  });
+}
+
 async function verifyPickupProfileReuse() {
   return withIsolatedBrowser(async browser=>{
     const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:snapshot});
@@ -1467,6 +1538,7 @@ async function verifyPickupProfileReuse() {
 
 try {
   if(snapshot && process.env.PUBLIC_QA_F004_ONLY !== '1'){
+    try{await verifyImmediateAuthAndHome();}catch(e){failures.push(engine+' Auth/Home first paint fixture: '+String(e.message).slice(0,500));}
     try{await verifyPickupProfileReuse();}catch(e){failures.push(engine+' pickup profile fixture: '+String(e.message).slice(0,500));}
     try{await verifyProductCataloguePrice();}catch(e){failures.push(engine+' product price fixture: '+String(e.message).slice(0,500));}
   }
