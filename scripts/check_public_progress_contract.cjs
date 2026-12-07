@@ -39,4 +39,8 @@ assert.ok(!blog.includes('<Pager') && !blog.includes('Choose page') && !blog.inc
 assert.ok(blog.includes('PUBLIC_SHELF_CARD_PALETTE') && blog.includes('cardPaletteBySlug.get( post.slug )') && palette.includes('SHELF_CARD_ACCENTS') && palette.includes('var(--public-home-surface)'),'Blog uses the same five stable palette slots as shop');
 assert.ok(blog.includes('hasFullShelf') && blog.includes('posts.every( post => slugs.has( post.slug ) )') && blog.includes('firstPageSlug') && blog.includes('rel="prev"') && blog.includes('rel="next"'),'Preserve legacy anchors and crawlable fallback');
 assert.ok(read('scripts/generate-blog-search-index.js').includes('card.authorName = post.authorName'),'Hydration preserves blog authors');
+const perspectives=read('src/components/ProductBlogPanel.tsx');
+assert.ok(perspectives.includes('className="pbp-track"') && /\.pbp-track\{display:flex;flex-wrap:nowrap;/.test(perspectives) && perspectives.includes('onScroll={ measureShelf }'),'Anew has a continuous native shelf');
+assert.ok(perspectives.includes('aria-label="Scroll perspectives"') && perspectives.includes('<PublicProgressSlider') && !/CARDS_PER_PAGE|Choose perspective page|className="pbp-page"|scroll-snap-type:x mandatory/.test(perspectives),'Anew slider measures actual scroll rather than pages');
+assert.ok(perspectives.includes('PUBLIC_SHELF_CARD_PALETTE') && perspectives.includes('cardPaletteBySlug.get( card.slug )') && perspectives.includes('loadBlogCardIndex( attempt > 0 )'),'Anew shares palette and index with retry');
 console.log('Shared public progress contract passed.');

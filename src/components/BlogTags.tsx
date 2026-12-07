@@ -141,9 +141,9 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
           flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:var(--tap-min);
           box-sizing:border-box;
           font-size:14px;font-weight:400;letter-spacing:-.125px;
-          background:#fff;border:2px solid #e5e7eb;border-radius:999px;
-          padding:6px 13px;color:rgba(0,0,0,.54);text-decoration:none;white-space:nowrap;
-          transition:background-color .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s;
+          background:var(--public-bg);border:2px solid var(--public-hairline);border-radius:999px;
+          padding:6px 13px;color:var(--public-muted);text-decoration:none;white-space:nowrap;
+          transition:background-color .2s,border-color .2s,color .2s;
         }
         /* THE DOT IS THE HOME HERO PILL'S OTHER HALF.
            Those pills are a pale tint with a saturated dot of the same hue. The dot travels
@@ -169,25 +169,15 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
         .tags :global(.tag-h1)::before{background:#2563eb}
         .tags :global(.tag-h2)::before{background:#9849e8}
         .tags :global(.tag-h3)::before{background:#374151}
-        /* THE HOME PAGE'S HOVER, EXACTLY. Lime border, the .22 state tint, a 2px lift and the one
-           shadow this design language uses - the same four properties .category-switch and the
-           home closing CTA move, at the same .2s. The label also goes from the muted
-           rgba(0,0,0,.54) to solid #1a3a2a, because a control being pointed at should read as
-           active rather than as quiet metadata: 12.48:1 on the tint.
-           Anchored on :hover AND :focus-visible so a keyboard user gets the same feedback a
-           mouse user does. */
+        /* Passive hover and keyboard focus use the shared forest/lime roles.
+           Keep the tag's own deterministic identity dot and native link. */
         .tags :global(a:hover),.tags :global(a:focus-visible){
-          border-color:#d1f470;background:rgba(209,244,112,.22);color:var(--public-text,#1a1a1a);
-          transform:translateY(-2px);box-shadow:var(--public-lift-shadow,0 4px 12px rgba(0,0,0,.12));
+          border-color:var(--public-brand-lime);background:var(--public-hover-surface);color:var(--public-brand-green);
+          transform:none;box-shadow:none;
         }
-        .tags :global(a:focus-visible){outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
-        @media(prefers-reduced-motion:reduce){
-          /* The tag pills lose the lift, not the feedback. transform is the part a reader who
-             asked for less motion should not get; the lime border, the tint and the darkened
-             label all stay, so the control still answers when it is pointed at. */
-          .tags :global(a),.tags :global(a)::before{transition:none}
-          .tags :global(a:hover),.tags :global(a:focus-visible){transform:none;box-shadow:none}
-        }
+        .tags :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
+        @media(forced-colors:active){.tags :global(a:focus-visible){outline-color:Highlight}}
+        @media(prefers-reduced-motion:reduce){.tags :global(a),.tags :global(a)::before{transition:none}}
       `}</style>
     </nav>
   );

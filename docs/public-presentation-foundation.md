@@ -109,3 +109,7 @@ This preflight records evidence only. No production CSS/import changes, new depe
 ## Mandatory provider presentation review
 
 The [public provider-presentation standard](public-provider-presentation.md) is required for all public routes and provider integrations. Preserve the recorded Contact and Nano Climate presentation decisions, detect regressions with the release and live browser checks, and review applicable provider obligations before altering or extending a treatment. Earlier provider-presentation statements are historical snapshots; the register is the current source of truth. Internal design approval does not supersede external licensing or legal requirements.
+
+## Editorial shelf follow-up (2026-12-07)
+
+Shop and Blog share the exact five-slot shelf palette in `src/lib/publicHeroRotation.ts`. Anew Perspectives uses that same palette and the native continuous PublicProgressSlider below the single horizontal shelf; search filters the unpaginated category and keeps its original colours. Related articles on individual posts use the palette in their short responsive grid; there is no artificial pager for a small related set. Shared tag links keep their identity dots and use forest ink, neutral hairlines and passive hover without decorative lift. The exception is confined to browse/editorial card surfaces: Home's four hero words, transactional forms, status colours, data tables and scientific scales retain their own roles. Source contract checks do not substitute for browser QA.

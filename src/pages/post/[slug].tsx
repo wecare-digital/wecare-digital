@@ -1,12 +1,12 @@
 import { type PageCrumb } from '../../lib/breadcrumbs';
 import { buildPageTitle } from '../../lib/page-title';
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import RotatingHero from '../../components/RotatingHero';
-import { homeHeroWords } from '../../lib/publicHeroRotation';
+import { homeHeroWords, PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
 import {
   SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_TYPE, SOCIAL_CARD_ALT, SHARE_CARD_TYPE,
 } from '../../config/share';
@@ -456,8 +456,11 @@ export default function BlogPostPage ( {
             <section className="post-related" aria-labelledby="post-related-title">
               <h2 className="post-related-title" id="post-related-title">More in { streamLabel }</h2>
               <ul className="post-related-list">
-                { related.map( item => (
-                  <li key={ item.slug } className="post-related-card">
+                { related.map( ( item, index ) => (
+                  <li key={ item.slug } className="post-related-card" style={ {
+                    '--blog-card-fill': PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length].fill,
+                    '--blog-card-accent': PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length].accent,
+                  } as CSSProperties }>
                     <h3><Link href={ `/post/${item.slug}/` }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
@@ -664,24 +667,15 @@ export default function BlogPostPage ( {
            li because that is the static frame; the spine replaces it on one edge only, so the
            1px-static / 2px-hoverable rule is untouched. */
         .post-related{margin-top:44px;padding-top:24px;border-top:1px solid var(--public-hairline)}
-        .post-related-title{margin:0 0 18px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--public-brand-green)}
+        .post-related-title{margin:0 0 18px;font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}
         .post-related-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
         .post-related-list li:last-child:nth-child(odd){grid-column:1 / -1}
-        .post-related-card{
-          display:flex;background:#fff;border:1px solid var(--public-hairline);
-          border-inline-start:3px solid #3da35a;border-radius:14px;
-          transition:border-color .2s,transform .2s,box-shadow .2s;
-        }
-        .post-related-card:nth-child(2){border-inline-start-color:#2563eb}
-        .post-related-card:nth-child(3){border-inline-start-color:#9849e8}
-        .post-related-card:hover{border-color:var(--public-brand-lime);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-        .post-related-card h3{margin:0;flex:1;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        .post-related-card h3 :global(a){display:block;padding:18px 20px;color:#000;text-decoration:none}
-        .post-related-card h3 :global(a:hover){color:var(--public-brand-green)}
-        /* border-radius matches the card so the ring traces the shape it belongs to, and the
-           offset is 2px rather than the usual 3px because the anchor sits on the card's own
-           edge - 3px would have the ring straddling the border. */
-        .post-related-card h3 :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:2px;border-radius:14px}
+        .post-related-card{display:flex;min-width:0;overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;box-shadow:none}
+        .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .post-related-card h3 :global(a){display:block;min-height:44px;box-sizing:border-box;padding:18px 20px;color:var(--public-brand-green);text-decoration:none}
+        .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
+        .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
+        @media(forced-colors:active){.post-related-card{border:1px solid CanvasText}.post-related-card h3 :global(a:focus-visible){outline-color:Highlight}}
         /* THE CLOSING LINK IS THE HOME PAGE'S CTA NOW, not a bare 16px text link. It is the one
            way out of this section to the listing the post sits on, which is the same job
            .home-close-cta does at the foot of the home page - so it gets the same object: 52px
@@ -717,6 +711,7 @@ export default function BlogPostPage ( {
           .content :global(.spacer){height:24px}
           .content :global(h2){font-size:var(--public-mobile-section-size);margin-top:42px}
           .content :global(h3){font-size:var(--public-mobile-card-size)}
+          .post-related-title{font-size:var(--public-mobile-section-size)}
           .post-related-card h3{font-size:var(--public-mobile-card-size)}
           .content :global(blockquote){font-size:19px;line-height:1.55;margin:32px 0;padding-inline-start:18px}
           /* ONE COLUMN BELOW 680px, and the older half stops being end-aligned with it. Two
@@ -741,8 +736,8 @@ export default function BlogPostPage ( {
            The shadow is cancelled as well as the transform: a shadow appearing under a card is
            the same "something moved" cue as the lift itself. */
         @media(prefers-reduced-motion:reduce){
-          .post-related-card,.post-related :global(.post-related-all){transition:none}
-          .post-related-card:hover,.post-related :global(.post-related-all:hover){transform:none;box-shadow:none}
+          .post-related :global(.post-related-all){transition:none}
+          .post-related :global(.post-related-all:hover){transform:none;box-shadow:none}
           /* The tag pills' reduced-motion handling moved to BlogTags with the rest of their CSS. */
           /* THE REVEAL IS CANCELLED HERE AS WELL AS SKIPPED IN SCRIPT, and the belt and the
              braces do different jobs. The effect reads the preference once, on mount, and never
