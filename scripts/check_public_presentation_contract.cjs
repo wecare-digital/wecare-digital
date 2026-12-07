@@ -84,7 +84,7 @@ const required = [
   ],
   [
     "src/components/ShopListingView.tsx",
-    "background:var(--public-home-surface)"
+    "background:var(--shop-card-fill,var(--public-home-surface))"
   ],
   [
     "src/components/ShopListingView.tsx",
