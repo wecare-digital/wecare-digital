@@ -42,6 +42,7 @@ import RotatingHero from '../RotatingHero';
 import CustomerVaultChrome from '../public/CustomerVaultChrome';
 import { publicActionText, publicApiFailureText } from '../../lib/publicActionNotices';
 import type { CycleWord } from '../RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import * as api from '../../api/client';
 import type { SecureFile, SecureFileAccessState } from '../../api/client';
 import { fetchServicePrices, rupeesFromPaise } from '../../lib/servicePricing';
@@ -89,12 +90,7 @@ function windowEndLabel ( epochSeconds?: number ): string {
 }
 
 /** Home-style rotating keywords; each completes the phrase "Your secure ...". */
-const GET_WORDS: CycleWord[] = [
-    { word: 'document', tint: '#e0f7c8', dot: '#3da35a' },
-    { word: 'file', tint: '#ede9fe', dot: '#9849e8' },
-    { word: 'download', tint: '#fef3c7', dot: '#f0a818' },
-    { word: 'access', tint: '#dbeafe', dot: '#2563eb' },
-];
+const GET_WORDS: CycleWord[] = homeHeroWords( ['document', 'file', 'download', 'access'] );
 
 function fileStatusLabel ( state: SecureFileAccessState ): string {
     switch ( state ) {
