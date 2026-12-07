@@ -274,7 +274,7 @@ async function verifyVoiceFallback(page, route, name) {
   // test-only recognition double so no actual microphone is activated.
   const voice=parent.locator('button.voice-search-mic');
   await voice.waitFor({state:'visible'});
-  const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
+  const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
   const idle=await voiceSkin();
   if(!idle.forced)assert.equal(idle.bg,'rgb(209, 244, 112)',name+': idle microphone uses brand lime');
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
