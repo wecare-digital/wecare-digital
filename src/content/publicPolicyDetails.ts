@@ -71,6 +71,12 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     refunds: 'Cancellation and refund eligibility depends on the confirmed service and disclosed terms; monetary refunds are provided where required by law.',
     disclaimer: 'MatterCount availability and scope must be confirmed before purchase. Environmental records alone do not establish regulatory compliance or independent certification.',
   },
+  '/elsewhere/air': {
+    shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
+    returns: 'Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
+    refunds: 'Any confirmed booking refund depends on the disclosed fare terms, recoverable charges and applicable law.',
+    disclaimer: 'Air enquiries do not guarantee flights, fares, seats, schedules or booking availability. No payment is offered until the service price and scope are approved.',
+  },
   '/elsewhere/rail': {
     shipping: 'Rail planning and any confirmed ticket or booking arrangements follow the relevant operator\'s delivery and travel conditions.',
     returns: 'Ticket changes and cancellations depend on the operator\'s fare rules and applicable passenger rights.',

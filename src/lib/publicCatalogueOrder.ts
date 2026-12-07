@@ -1,6 +1,7 @@
 import type { NavColumn, NavLink } from './publicNavigation';
 import type { ShopListing } from '../content/shopProducts';
 import { isMatterCountToolPath } from '../content/mattercountTools.ts';
+import { validateShelfDisplaySkus } from './catalogueDisplaySku.ts';
 
 export type ShopDisplayListing = ShopListing & {
   discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' | 'Sign-in required';
@@ -83,5 +84,6 @@ export function buildPublicShopShelf(
     slug:'contribute', name:'Contribute', href:'/shop/contribute/', source:'catalogue',
     blurb:'Support WECARE.DIGITAL', discoveryStatus:'Pricing not listed',
   });
+  validateShelfDisplaySkus(result);
   return result;
 }

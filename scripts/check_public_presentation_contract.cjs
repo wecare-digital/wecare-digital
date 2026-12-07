@@ -184,7 +184,7 @@ for (const [path, needle] of required) assert.ok(read(path).includes(needle), pa
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': obsolete ' + needle);
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
-assert.ok(shop.includes('className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ listing.displaySku || listing.sku }</strong>'), 'Show authoritative display SKU when it exists');
+assert.ok(shop.includes('data-shop-display-sku={ catalogueDisplaySku(listing) }') && shop.includes('<strong>{ catalogueDisplaySku(listing) }</strong>') && shop.includes("'SKU (reference): '"), 'Every card has a display code; browse references are visibly distinct from commerce SKUs');
 assert.ok(shop.includes('cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE )'), 'Palette reflows against the complete current shelf');
 for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-price"','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');

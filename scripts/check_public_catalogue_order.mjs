@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as catalogue from '../src/lib/publicCatalogueOrder.ts';
 import { MATTERCOUNT_TOOLS, isMatterCountToolPath } from '../src/content/mattercountTools.ts';
+import { catalogueDisplaySku, browseCatalogueSku, validateShelfDisplaySkus } from '../src/lib/catalogueDisplaySku.ts';
 const row=(slug,name,href,extra={})=>({slug,name,href,blurb:name,source:'catalogue',...extra});
 const menu=[{sections:[
   {heading:'',links:[{label:'Home',href:'/'}]},
@@ -101,4 +102,18 @@ test('palette automatically reflows in five slots on insertion, deletion, and re
   assert.ok(!removed.colours.has('browse:/inserted'));
   links.unshift(links.pop());
   verify();
+});
+
+test('every card has a unique eight-character display SKU; browse references cannot enter commerce',()=>{
+  const rows=catalogue.buildPublicShopShelf(menu,paid,discovery,resolve);
+  const refs=rows.map(catalogueDisplaySku);
+  assert.ok(refs.every(s=>/^[A-Z0-9]{8}$/.test(s)));
+  assert.equal(new Set(refs).size,rows.length);
+  const browse=rows.find(r=>r.href==='/new/');
+  assert.equal(browse.sku,undefined);
+  assert.equal(catalogueDisplaySku(browse),browseCatalogueSku('/new'));
+  assert.ok(catalogueDisplaySku(browse).startsWith('Z'));
+  assert.equal(catalogueDisplaySku(paid[0]),paid[0].sku);
+  assert.throws(()=>validateShelfDisplaySkus([row('a','A','/a/',{sku:'Z1234567'})]));
+  assert.throws(()=>validateShelfDisplaySkus([row('a','A','/a/',{sku:'DUPL1234'}),row('b','B','/b/',{sku:'DUPL1234'})]));
 });

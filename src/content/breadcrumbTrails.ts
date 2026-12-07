@@ -30,6 +30,7 @@ const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   // children sit directly under Shop. A parent crumb would have to link a URL that 404s.
   '/elsewhere/visa': [ HOME, SHOP, here( 'Visa' ) ],
   '/elsewhere/trip': [ HOME, SHOP, here( 'Trip' ) ],
+  '/elsewhere/air': [ HOME, SHOP, here( 'Air' ) ],
   '/elsewhere/activities': [ HOME, SHOP, here( 'Activities' ) ],
   '/dastavez/drafting': [ HOME, SHOP, here( 'Drafting' ) ],
   '/dastavez/registration': [ HOME, SHOP, here( 'Registration' ) ],

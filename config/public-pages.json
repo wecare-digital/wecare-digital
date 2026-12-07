@@ -152,6 +152,12 @@
       "description": "Travel planning and coordination around the people taking the trip."
     },
     {
+      "path": "/elsewhere/air",
+      "group": "services",
+      "name": "Air",
+      "description": "Flight planning enquiries; fares and availability subject to airline confirmation."
+    },
+    {
       "path": "/elsewhere/activities",
       "group": "services",
       "name": "Activities",

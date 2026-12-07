@@ -102,6 +102,30 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     },
   },
   {
+    path: '/elsewhere/air/',
+    parent: 'Elsewhere',
+    product: {
+      slug: 'elsewhere-air',
+      name: 'Air',
+      blurb: 'Air journey planning and flight enquiries.',
+      title: 'Air — flight planning and enquiries | WECARE.DIGITAL',
+      description: 'Elsewhere Air by WECARE.DIGITAL — flight planning enquiries around routes, timings, traveller requirements and airline conditions.',
+      frame: 'Plan the',
+      words: cycle( 'route', 'flight', 'journey', 'details' ),
+      sub: 'Air journey enquiries organised around the traveller, timing and airline conditions.',
+      sectionHeading: 'What Air does',
+      lead: 'Air helps organise the information needed for a flight enquiry, including the departure, destination, dates and practical travel requirements.',
+      points: [
+        { heading: 'Built around the traveller', body: 'Start with the route, dates, people travelling and any practical requirements.' },
+        { heading: 'Flight options and timings', body: 'Consider flight timings, connections, baggage and fare conditions together before confirming a journey.' },
+        { heading: 'One point of coordination', body: 'Keep questions and changes in one conversation. Confirm availability, fares and airline terms before making any booking.' },
+      ],
+      note: 'No ticket, fare or seat is guaranteed. Air is an enquiry service until its commercial scope and price are approved. Airlines and other independent providers determine availability, conditions and schedules.',
+      ctaLabel: 'Contact us',
+      ctaHref: '/contact/',
+    },
+  },
+  {
     path: '/elsewhere/activities/',
     parent: 'Elsewhere',
     product: {

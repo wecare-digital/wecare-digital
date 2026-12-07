@@ -1,4 +1,5 @@
 import { SHOP_LISTINGS } from './shopProducts';
+import { browseCatalogueSku } from '../lib/catalogueDisplaySku';
 
 /** Published product SKUs come from the generated ProductsTable snapshot.
  * Order-only services retain their existing identifiers; no checkout identity
@@ -25,8 +26,19 @@ export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
 const PUBLIC_DISPLAY_SKUS: Readonly<Record<string, string>> = Object.fromEntries(
   SHOP_LISTINGS.flatMap( listing => listing.displaySku || listing.sku ? [ [ listing.slug, ( listing.displaySku || listing.sku )! ] ] : [] ),
 );
+// These are public references only, never inputs to PRODUCT_SKU_BY_SLUG or checkout.
+const BROWSE_PRODUCT_PATHS: Readonly<Record<string,string>> = {
+  'atmos-mattercount':'/atmos/mattercount/',
+  'elsewhere-air':'/elsewhere/air/',
+  'elsewhere-rail':'/elsewhere/rail/',
+  'elsewhere-cruise':'/elsewhere/cruise/',
+  'niji-setu-parichay':'/niji-setu/parichay/',
+  'niji-setu-khata':'/niji-setu/khata/',
+  'udyam-bids':'/udyam-bids/',
+  'get-kosh':'/get-kosh/',
+};
 export const productDisplaySku = ( slug: string ): string | undefined =>
-  PUBLIC_DISPLAY_SKUS[ slug ] ?? ORDER_ONLY_SKUS[ slug ];
+  PUBLIC_DISPLAY_SKUS[ slug ] ?? ORDER_ONLY_SKUS[ slug ] ?? (BROWSE_PRODUCT_PATHS[slug] ? browseCatalogueSku(BROWSE_PRODUCT_PATHS[slug]) : undefined);
 
 export const PRODUCT_REFUNDS =
   'Cancellation eligibility depends on work performed and the disclosed terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.';
