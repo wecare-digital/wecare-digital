@@ -7,8 +7,6 @@ import { type Crumb } from './Breadcrumbs';
 import type { ProductDef } from '../content/products';
 import type { BlogCard } from '../lib/public-blog';
 import PolicyDetails from './public/PolicyDetails';
-import ProductBuyBox from './ProductBuyBox';
-import { productCheckoutLine } from '../config/productCheckout';
 import { PRODUCT_SKU_BY_SLUG, productDisplaySku, productPolicyCopy } from '../content/productCommerce';
 
 /**
@@ -95,8 +93,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
   const hasAside = Array.isArray( blogCards ) && blogCards.length > 0;
   const sku = productDisplaySku( product.slug );
   const policy = PRODUCT_SKU_BY_SLUG[ product.slug ] ? productPolicyCopy( product.slug, product.name, product.note ) : null;
-  const checkoutNode = belowCta ?? ( productCheckoutLine( product.slug ) ? <ProductBuyBox slug={ product.slug } /> : null );
-  const checkoutOwnedByBuyBox = Boolean( checkoutNode );
+  const checkoutOwnedByBuyBox = Boolean( belowCta );
   return (
   <>
     <RotatingHero
@@ -188,7 +185,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
         {/* Commerce checkout slot. ProductBuyBox renders the one compact Checkout
             action plus its price rail. Routes without commerce omit belowCta and keep the
             route-specific conversation CTA above. */}
-        { checkoutNode }
+        { belowCta }
 
         { sku && (
           <div className="pdp-commerce">

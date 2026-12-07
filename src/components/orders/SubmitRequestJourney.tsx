@@ -5,8 +5,6 @@ import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, e
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
-import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
-import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
 
@@ -58,18 +56,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const config = PAID_ORDER_SERVICES[ service ];
   const isAmendment = service === 'request-amendment';
   const isPickup = service === 'request-pickup';
-  const [ savedPickup, setSavedPickup ] = useState<{ token: string; address: string } | null>( null );
-  useEffect( () => {
-    if ( !isPickup || !accessToken ) return;
-    const controller = new AbortController();
-    void readCustomerProfile( accessToken, controller.signal ).then( result => {
-      if ( controller.signal.aborted || getSession()?.accessToken !== accessToken || result.kind !== 'ok' ) return;
-      const customer = profileFrom( result.reply );
-      const address = String( customer?.address?.fullAddress || '' ).trim();
-      if ( customer?.addressComplete && address && address.length <= 500 ) setSavedPickup( { token: accessToken, address } );
-    } );
-    return () => controller.abort();
-  }, [ isPickup, accessToken ] );
   const [ ready, setReady ] = useState( false );
   const [ unavailable, setUnavailable ] = useState( false );
   const [ quote, setQuote ] = useState<SubmitRequestQuote | null>( null );
@@ -469,7 +455,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   return (
     <div className="sr-journey">
       { ready ? <>
-        <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote } savedPickupAddress={ savedPickup?.token === accessToken ? savedPickup.address : '' }
+        <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote }
           quoteUnavailable={ quoteUnavailable } paymentState={ paymentState } failureReason={ failureReason }
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }

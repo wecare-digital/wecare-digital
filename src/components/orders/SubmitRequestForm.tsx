@@ -5,7 +5,6 @@ import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import Select from '../ui/Select';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
-import { requestSignInHref } from '../../lib/orderActionRoute';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
 
 /**
@@ -43,7 +42,6 @@ export type PickupFields = { pickup_address: string; preferred_date: string; pic
 export interface SubmitRequestFormProps {
   orderNumber: string;
   service?: PaidOrderService;
-  savedPickupAddress?: string;
   quote: SubmitRequestQuote | null;
   quoteUnavailable?: boolean;
   paymentState: SubmitRequestPaymentState;
@@ -66,7 +64,7 @@ export interface SubmitRequestFormProps {
 const MAX_NOTE_LENGTH = 300;
 
 export default function SubmitRequestForm ( {
-  orderNumber, service = 'submit-request', savedPickupAddress = '', quote, quoteUnavailable = false, paymentState, failureReason = '',
+  orderNumber, service = 'submit-request', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
   resumeAvailable = false, windowExpired = false, recoveryBusy = false, onResume, onCheckPayment,
@@ -74,10 +72,6 @@ export default function SubmitRequestForm ( {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
   const [ pickupAddress, setPickupAddress ] = useState( '' );
-  const pickupEdited = useRef( false );
-  useEffect( () => {
-    if ( service === 'request-pickup' && paymentState === 'idle' && !pickupEdited.current && savedPickupAddress ) setPickupAddress( savedPickupAddress );
-  }, [ service, paymentState, savedPickupAddress ] );
   const [ pickupDate, setPickupDate ] = useState( '' );
   const [ pickupWindow, setPickupWindow ] = useState( '' );
   const isAmendment = service === 'request-amendment';
@@ -155,12 +149,13 @@ export default function SubmitRequestForm ( {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
       { !( isAmendment && draft ) && <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2> }
+      {/* The linked order and field labels explain the request; retain payment and validation notices. */}
       { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
         { isPickup && <>
           <div className="public-outlined-field">
             <label htmlFor={ id + '-address' }>Pickup address</label>
-            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => { pickupEdited.current = true; setPickupAddress( event.target.value ); } } />
+            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupAddress( event.target.value ) } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
           <div className="public-outlined-field">
@@ -199,7 +194,7 @@ export default function SubmitRequestForm ( {
           <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
-          ? <Link className="sr-support" href={ requestSignInHref( { action: service, order: orderNumber } ) }>Complete customer details</Link>
+          ? 'Complete your customer details in Auth.'
           : failureReason === 'SERVICE_PRICE_CHANGED'
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }

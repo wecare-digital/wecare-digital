@@ -17,6 +17,7 @@ import { productCheckoutLine } from '../../config/productCheckout';
 
 const GRAHAK_POLICY = productPolicyCopy( 'grahak-os', 'Relay OS' );
 const GRAHAK_CHECKOUT = productCheckoutLine( 'grahak-os' );
+const GRAHAK_DISPLAY_PRICE = GRAHAK_CHECKOUT?.formattedPrice.replace( /\.00$/, '' ) ?? null;
 const GRAHAK_SKU = GRAHAK_CHECKOUT?.variantId ?? null;
 
 const GrahakOsPage: React.FC = () => {
@@ -469,6 +470,7 @@ response = requests.post(
               <div className="api-steps-buy">
                 <ProductBuyBox
                   slug="grahak-os"
+                  displayPrice={ GRAHAK_DISPLAY_PRICE || undefined }
                   offerNote="One-time consultation · full deployment separate"
                 />
                 <div className="gos-commerce">

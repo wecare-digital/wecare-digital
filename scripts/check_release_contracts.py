@@ -16,6 +16,7 @@ CHECKS = (
     "check_workspace_dialogs.mjs",
     "check_public_progress_contract.cjs",
     "check_public_catalogue_order.mjs",
+    "check_product_catalogue_price.mjs",
     "check_public_controls_contract.cjs",
     "check_public_presentation_contract.cjs",
     "check_home_palette.mjs",
