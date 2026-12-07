@@ -127,3 +127,20 @@ assert.ok(!homePage.includes('<BrandBadge') && !homePage.includes('className="rh
 const approvedShare = read('src/components/PublicShare.tsx');
 assert.ok(!approvedShare.includes('CONTRIBUTION_AMOUNT_LABEL') && approvedShare.includes('aria-label="Contribute"') && /className="ps-menu-title contribute-label">\s*Contribute\s*<\/div>/.test(approvedShare), 'Contribute label omits the price only');
 assert.ok(approvedShare.includes('aria-controls="ps-contribute-menu"') && approvedShare.includes("toggleMenu( 'contribute' )") && approvedShare.includes('id="ps-contribute-menu"') && approvedShare.includes('href={ CUSTOMER_MENU_HREFS.contribute }') && approvedShare.includes('Give back') && approvedShare.includes('A gesture of appreciation'), 'Preserve original dropdown and checkout flow');
+
+// Approved 01–13: motion stays finite and content remains present in the static export.
+assert.ok(homePage.includes('animation:home-readable-rise .48s') && homePage.includes('animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s') && homePage.includes('from{opacity:.75;transform:translateY(8px)}'), 'Approved readable headline and description entrances');
+assert.ok(homePage.includes('usePublicMotionReveal( flowListRef )') && homePage.includes('li:nth-child(2){animation-delay:.12s}') && homePage.includes('li:nth-child(3){animation-delay:.24s}'), 'Approved three point stagger');
+assert.ok(closing.includes('.cb.home-close.is-armed.is-in .cb-eyebrow{animation:cb-eyebrow-enter .48s'), 'Home closing eyebrow only');
+assert.ok(approvedShare.includes('usePublicMotionReveal( rootRef )') && approvedShare.includes('animation:ps-eyebrow-enter .48s') && approvedShare.includes('animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .2s') && approvedShare.includes('.ps-subscribe{animation-delay:.32s}') && approvedShare.includes('.ps-share-trigger{animation-delay:.44s}') && approvedShare.includes('@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}'), 'Approved shared dock and fine-pointer lift');
+const approvedReveal = read('src/hooks/usePublicMotionReveal.ts');
+assert.ok(approvedReveal.includes('rect.top < window.innerHeight') && approvedReveal.includes('observer.disconnect()') && approvedReveal.includes("addEventListener( 'focusin', settle )") && approvedReveal.includes('prefers-reduced-motion: reduce'), 'Progressive motion settles without hiding first paint');
+const approvedDocument = read('src/pages/_document.tsx');
+assert.ok(approvedDocument.includes('id="wc-inter-font-face"') && approvedDocument.includes('public/fonts/inter-4.1.css') && approvedDocument.includes('rel="preload" href="/fonts/InterVariable-4.1.woff2"'), 'Reuse exact pinned Inter face and preload');
+assert.ok(homePage.includes('rel="preload" as="image" href={ PUBLIC_BRAND_LOGO_URL }'), 'Prioritize only the existing Home brand artwork');
+const optimizedAuth = read('src/lib/customerAuth.ts');
+assert.ok(optimizedAuth.includes('refreshRevision === revision') && optimizedAuth.includes('currentMemorySession()'), 'Only current session revision may share refresh');
+const optimizedProfile = read('src/lib/customerProfile.ts');
+assert.ok(optimizedProfile.includes('profileReads.get( accessToken )') && optimizedProfile.includes('profileReads.delete( accessToken )') && optimizedProfile.includes("cache: 'no-store'") && optimizedProfile.includes("if ( signal || typeof window === 'undefined'"), 'Only in-flight same-token read sharing; independently cancellable calls unchanged');
+const optimizedHeaders = read('customHttp.yml');
+assert.ok(optimizedHeaders.includes('pattern: "/fonts/InterVariable-4.1.woff2"') && optimizedHeaders.includes('pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');

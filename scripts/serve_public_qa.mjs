@@ -10,6 +10,23 @@ const key=await readFile(process.env.PUBLIC_QA_TLS_KEY);
 const cert=await readFile(process.env.PUBLIC_QA_TLS_CERT);
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.xml':'application/xml','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2'};
 const origin='https://127.0.0.1:4173';
+// Optional measurement-only simulation of the exact revision's PUBLIC static
+// cache rules. The default QA server stays no-store and never proxies an API.
+const cacheRules=new Map();
+if(process.env.PUBLIC_QA_CACHE_CONFIG){
+  const config=await readFile(process.env.PUBLIC_QA_CACHE_CONFIG,'utf8');
+  for(const block of config.split(/\n  - pattern: /).slice(1)){
+    const pattern=block.match(/^"([^"]+)"/)?.[1];
+    if(!['/_next/static/**/*','/fonts/InterVariable-4.1.woff2','/vendor/global-public.*.css'].includes(pattern))continue;
+    const cache=block.match(/- key: Cache-Control\s*\n\s*value: "([^"]+)"/)?.[1];
+    if(cache==='public, max-age=31536000, immutable')cacheRules.set(pattern,cache);
+  }
+}
+function assetCache(path){
+  if(path.startsWith('/_next/static/'))return cacheRules.get('/_next/static/**/*');
+  if(path==='/fonts/InterVariable-4.1.woff2')return cacheRules.get(path);
+  if(/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(path))return cacheRules.get('/vendor/global-public.*.css');
+}
 const server=createServer({key,cert},async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -31,6 +48,8 @@ const server=createServer({key,cert},async(req,res)=>{
     assert.ok(file.startsWith(root+sep));
     const info=await stat(file);
     if(!info.isFile()){res.writeHead(404);return res.end();}
+    const cache=assetCache(name);
+    if(cache)res.setHeader('Cache-Control',cache);
     res.writeHead(200,{'Content-Type':types[extname(file).toLowerCase()]||'application/octet-stream','Content-Length':info.size});
     if(req.method==='HEAD') return res.end();
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
