@@ -52,3 +52,21 @@ export function legacyPublicMenuReturn ( query: URLSearchParams ): string | null
   if ( /^\/(?:auth|workspace|ws|admin)(?:\/|$)/.test( destination.split( /[?#]/ )[0] ) ) return null;
   return destination;
 }
+
+
+/** Build a tiny Auth-only, pre-hydration redirect from the existing allowlist.
+ * The request supplies only a lookup key, never the redirect target. */
+export function legacyPublicMenuRedirectScript (): string {
+  const routes: Record<string, string> = {};
+  for ( const destination of MENU_DESTINATIONS ) {
+    const backendReturn = safeLocalReturnPath( destination.split( /[?#]/ )[0] );
+    const query = new URLSearchParams( { return: backendReturn, menu: destination } );
+    if ( legacyPublicMenuReturn( query ) === destination ) routes[destination] = backendReturn;
+  }
+  const fixed = JSON.stringify( routes ).replace( /</g, '\\u003c' );
+  return `(function(){var p=new URLSearchParams(location.search),r=${fixed},m=p.get('menu');
+if(!/^\\/auth\\/?$/.test(location.pathname)||location.hash||p.getAll('return').length!==1||p.getAll('menu').length!==1)return;
+for(var k of p.keys()){if(k!=='return'&&k!=='menu')return;}
+if(m&&Object.prototype.hasOwnProperty.call(r,m)&&p.get('return')===r[m])location.replace(m);
+})();`;
+}

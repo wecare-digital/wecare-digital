@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 interface ClosingBandProps {
   id: string;
@@ -10,27 +10,9 @@ interface ClosingBandProps {
   action: string;
 }
 
-/** One reveal and one accessible panel. Copy and destination belong to each public page.
- * Content ships visible; animation is armed only when supported. Focus and reduced motion
- * always reveal the action, including when the preference changes after the observer starts.
- */
+/** Render all content and the action in the first frame, including restored scroll. */
 export default function ClosingBand( { id, eyebrow, title, lead, points, href, action }: ClosingBandProps ) {
-  const ref = useRef<HTMLElement | null>( null );
-  useEffect( () => {
-    const el = ref.current;
-    if ( !el || typeof IntersectionObserver === 'undefined' ) return;
-    if ( typeof window.matchMedia === 'function' && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) return;
-    el.classList.add( 'is-armed' );
-    const observer = new IntersectionObserver( entries => {
-      if ( entries.some( entry => entry.isIntersecting ) ) {
-        el.classList.add( 'is-in' );
-        observer.disconnect();
-      }
-    }, { threshold: 0.18 } );
-    observer.observe( el );
-    return () => { observer.disconnect(); el.classList.remove( 'is-armed', 'is-in' ); };
-  }, [] );
-  return <section className={ `cb ${id}` } aria-labelledby={ `${id}-title` } ref={ ref }>
+  return <section className={ `cb ${id}` } aria-labelledby={ `${id}-title` }>
     <div className={ `cb-panel ${id}-panel` }>
       <p className={ `cb-eyebrow ${id}-eyebrow` }>{ eyebrow }</p>
       <h2 className={ `cb-title ${id}-title` } id={ `${id}-title` }>{ title }</h2>
@@ -62,11 +44,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         }
         .cb-rule{
           display:block;height:3px;margin:30px 0;background:var(--public-brand-lime);
-          transform-origin:left center;
-          transition:transform .62s cubic-bezier(.22,.61,.36,1);
         }
-        .cb.is-armed .cb-rule{transform:scaleX(0)}
-        .cb.is-armed.is-in .cb-rule{transform:scaleX(1)}
         .cb-points{margin:0;padding:0;max-width:62ch;list-style:none;display:flex;flex-direction:column;gap:12px}
         /* overflow-wrap is zoom containment: at 200% zoom on a 320px phone (160px layout) a
            point has about 42px of line, so words like remember ran past the viewport and were
@@ -74,7 +52,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         .cb-points li{
           position:relative;padding-inline-start:26px;overflow-wrap:break-word;
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);
-          transition:opacity .5s ease,transform .5s ease;
         }
         .cb-points li:nth-child(2)::before{border-left-color:#2563eb;border-bottom-color:#2563eb}
         .cb-points li:nth-child(3)::before{border-left-color:#9849e8;border-bottom-color:#9849e8}
@@ -84,29 +61,17 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           border-left:2.5px solid #3da35a;border-bottom:2.5px solid #3da35a;
           transform:rotate(-45deg);
         }
-        .cb.is-armed .cb-points li{opacity:0;transform:translateY(8px)}
-        .cb.is-armed.is-in .cb-points li{opacity:1;transform:none}
-        .cb.is-armed.is-in .cb-points li:nth-child(1){transition-delay:.34s}
-        .cb.is-armed.is-in .cb-points li:nth-child(2){transition-delay:.43s}
-        .cb.is-armed.is-in .cb-points li:nth-child(3){transition-delay:.52s}
         .cb-cta{
           display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-top:32px;
           max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
           padding:8px clamp(8px,6vw,28px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
           background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-          transition:opacity .5s ease,transform .5s ease,background-color .2s,box-shadow .2s;
+          transition:transform .2s ease,background-color .2s,box-shadow .2s;
         }
-        .cb.is-armed .cb-cta{opacity:0;transform:translateY(8px);pointer-events:none}
-        .cb.is-armed.is-in .cb-cta{opacity:1;transform:none;pointer-events:auto;transition-delay:.62s}
-        .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none}
         .cb-cta:hover{background:var(--public-button-hover);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
         .cb-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(prefers-reduced-motion:reduce){
-          .cb-rule,.cb-points li,.cb-cta{transition:none}
-          .cb.is-armed .cb-rule{transform:scaleX(1)}
-          .cb.is-armed .cb-points li,
-          .cb.is-armed .cb-cta{opacity:1;transform:none}
-          .cb.is-armed .cb-cta{pointer-events:auto}
+          .cb-cta{transition:none}
           .cb-cta:hover{transform:none}
         }
         @media(max-width:767px){

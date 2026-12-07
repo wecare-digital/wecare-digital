@@ -7,24 +7,10 @@ import { createHeroRotationClock, heroWordAt } from '../lib/publicHeroRotation';
  * The home hero, the Grahak OS hero, the VayuLok hero and the shared RotatingHero each
  * hand-rolled the SAME mechanism and the SAME CSS: a lime pill in the headline that cycles a
  * word every 2400ms, a dot in the pill's hue, an sr-only copy of the full word list, a width
- * re-measured on resize and font-load so overflow:hidden does not clip a word's tail, and a
- * one-shot entrance (a white shutter wipes off the tint, the dot pops, the first word rises in).
- * Four copies drifted - the width-measure fix had to be ported to each by hand, as the comments
- * in every file record.
+ * reserved for the longest word. All heroes use the same fully painted first frame.
  *
- * WHY IT IS SELF-STYLING, AND WHY THAT IS THE WHOLE POINT. styled-jsx scopes a <style jsx> block
- * to the file it compiles in by stamping a hashed class onto that file's own lowercase tags - it
- * CANNOT reach markup rendered by a child component. That is exactly why the four heroes inlined
- * their pill: a host's `.xx-layout.is-armed .xx-mark` rule would never match a `.xx-mark` emitted
- * by a child. So this component owns the pill markup AND all of its CSS (the lozenge, the dot, the
- * width glide, the word fade, and the entrance), with `rp-` prefixed classes scoped here. The host
- * owns only the headline AROUND the pill and drives the entrance by passing `phase`.
- *
- * THE ENTRANCE IS DRIVEN BY `phase`, exactly as RotatingHero's own machine did it. 'final' is the
- * CSS default - the settled pill, which is what a no-JS reader, a failed bundle or reduced motion
- * all get. The host flips to 'armed' (start state put back) then 'shown' (play) once it has
- * confirmed motion is allowed. Starting at 'final' is what makes the entrance ADDITIVE rather than
- * shipping a pill nobody can see.
+ * The component owns the pill markup and its scoped styles. A public page
+ * must never reset a visible headline to a hidden entrance state on hydration.
  *
  * A one-element words array stays static. Multiword heroes cycle continuously.
  * The pill itself is the accessible stop/resume control, without a second
@@ -41,12 +27,8 @@ export interface CycleWord {
 
 interface RotatingPillProps {
   words: CycleWord[];
-  /**
-   * Entrance phase, owned by the host so its one-shot reveal stays in step with the rest of its
-   * hero. 'final' (default) is the settled pill; 'armed' puts the start state back; 'shown' plays
-   * it. Omit it entirely for a static pill.
-   */
-  phase?: 'final' | 'armed' | 'shown';
+  /** Explicit settled state for callers; there is no hidden entrance phase. */
+  phase?: 'final';
   /**
    * When set, the pill drops to its OWN LINE (display:block, width fit-content) below 375px. The
    * Grahak OS hero needs this: its headline reads "Reach customers / across <pill>", and the
@@ -57,7 +39,7 @@ interface RotatingPillProps {
   blockBelow?: number;
 }
 
-const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', blockBelow } ) => {
+const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
   const [ cycleIndex, setCycleIndex ] = useState( 0 );
   const [ paused, setPaused ] = useState( false );
 
@@ -91,11 +73,9 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
 
   const active = words.length ? cycleIndex % words.length : 0;
   const paintedWord = heroWordAt( words, active );
-  const phaseClass = [
+  const markClass = [
     'rp-mark',
     words.length > 1 ? 'is-interactive' : '',
-    phase === 'armed' || phase === 'shown' ? 'is-armed' : '',
-    phase === 'shown' ? 'is-shown' : '',
     // The narrow-width "drop the pill to its own line" fix is a static rule below, gated on this
     // modifier so no dynamic interpolation lands inside the styled-jsx block (a nested backtick
     // there ends the CSS literal early - the codebase guards against exactly that).
@@ -103,7 +83,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
   ].filter( Boolean ).join( ' ' );
 
   return (
-    <span className={ phaseClass } style={ { background: paintedWord?.tint } }>
+    <span className={ markClass } style={ { background: paintedWord?.tint } }>
       <i className="rp-mark-dot" style={ { background: paintedWord?.dot } } aria-hidden="true" />
       <span className="rp-cycle">
         {/* The rotation is visual only: screen readers get the list once; every animated copy is hidden. */}
@@ -129,10 +109,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
       ) }
 
       <style jsx>{`
-        /* THE PILL, SELF-SCOPED (rp-*). Sizes to the headline it sits in: no font-size here, so it
-           inherits the host h1's clamp. Values are the heroes' shared ones - the shutter wipe, the
-           dot pop and the width glide, with the FINISHED state as the CSS default so a no-JS /
-           reduced-motion render shows a complete pill. */
+        /* The initial word and dot are visible, including without JavaScript. */
         /* Reserve the maximum intrinsic word width/height, capped by the
            actual headline. A word can wrap without clipping; the surrounding
            page does not shift when a different length becomes active. */
@@ -148,21 +125,11 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
         .rp-toggle{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
         .rp-toggle:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(forced-colors:active){.rp-toggle:focus-visible{outline-color:Highlight}}
-        /* The white shutter. scaleX(0) (finished) by default, so the tint is never left covered. */
-        .rp-mark::before{
-          content:'';position:absolute;inset:0;background:#fff;border-radius:9999px;
-          transform:scaleX(0);transform-origin:right center;
-          transition:transform .78s cubic-bezier(.16,1,.3,1) .18s;z-index:0;
-        }
-        .rp-mark.is-armed::before{transform:scaleX(1)}
-        .rp-mark.is-armed.is-shown::before{transform:scaleX(0)}
         .rp-mark-dot{
           position:relative;z-index:1;display:inline-block;width:.33em;height:.33em;flex:0 0 .33em;
           background:#3da35a;border-radius:50%;margin-inline-end:0;
-          transform:scale(1);transition:transform .5s cubic-bezier(.34,1.56,.64,1) .72s;
+          transform:scale(1);
         }
-        .rp-mark.is-armed .rp-mark-dot{transform:scale(0)}
-        .rp-mark.is-armed.is-shown .rp-mark-dot{transform:scale(1)}
         /* All words share one grid cell, including the invisible ones.
            Intrinsic sizing follows late fonts and translations without JS
            measurement; short words cannot change the headline's line count. */
@@ -186,9 +153,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, phase = 'final', bl
         }
         @media(prefers-reduced-motion:reduce){
           .rp-toggle{display:none}
-          .rp-mark,.rp-mark::before,.rp-mark-dot{transition:none}
-          .rp-mark.is-armed::before{transform:scaleX(0)}
-          .rp-mark.is-armed .rp-mark-dot{transform:scale(1)}
+          .rp-mark,.rp-mark-dot{transition:none}
           .rp-cycle,.rp-cyc-word{transition:none}
         }
         /* Retain the opt-in narrow separate-line behavior for callers. */

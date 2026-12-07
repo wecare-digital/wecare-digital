@@ -13,7 +13,7 @@ import { get as httpsGet } from 'node:https';
 import * as playwright from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-import { installHeroTrace, verifyHeroRotation } from './public_hero_audit.mjs';
+import { installHeroTrace, verifyHeroRotation, installHeroEntranceTrace, heroEntranceIssues } from './public_hero_audit.mjs';
 import { capturePublicInitialMetrics } from './public_initial_metrics.mjs';
 import { installPublicLayoutShiftTrace } from './public_layout_shift_trace.mjs';
 import { canonicalOrigin, qaOrigin, pathOf, verifyAuthGate, verifyQaRevision } from './public_qa_origin.mjs';
@@ -323,6 +323,7 @@ try {
       });
       await page.addInitScript(installPublicLayoutShiftTrace);
       await installHeroTrace(page);
+      if (snapshot) await installHeroEntranceTrace(page);
       stage = 'navigation';
       const target = new URL(route.path, origin).href;
       if (route.kind === 'missing') {
@@ -638,6 +639,7 @@ try {
       stage = 'hero-rotation';
       const rotation = staticHeading ? {trace:[],issues:[]} : await verifyHeroRotation(page, result.words, profile.reducedMotion === 'reduce');
       result.rotationTrace = rotation.trace;
+      if (snapshot) result.failures.push(...await heroEntranceIssues(page));
       result.failures.push(...rotation.issues);
       // Immutable candidate evidence must enforce the new Home standard.
       // Live observation during a PR still observes its older deployed base.
