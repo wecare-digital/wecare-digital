@@ -17,6 +17,10 @@ jobs:
       export_ready: ${{ steps.exact-export.outputs.ready }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # Match the currently enabled public read-only invoice surface in the
+      # synthetic CI export and its comparison baseline. The fixtures still
+      # intercept every customer/provider operation. No production flag changes.
+      NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
     steps:
       # Test GitHub's synthetic merge, with no secrets and no persisted credentials.
       - uses: actions/checkout@v6
