@@ -7,7 +7,7 @@
  * - Submit Request and Request Amendment: paid owner-bound Meta Flows
  * - Drop Docs: paid customer-upload F003 Flow and staff review (never staff file intake)
  * - Vault: private secure download entitlement; NEVER Drop Docs upload Flow
- * - Shipments: owned-order tracking and separately gated paid Pickup Request
+ * - Shipments: owned-order tracking and paid Pickup Request (website Orders live; WhatsApp Flow off until its Meta asset is republished)
  * - Contribute: voluntary catalog purchase, not a request-service Flow
  * - WhatsApp Logs: read-only delivery and signed Flow-response history
  *
@@ -133,9 +133,9 @@ const SERVICE_OPERATIONS = {
   'request-pickup': {
     label: 'Pickup Request',
     summary: 'Request collection for an existing customer order. Carrier availability and the separately verified pickup Meta Flow govern fulfilment.',
-    fulfilment: 'Release-gated paid pickup Flow',
+    fulfilment: 'Paid pickup from Orders on the website',
     actions: [ COMMON_ORDERS ],
-    warning: 'Pickup payment initiation remains separately release-gated. A visible catalog price does not mean checkout is enabled or that a courier has accepted pickup.',
+    warning: 'Website Pickup payment from Orders is live. WhatsApp Pickup payment stays off until the corrected pickup Flow is republished on Meta. A paid request does not mean a courier has accepted pickup.',
   },
   'shipments-track': {
     label: 'Shipments · Track',
