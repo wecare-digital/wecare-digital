@@ -110,6 +110,7 @@ const terminalSource=readFileSync('src/components/WorkflowTerminal.tsx','utf8');
 assert.ok(terminalSource.includes('height:clamp(480px,72vh,620px);height:clamp(480px,72svh,620px);min-height:480px'),'Portrait phone trace has a taller responsive window and vh fallback');
 assert.ok(terminalSource.includes('width:100%;min-width:0;height:650px'),'Desktop runtime height remains unchanged');
 assert.ok(terminalSource.includes('.wt-window{height:auto;min-height:340px}') && terminalSource.includes('.wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}'),'Short embedded viewport preserves readable trace and footer');
+assert.ok(terminalSource.includes('@media(max-width:279px) and (max-height:480px){\n          .wt-space{height:360px}'),'Ultra-narrow short viewports reserve room for the wrapped trace without affecting the ordinary fold or portrait window');
 assert.ok(contactSource.includes('.cl-map{aspect-ratio:auto;height:clamp(360px,92vw,400px);box-sizing:border-box}') && contactSource.includes('.cl-map{aspect-ratio:16/9}') && contactSource.includes('aspect-ratio:4/3;'),'Taller phone map preserves tablet and desktop ratios');
 assert.ok(contactSource.includes("const [ mapRequested, setMapRequested ] = useState( false )"),'Contact map remains deferred in static markup');
 assert.ok(contactSource.includes('new IntersectionObserver(') && contactSource.includes('entry.isIntersecting') && contactSource.includes('observer.observe( frame )'),'Contact map loads automatically on viewport entry');
