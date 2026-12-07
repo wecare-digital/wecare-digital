@@ -5,8 +5,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import RotatingHero from '../../components/RotatingHero';
-import { homeHeroWords, PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
+import BlogHero from '../../components/BlogHero';
+import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
 import {
   SOCIAL_CARD_URL, SOCIAL_CARD_W, SOCIAL_CARD_H, SOCIAL_CARD_TYPE, SOCIAL_CARD_ALT, SHARE_CARD_TYPE,
 } from '../../config/share';
@@ -302,17 +302,8 @@ export default function BlogPostPage ( {
             results anyway). Re-add it only together with a visible FAQ block that renders the
             same questions and answers. No exported post carried one on 2026-10-27. */}
       </Head>
-      {/* The article title is the only h1; the reading cue below it is visual only. */}
-      <RotatingHero
-        badgeLabel="Blog article"
-        mobileFoundation
-        frame={ post.title }
-        decorativeRotation
-        pillPrefix="Read and"
-        words={ homeHeroWords( ['reflect', 'consider', 'revisit', 'return'] ) }
-        sub={ description }
-        ariaLabel={ post.title }
-      >
+      {/* A common Blog masthead never changes with the selected article. */}
+      <BlogHero articleTitle={ post.title }>
         <article className="article-shell" data-public-post-type="home">
           {/* A REAL TRAIL, replacing a single "← Blog" back link at 13px/650 - the only
               control on this page below the site's 12px/700 smallest UI rung. The page's own
@@ -346,26 +337,15 @@ export default function BlogPostPage ( {
               </section>
             ) }
           </form>
-          { post.category && <div className="category">{ post.category }</div> }
-          {/* NO PUBLISHED DATE IN THE BYLINE, on owner instruction. It rendered beside the
-              author as a formatted en-IN date and is gone from every blog and post surface.
-              WHAT DELIBERATELY STAYS: datePublished and dateModified in the BlogPosting
-              JSON-LD below. Those are machine-readable fields Google treats as recommended on
-              an article, they are not shown to a reader, and stripping them would cost the
-              date treatment in search and Discover while changing nothing on the page. The
-              stored-schema branch could not be stripped from here anyway - when the API
-              supplies post.jsonLd.blogPosting that object is emitted verbatim.
-              publishedDate also still orders the corpus in lib/public-blog.ts, so the field is
-              read in three places and printed in none.
-              data-wc-no-translate MOVED TO THE WRAPPER now the time element has gone. It was
-              pinned to the span so the date beside it could still translate; with only a
-              proper noun left there is nothing in this row that should be translated. The
-              reasoning for the name itself is unchanged: post.authorName is a person's or a
-              brand's name, and the fallback is two brand names joined by "by" - translating
-              one preposition is not worth rendering the two names as invented words. */}
-          <div className="byline" data-wc-no-translate="true">
-            { post.authorName || 'Anew by WECARE.DIGITAL' }
-          </div>
+          <header className="post-article-header">
+            { post.category && <div className="category">{ post.category }</div> }
+            <h1 className="post-title">{ post.title }</h1>
+            { description && <p className="post-deck">{ description }</p> }
+            {/* Keep published dates in structured data only; author names are not translated. */}
+            <div className="byline" data-wc-no-translate="true">
+              { post.authorName || 'Anew by WECARE.DIGITAL' }
+            </div>
+          </header>
           <div className="content">
             { richNodes.length > 0
               ? richNodes.map( ( node, index ) => renderRicosNode( node, `block-${index}` ) )
@@ -416,16 +396,15 @@ export default function BlogPostPage ( {
           </nav>
 
           {/* Related articles retain their semantic h2/h3 hierarchy and the shared shelf palette. */}
-          { related.length > 0 && (
-            <section className="post-related" aria-labelledby="post-related-title">
-              <h2 className="post-related-title" id="post-related-title">More in { streamLabel }</h2>
-              <ul className="post-related-list">
+          <section className="post-related" aria-labelledby="post-related-title">
+              <h2 className="post-related-title" id="post-related-title">{ related.length > 0 ? `More in ${streamLabel}` : `Browse ${streamLabel}` }</h2>
+              { related.length > 0 && <ul className="post-related-list">
                 { related.map( ( item, index ) => (
                   <li key={ item.slug } className="post-related-card" data-post-card-slot={ (index + 2) % PUBLIC_SHELF_CARD_PALETTE.length } style={ postCardStyle(index + 2) }>
                     <h3><Link href={ `/post/${item.slug}/` }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
-              </ul>
+              </ul> }
               {/* Back to the listing this post is actually on - /blog/ for the default category,
                   /blog/topic/<slug>/ for the others. The same branch BlogIndexView uses for its
                   pills, so the link cannot point at a listing that does not contain this post. */}
@@ -433,7 +412,6 @@ export default function BlogPostPage ( {
                 All { streamLabel } posts<i className="post-nav-mark" aria-hidden="true" />
               </Link>
             </section>
-          ) }
 
           {/* THE RSS SUBSCRIBE AFFORDANCE, icon-only, at the foot of the post - the same control
               /blog/ and the /anew/ panel place below their lists, so every blog surface advertises
@@ -445,13 +423,12 @@ export default function BlogPostPage ( {
             <RssIcon />
           </div>
         </article>
-      </RotatingHero>
+      </BlogHero>
       <style jsx>{`
-        /* The shared Home shell owns the hero, safe gutters, fold pane and section
-           clearance. Keep the existing editorial reading measure, aligned to
-           the hero's logical start, rather than a separately centred column. */
-        .article-shell{box-sizing:border-box;width:100%;min-width:0;max-width:var(--public-reading-max);margin:0;color:var(--public-text);font-family:var(--font-sans);overflow-wrap:anywhere}
-        .post-search{position:relative;margin:0 0 24px;max-width:520px;min-width:0}
+        /* Center the reading column within the actual safe content pane, not
+           across an occluded fold hinge. Keep narrative at its logical start. */
+        .article-shell{box-sizing:border-box;width:100%;min-width:0;max-width:var(--public-reading-max);margin:0 auto;color:var(--public-text);font-family:var(--font-sans);overflow-wrap:anywhere;text-align:start}
+        .post-search{position:relative;margin:0 0 32px;max-width:520px;min-width:0}
         .post-search-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .post-search input{width:100%;min-width:0;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-data-size);font-family:inherit;color:var(--public-brand-green);background:transparent;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;transition:border-color .2s,box-shadow .2s}
         .post-search input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
@@ -470,7 +447,10 @@ export default function BlogPostPage ( {
         .post-search-results button{min-height:var(--tap-min);font:inherit;color:var(--public-brand-green);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-search-field-radius);cursor:pointer}
 
         .category{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:999px;padding:6px 12px;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);margin-bottom:16px}
-        .byline{font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-muted);margin-bottom:32px}
+        .post-article-header{min-width:0;margin:0 0 32px}
+        .post-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 16px;overflow-wrap:anywhere;text-wrap:balance}
+        .post-deck{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);margin:0 0 16px;overflow-wrap:anywhere}
+        .byline{font-size:var(--public-meta-size);font-weight:600;letter-spacing:var(--public-body-tracking);line-height:var(--public-body-leading);color:var(--public-text);margin:0}
 
         /* Home is the typography authority for rich content AND plain-text
            fallback: the root promotes these same tokens on phone, coarse-pointer
@@ -536,7 +516,7 @@ export default function BlogPostPage ( {
         @media(max-width:767px),(horizontal-viewport-segments:2){
           .post-search{max-width:100%}
           .post-search input{font-size:var(--public-mobile-form-font-size)}
-          .byline{margin-bottom:24px}
+          .post-article-header{margin-bottom:24px}
           .content :global(h2){margin-top:32px}
           .post-nav,.post-related-list{grid-template-columns:minmax(0,1fr);gap:12px}
           .post-nav :global(.post-nav-step){padding:var(--public-card-padding-mobile)}

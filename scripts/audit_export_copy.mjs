@@ -8,12 +8,12 @@ import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join,resolve,relative} from 'node:path';
 import {tmpdir} from 'node:os';
 import {exportedRoutes,extractExportLinks,reviewExportLinks} from './export_link_review.mjs';
-import {editorialText,repeatedWords} from './export_editorial_text.mjs';
+import {editorialText,repeatedWords,americanEnglishReview} from './export_editorial_text.mjs';
 
 const root=resolve(process.argv[2]||'out');
 const typos=/\b(?:recieve|recieved|seperate|occured|definately|sucessful|sucessfully|adress|grammer|accomodation|enviroment|tommorow)\b/gi;
 
-const style=/\b(?:organization|organizations|organize|organized|color|colors|behavior|behaviors|center|centers|customize|catalog)\b/gi;
+
 const findings=[];
 let pages=0;
 const files=[],pageLinks=[];
@@ -42,7 +42,7 @@ async function walk(dir) {
     for(const value of values) {
       report(path,'spelling',typos,value);
       report(path,'repeated word',repeatedWords,value);
-      report(path,'British/Indian English review',style,value);
+      report(path,'American English review',americanEnglishReview,value);
     }
   }
 }

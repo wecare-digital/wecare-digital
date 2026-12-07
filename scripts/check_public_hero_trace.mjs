@@ -6,7 +6,7 @@ async function exerciseTrace(install, phases, expected) {
   let current = phases[0], callback, observes = 0;
   const browserWindow = {};
   const document = {querySelector(selector) {
-    if (selector !== 'h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-decoration .rp-mark') throw Error('Hero scope changed');
+    if (selector !== 'h1.home-head .rp-mark, h1.rh-head .rp-mark, .rh-head[data-public-hero-visual-heading="true"] .rp-mark, .rh-decoration .rp-mark') throw Error('Hero scope changed');
     if (!current) return null;
     return {
       style: {backgroundColor: current.tint || ''},

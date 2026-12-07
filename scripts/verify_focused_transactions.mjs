@@ -179,7 +179,7 @@ try{
     await check('returning customer sees editable saved details',async()=>{
       assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
       assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
-      assert.equal(await page.getByLabel('Organisation',{exact:true}).inputValue(),profile.companyName);
+      assert.equal(await page.getByLabel('Organization',{exact:true}).inputValue(),profile.companyName);
       assert.equal(await page.getByLabel('Street address',{exact:true}).inputValue(),profile.address.addressLine1);
       assert.equal(calls.filter(c=>c.action==='prepare').length,0);
     });
@@ -214,7 +214,7 @@ try{
         await authContainer.waitFor();
         await auth.getByRole('region',{name:'Customer details'}).waitFor();
         assert.equal(await auth.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
-        assert.equal(await auth.getByLabel('Organisation',{exact:true}).inputValue(),profile.companyName);
+        assert.equal(await auth.getByLabel('Organization',{exact:true}).inputValue(),profile.companyName);
         const authGeometry=await authContainer.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]}});
         assert.ok(Math.abs(geometry.width-authGeometry.width)<2,'Checkout width matches Auth');
         assert.deepEqual(geometry.padding,authGeometry.padding,'Checkout padding matches Auth');
@@ -300,10 +300,10 @@ try{
       });
       await page.getByLabel('First name',{exact:true}).fill('Synthetic');
       await page.getByLabel('Last name',{exact:true}).fill('Customer');
-      await page.getByLabel('Organisation',{exact:true}).fill(profile.companyName);
+      await page.getByLabel('Organization',{exact:true}).fill(profile.companyName);
       await page.getByLabel('Job title',{exact:true}).fill(profile.designation);
       await page.getByLabel('Apartment / suite / unit',{exact:true}).fill(profile.address.addressLine2);
-      await page.getByLabel('Landmark / neighbourhood',{exact:true}).fill(profile.address.locality);
+      await page.getByLabel('Landmark / neighborhood',{exact:true}).fill(profile.address.locality);
       await page.getByLabel('Street address',{exact:true}).fill('Synthetic street');
       await page.getByLabel('City',{exact:true}).fill('Kolkata');
       await page.getByRole('combobox',{name:'State / region',exact:true}).click();
@@ -732,7 +732,7 @@ try{
         const idle=await idleColors();
         assert.ok(idle.length>=9,'Required form controls are open and visible');
         assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
-        assert.equal(await page.getByLabel('Organisation',{exact:true}).count(),1);
+        assert.equal(await page.getByLabel('Organization',{exact:true}).count(),1);
         assert.equal(await page.getByLabel('Job title',{exact:true}).count(),1);
         assert.ok(idle.every(f=>f.color==='rgba(0, 0, 0, 0)'),JSON.stringify(idle));
         assert.equal(await page.locator('[data-checkout-required] [aria-required="true"]').count(),11,'All eleven customer fields except username are required');
