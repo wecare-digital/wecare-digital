@@ -16,7 +16,8 @@ import CheckoutAction from '../../components/CheckoutAction';
 import { productDisplaySku, productPolicyCopy } from '../../content/productCommerce';
 import { shopHeroWords } from '../../content/shopHeroWords';
 import { productCheckoutLine } from '../../config/productCheckout';
-import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } from '../../lib/metaPixel';
+import { trackMetaAddToCart, trackMetaViewContent } from '../../lib/metaPixel';
+import { useLiveShopPrice } from '../../lib/useLiveShopPrice';
 
 /**
  * /shop/<slug>/ - one page per catalogue item.
@@ -54,19 +55,25 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
   const analyticsVariant = checkoutLine?.variantId
     || ( product.variants?.length === 1 ? product.variants[ 0 ]?.id : undefined );
 
+  const singleSku = product.id !== CONTRIBUTION_PRODUCT_ID && (product.variants?.length ?? 0) <= 1 ? analyticsVariant : undefined;
+  const { price, loading } = useLiveShopPrice( product.slug, singleSku );
+  const livePrice = price ? `₹${price.rupees}` : '';
+  const viewedSku = React.useRef<string | null>( null );
+
   React.useEffect( () => {
-    if ( product.id === CONTRIBUTION_PRODUCT_ID || !analyticsVariant ) return;
+    if ( product.id === CONTRIBUTION_PRODUCT_ID || !analyticsVariant || (singleSku && !price) || viewedSku.current === analyticsVariant ) return;
+    viewedSku.current = analyticsVariant;
     trackMetaViewContent( {
       productId: checkoutLine?.productId || product.id,
       variantId: analyticsVariant,
       name: product.name,
-      value: rupeesFromFormattedPrice( product.formattedPrice ),
+      value: price ? price.paise / 100 : undefined,
       currency: product.currency || 'INR',
     } );
-  }, [ analyticsVariant, checkoutLine, product ] );
+  }, [ analyticsVariant, checkoutLine, product, singleSku, price ] );
 
   const onCheckout = useCallback( async (): Promise<void> => {
-    if ( busy ) return;
+    if ( busy || (singleSku && !price) ) return;
     setBusy( true );
     try {
       if ( product.id === CONTRIBUTION_PRODUCT_ID ) {
@@ -76,13 +83,13 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
         return;
       }
       const chosenVariant = variantId || analyticsVariant;
-      addItem( product, 1, chosenVariant || undefined );
+      addItem( { ...product, formattedPrice: livePrice }, 1, chosenVariant || undefined );
       if ( chosenVariant ) {
         trackMetaAddToCart( {
           productId: checkoutLine?.productId || product.id,
           variantId: chosenVariant,
           name: product.name,
-          value: rupeesFromFormattedPrice( product.formattedPrice ),
+          value: price ? price.paise / 100 : undefined,
           currency: product.currency || 'INR',
         } );
       }
@@ -90,7 +97,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
     } finally {
       setBusy( false );
     }
-  }, [ busy, product, variantId, analyticsVariant, checkoutLine, router ] );
+  }, [ busy, product, variantId, analyticsVariant, checkoutLine, router, singleSku, price, livePrice ] );
 
   return (
     <>
@@ -160,7 +167,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               />
             ) }
             <CheckoutAction
-              disabled={ busy || ( !!product.variants && product.variants.length > 1 && !variantId ) }
+              disabled={ busy || Boolean( singleSku && !price ) || ( !!product.variants && product.variants.length > 1 && !variantId ) }
               busy={ busy }
               onClick={ () => { void onCheckout(); } }
               ariaLabel={ `Checkout ${product.name}` }
@@ -168,7 +175,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               Checkout
             </CheckoutAction>
 
-            <p className="shopd-price" data-wc-no-translate="true">{ product.formattedPrice } <span>base price</span></p>
+            <p className="shopd-price" aria-live="polite">{ price ? <><span data-wc-no-translate="true">{ livePrice }</span> <span>base price</span></> : <span>{ singleSku ? ( loading ? 'Checking price…' : 'Price unavailable' ) : 'Price confirmed at checkout' }</span> }</p>
             <p className="shopd-offer-note">One-time purchase</p>
 
             <div className="shopd-policy-wrap">

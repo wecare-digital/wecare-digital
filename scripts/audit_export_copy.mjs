@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/**
+ * Default static-export editorial audit. Heuristics are advisory: proper names,
+ * quotations and regional vocabulary require human review. No live customer
+ * data, translation service, external API or automatic content rewriting.
+ */
+import {readdir,readFile,writeFile} from 'node:fs/promises';
+import {join,resolve,relative} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const root=resolve(process.argv[2]||'out');
+const typos=/\b(?:recieve|recieved|seperate|occured|definately|sucessful|sucessfully|adress|grammer|accomodation|enviroment|tommorow)\b/gi;
+const repeated=/\b(the|and|to|of|a|an|is)\s+\1\b/gi;
+const style=/\b(?:organization|organizations|organize|organized|color|colors|behavior|behaviors|center|centers|customize|catalog)\b/gi;
+const findings=[];
+let pages=0;
+function report(path,kind,pattern,value) {
+  const words=[...value.matchAll(pattern)].map(m=>m[0].toLowerCase());
+  if(words.length) findings.push({path,kind,count:words.length,terms:[...new Set(words)].sort()});
+}
+async function walk(dir) {
+  for(const entry of await readdir(dir,{withFileTypes:true})) {
+    const file=join(dir,entry.name);
+    if(entry.isDirectory()) {
+      if(!['_next','node_modules'].includes(entry.name)) await walk(file);
+      continue;
+    }
+    if(!entry.isFile()||!entry.name.endsWith('.html')) continue;
+    pages++;
+    const path=relative(root,file);
+    const html=await readFile(file,'utf8');
+    const clean=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style|pre|code|svg|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
+    const labels=[...clean.matchAll(/\b(?:aria-label|placeholder|alt|title|content)=["']([^"']*)["']/gi)].map(m=>m[1]);
+    const copy=clean.replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&[a-z0-9#]+;/gi,' ');
+    const values=[copy,...labels].map(s=>s.replace(/\b(?:https?:\/\/|mailto:)\S+/gi,' '));
+    for(const value of values) {
+      report(path,'spelling',typos,value);
+      report(path,'repeated word',repeated,value);
+      report(path,'British/Indian English review',style,value);
+    }
+  }
+}
+await walk(root);
+if(!pages) throw new Error('No exported HTML pages to audit');
+const output=process.env.PUBLIC_COPY_REPORT||join(tmpdir(),'wecare-copy-report.json');
+await writeFile(output,JSON.stringify({pages,findings,reviewRequired:findings.length>0},null,2));
+console.log('Static editorial audit: '+JSON.stringify({pages,findings:findings.length,report:output}));

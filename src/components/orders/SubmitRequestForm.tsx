@@ -149,7 +149,6 @@ export default function SubmitRequestForm ( {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
       { !( isAmendment && draft ) && <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2> }
-      { draft && <p className="sr-copy">{ isPickup ? 'Tell us where and when you would like us to arrange the pickup.' : isAmendment ? 'Enter the existing request and the change you want to request.' : 'Tell our team what you need help with.' }</p> }
       { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
         { isPickup && <>

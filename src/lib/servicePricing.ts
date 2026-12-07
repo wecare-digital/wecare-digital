@@ -348,7 +348,7 @@ export async function fetchShopCataloguePrices (): Promise<{
 }> {
   const empty = { shop: {}, requests: {} };
   try {
-    const response = await fetch( SERVICE_PRICES_URL, { headers: { Accept: 'application/json' } } );
+    const response = await fetch( SERVICE_PRICES_URL, { cache: 'no-store', headers: { Accept: 'application/json' } } );
     if ( !response.ok ) return empty;
     const payload = await response.json();
     if ( !payload || payload.currency !== SERVICES_PRICE_CURRENCY ) return empty;

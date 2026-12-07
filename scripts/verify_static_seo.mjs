@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
 const dir=resolve(process.argv[2]||'out');
 const xml=await readFile(join(dir,'sitemap.xml'),'utf8');
 const urls=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].replaceAll('&amp;','&'));
@@ -16,6 +17,8 @@ function tags(html,name){return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>
 function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x27]','i').exec(tag)?.[1]||'';}
 function check(html,url,indexable){
   const errors=[];
+  const language=attr(tags(html,'html')[0]||'','lang');
+  if(!/^en(?:-IN|-GB)?$/i.test(language)) errors.push('default English language');
   const titles=[...html.matchAll(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/gi)];
   const desc=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='description');
   const robot=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content')).join(' ');
@@ -43,8 +46,16 @@ for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/
   try{check(await readFile(join(dir,path.slice(1),'index.html'),'utf8'),origin+path,false);}
   catch{failures.push({url:origin+path,errors:['missing protected export']});}
 }
+// Request forms carry private order context and must never appear in the public sitemap.
+const requestPath='/orders/request/';
+if(seen.has(origin+requestPath)) failures.push({url:origin+requestPath,errors:['private request in sitemap']});
+try {
+  const html=await readFile(join(dir,requestPath.slice(1),'index.html'),'utf8');
+  const robots=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content')).join(' ');
+  if(!/\b(?:noindex|none)\b/i.test(robots)) failures.push({url:origin+requestPath,errors:['private request robots']});
+} catch { failures.push({url:origin+requestPath,errors:['missing request export']}); }
 const report={sitemapUrls:urls.length,unique:seen.size,failures};
 assert.ok(urls.length>0);
-await writeFile(process.env.PUBLIC_SEO_REPORT||'/tmp/wecare-seo-report.json',JSON.stringify(report,null,2));
+await writeFile(process.env.PUBLIC_SEO_REPORT||join(tmpdir(),'wecare-seo-report.json'),JSON.stringify(report,null,2));
 console.log('Static SEO acceptance: '+JSON.stringify({sitemapUrls:urls.length,unique:seen.size,failures:failures.length,examples:failures.slice(0,10)}));
 assert.equal(failures.length,0);

@@ -8,7 +8,8 @@ import { productCheckoutLine } from '../config/productCheckout';
 import CheckoutAction from './CheckoutAction';
 import PublicNotice from './public/PublicNotice';
 import { publicActionText } from '../lib/publicActionNotices';
-import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } from '../lib/metaPixel';
+import { trackMetaAddToCart, trackMetaViewContent } from '../lib/metaPixel';
+import { useLiveShopPrice } from '../lib/useLiveShopPrice';
 
 /**
  * THE PRODUCT CHECKOUT ACTION.
@@ -24,7 +25,7 @@ import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } fr
 interface ProductBuyBoxProps {
   /** The product page's slug, e.g. 'elsewhere'. Chooses the checkout line from the config. */
   slug: string;
-  /** Optional presentation-only price string. Checkout still uses the configured server-authoritative line. */
+  /** Legacy prop retained for callers. Live catalogue pricing replaces static display overrides. */
   displayPrice?: string;
   /** Quiet line below the price, matching the Grahak OS commerce pattern. */
   offerNote?: string;
@@ -32,7 +33,6 @@ interface ProductBuyBoxProps {
 
 const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   slug,
-  displayPrice,
   offerNote = 'One-time purchase',
 } ) => {
   const router = useRouter();
@@ -40,32 +40,36 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   const [ error, setError ] = useState<string | null>( null );
 
   const alive = useRef( true );
-  useEffect( () => () => { alive.current = false; }, [] );
+  useEffect( () => { alive.current = true; return () => { alive.current = false; }; }, [] );
 
   const line = productCheckoutLine( slug );
+  const { price, loading } = useLiveShopPrice( slug, line?.variantId );
+  const formattedPrice = price ? `₹${price.rupees}` : '';
+  const trackedSku = useRef<string | null>( null );
 
   useEffect( () => {
-    if ( !line ) return;
+    if ( !line || !price || trackedSku.current === line.variantId ) return;
+    trackedSku.current = line.variantId;
     trackMetaViewContent( {
       productId: line.productId,
       variantId: line.variantId,
       name: line.name,
-      value: rupeesFromFormattedPrice( line.formattedPrice ),
+      value: price.paise / 100,
       currency: 'INR',
     } );
-  }, [ line ] );
+  }, [ line, price ] );
 
   const onContinue = useCallback( async () => {
-    if ( !line || busy ) return;
+    if ( !line || !price || busy ) return;
     setError( null );
     setBusy( true );
     try {
-      addProductLine( line );
+      addProductLine( { ...line, formattedPrice } );
       trackMetaAddToCart( {
         productId: line.productId,
         variantId: line.variantId,
         name: line.name,
-        value: rupeesFromFormattedPrice( line.formattedPrice ),
+        value: price.paise / 100,
         currency: 'INR',
       } );
       await router.push( CHECKOUT_PATH );
@@ -75,7 +79,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         setBusy( false );
       }
     }
-  }, [ busy, router, line ] );
+  }, [ busy, router, line, price, formattedPrice ] );
 
   // No fresh catalog line yet: keep the public product page, but offer no stale checkout action.
   if ( !line ) return null;
@@ -84,15 +88,14 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
     <div className="pbb">
       <CheckoutAction
         onClick={ () => { void onContinue(); } }
-        disabled={ busy }
+        disabled={ busy || !price }
         busy={ busy }
       >
         { busy ? 'One moment…' : 'Checkout' }
       </CheckoutAction>
 
-      {/* Configured price and one supporting line are one canonical rail. */}
-      <p className="pbb-buy">
-        <span className="pbb-price" data-wc-no-translate="true">{ displayPrice ?? line.formattedPrice }</span>
+      <p className="pbb-buy" aria-live="polite">
+        { price ? <span className="pbb-price" data-wc-no-translate="true">{ formattedPrice }</span> : <span>{ loading ? 'Checking price…' : 'Price unavailable' }</span> }
       </p>
       <p className="pbb-offer-note">{ offerNote }</p>
 

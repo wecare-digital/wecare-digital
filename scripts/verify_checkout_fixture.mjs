@@ -652,7 +652,7 @@ async function runAppointmentGate(browser){
     const dropdown=page.locator('.ui-popover.public-checkout-select');
     const search=dropdown.locator('input');
     await search.waitFor({state:'visible'});
-    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'8px');
+    assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderRadius),'13px','Shared public picker shell radius');
     assert.equal(await dropdown.evaluate(el=>getComputedStyle(el).borderTopWidth),'3px');
     const shell=dropdown.locator('[data-public-picker-search]');
     assert.equal(await shell.locator(':scope > svg').count(),0,'No leading search icon');
