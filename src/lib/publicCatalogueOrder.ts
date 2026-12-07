@@ -29,6 +29,20 @@ export function buildPublicShopShelf(
     seen.add(row.slug);
     result.push(row);
   };
+  const roots: {link: NavLink; request: boolean}[] = [];
+  for (const column of columns) for (const section of column.sections) {
+    if (section.heading === 'Products' || section.heading === 'Request') {
+      for (const link of section.links) roots.push({link,request:section.heading === 'Request'});
+    } else if (section.heading === 'Refer & Earn') {
+      for (const link of section.links) if (link.label === 'Partner') roots.push({link,request:false});
+    }
+  }
+  const menuPaths = new Set<string>();
+  const collect = (link: NavLink) => {
+    if (link.href && !link.external) menuPaths.add(keyFor(resolveHref(link.label,link.href)));
+    for (const child of link.children || []) collect(child);
+  };
+  roots.forEach(({link})=>collect(link));
   const visit = (link: NavLink, family: string[], request: boolean) => {
     if (link.href && !link.external && link.href.startsWith('/') && !link.href.startsWith('//')) {
       const href = resolveHref(link.label, link.href);
@@ -43,18 +57,12 @@ export function buildPublicShopShelf(
       });
       // Existing tools nested under a menu destination stay next to their parent.
       if (!/[?#]/.test(key) && key !== '/orders') {
-        known.filter(row => keyFor(row.href).startsWith(key + '/')).forEach(add);
+        known.filter(row => keyFor(row.href).startsWith(key + '/') && !menuPaths.has(keyFor(row.href))).forEach(add);
       }
     }
     for (const child of link.children || []) visit(child, [...family,link.label], request);
   };
-  for (const column of columns) for (const section of column.sections) {
-    if (section.heading === 'Products' || section.heading === 'Request') {
-      for (const link of section.links) visit(link, [], section.heading === 'Request');
-    } else if (section.heading === 'Refer & Earn') {
-      for (const link of section.links) if (link.label === 'Partner') visit(link, [], false);
-    }
-  }
+  roots.forEach(({link,request})=>visit(link, [], request));
   // Contribution and any authoritative products not yet in the menu stay
   // discoverable. A new menu entry immediately moves its matching card.
   known.forEach(add);
