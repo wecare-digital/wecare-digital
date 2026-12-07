@@ -530,7 +530,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             box-shadow:none!important;
           }
           .ws-sidebar-search-input:focus-visible{
-            outline:2px solid var(--public-brand-green,#1a3a2a)!important;
+            outline:2px solid var(--public-brand-green)!important;
             outline-offset:-2px;
           }
           .ws-search-empty{
