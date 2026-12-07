@@ -171,6 +171,35 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   }
 }
 
+// The legal sidebar is narrower than the global menu, but its real controls
+// must share a row at supported viewport widths. Voice feedback can still use
+// a separate row; check the ordinary idle and populated toolbar here.
+async function assertLegalSearchToolbar(field, name) {
+  const geometry = await field.evaluate(el => {
+    const shell = el.parentElement;
+    const panel = el.closest('.lgd-toc');
+    const toolbar = panel.querySelector('.lgd-toc-search');
+    const toggle = panel.querySelector('.lgd-toc-summary');
+    const list = panel.querySelector('.lgd-toc-list');
+    const rect = node => node?.getBoundingClientRect();
+    const input = rect(el), frame = rect(shell), disclosure = rect(toggle), contents = rect(list);
+    const accessories = [...shell.querySelectorAll('button.public-search-clear,button.voice-search-mic')]
+      .filter(node => node.getClientRects().length).map(rect);
+    const centerY = r => (r.top + r.bottom) / 2;
+    return {
+      noLeadingIcon: toolbar.children.length === 1 && toolbar.firstElementChild === shell,
+      row: input.width > 0 && accessories.every(r => Math.abs(centerY(r) - centerY(input)) <= 2),
+      disclosure: disclosure.width >= 44 && disclosure.height >= 44
+        && Math.abs(centerY(disclosure) - centerY(input)) <= 4
+        && (frame.right <= disclosure.left + 1 || disclosure.right <= frame.left + 1),
+      contentsBelow: !contents?.height || contents.top >= frame.bottom - 1,
+    };
+  });
+  for (const [check, passed] of Object.entries(geometry)) {
+    assert.ok(passed, name + ': legal search toolbar ' + check + ' ' + JSON.stringify(geometry));
+  }
+}
+
 async function verifyMenu(page, name, width, height, touch) {
   const trigger = page.getByRole('button', {name: 'Open navigation', exact: true});
   const nav = page.getByRole('navigation', {name: 'Public navigation'});
@@ -822,10 +851,17 @@ try {
           if (route.input) {
             const field = page.locator(route.input);
             const clear = field.locator('..').getByRole('button', {name: 'Clear search', exact: true});
+            const legalRoute = route.name === 'terms' || route.name === 'privacy';
+            if (legalRoute) {
+              await assertLegalSearchToolbar(field, name + '-idle');
+              await page.locator('.lgd-toc-list').evaluate(list => { list.scrollTop = list.scrollHeight; });
+            }
             await field.fill(route.query);
             await clear.waitFor({state: 'visible', timeout: 10000});
-            if (route.name === 'terms' || route.name === 'privacy') {
+            if (legalRoute) {
               await page.getByRole('list', {name: 'Matching clauses'}).getByRole('link').first().waitFor({state: 'visible'});
+              await assertLegalSearchToolbar(field, name + '-populated');
+              await page.waitForFunction(() => document.querySelector('.lgd-toc-list')?.scrollTop === 0);
             }
             await page.screenshot({path: join(output, name + '-search.png')});
             const inputBox = await field.boundingBox();
@@ -836,6 +872,10 @@ try {
             await clear.click();
             assert.equal(await field.inputValue(), '');
             assert.ok(await field.evaluate(el => el === document.activeElement), name + ': focus not restored');
+            if (legalRoute) {
+              await assertLegalSearchToolbar(field, name + '-cleared');
+              await page.waitForFunction(() => document.querySelector('.lgd-toc-list')?.scrollTop === 0);
+            }
             await field.fill(route.query);
             await field.press('Escape');
             assert.equal(await field.inputValue(), '');
