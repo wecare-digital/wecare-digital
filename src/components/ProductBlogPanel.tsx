@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { BlogCard } from '../lib/public-blog';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
+import SearchMatchText from './SearchMatchText';
 import BlogTags from './BlogTags';
 import RssIcon from './RssIcon';
 import { PublicSearchAccessories } from './PublicSearchControls';
@@ -154,8 +155,8 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
               <li key={ card.slug } className="pbp-card" data-public-shelf-card=""
                 style={ { '--blog-card-fill': cardPaletteBySlug.get( card.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( card.slug )?.accent } as React.CSSProperties }>
                 <Link className="pbp-link" href={ `/post/${card.slug}/` } prefetch={ false }>
-                  <h3 className="pbp-title">{ card.title }</h3>
-                  { card.excerpt && <span className="pbp-excerpt">{ card.excerpt }</span> }
+                  <h3 className="pbp-title"><SearchMatchText text={ card.title } query={ query } /></h3>
+                  { card.excerpt && <span className="pbp-excerpt"><SearchMatchText text={ card.excerpt } query={ query } /></span> }
                 </Link>
                 <BlogTags tags={ cardTags( card ) } className="pbp-tagrow" />
               </li>

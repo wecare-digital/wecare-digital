@@ -139,13 +139,14 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
     assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgba(0, 0, 0, 0)',name+': brand lime active border');
-    assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(255, 255, 255)':'rgb(243, 249, 223)',name+': idle and active surfaces');
+    assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(235, 245, 210)':'rgb(243, 249, 224)',name+': idle and active surfaces');
     assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
-    if(geometry.focusVisible){assert.equal(geometry.shellOutlineStyle,'solid',name+': visible keyboard focus');assert.equal(geometry.shellOutline,'2px',name+': contrasting focus ring');}
+    assert.equal(geometry.shellOutlineStyle,'none',name+': no dark shell perimeter');
+    if(geometry.focusVisible){assert.match(geometry.focusShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/,name+': contrasting inner keyboard indicator');}
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
-      assert.equal(geometry.focusShadow,'none',name + ': no duplicate focus shadow');
+      if(!geometry.focusVisible)assert.equal(geometry.focusShadow,'none',name + ': no redundant pointer focus shadow');
       assert.equal(geometry.caretColor,'rgb(26, 58, 42)',name + ': visible forest typing caret');
     }
   } else if(geometry.focused) {
@@ -354,15 +355,16 @@ async function verifySupport(page, name, width, height) {
     return {
       color: style.outlineColor,
       outline:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:getComputedStyle(el).caretColor,
-      bg:style.backgroundColor,borderColor:style.borderTopColor,focusVisible:el.matches(':focus-visible'),
+      bg:style.backgroundColor,borderColor:style.borderTopColor,focusVisible:el.matches(':focus-visible'),inputShadow:getComputedStyle(el).boxShadow,
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
       shadow: style.boxShadow,
       forced: matchMedia('(forced-colors: active)').matches,
     };
   });
   if (!underline.forced) {
-    if(underline.focusVisible){assert.equal(underline.outlineStyle,'solid');assert.equal(underline.outline,'2px');}
-    assert.equal(underline.bg,'rgb(255, 255, 255)');
+    assert.equal(underline.outlineStyle,'none');
+    if(underline.focusVisible)assert.match(underline.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
+    assert.equal(underline.bg,'rgb(235, 245, 210)');
     assert.equal(underline.borderColor,'rgb(209, 244, 112)');
     assert.equal(underline.caretColor,'rgb(26, 58, 42)',name + ': visible language search caret');
     assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');

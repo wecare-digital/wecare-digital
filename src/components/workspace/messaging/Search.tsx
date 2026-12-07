@@ -69,9 +69,10 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </div>
             <style jsx>{ `
                 .se-wrap { padding: 20px; max-width: 800px; margin: 0 auto; }
-                .se-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px; border: 2px solid transparent; border-radius: var(--public-search-field-radius,10px); background: var(--public-search-field-surface,#f3f9df); font-size: var(--text-base); margin: 12px 0; }
-                .se-input:focus { background: #fff; border-color: var(--public-brand-lime,#d1f470); outline: 0; }
-                .se-input:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
+                .se-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px; border: 2px solid transparent; border-radius: var(--public-search-field-radius,10px); background: var(--public-search-field-surface,#f3f9e0); font-size: var(--text-base); margin: 12px 0; }
+                .se-input:focus { background: var(--public-search-active-surface,#ebf5d2); border-color: var(--public-brand-lime,#d1f470); outline: 0; }
+                .se-input:focus-visible { outline:0 none;box-shadow:inset 0 -2px 0 var(--public-brand-green); }
+                @media(forced-colors:active){.se-input:focus-visible{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}}
                 .se-section { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; color: ${colors.textMuted}; margin: 18px 0 6px; }
                 .se-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid ${colors.borderLight}; border-radius: 10px; margin-bottom: 6px; text-decoration: none; }
                 .se-row:hover { background: ${colors.bgHover}; }

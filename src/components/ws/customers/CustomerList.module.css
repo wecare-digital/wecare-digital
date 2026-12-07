@@ -104,7 +104,7 @@
 
 .primaryButton:focus-visible, .secondaryButton:focus-visible, .iconButton:focus-visible,
 .dangerButton:focus-visible, .rowMain:focus-visible, .tab:focus-visible,
-.activeTab:focus-visible, .searchBox input:focus-visible {
+.activeTab:focus-visible {
   outline: 2px solid var(--ws-green, #24533b);
   outline-offset: 2px;
 }
@@ -184,12 +184,12 @@
   border: 2px solid transparent;
   border-radius: var(--public-search-field-radius, 10px);
   color: var(--ws-muted, #787774);
-  background: var(--public-search-field-surface, #f3f9df);
+  background: var(--public-search-field-surface, #f3f9e0);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .searchBox:focus-within {
-  background: #fff;
+  background: var(--public-search-active-surface, #ebf5d2);
   border-color: var(--public-brand-lime, #d1f470);
   box-shadow: none;
 }
@@ -833,3 +833,7 @@
 @media (prefers-reduced-motion: reduce) {
   .statAction { transition: none; }
 }
+
+/* A focused search has a contrasting inner indicator rather than a dark frame. */
+.searchBox input:focus-visible { outline:0 none;box-shadow:inset 0 -2px 0 var(--ws-green, #24533b); }
+@media (forced-colors:active) { .searchBox input:focus-visible {outline:2px solid Highlight;outline-offset:-2px;box-shadow:none} }

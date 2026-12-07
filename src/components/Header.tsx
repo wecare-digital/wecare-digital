@@ -7,7 +7,8 @@ import { PublicSearchAccessories } from './PublicSearchControls';
 import { isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { menuAuthHref } from '../lib/customerMenuDestination';
 import { PUBLIC_NAV_COLUMNS as COLUMNS, type NavLink } from '../lib/publicNavigation';
-import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
+import { rankMenuNavigation, groupNavigationResults, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
+import SearchMatchText from './SearchMatchText';
 import { orderRequestForLabel, orderRequestMenuHref, stashOrderRequest, takeOrderRequest } from '../lib/orderRequestSelection';
 import {
   NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, MATERIAL_SECTION_ICON_LABELS,
@@ -32,24 +33,26 @@ import {
 interface SearchableNavLink extends NavLink {
   href: string;
   searchText: string;
+  group: string;
   description?: string;
   nested?: boolean;
 }
 
 const flattenMenuLinks = (): SearchableNavLink[] => {
   const result: SearchableNavLink[] = [];
-  const push = ( link: NavLink, inheritedTerms: string[], nested = false ) => {
+  const push = ( link: NavLink, inheritedTerms: string[], group: string, nested = false ) => {
     const terms = [ ...inheritedTerms, ...( link.searchTerms || [] ) ];
     if ( link.href ) {
       result.push( {
         ...link,
         href: link.href,
         nested,
+        group,
         description: NAV_DISCOVERY[ link.label ]?.[0],
         searchText: contentSearchText( [ link.label, ...terms, ...( NAV_DISCOVERY[ link.label ] || [] ) ] ),
       } );
     }
-    for ( const child of link.children || [] ) push( child, [ ...terms, link.label ], true );
+    for ( const child of link.children || [] ) push( child, [ ...terms, link.label ], link.label, true );
   };
 
   for ( const column of COLUMNS ) {
@@ -60,9 +63,10 @@ const flattenMenuLinks = (): SearchableNavLink[] => {
           href: section.headingHref,
           match: section.headingMatch,
           searchText: section.heading.toLocaleLowerCase(),
+          group: section.heading || 'Pages',
         } );
       }
-      for ( const link of section.links ) push( link, section.heading ? [ section.heading ] : [], section.nestedLinks === true );
+      for ( const link of section.links ) push( link, section.heading ? [ section.heading ] : [], section.heading || 'Pages', section.nestedLinks === true );
     }
   }
 
@@ -105,9 +109,10 @@ const Header: React.FC = () => {
   // search terms, so "Elsewhere" returns Visa, Trip and Activities without a dead parent link.
   const filtered = useMemo( () => (
     searching
-      ? rankNavigation( getMenuSearchLinks(), term, link => localizedSearchText[ menuSearchKey( link ) ] || '' )
+      ? rankMenuNavigation( getMenuSearchLinks(), term, link => localizedSearchText[ menuSearchKey( link ) ] || '' )
       : []
   ), [ localizedSearchText, searching, term ] );
+  const resultGroups = useMemo( () => groupNavigationResults( filtered, term ), [ filtered, term ] );
 
   // SupportWidget translates the public menu in-place after render. The canonical search graph
   // above deliberately stays English, so harvest the CURRENT rendered labels just before a query
@@ -480,21 +485,21 @@ const Header: React.FC = () => {
               </div>
               </div>
               <div className="nav-content" ref={ menuContentRef }>
-              {/* Flat results while searching: column headings over a filtered list
-                  describe categories that are no longer all present, which reads as
-                  missing items rather than as a narrowed list. */}
+              {/* Rank real destinations first, then group the matches by their source family. */}
               { searching && (
                 <>
                   <p className="nav-search-status" data-public-search-results="" role="status" aria-live="polite" aria-atomic="true">
                     { filtered.length } menu { filtered.length === 1 ? 'result' : 'results' }.
                   </p>
                   <div className="nav-results" data-public-search-results="">
-                  { filtered.map( link => (
+                  { resultGroups.map( group => <div key={ group.key } className="nav-result-group" role="group" aria-label={ group.heading }>
+                    <p className="nav-result-group-heading">{ group.heading }</p>
+                    { group.items.map( link => (
                     <a
                       key={ link.label + link.href }
                       href={ orderRequestMenuHref( link.label, link.href ) }
                       data-nav-search-key={ menuSearchKey( link ) }
-                      className={ `nav-item ${isActive( link ) ? 'active' : ''}`.trim() }
+                      className={ `nav-item ${isActive( link ) ? 'active' : ''} ${group.key === 'best' ? 'nav-result-best' : ''}`.trim() }
                       aria-current={ isActive( link ) ? 'page' : undefined }
                       onClick={ event => handleNavClick( event, link ) }
                     >
@@ -513,9 +518,9 @@ const Header: React.FC = () => {
                           <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } />
                         </svg>
                       ) }
-                      <span className="nav-item-label">{ link.label }{ link.description && <span className="nav-result-description">{ link.description }</span> }</span>
+                      <span className="nav-item-label"><SearchMatchText text={ link.label } query={ query } />{ link.description && <span className="nav-result-description"><SearchMatchText text={ link.description } query={ query } /></span> }</span>
                     </a>
-                  ) ) }
+                  ) ) }</div> ) }
                   { !filtered.length && <div className="nav-empty" role="status"><p>No matching page.</p></div> }
                   </div>
                 </>
@@ -934,7 +939,11 @@ const Header: React.FC = () => {
            wider than a third and push the others narrow. */
         .nav-cols{display:grid;grid-template-columns:repeat(var(--nav-columns,3),minmax(0,1fr));gap:8px 20px;align-items:start}
         .nav-col{display:flex;flex-direction:column;gap:10px;min-width:0}
-        .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:4px}
+        .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px}
+        .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+        .nav-result-group-heading{margin:4px 12px;font:600 var(--public-supporting-size)/var(--public-body-leading) var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
+        .nav-results .nav-item{font-family:var(--font-sans);font-weight:600;letter-spacing:var(--public-body-tracking)}
+        .nav-results .nav-result-best:not(.active){background:var(--public-search-field-surface)}
 
         /* 12px/500 muted, matching the language panel's group label. A heading over
            menu items must read as a category and not as a disabled item, which is why

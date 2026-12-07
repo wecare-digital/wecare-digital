@@ -162,10 +162,10 @@ try{
         const search=nav.getByRole('searchbox',{name:'Search navigation'});
         assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px','search-only radius');
         const field=nav.locator('.nav-search-field');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 223)','Shared pale-lime idle search');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Shared pale-lime idle search');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).borderRadius),'10px','Shared outer field radius');
         await search.focus();
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)','Shared white active field');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(235, 245, 210)','Shared tonal active field');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(209, 244, 112)','Shared active perimeter');
         await search.evaluate(el=>el.blur());
         const body=nav.locator('.nav-content');
@@ -178,7 +178,13 @@ try{
         });
         if(stationary.moved)assert.ok(stationary.delta<1,'Search remains stationary while the menu body scrolls');
         await search.fill('Visa');
-        await nav.getByRole('link',{name:'Visa',exact:true}).waitFor({state:'visible'});
+        const best=nav.getByRole('group',{name:'Best match',exact:true});
+        await best.locator('a[href="/elsewhere/visa/"]').waitFor({state:'visible'});
+        assert.equal(await best.locator('mark.public-search-match').first().textContent(),'Visa','Literal search highlighting');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No dark selection perimeter');
+        assert.match(await search.evaluate(el=>getComputedStyle(el).fontFamily),/Inter/,'Homepage font family');
+        await search.fill('how do I track my order');
+        await nav.getByRole('group',{name:'Best match',exact:true}).locator('a[href="/orders/"]').waitFor({state:'visible'});
         assert.equal(await body.evaluate(el=>el.scrollTop),0,'New query starts at the first result');
         await search.fill('');
         await search.evaluate(el=>el.blur());
@@ -202,7 +208,7 @@ try{
           });
           const row=await nav.locator('.nav-row-chevron').first().evaluate(svg=>({d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),fill:getComputedStyle(svg).fill}));
           assert.equal(style.radius,'10px');
-          assert.equal(style.background,'rgb(243, 249, 223)');
+          assert.equal(style.background,'rgb(243, 249, 224)');
           assert.equal(style.glyphRadius,'50%');
           assert.equal(style.glyphBackground,'rgb(209, 244, 112)');
           assert.equal(style.label,'More products');

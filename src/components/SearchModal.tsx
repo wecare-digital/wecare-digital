@@ -421,13 +421,15 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           background:var(--public-search-field-surface);
         }
         .search-overlay .search-input-wrapper:focus-within{
-          background:#fff;
+          background:var(--public-search-active-surface);
           border-color:var(--public-brand-lime);
         }
 
         .search-overlay .search-close{grid-column:3;min-height:44px;min-width:44px;padding:8px;border:0;border-radius:var(--public-control-radius);background:transparent;color:var(--public-brand-green);font:inherit;font-weight:600;cursor:pointer}
         .search-overlay .search-close:hover{background:var(--public-hover-surface)}
-        .search-overlay .search-close:focus-visible,.search-overlay .search-input-wrapper input:focus-visible{outline:2px solid var(--public-brand-green)!important;outline-offset:-2px}
+        .search-overlay .search-close:focus-visible{outline:2px solid var(--public-brand-green)!important;outline-offset:-2px}
+        .search-overlay .search-input-wrapper input{font-family:var(--font-sans);font-weight:var(--public-body-weight);letter-spacing:var(--public-body-tracking)}
+        .search-overlay .search-input-wrapper input:focus-visible{outline:0 none!important;box-shadow:inset 0 -2px 0 var(--public-brand-green)!important}
         .search-overlay .search-status{margin:0;padding:10px 18px;font-size:var(--text-sm);color:var(--public-muted);overflow-wrap:anywhere}
 
         .search-overlay .search-input-wrapper input{
@@ -622,7 +624,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             border-color:CanvasText;
           }
           .search-overlay .search-result-item.selected{outline:2px solid Highlight;outline-offset:-2px}
-          .search-overlay .search-close:focus-visible,.search-overlay .search-input-wrapper input:focus-visible{outline-color:Highlight!important}
+          .search-overlay .search-close:focus-visible,.search-overlay .search-input-wrapper input:focus-visible{outline:2px solid Highlight!important;outline-offset:-2px;box-shadow:none!important}
         }
       `}</style>
     </div>
