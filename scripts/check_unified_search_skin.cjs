@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+const tokens = read('src/styles/tokens.css');
+const css = read('src/styles/public-interactions.css');
+const block = selector => {
+  const start = css.indexOf(selector + ' {');
+  assert.ok(start !== -1, 'Missing shared selector: ' + selector);
+  return css.slice(start, css.indexOf('}', start));
+};
+assert.match(tokens, /--public-search-field-radius:\s*10px\s*;/, 'Search-only corner radius');
+assert.match(tokens, /--public-search-field-surface:\s*#f3f9df\s*;/i, 'Pale lime resting surface');
+for (const selector of ['[data-public-search-field]', '[data-public-picker-search]']) {
+  const idle = block(selector);
+  assert.match(idle, /border-radius:\s*var\(--public-search-field-radius\)/, selector + ' radius');
+  assert.match(idle, /background:\s*var\(--public-search-field-surface\)/, selector + ' idle color');
+  assert.match(idle, /border:\s*2px solid transparent/, selector + ' stable border geometry');
+  assert.match(idle, /box-shadow:\s*none/, selector + ' flat resting state');
+  const active = block(selector + ':focus-within');
+  assert.match(active, /border-color:\s*var\(--public-brand-lime\)/, selector + ' active lime border');
+  assert.match(active, /background:\s*var\(--public-bg\)/, selector + ' active white surface');
+}
+const mic = block('[data-public-search-field] > button.voice-search-mic');
+assert.match(mic, /border-radius:\s*50%/, 'Circular microphone');
+assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microphone fill');
+console.log('Unified search skin source contract passed.');
