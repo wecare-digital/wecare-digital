@@ -6,7 +6,8 @@ import RotatingHero from '../../components/RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutStatus from './status';
 import CheckoutActive from '../../components/cart/CheckoutActive';
-import { requestHref } from '../../lib/orderActionRoute';
+import { requestHref, requestSignInHref } from '../../lib/orderActionRoute';
+import { getSession, restoreSession } from '../../lib/customerAuth';
 import { discardBasketToken } from '../../lib/whatsappBasket';
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, checkoutStatusHref, resolveCheckoutRoute, type CheckoutRoute } from '../../lib/checkoutRoute';
 
@@ -16,7 +17,9 @@ export default function CheckoutPage (): React.ReactElement {
   const [ screen, setScreen ] = useState<Exclude<CheckoutRoute, { kind: 'recover' | 'request' | 'due' }> | null>( null );
   useEffect( () => {
     if ( !router.isReady ) return;
+    let revision = 0;
     const update = () => {
+      const current = ++revision;
       const route = resolveCheckoutRoute( window.location.search, window.location.hash );
       // A legacy auth return is single-use and may only restore on a bare
       // checkout. An explicit current selection supersedes an old tab hint.
@@ -42,16 +45,21 @@ export default function CheckoutPage (): React.ReactElement {
       // original-invoice forms now resolve to the single Request pathname.
       if ( route.kind === 'request' || route.kind === 'due' ) {
         setScreen( null );
-        window.location.replace( requestHref( route.kind === 'request'
+        const selection = route.kind === 'request'
           ? { action: route.service, order: route.number }
-          : { action: 'review-pay', invoice: route.invoiceId } ) );
+          : { action: 'review-pay' as const, invoice: route.invoiceId };
+        void ( async () => {
+          const session = getSession() || await restoreSession().catch( () => null );
+          if ( current !== revision ) return;
+          window.location.replace( session ? requestHref( selection ) : requestSignInHref( selection ) );
+        } )();
         return;
       }
       setScreen( route );
     };
     const timer = window.setTimeout( update, 0 );
     window.addEventListener( 'hashchange', update );
-    return () => { window.clearTimeout( timer ); window.removeEventListener( 'hashchange', update ); };
+    return () => { revision++; window.clearTimeout( timer ); window.removeEventListener( 'hashchange', update ); };
   }, [ router.isReady, router.asPath ] );
   if ( screen === null ) return (
     <>

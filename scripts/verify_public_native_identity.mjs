@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const read=p=>fs.readFileSync(p,'utf8');
+const id=process.env.WECARE_PUBLIC_APP_ID||'';
+const androidId=read('android/app/build.gradle').match(/applicationId\s+["']([^"']+)["']/)?.[1]||null;
+const androidLabel=read('android/app/src/main/res/values/strings.xml').match(/<string name="app_name">([^<]+)<\/string>/)?.[1]||null;
+const iosIds=[...new Set([...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?\s*;/g)].map(m=>m[1]))];
+const iosLabel=read('ios/App/App/Info.plist').match(/<key>CFBundleDisplayName<\/key>\s*<string>([^<]+)<\/string>/)?.[1]||null;
+const failures=[];
+if(!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/.test(id)||['wecare.digital','digital.wecare.stackcrm'].includes(id))failures.push('Approved distinct WECARE_PUBLIC_APP_ID missing or invalid.');
+if(androidId!==id||androidLabel!=='WECARE.DIGITAL')failures.push('Android project is not the approved public app.');
+if(!iosIds.includes(id)||iosIds.some(v=>['wecare.digital','digital.wecare.stackcrm'].includes(v))||iosLabel!=='WECARE.DIGITAL')failures.push('iOS project is not the approved public app.');
+const result={approvedPublicId:id||null,androidId,androidLabel,iosIds,iosLabel,bundledLocalExport:read('capacitor.public.config.ts').includes("webDir: 'out'"),relativeAuth:read('src/pages/auth.tsx').includes('/auth/state')&&read('src/lib/customerAuth.ts').includes('/api/ecommerce/customer-session'),identityPassed:failures.length===0,actualNativeAuthVerified:false,actualDeviceVerified:false,failures};
+fs.mkdirSync('native-qa-evidence',{recursive:true});
+fs.writeFileSync('native-qa-evidence/identity.json',JSON.stringify(result,null,2));
+console.log(JSON.stringify(result,null,2));
+assert.equal(failures.length,0,failures.join('\n'));

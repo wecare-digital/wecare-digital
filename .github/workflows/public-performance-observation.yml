@@ -1,10 +1,6 @@
 name: Production public performance observation
-on:
-  pull_request:
-    branches: [wecare.digital]
-    paths:
-      - '.github/workflows/public-performance-observation.yml'
-      - 'scripts/measure_live_public_performance.mjs'
+# Live production observation is an explicit, revision-pinned diagnostic, never PR preflight.
+'on':
   workflow_dispatch:
     inputs:
       production_revision:
@@ -18,8 +14,9 @@ jobs:
     name: Anonymous live production lab
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    if: github.ref == 'refs/heads/wecare.digital'
     env:
-      PUBLIC_QA_REVISION: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.production_revision }}
+      PUBLIC_QA_REVISION: ${{ inputs.production_revision }}
       PUBLIC_QA_OUTPUT: ${{ runner.temp }}/live-public-performance
     steps:
       - uses: actions/checkout@v6
@@ -28,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
+      - name: Confirm requested revision is deployed before installing browser
+        run: |
+          set -euo pipefail
+          [[ "$PUBLIC_QA_REVISION" =~ ^[a-f0-9]{40}$ ]]
+          node --input-type=module -e 'import {verifyQaRevision,canonicalOrigin} from "./scripts/public_qa_origin.mjs"; await verifyQaRevision(canonicalOrigin,process.env.PUBLIC_QA_REVISION);'
       - name: Install isolated Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/live-perf-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1

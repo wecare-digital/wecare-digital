@@ -3,7 +3,7 @@
  *
  * If a customer already has a live access token, do not navigate to /orders/
  * just to send the invitation. On a missing/expired token, preserve the
- * existing one-use Orders -> /auth handoff. This path never retries or sends
+ * selected website form and go directly to Auth if needed. This path never retries or sends
  * from a URL, page view, prefetch or background effect.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,7 +11,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
 import { useOptionalToastContext } from '../contexts/ToastContext';
 import { customerMenuNotice } from '../lib/customerMenuNotices';
-import { sendCustomerMenuAction, stashCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
+import { sendCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
+import { requestHref, requestSignInHref } from '../lib/orderActionRoute';
 import type { CustomerMenuAction } from '../lib/customerMenuActions';
 
 // Header and Stay connected can coexist in one tree. A second tap anywhere
@@ -47,13 +48,18 @@ export function useCustomerMenuQuickSend () {
       try {
         // Dynamic import keeps customer Cognito/auth code out of every public
         // page's initial JS. Only this real click can load the helper.
-        const { getSession, clearSession } = await import( '../lib/customerAuth' );
+        const { getSession, restoreSession, clearSession } = await import( '../lib/customerAuth' );
         const session = getSession();
+        const selection = { action };
         if ( !session ) {
-          // No API request has happened: the original one-use handoff is safe.
+          // A persisted sign-in may be valid even after a full page load. Do
+          // not extend the existing direct-send boundary to restored sessions:
+          // continue to the selected website form, without an intermediate Orders page.
+          const restored = await restoreSession().catch( () => null );
           publicToast?.hideToast( pendingToast );
-          stashCustomerMenuAction( action );
-          window.location.assign( '/orders/' );
+          if ( !mounted.current ) return;
+          void takeCustomerMenuAction();
+          window.location.assign( restored ? requestHref( selection ) : requestSignInHref( selection ) );
           return;
         }
         // A newer direct click supersedes any previously queued but unsent
@@ -64,13 +70,12 @@ export function useCustomerMenuQuickSend () {
         if ( !mounted.current ) return;
         if ( outcome.kind === 'expired' ) {
           // A 401 is a definitive *authorization refusal*, not Meta acceptance.
-          // Clear the unusable token BEFORE the auth handoff: going to Orders
-          // with the same token would immediately replay this one-use action.
-          // No send occurs again until the customer completes fresh sign-in.
+          // Clear the unusable token BEFORE the direct Auth handoff. No
+          // automatic retry or replay of the failed invitation.
           publicToast?.hideToast( pendingToast );
           clearSession();
-          stashCustomerMenuAction( action );
-          window.location.assign( '/auth?return=/orders/' );
+          void takeCustomerMenuAction();
+          window.location.assign( requestSignInHref( selection ) );
           return;
         }
         if ( outcome.kind === 'accepted' ) {
