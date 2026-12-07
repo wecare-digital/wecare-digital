@@ -176,5 +176,5 @@ test('trace captures the actual active word and both inline target colours',()=>
   {word:'one',tint:'rgb(254, 243, 199)',dot:'rgb(240, 168, 24)'},
   {word:'two',tint:'rgb(237, 233, 254)',dot:'rgb(152, 73, 232)'},
   {word:'three',tint:'rgb(224, 247, 200)',dot:'rgb(61, 163, 90)'},
-  {word:'four',tint:'rgb(229, 231, 235)',dot:'rgb(55, 65, 81)'},
+  {word:'four',tint:'rgb(219, 234, 254)',dot:'rgb(37, 99, 235)'},
 ],['one','two','three','four']));
