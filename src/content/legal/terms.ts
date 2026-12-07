@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const TERMS_UPDATED = '2026-11-30';
+export const TERMS_UPDATED = '2026-12-07';
 
 export const TERMS_INTRO: string[] = [
   'These Terms of Service govern your use of the websites, apps, products and services offered under the WECARE.DIGITAL name (the "Services").',
@@ -122,6 +122,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Prices vary between Services.',
       'Depending on the transaction, the total may include the product price, a service fee, applicable taxes, delivery charges, booking charges, platform or facilitation charges, customisation charges, processing charges, or another charge we disclose.',
       'We disclose the compulsory charges before you finally confirm the transaction.',
+      'For Shop purchases that use our GST-exclusive catalogue prices, the checkout calculates the total from the item subtotal, applicable supply GST, any Delight reduction, the applicable Express charge, any convenience fee and GST on that fee. The Express charge is applied once to an eligible basket, not separately to each item or quantity. Some services require a separate checkout. The confirmed payment breakdown, not a catalogue base price alone, determines the amount payable.',
       'We may change prices and fees for future transactions.',
       'We do not increase an accepted price without your express agreement, except where required by law. If a material pricing error prevents fulfilment on the agreed terms, we contact you and provide any cancellation or refund remedy required by law.',
       'We do not manipulate prices to obtain unreasonable profits or discriminate arbitrarily between consumers of the same class. When a price reduction is announced, the reduced price and the legally required prior price are disclosed; under the applicable 2026 amendment, the prior price is the lowest price of that good or service during the 30 days preceding the announcement.',
@@ -263,6 +264,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     number: '15.1', heading: 'Tracking and rescheduling', id: 's15-1',
     paragraphs: [
       'Where available, you can track orders and deliveries, request collection or amendments, submit documents, access shared files and leave reviews through the Platform or customer care.',
+      'Shipment tracking itself is free. A separately requested pickup, document-handling or other paid service is a different transaction with its own disclosed price and fulfilment terms.',
       'Any delivery date, dispatch window or turnaround time we show is an estimate unless we expressly say it is guaranteed, and it can be affected by stock, customisation, the destination, a third-party carrier, or circumstances beyond our reasonable control. Section 36 applies to events outside anyone\'s control.',
       'Where a delivery, dispatch or appointment can be rescheduled or cancelled, the conditions for doing so - including any cut-off, any missed-slot consequence and any charge - are the ones disclosed for that service and in section 16 for scheduled services. Please give us a complete and accurate address, contact number and any access or delivery instructions; a failed or missed delivery caused by details that are wrong, incomplete or out of date may lead to a re-delivery attempt, a charge, or a return, as disclosed for that service.',
       'Report failed, missed or materially delayed deliveries, loss or damage. The relevant service and carrier conditions apply, with refunds and remedies handled under section 14 and applicable law.',
@@ -314,6 +316,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     number: '20', heading: 'Digital products and digital services', id: 's20',
     paragraphs: [
       'Some Services include downloadable or online content, virtual services, digital materials, software-enabled features and online programmes.',
+      'Using a free information page or browser-based tool does not itself create a payment or delivery obligation. A separate catalogue entry or reference does not turn free use into a paid transaction. MatterCount tools provide estimates, draft records and preparation support from the information you enter; they do not certify compliance, establish official acceptance or replace independent professional verification. Save exported files if you need to retain your work.',
       'Buying access does not transfer ownership of the underlying intellectual property unless we expressly say it does.',
       'Do not reproduce, redistribute, resell, commercially exploit or publicly distribute digital materials unless we expressly authorise it.',
       'Cancellation and refund eligibility may change once digital access, download, activation or performance begins. That is subject to the law and to any Service-Specific Terms we disclosed before you bought.',
@@ -334,8 +337,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
     
     number: '21.1', heading: 'WECARE.DIGITAL gift card conditions', id: 's21-1',
     paragraphs: [
-      'You may buy a WECARE.DIGITAL gift card, receive one as a gift, or receive one through a promotion or as an agreed alternative to a monetary refund. When we issue or sell a gift card, we activate it and tell you its available value in Indian rupees and the applicable conditions.',
-      'You can redeem a gift card at checkout for eligible WECARE.DIGITAL products and services, up to its available balance.',
+      'Where a WECARE.DIGITAL gift card is expressly offered, you may buy one, receive one as a gift, or receive one through a promotion or as an agreed alternative to a monetary refund. When we issue or sell a gift card, we activate it and tell you its available value in Indian rupees and the applicable conditions.',
+      'Where gift-card redemption is expressly available, a gift card may be redeemed for eligible WECARE.DIGITAL products and services up to its available balance. These conditions do not mean that gift-card purchase, a coupon facility or redemption is available on every checkout.',
       'If the gift-card balance is less than the amount due, pay the difference using another accepted method. Any unused balance remains available for later eligible purchases, subject to its disclosed validity.',
       'Gift cards may have disclosed validity, expiry, minimum-order, product or other restrictions. Store credit issued under section 14 is valid for 30 calendar days as described in section 14.2.',
       'Keep a gift-card code secure and treat it like cash: anyone with the code may be able to redeem it. Tell us promptly if you believe a code has been lost, stolen, exposed or used without your authorisation, and we will take reasonable steps - which may include suspending the code while we investigate - but we cannot always recover a balance already spent by someone who had the code. We may void, suspend or reverse a gift card obtained or used through fraud, error (including a gift card issued more than once), misuse of automated tools or another material breach of these Terms.',
@@ -473,7 +476,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Some articles offer an optional voluntary contribution to support editorial work ("Contribute"). Contributions do not purchase goods or services, and access is unaffected by the decision to contribute.',
       'A contribution does not constitute an investment, equity, loan, security, deposit, subscription or donation to a registered charity, and tax deductibility is not assured. It creates no employment, partnership, shareholder or agency relationship, ownership, revenue share, control or other interest in WECARE.DIGITAL BHARATWORKS or its work.',
       'A contribution confers no entitlement to commission, edit, approve, remove or influence published content and creates no editorial, advisory or professional relationship. Editorial decisions remain with WECARE.DIGITAL; section 31.1 applies.',
-      'Where contributions are offered, the contributor selects an amount confirmed in Indian rupees. Payments are processed under section 12, with no additional contribution fee charged by WECARE.DIGITAL. A contribution creates no purchase, order or delivery obligation.',
+      'Where Contribute is offered, it uses a fixed total in Indian rupees shown before you authorise payment, rather than an amount you enter yourself. That total includes the applicable charges and taxes shown in the payment breakdown; no additional amount is added beyond the confirmed total. Payments are processed under section 12. A contribution creates no purchase or delivery obligation.',
       'If a payment does not complete, is declined, or fails verification, no contribution is taken. A successfully processed voluntary contribution is generally non-refundable; however, we will review and, where appropriate, refund or reverse a contribution that was taken in error, duplicated, taken without authorisation, or taken through fraud, and we may reverse or decline a contribution we reasonably believe to be fraudulent. If you raise a chargeback or payment dispute, section 14.12 applies.',
     ],
   },

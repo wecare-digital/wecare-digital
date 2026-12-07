@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const PRIVACY_UPDATED = '2026-11-30';
+export const PRIVACY_UPDATED = '2026-12-07';
 
 export const PRIVACY_INTRO: string[] = [
   'This policy explains what personal data WECARE.DIGITAL collects, why we collect it, who we share it with, how long we keep it, and what you can ask us to do about it.',
@@ -51,6 +51,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'Depending on the service this can include documents, photographs, forms, application details, appointment information, instructions, preferences, identity or eligibility evidence, professional-service information, travel details, and anything else needed to complete your request.',
       'Some services may require sensitive information, including health records, financial information, identity documents or confidential consultation details. We collect it only where necessary for a lawful purpose and obtain prior consent in the legally required form where applicable. Additional service-specific privacy notices may apply.',
+      'The free MatterCount energy calculator, CBAM supplier pack, permit tracker and Scope 1 and 2 inventory process the information you enter or import in your browser. These tools do not send those entries to our servers or persist them on our behalf. Save any export you want to keep; you control the files you save or share. Browser notification permission for the permit tracker is optional and its notifications are local. General website usage and analytics data remain subject to sections 3.5, 3.7 and 12.',
     ],
   },
   {
@@ -279,6 +280,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     number: '20', heading: 'Your contact preferences', id: 's20',
     paragraphs: [
       'You can manage communication preferences through the platform, an unsubscribe link, your device settings, or by contacting us.',
+      'To respect and demonstrate your communication choices, we may retain evidence of consent or withdrawal, including the communication channel, purpose, source, date and time, status, any evidence reference and applicable expiry. We use this information to apply your preferences and meet applicable record-keeping requirements, subject to section 15.',
       'Opting out of marketing does not stop messages needed for your account, order, booking, payment, security or complaint.',
     ],
   },
