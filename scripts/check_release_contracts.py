@@ -24,6 +24,7 @@ CHECKS = (
     "check_export_link_review.mjs",
     "check_export_editorial_text.mjs",
     "check_public_controls_contract.cjs",
+    "check_intelligent_search.mjs",
     "check_public_presentation_contract.cjs",
     "check_home_palette.mjs",
     "check_neutral_status_contract.cjs",
