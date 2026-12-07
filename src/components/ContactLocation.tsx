@@ -841,9 +841,13 @@ const ContactLocation: React.FC = () => {
            768px the header is still 108px tall, so the desktop offset must still apply. */
         @media(max-width:767px){
           .cl,.cl-h2,.cl-map{scroll-margin-top:112px}
-          /* A taller map leaves usable space below the address/weather overlay.
+          /* The pin's tip is at the map centre. On phones the 155px address card at the top
+             covered it, so the card moves to the bottom edge (free now that the Google credit
+             strip is hidden) and the map is at least 360px tall, which leaves both the pin
+             (centre-52px..centre) and the card (bottom 16px) clear of each other at 320-767px.
              Reserve the same geometry for the deferred pin, keyed map and iframe. */
-          .cl-map{aspect-ratio:auto;height:clamp(300px,90vw,380px);box-sizing:border-box}
+          .cl-map{aspect-ratio:auto;height:clamp(360px,92vw,400px);box-sizing:border-box}
+          .cl-card{top:auto;bottom:16px}
         }
       `}</style>
     </section>
