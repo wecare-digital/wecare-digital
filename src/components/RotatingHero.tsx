@@ -143,9 +143,11 @@ interface RotatingHeroProps {
   homeRhythm?: boolean;
   /** Shared approved mobile scale; explicit legacy opt-out remains available. */
   enlargedMobileType?: boolean;
+  /** Keep the fully painted first frame for time-sensitive task pages. */
+  animateEntrance?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true, animateEntrance = true } ) => {
   /**
    * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
    * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
@@ -154,6 +156,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
   const [ phase, setPhase ] = useState<'final' | 'armed' | 'shown'>( 'final' );
 
   useEffect( () => {
+    if ( !animateEntrance ) return;
     // THE ENTRANCE IS OPT-IN, NOT OPT-OUT, and this was a real defect on twelve pages.
     //
     // The shutter used to default to scaleX(1) - a white panel covering the pill's tint - and
@@ -205,7 +208,9 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
       window.clearTimeout( start );
       window.clearTimeout( reveal );
     };
-  }, [] );
+  }, [ animateEntrance ] );
+
+  const entrancePhase = animateEntrance ? phase : 'final';
 
   // The landmark and the heading level move together: a subordinate hero is a section of
   // someone else's page, so it must not claim either role. Styling is by class throughout, so
@@ -224,8 +229,8 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
     ].filter( Boolean ).join( ' ' ) } aria-label={ ariaLabel }>
       <div className={ [
         'rh-layout',
-        phase === 'armed' || phase === 'shown' ? 'is-armed' : '',
-        phase === 'shown' ? 'show' : '',
+        entrancePhase === 'armed' || entrancePhase === 'shown' ? 'is-armed' : '',
+        entrancePhase === 'shown' ? 'show' : '',
       ].filter( Boolean ).join( ' ' ) }>
         <div className={ visual ? 'rh-split' : undefined }>
           <div className="rh-hero">
@@ -244,7 +249,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
               <Head className="rh-head rh-title">{ frame }</Head>
               <div className="rh-head rh-head-rotate rh-decoration">
                 { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                <RotatingPill key={ pillKey } words={ words } phase={ entrancePhase } />
               </div>
             </>
           ) : (
@@ -253,7 +258,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                 <>
                   <span className="rh-head-line rh-head-inline-rotate">
                     <span>{ frame }</span>
-                    <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                    <RotatingPill key={ pillKey } words={ words } phase={ entrancePhase } />
                   </span>
                   { secondLine && <span className="rh-head-line">{ secondLine }</span> }
                 </>
@@ -262,7 +267,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
                   <span className="rh-head-line">{ frame }</span>
                   <span className="rh-head-line rh-head-rotate">
                     { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                    <RotatingPill key={ pillKey } words={ words } phase={ phase } />
+                    <RotatingPill key={ pillKey } words={ words } phase={ entrancePhase } />
                   </span>
                 </>
               ) }

@@ -1494,6 +1494,13 @@ async function verifyDirectPublicNavigation() {
         return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
       });
       const page=await context.newPage();
+      // Record transient re-arming, not just the class present at one screenshot.
+      await page.addInitScript(()=>{
+        window.__qaEntranceReplayed=false;
+        const inspect=()=>{if(document.querySelector('.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed'))window.__qaEntranceReplayed=true;};
+        new MutationObserver(inspect).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+        inspect();
+      });
       const select=async label=>{
         await page.getByRole('button',{name:'Open navigation',exact:true}).click();
         const nav=page.getByRole('navigation',{name:'Public navigation'});
@@ -1503,6 +1510,7 @@ async function verifyDirectPublicNavigation() {
       await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
       await page.locator('h1.home-head .rp-cyc-word.on').waitFor({state:'visible'});
       assert.equal(await page.locator('h1.home-head .rp-mark.is-armed').count(),0);
+      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Home never replays its entrance');
       await select('Visa');
       await page.waitForURL(url=>url.pathname==='/elsewhere/visa/');
       await select('Home');
@@ -1530,6 +1538,7 @@ async function verifyDirectPublicNavigation() {
       await page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Sign in'&&!button.disabled));
       assert.equal(await phone.inputValue(),'9000000000','Typing is retained during bootstrap retry');
       assert.equal(authReads,2,'Only protected navigation and its explicit retry initialize Auth');
+      assert.equal(await page.evaluate(()=>window.__qaEntranceReplayed),false,'Auth never replays its entrance during startup or retry');
       assert.equal(mutations,0,'No real OTP or customer operation');
       console.log(JSON.stringify({engine,directPublicNavigation:true,firstPaintAuth:true,syntheticOnly:true}));
     } finally {releaseState();await context.close();}

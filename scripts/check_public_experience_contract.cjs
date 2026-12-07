@@ -109,3 +109,6 @@ assert.ok(authPage.includes("!step || step.phase === 'phone'") && authPage.inclu
 assert.ok(authPage.includes('setStartupAttempt( n => n + 1 )') && authPage.includes('controller.abort()') && !authPage.includes('window.location.reload()'), 'Auth retries in place and cancels obsolete requests');
 const homePage = read('src/pages/index.tsx');
 assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } phase="final" />') && !homePage.includes("setPhase( 'armed' )"), 'Home never replays an intro shutter after first paint');
+
+assert.ok(authPage.includes('animateEntrance={ false }') && read('src/components/RotatingHero.tsx').includes('if ( !animateEntrance ) return;'), 'Auth stays visually settled without replaying the hero entrance');
+assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');

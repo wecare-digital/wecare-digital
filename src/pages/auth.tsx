@@ -164,9 +164,15 @@ const AuthPage: React.FC = () => {
           }
         }
         const url = '/auth/state' + ( query.size ? `?${query.toString()}` : '' );
-        const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
-        const next = await response.json() as AuthStep;
-        if ( !response.ok ) throw new Error( 'start' );
+        // Bound the read-only challenge bootstrap. A stalled connection must
+        // return to the same editable form, never leave Sign in disabled forever.
+        const deadline = window.setTimeout( () => controller.abort(), 15000 );
+        let next: AuthStep;
+        try {
+          const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
+          if ( !response.ok ) throw new Error( 'start' );
+          next = await response.json() as AuthStep;
+        } finally { window.clearTimeout( deadline ); }
         if ( next.redirect ) {
           if ( cancelled ) return;
           if ( website ) {
@@ -335,6 +341,7 @@ const AuthPage: React.FC = () => {
         frame={ review ? 'Customer details' : 'Sign in' }
         decorativeRotation
         words={ PUBLIC_TASK_HERO_WORDS.auth }
+        animateEntrance={ false }
         mobileFoundation
         compact
       >
