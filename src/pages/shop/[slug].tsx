@@ -56,20 +56,22 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
     || ( product.variants?.length === 1 ? product.variants[ 0 ]?.id : undefined );
 
   const contribution = product.id === CONTRIBUTION_PRODUCT_ID;
-  const chosenVariant = variantId || analyticsVariant || '';
+  const chosenVariant = (product.variants?.length || 0) > 1 ? variantId : analyticsVariant || '';
   const livePrice = useProductCataloguePrice( product.slug, chosenVariant, contribution );
   const formattedPrice = livePrice.state === 'ready' ? livePrice.formattedPrice : '';
 
+  const viewed = React.useRef<string | null>( null );
   React.useEffect( () => {
-    if ( contribution || !analyticsVariant || !formattedPrice ) return;
+    if ( contribution || !chosenVariant || !formattedPrice || viewed.current === chosenVariant ) return;
+    viewed.current = chosenVariant;
     trackMetaViewContent( {
       productId: checkoutLine?.productId || product.id,
-      variantId: analyticsVariant,
+      variantId: chosenVariant,
       name: product.name,
       value: rupeesFromFormattedPrice( formattedPrice ),
       currency: product.currency || 'INR',
     } );
-  }, [ analyticsVariant, checkoutLine, product, contribution, formattedPrice ] );
+  }, [ chosenVariant, checkoutLine, product, contribution, formattedPrice ] );
 
   const onCheckout = useCallback( async (): Promise<void> => {
     if ( busy || !formattedPrice ) return;
@@ -173,7 +175,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               Checkout
             </CheckoutAction>
 
-            <p className="shopd-price" data-wc-no-translate="true">{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) } { formattedPrice && <span>{ contribution ? 'total' : 'base price' }</span> }</p>
+            <p className="shopd-price" role="status">{ formattedPrice ? <><span data-wc-no-translate="true">{ formattedPrice }</span> <span>{ contribution ? 'Total' : 'Base price' }</span></> : ((product.variants?.length || 0) > 1 && !chosenVariant ? 'Select an option' : livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable') }</p>
             { formattedPrice && !contribution && <p className="shopd-offer-note">One-time purchase</p> }
 
             <div className="shopd-policy-wrap">

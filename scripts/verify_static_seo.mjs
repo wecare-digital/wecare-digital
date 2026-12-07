@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
 const dir=resolve(process.argv[2]||'out');
 const xml=await readFile(join(dir,'sitemap.xml'),'utf8');
 const urls=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].replaceAll('&amp;','&'));
@@ -22,7 +23,7 @@ function check(html,url,indexable){
   const canon=tags(html,'link').filter(tag=>attr(tag,'rel').toLowerCase()==='canonical');
   if(titles.length!==1||!titles[0][1].trim()) errors.push('title');
   const roots=tags(html,'html');
-  if(roots.length!==1||!/^en(?:-IN)?$/i.test(attr(roots[0],'lang'))) errors.push('default page language');
+  if(roots.length!==1||!/^en(?:-IN)?$/i.test(attr(roots[0],'lang'))||attr(roots[0],'dir')!=='ltr') errors.push('default page language');
   const editorial=[...titles.map(m=>m[1]),...desc.map(tag=>attr(tag,'content'))];
   // Metadata must never contain broken encodings or template tokens. General
   // grammar/translation quality still needs human review; do not guess names.
@@ -46,11 +47,12 @@ for(const url of urls){
   catch(e){failures.push({url,errors:['missing export']});}
 }
 for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){
+  if(seen.has(origin+path)) failures.push({url:origin+path,errors:['private page in sitemap']});
   try{check(await readFile(join(dir,path.slice(1),'index.html'),'utf8'),origin+path,false);}
   catch{failures.push({url:origin+path,errors:['missing protected export']});}
 }
 const report={sitemapUrls:urls.length,unique:seen.size,failures};
 assert.ok(urls.length>0);
-await writeFile(process.env.PUBLIC_SEO_REPORT||'/tmp/wecare-seo-report.json',JSON.stringify(report,null,2));
+await writeFile(process.env.PUBLIC_SEO_REPORT||join(tmpdir(),'wecare-seo-report.json'),JSON.stringify(report,null,2));
 console.log('Static SEO acceptance: '+JSON.stringify({sitemapUrls:urls.length,unique:seen.size,failures:failures.length,examples:failures.slice(0,10)}));
 assert.equal(failures.length,0);
