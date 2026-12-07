@@ -23,8 +23,11 @@
     var(--public-bg);
   box-shadow:var(--public-picker-panel-shadow);
 }
+/* Keep the approved shell unchanged while typing. The editable field has a
+ * visible forest caret; accessories and results retain their own keyboard focus.
+ * Forced colours below retain an explicit system focus indicator. */
 [data-public-search-field]:focus-within {
-  outline:2px solid var(--public-brand-green); outline-offset:-2px;
+  outline:none;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
@@ -50,6 +53,7 @@
 }
 [data-public-search-field] > input[type="search"]:focus {
   outline:none; border-radius:var(--public-search-field-radius);
+  caret-color:var(--public-brand-green);
   border-block-end-color:var(--public-search-underline); box-shadow:var(--public-search-focus-shadow);
 }
 @media (hover:hover) and (pointer:fine) {
@@ -78,6 +82,8 @@
   background:var(--public-bg); border-radius:var(--public-search-field-radius);
   color:var(--public-brand-green);
 }
+[data-public-search-field] > button:focus-visible,
+[data-public-picker-search] > button:focus-visible,
 [data-public-search-results] :is(a,button):focus-visible {
   outline:2px solid var(--public-brand-green); outline-offset:-2px;
 }
@@ -99,7 +105,10 @@
   box-shadow:var(--public-search-inset-shadow);
 }
 [data-public-picker-search]:focus-within {
-  outline:2px solid var(--public-brand-green); outline-offset:-2px;
+  outline:none;
+}
+[data-public-picker-search] > input:focus {
+  caret-color:var(--public-brand-green);
 }
 [data-public-picker-search] > input,
 [data-public-picker-search] > button.public-search-clear {
@@ -127,8 +136,10 @@
     background:Canvas; box-shadow:none; border-color:ButtonText;
   }
   [data-public-search-field]:focus-within,[data-public-picker-search]:focus-within,
-  [data-public-search-field] > input[type="search"]:focus {
+  [data-public-search-field] > input[type="search"]:focus,
+  [data-public-picker-search] > input:focus {
     outline:2px solid Highlight; outline-offset:-2px;
+    caret-color:CanvasText;
   }
   [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
     background-color:ButtonFace; color:ButtonText;

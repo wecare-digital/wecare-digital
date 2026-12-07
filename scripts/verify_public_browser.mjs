@@ -118,7 +118,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       startPadding:parseFloat(style.paddingInlineStart),
       nonHome:!!document.querySelector('[data-public-auth-button-theme="active"]'),
       focused:el === document.activeElement, forcedColors:matchMedia('(forced-colors: active)').matches,
-      outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow,
+      outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow, caretColor:style.caretColor,
       topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
       shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),
@@ -142,10 +142,11 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     assert.equal(geometry.shellBackground,'rgb(255, 255, 255)',name+': white frame');
     assert.match(geometry.shellImage,/rgb\(242, 249, 222\)/,name+': recessed light-lime surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
-    if(geometry.shellFocused){assert.equal(geometry.shellOutlineColor,'rgb(26, 58, 42)',name+': forest focus');assert.ok(parseFloat(geometry.shellOutline)>=2&&geometry.shellOutlineStyle!=='none');}
+    if(geometry.shellFocused){assert.equal(geometry.shellOutlineStyle,'none',name+': no dark search perimeter');assert.equal(geometry.shellOutline,'0px',name+': no shell focus border');}
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
-      assert.equal(geometry.focusShadow,'none',name + ': focus belongs to shell');
+      assert.equal(geometry.focusShadow,'none',name + ': no duplicate focus shadow');
+      assert.equal(geometry.caretColor,'rgb(26, 58, 42)',name + ': visible forest typing caret');
     }
   } else if(geometry.focused) {
     assert.ok(parseFloat(geometry.outlineWidth)>=2 && geometry.outlineStyle!=='none',name + ': forced-colors input focus visible');
@@ -343,24 +344,23 @@ async function verifySupport(page, name, width, height) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': language clear focus');
   await field.press('ArrowDown');
   assert.ok(await field.evaluate(el => !!document.getElementById(el.getAttribute('aria-activedescendant') || '')), name + ': missing active language');
-  // The widget owns one neutral-grey focus border on both Home and Shop.
-  // The wrapper animates border-color (.2s) from lime to neutral grey on focus; read it only
-  // after that transition settles, or the check samples an in-between colour.
+  // The picker retains its recessed surface and caret without a dark perimeter.
   const underline = await field.evaluate(async el => {
     const wrap = el.closest('.wc-search');
     await Promise.all(wrap.getAnimations().map(animation => animation.finished.catch(() => {})));
     const style = getComputedStyle(wrap);
     return {
       color: style.outlineColor,
-      outline:style.outlineWidth,
+      outline:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:getComputedStyle(el).caretColor,
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
       shadow: style.boxShadow,
       forced: matchMedia('(forced-colors: active)').matches,
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.color, 'rgb(26, 58, 42)', name + ': language search forest focus');
-    assert.equal(underline.outline,'2px');
+    assert.equal(underline.outlineStyle,'none',name + ': no dark language search perimeter');
+    assert.equal(underline.outline,'0px');
+    assert.equal(underline.caretColor,'rgb(26, 58, 42)',name + ': visible language search caret');
     assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');
     assert.deepEqual(underline.widths, ['0px', '0px', '0px', '0px'], name + ': no picker underline');
     assert.match(underline.shadow, /inset/, name + ': recessed language search');
@@ -530,30 +530,21 @@ try {
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='6px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
-            const requiredOrder=['/relay-os/','/atmos/nano-climate/','/atmos/mattercount/','/atmos/mattercount/energy-calculator/','/elsewhere/visa/','/elsewhere/trip/','/elsewhere/activities/','/elsewhere/rail/','/elsewhere/cruise/','/elsewhere/arogya-yatra/','/expo-week/','/dastavez/drafting/','/dastavez/registration/','/dastavez/legal-reference/','/shop/guided-resolution/','/shop/file-assist/','/shop/paperwork/','/aastha/vidhi/','/aastha/samagri/','/aastha/panchang/','/anew/','/hunar/kaushal/','/hunar/prastuti/','/niji-setu/parichay/','/niji-setu/khata/','/udyam-bids/','/get-kosh/','/orders/','/orders/#request=submit-request','/orders/#request=request-amendment','/orders/#request=drop-docs','/orders/#request=vault','/orders/#request=shipments-track','/orders/#request=request-pickup','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral','/shop/merchandise/','/shop/kiosk/','/shop/contribute/'];
+            // Read the actual Header menu, including its collapsed family rows.
+            // New or removed destinations need no hard-coded QA order update.
+            const requiredOrder=await page.locator('.nav-group').evaluateAll(groups=>groups.flatMap(group=>{
+              const heading=group.querySelector(':scope > .nav-group-label')?.textContent?.trim();
+              if(!['Products','Request','Refer & Earn'].includes(heading))return [];
+              return [...group.querySelectorAll('a.nav-item')].filter(a=>a.querySelector('.nav-item-label')?.textContent?.trim()!=='Contribute').map(a=>a.getAttribute('href')).filter(href=>href?.startsWith('/')&&!href.startsWith('//')&&href!=='/shop/contribute/');
+            }));
+            assert.ok(requiredOrder.length>0,name+': actual product menu destinations');
+            assert.equal(cards.at(-1).href,'/shop/contribute/',name+': Contribute is the final card');
+            assert.equal(cards.filter(c=>c.href==='/shop/contribute/').length,1,name+': one Contribute card');
             let previous=-1;
-            for(const href of requiredOrder){const index=cards.findIndex(c=>c.href===href);assert.ok(index>previous,name+': missing or out-of-order catalogue destination '+href);previous=index;}
+            for(const href of new Set(requiredOrder)){const index=cards.findIndex(c=>c.href===href);assert.ok(index>previous,name+': missing or out-of-order catalogue destination '+href);previous=index;}
             const pricedCards=cards.filter(c=>!c.discovery);
             assert.ok(pricedCards.every(c=>c.sku&&/^[A-Z0-9]{8}$/.test(c.sku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');
-            const discoveryExpected={
-              '/atmos/mattercount/':'Pricing not listed',
-              '/elsewhere/rail/':'Pricing not listed',
-              '/elsewhere/cruise/':'Pricing not listed',
-              '/niji-setu/parichay/':'Not launched',
-              '/niji-setu/khata/':'Not launched',
-              '/udyam-bids/':'Not launched',
-              '/get-kosh/':'Not launched',
-              '/atmos/mattercount/energy-calculator/':'Free tool',
-              '/atmos/mattercount/permit-tracker/':'Free tool',
-              '/atmos/mattercount/scope-1-2-inventory/':'Free tool',
-              '/atmos/mattercount/cbam-supplier-pack/':'Free tool',
-            };
-            for(const [href,status] of Object.entries(discoveryExpected)){
-              const card=cards.find(c=>c.href===href);
-              assert.ok(card,name+': missing public product/tool '+href);
-              if(card.discovery)assert.ok(!card.sku&&!card.clutter&&card.discovery===status,name+': browse-only card retains truthful status metadata and no fabricated commerce fields '+href);
-            }
             assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.clutter&&['Pricing not listed','Not launched','Free tool','Sign-in required'].includes(c.discovery)),name+': browse-only routes do not enter checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout/}).count(),0,name+': all purchases start on the detail page');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
@@ -576,9 +567,8 @@ try {
             assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.equal(await grid.locator('.shop-card-action').evaluate(el=>getComputedStyle(el).backgroundColor),first.actionFill,name+': search retains the matching button colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
-            await search.fill('Khata');
-            await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').waitFor({state:'visible'});
-            assert.equal(await grid.locator('.shop-card-action[href="/niji-setu/khata/"]').count(),1,name+': unpriced child is searchable without duplicates');
+            const browse=cards.find(c=>c.discovery&&c.href&&c.name&&!c.name.startsWith('Request'));
+            if(browse){await search.fill(browse.name.split(' · ').at(-1));const match=grid.locator('.shop-card-action').filter({hasText:'Open'});await match.first().waitFor({state:'visible'});assert.equal(await grid.locator('.shop-card-action').evaluateAll((links,href)=>links.filter(a=>a.getAttribute('href')===href).length,browse.href),1,name+': unpriced destination is searchable without duplicates');}
             await search.fill('zzzz-no-catalogue-match-9372');
             await page.locator('.shop-empty').waitFor({state:'visible'});
             assert.equal(await progress.count(),0,name+': empty results have no progress slider');

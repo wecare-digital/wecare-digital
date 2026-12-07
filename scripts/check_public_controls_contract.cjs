@@ -37,8 +37,11 @@ assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Rounded outer sh
 assert.match(tokens,/--public-search-field-radius:\s*9px\s*;/,'Rounded inner field');
 assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Brand lime top edge');
 assert.match(css,/\[data-public-search-field\]\s*\{[^}]*border-block-start:var\(--public-search-shell-top\) solid var\(--public-brand-lime\)[^}]*background:linear-gradient[^}]*content-box/,'White frame and recessed typing surface');
-assert.match(css,/\[data-public-search-field\]:focus-within\s*\{[^}]*outline:2px solid var\(--public-brand-green\)/,'Forest focus');
-assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{[^}]*outline:2px solid var\(--public-brand-green\)/,'Picker forest focus');
+assert.match(css,/\[data-public-search-field\]:focus-within\s*\{\s*outline:none;/,'No dark perimeter while typing');
+assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{\s*outline:none;/,'No dark picker perimeter while typing');
+assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
+assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
+assert.match(css,/\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight/,'System focus remains in forced colours');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Only the focused visual placeholder is hidden');
 assert.ok(css.includes('--public-search-underline: transparent;') && css.includes('--public-search-focus-shadow: none;'),'No duplicate input underline');
 assert.match(tokens,/--public-search-field-surface:\s*#f2f9de\s*;/,'Existing recessed tint');

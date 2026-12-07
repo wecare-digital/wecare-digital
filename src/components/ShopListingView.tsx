@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
-import { buildPublicShopShelf, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
+import { buildPublicShopShelf, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
@@ -163,15 +163,15 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
   ) ), [ shelfListings ] );
 
   /**
-   * Live purchase-only entries can stay in `allListings` for their
-   * direct route and checkout while opting out of the public catalogue grid.
+   * The menu controls membership; catalogue metadata still owns direct routes
+   * and commerce. Search retains relevance, with Contribute always last if matched.
    */
   const visible = useMemo( () => {
     if ( !filtering ) return shelfListings;
-    return rankPublicContent( shelfListings, query, listing => listing.name, listing => {
+    return pinContributionLast( rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
       return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
-    } );
+    } ) );
   }, [ filtering, query, shelfListings ] );
 
   // One native horizontal shelf, one shared progress control. Measure actual

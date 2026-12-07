@@ -164,7 +164,7 @@ try {
         const parent=el.parentElement, style=getComputedStyle(parent), inputStyle=getComputedStyle(el), bounds=parent.getBoundingClientRect();
         const buttons=[...parent.querySelectorAll(':scope > button.public-search-clear,:scope > button.voice-search-mic')];
         const controls=[el,...buttons].map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderTopLeftRadius};});
-        return {radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineWidth,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+        return {radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
       assert.equal(idle.radius,'13px','Rounded unified frame');
@@ -183,20 +183,19 @@ try {
       assert.ok(placeholder,'Search retains its real placeholder');
       assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Idle placeholder visible');
       await search.focus();
-      // Focus and the browser's computed container style can settle on
-      // separate frames after the accessibility scan. Require both, with
-      // the same exact approved colour; a real styling regression still fails.
+      // Require actual focus and the approved frame without a dark perimeter.
       await page.waitForFunction(el => el === document.activeElement && el.parentElement.matches(':focus-within'), await search.elementHandle());
       if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).backgroundColor === 'rgb(255, 255, 255)', await search.elementHandle());
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).outlineColor === 'rgb(26, 58, 42)', await search.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.parentElement).outlineStyle === 'none', await search.elementHandle());
       const focused=await sharedSurface();
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(255, 255, 255)','Shared white frame');
         assert.match(focused.image,/rgb\(242, 249, 222\)/);
         assert.equal(idle.underlineColor,'rgb(209, 244, 112)','Lime top accent');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Accent retained during focus');
-        assert.equal(focused.outlineColor,'rgb(26, 58, 42)','Forest focus');
-        assert.equal(focused.outlineWidth,'2px');
+        assert.equal(focused.outlineStyle,'none','No dark focus border');
+        assert.equal(focused.outlineWidth,'0px');
+        assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
       }
       await assertRoundedSearch('focus');
@@ -205,6 +204,7 @@ try {
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
+      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none','No dark typing border');assert.equal(typed.underlineColor,idle.underlineColor,'Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');

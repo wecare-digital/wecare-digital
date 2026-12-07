@@ -11,8 +11,17 @@ const keyFor = (href: string): string => {
   return path.replace(/\/+$/, '') + (index < 0 ? '' : href.slice(index));
 };
 
-/** Derive the shelf from the same navigation tree as the header. Commerce
- * records win over discovery-only metadata; never synthesize an offer. */
+const isContribution = (row: ShopDisplayListing): boolean =>
+  row.slug === 'contribute' || keyFor(row.href) === '/shop/contribute';
+
+/** Keep the contribution destination last without disturbing other ordering. */
+export function pinContributionLast(rows: readonly ShopDisplayListing[]): ShopDisplayListing[] {
+  return [...rows.filter(row => !isContribution(row)), ...rows.filter(isContribution)];
+}
+
+/** The Header navigation is the discovery/order authority; catalogue records
+ * supply metadata only. Explicit Shop-only children are declared beside their
+ * menu parent. Removing a menu entry must not reintroduce it as a loose record. */
 export function buildPublicShopShelf(
   columns: readonly NavColumn[],
   commerce: readonly ShopDisplayListing[],
@@ -25,16 +34,14 @@ export function buildPublicShopShelf(
   const knownSlugs = new Set(commerce.map(row => row.slug));
   const known = [...commerce, ...discovery.filter(row => !knownSlugs.has(row.slug) && !knownPaths.has(keyFor(row.href)))];
   const add = (row: ShopDisplayListing) => {
-    if (seen.has(row.slug)) return;
+    if (seen.has(row.slug) || isContribution(row)) return;
     seen.add(row.slug);
     result.push(row);
   };
   const roots: {link: NavLink; request: boolean}[] = [];
   for (const column of columns) for (const section of column.sections) {
-    if (section.heading === 'Products' || section.heading === 'Request') {
+    if (['Products', 'Request', 'Refer & Earn'].includes(section.heading)) {
       for (const link of section.links) roots.push({link,request:section.heading === 'Request'});
-    } else if (section.heading === 'Refer & Earn') {
-      for (const link of section.links) if (link.label === 'Partner') roots.push({link,request:false});
     }
   }
   const menuPaths = new Set<string>();
@@ -47,24 +54,37 @@ export function buildPublicShopShelf(
     if (link.href && !link.external && link.href.startsWith('/') && !link.href.startsWith('//')) {
       const href = resolveHref(link.label, link.href);
       const key = keyFor(href);
-      const matches = known.filter(row => keyFor(row.href) === key);
-      if (matches.length) matches.forEach(add);
-      else add({
-        slug: 'browse:' + key, name: [...family,link.label].join(' · '),
-        href, source:'catalogue',
-        blurb: request || href.startsWith('/orders') ? 'Open the existing customer action. Sign in to continue.' : 'Open the product page for details and availability.',
-        discoveryStatus: request || href.startsWith('/orders') ? 'Sign-in required' : 'Pricing not listed',
-      });
-      // Existing tools nested under a menu destination stay next to their parent.
-      if (!/[?#]/.test(key) && key !== '/orders') {
-        known.filter(row => keyFor(row.href).startsWith(key + '/') && !menuPaths.has(keyFor(row.href))).forEach(add);
+      // Contribute always uses the existing detail page, never a menu checkout link.
+      if (key !== '/shop/contribute' && link.label !== 'Contribute') {
+        const matches = known.filter(row => keyFor(row.href) === key && !isContribution(row));
+        if (matches.length) matches.forEach(add);
+        else add({
+          slug: 'browse:' + key, name: [...family,link.label].join(' · '),
+          href, source:'catalogue',
+          blurb: request || href.startsWith('/orders') ? 'Open the existing customer action. Sign in to continue.' : 'Open the product page for details and availability.',
+          discoveryStatus: request || href.startsWith('/orders') ? 'Sign-in required' : 'Pricing not listed',
+        });
       }
     }
-    for (const child of link.children || []) visit(child, [...family,link.label], request);
+    const nextFamily = [...family,link.label];
+    for (const child of link.children || []) visit(child, nextFamily, request);
+    // If a Shop-only tool is promoted to the visible menu, its visible menu
+    // position wins. No path-prefix scan of stale records or removed children.
+    for (const child of link.shopChildren || []) {
+      if (!child.href || !menuPaths.has(keyFor(resolveHref(child.label, child.href)))) visit(child, nextFamily, request);
+    }
+    // Retired non-navigable identity retained only while its family is in the menu.
+    if (link.shopIdentitySlug) {
+      const identity = known.find(row => row.slug === link.shopIdentitySlug);
+      if (identity) add(identity);
+    }
   };
   roots.forEach(({link,request})=>visit(link, [], request));
-  // Contribution and any authoritative products not yet in the menu stay
-  // discoverable. A new menu entry immediately moves its matching card.
-  known.forEach(add);
+  const contribution = known.find(row => row.slug === 'contribute' && keyFor(row.href) === '/shop/contribute')
+    || known.find(row => keyFor(row.href) === '/shop/contribute');
+  result.push(contribution || {
+    slug:'contribute', name:'Contribute', href:'/shop/contribute/', source:'catalogue',
+    blurb:'Support WECARE.DIGITAL', discoveryStatus:'Pricing not listed',
+  });
   return result;
 }
