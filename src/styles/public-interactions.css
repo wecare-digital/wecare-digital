@@ -141,10 +141,13 @@
   [data-public-search-field], [data-public-picker-panel], [data-public-picker-search] {
     background:Canvas; box-shadow:none; border-color:ButtonText;
   }
+  /* Forced-colours users must not inherit a competing zero-outline reset.
+   * Scope the override to actual focused public search controls, preserving
+   * the approved ordinary-colour presentation and native system contrast. */
   [data-public-search-field]:focus-within,[data-public-picker-search]:focus-within,
   [data-public-search-field] > input[type="search"]:focus,
   [data-public-picker-search] > input:focus {
-    outline:2px solid Highlight; outline-offset:-2px;
+    outline:2px solid Highlight !important; outline-offset:-2px !important;
     caret-color:CanvasText;
   }
   [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
