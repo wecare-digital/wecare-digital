@@ -1,5 +1,5 @@
-import { isOrderNumber } from './paymentVocabulary';
-import { orderRequestFromHash, websiteFormFromHash, selectedOrderNumberFromHash, paidOrderServiceFromHash, selectedDropDocsOrderFromHash, selectedDueInvoiceFromHash } from './orderRequestSelection';
+import { isOrderNumber } from './paymentVocabulary.ts';
+import { orderRequestFromHash, websiteFormFromHash, selectedOrderNumberFromHash, paidOrderServiceFromHash, selectedDropDocsOrderFromHash, selectedDueInvoiceFromHash } from './orderRequestSelection.ts';
 
 export const REQUEST_PATH = '/orders/request/';
 export const REQUEST_ACTIONS = ['submit-request', 'request-amendment', 'drop-docs', 'vault', 'shipments-track', 'request-pickup', 'leave-review', 'subscribe', 'referral', 'view-response', 'review-pay', 'contribute', 'invoice'] as const;
