@@ -99,11 +99,10 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker.is-compact-currency .public-picker-list button>span{overflow-wrap:break-word;word-break:normal}
         .public-picker[data-currency-layout=stacked] .public-picker-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible}
         .public-picker[data-currency-layout=stacked] .public-picker-currency-name{white-space:normal;overflow:visible;text-overflow:clip}
-        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:var(--public-picker-z,40);border:0;padding:0}
+        .public-picker-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;min-width:0;z-index:var(--public-picker-z,40);padding:0}
         .public-picker-search{min-width:0}
-        .public-picker-search:focus-within{border-bottom-color:var(--public-search-focus-underline);outline:none;box-shadow:none}
         @media (forced-colors:active){.public-picker-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}
-        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:42px;padding:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);font-weight:600;color:var(--public-brand-green)}
+        .public-picker-search input,.public-picker-search input:focus{flex:1;min-width:0;width:0;min-height:42px;padding:0;border:0;border-radius:var(--public-search-field-radius);outline:0;box-shadow:none;background:transparent;font:inherit;font-size:var(--public-supporting-size,16px);font-weight:600;color:var(--public-brand-green)}
         .public-picker-list{max-height:min(240px,40vh);overflow-y:auto;overscroll-behavior:contain;padding:4px 6px}
         .public-picker-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size,16px);font-weight:600;text-align:start;cursor:pointer}
         .public-picker-list button>span{min-width:0;overflow-wrap:anywhere}

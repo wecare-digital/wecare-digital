@@ -119,7 +119,8 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       nonHome:!!document.querySelector('[data-public-auth-button-theme="active"]'),
       focused:el === document.activeElement, forcedColors:matchMedia('(forced-colors: active)').matches,
       outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow,
-      underlineColor:shell.borderBottomColor, underlineWidth:shell.borderBottomWidth,
+      topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
+      shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),
       inputBackground:style.backgroundColor, inputUnderline:style.borderBottomColor, inputUnderlineWidth:style.borderBottomWidth,
       lime:tokenColor('--public-brand-lime'), focusInk:tokenColor('--public-search-focus-underline'),
@@ -129,14 +130,19 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.ok(geometry.marked, name + ': missing shared search layout');
   assert.ok(!geometry.hasLeadingIcon, name + ': leading search icon must be absent');
   assert.ok(geometry.startPadding <= 12, name + ': reserved magnifier padding remains');
-  assert.equal(geometry.radius, '0px', name + ': square shared search input');
-  assert.equal(geometry.shellRadius, '0px', name + ': square shared search shell');
-  assert.equal(geometry.underlineWidth, '2px', name + ': single shared underline');
+  assert.equal(geometry.radius, '9px', name + ': rounded search input');
+  assert.equal(geometry.shellRadius, '13px', name + ': rounded search shell');
+  assert.equal(geometry.underlineWidth, '1px', name + ': quiet frame edge');
+  assert.equal(geometry.topWidth,'3px',name+': lime top edge');
   if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': focused search hint hidden');
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.underlineColor,geometry.shellFocused?geometry.focusInk:geometry.lime,name + ': shared shell underline state');
+    assert.equal(geometry.topColor,geometry.lime,name+': brand lime accent');
+    assert.equal(geometry.shellBackground,'rgb(255, 255, 255)',name+': white frame');
+    assert.match(geometry.shellImage,/rgb\(242, 249, 222\)/,name+': recessed light-lime surface');
+    assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
+    if(geometry.shellFocused){assert.equal(geometry.shellOutlineColor,'rgb(26, 58, 42)',name+': forest focus');assert.ok(parseFloat(geometry.shellOutline)>=2&&geometry.shellOutlineStyle!=='none');}
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
       assert.equal(geometry.focusShadow,'none',name + ': focus belongs to shell');
@@ -147,10 +153,10 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   for (const [i, a] of geometry.rects.entries()) {
     assert.ok(a.left >= geometry.box.left - 2 && a.right <= geometry.box.right + 2 && a.top >= geometry.box.top - 2 && a.bottom <= geometry.box.bottom + 2, name + ': search control leaves row');
     if (withFeedback && i === geometry.rects.length - 1) {
-      assert.ok(a.width >= geometry.box.right - geometry.box.left - 2 && a.height > 1, name + ': failure status does not fill its own row');
+      assert.ok(a.width >= geometry.contentWidth - 2 && a.height > 1, name + ': failure status does not fill its own row');
     } else if (i > 0) {
       assert.ok(a.width >= 44 && a.height >= 44, name + ': search action touch size');
-      assert.equal(a.radius,'0px',name + ': square search accessory');
+      assert.equal(a.radius,'9px',name + ': rounded search accessory');
     }
     for (const b of geometry.rects.slice(i+1)) {
       assert.ok(a.right <= b.left+1 || b.right <= a.left+1 || a.bottom <= b.top+1 || b.bottom <= a.top+1, name + ': search controls overlap');
@@ -276,7 +282,7 @@ async function verifyVoiceFallback(page, route, name) {
   await voice.waitFor({state:'visible'});
   const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
   const idle=await voiceSkin();
-  if(!idle.forced)assert.equal(idle.bg,'rgb(209, 244, 112)',name+': idle microphone uses brand lime');
+  if(!idle.forced){assert.equal(idle.bg,'rgba(0, 0, 0, 0)',name+': microphone shares recessed surface');assert.equal(idle.color,'rgb(26, 58, 42)',name+': forest microphone');}
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
   try{
     await voice.click();
@@ -345,17 +351,19 @@ async function verifySupport(page, name, width, height) {
     await Promise.all(wrap.getAnimations().map(animation => animation.finished.catch(() => {})));
     const style = getComputedStyle(wrap);
     return {
-      color: style.borderBottomColor,
+      color: style.outlineColor,
+      outline:style.outlineWidth,
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
       shadow: style.boxShadow,
       forced: matchMedia('(forced-colors: active)').matches,
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.color, 'rgb(107, 114, 128)', name + ': language search underline uses neutral grey');
+    assert.equal(underline.color, 'rgb(26, 58, 42)', name + ': language search forest focus');
+    assert.equal(underline.outline,'2px');
     assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');
-    assert.deepEqual(underline.widths, ['0px', '0px', '2px', '0px'], name + ': single bottom underline');
-    assert.equal(underline.shadow, 'none', name + ': focused language search has no second underline');
+    assert.deepEqual(underline.widths, ['0px', '0px', '0px', '0px'], name + ': no picker underline');
+    assert.match(underline.shadow, /inset/, name + ': recessed language search');
   }
   if (height >= 390) {
     // Resizing is only a keyboard-size approximation; no native IME claim.
@@ -510,7 +518,7 @@ try {
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const homeMarkUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===c.name&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width item-name links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             const requiredOrder=['/relay-os/','/atmos/nano-climate/','/atmos/mattercount/','/atmos/mattercount/energy-calculator/','/elsewhere/visa/','/elsewhere/trip/','/elsewhere/activities/','/elsewhere/rail/','/elsewhere/cruise/','/elsewhere/arogya-yatra/','/expo-week/','/dastavez/drafting/','/dastavez/registration/','/dastavez/legal-reference/','/shop/guided-resolution/','/shop/file-assist/','/shop/paperwork/','/aastha/vidhi/','/aastha/samagri/','/aastha/panchang/','/anew/','/hunar/kaushal/','/hunar/prastuti/','/niji-setu/parichay/','/niji-setu/khata/','/udyam-bids/','/get-kosh/','/orders/','/orders/#request=submit-request','/orders/#request=request-amendment','/orders/#request=drop-docs','/orders/#request=vault','/orders/#request=shipments-track','/orders/#request=request-pickup','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral','/shop/merchandise/','/shop/kiosk/','/shop/contribute/'];

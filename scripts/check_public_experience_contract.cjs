@@ -46,7 +46,7 @@ const required = [
   [read('src/components/ElsewhereTravelAssistant.tsx'), '<textarea data-public-form-field=""'],
   [read('src/components/public/AppointmentPlanner.tsx'), 'data-public-action=""'],
   [read('src/components/workspace/platform/PublicDesignReference.tsx'), 'Submit Request form foundation'],
-  [read('scripts/verify_public_design_reference.mjs'), "rgba(209, 244, 112, 0.22)"],
+  [read('scripts/verify_public_design_reference.mjs'), "assert.equal(buttonStyle.background, 'rgb(209, 244, 112)')"],
   [read('scripts/verify_public_browser.mjs'), "protected Home action fill"],
   [read('scripts/verify_public_browser.mjs'), "protected Home action radius"],
   [read('src/components/public/ClosingBand.tsx'), 'border-radius:var(--public-cta-radius)'],

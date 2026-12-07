@@ -73,7 +73,7 @@ try {
         if(selector){
           await page.locator(selector).first().waitFor({state:'visible',timeout:15000});
           const s=await readStyle(page,selector);
-          // All shared ordinary labelled actions use the approved lime and forest roles.
+          // All shared labelled actions use the same lime and forest roles.
           assert.equal(s.background,'rgb(209, 244, 112)',route+' action surface');
           assert.equal(s.color,'rgb(26, 58, 42)',route+' forest action ink');
           assert.equal(s.color,s.green,route+' action ink');
@@ -84,7 +84,7 @@ try {
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
         for(const search of await searches.all()){
           const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>getComputedStyle(node).borderRadius));
-          assert.ok(radii.every(radius=>radius==='0px'),route+' square search shell/input/accessories: '+radii.join(', '));
+          assert.ok(radii[0]===(await search.evaluate(el=>el.parentElement.hasAttribute('data-public-picker-search'))?'9px':'13px')&&radii.slice(1).every(radius=>radius==='9px'),route+' shared search shell/input/accessories: '+radii.join(', '));
         }
         const pager=page.locator('.pager:visible').first();
         if(await pager.count()){

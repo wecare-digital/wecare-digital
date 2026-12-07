@@ -76,13 +76,13 @@
    Lime background, dark text
    ======================================== */
 .btn-primary {
-  background: var(--lime);
+  background: #d1f470;
   color: var(--text);
   border: 2px solid var(--text);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--lime-hover);
   border-color: var(--text);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
@@ -90,7 +90,7 @@
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
-  background: #ffffff;
+  background: var(--lime);
   border-color: var(--text);
   box-shadow: none;
 }
@@ -112,7 +112,7 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--lime);
+  background: #d1f470;
   border-color: var(--text);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);

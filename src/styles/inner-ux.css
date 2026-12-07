@@ -47,7 +47,7 @@
   --color-primary-hover: var(--accent-hover);
   --color-primary-light: var(--accent-light);
   --color-primary-active: #f3f4f6;
-  --color-primary-dark: #1a1a1a;
+  --color-primary-dark: var(--accent);
 
   /* Lime accent for buttons */
   --color-lime: #d1f470;
@@ -74,7 +74,7 @@
      contract names when it retires #4b5563. 26 rules read this token and
      only 4 were headings; those now set #000 explicitly, so a generic
      "text" token can be the body colour it claims to be. */
-  --color-text: rgba(0,0,0,.898);
+  --color-text: var(--text);
   --color-text-secondary: #6b7280;
   --color-text-muted: #9ca3af;
 
@@ -235,7 +235,7 @@
 /* PRIMARY: Filled lime - Main CTA actions */
 .btn-primary {
   background: var(--color-lime);
-  color: var(--brand-ink);
+  color: var(--text);
   border: 1.5px solid var(--color-primary);
 }
 
@@ -463,7 +463,7 @@
 .tabs .tab-btn.active {
   background: #d1f470;
   border-color: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -502,7 +502,7 @@
 .tabs-sub .tab-btn.active {
   background: #d1f470;
   border-color: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 
@@ -527,7 +527,7 @@
   margin-bottom: var(--space-4);
   background: #f9fafb;
   border-radius: 50%;
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 .empty-state-title {
@@ -738,7 +738,7 @@
   font-size: var(--font-caption);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 .inner-table tbody tr:hover {
@@ -1047,7 +1047,7 @@
   margin: 0;
   font-size: 22px;
   font-weight: 600;
-  color: var(--brand-ink);
+  color: #000;
 }
 
 /* Form Row */
@@ -1098,7 +1098,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: var(--brand-ink);
+  color: #000;
 }
 
 .contacts-actions {
@@ -1165,7 +1165,7 @@
   padding: 14px 32px;
   min-height: 52px;
   background: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
   border: none;
   border-radius: var(--radius-md);
   font-size: 16px;
@@ -1199,7 +1199,7 @@
 
 .msg-bar.success {
   background: var(--color-primary-active);
-  color: var(--brand-ink);
+  color: var(--text);
   border: 1.5px solid #d1f470;
 }
 
@@ -1249,7 +1249,7 @@
   font-size: var(--font-caption);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 .logs-table tbody tr:hover {
@@ -1424,7 +1424,7 @@
   border-radius: var(--radius-md);
   margin-bottom: var(--space-4);
   font-size: var(--font-body);
-  color: var(--brand-ink);
+  color: var(--text);
   border: 1px solid #e5e7eb;
 }
 
@@ -1465,7 +1465,7 @@
 }
 
 .breadcrumbs-link {
-  color: var(--brand-ink);
+  color: var(--text);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -1475,7 +1475,7 @@
 }
 
 .breadcrumbs-link:hover {
-  color: var(--brand-ink);
+  color: var(--text);
   background: #f9fafb;
 }
 
@@ -1493,7 +1493,7 @@
 }
 
 .breadcrumbs-current {
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
   padding: 2px 6px;
@@ -1562,7 +1562,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--brand-ink);
+  color: #000;
 }
 
 .shortcuts-close {
@@ -1844,7 +1844,7 @@
   /* #000 outright, not var(--color-text, #000). --color-text IS defined, so the
      fallback is dead code and this heading would have taken the body colour.
      22px/700 is the contract's card-heading rung and that rung is #000. */
-  color: var(--brand-ink);
+  color: #000;
   line-height: 1.3;
 }
 
@@ -1911,7 +1911,7 @@
 }
 
 .ps-tab.active {
-  color: var(--brand-ink);
+  color: var(--text);
   background: #d1f470;
   border-color: #1a1a1a;
   font-weight: 600;
@@ -1920,7 +1920,7 @@
 .ps-tab.active .ps-tab-icon svg,
 .ps-tab.active .ps-tab-icon svg path,
 .ps-tab.active .ps-tab-icon svg circle {
-  stroke: #1a1a1a;
+  stroke: var(--text);
 }
 
 /* Divider: extra gap before group-starting tabs */
@@ -2063,7 +2063,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--brand-ink);
+  color: var(--text);
   user-select: none;
 }
 
@@ -2315,7 +2315,7 @@
 }
 
 .pf-close-btn:hover {
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 /* Remove item button */
@@ -2698,7 +2698,7 @@
 }
 
 .pay-card-row strong {
-  color: var(--brand-ink);
+  color: #000;
 }
 
 .pay-card-actions {
@@ -3118,7 +3118,7 @@ html {
   border: 2px solid #1a1a1a !important;
   border-radius: 999px !important;
   background: #d1f470 !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 17px !important;
   font-weight: 600 !important;
@@ -3133,7 +3133,7 @@ html {
 .layout .inner-content-container a.btn-primary:hover:not([data-public-ui]) {
   background: #fff !important;
   border-color: #1a1a1a !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
   transform: translateY(-2px) !important;
   box-shadow: 0 4px 12px rgba(26,26,26,.12) !important;
 }
@@ -3153,14 +3153,14 @@ html {
   border: 2px solid #1a1a1a !important;
   border-radius: 999px !important;
   background: #d1f470 !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 17px !important;
   font-weight: 600 !important;
 }
 .amplify-button--primary:hover:not(:disabled) {
   background: #fff !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
   box-shadow: 0 4px 12px rgba(26,26,26,.12) !important;
   transform: translateY(-2px);
 }
@@ -3219,7 +3219,7 @@ html {
   margin: 10px 0 0;
   font-size: 16px;
   line-height: 1.6;
-  color: rgba(0, 0, 0, .54);
+  color: var(--text-secondary);
 }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .wc-sweep-note:hover {
@@ -3245,7 +3245,7 @@ html {
     animation: none;
     background-image: none;
     -webkit-text-fill-color: currentColor;
-    color: rgba(0, 0, 0, .54);
+    color: var(--text-secondary);
   }
 }
 
@@ -3265,7 +3265,7 @@ html {
 .pf-composer-heading h3 {
   margin: 0;
   font-size: var(--font-section-title);
-  color: var(--brand-ink);
+  color: #000;
 }
 
 .pf-composer-heading p {
@@ -3305,7 +3305,7 @@ html {
 
 .pf-composer-card-head h4 {
   margin: 0;
-  color: var(--brand-ink);
+  color: #000;
   font-size: 16px;
 }
 
@@ -3522,7 +3522,7 @@ html {
 
 .pf-live-preview-head h4 {
   margin: 0;
-  color: var(--brand-ink);
+  color: #000;
   font-size: 16px;
 }
 
@@ -3604,7 +3604,7 @@ html {
 }
 
 .pf-preview-totals strong {
-  color: var(--brand-ink);
+  color: #000;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3661,7 +3661,7 @@ html {
   --pf-auth-hair: #e8ecdf;
   max-width: 1180px;
   margin: 0 auto;
-  color: var(--brand-ink);
+  color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .pf-auth-surface .pf-tab-body { padding: 24px 0; }
@@ -3708,7 +3708,7 @@ html {
   border: 1px solid rgba(26,26,26,.08);
   border-radius: 12px;
   background: #fff;
-  color: var(--brand-ink);
+  color: var(--text);
   box-shadow: none;
 }
 .pf-auth-surface input:focus,
@@ -3890,7 +3890,7 @@ html {
 }
 .pf-auth-surface .pf-composer-heading h3 {
   margin: 4px 0 8px;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: clamp(32px, 3.3vw, 52px) !important;
   line-height: .98;
   letter-spacing: -.055em;
@@ -3904,7 +3904,7 @@ html {
   line-height: 1.55;
 }
 .pf-auth-surface .pf-composer-kicker {
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .09em;
@@ -3918,7 +3918,7 @@ html {
   border: 0 !important;
   border-radius: 16px !important;
   background: #f8faf3 !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
   box-shadow: none !important;
 }
 .pf-auth-surface .pf-delivery-summary {
@@ -3959,7 +3959,7 @@ html {
 }
 .pf-auth-surface .pf-live-preview-head h4 {
   margin-top: 4px;
-  color: var(--brand-ink);
+  color: #111;
   font-size: clamp(22px, 2vw, 30px);
   line-height: 1.05;
   letter-spacing: -.035em;
@@ -3970,7 +3970,7 @@ html {
   border: 0;
   border-radius: 999px;
   background: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 11px;
   font-weight: 800;
 }
@@ -4002,7 +4002,7 @@ html {
   border-bottom: 1px solid #dfe4df !important;
   border-radius: 0 !important;
   background: transparent !important;
-  color: var(--brand-ink) !important;
+  color: #111 !important;
   box-shadow: none !important;
   font-size: 16px !important;
   transition: border-color .18s, box-shadow .18s;
@@ -4082,7 +4082,7 @@ html {
   padding: 14px 16px;
   border-radius: 14px;
   background: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
 }
 .pf-auth-surface .pf-composer-actions {
   margin-top: 8px;
@@ -4137,7 +4137,7 @@ html {
 }
 .contacts-auth-surface .workspace-page-head h1 {
   margin: 4px 0 8px;
-  color: var(--brand-ink);
+  color: #111;
   font-size: clamp(42px, 5vw, 66px);
   line-height: .96;
   letter-spacing: -.06em;
@@ -4168,7 +4168,7 @@ html {
   padding: 6px 11px;
   border-radius: 999px;
   background: #f8faf3;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 12px;
   font-weight: 800;
 }
@@ -4203,7 +4203,7 @@ html {
   border: 0;
   border-radius: 14px;
   background: #d1f470;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -4225,7 +4225,7 @@ html {
   border: 0;
   border-radius: 14px;
   background: #f8faf3;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -4272,7 +4272,7 @@ html {
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--brand-ink) !important;
+  color: #111 !important;
   font-size: 15px !important;
 }
 .contacts-auth-surface input:focus,
@@ -4314,7 +4314,7 @@ html {
 }
 .contacts-auth-modal .contacts-modal-head h2 {
   margin: 0 !important;
-  color: var(--brand-ink) !important;
+  color: #111 !important;
   font-size: 24px !important;
   line-height: 1.1;
   letter-spacing: -.035em;

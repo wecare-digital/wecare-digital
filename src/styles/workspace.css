@@ -1244,9 +1244,9 @@
 .workspace-shell .contacts-auth-modal input:-webkit-autofill,
 .workspace-shell .contacts-auth-modal input:-webkit-autofill:hover,
 .workspace-shell .contacts-auth-modal input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--brand-ink) !important;
+  -webkit-text-fill-color: var(--text) !important;
   -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
-  caret-color: var(--brand-ink);
+  caret-color: var(--text);
 }
 
 .workspace-shell .contacts-auth-modal .contacts-modal-error {
@@ -1422,7 +1422,7 @@
 }
 .workspace-shell .contacts-workspace-form-v2 .contacts-form-intro h3 {
   margin: 0;
-  color: var(--brand-ink);
+  color: var(--text);
   font-size: 24px;
   line-height: 1.08;
   letter-spacing: -.035em;
@@ -1491,7 +1491,7 @@
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--brand-ink) !important;
+  color: var(--text) !important;
 }
 .workspace-shell .contacts-workspace-form-v2 input:focus,
 .workspace-shell .contacts-workspace-form-v2 select:focus,

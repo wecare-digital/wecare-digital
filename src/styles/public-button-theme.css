@@ -163,7 +163,7 @@
 
 /* Only actual public dropdown panels, not arbitrary ui-popover portals. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
-  .ps-menu, .orm-menu, .ui-popover.public-checkout-select,
+  .ps-menu, .orm-menu,
   .vl-live-search-results, .vl-live-utility-results, .vl-live-utility-empty
 ) {
   border-radius: var(--public-popover-radius);

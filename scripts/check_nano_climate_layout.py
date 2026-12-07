@@ -112,7 +112,7 @@ function check(frame, scenario) {
     if (pad !== 10)
       fail(input.getAttribute('aria-label') + ': unexpected leading padding (' + pad + ')');
     const radii = [parent,input,...parent.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>win.getComputedStyle(node).borderRadius);
-    if (radii.some(radius=>radius!=='0px')) fail(input.getAttribute('aria-label') + ': search corners must remain square (' + radii.join(', ') + ')');
+    if (radii[0]!=='13px'||radii.slice(1).some(radius=>radius!=='9px')) fail(input.getAttribute('aria-label') + ': search frame and controls must use shared corners (' + radii.join(', ') + ')');
     fields++;
   }
   if (fields !== 8 || grids !== 2) fail('fixture did not exercise both modes and all searches');

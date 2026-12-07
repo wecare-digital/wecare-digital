@@ -2,24 +2,19 @@
 
 ## 1. General palette
 
-Owner-approved 7 December 2026: use **forest green #1A3A2A for ordinary text and icons** and **brand lime #D1F470 for actions and committed selection**, across the public site and shared Workspace design roles. Use one CSS brand ink token and synchronized TypeScript values; remove the public-only ink override. Keep the existing white and pale lime surfaces, responsive geometry and form underline design.
+Use one canonical forest text and icon role (#1A3A2A) and brand-lime action and committed selection role (#D1F470) throughout the public site and shared Workspace controls. The shared `--text` token and TypeScript design tokens agree in both exports; no public-only override. Retain existing secondary forest tone #52635A, white and pale-lime surfaces, approved Home hero and Shop card fills, and the connected public search design.
 
-| Role | Target existing value |
+| Role | Value |
 | --- | --- |
+| Ordinary text, headings, icons and wordmark | #1A3A2A |
+| Secondary forest text | #52635A |
+| Actions and committed selection | #D1F470 |
+| Ordinary action hover/pressed | #C5E866 |
+| Passive hover | #F2F9DE |
 | Page and ordinary card background | #FFFFFF |
-| Text, headings, body, labels, brand wordmark and ordinary icons | #1A3A2A |
-| Selected navigation ink | #1A3A2A |
-| Secondary text where needed | Forest ink at 78% / 82% opacity |
-| Primary action fill and committed selection | #D1F470 |
-| Action hover/pressed | #C5E866 |
-| Ordinary form fields | Transparent, 2px light resting underline and 2px lime focus underline |
-| Existing Home task-panel tint | rgba(209,244,112,0.22), visually #F5FDE0 on white |
-| Existing passive hover surface | #F2F9DE |
-| Existing subtle footer divider | #EEF0E6 |
+| Existing task panel tint | rgba(209,244,112,0.22) |
 
-Keep the forest ink and lime role ownership in tokens.css and design-tokens.ts. Native encoded control icons are the necessary synchronized exception. Existing legacy contrast-bearing foreground/background pairs remain readable; do not replace every background or every meaning-bearing colour with lime. Preserve approved hero/catalogue palettes, scientific data, provider colours, semantic states and forced colours. The neutral search focus indicator is an existing functional accessibility role. Do not treat the computed pale swatch as a new independent token.
-
-Ordinary cards and secondary surfaces should be white; use the existing soft lime selectively for panels and passive control surfaces, not for every container. Keep purposeful existing dividers and component geometry. Do not introduce a replacement grey palette. Existing secondary text opacity, the approved Home hero palette, branded assets, editorial accents, meaningful message/delivery status hues, scientific scales, maps, illustrations and third-party payment controls are role-specific exceptions, not general brand colours. Ordinary errors and warnings remain visibly distinct using existing explicit wording and icons; never paint an error as lime success. Preserve native/forced-colour behavior. Do not blindly replace semantic colours.
+Keep role ownership in tokens.css and design-tokens.ts. Preserve existing contrast-bearing foreground/background pairs, semantic status and provider colours, scientific scales, forced colours, responsive geometry and ordinary transparent form underlines. No changes to permissions, prices, routes or payment logic.
 
 ## 2. Rotating heroes — exactly four
 
@@ -126,14 +121,14 @@ Home's existing panel title wrapping and responsive heading sizing apply to equi
 
 Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 1024px, 48px at 768–1024px, 40px at <=767px; bottom 40px plus safe bottom. Content cap and safe gutters match header. Public footer logo 50px/20px wordmark desktop and 46px/19px mobile; existing 800-weight stacked wordmark; footer tagline 16px desktop/18px mobile. Preserve existing links, content, translations, and compact checkout exceptions.
 
-## 5. Buttons — Home and the approved Shop catalogue action are scoped exceptions
+## 5. Buttons — common lime actions and forest ink
 
 | Property | Home existing closing CTA | Ordinary labelled action on all other public pages |
 | --- | --- | --- |
 | Reference | Existing Home ClosingBand button | Existing Submit Request theme |
 | Actual Home label | Tell us what you need | Preserve each existing action label |
 | Surface | #D1F470 | #D1F470 |
-| Ink | #1A3A2A | #1A3A2A |
+| Ink | Forest #1A3A2A | Forest #1A3A2A |
 | Minimum height | 52px | 52px |
 | Radius | 50px | 6px |
 | Font | Inter 18px/600 | Inter 17px desktop,18px phone/700,1.35 |
@@ -142,13 +137,13 @@ Use the existing Footer; white, 1px top divider #EEF0E6; top padding 56px above 
 | Hover | existing Home hover surface and lift | #C5E866, underline becomes transparent, no lift/glow |
 | Disabled/busy | existing behavior | existing dim/disabled/busy semantics |
 
-Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using the appropriate public brand, neutral or system indicator. No new button, button label or click behavior.
+Use public-button-theme.css and its explicit scope/opt-ins; Home is excluded. Maintain checkout's independent hidden theme marker even when it omits the promotional tail. Apply common labelled action roles to remaining equivalent components rather than a blanket button selector. Preserve functional icons, link semantics, radio/checkboxes, toggles, chips, pagination, native/provider controls, header buttons, and Workspace density; do not resize every icon into a 52px labelled button. Existing button focus stays visibly accessible, using the appropriate public brand, neutral or system indicator. No new button or click behavior; the Shop navigation label is the exact item name.
 
 ### Shop catalogue (owner-approved 7 December 2026)
 
-Use the approved multi-colour reference: a single horizontal row of product cards with Home's canonical hero fills (amber #FEF3C7, purple #EDE9FE, green #E0F7C8, royal blue #DBEAFE) followed by the existing pale Home lime panel tint. Derive catalogue order from the same PUBLIC_NAV_COLUMNS tree as Header: Products and all child destinations first, Request actions in menu order, then Partner entries. Insert existing off-menu child tools next to their parent; retain all other authoritative catalogue rows (including Contribute) after menu destinations. Any new menu product automatically gets a browse-only card until the authoritative commerce projection supplies pricing/SKU. Assign the five fills before filtering. Use the restored public forest brand role for card text, titles, SKU and price, not local colour literals. Reuse Home's exact BrandLockup compact icon-only mark in a white tile, with a short lime title accent; no separate product artwork. Retain the brand-lime perimeter, 13px card radius and full-width bright brand-lime `Open` action (6px shared button radius, no underline). Preserve authoritative commerce names, SKUs, descriptions, live prices, availability, Open in Orders and Checkout eligibility. Public child pages and existing free tools absent from the commerce projection may be listed as browse-only destinations, with honest Pricing not listed / Not launched / Free tool status, no fabricated SKU, amount or Checkout action. The actual catalogue replaces a browse-only row on matching slug/path when published. The retired Niji Setu purchase row remains unavailable without navigation; its separately published child pages may be browsed. Keep full details and price gates authoritative; do not modify the generated commerce projection.
+Use the approved multi-colour reference: a single horizontal row of product cards with Home's canonical hero fills (amber #FEF3C7, purple #EDE9FE, green #E0F7C8, royal blue #DBEAFE) followed by the existing pale Home lime panel tint. Derive catalogue order from the same PUBLIC_NAV_COLUMNS tree as Header: Products and all child destinations first, Request actions in menu order, then Partner entries. Insert existing off-menu child tools next to their parent; retain all other authoritative catalogue rows (including Contribute) after menu destinations. Any new menu product automatically gets a browse-only card until the authoritative commerce projection supplies pricing/SKU. Assign the five fills before filtering. Use the restored public forest brand role for card text, titles, SKU and price, not local colour literals. Reuse Home's exact BrandLockup compact icon-only mark in a white tile, with a short lime title accent; no separate product artwork. Retain the brand-lime perimeter, 13px card radius and full-width bright brand-lime action labelled with the exact displayed item name (6px shared button radius, no underline). Preserve authoritative commerce names, SKUs, descriptions, live prices, availability, existing Orders destinations and Checkout eligibility. Public child pages and existing free tools absent from the commerce projection may be listed as browse-only destinations, with honest Pricing not listed / Not launched / Free tool status, no fabricated SKU, amount or Checkout action. The actual catalogue replaces a browse-only row on matching slug/path when published. The retired Niji Setu purchase row remains unavailable without navigation; its separately published child pages may be browsed. Keep full details and price gates authoritative; do not modify the generated commerce projection.
 
-Use a single shared PublicProgressSlider below the shelf, with 6px track height local to Shop and its existing 44px native control target. Read actual horizontal scroll travel, support pointer/touch/keyboard and RTL, reset to the first match on search, and hide the slider when all matching cards fit or there are no results. Native scrolling remains available before hydration; no autoplay, page overflow or extra arrows. Maintain readable cards at extreme widths and visible forced-colour focus. This is a Shop-only palette/mark exception; site-wide search shell and results are separate. An enabled public microphone uses the same brand-lime fill and forest ink while idle and listening, changing its glyph to Stop and announcing actual recognition state. Forced colours use system colours.
+Use a single shared PublicProgressSlider below the shelf, with 6px track height local to Shop and its existing 44px native control target. Read actual horizontal scroll travel, support pointer/touch/keyboard and RTL, reset to the first match on search, and hide the slider when all matching cards fit or there are no results. Native scrolling remains available before hydration; no autoplay, page overflow or extra arrows. Maintain readable cards at extreme widths and visible forced-colour focus. This is a Shop-only palette/mark exception; site-wide search shell and results are separate. Public search uses the connected white frame, lime top edge, recessed pale-lime typing area, 13px outer and 9px inner corners, forest brand ink and accessible focus described in docs/public-control-foundation.md. An enabled microphone retains the same surface and forest ink in idle and listening; its actual Stop glyph and announced recognition state change. Forced colours use system colours.
 
 ### Orders history and action menu (owner-approved 6 December 2026)
 

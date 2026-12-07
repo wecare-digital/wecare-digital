@@ -114,7 +114,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
       .brand-lockup{display:inline-flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
       .brand-lockup img{height:60px;width:auto;border-radius:12px;flex-shrink:0;display:block;object-fit:contain;filter:grayscale(1)}
       .brand-copy{display:flex;flex-direction:column;justify-content:center;line-height:1.08}
-      .brand-copy>span{font-size:23px;font-weight:800;color:var(--brand-ink);letter-spacing:-.5px}
+      .brand-copy>span{font-size:23px;font-weight:800;color:var(--public-brand-green);letter-spacing:-.5px}
       /* PUBLIC HEADER: common across all public pages. 64px/24px strengthens the brand inside
          the existing 108px desktop header without changing header height. The phone rule below
          uses 58px/22px on normal smartphones and falls back to 54px/21px at <=340px so the

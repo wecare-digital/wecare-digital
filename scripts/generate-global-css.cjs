@@ -40,7 +40,7 @@ function assembleGlobalStyles(root) {
   }));
   const join = names => names.map(name => '/* source: ' + name + ' */\n' + sources.get(name)).join('\n');
   return {
-    // Public and Workspace consume the same canonical brand ink and action roles.
+    // Shared forest/lime tokens apply identically in both stylesheet variants.
     public: join([...EARLY, ...LATE]),
     workspace: join(ORDER),
   };

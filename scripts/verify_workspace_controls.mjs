@@ -125,7 +125,7 @@ export async function listFlowSubmissions(){return [];}
         assert.equal(active.border,'0px 0px 0px 0px',name+' focus border');
         assert.equal(active.shadow,'none',name+' no focus glow');
         assert.equal(active.outline,'none',name+' normal non-perimeter focus');
-        assert.ok(active.image.includes('linear-gradient(rgb(26, 26, 26), rgb(26, 26, 26))'),name+' visible ink mark');
+        assert.ok(active.image.includes('linear-gradient(rgb(26, 58, 42), rgb(26, 58, 42))'),name+' visible ink mark');
         assert.ok(active.size.includes('3px 16px'),name+' mark size');
         assert.ok(scenario.rtl ? /right 4px|calc\(100% - 4px\)/.test(active.position) : /(?:left )?4px/.test(active.position),name+' logical-start mark: '+active.position);
         if(name==='select')assert.ok(active.image.includes('url('),name+' retains existing arrow');

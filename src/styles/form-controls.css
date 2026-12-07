@@ -550,12 +550,12 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 
 /* THE CHECKED STATES. Each one sets the FILL as well as the MARK, and that pairing is not
-   optional: a forest tick, dot or dash without the lime fill loses the selection cue, which is
-   an empty box - the exact "looks permanently unchecked" failure this batch exists to prevent.
+   optional: the forest mark must have the lime selection fill, so checked state is explicit - the exact "looks permanently unchecked" failure this batch exists to prevent.
    Measured: no rule in src/styles declares an !important background on a selector that reaches
    a checkbox, so these non-important fills at (0,5,1) win outright. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
   background-color: var(--lime);
+  border-color: var(--accent);
   background-image: var(--control-tick) !important;
 }
 
@@ -570,6 +570,7 @@ input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-inp
    as a negative - no :checked and no :indeterminate rule here may set box-shadow. */
 input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
   background-color: var(--lime);
+  border-color: var(--accent);
   background-image: var(--control-dot) !important;
 }
 
@@ -579,6 +580,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    (jsdom computes no background-image), plus the owner's signed-in pass. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):indeterminate {
   background-color: var(--lime);
+  border-color: var(--accent);
   background-image: var(--control-dash) !important;
 }
 
@@ -818,7 +820,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 .ui-select-option:hover {
   background-color: var(--bg-hover);
 }
-.ui-select-option[aria-selected="true"] {
+.ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
   background-color: var(--lime);
   color: var(--text);
   font-weight: var(--font-semibold);
@@ -1103,7 +1105,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 .ui-date-day[data-selected="true"] {
   background-color: var(--lime);
-  color: var(--text);
+  color: var(--control-fg);
   font-weight: var(--font-semibold);
 }
 .ui-date-day[aria-disabled="true"] {
@@ -1178,8 +1180,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 /* THE SECOND INDICATOR. A check mark drawn from two borders, shown only on the chosen swatch:
    colour alone must not be the only thing distinguishing it, least of all on a control whose
-   whole subject is colour. --control-tick cannot be reused here because it is fixed forest ink, and half
-   this palette is white or near-white. */
+   whole subject is colour. --control-tick cannot be reused here because the swatch may use any fill and needs its contrasting halo. */
 .ui-color-check {
   display: none;
   inline-size: 12px;

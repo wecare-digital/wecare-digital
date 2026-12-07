@@ -195,7 +195,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         .nc-compare-search-field input::placeholder{color:var(--public-muted)}
         .nc-compare-search-field input::-webkit-search-cancel-button{appearance:none;display:none}
-        .nc-compare-panel{position:absolute;z-index:40;inset-inline:0;top:100%;border-radius:var(--public-picker-radius);padding:4px 6px;background:#fff;box-shadow:var(--public-picker-panel-shadow)}
+        .nc-compare-panel{position:absolute;z-index:40;inset-inline:0;top:100%;border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px;background:var(--public-bg);box-shadow:var(--public-picker-panel-shadow)}
         .nc-compare-panel .nc-compare-options{position:static;max-height:min(280px,42vh);padding:0;box-shadow:none}
         .nc-compare-options li{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:var(--public-picker-option-height);padding:10px 8px;border-radius:var(--public-picker-option-radius);cursor:pointer;font-size:16px;color:var(--public-brand-green);overflow-wrap:anywhere}
         .nc-compare-options li:hover{background:var(--public-hover-surface)}

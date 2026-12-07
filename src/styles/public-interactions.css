@@ -1,176 +1,153 @@
-/* Shared public search surface. Preserve native input/form ownership and
- * normal-flow accessories. The narrowest fields may wrap without clipping.
- * The selected December 4 light-lime treatment has square corners and no
- * magnifier or accessory divider. The container owns the continuous surface. */
+/* Unified search surface and connected results. White outer frame, lime
+ * top edge and recessed tinted typing area. Native inputs and accessories
+ * remain DOM siblings; no duplicated borders or independent provider skins. */
+:is([data-public-search-field],[data-public-picker-search],[data-public-picker-panel]) {
+  --public-brand-green: var(--public-forest-ink);
+  --public-text: var(--public-forest-ink);
+  --public-body: var(--public-forest-ink);
+  --public-muted: var(--public-forest-ink);
+  color: var(--public-brand-green);
+}
 [data-public-search-field] {
   --public-search-end-padding: 2px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--public-search-gap);
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-  border-radius: var(--public-search-field-radius);
-  background-color: var(--public-search-field-surface);
-  border-block-end: 2px solid var(--public-search-underline);
+  --public-hover-radius: var(--public-search-field-radius);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+  gap:var(--public-search-gap); min-width:0; max-width:100%; box-sizing:border-box;
+  position:relative;
+  padding:var(--public-search-shell-inset);
+  border:1px solid var(--public-hairline);
+  border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);
+  border-radius:var(--public-search-shell-radius);
+  background:linear-gradient(to bottom,rgba(0,0,0,.08),transparent 5px) content-box,
+    linear-gradient(var(--public-search-field-surface),var(--public-search-field-surface)) content-box,
+    var(--public-bg);
+  box-shadow:var(--public-picker-panel-shadow);
 }
 [data-public-search-field]:focus-within {
-  background-color: var(--public-hover-surface);
-  border-block-end-color: var(--public-search-focus-underline);
+  outline:2px solid var(--public-brand-green); outline-offset:-2px;
 }
-/* Hide only the hint while editing. Keep the real placeholder attribute,
- * accessible label, actual query and native input events intact. */
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
   opacity: 0;
 }
 [data-public-search-field] > input[type="search"] {
   --public-hover-radius: var(--public-search-field-radius);
-  /* Existing component-local input rules reference these tokens. The parent
-   * now draws the only visible underline, without moving the input geometry. */
   --public-search-underline: transparent;
   --public-search-focus-shadow: none;
-  flex: 1 1 96px;
-  min-width: 0;
-  max-width: 100%;
-  border-radius: var(--public-search-field-radius);
-  -webkit-appearance: none;
-  appearance: none;
-  background-color: transparent;
-  transition: background-color .18s, border-color .18s, box-shadow .18s;
+  flex:1 1 96px; min-width:0; max-width:100%;
+  border-radius:var(--public-search-field-radius); -webkit-appearance:none; appearance:none;
+  background-color:transparent; color:var(--public-brand-green);
 }
 [data-public-search-field] > button.public-search-clear,
 [data-public-search-field] > button.voice-search-mic {
   --public-hover-radius: var(--public-search-field-radius);
-  position: static;
-  inset: auto;
-  transform: none;
-  flex: 0 0 auto;
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  border-radius: var(--public-search-field-radius);
-  background-color: transparent;
+  position:static; inset:auto; transform:none; flex:0 0 auto;
+  min-width:var(--tap-min); min-height:var(--tap-min);
+  border-radius:var(--public-search-field-radius); background-color:transparent;
 }
 [data-public-search-field] > button.voice-search-mic {
   border-inline-start: 0;
 }
-/* Idle and listening share brand lime and ink. Actual recognition changes
- * the glyph and announced status, not the colour. Unsupported controls
- * retain their disabled appearance. */
-[data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
-  background-color: var(--public-brand-lime);
-  color: var(--public-brand-green);
-}
 [data-public-search-field] > input[type="search"]:focus {
-  outline: none;
-  border-radius: var(--public-hover-radius);
-  border-block-end-color: var(--public-search-underline);
-  box-shadow: var(--public-search-focus-shadow);
+  outline:none; border-radius:var(--public-search-field-radius);
+  border-block-end-color:var(--public-search-underline); box-shadow:var(--public-search-focus-shadow);
 }
-@media (hover: hover) and (pointer: fine) {
-  [data-public-search-field]:hover {
-    background-color: var(--public-hover-surface);
-  }
-  [data-public-search-field] > input[type="search"]:not(:disabled):hover {
-    background-color: transparent;
-    border-radius: var(--public-hover-radius);
-  }
-  [data-public-search-field] > button.public-search-clear:not(:disabled):hover,
-  [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover {
-    background-color: var(--public-brand-lime);
-    border-radius: var(--public-hover-radius);
-    color: var(--public-brand-green);
+@media (hover:hover) and (pointer:fine) {
+  [data-public-search-field] > input[type="search"]:not(:disabled):hover {background-color:transparent}
+  [data-public-search-field] > button.public-search-clear:not(:disabled):hover {
+    background-color:var(--public-brand-lime); color:var(--public-brand-green);
   }
 }
-/* The pressed state follows the actual recognition lifecycle, never a
- * decorative waveform. Keep clear and voice actions separate and reachable. */
+[data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable),
+[data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover,
 [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
-  background-color: var(--public-brand-lime);
-  color: var(--public-brand-green);
-  animation: none;
+  background-color:transparent; color:var(--public-brand-green); animation:none;
 }
-[data-public-search-field] > .voice-search-status.is-active {
-  position: static;
-  display: block;
-  flex: 0 0 100%;
-  inline-size: 100%;
-  block-size: auto;
-  margin: 0;
-  padding: 4px 10px 6px;
-  clip: auto;
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  box-sizing: border-box;
-  color: var(--public-brand-green);
-  font: 600 var(--public-supporting-size)/1.4 var(--font-sans);
+[data-public-search-field] > .voice-search-status.is-active,
+[data-public-search-field] > .voice-search-status.is-visible {
+  position:static; display:block; flex:0 0 100%; inline-size:100%; block-size:auto;
+  margin:0; padding:4px 10px 6px; clip:auto; overflow:visible; white-space:normal;
+  overflow-wrap:anywhere; box-sizing:border-box; color:var(--public-brand-green);
+  background:var(--public-bg);
+  font:600 var(--public-supporting-size)/1.4 var(--font-sans);
 }
-/* VoiceSearchMic retains its existing visible failure row. */
-@media (prefers-reduced-motion: reduce) {
-  [data-public-search-field] > input[type="search"],
-  [data-public-search-field] > button {
-    transition: none;
-  }
+/* Results that belong to the search frame stay in it. Inline catalogue
+ * filters continue to render their own cards, never fake suggestions. */
+[data-public-search-results] {
+  flex:0 0 100%; width:100%; min-width:0; box-sizing:border-box;
+  background:var(--public-bg); border-radius:var(--public-search-field-radius);
+  color:var(--public-brand-green);
 }
-@media (forced-colors: active) {
-  [data-public-search-field] {
-    background-color: Canvas;
-    border-block-end-color: ButtonText;
-  }
-  [data-public-search-field]:focus-within {
-    border-block-end-color: Highlight;
-  }
-  [data-public-search-field] > input[type="search"]:focus {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
-    background-color: ButtonFace;
-    color: ButtonText;
-  }
-  [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
-    background-color: Highlight;
-    color: HighlightText;
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+[data-public-search-results] :is(a,button):focus-visible {
+  outline:2px solid var(--public-brand-green); outline-offset:-2px;
 }
-
-/* Labelled actions are owned by public-button-theme.css; keep this file for
- * search, selection, progress and feedback geometry. */
-
-/* Explicit public opt-ins. Keep native form semantics and staff styles intact. */
-[data-public-picker-panel] {background:var(--public-bg,#fff);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow)}
-[data-public-picker-search] {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);box-shadow:none}
+@media (hover:hover) and (pointer:fine) {
+  [data-public-search-results] a:hover {background:var(--public-brand-lime)}
+}
+/* Compact search within an already-open picker uses the same recessed
+ * inner surface rather than nesting a second white/lime outer frame. */
+[data-public-picker-panel] {
+  background:var(--public-bg); border:1px solid var(--public-hairline);
+  border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);
+  border-radius:var(--public-search-shell-radius); box-shadow:var(--public-picker-panel-shadow);
+}
+[data-public-picker-search] {
+  --public-hover-radius: var(--public-search-field-radius);
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:44px;
+  box-sizing:border-box; margin:4px 6px 0; padding:0 6px; border:0;
+  border-radius:var(--public-search-field-radius); background:var(--public-search-field-surface);
+  box-shadow:var(--public-search-inset-shadow);
+}
+[data-public-picker-search]:focus-within {
+  outline:2px solid var(--public-brand-green); outline-offset:-2px;
+}
 [data-public-picker-search] > input,
 [data-public-picker-search] > button.public-search-clear {
   --public-hover-radius: var(--public-search-field-radius);
   border-radius: var(--public-search-field-radius);
-  -webkit-appearance: none;
-  appearance: none;
+  -webkit-appearance:none; appearance:none;
 }
-[data-public-picker-search]:focus-within {border-bottom-color:var(--public-search-focus-underline)}
-[data-public-picker-search] > input {flex:1 1 68px;min-width:0;box-shadow:none;background:transparent}
-[data-public-picker-search] > button.public-search-clear {position:static;transform:none;flex:0 0 44px;min-width:var(--tap-min);min-height:var(--tap-min)}
+[data-public-picker-search] > input {
+  flex:1 1 68px; min-width:0; box-shadow:none; background:transparent;
+  color:var(--public-brand-green);
+}
+[data-public-picker-search] > button.public-search-clear {
+  position:static; transform:none; flex:0 0 44px;
+  min-width:var(--tap-min); min-height:var(--tap-min);
+}
 @media (hover:hover) and (pointer:fine) {
   [data-public-picker-search] > button.public-search-clear:not(:disabled):hover {background-color:var(--public-brand-lime)}
 }
-@media (forced-colors:active) {
-  [data-public-picker-search] {background:Canvas;border-bottom-color:ButtonText}
-  [data-public-picker-search]:focus-within {border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce) {
+  [data-public-search-field] > input, [data-public-search-field] > button,
+  [data-public-picker-search] > input, [data-public-picker-search] > button {transition:none}
 }
+@media (forced-colors:active) {
+  [data-public-search-field], [data-public-picker-panel], [data-public-picker-search] {
+    background:Canvas; box-shadow:none; border-color:ButtonText;
+  }
+  [data-public-search-field]:focus-within,[data-public-picker-search]:focus-within,
+  [data-public-search-field] > input[type="search"]:focus {
+    outline:2px solid Highlight; outline-offset:-2px;
+  }
+  [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
+    background-color:ButtonFace; color:ButtonText;
+  }
+  [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
+    background-color:Highlight; color:HighlightText; outline:2px solid Highlight; outline-offset:-2px;
+  }
+}
+/* Labelled actions are owned by public-button-theme.css. */
 [data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
 [data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}
-[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-hover-surface)}
+[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-brand-lime);outline:1px solid var(--public-brand-green);outline-offset:-2px}
 /* Actual button options share one background owner. Keep the state selector
  * independent of styled-jsx classes and the legacy Workspace button skin. */
 [data-public-picker-panel] .public-picker-list > button[data-public-picker-option] {background-color:var(--public-bg);transition:none}
-[data-public-picker-panel] .public-picker-list > button[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background-color:var(--public-hover-surface)}
+[data-public-picker-panel] .public-picker-list > button[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background-color:var(--public-brand-lime)}
 [data-public-picker-panel] .public-picker-list > button[data-public-picker-option][aria-selected="true"] {background-color:var(--public-brand-lime)}
 @media (hover:hover) and (pointer:fine) {
-  [data-public-picker-panel] .public-picker-list > button[data-public-picker-option]:hover:not([aria-selected="true"]) {background-color:var(--public-hover-surface)}
+  [data-public-picker-panel] .public-picker-list > button[data-public-picker-option]:hover:not([aria-selected="true"]) {background-color:var(--public-brand-lime)}
 }
 [data-public-choice-group="pills"] {display:flex;flex-wrap:wrap;align-items:center;gap:var(--public-choice-gap);min-width:0;max-width:100%}
 [data-public-choice-group="pills"]>[data-public-choice="pill"] {box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:var(--public-choice-height);padding:8px 17px;border:0;border-radius:var(--public-choice-radius);background:var(--public-control-surface);color:var(--public-brand-green);font:600 var(--public-meta-size)/1.35 var(--font-sans);text-align:center;text-decoration:none;overflow-wrap:anywhere;cursor:pointer;box-shadow:none;transform:none}

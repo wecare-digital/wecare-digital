@@ -49,14 +49,15 @@ try{
         const layout=await panel.evaluate(el=>{
           const p=getComputedStyle(el),r=el.getBoundingClientRect(),search=el.querySelector('.wc-search'),s=getComputedStyle(search),input=search.querySelector('input'),i=getComputedStyle(input),row=el.querySelector('.wc-row[aria-selected="true"]'),q=getComputedStyle(row),b=row.getBoundingClientRect(),footer=getComputedStyle(el.querySelector('.wc-more'));
           return {panel:{radius:p.borderRadius,background:p.backgroundColor,shadow:p.boxShadow,inside:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1},
-            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.borderBottomColor,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth},
+            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,color:s.outlineColor,outline:s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth},
             row:{radius:q.borderRadius,background:q.backgroundColor,height:b.height,inset:Math.min(b.left-r.left,r.right-b.right)},footer:{background:footer.backgroundColor}};
         });
-        assert.equal(layout.panel.radius,'8px',tag+' panel radius');
+        assert.equal(layout.panel.radius,'13px',tag+' panel radius');
         assert.equal(layout.panel.background,'rgb(255, 255, 255)');
         assert.match(layout.panel.shadow,/rgba\(16, 32, 24, 0\.1\)/);
         assert.ok(layout.panel.inside,tag+' panel bounds');
-        assert.deepEqual(layout.search,{radius:'0px',bg:'rgb(242, 249, 222)',bottom:'2px',color:'rgb(107, 114, 128)',shadow:'none',inputShadow:'none',top:'0px',left:'0px',right:'0px'},tag+' single focus underline');
+        assert.match(layout.search.shadow,/inset/,tag+' recessed search');
+        assert.deepEqual({...layout.search,shadow:undefined},{radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',color:'rgb(26, 58, 42)',outline:'2px',shadow:undefined,inputShadow:'none',top:'0px',left:'0px',right:'0px'},tag+' forest focus and recessed search');
         assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',tag+' focused language hint hidden');
         assert.equal(layout.row.radius,'6px');
         assert.equal(layout.row.background,'rgb(209, 244, 112)');
