@@ -1,0 +1,111 @@
+name: Public native release verification
+on:
+  pull_request:
+    branches: [wecare.digital]
+    paths:
+      - 'capacitor.public.config.ts'
+      - 'src/lib/capacitor.ts'
+      - 'src/lib/publicNativeDestination.ts'
+      - 'android/**'
+      - 'ios/**'
+      - 'native/qa/**'
+      - 'scripts/check_public_native_links.mjs'
+      - 'scripts/verify_public_native_identity.mjs'
+      - 'scripts/verify_android_public_webview.py'
+      - '.github/workflows/public-native-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/check_public_native_links.mjs
+  identity:
+    runs-on: ubuntu-latest
+    env:
+      WECARE_PUBLIC_APP_ID: ${{ vars.WECARE_PUBLIC_APP_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/verify_public_native_identity.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-identity
+          path: native-qa-evidence/
+  build:
+    needs: [contract, identity]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      WECARE_PUBLIC_APP_ID: ${{ vars.WECARE_PUBLIC_APP_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verify_public_native_identity.mjs
+      - run: npm run build
+      - run: npm run cap:public:sync -- ${{ matrix.platform }}
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile public Android debug APK
+        if: matrix.platform == 'android'
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cd ..
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+          "$AAPT" dump badging "$APK" > native-qa-evidence/android-badging.txt
+          grep -F "package: name='$WECARE_PUBLIC_APP_ID'" native-qa-evidence/android-badging.txt
+          grep -F "application-label:'WECARE.DIGITAL'" native-qa-evidence/android-badging.txt
+      - name: Compile public iOS unsigned simulator app
+        if: matrix.platform == 'ios'
+        env:
+          PUBLIC_IOS_SCHEME: ${{ vars.WECARE_PUBLIC_IOS_SCHEME }}
+        run: |
+          test -n "$PUBLIC_IOS_SCHEME"
+          xcodebuild -project ios/App/App.xcodeproj -scheme "$PUBLIC_IOS_SCHEME" -configuration Debug -sdk iphonesimulator -derivedDataPath native-qa-evidence/ios-build CODE_SIGNING_ALLOWED=NO build
+          APP="$(find native-qa-evidence/ios-build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"
+          test -n "$APP"
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "$WECARE_PUBLIC_APP_ID"
+          test "$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")" = WECARE.DIGITAL
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-build-${{ matrix.platform }}
+          path: |
+            native-qa-evidence/identity.json
+            native-qa-evidence/android-badging.txt
+            android/app/build/outputs/apk/debug/*.apk
+            native-qa-evidence/ios-build/Build/Products/Debug-iphonesimulator/*.app
