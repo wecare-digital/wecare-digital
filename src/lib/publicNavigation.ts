@@ -1,5 +1,6 @@
 import { CUSTOMER_MENU_HREFS } from './customerMenuActions';
 import { PLAY_STORE } from '../config/analytics';
+import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 
 export interface NavLink {
   label: string;
@@ -11,8 +12,6 @@ export interface NavLink {
   searchTerms?: string[];
   /** Child destinations shown directly beneath this family item. */
   children?: NavLink[];
-  /** Explicit Shop-only tools, placed beside this menu parent without adding Header rows. */
-  shopChildren?: NavLink[];
   /** Existing retired catalogue identity, retained only with its menu family. */
   shopIdentitySlug?: string;
   /** True for absolute URLs off this app. Same tab either way. */
@@ -66,13 +65,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
               { label: 'Nano Climate', href: '/atmos/nano-climate/', match: '/atmos/nano-climate', searchTerms: [ 'air quality', 'weather', 'forecast', 'AQI' ] },
               {
                 label: 'MatterCount', href: '/atmos/mattercount/', match: '/atmos/mattercount',
-                searchTerms: [ 'environmental records', 'sustainability' ],
-                shopChildren: [
-                  { label: 'Energy calculator', href: '/atmos/mattercount/energy-calculator/' },
-                  { label: 'Permit tracker', href: '/atmos/mattercount/permit-tracker/' },
-                  { label: 'Scope 1 and 2 inventory', href: '/atmos/mattercount/scope-1-2-inventory/' },
-                  { label: 'CBAM supplier pack', href: '/atmos/mattercount/cbam-supplier-pack/' },
-                ],
+                searchTerms: [ 'environmental records', 'sustainability', ...MATTERCOUNT_TOOL_SEARCH_TERMS ],
               },
             ],
           },

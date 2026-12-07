@@ -1,5 +1,6 @@
 import type { ProductDef } from './products';
 import { cycle } from './products';
+import { MATTERCOUNT_TOOLS } from './mattercountTools';
 import { whatsappKeywordLink } from '../config/whatsappServiceEntries';
 
 interface ProductChildPage {
@@ -47,8 +48,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       "words": cycle( 'records', 'resources', 'impact', 'progress' ),
       "ctaLabel": "Contact us",
       "ctaHref": "/contact/",
-      "ctaLabel2": "Try the free energy saving calculator",
-      "ctaHref2": "/atmos/mattercount/energy-calculator/"
+      "detailTools": MATTERCOUNT_TOOLS
     },
   },
   {

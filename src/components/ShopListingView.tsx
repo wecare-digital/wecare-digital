@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
-import { buildPublicShopShelf, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
+import { buildPublicShopShelf, cataloguePaletteBySlug, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
@@ -12,16 +12,13 @@ import BrandLockup from './BrandLockup';
 import { homeHeroWords } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
+import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 
 /** Browse-only discovery copy. Detail pages own pricing and availability. */
 const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   'grahak-os':'Customer workflows and automation',
   vayulok:'Air quality and weather insights',
   'atmos-mattercount':'Environmental records and sustainability',
-  'mattercount-energy-calculator':'Factory energy saving estimates',
-  'mattercount-permit-tracker':'Permit limits and renewal dates',
-  'mattercount-scope-1-2-inventory':'Activity-data inventory',
-  'mattercount-cbam-supplier-pack':'Supplier data preparation',
   sehat:'Medical travel and appointment planning',
   'elsewhere-visa':'Visa preparation and tracking',
   'elsewhere-trip':'Trip and itinerary planning',
@@ -87,7 +84,7 @@ const SHOP_CARD_PALETTE = [
   ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHOP_CARD_ACCENTS[index] } ) ),
   { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
 ];
-// Existing public navigation destinations and MatterCount tools that do not
+// Existing public navigation destinations that do not
 // yet have a commerce listing. These are browse-only; never invent a SKU,
 // imply booking/launch availability, or feed them into cart/payment.
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
@@ -98,10 +95,6 @@ const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   { slug:'niji-setu-khata', name:'Niji Setu · Khata', blurb:'Planned professional invoice creation tool.', href:'/niji-setu/khata/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'udyam-bids', name:'UdyamBids', blurb:'Tender discovery and tracking are not yet available.', href:'/udyam-bids/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'get-kosh', name:'GetKosh', blurb:'Prepaid card services are not yet available.', href:'/get-kosh/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'mattercount-energy-calculator', name:'MatterCount · Energy calculator', blurb:'A browser-based factory energy saving estimate.', href:'/atmos/mattercount/energy-calculator/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'mattercount-permit-tracker', name:'MatterCount · Permit tracker', blurb:'A register of permit limits and renewal dates.', href:'/atmos/mattercount/permit-tracker/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'mattercount-scope-1-2-inventory', name:'MatterCount · Scope 1 and 2 inventory', blurb:'Build an activity-data inventory from quantities and dates you enter.', href:'/atmos/mattercount/scope-1-2-inventory/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'mattercount-cbam-supplier-pack', name:'MatterCount · CBAM supplier pack', blurb:'Prepare a draft data list for an EU buyer.', href:'/atmos/mattercount/cbam-supplier-pack/', discoveryStatus:'Free tool', source:'catalogue' },
 ];
 const MAX_QUERY = 120;
 const REQUEST_SKUS: Readonly<Record<string,string>> = {
@@ -157,10 +150,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     DISCOVERY_LISTINGS,
     orderRequestMenuHref,
   ), [ allListings ] );
-  // Assign colours before filtering or ranking to keep every product's colour.
-  const cardPaletteBySlug = useMemo( () => new Map( shelfListings.map( ( listing, index ) =>
-    [ listing.slug, SHOP_CARD_PALETTE[index % SHOP_CARD_PALETTE.length] ] as const
-  ) ), [ shelfListings ] );
+  // Recompute the complete contiguous sequence after every membership/order change;
+  // filtering keeps the assigned product colour rather than reshuffling it.
+  const cardPaletteBySlug = useMemo( () => cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE ), [ shelfListings ] );
 
   /**
    * The menu controls membership; catalogue metadata still owns direct routes
@@ -170,7 +162,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return pinContributionLast( rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ) ];
+      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
     } ) );
   }, [ filtering, query, shelfListings ] );
 
@@ -259,6 +251,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name">{ listing.name }</h2>
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
+                { ( listing.displaySku || listing.sku ) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ listing.displaySku || listing.sku }</strong></p> }
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
                   <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
                 </div> }
@@ -300,6 +293,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:24px;font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:18px;font-weight:var(--public-body-weight);line-height:1.4;color:var(--public-brand-green)}
+          .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
+          .shop-card-sku strong{font-weight:600}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
           .shop-card .shop-card-actions :global(.shop-card-action){
             display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:56px;min-width:0;max-width:100%;width:100%;

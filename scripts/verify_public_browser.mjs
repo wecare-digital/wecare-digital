@@ -502,7 +502,7 @@ try {
               return {top:rect.top,width:rect.width,height:rect.height,contentFits:el.scrollWidth<=el.clientWidth+2,
                 name:el.querySelector('.shop-card-name')?.textContent,
                 text:el.querySelector('.shop-card-tag')?.textContent,
-                sku:el.getAttribute('data-shop-sku'),
+                sku:el.getAttribute('data-shop-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent || null,
                 logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
                 logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
                 logoBackground:el.querySelector('.shop-card-mark')&&getComputedStyle(el.querySelector('.shop-card-mark')).backgroundColor,
@@ -514,7 +514,7 @@ try {
                 actionFill:link&&getComputedStyle(link).backgroundColor,actionInk:link&&getComputedStyle(link).color,actionRadius:link&&getComputedStyle(link).borderTopLeftRadius,actionDecoration:link&&getComputedStyle(link).textDecorationLine,
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
                 discovery:el.getAttribute('data-shop-discovery'),
-                clutter:!!el.querySelector('.shop-card-category,.shop-card-sku,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
+                clutter:!!el.querySelector('.shop-card-category,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
                 interactive:el.querySelectorAll('a,button,input').length,
                 ink:getComputedStyle(el.querySelector('.shop-card-name')).color,descriptionInk:getComputedStyle(el.querySelector('.shop-card-tag')).color};
             }));
@@ -526,7 +526,7 @@ try {
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
             assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
             assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||c.actionFill===actionPaint[i%5])),name+': shared Header mark with transparent base and matching card/action/heading colour');
-            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, visible SKU, price or Checkout controls');
+            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, price or Checkout controls');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='6px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
@@ -542,6 +542,10 @@ try {
             assert.equal(cards.filter(c=>c.href==='/shop/contribute/').length,1,name+': one Contribute card');
             let previous=-1;
             for(const href of new Set(requiredOrder)){const index=cards.findIndex(c=>c.href===href);assert.ok(index>previous,name+': missing or out-of-order catalogue destination '+href);previous=index;}
+            assert.deepEqual(cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href),[...new Set(requiredOrder)],name+': Shop exactly follows actual menu destinations');
+            assert.equal(cards.filter(c=>c.href==='/atmos/mattercount/').length,1,name+': one MatterCount card');
+            assert.ok(!cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'),name+': no separate MatterCount tool cards');
+            assert.ok(cards.every(c=>c.visibleSku===c.sku),name+': visible SKU is the authoritative display code; no invented codes');
             const pricedCards=cards.filter(c=>!c.discovery);
             assert.ok(pricedCards.every(c=>c.sku&&/^[A-Z0-9]{8}$/.test(c.sku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');
