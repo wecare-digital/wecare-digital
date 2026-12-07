@@ -5,6 +5,7 @@ import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import Select from '../ui/Select';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
+import { requestSignInHref } from '../../lib/orderActionRoute';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
 
 /**
@@ -149,7 +150,6 @@ export default function SubmitRequestForm ( {
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
       </div> }
       { !( isAmendment && draft ) && <h2 ref={ heading } id={ id + '-heading' } tabIndex={ -1 }>{ title }</h2> }
-      { draft && <p className="sr-copy">{ isPickup ? 'Tell us where and when you would like us to arrange the pickup.' : isAmendment ? 'Enter the existing request and the change you want to request.' : 'Tell our team what you need help with.' }</p> }
       { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
         { isPickup && <>
@@ -169,7 +169,7 @@ export default function SubmitRequestForm ( {
         </> }
         { isAmendment && <>
           <div className="public-outlined-field">
-            <label htmlFor={ id + '-existing' }>Existing Request</label>
+            <label htmlFor={ id + '-existing' }>Existing request</label>
             <input id={ id + '-existing' } placeholder=" " type="text" required maxLength={ 100 } value={ existingRequest }
             aria-describedby={ id + '-existing-count' }
             onChange={ event => setExistingRequest( event.target.value ) } />
@@ -177,7 +177,7 @@ export default function SubmitRequestForm ( {
           <div className="sr-count sr-count-next" id={ id + '-existing-count' }>{ existingRequest.length } / 100</div>
         </> }
         <div className="public-outlined-field">
-          <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change Requested' : 'Note' }</label>
+          <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change requested' : 'Note' }</label>
           <textarea
           id={ id + '-note' } placeholder=" " ref={ field } rows={ 3 } maxLength={ noteLimit }
           value={ note } required aria-invalid={ invalid || undefined }
@@ -194,7 +194,7 @@ export default function SubmitRequestForm ( {
           <CheckoutReceipt quote={ receipt } consolidateGst itemSku={ config.sku } requestSummary />
         </section> : <p className="sr-copy" role="status">{ quoteUnavailable ? 'Price unavailable.' : 'Checking price…' }</p> }
         { failed && <p className="sr-error" role="alert">{ failureReason === 'PROFILE_REQUIRED'
-          ? 'Complete your profile under Subscribe.'
+          ? <Link className="sr-support" href={ requestSignInHref( { action: service, order: orderNumber } ) }>Complete customer details</Link>
           : failureReason === 'SERVICE_PRICE_CHANGED'
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }

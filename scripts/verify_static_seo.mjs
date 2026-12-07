@@ -16,12 +16,17 @@ function tags(html,name){return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>
 function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x27]','i').exec(tag)?.[1]||'';}
 function check(html,url,indexable){
   const errors=[];
+  const htmlTag=tags(html,'html')[0]||'';
+  if(attr(htmlTag,'lang')!=='en'||attr(htmlTag,'dir')!=='ltr') errors.push('default language/direction');
+  if(html.includes('\uFFFD')) errors.push('invalid UTF-8 replacement character');
   const titles=[...html.matchAll(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/gi)];
   const desc=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='description');
   const robot=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='robots').map(tag=>attr(tag,'content')).join(' ');
   const canon=tags(html,'link').filter(tag=>attr(tag,'rel').toLowerCase()==='canonical');
   if(titles.length!==1||!titles[0][1].trim()) errors.push('title');
   if(indexable&&(desc.length!==1||!attr(desc[0],'content').trim())) errors.push('description');
+  const editorial=[titles[0]?.[1]||'',...desc.map(tag=>attr(tag,'content'))];
+  if(editorial.some(value=>/\b(?:lorem ipsum|insert title here|placeholder title|TODO:|TBD:)\b/i.test(value))) errors.push('unfinished editorial metadata');
   if(indexable&&(canon.length!==1||attr(canon[0],'href')!==url)) errors.push('canonical');
   if(indexable===/\b(?:noindex|none)\b/i.test(robot)) errors.push('robots');
   if((html.match(/<h1\b/gi)||[]).length!==1) errors.push('h1');

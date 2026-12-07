@@ -6,6 +6,7 @@ import type { ShopProduct } from '../content/shop';
 import { CHECKOUT_PATH } from '../lib/serviceEntry';
 import { productCheckoutLine } from '../config/productCheckout';
 import CheckoutAction from './CheckoutAction';
+import { useLiveShopPrice } from '../lib/useLiveShopPrice';
 import PublicNotice from './public/PublicNotice';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } from '../lib/metaPixel';
@@ -24,25 +25,23 @@ import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } fr
 interface ProductBuyBoxProps {
   /** The product page's slug, e.g. 'elsewhere'. Chooses the checkout line from the config. */
   slug: string;
-  /** Optional presentation-only price string. Checkout still uses the configured server-authoritative line. */
-  displayPrice?: string;
   /** Quiet line below the price, matching the Grahak OS commerce pattern. */
   offerNote?: string;
 }
 
 const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   slug,
-  displayPrice,
-  offerNote = 'One-time purchase',
+  offerNote,
 } ) => {
   const router = useRouter();
   const [ busy, setBusy ] = useState( false );
   const [ error, setError ] = useState<string | null>( null );
 
   const alive = useRef( true );
-  useEffect( () => () => { alive.current = false; }, [] );
+  useEffect( () => { alive.current = true; return () => { alive.current = false; }; }, [] );
 
   const line = productCheckoutLine( slug );
+  const livePrice = useLiveShopPrice( slug, line?.variantId || '' );
 
   useEffect( () => {
     if ( !line ) return;
@@ -50,7 +49,6 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
       productId: line.productId,
       variantId: line.variantId,
       name: line.name,
-      value: rupeesFromFormattedPrice( line.formattedPrice ),
       currency: 'INR',
     } );
   }, [ line ] );
@@ -60,12 +58,12 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
     setError( null );
     setBusy( true );
     try {
-      addProductLine( line );
+      addProductLine( { ...line, formattedPrice: livePrice } );
       trackMetaAddToCart( {
         productId: line.productId,
         variantId: line.variantId,
         name: line.name,
-        value: rupeesFromFormattedPrice( line.formattedPrice ),
+        value: rupeesFromFormattedPrice( livePrice ),
         currency: 'INR',
       } );
       await router.push( CHECKOUT_PATH );
@@ -75,7 +73,7 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         setBusy( false );
       }
     }
-  }, [ busy, router, line ] );
+  }, [ busy, router, line, livePrice ] );
 
   // No fresh catalog line yet: keep the public product page, but offer no stale checkout action.
   if ( !line ) return null;
@@ -90,11 +88,10 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
         { busy ? 'One moment…' : 'Checkout' }
       </CheckoutAction>
 
-      {/* Configured price and one supporting line are one canonical rail. */}
-      <p className="pbb-buy">
-        <span className="pbb-price" data-wc-no-translate="true">{ displayPrice ?? line.formattedPrice }</span>
+      <p className="pbb-buy" role="status">
+        { livePrice ? <span className="pbb-price" data-wc-no-translate="true">{ livePrice }</span> : <span>Price at checkout</span> }
       </p>
-      <p className="pbb-offer-note">{ offerNote }</p>
+      { offerNote && <p className="pbb-offer-note">{ offerNote }</p> }
 
       { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
 

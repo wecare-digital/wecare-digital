@@ -198,3 +198,12 @@ for (const selector of ['<OrderServiceForm ', '<OrderInvoiceChooser ', '<OrderDu
 }
 assert.ok(!requestPage.includes('className="ord-table"'), 'No history table in Request');
 console.log('Public presentation source contract passed (' + (required.length + forbidden.length) + ' assertions).');
+
+// Product price presentation must use a live, exact SKU result.
+const buyBox=read('src/components/ProductBuyBox.tsx');
+const livePrice=read('src/lib/useLiveShopPrice.ts');
+assert.ok(buyBox.includes('useLiveShopPrice( slug, line?.variantId') && !buyBox.includes('rupeesFromFormattedPrice( line.formattedPrice )') && buyBox.includes('Price at checkout'), 'Product detail cannot display snapshot prices');
+assert.ok(livePrice.includes('row.sku !== sku') && livePrice.includes('row.breakdown?.itemSubtotalPaise !== row.paise'), 'Live price must match the exact variant and reconciled base');
+assert.ok(read('src/pages/shop/[slug].tsx').includes('useLiveShopPrice('), 'Shop detail shares live product pricing');
+assert.ok(read('src/components/ProductPage.tsx').includes('const checkoutNode = belowCta ??'), 'Registered ProductPage routes share one checkout entry');
+assert.ok(read('src/components/orders/SubmitRequestForm.tsx').includes('requestSignInHref( { action: service, order: orderNumber } )'), 'Request profile correction returns to its own order');

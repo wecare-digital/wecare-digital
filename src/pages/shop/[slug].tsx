@@ -13,6 +13,7 @@ import { CONTRIBUTE_CTA_HREF, CONTRIBUTION_PRODUCT_ID } from '../../config/contr
 import Select from '../../components/ui/Select';
 import PolicyDetails from '../../components/public/PolicyDetails';
 import CheckoutAction from '../../components/CheckoutAction';
+import { useLiveShopPrice } from '../../lib/useLiveShopPrice';
 import { productDisplaySku, productPolicyCopy } from '../../content/productCommerce';
 import { shopHeroWords } from '../../content/shopHeroWords';
 import { productCheckoutLine } from '../../config/productCheckout';
@@ -53,6 +54,8 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
   const checkoutLine = productCheckoutLine( product.slug );
   const analyticsVariant = checkoutLine?.variantId
     || ( product.variants?.length === 1 ? product.variants[ 0 ]?.id : undefined );
+  const livePrice = useLiveShopPrice( product.id === CONTRIBUTION_PRODUCT_ID ? '' : product.slug, variantId || analyticsVariant || '' );
+  const displayedPrice = product.id === CONTRIBUTION_PRODUCT_ID ? product.formattedPrice : livePrice;
 
   React.useEffect( () => {
     if ( product.id === CONTRIBUTION_PRODUCT_ID || !analyticsVariant ) return;
@@ -60,7 +63,6 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
       productId: checkoutLine?.productId || product.id,
       variantId: analyticsVariant,
       name: product.name,
-      value: rupeesFromFormattedPrice( product.formattedPrice ),
       currency: product.currency || 'INR',
     } );
   }, [ analyticsVariant, checkoutLine, product ] );
@@ -76,13 +78,13 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
         return;
       }
       const chosenVariant = variantId || analyticsVariant;
-      addItem( product, 1, chosenVariant || undefined );
+      addItem( { ...product, formattedPrice: livePrice }, 1, chosenVariant || undefined );
       if ( chosenVariant ) {
         trackMetaAddToCart( {
           productId: checkoutLine?.productId || product.id,
           variantId: chosenVariant,
           name: product.name,
-          value: rupeesFromFormattedPrice( product.formattedPrice ),
+          value: rupeesFromFormattedPrice( livePrice ),
           currency: product.currency || 'INR',
         } );
       }
@@ -90,7 +92,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
     } finally {
       setBusy( false );
     }
-  }, [ busy, product, variantId, analyticsVariant, checkoutLine, router ] );
+  }, [ busy, product, variantId, analyticsVariant, checkoutLine, router, livePrice ] );
 
   return (
     <>
@@ -168,8 +170,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
               Checkout
             </CheckoutAction>
 
-            <p className="shopd-price" data-wc-no-translate="true">{ product.formattedPrice } <span>base price</span></p>
-            <p className="shopd-offer-note">One-time purchase</p>
+            <p className="shopd-price" role="status">{ displayedPrice ? <><span data-wc-no-translate="true">{ displayedPrice }</span> <span>Base price</span></> : 'Price at checkout' }</p>
 
             <div className="shopd-policy-wrap">
               { sku && (
