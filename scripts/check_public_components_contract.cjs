@@ -39,7 +39,7 @@ const required = [
   ['src/components/workspace/platform/PublicDesignReference.tsx', '<InfoTooltip appearance="public"'],
   ['src/components/workspace/platform/PublicDesignReference.tsx', '<Table appearance="public"'],
   ['src/components/PublicSearchDropdown.tsx', 'data-public-ui="" data-public-picker-option="" data-active='],
-  ['src/styles/public-interactions.css', '[data-public-picker-panel] .public-picker-list > button[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background-color:var(--public-hover-surface)}'],
+  ['src/styles/public-interactions.css', '[data-public-picker-panel] .public-picker-list > button[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background-color:var(--public-brand-lime)}'],
   ['src/styles/public-interactions.css', '[data-public-picker-panel] .public-picker-list > button[data-public-picker-option][aria-selected="true"] {background-color:var(--public-brand-lime)}'],
   ['scripts/verify_public_design_reference.mjs', 'Keyboard active descendant matches the real result'],
   ['scripts/verify_public_design_reference.mjs', 'Dialog returns focus'],
