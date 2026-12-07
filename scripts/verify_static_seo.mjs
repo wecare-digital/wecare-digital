@@ -20,7 +20,7 @@ function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x
 async function check(html,url,indexable){
   const errors=[];
   const htmlTag=tags(html,'html')[0]||'';
-  if(attr(htmlTag,'lang')!=='en'||attr(htmlTag,'dir')!=='ltr') errors.push('default language/direction');
+  if(!/^en(?:-IN)?$/i.test(attr(htmlTag,'lang'))||attr(htmlTag,'dir')!=='ltr') errors.push('default language/direction');
   if(html.includes('\uFFFD')) errors.push('invalid UTF-8 replacement character');
   const titles=[...html.matchAll(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/gi)];
   const desc=tags(html,'meta').filter(tag=>attr(tag,'name').toLowerCase()==='description');
@@ -29,7 +29,7 @@ async function check(html,url,indexable){
   if(titles.length!==1||!titles[0][1].trim()) errors.push('title');
   if(indexable&&(desc.length!==1||!attr(desc[0],'content').trim())) errors.push('description');
   const editorial=[titles[0]?.[1]||'',...desc.map(tag=>attr(tag,'content'))];
-  if(editorial.some(value=>/\b(?:lorem ipsum|insert title here|placeholder title|TODO:|TBD:)\b/i.test(value))) errors.push('unfinished editorial metadata');
+  if(editorial.some(value=>/\uFFFD|\b(?:undefined|null|lorem ipsum|insert title here|placeholder title)\b|\[object Object\]|\{\{[^}]+\}\}|\b(?:TODO|TBD):/i.test(value))) errors.push('unfinished editorial metadata');
   if(indexable&&(canon.length!==1||attr(canon[0],'href')!==url)) errors.push('canonical');
   if(indexable===/\b(?:noindex|none)\b/i.test(robot)) errors.push('robots');
   if((html.match(/<h1\b/gi)||[]).length!==1) errors.push('h1');
@@ -81,7 +81,7 @@ for(const url of urls){
   try{await check(await readFile(join(dir,parsed.pathname.replace(/^\/+/,'').replace(/\/?$/,'/'),'index.html'),'utf8'),url,true);}
   catch(e){failures.push({url,errors:['missing export']});}
 }
-for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/']){
+for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){
   try{check(await readFile(join(dir,path.slice(1),'index.html'),'utf8'),origin+path,false);}
   catch{failures.push({url:origin+path,errors:['missing protected export']});}
 }
