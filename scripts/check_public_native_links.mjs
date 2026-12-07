@@ -1,0 +1,18 @@
+import {build} from 'esbuild';
+import assert from 'node:assert/strict';
+const bundle=await build({stdin:{resolveDir:process.cwd(),sourcefile:'native-link-contract.ts',loader:'ts',contents:"export * from './src/lib/publicNativeDestination'; export * from './src/lib/customerMenuDestination'; export * from './src/lib/checkoutRoute';"},bundle:true,write:false,format:'esm',platform:'node'});
+const {publicNativeDestination:destination,closePublicNativeOverlay,verifiedMenuReturn,resolveCheckoutRoute}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+for(const [url,path] of [["https://wecare.digital","/"],["wecare://elsewhere/visa","/elsewhere/visa/"],["wecare:///checkout/?contribute=1","/checkout/?contribute=1"],["wecare://checkout/?contribute=1#review","/checkout/?contribute=1#review"],["https://wecare.digital/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F","/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F"]]) assert.equal(destination(url),path);
+for(const url of ["https://wecare.digital.evil.test/","https://wecare.digital@evil.test/","http://wecare.digital/","wecare://workspace/","https://wecare.digital/api/private/","wecare://../checkout/","wecare://%2e%2e/checkout/","wecare://checkout//","wecare://checkout/?x=%0d%0a","//wecare.digital/","javascript:alert(1)"]) assert.equal(destination(url),null);
+const auth=new URL(destination("https://wecare.digital/auth/?return=%2F&menu=%2Felsewhere%2Fvisa%2F"),'https://wecare.digital');
+assert.equal(verifiedMenuReturn(auth.searchParams,'/'),'/elsewhere/visa/');
+auth.searchParams.append('menu','/orders/');
+assert.equal(verifiedMenuReturn(auth.searchParams,'/'),null);
+const checkout=new URL(destination('wecare://checkout/?contribute=1'),'https://wecare.digital');
+assert.deepEqual(resolveCheckoutRoute(checkout.search,checkout.hash),{kind:'review',explicit:true});
+assert.equal(resolveCheckoutRoute('?contribute=1&a=abc','').kind,'recover');
+let clicks=0,focus=0;
+assert.equal(closePublicNativeOverlay({querySelector:()=>null}),false);
+assert.equal(closePublicNativeOverlay({querySelector:()=>({disabled:false,click:()=>clicks++,focus:()=>focus++})}),true);
+assert.equal(clicks,1);assert.equal(focus,1);
+console.log('PASS: public native routes, menu return, checkout ambiguity and overlay Back; synthetic only.');

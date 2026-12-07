@@ -13,6 +13,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Browser } from '@capacitor/browser';
 import { Keyboard } from '@capacitor/keyboard';
+import { publicNativeDestination, closePublicNativeOverlay } from './publicNativeDestination';
 
 /* ── Helpers ── */
 const isNative = () => Capacitor.isNativePlatform();
@@ -180,11 +181,31 @@ function initDeepLinks(navigate: (path: string) => void) {
   });
 }
 
+async function initPublicDeepLinks(navigate: (path: string) => void) {
+  const startup = new Set<string>();
+  let starting = true;
+  const open = (raw: string) => {
+    const path = publicNativeDestination(raw);
+    if (!path || (starting && startup.has(path))) return;
+    if (starting) startup.add(path);
+    navigate(path);
+  };
+  await App.addListener('appUrlOpen', (event: URLOpenListenerEvent) => open(event.url));
+  try {
+    const launch = await App.getLaunchUrl();
+    if (launch?.url) open(launch.url);
+  } finally {
+    starting = false;
+    startup.clear();
+  }
+}
+
 /* ── Back Button (Android) ── */
-function initBackButton(goBack: () => void) {
+function initBackButton(goBack: () => void, publicShell = false) {
   if (!isAndroid()) return;
 
   App.addListener('backButton', ({ canGoBack }) => {
+    if (publicShell && closePublicNativeOverlay(document)) return;
     if (canGoBack) {
       goBack();
     } else {
@@ -235,8 +256,12 @@ export async function initCapacitor(opts: InitCapacitorOptions) {
 
   await configureStatusBar(true, opts.statusBarBackground || '#1a1a1a');
   await hideSplash();
-  initDeepLinks((path) => opts.push(path));
-  initBackButton(() => opts.back());
+  const info = await App.getInfo().catch(() => undefined);
+  const staffShell = info?.id === 'wecare.digital' || info?.id === 'digital.wecare.stackcrm';
+  const publicShell = !staffShell && info?.name === 'WECARE.DIGITAL' && !!info.id;
+  if (publicShell) await initPublicDeepLinks((path) => opts.push(path));
+  else if (staffShell) initDeepLinks((path) => opts.push(path));
+  initBackButton(() => opts.back(), publicShell);
   initKeyboard();
 
   // Push: only armed when the caller supplies a token sink, and only for a device that already
