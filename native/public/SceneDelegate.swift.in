@@ -49,6 +49,25 @@ final class PublicOriginController: UIViewController, WKNavigationDelegate {
         }
         #endif
     }
+    // Synthetic fixture evidence only. Never evaluate or persist any credentials.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        #if DEBUG
+        guard origin.host == "localhost" else { return }
+        pollFixtureTitle(attempts: 60)
+        #endif
+    }
+    private func pollFixtureTitle(attempts: Int) {
+        guard attempts > 0 else { return }
+        web.evaluateJavaScript("document.title") { [weak self] value, error in
+            guard let self = self else { return }
+            if let title = value as? String, ["AUTH_ORIGIN_PROBE_PASSED", "AUTH_ORIGIN_PROBE_FAILED"].contains(title) {
+                let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("native-auth-qa.txt")
+                try? title.write(to: file, atomically: true, encoding: .utf8)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.pollFixtureTitle(attempts: attempts - 1) }
+            }
+        }
+    }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }

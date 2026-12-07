@@ -88,7 +88,7 @@ if(platform==='android'){
   write(manifest,xml);
 }else{
   const pbx='ios/App/App.xcodeproj/project.pbxproj';
-  assert.ok([...read(pbx).matchAll(/PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?\s*;/g)].every(m=>m[1]===id));
+  assert.deepEqual([...new Set([...read(pbx).matchAll(/PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?\s*;/g)].map(m=>m[1]))],[id]);
   assert.ok(read(pbx).includes(id),'Generated iOS bundle identity missing');
   const plist='ios/App/App/Info.plist';
   assert.match(read(plist),/<key>CFBundleDisplayName<\/key>\s*<string>WECARE\.DIGITAL<\/string>/);
