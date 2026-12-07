@@ -10,6 +10,7 @@ import { authCountryPanelGeometry } from '../lib/authCountryPanelGeometry';
 import { publicActionText, publicApiFailureText } from '../lib/publicActionNotices';
 import { authStepFeedback } from '../lib/authStepFeedback';
 import { preserveOrderRequest } from '../lib/orderRequestSelection';
+import { parseRequestSelection, requestHref } from '../lib/orderActionRoute';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
 
@@ -123,7 +124,9 @@ const AuthPage: React.FC = () => {
         const next = await response.json() as AuthStep;
         if ( !response.ok ) throw new Error( 'start' );
         if ( next.redirect ) {
-          window.location.assign( preserveOrderRequest( next.redirect, window.location.hash ) );
+          const selection = next.redirect === '/orders/' && window.location.hash.startsWith( '#action=' )
+            ? parseRequestSelection( window.location.hash ) : null;
+          window.location.assign( selection ? requestHref( selection ) : preserveOrderRequest( next.redirect, window.location.hash ) );
           return;
         }
         if ( !cancelled ) {
@@ -220,7 +223,9 @@ const AuthPage: React.FC = () => {
       } );
       const next = await response.json() as AuthStep;
       if ( next.redirect ) {
-        window.location.assign( preserveOrderRequest( next.redirect, window.location.hash ) );
+        const selection = next.redirect === '/orders/' && window.location.hash.startsWith( '#action=' )
+            ? parseRequestSelection( window.location.hash ) : null;
+          window.location.assign( selection ? requestHref( selection ) : preserveOrderRequest( next.redirect, window.location.hash ) );
         return;
       }
       if ( !response.ok ) {

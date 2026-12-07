@@ -570,6 +570,7 @@ async function runScenario(browser,width,mode) {
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
     await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
     await chooser.waitFor({state:'detached'});
+    await invoicePage.waitForURL(url=>url.pathname==='/orders/');
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Cancel must not request a signed link');
     await invoiceMore.click();
     const invoice=invoiceMenu.getByRole('button',{name:'Order invoice',exact:true});
@@ -578,9 +579,14 @@ async function runScenario(browser,width,mode) {
     assert.ok(await invoice.isEnabled(),'Paid row must enable invoice action');
     // Exercise the signed-link client contract with an intercepted attachment.
     // The file is a fixture marker, not a generated invoice or real bearer URL.
-    const downloaded=invoicePage.waitForEvent('download',{timeout:15000});
     await invoice.click();
-    assert.equal(await invoicePage.getByRole('region',{name:'Choose invoice'}).count(),0,'A selected invoice downloads directly');
+    await invoicePage.waitForURL(url=>url.pathname==='/orders/request/');
+    const selectedInvoice=invoicePage.getByRole('region',{name:'Choose invoice'});
+    await selectedInvoice.getByRole('radio',{name:/Order invoice/}).waitFor();
+    assert.equal(await invoicePage.locator('.ord-table').count(),0);
+    assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening an invoice must not download it');
+    const downloaded=invoicePage.waitForEvent('download',{timeout:15000});
+    await selectedInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
     const attachment=await downloaded;
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
     assert.equal(events.filter(event=>event==='invoice:mock').length,1);
@@ -707,9 +713,9 @@ async function verifyPaidRequestJourney(amendment = false) {
     const payLabel = 'Checkout';
     const serviceContext = amendment ? { serviceCode: 'REQUEST_AMENDMENT' } : {};
     const number = 'WD-ORD-7ZTSG8X7', reference = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'AB1234CD', requestKey = 'a'.repeat(32);
-    const selection = '#order=' + number + (amendment ? '&service=request-amendment' : '');
-    const legacyRequestPath = '/orders/request/' + selection;
-    const requestPath = '/checkout/' + selection;
+    const selection = '#action=' + (amendment ? 'request-amendment' : 'submit-request') + '&order=' + number;
+    const legacyRequestPath = '/checkout/#order=' + number + (amendment ? '&service=request-amendment' : '');
+    const requestPath = '/orders/request/' + selection;
     const freshKey = 'b'.repeat(32), secondKey = 'c'.repeat(32), thirdKey = 'd'.repeat(32);
     const paidReference = 'WD-PAY-FIXTURE', paidReference2 = 'WD-PAY-FIXTURE2', reference2 = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'DC1234BA';
     const options = { keyId: 'rzp_test_fixture', orderId: 'order_'+service+'Fixture', amountPaise: amount,
@@ -851,7 +857,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.evaluate(() => sessionStorage.setItem('qa-sign-in', 'yes'));
       await page.locator('#auth-code').fill('000000');
       await page.getByRole('button', { name: 'Verify', exact: true }).click();
-      await page.waitForURL(url => url.pathname === '/checkout/' && url.hash === selection);
+      await page.waitForURL(url => url.pathname === '/orders/request/' && url.hash === selection);
       await page.getByRole('textbox', { name: noteLabel }).fill('Synthetic request');
       await page.getByText('GST', { exact: true }).waitFor();
       assert.equal(await page.getByText('GST', { exact: true }).count(), 1);
@@ -972,7 +978,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(await page.getByRole('button', { name: payLabel, exact: true }).count(), 0);
       phase = 'received';
       await page.getByRole('heading', { name: receivedHeading, exact: true }).waitFor();
-      assert.equal(new URL(page.url()).pathname, '/checkout/');
+      assert.equal(new URL(page.url()).pathname, '/orders/request/');
       await page.getByRole('heading', { name: 'Price breakdown', exact: true }).waitFor();
       await page.getByText('Amount paid', { exact: true }).waitFor();
       assert.ok((await page.locator('.receipt-total').innerText()).includes(amendment ? '286.87' : '74.68'));
@@ -1038,6 +1044,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.ok(await responses.getByText(reference2,{exact:true}).isVisible());
       await responses.getByRole('button',{name:'Done',exact:true}).click();
       await responses.waitFor({state:'detached'});
+      await page.waitForURL(url=>url.pathname==='/orders/');
       const paidRows = page.locator('.ord-service-row');
       await paidRows.nth(1).waitFor();
       assert.equal(await paidRows.count(), 2);
@@ -1049,15 +1056,25 @@ async function verifyPaidRequestJourney(amendment = false) {
       const requestMenu=page.getByRole('dialog',{name:'Order actions'});
       await paidRows.filter({ hasText: reference }).locator('.orm-more').click();
       await requestMenu.getByRole('button', { name: 'Download request invoice', exact:true }).click();
-      await page.waitForFunction(()=>!!document.querySelector('.ord-inline-rail'));
+      const firstInvoice=page.getByRole('region',{name:'Choose invoice'});
+      await firstInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
+      await firstInvoice.getByText('This invoice is not available yet. Check again later.',{exact:true}).waitFor();
       assert.equal(invoiceReads, 1);
-      assert.equal(await page.getByRole('region',{name:'Choose invoice'}).count(),0);
-      const downloaded = page.waitForEvent('download', { timeout: 20000 });
+      assert.equal(new URL(page.url()).pathname,'/orders/request/');
+      await firstInvoice.getByRole('button',{name:'Cancel',exact:true}).click();
+      await page.waitForURL(url=>url.pathname==='/orders/');
       await paidRows.filter({hasText:reference2}).locator('.orm-more').click();
       await requestMenu.getByRole('button',{name:'Download request invoice',exact:true}).click();
+      const secondInvoice=page.getByRole('region',{name:'Choose invoice'});
+      await secondInvoice.getByRole('radio',{name:new RegExp(reference2)}).waitFor();
+      assert.ok(await secondInvoice.getByRole('radio',{name:new RegExp(reference2)}).isChecked());
+      const downloaded = page.waitForEvent('download', { timeout: 20000 });
+      await secondInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
       const attachment = await downloaded;
       assert.equal(attachment.suggestedFilename(), 'synthetic-checkout-fixture.txt');
       assert.equal(invoiceReads, 2);
+      await secondInvoice.getByRole('button',{name:'Cancel',exact:true}).click();
+      await page.waitForURL(url=>url.pathname==='/orders/');
       // One action: original and both owner-scoped service invoices, never a partial archive.
       await page.getByRole('button',{name:'More actions for '+number,exact:true}).click();
       const nestedInvoices=requestMenu.getByRole('group',{name:'Invoice',exact:true});
@@ -1302,7 +1319,7 @@ async function verifyDueJourney() {
         return route.abort();
       });
       const page=await context.newPage();page.setDefaultTimeout(20000);
-      await page.goto(new URL('/checkout/#due='+invoiceId,origin).href,{waitUntil:'domcontentloaded'});
+      await page.goto(new URL('/orders/request/#action=review-pay&invoice='+invoiceId,origin).href,{waitUntil:'domcontentloaded'});
       await page.getByRole('button',{name:/^Pay /}).click();
       await page.waitForFunction(()=>window.dueOpen===1);
       await page.evaluate(()=>window.dueDismiss());

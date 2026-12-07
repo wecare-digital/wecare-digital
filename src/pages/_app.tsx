@@ -647,7 +647,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     || isContentPublic;
 
   // Keep transaction screens focused; legal/support navigation remains in Header.
-  const focusedCheckout = router.pathname === '/checkout' || router.pathname === '/orders';
+  const focusedCheckout = router.pathname === '/checkout' || router.pathname === '/orders' || router.pathname === '/orders/request';
 
   // trailingSlash is set in next.config.js, so the canonical form of every route except
   // the root carries a trailing slash. A canonical pointing at the slashless URL names

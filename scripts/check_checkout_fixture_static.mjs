@@ -10,7 +10,7 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
     }
   });
   test('existing checkout page, Next assets and data remain allowed: ' + base, () => {
-    for (const path of ['/checkout/', '/orders/', '/_next/static/chunks/app.js', '/_next/data/qa/orders.json']) {
+    for (const path of ['/checkout/', '/orders/', '/orders/request/', '/_next/static/chunks/app.js', '/_next/data/qa/orders.json']) {
       assert.equal(allowedCheckoutStatic(new URL(path, origin), origin), true, path);
     }
   });
@@ -20,3 +20,25 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
     }
   });
 }
+
+import { REQUEST_ACTIONS, REQUEST_PATH, needsOrder, requestHref, parseRequestSelection, requestSignInHref } from '../src/lib/orderActionRoute.ts';
+
+test('all thirteen Orders actions resolve to one private Request page', () => {
+  assert.equal(REQUEST_ACTIONS.length, 13);
+  for (const action of REQUEST_ACTIONS) {
+    const selection = {action, ...(needsOrder(action)?{order:'WD-ORD-ABC23456'}:{}), ...(action==='review-pay'?{invoice:'fixture-invoice'}:{}), ...(action==='invoice'?{ref:'WD-PAY-FIXTURE'}:{})};
+    const url = new URL(requestHref(selection), 'https://wecare.digital');
+    assert.equal(url.pathname, REQUEST_PATH);
+    assert.deepEqual(parseRequestSelection(url.hash),selection);
+    const auth = new URL(requestSignInHref(selection),'https://wecare.digital');
+    assert.equal(auth.searchParams.get('return'),'/orders/');
+    assert.deepEqual(parseRequestSelection(auth.hash),selection);
+  }
+});
+test('ambiguous or injected Request selectors cannot mount any customer form', () => {
+  for (const hash of ['#action=invoice&action=referral','#action=invoice&ref=foo','#action=subscribe&order=WD-ORD-ABC23456','#action=review-pay&invoice=../other','#action=invoice&order=WD-ORD-ABC23456&ref=https%3A%2F%2Fevil.test','#action=drop-docs&order=WD-ORD-ABC23456&amount=1','#action=unknown','#action=review-pay&invoice=x&invoice=y']) assert.equal(parseRequestSelection(hash),null,hash);
+  assert.deepEqual(parseRequestSelection('#order=WD-ORD-ABC23456&service=request-amendment'),{action:'request-amendment',order:'WD-ORD-ABC23456'});
+  assert.deepEqual(parseRequestSelection('#drop-docs=WD-ORD-ABC23456'),{action:'drop-docs',order:'WD-ORD-ABC23456'});
+  assert.deepEqual(parseRequestSelection('#due=fixture-invoice'),{action:'review-pay',invoice:'fixture-invoice'});
+  assert.deepEqual(parseRequestSelection('#service=referral'),{action:'referral'});
+});

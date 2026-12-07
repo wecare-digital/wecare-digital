@@ -186,9 +186,10 @@ const orders = read('src/components/orders/OrdersPage.tsx');
 const historyStart = orders.indexOf('<section className="ord-list"');
 const historyEnd = orders.indexOf('</section>', historyStart);
 assert.ok(historyStart >= 0 && historyEnd > historyStart, 'Orders history must render');
-for (const selector of ['<OrderServiceForm ', '<OrderInvoiceChooser ', 'className="ord-request-action"']) {
-  const matches = orders.split(selector).length - 1;
-  assert.ok(matches > 0, 'Expected Orders action: ' + selector);
-  assert.ok(orders.indexOf(selector) > historyEnd, 'Order table must precede ' + selector);
+const requestPage = read('src/pages/orders/request.tsx');
+for (const selector of ['<OrderServiceForm ', '<OrderInvoiceChooser ', '<OrderDueChooser ', '<SubmitRequestJourney ']) {
+  assert.ok(!orders.includes(selector), 'Orders history must not render ' + selector);
+  assert.ok(requestPage.includes(selector), 'Request page must render ' + selector);
 }
+assert.ok(!requestPage.includes('className="ord-table"'), 'No history table in Request');
 console.log('Public presentation source contract passed (' + (required.length + forbidden.length) + ' assertions).');

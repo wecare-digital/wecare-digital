@@ -349,7 +349,7 @@ try{
       await row.locator('.orm-more').click();
       const menu=page.getByRole('dialog',{name:'Order actions'});
       const link=menu.getByRole('link',{name:'Review & Pay',exact:true});
-      assert.equal(await link.getAttribute('href'),'/checkout/#due=qa-invoice');
+      assert.equal(await link.getAttribute('href'),'/orders/request/#action=review-pay&invoice=qa-invoice');
       assert.equal(await page.getByRole('heading',{name:'Outstanding dues'}).count(),0);
     });
   },{dues:[{invoiceId:'qa-invoice',invoiceNumber:'INV-QA-001',amountPaise:12345,currency:'INR'}]});
@@ -367,8 +367,9 @@ try{
       const chooser=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Choose invoice',exact:true})});
       await chooser.waitFor();
       const invoiceLinks=chooser.getByRole('link',{name:'Review & Pay',exact:true});
-      assert.deepEqual(await invoiceLinks.evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['/checkout/#due=qa-invoice-one','/checkout/#due=qa-invoice-two']);
-      assert.ok(await chooser.evaluate(el=>Boolean(document.querySelector('.ord-list').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)));
+      assert.deepEqual(await invoiceLinks.evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['/orders/request/#action=review-pay&invoice=qa-invoice-one','/orders/request/#action=review-pay&invoice=qa-invoice-two']);
+      assert.equal(new URL(page.url()).pathname,'/orders/request/');
+      assert.equal(await page.locator('.ord-table').count(),0,'Request has no order history table');
       assert.ok(!calls.some(c=>/prepare|verify|resume/.test(c.action)));
       await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
       await chooser.waitFor({state:'detached'});
@@ -404,7 +405,7 @@ try{
     });
   },{ordersError:true});
  }
- // Every attached Orders form uses the primary checkout task panel.
+ // Every Request page form uses the primary checkout task panel.
  // Exercise actual row actions with intercepted read-only fixture data.
  const orderPanelWidths=process.env.FOCUSED_QA_WIDTHS==='desktop-only'?[1440]:[1440,390,280];
  const panelOrder={orderNumber:'WD-ORD-QA0001',referenceId:'qa-layout-order',createdAt:1700000000,amountPaise:30000,currency:'INR',currencyUnexpected:false,status:'captured'};
@@ -486,7 +487,7 @@ try{
      await check('Review-only due menu shares the scale and retains exact invoice target',async()=>{
        const menu=await inspect(due.locator('.orm-more'));
        assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Review & Pay']);
-       assert.equal(await menu.getByRole('link',{name:'Review & Pay',exact:true}).getAttribute('href'),'/checkout/#due=qa-invoice-type');
+       assert.equal(await menu.getByRole('link',{name:'Review & Pay',exact:true}).getAttribute('href'),'/orders/request/#action=review-pay&invoice=qa-invoice-type');
        await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
      });
      assert.ok(!calls.some(c=>/prepare|submit|verify-callback|upload|resume/.test(c.action)),'Menu typography inspection never starts a payment or write');
@@ -501,6 +502,7 @@ try{
        ['Leave Review',"What would you love us to make possible?",'Submit idea'],
        ['Subscribe','Subscribe','Save details'],
        ['View Response','Read your replies','Done'],
+       ['Contribute','Give back','Review & Pay'],
      ];
      for(const [item,heading,action] of items){
        await page.goto(new URL('/orders/',origin).href,{waitUntil:'domcontentloaded'});
@@ -511,21 +513,21 @@ try{
        await menu.locator('.orm-item').filter({has:page.getByText(item,{exact:true})}).click();
        const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:heading,exact:true})});
        await frame.waitFor();
-       const primary=frame.getByRole(item==='Vault'?'link':'button',{name:action,exact:true});
+       const primary=frame.getByRole(item==='Vault'||item==='Contribute'?'link':'button',{name:action,exact:true});
        await primary.waitFor();
        await check(item+' uses the exact checkout panel',async()=>{
          const geometry=await frame.evaluate(el=>{
            const s=getComputedStyle(el),r=el.getBoundingClientRect();
-           const table=document.querySelector('.ord-list').getBoundingClientRect();
+           const table=document.querySelector('.ord-list');
            const controls=[...el.querySelectorAll('input:not([type="hidden"]),textarea,select,button,a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
            const fields=controls.filter(n=>n.matches('textarea,input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),select,.public-form-select .ui-select-trigger')&&!n.matches(':focus'));
            return {surface:[s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius],
-             below:r.top>=table.bottom-1,fit:r.width<=680&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
+             separate:!table&&location.pathname==='/orders/request/',fit:r.width<=680&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
              controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;}),
              fields:fields.map(n=>getComputedStyle(n).backgroundColor),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
          });
          assert.deepEqual(geometry.surface,['rgba(209, 244, 112, 0.22)','0px','14px']);
-         assert.ok(geometry.below&&geometry.fit&&geometry.controlsFit&&geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
+         assert.ok(geometry.separate&&geometry.fit&&geometry.controlsFit&&geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
          assert.ok(await primary.evaluate(el=>el.getBoundingClientRect().height>=52));
          // Only ordinary text inputs are asserted: native consent/file/choice controls retain their roles.
          const inputs=frame.locator('.osf-field input[type="text"],.osf-field textarea,.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"])');
@@ -547,17 +549,10 @@ try{
     await page.goto(new URL('/orders/#service=referral',origin).href,{waitUntil:'domcontentloaded'});
     const frame=page.locator('.osf-frame').filter({has:page.getByRole('heading',{name:'Share a referral',exact:true})});
     await frame.waitFor();
-    await page.locator('.ord-table tbody .ord-tr').filter({hasText:'WD-ORD-QA0001'}).waitFor();
-    await check('order table precedes the opened request form',async()=>{
-      const geometry=await page.evaluate(()=>{
-        const table=document.querySelector('.ord-list');
-        const panel=document.querySelector('.ord-request-action');
-        if(!table||!panel)return null;
-        return { follows:Boolean(table.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING),
-          separate:!table.contains(panel),tableBottom:table.getBoundingClientRect().bottom,panelTop:panel.getBoundingClientRect().top };
-      });
-      assert.ok(geometry&&geometry.follows&&geometry.separate&&geometry.panelTop>=geometry.tableBottom-1,JSON.stringify(geometry));
-      assert.equal(await page.locator('.ord-request-action').count(),1);
+    await check('Referral opens a single separate Request form',async()=>{
+      assert.equal(new URL(page.url()).pathname,'/orders/request/');
+      assert.equal(await page.locator('.ord-table').count(),0);
+      assert.equal(await page.locator('.osf-frame').count(),1);
     });
     await check('Referral uses the same checkout panel and transparent field surface',async()=>{
       assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px']);
@@ -739,9 +734,9 @@ try{
       for(const [service,note,sku] of [['submit-request','Note','RSR7M2P9'],['request-amendment','Change Requested','RAM5Q8K4'],['request-pickup','Items to collect','SHP7Q4N9']]){
         // Default Submit Request has only the order selector; the two alternate
         // services append the explicit service. Keep the production parser strict.
-        const selection='#order=WD-ORD-QA0001'+(service==='submit-request'?'':'&service='+service);
+        const selection='#action='+service+'&order=WD-ORD-QA0001';
         const firstCall=calls.length;
-        await page.goto(new URL('/checkout/'+selection,origin).href,{waitUntil:'domcontentloaded'});
+        await page.goto(new URL('/orders/request/'+selection,origin).href,{waitUntil:'domcontentloaded'});
         const form=page.locator('.sr-form');
         await form.getByRole('textbox',{name:note,exact:true}).waitFor();
         await form.locator('.receipt-total').waitFor();
