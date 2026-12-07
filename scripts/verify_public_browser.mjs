@@ -476,7 +476,7 @@ try {
                 actionWidth:link?.getBoundingClientRect().width,actionsWidth:el.querySelector('.shop-card-actions')?.clientWidth,
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius};
             }));
-            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
+            assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.fill==='rgba(209, 244, 112, 0.22)'&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/#request=')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
@@ -485,6 +485,7 @@ try {
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});
             await progress.waitFor({state:'visible'});
+            assert.ok(await progress.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.shop-grid').getBoundingClientRect().bottom-2),name+': progress directly follows product row');
             assert.equal(await progress.evaluate(el=>getComputedStyle(el.parentElement.querySelector('.public-progress-after')).height),'6px',name+': approved progress height');
             await progress.press('End');
             await page.waitForFunction(()=>{const el=document.querySelector('.shop-grid'), slider=document.querySelector('.shop-progress input');return Math.abs(Math.abs(el.scrollLeft)-(el.scrollWidth-el.clientWidth))<=2&&Number(slider?.value)===100;});
