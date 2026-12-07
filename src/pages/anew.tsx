@@ -8,8 +8,8 @@ import { productBySlug } from '../content/products';
 import { listPublicBlogPosts, listBlogCards, type BlogCard } from '../lib/public-blog';
 
 /** /anew/ owns its URL and static seed. The complete card index is fetched after hydration,
- * using the same static transport as /blog/. Three cards per category match the editorial rail page
- * while keeping initial content useful for readers and crawlers without serialising the corpus.
+ * using the same static transport as /blog/. Three seed cards per category keep initial content useful for readers and crawlers
+ * without serialising the corpus. The hydrated panel has one continuous horizontal shelf.
  * Keep /anew registered in PUBLIC_PAGE_META, PUBLIC_EXACT and the generated catalogue.
  */
 

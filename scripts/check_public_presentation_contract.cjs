@@ -182,6 +182,10 @@ function read(path) {
 }
 for (const [path, needle] of required) assert.ok(read(path).includes(needle), path + ': missing ' + needle);
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': obsolete ' + needle);
+const post = read('src/pages/post/[slug].tsx');
+assert.ok(post.includes('PUBLIC_SHELF_CARD_PALETTE') && post.includes('background:var(--blog-card-fill,var(--public-home-surface))') && !post.includes('.post-related-card:hover{border-color:'),'Related blog cards use flat shared palette fills');
+const tags = read('src/components/BlogTags.tsx');
+assert.ok(tags.includes('color:var(--public-muted)') && tags.includes('background:var(--public-hover-surface)') && !tags.includes('transform:translateY(-2px)'),'Editorial tags use shared forest roles and no decorative lift');
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(shop.includes('data-shop-display-sku={ catalogueDisplaySku(listing) }') && shop.includes('<strong>{ catalogueDisplaySku(listing) }</strong>') && shop.includes("'SKU (reference): '"), 'Every card has a display code; browse references are visibly distinct from commerce SKUs');
