@@ -4,7 +4,8 @@ import Router from 'next/router';
 import React, { useEffect, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
-import { paidOrderCheckoutHref, dueCheckoutHref } from '../../lib/orderRequestSelection';
+import { dueCheckoutHref } from '../../lib/orderRequestSelection';
+import { requestHref } from '../../lib/orderActionRoute';
 import { CHECKOUT_PATH, checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import RotatingHero from '../RotatingHero';
 
@@ -44,13 +45,13 @@ export default function CheckoutActive (): React.ReactElement {
           const service = data.serviceCode;
           if ( data.dueInvoiceId !== undefined ) {
             const href = typeof data.dueInvoiceId === 'string' && service === undefined && data.orderNumber === undefined
-              ? dueCheckoutHref( data.dueInvoiceId ) : null;
+              && dueCheckoutHref( data.dueInvoiceId ) ? requestHref( { action: 'review-pay', invoice: data.dueInvoiceId } ) : null;
             if ( href ) await Router.replace( href ); else setState( 'review' );
           } else if ( typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber )
             && ( service === 'SUBMIT_REQUEST' || service === 'REQUEST_AMENDMENT' || service === 'REQUEST_PICKUP' ) ) {
-            await Router.replace( paidOrderCheckoutHref( data.orderNumber, service === 'REQUEST_PICKUP' ? 'request-pickup' : service === 'REQUEST_AMENDMENT' ? 'request-amendment' : 'submit-request' ) );
+            await Router.replace( requestHref( { order: data.orderNumber, action: service === 'REQUEST_PICKUP' ? 'request-pickup' : service === 'REQUEST_AMENDMENT' ? 'request-amendment' : 'submit-request' } ) );
           } else if ( service === 'DROP_DOCS' && typeof data.orderNumber === 'string' && isOrderNumber( data.orderNumber ) ) {
-            await Router.replace( '/orders/#drop-docs=' + encodeURIComponent( data.orderNumber ) );
+            await Router.replace( requestHref( { action: 'drop-docs', order: data.orderNumber } ) );
           } else if ( service === undefined && data.orderNumber === undefined ) {
             await Router.replace( checkoutStatusHref( data.paymentAttemptId ) );
           } else setState( 'review' );
