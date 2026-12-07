@@ -477,6 +477,8 @@ try {
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
                 logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
                 logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
+                discovery:el.getAttribute('data-shop-discovery'),price:el.querySelector('.shop-card-price')?.textContent?.trim(),
+                checkout:!!el.querySelector('.checkout-action'),
                 titleAccent:getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor};
             }));
             assert.ok(cards.length>1&&cards.every(c=>Math.abs(c.top-cards[0].top)<=1&&c.width<=rail.width+2&&c.contentFits&&c.text&&c.radius==='13px'&&c.border==='rgb(209, 244, 112)'),name+': single row, full card content and approved card geometry');
@@ -486,8 +488,28 @@ try {
             assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/#request=')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
-            assert.ok(cards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every card has its catalogue SKU');
-            assert.equal(new Set(cards.map(c=>c.sku)).size,cards.length,name+': visible SKUs are unique');
+            const pricedCards=cards.filter(c=>!c.discovery);
+            assert.ok(pricedCards.every(c=>c.sku&&/^SKU: [A-Z0-9]{8}$/.test(c.sku)),name+': every commerce card has its catalogue SKU');
+            assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': visible SKUs are unique');
+            const discoveryExpected={
+              '/atmos/mattercount/':'Pricing not listed',
+              '/elsewhere/rail/':'Pricing not listed',
+              '/elsewhere/cruise/':'Pricing not listed',
+              '/niji-setu/parichay/':'Not launched',
+              '/niji-setu/khata/':'Not launched',
+              '/udyam-bids/':'Not launched',
+              '/get-kosh/':'Not launched',
+              '/atmos/mattercount/energy-calculator/':'Free tool',
+              '/atmos/mattercount/permit-tracker/':'Free tool',
+              '/atmos/mattercount/scope-1-2-inventory/':'Free tool',
+              '/atmos/mattercount/cbam-supplier-pack/':'Free tool',
+            };
+            for(const [href,status] of Object.entries(discoveryExpected)){
+              const card=cards.find(c=>c.href===href);
+              assert.ok(card,name+': missing public product/tool '+href);
+              if(card.discovery)assert.ok(!card.sku&&!card.checkout&&card.price===status,name+': browse-only card has truthful status and no fabricated commerce fields '+href);
+            }
+            assert.ok(cards.filter(c=>c.discovery).every(c=>Object.hasOwn(discoveryExpected,c.href)&&!c.sku&&!c.checkout),name+': browse-only routes do not enter checkout');
             assert.equal(await grid.getByRole('button',{name:'Checkout Anew',exact:true}).count(),1,name+': reviewed service quick checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});
@@ -507,6 +529,9 @@ try {
             await progress.waitFor({state:'detached'});
             assert.equal(await grid.locator('.shop-card').evaluate(el=>getComputedStyle(el).backgroundColor),first.fill,name+': search keeps the original product colour');
             assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+2),name+': one result needs no horizontal progress');
+            await search.fill('Khata');
+            await page.waitForFunction(()=>document.querySelectorAll('.shop-card').length===1&&document.querySelector('.shop-card-name')?.textContent?.includes('Khata'));
+            assert.equal(await grid.locator('.shop-card-action').getAttribute('href'),'/niji-setu/khata/',name+': unpriced child is searchable');
             await search.fill('zzzz-no-catalogue-match-9372');
             await page.locator('.shop-empty').waitFor({state:'visible'});
             assert.equal(await progress.count(),0,name+': empty results have no progress slider');
