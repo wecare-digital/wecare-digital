@@ -27,7 +27,7 @@
  * visible forest caret; accessories and results retain their own keyboard focus.
  * Forced colours below retain an explicit system focus indicator. */
 [data-public-search-field]:focus-within {
-  outline:none;
+  outline:none; outline-width:0;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
@@ -105,7 +105,7 @@
   box-shadow:var(--public-search-inset-shadow);
 }
 [data-public-picker-search]:focus-within {
-  outline:none;
+  outline:none; outline-width:0;
 }
 [data-public-picker-search] > input:focus {
   caret-color:var(--public-brand-green);

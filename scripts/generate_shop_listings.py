@@ -251,7 +251,7 @@ def validate_catalogue_skus(rows: list[dict[str, Any]]) -> None:
             alias = variant.get("displaySku", sku)
             if not isinstance(alias, str) or not alias or alias != alias.strip():
                 raise ProjectionError(f"{product}: invalid display SKU")
-            if (row.get("status") == "active" or "displaySku" in variant) and not re.fullmatch(r"[A-Z0-9]{8}", alias):
+            if (row.get("status") == "active" or "displaySku" in variant) and not re.fullmatch(r"[A-Y0-9][A-Z0-9]{7}", alias):
                 raise ProjectionError(f"{product}: display SKU must have eight uppercase alphanumeric characters")
             key = alias.casefold()
             if key in display:

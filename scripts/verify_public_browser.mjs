@@ -502,7 +502,7 @@ try {
               return {top:rect.top,width:rect.width,height:rect.height,contentFits:el.scrollWidth<=el.clientWidth+2,
                 name:el.querySelector('.shop-card-name')?.textContent,
                 text:el.querySelector('.shop-card-tag')?.textContent,
-                sku:el.getAttribute('data-shop-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent || null,
+                sku:el.getAttribute('data-shop-sku'),displaySku:el.getAttribute('data-shop-display-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent || null,
                 logo:el.querySelector('.shop-card-mark .brand-lockup img')?.getAttribute('src'),
                 logoDecorative:el.querySelector('.shop-card-mark')?.getAttribute('aria-hidden'),
                 logoBackground:el.querySelector('.shop-card-mark')&&getComputedStyle(el.querySelector('.shop-card-mark')).backgroundColor,
@@ -545,7 +545,9 @@ try {
             assert.deepEqual(cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href),[...new Set(requiredOrder)],name+': Shop exactly follows actual menu destinations');
             assert.equal(cards.filter(c=>c.href==='/atmos/mattercount/').length,1,name+': one MatterCount card');
             assert.ok(!cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'),name+': no separate MatterCount tool cards');
-            assert.ok(cards.every(c=>c.visibleSku===c.sku),name+': visible SKU is the authoritative display code; no invented codes');
+            assert.ok(cards.every(c=>c.visibleSku===c.displaySku&&/^[A-Z0-9]{8}$/.test(c.displaySku||'')&&(c.sku?c.displaySku===c.sku&&!c.displaySku.startsWith('Z'):c.displaySku.startsWith('Z'))),name+': all visible codes match authoritative SKU or reserved browse-only reference');
+            assert.equal(new Set(cards.map(c=>c.displaySku)).size,cards.length,name+': all card display codes unique');
+            assert.equal(cards.findIndex(c=>c.href==='/elsewhere/air/'),cards.findIndex(c=>c.href==='/elsewhere/trip/')+1,name+': Air immediately follows Trip');
             const pricedCards=cards.filter(c=>!c.discovery);
             assert.ok(pricedCards.every(c=>c.sku&&/^[A-Z0-9]{8}$/.test(c.sku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');

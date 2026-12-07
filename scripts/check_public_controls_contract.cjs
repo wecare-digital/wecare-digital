@@ -39,6 +39,8 @@ assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Brand lime top edge'
 assert.match(css,/\[data-public-search-field\]\s*\{[^}]*border-block-start:var\(--public-search-shell-top\) solid var\(--public-brand-lime\)[^}]*background:linear-gradient[^}]*content-box/,'White frame and recessed typing surface');
 assert.match(css,/\[data-public-search-field\]:focus-within\s*\{\s*outline:none;/,'No dark perimeter while typing');
 assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{\s*outline:none;/,'No dark picker perimeter while typing');
+assert.match(css,/\[data-public-search-field\]:focus-within\s*\{[^}]*outline-width:0;/,'No computed outer focus width');
+assert.match(css,/\[data-public-picker-search\]:focus-within\s*\{[^}]*outline-width:0;/,'No computed picker focus width');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
 assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
 assert.match(css,/\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight/,'System focus remains in forced colours');

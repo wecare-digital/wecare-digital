@@ -20,6 +20,8 @@ validate_catalogue_skus(rows + [row("native:other", "GOS7K4M2")])
 for bad in (
     [row("native:old", "legacy-long-id")],
     [row("native:old", "legacy-long-id", "bad")],
+    [row("native:bad", "Z1234567")],
+    [row("native:bad", "legacy-id", "Z1234567")],
     rows + [row("native:other", plan[0]["displaySku"])],
     rows + [row("native:other", plan[0]["canonicalSku"], "NEW12345")],
     [row("native:first", "LEGACY-LONG", "AAA12345"), row("native:second", "AAA12345", "BBB12345")],

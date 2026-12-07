@@ -140,6 +140,7 @@ const STRUCTURAL = [
   // PRODUCTS: putting them there would turn each child into a top-level Shop catalogue card.
   { path: '/elsewhere/visa', group: 'services' },
   { path: '/elsewhere/trip', group: 'services' },
+  { path: '/elsewhere/air', group: 'services' },
   { path: '/elsewhere/activities', group: 'services' },
   { path: '/elsewhere/rail', group: 'services' },
   { path: '/elsewhere/cruise', group: 'services' },

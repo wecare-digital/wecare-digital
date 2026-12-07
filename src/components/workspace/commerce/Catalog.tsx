@@ -19,6 +19,7 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 interface NativeVariant {
   sku: string;
+  displaySku?: string;
   label: string;
   priceMinor: number;
 }
@@ -40,6 +41,13 @@ interface NativeProduct {
   metaEnabled?: boolean;
   categories?: string[];
 }
+type PriceCard = {
+  productId:string; variantId:string; sku:string; name:string; availability:string;
+  catalogPricePaise:number; itemSubtotalPaise:number; supplyGstPaise:number;
+  delightPaise:number; expressPaise:number; convenienceFeePaise:number;
+  convenienceGstPaise:number; totalPayablePaise:number;
+};
+type CatalogueCheck = {ok:boolean; productCount:number; variantCount:number; issues:string[]; priceCards:PriceCard[]};
 type Tab = 'products';
 type VariantDraft = { price: string; label: string };
 
@@ -113,6 +121,7 @@ async function nativeCall(
 const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
   const [tab, setTab] = useState<Tab>('products');
   const [products, setProducts] = useState<NativeProduct[]>([]);
+  const [catalogueCheck, setCatalogueCheck] = useState<CatalogueCheck | null>(null);
   const [selected, setSelected] = useState<NativeProduct | null>(null);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
@@ -139,6 +148,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
     const data = await nativeCall('');
     if (!Array.isArray(data.products)) throw new Error('Invalid native products response');
     setProducts(data.products);
+    setCatalogueCheck(data.catalogueCheck && Array.isArray(data.catalogueCheck.issues) && Array.isArray(data.catalogueCheck.priceCards) ? data.catalogueCheck : null);
     return data.products as NativeProduct[];
   }, []);
 
@@ -298,6 +308,11 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 350px), 1fr))' }}>
             <section style={boxStyle} aria-label="Products">
               <h2 style={{ fontSize: 'var(--text-xl)', marginTop: 0 }}>Products</h2>
+              {catalogueCheck ? <div role={catalogueCheck.ok ? 'status' : 'alert'} style={{marginBottom:12}}>
+                <strong>{catalogueCheck.ok ? 'Catalogue validation passed' : 'Catalogue validation failed'}</strong>
+                <p style={muted}>{catalogueCheck.productCount} products · {catalogueCheck.variantCount} variants checked against AWS</p>
+                {catalogueCheck.issues.map((issue,i)=><p key={i}>{issue}</p>)}
+              </div> : <p style={muted}>Backend catalogue validation is not available on this API revision yet.</p>}
               <input style={fieldStyle} aria-label="Search products" placeholder="Search products"
                 value={search} onChange={e => setSearch(e.target.value)} />
               <div style={{ maxHeight: 530, overflowY: 'auto', marginTop: 12 }}>
@@ -309,7 +324,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       width={48} height={48} style={{ borderRadius: 6, objectFit: 'cover' }} />}
                     <span style={{ flex: 1 }}>
                       <strong style={{ display: 'block' }}>{p.title}</strong>
-                      <span style={muted}>/shop/{p.slug}/ · {p.status} · {(p.variants || []).length} variant(s)</span>
+                      <span style={muted}>{p.canonicalPath || '/shop/'+p.slug+'/'} · {p.status} · {(p.variants || []).length} variant(s)</span>
+                      <span style={{...muted,display:'block'}}>SKU: {(p.variants || []).map(v=>v.displaySku||v.sku).join(', ')}</span>
                       <span style={{ ...muted, display: 'block' }}>Website intent: {p.websiteEnabled === true ? 'Enabled' : 'Off'} · WhatsApp intent: {p.metaEnabled === true ? 'Enabled' : 'Off'}</span>
                     </span>
                     <strong>{formatINR(p.priceMinor ?? Math.min(...p.variants.map(v => v.priceMinor)))}</strong>
@@ -380,10 +396,24 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                     Products are always available; quantities are not tracked.</p>
                   {selected.variants.map(v => {
                     const draft = drafts[v.sku];
+                    const card = catalogueCheck?.priceCards.find(c=>c.productId===selected.id&&c.variantId===v.sku);
                     if (!draft) return null;
                     return (
                       <div style={{ ...boxStyle, background: '#f8faf8' }} key={v.sku}>
-                        <div style={muted}>{v.sku}</div>
+                        <div style={muted}>SKU: {v.displaySku || v.sku}</div>
+                        {v.displaySku && v.displaySku!==v.sku && <div style={muted}>Canonical variant: {v.sku}</div>}
+                        {card && <div style={{marginTop:10}} aria-label="Server price breakdown">
+                          <strong>{card.availability==='retired'?'Historical pricing only':card.availability==='free'?'Free nonpayment action':'One-item price calculation'}</strong>
+                          <dl style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'5px 12px',margin:'8px 0'}}>
+                            {([
+                              ['Item subtotal',card.itemSubtotalPaise],['Supply GST',card.supplyGstPaise],
+                              ['Delight',-card.delightPaise],['Express',card.expressPaise],
+                              ['Convenience fee',card.convenienceFeePaise],['GST on convenience',card.convenienceGstPaise],
+                              ['Total',card.totalPayablePaise],
+                            ] as const).map(([label,value])=><React.Fragment key={label}><dt>{label}</dt><dd style={{margin:0,textAlign:'end'}}>{formatINR(value)}</dd></React.Fragment>)}
+                          </dl>
+                          <p style={muted}>Backend-calculated from the saved record. Checkout uses a fresh, validated server quote and eligibility checks.</p>
+                        </div>}
                         <label>Variant label
                           <input style={fieldStyle} value={draft.label}
                             onChange={e => setDrafts(prev => ({
@@ -411,7 +441,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
             <section style={boxStyle} aria-label="Create draft product">
               <h2 style={{ fontSize: 'var(--text-xl)', marginTop: 0 }}>Create draft</h2>
-              <p style={muted}>New products start unpublished. Published products are always available.</p>
+              <p style={muted}>New products get a unique eight-character commerce SKU and registered Express policy automatically, start as unpublished drafts, and must pass catalogue validation before publication.</p>
               <label>Product name
                 <input style={fieldStyle} value={newTitle}
                   onChange={e => setNewTitle(e.target.value)} />

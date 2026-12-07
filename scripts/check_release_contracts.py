@@ -70,6 +70,9 @@ def main() -> int:
     print("== check_catalogue_display_skus.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_catalogue_display_skus.py")],
                    cwd=ROOT, check=True)
+    print("== check_native_catalogue_admin.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_native_catalogue_admin.py")],
+                   cwd=ROOT, check=True)
     print("== check_public_asset_audit.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_public_asset_audit.py")],
                    cwd=ROOT, check=True)

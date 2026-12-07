@@ -13,6 +13,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 import { type ShopListing } from '../content/shopProducts';
 import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
+import { catalogueDisplaySku } from '../lib/catalogueDisplaySku';
 
 /** Browse-only discovery copy. Detail pages own pricing and availability. */
 const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
@@ -22,6 +23,7 @@ const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
   sehat:'Medical travel and appointment planning',
   'elsewhere-visa':'Visa preparation and tracking',
   'elsewhere-trip':'Trip and itinerary planning',
+  'elsewhere-air':'Flight planning and air journey enquiries',
   'elsewhere-activities':'Activity planning',
   'elsewhere-rail':'Rail journey enquiries',
   'elsewhere-cruise':'Cruise journey enquiries',
@@ -89,6 +91,7 @@ const SHOP_CARD_PALETTE = [
 // imply booking/launch availability, or feed them into cart/payment.
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   { slug:'atmos-mattercount', name:'MatterCount', blurb:'Environmental records and sustainability tracking. Scope and availability are being defined.', href:'/atmos/mattercount/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  { slug:'elsewhere-air', name:'Elsewhere · Air', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/air/', discoveryStatus:'Pricing not listed', source:'catalogue' },
   { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Pricing not listed', source:'catalogue' },
   { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Pricing not listed', source:'catalogue' },
   { slug:'niji-setu-parichay', name:'Niji Setu · Parichay', blurb:'Planned digital bio and personal profile tool.', href:'/niji-setu/parichay/', discoveryStatus:'Not launched', source:'catalogue' },
@@ -162,7 +165,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return pinContributionLast( rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), listing.displaySku || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
+      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), catalogueDisplaySku(listing), listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
     } ) );
   }, [ filtering, query, shelfListings ] );
 
@@ -247,11 +250,12 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
               <article key={ listing.slug } className="shop-card"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
                 data-shop-sku={ listing.displaySku || listing.sku }
+                data-shop-display-sku={ catalogueDisplaySku(listing) }
                 style={ { '--shop-card-fill': cardPaletteBySlug.get( listing.slug )?.fill, '--shop-card-accent': cardPaletteBySlug.get( listing.slug )?.accent } as React.CSSProperties }>
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name">{ listing.name }</h2>
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
-                { ( listing.displaySku || listing.sku ) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ listing.displaySku || listing.sku }</strong></p> }
+                <p className="shop-card-sku" data-wc-no-translate="true">{ listing.sku ? 'SKU: ' : 'SKU (reference): ' }<strong>{ catalogueDisplaySku(listing) }</strong></p>
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
                   <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
                 </div> }
