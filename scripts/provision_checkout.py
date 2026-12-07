@@ -816,7 +816,8 @@ def expected_environment() -> dict:
         "WA_INVOICE_TEMPLATE": "wecare_default_invoice_image_template",
         "OUTBOUND_FUNCTION": "wecare-outbound-whatsapp:live",
         "WHATSAPP_IDENTITY_FUNCTION": "wecare-customer-registration:live",
-        "REFUND_INITIATION_ENABLED": "false",
+        "REFUND_INITIATION_ENABLED": "true",
+        "WEBSITE_F008_CONSENT_APPROVED": "F008-website-sharing-consent-v2",
         "ADMIN_MFA_REQUIRED": "true",
         "LOG_LEVEL": "INFO",
         # CHECKOUT_INITIATION_ENABLED is retired; handler initiation is hard-enabled.

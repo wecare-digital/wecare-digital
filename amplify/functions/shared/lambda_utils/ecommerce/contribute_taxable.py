@@ -4,8 +4,6 @@ The public SKU keeps its ₹300 gross price. The amount is NOT read from the
 browser's illustrative lines. The breakdown is purpose-specific and cannot
 change Vault, Drop Docs, general carts, or the Meta-approved template body.
 
-Activation is separately release-gated until finance/tax treatment and
-invoice/capture consistency have been approved and checked.
 """
 from __future__ import annotations
 
