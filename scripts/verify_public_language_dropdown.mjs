@@ -100,8 +100,10 @@ try{
           privateTextSent ||= body.texts.some(text=>text.includes('QA-PROTECTED-CUSTOMER')||text.includes('QA-PRIVATE-INPUT'));
           translations++;
           if(body.targetLanguage==='bn')return route.fulfill({status:503,headers:fixtureCors,json:{error:'synthetic failure'}});
-          assert.equal(body.targetLanguage,'ar');
-          const map={'Translation probe label':'اختبار الترجمة','Translation probe placeholder':'نص تجريبي'};
+          assert.ok(['ar','hi'].includes(body.targetLanguage));
+          assert.ok(body.texts.every(text=>Buffer.byteLength(text,'utf8')<=8500));
+          assert.ok(body.texts.length<=30&&body.texts.reduce((n,t)=>n+Buffer.byteLength(t,'utf8'),0)<=20000);
+          const map=body.targetLanguage==='ar'?{'Translation probe label':'اختبار الترجمة','Translation probe placeholder':'نص تجريبي'}:{'Translation probe label':'अनुवाद परीक्षण','Translation probe placeholder':'परीक्षण पाठ'};
           return route.fulfill({headers:fixtureCors,json:{translations:body.texts.map(text=>({translatedText:map[text]||text}))}});
         }
         return url.origin===origin.origin&&['GET','HEAD'].includes(method)?route.continue():route.abort();
@@ -131,13 +133,23 @@ try{
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'نص تجريبي');
       assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
       assert.equal(await probe.locator('span').last().textContent(),'QA-PROTECTED-CUSTOMER');
+      await choose('Hindi');
+      await page.waitForFunction(()=>document.documentElement.lang==='hi'&&document.documentElement.dir==='ltr');
+      assert.equal(await probe.locator('span').first().textContent(),'अनुवाद परीक्षण');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'परीक्षण पाठ');
+      await choose('English');
+      await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
+      assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
+      assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
+      await choose('Arabic');
+      await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
       await choose('Bengali');
       await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
       assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
       assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
       assert.equal(privateTextSent,false,'Customer values must never enter translation requests');
-      assert.ok(translations>=2);
+      assert.ok(translations>=4);
       console.log('Synthetic language switch, protected values and failed-switch recovery PASS');
     }finally{await context.close();}
   }

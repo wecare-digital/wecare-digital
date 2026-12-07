@@ -4,6 +4,7 @@ import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
 import { PublicSearchAccessories } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
+import { planTranslationBatches, assembleTranslations } from '../lib/siteLanguageBatches';
 
 /**
  * The single floating widget on every page: WhatsApp contact, and page translation.
@@ -40,8 +41,6 @@ const API_BASE = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/a
 /* The localStorage key that used to persist the chosen language is gone, along with the
    restore it fed. See the catalogue effect: keeping it meant every later page load
    re-translated the page unasked, and translation is billed per character. */
-const MAX_BATCH_ITEMS = 30;
-const MAX_BATCH_BYTES = 20000;
 
 interface Lang { code: string; name: string; native?: string }
 
@@ -289,9 +288,7 @@ function collectAttrSlots ( root: HTMLElement ): AttrSlot[] {
   return slots;
 }
 
-/* buildBatches was replaced by translateInto's internal batching, which also de-duplicates
-   identical strings and handles attribute slots alongside text nodes. The MAX_BATCH_ITEMS /
-   MAX_BATCH_BYTES caps are now applied inside translateInto. */
+/* The shared byte-safe planner preserves the source order of every text and attribute. */
 
 /** Below this width the pill goes slim and parks above the footer. Matches the CSS. */
 const MOBILE_MAX = 767;
@@ -323,6 +320,9 @@ const SupportWidget: React.FC = () => {
   // (created once) always sees the latest values and can be torn down on reset/unmount.
   const observerRef = useRef<MutationObserver | null>( null );
   const currentRef = useRef( 'en' );
+  const translationRun = useRef<AbortController | null>( null );
+  const appliedText = useRef( new Map<Text, string>() );
+  const appliedAttrs = useRef( new Map<Element, Record<string, string>>() );
   // True while WE are writing translated text/attributes into the DOM, so the observer ignores
   // its own mutations instead of looping. Also guards the debounce timer.
   const writingRef = useRef( false );
@@ -373,7 +373,8 @@ const SupportWidget: React.FC = () => {
     writingRef.current = true;
     if ( originals.current ) {
       for ( const [ node, value ] of originals.current ) {
-        if ( node.parentNode ) node.nodeValue = value;
+        const last = appliedText.current.get( node );
+        if ( node.isConnected && last !== undefined && node.nodeValue === last ) node.nodeValue = value;
       }
     }
     // Put every translated attribute back to its original English value.
@@ -381,10 +382,13 @@ const SupportWidget: React.FC = () => {
       for ( const [ el, attrs ] of attrOriginals.current ) {
         if ( !el.isConnected ) continue;
         for ( const [ attr, value ] of Object.entries( attrs ) ) {
-          el.setAttribute( attr, value );
+          const last = appliedAttrs.current.get( el )?.[ attr ];
+          if ( last !== undefined && el.getAttribute( attr ) === last ) el.setAttribute( attr, value );
         }
       }
     }
+    appliedText.current.clear();
+    appliedAttrs.current.clear();
     writingRef.current = false;
   }, [] );
 
@@ -395,38 +399,59 @@ const SupportWidget: React.FC = () => {
    * restoration (and the observer's "already handled, skip it" dedup) both work. `writingRef`
    * is held true across the DOM writes so the observer never reacts to our own edits.
    */
-  const translateInto = useCallback( async ( code: string, nodes: Text[], slots: AttrSlot[] ): Promise<void> => {
-    // Record originals for anything not seen before (so restore + dedup work).
-    if ( !originals.current ) originals.current = new Map();
-    if ( !attrOriginals.current ) attrOriginals.current = new Map();
-    const freshNodes = nodes.filter( node => !originals.current!.has( node ) );
-    for ( const node of freshNodes ) originals.current.set( node, node.nodeValue || '' );
+  const translateInto = useCallback( async ( code: string, nodes: Text[], slots: AttrSlot[], signal: AbortSignal ): Promise<void> => {
+    if ( signal.aborted ) return;
+    const originalText = originals.current ?? ( originals.current = new Map() );
+    const originalAttributes = attrOriginals.current ?? ( attrOriginals.current = new Map() );
+    const lastText = appliedText.current;
+    const lastAttrs = appliedAttrs.current;
+    // A pending entry has an original but no applied translation. If React
+    // changed an already translated value, collect the new source instead.
+    const freshNodes = nodes.filter( node => !originalText.has( node )
+      || ( lastText.has( node ) && node.nodeValue !== lastText.get( node ) ) );
     const freshSlots = slots.filter( slot => {
-      const existing = attrOriginals.current!.get( slot.el );
-      return !existing || !( slot.attr in existing );
+      const existing = originalAttributes.get( slot.el );
+      const applied = lastAttrs.get( slot.el )?.[ slot.attr ];
+      return !existing || !( slot.attr in existing ) || ( applied !== undefined && slot.el.getAttribute( slot.attr ) !== applied );
     } );
-    for ( const slot of freshSlots ) {
-      const bucket = attrOriginals.current.get( slot.el ) || {};
-      bucket[ slot.attr ] = slot.el.getAttribute( slot.attr ) || '';
-      attrOriginals.current.set( slot.el, bucket );
-    }
 
-    // Build one flat list of {text, apply} items (text nodes + attribute slots), dedup identical
-    // strings within the request so the same phrase is sent once, then batch by the shared caps.
-    type Item = { text: string; apply: ( translated: string ) => void };
+    type Item = { text: string; apply: ( translated: string ) => void; abandon: () => void };
     const items: Item[] = [];
     for ( const node of freshNodes ) {
-      const text = node.nodeValue?.trim() || '';
-      if ( text ) items.push( { text, apply: value => { if ( node.parentNode ) node.nodeValue = value; } } );
+      const raw = node.nodeValue || '';
+      const text = raw.trim();
+      if ( !text ) continue;
+      originalText.set( node, raw );
+      lastText.delete( node );
+      const abandon = () => { originalText.delete( node ); };
+      items.push( { text, abandon, apply: value => {
+        if ( !node.isConnected || node.nodeValue !== raw ) { abandon(); return; }
+        const translated = raw.slice( 0, raw.length - raw.trimStart().length ) + value + raw.slice( raw.trimEnd().length );
+        node.nodeValue = translated;
+        lastText.set( node, translated );
+      } } );
     }
     for ( const slot of freshSlots ) {
-      const text = slot.el.getAttribute( slot.attr )?.trim() || '';
-      if ( text ) items.push( { text, apply: value => { if ( slot.el.isConnected ) slot.el.setAttribute( slot.attr, value ); } } );
+      const raw = slot.el.getAttribute( slot.attr ) || '';
+      const text = raw.trim();
+      if ( !text ) continue;
+      const bucket = originalAttributes.get( slot.el ) || {};
+      bucket[ slot.attr ] = raw;
+      originalAttributes.set( slot.el, bucket );
+      const previous = lastAttrs.get( slot.el );
+      if ( previous ) delete previous[ slot.attr ];
+      const abandon = () => { delete bucket[ slot.attr ]; };
+      items.push( { text, abandon, apply: value => {
+        if ( !slot.el.isConnected || slot.el.getAttribute( slot.attr ) !== raw ) { abandon(); return; }
+        const translated = raw.slice( 0, raw.length - raw.trimStart().length ) + value + raw.slice( raw.trimEnd().length );
+        slot.el.setAttribute( slot.attr, translated );
+        const applied = lastAttrs.get( slot.el ) || {};
+        applied[ slot.attr ] = translated;
+        lastAttrs.set( slot.el, applied );
+      } } );
     }
     if ( !items.length ) return;
 
-    // Dedup identical source strings: translate each unique string once, fan the result out to
-    // every item that had it. Keeps the billed character count down on repeated phrases.
     const uniqueTexts: string[] = [];
     const indexByText = new Map<string, number>();
     const itemUnique: number[] = [];
@@ -436,44 +461,33 @@ const SupportWidget: React.FC = () => {
       itemUnique.push( idx );
     }
 
-    // Batch the UNIQUE strings by the existing item/byte caps.
-    const batches: Array<{ start: number; texts: string[] }> = [];
-    let batchTexts: string[] = [];
-    let batchStart = 0;
-    let bytes = 0;
-    for ( let i = 0; i < uniqueTexts.length; i++ ) {
-      const size = new Blob( [ uniqueTexts[ i ] ] ).size;
-      if ( size > MAX_BATCH_BYTES ) continue;
-      if ( batchTexts.length >= MAX_BATCH_ITEMS || bytes + size > MAX_BATCH_BYTES ) {
-        if ( batchTexts.length ) batches.push( { start: batchStart, texts: batchTexts } );
-        batchTexts = []; bytes = 0; batchStart = i;
+    try {
+      const plan = planTranslationBatches( uniqueTexts );
+      const replies = new Map<number, string>();
+      for ( const batch of plan.batches ) {
+        const response = await fetch( `${API_BASE}/translate`, {
+          method: 'POST',
+          signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify( { texts: batch.map( index => plan.parts[ index ].text ), targetLanguage: code, sourceLanguage: 'en' } ),
+        } );
+        if ( signal.aborted ) return;
+        if ( !response.ok ) throw new Error( 'translate failed' );
+        const payload = await response.json();
+        const rows: Array<{ translatedText?: string }> = payload?.translations || [];
+        if ( rows.length !== batch.length || rows.some( row => typeof row?.translatedText !== 'string' || !row.translatedText.trim() ) ) throw new Error( 'translation shape mismatch' );
+        rows.forEach( ( row, i ) => { replies.set( batch[ i ], row.translatedText! ); } );
       }
-      batchTexts.push( uniqueTexts[ i ] );
-      bytes += size;
+      const translatedByUnique = assembleTranslations( plan, replies );
+      if ( signal.aborted ) return;
+      writingRef.current = true;
+      try { items.forEach( ( item, i ) => item.apply( translatedByUnique[ itemUnique[ i ] ] ) ); }
+      finally { writingRef.current = false; }
+    } catch ( error ) {
+      // Failed incremental reads must not permanently mark English as translated.
+      if ( !signal.aborted ) for ( const item of items ) item.abandon();
+      throw error;
     }
-    if ( batchTexts.length ) batches.push( { start: batchStart, texts: batchTexts } );
-
-    const translatedByUnique = new Array<string | undefined>( uniqueTexts.length );
-    for ( const batch of batches ) {
-      const response = await fetch( `${API_BASE}/translate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify( { texts: batch.texts, targetLanguage: code, sourceLanguage: 'en' } ),
-      } );
-      if ( !response.ok ) throw new Error( 'translate failed' );
-      const payload = await response.json();
-      const rows: Array<{ translatedText?: string }> = payload?.translations || [];
-      if ( rows.length !== batch.texts.length ) throw new Error( 'translation shape mismatch' );
-      rows.forEach( ( row, i ) => { translatedByUnique[ batch.start + i ] = row.translatedText; } );
-    }
-
-    // Write results back, suppressing the observer while we do.
-    writingRef.current = true;
-    items.forEach( ( item, i ) => {
-      const value = translatedByUnique[ itemUnique[ i ] ];
-      if ( value ) item.apply( value );
-    } );
-    writingRef.current = false;
   }, [] );
 
   /**
@@ -539,7 +553,7 @@ const SupportWidget: React.FC = () => {
     if ( typeof MutationObserver === 'undefined' ) return;
     stopObserver();
     const root = contentRoot();
-    const observer = new MutationObserver( () => {
+    const schedule = () => {
       // Ignore our own writes, and skip entirely if we are back on English.
       if ( writingRef.current || currentRef.current === 'en' ) return;
       // Debounce bursts of mutations into a single translation pass (120ms).
@@ -547,39 +561,50 @@ const SupportWidget: React.FC = () => {
       mutationTimer.current = setTimeout( () => {
         mutationTimer.current = null;
         const code = currentRef.current;
-        if ( code === 'en' || writingRef.current ) return;
+        const run = translationRun.current;
+        if ( !run || run.signal.aborted || code === 'en' || writingRef.current ) return;
         // Re-collect; translateInto filters out everything already handled, so this only
         // translates genuinely new English content.
         const nodes = collectTextNodes( root );
         const slots = collectAttrSlots( root );
-        void translateInto( code, nodes, slots ).catch( () => { /* leave new text English on failure */ } );
+        void translateInto( code, nodes, slots, run.signal ).catch( () => { /* leave new text English on failure */ } );
       }, 120 );
-    } );
+    };
+    const observer = new MutationObserver( schedule );
     observer.observe( root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ ...TRANSLATABLE_ATTRS ] } );
     observerRef.current = observer;
+    // Include content that arrived while the initial language request was in flight.
+    schedule();
   }, [ contentRoot, stopObserver, translateInto ] );
+
+  const resetTranslation = useCallback( () => {
+    stopObserver();
+    translationRun.current?.abort();
+    translationRun.current = null;
+    restore();
+    originals.current = null;
+    attrOriginals.current = null;
+    currentRef.current = 'en';
+    document.documentElement.lang = 'en';
+    applyDirection( 'en' );
+  }, [ restore, stopObserver ] );
 
   const router = useRouter();
   useEffect( () => {
     const events = router?.events;
     if ( !events ) return;
     const resetToEnglish = () => {
-      stopObserver();
-      restore();
-      originals.current = null;
-      attrOriginals.current = null;
-      currentRef.current = 'en';
-      document.documentElement.lang = 'en';
-      applyDirection( 'en' );
+      resetTranslation();
       setCurrent( 'en' );
+      setBusy( false );
       setStatus( '' );
+      setOpen( false );
     };
     events.on( 'routeChangeStart', resetToEnglish );
     return () => { events.off( 'routeChangeStart', resetToEnglish ); };
-  }, [ router?.events, restore, stopObserver ] );
+  }, [ router?.events, resetTranslation ] );
 
-  // Tear the observer down if the widget itself unmounts.
-  useEffect( () => () => { stopObserver(); }, [ stopObserver ] );
+  useEffect( () => () => { resetTranslation(); }, [ resetTranslation ] );
 
   useEffect( () => {
     let cancelled = false;
@@ -624,21 +649,12 @@ const SupportWidget: React.FC = () => {
 
   // Selection is scoped to the current page. The language catalogue owns the displayed label.
   const applyLanguage = useCallback( async ( code: string ) => {
-    if ( busy ) return;
+    if ( busy || code === currentRef.current ) return;
+    // Always translate from the current page's English, never from the previous
+    // translated DOM. Abort an obsolete observer before restoring its values.
+    resetTranslation();
     setCurrent( code );
-    // The choice is NOT persisted. See the note in the catalogue effect above: storing it
-    // meant every later page load re-translated the whole page unasked, which is billed per
-    // character. The selection lives for this page view only.
-
     if ( code === 'en' ) {
-      stopObserver();
-      restore();
-      currentRef.current = 'en';
-      document.documentElement.lang = 'en';
-      // Back to ltr with the text. Restoring the words without restoring the direction
-      // would leave English running right-to-left after a visitor tried Arabic and
-      // changed their mind.
-      applyDirection( 'en' );
       setStatus( publicActionText( 'success' ) );
       return;
     }
@@ -646,34 +662,29 @@ const SupportWidget: React.FC = () => {
     const root = contentRoot();
     const nodes = collectTextNodes( root );
     const slots = collectAttrSlots( root );
+    const run = new AbortController();
+    translationRun.current = run;
     currentRef.current = code;
     setBusy( true );
     setStatus( publicActionText( 'processing' ) );
 
     try {
-      // Translate text nodes AND the allowlisted attributes (placeholder/aria-label/title).
-      await translateInto( code, nodes, slots );
+      await translateInto( code, nodes, slots, run.signal );
+      if ( run.signal.aborted || translationRun.current !== run ) return;
       document.documentElement.lang = code;
-      // AFTER the batches, not before. A mid-flight failure restores English below, and
-      // flipping direction first would mirror the layout for however long the request took
-      // and then have to be undone - a visible lurch on a slow connection for a
-      // translation that never arrived.
       applyDirection( code );
-      // Now watch for content inserted AFTER this pass (VayuLok's live panels, search
-      // results, later API responses) and translate it incrementally.
       startObserver();
       setStatus( publicActionText( 'success' ) );
     } catch {
-      stopObserver();
-      restore();
-      // The text is English again, so the direction must be too.
-      currentRef.current = 'en';
-      document.documentElement.lang = 'en';
-      applyDirection( 'en' );
+      if ( run.signal.aborted || translationRun.current !== run ) return;
+      resetTranslation();
       setCurrent( 'en' );
       setStatus( publicActionText( 'blocked' ) );
-    } finally { setBusy( false ); }
-  }, [ busy, contentRoot, restore, translateInto, startObserver, stopObserver ] );
+      setBusy( false );
+    } finally {
+      if ( translationRun.current === run ) setBusy( false );
+    }
+  }, [ busy, contentRoot, resetTranslation, translateInto, startObserver ] );
 
   /* The ref that mirrored applyLanguage for the catalogue effect is gone with the restore it
      existed to serve. It was only ever needed because that effect had to call a callback
