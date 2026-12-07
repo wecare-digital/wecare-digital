@@ -703,9 +703,9 @@ export default function OrdersPage (): React.ReactElement {
           /* One customer history column. No legacy account/receipt panel layout. */
           .ord-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
           .ord-main{display:flex;flex-direction:column;gap:24px;min-inline-size:0}
-          .ord-request-action{scroll-margin-top:128px;display:flex;align-items:center;min-inline-size:0;margin-bottom:20px}
+
            .ord-service-row .ord-subdate{display:block;overflow-wrap:anywhere}
-          .ord-request-action:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:2px}
+
           /* A separate card below the Orders history, inside the same page measure. */
           .ord-policy-section{inline-size:100%;min-inline-size:0}
           .ord-pager{width:100%;margin-top:4px}
@@ -949,7 +949,7 @@ export default function OrdersPage (): React.ReactElement {
             .ord-page .ord-th,.ord-page .ord-subdate{font-size:16px}
             .ord-page .ord-td,.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
             .ord-page .ord-amount{font-size:20px}
-            .ord-page .ord-p,.ord-page .ord-aside,.ord-page .ord-request-action>p{font-size:22px}
+            .ord-page .ord-p,.ord-page .ord-aside{font-size:22px}
             .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px}
           }
 
