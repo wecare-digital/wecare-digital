@@ -133,6 +133,21 @@ function loadTs ( relative ) {
   checkDoc( 'terms', terms.TERMS_SECTIONS );
   checkDoc( 'privacy', privacy.PRIVACY_SECTIONS );
 
+  const { publicPolicyDetailsForRoute } = loadTs( 'src/content/publicPolicyDetails.ts' );
+  const { MATTERCOUNT_TOOLS } = loadTs( 'src/content/mattercountTools.ts' );
+  const freeRoutes = [ '/atmos/mattercount', ...MATTERCOUNT_TOOLS.map( tool => tool.href.replace( /\/$/, '' ) ), '/atmos/nano-climate' ];
+  for ( const route of freeRoutes ) {
+    const policy = publicPolicyDetailsForRoute( route );
+    if ( policy && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof policy[key] === 'string' && policy[key].trim() ) && /No payment is required/.test( policy.refunds ) ) {
+      ok( `free tool policy: ${route}` );
+    } else bad( `missing or misleading free tool policy: ${route}` );
+  }
+  if ( publicPolicyDetailsForRoute( '/' ) === null && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Home and embedded policy exclusions preserved' );
+  else bad( 'unexpected duplicate or Home policy disclosure' );
+  const { productPolicyCopy } = loadTs( 'src/content/productCommerce.ts' );
+  if ( /tracking itself is free/i.test( productPolicyCopy( 'shipments-track', 'Shipment Track' ).refunds ) ) ok( 'free shipment tracking does not inherit paid refund copy' );
+  else bad( 'shipment tracking refund policy is not free-specific' );
+
   console.log( `\n${checks - failures}/${checks} passed` );
   if ( failures ) {
     console.log( `${failures} FAILED` );

@@ -40,6 +40,12 @@ export const ORDERS_POLICY_DETAILS: PublicPolicyCopy = {
  * The page itself already explains the product or journey, so Policy Details does not
  * repeat page context or append a generic legal footer.
  */
+const MATTERCOUNT_FREE_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
+  shipping: 'This free tool runs in your browser. Save an export if you want to retain the results.',
+  returns: 'There is no purchased item to return. Check your inputs and regenerate the output if needed.',
+  refunds: 'No payment is required to use this tool. Refund and cancellation conditions for any separately purchased service remain governed by its disclosed terms and applicable law.',
+};
+
 const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   '/get-kosh': {
     shipping: 'Prepaid card services are not yet available. Any future fulfilment arrangements will be disclosed before purchase.',
@@ -66,10 +72,24 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     disclaimer: 'Khata is a planned invoice creation tool, not tax or accounting advice. Verify invoice particulars and applicable tax requirements.',
   },
   '/atmos/mattercount': {
-    shipping: 'Environmental record and sustainability tracking services, if offered, follow the agreed scope and delivery schedule.',
-    returns: 'Return and correction conditions depend on the agreed service. Statutory remedies for deficient or misdescribed work remain available.',
-    refunds: 'Cancellation and refund eligibility depends on the confirmed service and disclosed terms; monetary refunds are provided where required by law.',
-    disclaimer: 'MatterCount availability and scope must be confirmed before purchase. Environmental records alone do not establish regulatory compliance or independent certification.',
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'The listed MatterCount tools are free and browser-based. Estimates and draft records do not establish regulatory compliance or independent certification. Verify material results before relying on them.',
+  },
+  '/atmos/mattercount/energy-calculator': {
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'Energy savings, payback and NPV are estimates based on your inputs. Verify assumptions and calculations before making investment or operational decisions.',
+  },
+  '/atmos/mattercount/cbam-supplier-pack': {
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'This is a draft supplier data list, not a verified emissions report or an official CBAM submission. Confirm requirements and data with your buyer or qualified adviser.',
+  },
+  '/atmos/mattercount/permit-tracker': {
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'Dates and limits come from your own records. Local reminders do not establish permit validity, fulfil filing obligations or guarantee renewal.',
+  },
+  '/atmos/mattercount/scope-1-2-inventory': {
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'This inventory organises activity data. Emissions remain unknown without reviewed factors; the output is not a verified inventory or compliance certification.',
   },
   '/elsewhere/air': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
@@ -108,9 +128,9 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     disclaimer: 'A general enquiry does not confirm acceptance, price, scope or timing. For a complaint, contact one@wecare.digital.',
   },
   '/atmos/nano-climate': {
-    shipping: 'Air-quality and weather information is provided digitally; any purchased service follows its confirmed scope and fulfilment terms.',
-    returns: 'Digital information and service deliverables may have change-of-mind return restrictions; statutory remedies for deficient services remain available.',
-    refunds: 'Any paid Nano Climate service follows its disclosed cancellation conditions and applicable refund rights.',
+    shipping: 'Nano Climate provides free air-quality and weather information online. Any separately purchased service follows its confirmed scope and fulfilment terms.',
+    returns: 'There is no purchased item to return for free use. Statutory remedies for any separately purchased deficient service remain available.',
+    refunds: 'No payment is required for free use of this page. Any separately purchased service follows its disclosed cancellation conditions and applicable refund rights.',
     disclaimer: 'Air-quality and weather data may be delayed, estimated or supplied by third parties. Refer to official advisories for safety-critical decisions.',
   },
   '/elsewhere/activities': {
@@ -147,7 +167,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'Delivery or service fulfilment follows the confirmed order, payment requirements and disclosed charges or schedule.',
     returns: 'Return and replacement eligibility depends on the purchased product or service and disclosed conditions. Statutory remedies remain available.',
     refunds: 'Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
-    disclaimer: 'Review the items, charges, delivery details and payment amount before confirming. If payment status is unclear, check your order or contact customer care before trying again.',
+    disclaimer: 'Review the item subtotal, applicable taxes, any Delight reduction, Express charge, convenience fee, applicable tax on that fee and total before confirming. If payment status is unclear, check your order or contact customer care before trying again.',
   },
   '/checkout/status': {
     shipping: 'Delivery or service arrangements follow your confirmed order and its applicable payment conditions.',
@@ -166,14 +186,14 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
 const BLOG_INDEX_POLICY: PublicPolicyCopy = {
   shipping: 'Articles are available online. Any separately purchased products or services follow their confirmed delivery terms.',
   returns: 'Return and replacement eligibility for a related purchase follows its disclosed conditions and applicable law.',
-  refunds: 'Reading articles is free. Voluntary contributions support editorial work and are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for reversal.',
+  refunds: 'Reading articles is free. Optional contributions use the fixed total shown before payment and are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for reversal.',
   disclaimer: 'Articles provide general information, not personalised professional advice. Check current information with authoritative sources.',
 };
 
 const BLOG_POST_POLICY: PublicPolicyCopy = {
   shipping: 'Articles are published digitally; any separate purchase or service follows its confirmed delivery arrangements.',
   returns: 'Return and replacement rights apply to separately purchased goods or services under their disclosed terms and applicable law.',
-  refunds: 'Voluntary contributions support editorial work and do not purchase goods or services. Contributions are generally non-refundable; contact us about erroneous, duplicate, unauthorised or fraudulent payments.',
+  refunds: 'Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; contact us about erroneous, duplicate, unauthorised or fraudulent payments.',
   disclaimer: 'Published information may become outdated. Verify material facts with authoritative sources and seek qualified advice where necessary. Contributions do not confer editorial influence or a financial return.',
 };
 
