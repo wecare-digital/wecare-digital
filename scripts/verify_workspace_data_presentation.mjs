@@ -38,8 +38,8 @@ function Fixture(){
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `,resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}}).outputFiles[0].text;
  const evidence=[];
- for(const scenario of [{name:'fold',width:280,height:653},{name:'phone',width:390,height:844},{name:'tablet',width:768,height:1024},{name:'desktop',width:1440,height:900},{name:'4k',width:3840,height:2160},{name:'rtl',width:390,height:844,rtl:true},{name:'forced-colors',width:390,height:844,forcedColors:'active'}]){
-  const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',forcedColors:scenario.forcedColors||'none',serviceWorkers:'block'});
+ for(const scenario of [{name:'fold',width:280,height:653},{name:'phone',width:390,height:844},{name:'tablet',width:768,height:1024},{name:'touch-tablet',width:720,height:900},{name:'touch-landscape',width:844,height:390},{name:'desktop',width:1440,height:900},{name:'4k',width:3840,height:2160},{name:'rtl',width:390,height:844,rtl:true},{name:'forced-colors',width:390,height:844,forcedColors:'active'}]){
+  const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},hasTouch:scenario.width<=1024,reducedMotion:'reduce',forcedColors:scenario.forcedColors||'none',serviceWorkers:'block'});
   const page=await context.newPage(),requests=[],errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await context.route('**/*',route=>{requests.push(route.request().method()+' '+new URL(route.request().url()).origin);return route.abort();});
@@ -60,7 +60,9 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    await b.check();assert.equal(await all.isChecked(),true);assert.equal(await all.evaluate(el=>el.indeterminate),false);
    await all.uncheck();assert.equal(await page.locator('#selected').innerText(),'outside');
    await all.check();assert.equal(await page.locator('#selected').innerText(),'a,b,outside');
-   await rail.focus();assert.equal(await rail.evaluate(el=>el===document.activeElement),true);
+   const type=await table.evaluate(el=>({head:[...el.querySelectorAll('thead th')].map(n=>parseFloat(getComputedStyle(n).fontSize)),body:[...el.querySelectorAll('tbody tr :is(th,td)')].map(n=>parseFloat(getComputedStyle(n).fontSize))}));
+    if(scenario.width>=280&&scenario.width<=1024){assert.ok(type.head.length&&type.head.every(n=>n===16),scenario.name+' table heading '+JSON.stringify(type));assert.ok(type.body.length&&type.body.every(n=>n===18),scenario.name+' table data '+JSON.stringify(type));}
+    await rail.focus();assert.equal(await rail.evaluate(el=>el===document.activeElement),true);
    if(scenario.width<=390){
     assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth),'Expected intentional local horizontal rail');
     await rail.evaluate(el=>el.scrollLeft=0);
@@ -99,7 +101,7 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    assert.deepEqual(violations,[],scenario.name+' data presentation accessibility');
    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
    await page.screenshot({path:join(output,'workspace-data-'+scenario.name+'.png'),animations:'disabled'});
-   evidence.push({...scenario,geometry,violations,selectionPreserved:true,formSubmissions:0});
+   evidence.push({...scenario,geometry,type,violations,selectionPreserved:true,formSubmissions:0});
    console.log('Workspace data '+scenario.name+': scroll containment, mixed selection, pagination, unchanged values, card geometry and accessibility passed');
   }catch(error){await page.screenshot({path:join(output,'workspace-data-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});throw error;}
   finally{await context.close();}

@@ -508,10 +508,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           min-width:0;
           overflow:hidden;
           text-overflow:ellipsis;
-          white-space:nowrap;
+          white-space:normal;
+          overflow-wrap:anywhere;
           color:var(--text);
-          font-size:var(--text-md);
-          font-weight:700;
+          font-size:var(--public-menu-row-size);
+          font-weight:600;
           line-height:1.3;
         }
 
@@ -519,9 +520,10 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           min-width:0;
           overflow:hidden;
           text-overflow:ellipsis;
-          white-space:nowrap;
+          white-space:normal;
+          overflow-wrap:anywhere;
           color:var(--text-muted);
-          font-size:var(--text-xs);
+          font-size:var(--public-menu-description-size);
           line-height:1.4;
         }
 
@@ -580,7 +582,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             padding:9px 10px 9px 14px;
           }
           .search-overlay .search-input-wrapper input{
-            font-size:var(--public-mobile-form-font-size);
+            font-size:var(--public-menu-search-size)!important;
           }
           .search-overlay .search-result-item{
             min-height:68px;

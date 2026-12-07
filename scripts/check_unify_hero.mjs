@@ -86,7 +86,7 @@ test('unmapped catalogue product uses truthful existing purchase-stage cues',()=
 });
 
 
-test('Home and shared heroes preserve the original physical-phone token baseline outside the Home pilot', () => {
+test('Home and shared heroes use approved common mobile roles with preserved fallback tokens', () => {
   const tokens = readFileSync('src/styles/tokens.css', 'utf8');
   const home = readFileSync('src/pages/index.tsx', 'utf8');
   const hero = readFileSync('src/components/RotatingHero.tsx', 'utf8');
@@ -96,7 +96,14 @@ test('Home and shared heroes preserve the original physical-phone token baseline
   assert.match(home, /@media\(min-width:280px\) and \(max-width:399px\)/);
   assert.match(hero, /@media\(min-width:280px\) and \(max-width:399px\)/);
   assert.match(hero, /@media\(max-width:279px\)/);
-  assert.ok(home.includes('<HomeMobilePilotStyles />'),'Home explicitly mounts the isolated pilot');
+  assert.ok(home.includes('<HomeMobilePilotStyles />'),'Home explicitly mounts its layout styles');
+  const app=readFileSync('src/pages/_app.tsx','utf8');
+  const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8');
+  assert.ok(app.includes('data-public-type-scale="unified-v2"'));
+  assert.ok(hero.includes('enlargedMobileType = true'));
+  for(const role of ['--public-enlarged-hero-size','--public-enlarged-body-size']){
+    assert.ok(tokens.includes(role));assert.ok(app.includes('var('+role+')'));assert.ok(pilot.includes('var('+role+')'));
+  }
 });
 test('Nano Climate uses the shared hero typography without local overrides', () => {
   const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');

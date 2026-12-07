@@ -141,11 +141,11 @@ interface RotatingHeroProps {
   compact?: boolean;
   /** Keep Home's section rhythm in a content-fit transactional shell. */
   homeRhythm?: boolean;
-  /** Opt in only on explicitly approved routes; keep other shared heroes unchanged. */
+  /** Shared approved mobile scale; explicit legacy opt-out remains available. */
   enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false, enlargedMobileType = false } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false, enlargedMobileType = true } ) => {
   /**
    * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
    * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
@@ -416,10 +416,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-shell.uses-mobile-foundation .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
-          .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:clamp(30px,10.3vw,44px);line-height:1.1}
-        }
-        @media (min-width:280px) and (horizontal-viewport-segments:2){
-          .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:34px}
+          .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:var(--public-enlarged-hero-size);line-height:1.1}
         }
         @media(max-width:480px){
         }

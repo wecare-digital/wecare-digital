@@ -1029,7 +1029,24 @@ export default function App ( { Component, pageProps }: AppProps ) {
           :where(main img,main video){max-inline-size:100%}
           :where(main input,main select,main textarea){min-inline-size:0;max-inline-size:100%}
           @media(max-width:767px){h1,h2,h3{text-wrap:balance}}
+          /* Public route-lifetime styles: no private root, UA check or layout wrapper.
+             The common token values are also available to the isolated staff theme. */
+          @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+            html:root {
+              --public-body-size:var(--public-enlarged-body-size);
+              --public-mobile-hero-size:var(--public-enlarged-hero-size);
+              --public-narrow-hero-size:var(--public-enlarged-hero-size);
+              --public-section-size:var(--public-enlarged-section-size);
+              --public-mobile-section-size:var(--public-enlarged-section-size);
+              --public-mobile-card-size:var(--public-enlarged-feature-size);
+              --public-feature-heading-size:var(--public-enlarged-feature-size);
+              --public-mobile-form-font-size:var(--public-enlarged-form-size);
+              --public-mobile-cta-font-size:var(--public-enlarged-cta-size);
+              --public-responsive-cta-size:var(--public-enlarged-cta-size);
+            }
+          }
         `}</style>
+        <span hidden aria-hidden="true" data-public-type-scale="unified-v2" />
         <Header />
         {/* The shared form/button theme must not depend on mounting promotional chrome. */}
         { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }

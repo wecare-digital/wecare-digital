@@ -197,7 +197,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             border-radius:12px;
             background:#fff;
             color:var(--public-brand-green,#1a1a1a);
-            font:700 13px/1.2 var(--font-sans,Inter,system-ui,sans-serif);
+            font:600 var(--public-menu-row-size)/1.2 var(--font-sans,Inter,system-ui,sans-serif);
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
           }
@@ -239,8 +239,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             box-shadow:0 14px 38px rgba(0,0,0,.12);
           }
           .profile-identity{display:flex;flex-direction:column;gap:4px;padding:16px;min-width:0}
-          .profile-identity strong{font-size:14px;color:var(--public-text,#111)}
-          .profile-identity span{font-size:12px;color:var(--public-muted,#667085);overflow-wrap:anywhere}
+          .profile-identity strong{font-size:var(--public-menu-row-size);color:var(--public-text,#111);overflow-wrap:anywhere}
+          .profile-identity span{font-size:var(--public-menu-description-size);color:var(--public-muted,#667085);overflow-wrap:anywhere}
           .profile-signout{
             width:100%;
             padding:12px 16px;
@@ -248,7 +248,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             border-top:1px solid var(--public-hairline,#e5e7eb);
             background:#fff;
             color:var(--public-text,#111);
-            font:700 14px/1.3 var(--font-sans,Inter,system-ui,sans-serif);
+            font:600 var(--public-menu-row-size)/1.3 var(--font-sans,Inter,system-ui,sans-serif);
             text-align:start;
             cursor:pointer;
           }

@@ -461,11 +461,11 @@ const AuthPage: React.FC = () => {
          @media(max-width:767px){
           .auth-label{font-size:var(--public-mobile-card-size)}
           .phone-control{min-height:54px}
-          .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:16px}
-          .phone-control>input{min-height:52px;padding:0 2px 0 12px;font-size:16px}
-          .code-control{min-height:52px;padding:0 2px;border-radius:0;font-size:16px}
-          .country-search input{min-height:48px;font-size:16px}
-          .country-row{min-height:48px;padding:10px;font-size:16px}
+          .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)}
+          .phone-control>input{min-height:52px;padding:0 2px 0 12px;font-size:var(--public-mobile-form-font-size)}
+          .code-control{min-height:52px;padding:0 2px;border-radius:0;font-size:var(--public-mobile-form-font-size)}
+          .country-search input{min-height:48px;font-size:var(--public-mobile-form-font-size)}
+          .country-row{min-height:48px;padding:10px;font-size:var(--public-mobile-form-font-size)}
         }
         @media(max-width:480px){
           .auth-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}

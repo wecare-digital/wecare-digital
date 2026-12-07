@@ -59,6 +59,7 @@ assert.ok(staff.includes('profileTrigger.current?.focus()'));
 const ws=readFileSync('src/components/ws/WsShell.tsx','utf8');
 assert.ok(ws.includes('href="#ws-main"')&&ws.includes('id="ws-main" tabIndex={ -1 }'));
 assert.ok(ws.includes("aria-current={ isActive ? 'page' : undefined }"));
+assert.ok(ws.includes('--ws-bottomnav-h:76px'),'Compact rail reserves enough vertical space');
 const css=readFileSync('src/styles/workspace-shell.css','utf8');
 assert.ok(css.includes('.workspace-shell .workspace-main .ps-tab{min-height:44px!important;min-width:44px!important}'));
 console.log('Workspace navigation: keyboard, rendered tab semantics, unique IDs, embedded state, links and access-boundary contracts passed.');

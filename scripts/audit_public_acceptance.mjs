@@ -487,6 +487,21 @@ try {
           if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
         }
         if (g.weight!=='600'||!g.font.toLowerCase().includes('inter')) result.failures.push('Home hero font role mismatch');
+        result.unifiedTypography = await hero.evaluate(el=>{
+          const root=el.closest('.home-shell,.rh-shell'),sub=root?.querySelector('.home-sub,.rh-sub');
+          const applies=el.matches('.home-head')||!!root?.classList.contains('uses-mobile-foundation');
+          const touch=matchMedia('(min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2)').matches;
+          return {applies,touch,width:innerWidth,hinge:matchMedia('(horizontal-viewport-segments:2)').matches,
+            marker:!!document.querySelector('[data-public-type-scale="unified-v2"]'),
+            headline:parseFloat(getComputedStyle(el).fontSize),narrative:sub?parseFloat(getComputedStyle(sub).fontSize):null};
+        });
+        const t=result.unifiedTypography;
+        if(t.applies&&!t.marker)result.failures.push('Missing unified public typography marker');
+        if(t.applies&&t.touch){
+          const expected=t.hinge?34:Math.min(44,Math.max(30,t.width*.103));
+          if(Math.abs(t.headline-expected)>.06)result.failures.push('Unified hero font size mismatch: '+JSON.stringify(t));
+          if(t.narrative!==null&&t.narrative!==22)result.failures.push('Unified narrative font size mismatch: '+JSON.stringify(t));
+        }
         if (profile.hinge && !(g.heroRight<=profile.hinge.offset+2 || g.heroLeft>=profile.hinge.offset+profile.hinge.maskLength-2)) result.failures.push('Hero copy crosses the simulated hinge');
         if (profile.hinge && g.embeddedClimate) {
           // The nested hero must fit its padded host, not merely the physical

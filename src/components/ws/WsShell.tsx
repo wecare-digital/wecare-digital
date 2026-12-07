@@ -284,7 +284,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         .ws-shell{
           --ws-sidebar-w:274px;
           --ws-sidebar-mini-w:80px;
-          --ws-bottomnav-h:64px;
+          --ws-bottomnav-h:76px;
           min-height:100vh;
           min-height:100dvh;
           min-width:0;
@@ -391,6 +391,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           bottom:0;
           display:flex;
           align-items:stretch;
+          overflow-x:auto;
+          overscroll-behavior-inline:contain;
           height:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px));
           padding-bottom:env(safe-area-inset-bottom,0px);
           padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
@@ -400,13 +402,13 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         }
         .ws-bottom-link{
           position:relative;
-          flex:1 1 0;
+          flex:1 0 44px;
           display:flex;
           flex-direction:column;
           align-items:center;
           justify-content:center;
           gap:4px;
-          min-width:0;
+          min-width:44px;
           min-height:var(--tap-min,44px);
           padding:7px 1px;
           color:var(--text-muted,#6b7280);
@@ -432,14 +434,15 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         .ws-bottom-icon{display:inline-flex;align-items:center;justify-content:center}
         .ws-bottom-label{
           max-width:100%;
-          overflow:hidden;
-          text-overflow:ellipsis;
-          white-space:nowrap;
+          overflow:visible;
+          white-space:normal;
+          overflow-wrap:anywhere;
+          text-align:center;
           color:inherit;
-          font-size:10px;
+          font-size:12px;
           font-weight:650;
           line-height:1.2;
-          letter-spacing:-.03em;
+          letter-spacing:normal;
         }
         .ws-bottom-link:focus-visible{
           outline:2px solid var(--accent,#1a1a1a);
@@ -499,7 +502,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
             /* iOS Safari/WKWebView won't zoom an input set to >=16px.
                Match /auth supporting type; avoid inherited system field text. */
-            font-size:var(--public-supporting-size,16px);
+            font-size:var(--public-menu-search-size);
             font-weight:500;
             letter-spacing:var(--public-body-tracking,-.125px);
             line-height:1.35;
@@ -551,7 +554,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             color:var(--text-muted,#6b7280);
             text-decoration:none;
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
-            font-size:var(--public-supporting-size,16px);
+            font-size:var(--public-menu-row-size);
             font-weight:600;
             line-height:1.35;
             letter-spacing:var(--public-body-tracking,-.125px);
@@ -764,7 +767,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
         }
         @media(max-width:359px){
-          .ws-bottom-label{font-size:9px}
+          .ws-bottom-label{font-size:11px}
           .ws-bottom-icon svg{width:20px;height:20px}
         }
         @media(prefers-reduced-motion:reduce){

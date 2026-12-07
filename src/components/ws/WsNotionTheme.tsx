@@ -58,7 +58,7 @@ const WsNotionTheme: React.FC = () => (
   .ws-shell.ws-notion .ws-nav-link {
     color:var(--public-brand-green,#1a1a1a);
     font-family:var(--font-sans,Inter,system-ui,sans-serif);
-    font-size:var(--public-supporting-size,16px);
+    font-size:var(--public-menu-row-size);
     font-weight:600;
     line-height:1.35;
     letter-spacing:var(--public-body-tracking,-.125px);
@@ -580,6 +580,20 @@ const WsNotionTheme: React.FC = () => (
     .wsauth-shell.ws-notion-auth :is(.amplify-input,.amplify-select) {outline:1px solid CanvasText!important}
     .wsauth-shell.ws-notion-auth .wsauth-eyebrow {border:1px solid CanvasText}
     .wsauth-shell.ws-notion-auth .amplify-button[data-variation='primary'] {border:2px solid ButtonText!important}
+  }
+
+  /* Equivalent /ws page roles, not the compact six-destination bottom bar. */
+  @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
+    .ws-shell.ws-notion :is(.ws-home-title,.ib-title,.cl-title,.wsc-title,.wsx-title,.ws-page-title){
+      font-size:var(--public-enlarged-hero-size);line-height:1.1;overflow-wrap:anywhere;
+    }
+    .ws-shell.ws-notion :is(.ws-home-sub,.wsc-sub,.wsx-sub,.ws-page-note){
+      font-size:var(--public-enlarged-body-size);overflow-wrap:anywhere;
+    }
+    .ws-shell.ws-notion :is(.wsc-tab,.wsx-tab,.vt-switch button){font-size:var(--public-menu-row-size)}
+    .ws-shell.ws-notion :is(.ib-search,.cl-search) input,
+    .wsauth-shell.ws-notion-auth :is(.amplify-input,.amplify-select),
+    .wsauth-shell.ws-notion-auth .amplify-passwordfield .amplify-input{font-size:var(--public-enlarged-form-size)!important}
   }
 
   /* ui/Modal dialogs sit above the mobile bottom nav (1100) and the support widget (1300),
