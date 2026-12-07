@@ -1394,11 +1394,11 @@ async function verifyProductCataloguePrice() {
       await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹123.00');
       assert.equal(await action.isEnabled(),true);
       base=45600;
-      await page.reload({waitUntil:'domcontentloaded'});
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹456.00');
       assert.equal(await action.isEnabled(),true);
       sku='Z0E3I1WP';
-      await page.reload({waitUntil:'domcontentloaded'});
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Price unavailable');
       assert.equal(await action.isDisabled(),true,'Mismatched catalogue identity cannot enter checkout');
       assert.ok(reads>=3);assert.equal(checkoutMutation,0);

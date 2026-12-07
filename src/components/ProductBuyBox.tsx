@@ -40,15 +40,17 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
   const [ error, setError ] = useState<string | null>( null );
 
   const alive = useRef( true );
-  useEffect( () => () => { alive.current = false; }, [] );
+  useEffect( () => { alive.current = true; return () => { alive.current = false; }; }, [] );
 
   const line = productCheckoutLine( slug );
   const livePrice = useProductCataloguePrice( slug, line?.variantId || '' );
   const ready = livePrice.state === 'ready';
   const formattedPrice = livePrice.state === 'ready' ? livePrice.formattedPrice : '';
 
+  const viewed = useRef<string | null>( null );
   useEffect( () => {
-    if ( !line || !formattedPrice ) return;
+    if ( !line || !formattedPrice || viewed.current === line.variantId ) return;
+    viewed.current = line.variantId;
     trackMetaViewContent( {
       productId: line.productId,
       variantId: line.variantId,
@@ -94,8 +96,8 @@ const ProductBuyBox: React.FC<ProductBuyBoxProps> = ( {
       </CheckoutAction>
 
       {/* Configured price and one supporting line are one canonical rail. */}
-      <p className="pbb-buy">
-        <span className="pbb-price" data-wc-no-translate="true">{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
+      <p className="pbb-buy" role="status">
+        <span className="pbb-price" data-wc-no-translate={ ready ? 'true' : undefined }>{ formattedPrice || ( livePrice.state === 'loading' ? 'Checking price…' : 'Price unavailable' ) }</span>
       </p>
       { ready && <p className="pbb-offer-note">{ offerNote }</p> }
 

@@ -24,6 +24,10 @@ on:
       - 'scripts/checkout_fixture_static.mjs'
       - 'scripts/verify_static_seo.mjs'
       - 'scripts/audit_export_copy.mjs'
+      - 'src/components/ProductPage.tsx'
+      - 'src/components/orders/SubmitRequestForm.tsx'
+      - 'src/components/orders/SubmitRequestJourney.tsx'
+      - 'scripts/verify_focused_transactions.mjs'
       - 'scripts/verify_phase7_vault_handoff.mjs'
       - 'scripts/public_qa_origin.mjs'
       - 'scripts/serve_public_qa.mjs'
@@ -266,6 +270,7 @@ jobs:
           name: static-seo
           path: |
             ${{ runner.temp }}/seo-report.json
+            ${{ runner.temp }}/copy-report.json
             ${{ runner.temp }}/assets.json
             ${{ runner.temp }}/customer-routes.json
           retention-days: 7

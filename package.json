@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-with-global-css.cjs",
-    "build": "node scripts/generate-public-pages.js && node scripts/generate-vendor-css.js && next build && node scripts/generate-sitemap.js && node scripts/generate-blog-search-index.js && node scripts/generate-blog-rss.js && node scripts/generate-llms-txt.js",
+    "build": "node scripts/generate-public-pages.js && node scripts/generate-vendor-css.js && next build && node scripts/generate-sitemap.js && node scripts/generate-blog-search-index.js && node scripts/generate-blog-rss.js && node scripts/generate-llms-txt.js && npm run verify:content",
     "start": "next start",
     "verify:content": "node scripts/verify_static_seo.mjs out && node scripts/audit_export_copy.mjs out",
     "lint": "eslint .",

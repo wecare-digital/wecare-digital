@@ -322,7 +322,12 @@ try {
       }
       // Keyboard focus and pointer hover are independent. On a narrow
       // viewport scrolling can put the old pointer over the field.
-      await page.mouse.move(0,0);
+      if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+        await sampleSubmit.focus();
+        await sampleNote.hover();
+        await page.waitForFunction(el=>!el.matches(':focus') && el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await sampleNote.elementHandle());
+        await sampleSubmit.hover();
+      } else await page.mouse.move(0,0);
       await sampleSubmit.focus();
       assert.ok(await sampleNote.evaluate(el => el.getBoundingClientRect().height >= 116), scenario.name + ': multiline height after blur');
       if (!scenario.forcedColors) {
