@@ -30,7 +30,7 @@ export const blogPageHref = ( page: number, streamBase = '/blog/' ): string =>
   page <= 1 ? streamBase : `${streamBase}page/${page}/`;
 
 const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
-  posts, page, totalPages, totalPosts, categories,
+  posts, page, totalPages, totalPosts, categories, categoryCounts,
   activeCategory = '', defaultCategory = '',
 } ) => {
   const [ allCards, setAllCards ] = useState<BlogCard[] | null>( null );
@@ -77,17 +77,30 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
     const slugs = new Set( scoped.map( post => post.slug ) );
     return slugs.size === scoped.length && posts.every( post => slugs.has( post.slug ) );
   }, [ scoped, totalPosts, posts ] );
-  const indexState = loadState === 'ready' && !hasFullShelf ? 'failed' : loadState;
+  const hasFullArchive = useMemo( () => {
+    if ( !allCards || !hasFullShelf ) return false;
+    if ( new Set( allCards.map( card => card.slug ) ).size !== allCards.length ) return false;
+    const counts = new Map<string, number>();
+    for ( const card of allCards ) counts.set( card.category || '', ( counts.get( card.category || '' ) || 0 ) + 1 );
+    return Object.entries( categoryCounts || {} ).every( ( [ category, count ] ) => ( counts.get( category ) || 0 ) >= count );
+  }, [ allCards, hasFullShelf, categoryCounts ] );
   const shelf = hasFullShelf && scoped ? scoped : posts;
+  const archive = hasFullShelf && allCards ? allCards : posts;
   const trimmedQuery = query.trim();
   const searching = trimmedQuery.length > 0;
-  const visiblePosts = useMemo( () => searching ? rankBlogContent( shelf, trimmedQuery ) : shelf, [ shelf, searching, trimmedQuery ] );
+  const indexState = loadState === 'ready' && !( searching ? hasFullArchive : hasFullShelf ) ? 'failed' : loadState;
+  const visiblePosts = useMemo( () => searching ? rankBlogContent( archive, trimmedQuery ) : shelf, [ archive, shelf, searching, trimmedQuery ] );
 
-  // Stable colours follow the unfiltered chronological shelf; static slices
-  // start at the same palette slot. Search does not recolour a matching post.
-  const cardPaletteBySlug = useMemo( () => new Map( shelf.map( ( post, index ) => [
-    post.slug, PUBLIC_SHELF_CARD_PALETTE[( index + ( hasFullShelf ? 0 : ( page - 1 ) * POSTS_PER_PAGE ) ) % PUBLIC_SHELF_CARD_PALETTE.length],
-  ] as const ) ), [ shelf, hasFullShelf, page ] );
+  // Keep the same category-specific chronological colours when a result appears.
+  const cardPaletteBySlug = useMemo( () => {
+    const categoryPositions = new Map<string, number>();
+    return new Map( archive.map( ( post, index ) => {
+      const key = post.category || '';
+      const slot = hasFullShelf && activeCategory ? categoryPositions.get( key ) || 0 : index + ( hasFullShelf ? 0 : ( page - 1 ) * POSTS_PER_PAGE );
+      categoryPositions.set( key, slot + 1 );
+      return [ post.slug, PUBLIC_SHELF_CARD_PALETTE[slot % PUBLIC_SHELF_CARD_PALETTE.length] ] as const;
+    } ) );
+  }, [ archive, hasFullShelf, activeCategory, page ] );
 
   const streamBase = !activeCategory || activeCategory === defaultCategory
     ? '/blog/'
@@ -116,7 +129,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
 
         { totalPosts > 0 ? (
           <>
-            { categories.length > 1 && (
+            { !searching && categories.length > 1 && (
               <nav className="category-switch" data-public-choice-group="pills" aria-label="Blog categories">
                 { categories.map( category => {
                   const href = category === defaultCategory ? '/blog/' : `/blog/topic/${topicSlug( category )}/`;
@@ -131,7 +144,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 { indexState === 'loading' ? 'Searching available posts while the archive loads…' : 'The full archive is unavailable. You can still browse the available posts.' }
                 { indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }
               </p> }
-            { searching && indexState === 'ready' && <p className="blog-search-sr" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } found</p> }
+            { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
             {/* Real links keep the small prerendered slices reachable without
                 JavaScript and if the full index fails. No number/count picker. */}

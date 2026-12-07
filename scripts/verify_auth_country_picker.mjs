@@ -30,11 +30,12 @@ try {
       assert.equal(await trigger.getAttribute('aria-expanded'),'true');
       assert.equal(await panel.evaluate(el => getComputedStyle(el).borderRadius),'13px');
       await search.focus();
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor),'rgb(209, 244, 112)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineColor),'rgb(26, 58, 42)');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'0px');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(242, 249, 222)');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'2px');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(255, 255, 255)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'9px');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');
       const rect = await panel.evaluate(el => {
         const a = el.getBoundingClientRect(), v = window.visualViewport;

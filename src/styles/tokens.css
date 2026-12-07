@@ -222,11 +222,11 @@
   --public-search-compact-height: 46px;
   --public-search-gap: 4px;
   --public-search-shell-radius: 13px;
-  --public-search-field-radius: 9px;
+  --public-search-field-radius: 10px;
   --public-search-shell-inset: 6px;
   --public-search-shell-top: 3px;
   --public-search-inset-shadow: inset 0 1px 3px rgba(0,0,0,.10);
-  --public-search-field-surface: #f2f9de;
+  --public-search-field-surface: #f3f9df;
   --public-home-surface: var(--public-lime-tint);
   --public-home-surface-border: 2px solid var(--public-brand-lime);
   --public-home-surface-radius: 14px;

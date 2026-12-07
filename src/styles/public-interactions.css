@@ -1,6 +1,6 @@
-/* Unified search surface and connected results. White outer frame, lime
- * top edge and recessed tinted typing area. Native inputs and accessories
- * remain DOM siblings; no duplicated borders or independent provider skins. */
+/* Unified search surface and connected results. Pale lime idle surface,
+ * white active field with a full brand-lime perimeter. Native inputs and
+ * accessories remain DOM siblings; no duplicated borders. */
 :is([data-public-search-field],[data-public-picker-search],[data-public-picker-panel]) {
   --public-brand-green: var(--public-forest-ink);
   --public-text: var(--public-forest-ink);
@@ -14,20 +14,17 @@
   display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
   gap:var(--public-search-gap); min-width:0; max-width:100%; box-sizing:border-box;
   position:relative;
-  padding:var(--public-search-shell-inset);
-  border:1px solid var(--public-hairline);
-  border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);
-  border-radius:var(--public-search-shell-radius);
-  background:linear-gradient(to bottom,rgba(0,0,0,.08),transparent 5px) content-box,
-    linear-gradient(var(--public-search-field-surface),var(--public-search-field-surface)) content-box,
-    var(--public-bg);
-  box-shadow:var(--public-picker-panel-shadow);
+  padding:1px 4px;
+  border:2px solid transparent;
+  border-radius:var(--public-search-field-radius);
+  background:var(--public-search-field-surface);
+  box-shadow:none;
   outline:0 none;
 }
-/* Keep the approved shell unchanged while typing. The editable field has a
- * visible forest caret; accessories and results retain their own keyboard focus.
- * Forced colours below retain an explicit system focus indicator. */
+/* Reserve the same border width in both states to avoid layout shift.
+ * The separate keyboard-focus ring provides contrast beyond the lime accent. */
 [data-public-search-field]:focus-within {
+  background:var(--public-bg); border-color:var(--public-brand-lime);
   outline:none; outline-width:0;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
@@ -51,6 +48,7 @@
 }
 [data-public-search-field] > button.voice-search-mic {
   border-inline-start: 0;
+  border-radius:50%; background-color:var(--public-brand-lime); color:#1a1a1a;
 }
 [data-public-search-field] > input[type="search"]:focus {
   outline:none; border-radius:var(--public-search-field-radius);
@@ -66,7 +64,7 @@
 [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable),
 [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover,
 [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
-  background-color:transparent; color:var(--public-brand-green); animation:none;
+  background-color:var(--public-brand-lime); color:#1a1a1a;
 }
 [data-public-search-field] > .voice-search-status.is-active,
 [data-public-search-field] > .voice-search-status.is-visible {
@@ -91,8 +89,8 @@
 @media (hover:hover) and (pointer:fine) {
   [data-public-search-results] a:hover {background:var(--public-brand-lime)}
 }
-/* Compact search within an already-open picker uses the same recessed
- * inner surface rather than nesting a second white/lime outer frame. */
+/* Compact search uses the same flat, pale-lime surface and active perimeter.
+ * Leave the surrounding picker panel and its options unchanged. */
 [data-public-picker-panel] {
   background:var(--public-bg); border:1px solid var(--public-hairline);
   border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);
@@ -101,12 +99,19 @@
 [data-public-picker-search] {
   --public-hover-radius: var(--public-search-field-radius);
   display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:44px;
-  box-sizing:border-box; margin:4px 6px 0; padding:0 6px; border:0;
+  box-sizing:border-box; margin:4px 6px 0; padding:0 6px; border:2px solid transparent;
   border-radius:var(--public-search-field-radius); background:var(--public-search-field-surface);
-  box-shadow:var(--public-search-inset-shadow);
+  box-shadow:none;
 }
 [data-public-picker-search]:focus-within {
+  background:var(--public-bg); border-color:var(--public-brand-lime);
   outline:none; outline-width:0;
+}
+@media (forced-colors:none) {
+  [data-public-search-field]:has(> input:focus-visible),
+  [data-public-picker-search]:has(> input:focus-visible) {
+    outline:2px solid var(--public-brand-green); outline-offset:2px;
+  }
 }
 [data-public-picker-search] > input:focus {
   caret-color:var(--public-brand-green);

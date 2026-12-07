@@ -49,15 +49,16 @@ try{
         const layout=await panel.evaluate(el=>{
           const p=getComputedStyle(el),r=el.getBoundingClientRect(),search=el.querySelector('.wc-search'),s=getComputedStyle(search),input=search.querySelector('input'),i=getComputedStyle(input),row=el.querySelector('.wc-row[aria-selected="true"]'),q=getComputedStyle(row),b=row.getBoundingClientRect(),footer=getComputedStyle(el.querySelector('.wc-more'));
           return {panel:{radius:p.borderRadius,background:p.backgroundColor,shadow:p.boxShadow,inside:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1},
-            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth},
+            search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth,color:s.borderTopColor,focusVisible:input.matches(':focus-visible')},
             row:{radius:q.borderRadius,background:q.backgroundColor,height:b.height,inset:Math.min(b.left-r.left,r.right-b.right)},footer:{background:footer.backgroundColor}};
         });
         assert.equal(layout.panel.radius,'13px',tag+' panel radius');
         assert.equal(layout.panel.background,'rgb(255, 255, 255)');
         assert.match(layout.panel.shadow,/rgba\(16, 32, 24, 0\.1\)/);
         assert.ok(layout.panel.inside,tag+' panel bounds');
-        assert.match(layout.search.shadow,/inset/,tag+' recessed search');
-        assert.deepEqual({...layout.search,shadow:undefined},{radius:'9px',bg:'rgb(242, 249, 222)',bottom:'0px',outlineStyle:'none',outline:'0px',shadow:undefined,inputShadow:'none',top:'0px',left:'0px',right:'0px'},tag+' quiet focus and recessed search');
+        const {outlineStyle,outline,focusVisible,...searchSkin}=layout.search;
+        assert.deepEqual(searchSkin,{radius:'10px',bg:'rgb(255, 255, 255)',bottom:'2px',shadow:'none',inputShadow:'none',top:'2px',left:'2px',right:'2px',color:'rgb(209, 244, 112)'},tag+' white active search with lime perimeter');
+        if(focusVisible){assert.equal(outlineStyle,'solid');assert.equal(outline,'2px');}
         assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',tag+' focused language hint hidden');
         assert.equal(layout.row.radius,'6px');
         assert.equal(layout.row.background,'rgb(209, 244, 112)');

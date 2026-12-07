@@ -83,8 +83,8 @@ try {
         }
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
         for(const search of await searches.all()){
-          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>getComputedStyle(node).borderRadius));
-          assert.ok(radii[0]===(await search.evaluate(el=>el.parentElement.hasAttribute('data-public-picker-search'))?'9px':'13px')&&radii.slice(1).every(radius=>radius==='9px'),route+' shared search shell/input/accessories: '+radii.join(', '));
+          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>({actual:getComputedStyle(node).borderRadius,expected:node.classList.contains('voice-search-mic')?'50%':'10px'})));
+          assert.ok(radii.every(({actual,expected})=>actual===expected),route+' shared search shell/input/accessories: '+JSON.stringify(radii));
         }
         const pager=page.locator('.pager:visible').first();
         if(await pager.count()){

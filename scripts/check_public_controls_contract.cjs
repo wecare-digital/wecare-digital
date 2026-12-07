@@ -33,10 +33,11 @@ const blog=read('src/components/BlogIndexView.tsx');
 assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="pill"') && blog.includes('aria-current="page"'));
 const css=read('src/styles/public-interactions.css');
 const tokens=read('src/styles/tokens.css');
-assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Rounded outer shell');
-assert.match(tokens,/--public-search-field-radius:\s*9px\s*;/,'Rounded inner field');
-assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Brand lime top edge');
-assert.match(css,/\[data-public-search-field\]\s*\{[^}]*border-block-start:var\(--public-search-shell-top\) solid var\(--public-brand-lime\)[^}]*background:linear-gradient[^}]*content-box/,'White frame and recessed typing surface');
+require('./check_unified_search_skin.cjs');
+assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Surrounding picker panel geometry unchanged');
+assert.match(tokens,/--public-search-field-radius:\s*10px\s*;/,'Shared search corners');
+assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Surrounding picker panel top edge unchanged');
+assert.match(css,/\[data-public-search-field\]:has\(> input:focus-visible\),\s*\[data-public-picker-search\]:has\(> input:focus-visible\)\s*\{[^}]*outline:2px solid var\(--public-brand-green\)/,'Visible contrasting keyboard focus separate from lime perimeter');
 // Both approved declarations reset style and width. Keep this source contract
 // strict about zero width and no visible outline, not one CSS spelling.
 const zeroOutline=block=>{
@@ -73,15 +74,15 @@ assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-col
 assert.match(css,/@media\s*\(forced-colors:active\)\s*\{[\s\S]*?\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight\s*!important;\s*outline-offset:-2px\s*!important/,'System focus wins competing zero-outline resets in forced colours');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Only the focused visual placeholder is hidden');
 assert.ok(css.includes('--public-search-underline: transparent;') && css.includes('--public-search-focus-shadow: none;'),'No duplicate input underline');
-assert.match(tokens,/--public-search-field-surface:\s*#f2f9de\s*;/,'Existing recessed tint');
-assert.match(css,/\[data-public-search-field\] > button\.voice-search-mic\s*\{\s*border-inline-start: 0;\s*\}/,'No accessory divider');
+assert.match(tokens,/--public-search-field-surface:\s*#f3f9df\s*;/,'Approved pale lime resting tint');
+assert.match(css,/\[data-public-search-field\] > button\.voice-search-mic\s*\{[^}]*border-inline-start: 0;[^}]*border-radius:50%;[^}]*background-color:var\(--public-brand-lime\)/,'No accessory divider, circular lime microphone');
 assert.ok(css.includes('button.voice-search-mic[aria-pressed="true"]') && css.includes('.voice-search-status.is-active'),'Real voice state remains visible');
 const mic=read('src/components/VoiceSearchMic.tsx');
 assert.ok(mic.includes('listening || starting') && mic.includes('<rect className="voice-search-mic-glyph"') && mic.includes("' is-active'"),'Actual voice lifecycle owns stop icon and status');
 assert.ok(read('src/styles/public-button-theme.css').includes(':not(:where([data-public-search-field] > *))'),'Legacy accessory radius does not override unified controls');
 assert.ok(!/public-search-icon|public-field-icon-top/.test(css),'No magnifier or reserved padding');
 assert.match(css,/-webkit-appearance:\s*none;/);
-assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*border-radius:var\(--public-search-field-radius\)[^}]*box-shadow:var\(--public-search-inset-shadow\)/,'Recessed picker search');
+assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*border-radius:var\(--public-search-field-radius\)[^}]*box-shadow:none/,'Flat picker search');
 assert.ok(read('src/components/Header.tsx').includes('data-public-search-results=""'),'Navigation results are connected to the search frame');
 assert.ok(read('src/styles/public-button-theme.css').includes('--public-search-radius: var(--public-search-field-radius);'),'Shared accessory radius');
 for(const token of ['--public-search-shell-radius','--public-picker-option-height','--public-picker-panel-shadow','--public-choice-radius','--public-control-surface']) assert.ok(css.includes(token),token);

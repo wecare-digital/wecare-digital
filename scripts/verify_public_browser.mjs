@@ -106,7 +106,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     const controls = [el, ...parent.querySelectorAll('button.public-search-clear, button.voice-search-mic')].filter(node => node.getClientRects().length);
     const feedback = withFeedback ? parent.querySelector('.voice-search-status.is-visible') : null;
     if (feedback) controls.push(feedback);
-    const rects = controls.map(node => {const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderRadius};});
+    const rects = controls.map(node => {const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderRadius,mic:node.classList.contains('voice-search-mic'),bg:getComputedStyle(node).backgroundColor};});
     const style = getComputedStyle(el), shell = getComputedStyle(parent);
     const tokenColor=name=>{
       const sample=document.createElement('span');
@@ -121,7 +121,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       outlineStyle:style.outlineStyle, outlineWidth:style.outlineWidth, focusShadow:style.boxShadow, caretColor:style.caretColor,
       topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
       shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
-      radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),
+      radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
       inputBackground:style.backgroundColor, inputUnderline:style.borderBottomColor, inputUnderlineWidth:style.borderBottomWidth,
       lime:tokenColor('--public-brand-lime'), focusInk:tokenColor('--public-search-focus-underline'),
       placeholderOpacity:getComputedStyle(el,'::placeholder').opacity, hasPlaceholder:el.hasAttribute('placeholder')};
@@ -130,19 +130,19 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.ok(geometry.marked, name + ': missing shared search layout');
   assert.ok(!geometry.hasLeadingIcon, name + ': leading search icon must be absent');
   assert.ok(geometry.startPadding <= 12, name + ': reserved magnifier padding remains');
-  assert.equal(geometry.radius, '9px', name + ': rounded search input');
-  assert.equal(geometry.shellRadius, '13px', name + ': rounded search shell');
-  assert.equal(geometry.underlineWidth, '1px', name + ': quiet frame edge');
-  assert.equal(geometry.topWidth,'3px',name+': lime top edge');
+  assert.equal(geometry.radius, '10px', name + ': rounded search input');
+  assert.equal(geometry.shellRadius, '10px', name + ': rounded search shell');
+  assert.equal(geometry.underlineWidth, '2px', name + ': stable frame edge');
+  assert.equal(geometry.topWidth,'2px',name+': stable top edge');
   if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': focused search hint hidden');
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.topColor,geometry.lime,name+': brand lime accent');
-    assert.equal(geometry.shellBackground,'rgb(255, 255, 255)',name+': white frame');
-    assert.match(geometry.shellImage,/rgb\(242, 249, 222\)/,name+': recessed light-lime surface');
+    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgba(0, 0, 0, 0)',name+': brand lime active border');
+    assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(255, 255, 255)':'rgb(243, 249, 223)',name+': idle and active surfaces');
+    assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
-    if(geometry.shellFocused){assert.equal(geometry.shellOutlineStyle,'none',name+': no dark search perimeter');assert.equal(geometry.shellOutline,'0px',name+': no shell focus border');}
+    if(geometry.focusVisible){assert.equal(geometry.shellOutlineStyle,'solid',name+': visible keyboard focus');assert.equal(geometry.shellOutline,'2px',name+': contrasting focus ring');}
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
       assert.equal(geometry.focusShadow,'none',name + ': no duplicate focus shadow');
@@ -157,7 +157,8 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       assert.ok(a.width >= geometry.contentWidth - 2 && a.height > 1, name + ': failure status does not fill its own row');
     } else if (i > 0) {
       assert.ok(a.width >= 44 && a.height >= 44, name + ': search action touch size');
-      assert.equal(a.radius,'9px',name + ': rounded search accessory');
+      assert.equal(a.radius,a.mic?'50%':'10px',name + ': search accessory geometry');
+      if(a.mic&&!geometry.forcedColors)assert.equal(a.bg,'rgb(209, 244, 112)',name+': lime microphone');
     }
     for (const b of geometry.rects.slice(i+1)) {
       assert.ok(a.right <= b.left+1 || b.right <= a.left+1 || a.bottom <= b.top+1 || b.bottom <= a.top+1, name + ': search controls overlap');
@@ -217,6 +218,7 @@ async function verifyMenu(page, name, width, height, touch) {
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': clear focus');
   await field.fill('zzzzzzzzzzzzzzzz');
   await nav.getByText('No matching page.', {exact: false}).waitFor({state: 'visible'});
+  assert.equal(await nav.locator('.nav-empty button').count(), 0, name + ': no canned example searches in an empty menu');
   if (touch && height >= 390) {
     // Resized viewport is a keyboard-size stress approximation, not native IME testing.
     await page.setViewportSize({width, height: Math.max(220, Math.floor(height * .6))});
@@ -283,7 +285,7 @@ async function verifyVoiceFallback(page, route, name) {
   await voice.waitFor({state:'visible'});
   const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
   const idle=await voiceSkin();
-  if(!idle.forced){assert.equal(idle.bg,'rgba(0, 0, 0, 0)',name+': microphone shares recessed surface');assert.equal(idle.color,'rgb(26, 58, 42)',name+': forest microphone');}
+  if(!idle.forced){assert.equal(idle.bg,'rgb(209, 244, 112)',name+': microphone uses approved lime fill');assert.equal(idle.color,'rgb(26, 26, 26)',name+': contrasting microphone glyph');}
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
   try{
     await voice.click();
@@ -352,18 +354,20 @@ async function verifySupport(page, name, width, height) {
     return {
       color: style.outlineColor,
       outline:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:getComputedStyle(el).caretColor,
+      bg:style.backgroundColor,borderColor:style.borderTopColor,focusVisible:el.matches(':focus-visible'),
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
       shadow: style.boxShadow,
       forced: matchMedia('(forced-colors: active)').matches,
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.outlineStyle,'none',name + ': no dark language search perimeter');
-    assert.equal(underline.outline,'0px');
+    if(underline.focusVisible){assert.equal(underline.outlineStyle,'solid');assert.equal(underline.outline,'2px');}
+    assert.equal(underline.bg,'rgb(255, 255, 255)');
+    assert.equal(underline.borderColor,'rgb(209, 244, 112)');
     assert.equal(underline.caretColor,'rgb(26, 58, 42)',name + ': visible language search caret');
     assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');
-    assert.deepEqual(underline.widths, ['0px', '0px', '0px', '0px'], name + ': no picker underline');
-    assert.match(underline.shadow, /inset/, name + ': recessed language search');
+    assert.deepEqual(underline.widths, ['2px', '2px', '2px', '2px'], name + ': stable picker perimeter');
+    assert.equal(underline.shadow,'none', name + ': flat language search');
   }
   if (height >= 390) {
     // Resizing is only a keyboard-size approximation; no native IME claim.
@@ -830,6 +834,34 @@ try {
             await field.press('Escape');
             assert.equal(await field.inputValue(), '');
             await clear.waitFor({state: 'hidden'});
+            if (route.name === 'blog') {
+              const response = await page.request.get(new URL('/blog/search-index.json', page.url()).href);
+              assert.ok(response.ok(), name + ': exported archive index is available');
+              const archive = await response.json();
+              const cards = archive.posts.filter(card => /^[a-z0-9-]+$/i.test(card.slug) && typeof card.title === 'string' && card.title.length > 4 && card.title.length <= 120);
+              const currentCategory = (await page.getByRole('navigation', {name: 'Blog categories'}).locator('[aria-current="page"]').textContent())?.trim();
+              const target = cards.find(card => card.category && card.category !== currentCategory);
+              const source = cards.find(card => card.category === currentCategory && card.slug !== target?.slug);
+              assert.ok(target && source, name + ': real cross-category blog fixtures');
+              await field.fill(target.title);
+              await page.getByRole('region', {name: 'Matching posts'}).locator('a[href="/post/' + target.slug + '/"]').first().waitFor({state: 'visible', timeout: 15000});
+              await clear.click();
+              const articlePage = await page.context().newPage();
+              try {
+                await articlePage.goto(new URL('/post/' + source.slug + '/', page.url()).href, {waitUntil:'domcontentloaded'});
+                const postInput = articlePage.locator('#post-q');
+                const articleUrl = articlePage.url();
+                await postInput.fill(target.title);
+                const results = articlePage.getByRole('region', {name: 'Matching posts'});
+                await results.locator('a[href="/post/' + target.slug + '/"]').first().waitFor({state:'visible', timeout:15000});
+                assert.equal(articlePage.url(), articleUrl, name + ': typing must not navigate away from an article');
+                await postInput.fill('zzzzzzzzzzzzzzzzzzzzzzzz');
+                await results.getByText('No matching posts.', {exact:true}).waitFor({state:'visible'});
+                await articlePage.locator('.post-search').getByRole('button', {name:'Clear search',exact:true}).click();
+                assert.equal(await postInput.inputValue(), '');
+                await results.waitFor({state:'hidden'});
+              } finally { await articlePage.close(); }
+            }
           }
           if (route.name === 'atmos-nano-climate') {
             for (const side of ['from', 'to']) {

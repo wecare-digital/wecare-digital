@@ -484,10 +484,14 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             min-height:44px;
             min-width:0;
             margin:0 0 18px;
-            border:0;
-            border-radius:13px;
-            background:var(--public-lime-tint,rgba(209,244,112,.22));
+            border:2px solid transparent;
+            border-radius:var(--public-search-field-radius,10px);
+            background:var(--public-search-field-surface,#f3f9df);
             box-shadow:none;
+          }
+          .ws-sidebar-search:focus-within{
+            background:#fff;
+            border-color:var(--public-brand-lime,#d1f470);
           }
           .ws-sidebar-search-input{
             width:100%;
@@ -495,7 +499,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             min-height:44px;
             padding:10px 13px;
             border:0!important;
-            border-radius:13px;
+            border-radius:var(--public-search-field-radius,10px);
             background:transparent!important;
             box-shadow:none!important;
             color:var(--public-brand-green,#1a1a1a);
@@ -517,13 +521,17 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             border:0!important;
             box-shadow:none!important;
           }
-          /* No heavy focus rectangle; the 2px lime inset is visible for
-             keyboard users without turning into a field border. */
+          /* The wrapper owns the lime perimeter; the input keeps a separate
+             contrasting keyboard focus indicator. */
           .ws-sidebar-search-input:focus,
           .ws-sidebar-search-input:focus-visible{
             outline:0!important;
             border:0!important;
-            box-shadow:inset 0 -2px 0 var(--public-brand-lime,#d1f470)!important;
+            box-shadow:none!important;
+          }
+          .ws-sidebar-search-input:focus-visible{
+            outline:2px solid var(--public-brand-green)!important;
+            outline-offset:-2px;
           }
           .ws-search-empty{
             margin:6px 8px;
