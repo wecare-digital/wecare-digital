@@ -650,7 +650,12 @@ try {
             for(const card of article.querySelectorAll('[data-post-card-slot],[data-article-card-slot]')){
               const pair=palette[Number(card.getAttribute('data-post-card-slot')??card.getAttribute('data-article-card-slot'))],style=getComputedStyle(card);
               if(!pair||style.backgroundColor!==normalize(pair[0])||style.borderTopColor!==normalize(pair[1])||style.borderTopLeftRadius!=='13px')issues.push('Reading card palette or radius mismatch');
+              for(const ink of [card,...card.querySelectorAll('h2,h3,h4,h5,h6,p,li,a,span,strong,em,blockquote')])if(ink.textContent?.trim()&&getComputedStyle(ink).color!=='rgb(26, 58, 42)')issues.push('Reading card contains non-forest text');
             }
+          }
+          for(const group of ['[data-article-card-slot]','.post-related-card[data-post-card-slot]']){
+            const slots=[...article.querySelectorAll(group)].map(card=>Number(card.getAttribute('data-article-card-slot')??card.getAttribute('data-post-card-slot')));
+            if(slots.some((slot,i)=>i>0&&slot!==(slots[i-1]+1)%5))issues.push('Editorial cards must cycle through all five pairs');
           }
           if(article.querySelector('.content')?.scrollWidth>article.querySelector('.content')?.clientWidth+2)issues.push('Reading cards overflow their column');
           if(article.querySelector('.post-related-title')?.textContent?.trim()!=='Continue reading')issues.push('Continue reading heading missing');
