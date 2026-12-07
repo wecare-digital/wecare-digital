@@ -77,7 +77,7 @@ def check_html(path, html, export_dir=None):
         return failures
     # Only canonical Checkout and Orders omit promotional chrome.
     # Legacy routes and other public pages retain their existing contracts.
-    focused_checkout = path in ('/checkout/', '/orders/')
+    focused_checkout = path in ('/checkout/', '/orders/', '/orders/request/')
     required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
     failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
     if focused_checkout:
@@ -144,10 +144,10 @@ def check_focused_checkout_contract():
         ('focused orders', '/orders/', header + marker + '<main><h1>Orders</h1></main>', None),
         ('orders footer returned', '/orders/', focused + tail, 'unexpected promotional checkout chrome'),
         ('orders missing theme', '/orders/', header + main, 'expected exactly one active public theme marker'),
-        ('normal public chrome', '/orders/request/', header + main + tail, None),
+        ('focused request', '/orders/request/', focused, None),
         ('legacy checkout keeps chrome', '/checkout/status/', header + main + tail, None),
         ('legacy missing footer', '/checkout/success/', focused, 'missing footer'),
-        ('normal missing widget', '/orders/request/', header + main + '<footer></footer>', 'default WhatsApp widget missing'),
+        ('request footer returned', '/orders/request/', focused + tail, 'unexpected promotional checkout chrome'),
     ]
     failures = []
     for label, path, html, expected in cases:
@@ -227,21 +227,21 @@ def check_orders_history_source():
     checkout_backend = source('amplify/functions/ecommerce/checkout/handler.py')
 
     component_dir = ROOT / 'src/components/orders'
-    # Submit Request is now attached to authenticated Orders. Keep the legacy
-    # static route only as a noindex compatibility redirect; no second form.
+    # All order actions share one private request route; no order-detail pages.
     request_dir = ROOT / 'src/pages/orders'
     request_files = {p.relative_to(request_dir).as_posix()
                      for p in request_dir.rglob('*') if p.is_file()}
     if request_files != {'request.tsx'}:
-        failures.append('orders: only the legacy request redirect is permitted')
+        failures.append('orders: only the unified Request route is permitted')
     request_page = source('src/pages/orders/request.tsx')
-    if ('noindex' not in request_page or 'window.location.replace' not in request_page
-            or 'paidOrderCheckoutHref' not in request_page or 'SubmitRequestJourney' in request_page
-            or 'OrdersPage' in request_page or '<SubmitRequestJourney' in orders
-            or '<CheckoutRequest' not in source('src/pages/checkout/index.tsx')
-            or '<SubmitRequestJourney' not in source('src/components/cart/CheckoutRequest.tsx')
-            or 'accessToken={ token }' not in source('src/components/cart/CheckoutRequest.tsx')):
-        failures.append('checkout: Submit Request must use authenticated checkout; legacy route only redirects')
+    if ('noindex' not in request_page or 'parseRequestSelection' not in request_page
+            or 'requestSignInHref' not in request_page or '<SubmitRequestJourney' not in request_page
+            or '<OrderServiceForm' not in request_page or '<CheckoutDue' not in request_page
+            or '<OrderInvoiceChooser' not in request_page or '<OrderDueChooser' not in request_page
+            or 'accessToken={ token }' not in request_page
+            or any(tag in orders for tag in ('<SubmitRequestJourney', '<OrderServiceForm', '<OrderInvoiceChooser', '<OrderDueChooser'))
+            or '<table' in request_page):
+        failures.append('orders: all authenticated action forms must render only on Request, not in history')
     if component_dir.exists():
         old_details = [p.name for p in component_dir.iterdir()
                        if p.name.lower().startswith(('orderdetail', 'orderreceipt'))]
@@ -262,17 +262,17 @@ def check_orders_history_source():
         failures.append('orders: date must appear under the order reference')
     if (not re.search(r'<React\.Fragment\s+key=\{\s*rowId\s*\}>\s*<tr\s+className="ord-tr"\s*>', jsx)
             or '<tr key={ paid.referenceId } className="ord-tr ord-service-row">' not in jsx
-            or '<OrderInvoiceChooser' not in jsx):
+            or '<OrderInvoiceChooser' not in request_page):
         failures.append('orders: static original and paid request rows plus invoice selection are required')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):
         failures.append('orders: static order-number label is missing')
-    if '<OrderActionsMenu' not in jsx or 'fetchInvoiceUrl' not in jsx or 'MY_INVOICE_URL' not in source('src/lib/customerInvoice.ts'):
+    if '<OrderActionsMenu' not in jsx or 'fetchInvoiceUrl' not in request_page or 'MY_INVOICE_URL' not in source('src/lib/customerInvoice.ts'):
         failures.append('orders: invoice download and More actions must remain available')
 
     # The only invoice number shown in history is the authenticated unpaid
     # invoice projection, in its dedicated payable row. Other order-detail
     # fields and invoice numbers remain forbidden in this component.
-    if ('dueCheckoutHref( due.invoiceId )' not in jsx or
+    if ("requestHref( { action: 'review-pay', invoice: due.invoiceId } )" not in jsx or
             'dues.rows.map( due => (' not in jsx or
             '{ due.invoiceNumber }' not in jsx):
         failures.append('orders: verified unpaid invoice row and review link required')
