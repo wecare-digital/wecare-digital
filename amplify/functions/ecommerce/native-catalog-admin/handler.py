@@ -229,11 +229,12 @@ def _catalogue_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 errors.append(slug + ": invalid or duplicate display SKU")
                 continue
             aliases[display.casefold()] = owner
-            if pid in express_policy.INTERNAL_QA_VARIANTS or not active:
+            if pid in express_policy.INTERNAL_QA_VARIANTS or row.get("status") == "archived":
                 continue
-            # Orders-only and retired records are still audited, but never
-            # interpreted as new publicly purchasable product listings.
-            if not (website or meta or slug in ORDER_ONLY_SLUGS or slug in RETIRED_SLUGS):
+            # Drafts have staff-only price previews. They remain unpublished.
+            if not active and row.get("status") != "draft":
+                continue
+            if row.get("status") == "draft" and variant.get("priceMinor") == 0:
                 continue
             try:
                 if row.get("currency", "INR") != "INR":
@@ -259,7 +260,7 @@ def _catalogue_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "productId": pid, "slug": slug, "sku": display, "variantId": sku,
                     "name": str(row.get("title") or row.get("name") or slug),
                     "catalogPricePaise": price,
-                    "availability": "retired" if slug in RETIRED_SLUGS else ("free" if price == 0 else "guarded" if slug in ORDER_ONLY_SLUGS else "published"),
+                    "availability": "retired" if slug in RETIRED_SLUGS else ("draft" if not active or not (website or meta or slug in ORDER_ONLY_SLUGS) else "free" if price == 0 else "guarded" if slug in ORDER_ONLY_SLUGS else "published"),
                     **parts,
                 })
             except (TypeError, ValueError) as error:

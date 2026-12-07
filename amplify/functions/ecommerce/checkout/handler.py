@@ -27,7 +27,7 @@ Four rules it enforces, each load-bearing
    and variant ids from ProductsTable (`native_checkout.quote_native_cart`) and
    `checkout_pricing.compute_quote` adds the convenience fee and its GST. Vault and Drop Docs
    use the same unified sequence as ordinary customer items: item base, 18% supply GST,
-   Delight, Rs45 Express, convenience fee and its GST. The browser sends
+   Delight, Rs49 Express, convenience fee and its GST. The browser sends
    identifiers and quantities only; a price it sends is never read.
 3. **Payments are readiness-gated on a live provider readback.** `payment_readiness.evaluate` must
    return `PAYMENT_READY` before an attempt is created; otherwise the CTA is refused with the
@@ -425,11 +425,11 @@ def _staff_contribution_readiness(origin: str) -> Dict[str, Any]:
             terms = service_pricing_native._contribution_breakdown(
                 staff_contribution.STAFF_CONTRIBUTION_TOTAL_PAISE)
             quote_matches = (
-                terms.get("itemSubtotalPaise") == 23541
+                terms.get("itemSubtotalPaise") == 20645
                 and terms.get("catalogGrossPaise") == 30000
-                and terms.get("supplyGstPaise") == 4237
-                and terms.get("delightPaise") == 138
-                and terms.get("expressPaise") == 1500
+                and terms.get("supplyGstPaise") == 3716
+                and terms.get("delightPaise") == 121
+                and terms.get("expressPaise") == 4900
                 and terms.get("collectionBeforeConveniencePaise") == 29140
                 and terms.get("convenienceFeePaise") == 729
                 and terms.get("convenienceGstPaise") == 131
@@ -1540,8 +1540,8 @@ class DeliveryMethodUnavailable(purchase_intent.DeliveryDetailsRequired):
 def _vault_dropdocs_quote(identity, ephemeral_cart: dict, reader, now: int):
     """The existing service-intent guard, priced by the SAME unified shop policy.
 
-    No separate Vault/Drop Docs fee arithmetic: GST, Delight, Rs25 Vault /
-    Rs45 Drop Docs Express, convenience and fee GST must match the public
+    No separate Vault/Drop Docs fee arithmetic: GST, Delight, Rs49
+    Drop Docs Express, convenience and fee GST must match the public
     price-preview and all customer carts, down to the paise. The immutable service identity
     and payment-attempt protections are unchanged.
     """
@@ -1566,7 +1566,7 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
     """Single-item ₹300 Contribute: exact purpose-specific GST/Delight/Express quote.
 
     The catalog still sells ONE ₹300 gross product; the server alone expands that
-    gross target into the approved 23541 + 4237 - 138 + 1500 + 729 + 131
+    gross target into the approved 20645 + 3716 - 121 + 4900 + 729 + 131
     native payment lines. Neither browser nor staff supplies any term. This
     must remain isolated from the Vault/Drop Docs and ordinary cart policies.
     """
@@ -1598,7 +1598,7 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
             or source.get("variantId") != variant_id
             or source.get("quantity") != 1
             or type(source.get("unitPricePaise")) is not int
-            or source.get("expressPaise") != 1500):
+            or source.get("expressPaise") != 4900):
         raise ContributionRejected("CONTRIBUTION_CATALOG_CHANGED")
     terms = contribute_taxable.breakdown(source["unitPricePaise"])
     collection = terms["collectionBeforeConveniencePaise"]
@@ -1707,7 +1707,7 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
 
     # All customer items except Contribute use ONE GST-exclusive pricing policy.
     # Server-owned ProductsTable line amounts are bases; unified_pricing adds 18%
-    # supply GST before Delight, Rs25 Vault / Rs45 other Express once, and convenience + fee GST.
+    # supply GST before Delight, Rs49 Express once, and convenience + fee GST.
     # Unlisted internal QA items preserve the existing low-cost quote.
     from lambda_utils.ecommerce import (
         default_coupon, service_requests, express_policy, unified_pricing)

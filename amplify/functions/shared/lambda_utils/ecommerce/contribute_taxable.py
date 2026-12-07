@@ -10,10 +10,10 @@ from __future__ import annotations
 from lambda_utils.ecommerce import checkout_pricing, default_coupon, express_policy
 
 CATALOG_TOTAL_PAISE = 30000
-ITEM_BASE_PAISE = 23541
+ITEM_BASE_PAISE = 20645
 EXPRESS_PAISE = express_policy.CONTRIBUTE_EXPRESS_PAISE
 SUPPLY_GST_BPS = 1800
-POLICY = "contribute-taxable-review-2026-11-01"
+POLICY = "contribute-taxable-express49-2026-12-07"
 
 
 def breakdown(catalog_price_paise: int) -> dict:
@@ -38,7 +38,7 @@ def breakdown(catalog_price_paise: int) -> dict:
         "convenienceGstBps": checkout_pricing.CONVENIENCE_GST_BPS,
         "totalPayablePaise": quote.total_payable_paise,
     }
-    expected = (23541, 4237, 138, 1500, 29140, 729, 131, 30000)
+    expected = (20645, 3716, 121, 4900, 29140, 729, 131, 30000)
     measured = (result["itemSubtotalPaise"], result["supplyGstPaise"],
                 result["delightPaise"], result["expressPaise"],
                 result["collectionBeforeConveniencePaise"],
