@@ -623,12 +623,12 @@ async function runAppointmentGate(browser){
     const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
     assert.deepEqual(fieldStyle.border,['0px','0px','2px','0px']);
     assert.equal(fieldStyle.bg,'rgba(0, 0, 0, 0)');
-    assert.equal(fieldStyle.font,'16px');
+    assert.equal(fieldStyle.font,'18px','Appointment uses the approved 390px form scale');
     for (const field of await page.locator('[data-public-field-group="appointment"] input:not([type="checkbox"]):not([type="hidden"]),[data-public-field-group="appointment"] textarea').all()) {
       const style = await field.evaluate(el => { const s = getComputedStyle(el); return { border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, font:s.fontSize }; });
       assert.deepEqual(style.border,['0px','0px','2px','0px']);
       assert.equal(style.bg,'rgba(0, 0, 0, 0)');
-      assert.equal(style.font,'16px');
+      assert.equal(style.font,'18px','Appointment fields use the approved 390px form scale');
     }
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
@@ -890,10 +890,10 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(formStyle.radius, '14px');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
-      assert.equal(formStyle.bodySize, '20px');
-      assert.ok(parseFloat(formStyle.sectionSize) >= 28 && parseFloat(formStyle.sectionSize) <= 32);
+      assert.equal(formStyle.bodySize, '22px','Request panel uses the approved 390px narrative scale');
+      assert.ok(Math.abs(parseFloat(formStyle.sectionSize)-31.2)<0.06,'Request section uses the approved 390px section scale: '+formStyle.sectionSize);
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '6px');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '20px','Request CTA uses the approved 390px action scale');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
       // Both forms use the exact Requests menu glyph, optical crop and fill mode.
@@ -913,7 +913,7 @@ async function verifyPaidRequestJourney(amendment = false) {
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
         });
         assert.deepEqual(style.widths, ['0px','0px','2px','0px']);
-        assert.equal(style.font, '16px');
+        assert.equal(style.font, '18px','Request fields use the approved 390px form scale');
         assert.equal(style.shadow, 'none');
         assert.equal(style.outline, 'none');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
