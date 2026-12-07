@@ -91,7 +91,7 @@ async function run(name,width,fn,settings={}) {
             assert.equal(body.selectedOrderNumber,'WD-ORD-QA0001');
             const serviceContext=match[1]==='request-amendment-web-'?{serviceCode:'REQUEST_AMENDMENT'}:match[1]==='request-pickup-web-'?{serviceCode:'REQUEST_PICKUP'}:{};
             if(match[2]==='status')return json(route,{...serviceContext,state:'idle',orderNumber:body.selectedOrderNumber});
-            return json(route,{...serviceContext,requestKey:'a'.repeat(32),quote:{orderNumber:body.selectedOrderNumber,currency:'INR',itemSubtotalPaise:4900,supplyGstPaise:882,delightPaise:28,expressPaise:1500,convenienceFeePaise:181,convenienceGstPaise:33,totalPayablePaise:7468}});
+            return json(route,{...serviceContext,requestKey:'a'.repeat(32),quote:{orderNumber:body.selectedOrderNumber,currency:'INR',itemSubtotalPaise:4900,supplyGstPaise:882,delightPaise:28,expressPaise:4900,convenienceFeePaise:266,convenienceGstPaise:48,totalPayablePaise:10968}});
           }
         }
         if(url.pathname==='/api/ecommerce/checkout'&&settings.orderForms){

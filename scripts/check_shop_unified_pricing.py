@@ -12,7 +12,9 @@ keep this validation script in scripts/ rather than recreating retired directori
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'amplify/functions/shared'))
 
 from lambda_utils.ecommerce import (
     checkout_pricing, contribute_taxable, express_policy, service_pricing_native,
@@ -23,35 +25,35 @@ from lambda_utils.ecommerce import (
 # convenience, final total. Values supplied by the WECARE.DIGITAL owner.
 # Contribute's base is a breakdown of its unchanged Rs300 catalog gross target.
 APPROVED_PAIRS = [
-    ("Grahak OS", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("VayuLok", 9900, 1782, 58, 4500, 403, 73, 16600),
-    ("Sehat", 55000, 9900, 324, 4500, 1727, 311, 71114),
-    ("Elsewhere · Visa", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Elsewhere · Trip", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Activities", 9900, 1782, 58, 4500, 403, 73, 16600),
-    ("Expo Week", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Dastavez · Drafting", 149900, 26982, 884, 4500, 4512, 812, 185822),
-    ("Dastavez · Registration", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Dastavez · Legal Reference", 59900, 10782, 353, 4500, 1871, 337, 77037),
-    ("Clear Closure · Guided Resolution", 199900, 35982, 1179, 4500, 5980, 1076, 246259),
-    ("Clear Closure · Case Submission", 149900, 26982, 884, 4500, 4512, 812, 185822),
-    ("Clear Closure · Paperwork", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Aastha · Vidhi", 39900, 7182, 235, 4500, 1284, 231, 52862),
-    ("Aastha · Samagri", 89900, 16182, 530, 4500, 2751, 495, 113298),
-    ("Panchang", 9900, 1782, 58, 4500, 403, 73, 16600),
-    ("Anew", 59900, 10782, 353, 4500, 1871, 337, 77037),
-    ("Hunar · Kaushal", 9900, 1782, 58, 4500, 403, 73, 16600),
-    ("Hunar · Prastuti", 29900, 5382, 176, 4500, 990, 178, 40774),
-    ("Niji Setu", 29900, 5382, 176, 4500, 990, 178, 40774),
-    ("Partner · Merchandise", 199900, 35982, 1179, 4500, 5980, 1076, 246259),
-    ("Partner · Kiosk", 2699900, 485982, 5000, 4500, 79635, 14334, 3279351),
-    ("Contribute", 23541, 4237, 138, 1500, 729, 131, 30000),
-    ("Request · Submit Request", 4900, 882, 28, 1500, 181, 33, 7468),
-    ("Request · Amendment", 19900, 3582, 117, 4500, 697, 125, 28687),
-    ("Request · Drop Docs", 19900, 3582, 117, 4500, 697, 125, 28687),
-    ("Request · Vault", 4900, 882, 28, 2500, 206, 37, 8497),
+    ("Relay OS", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Nano Climate", 9900, 1782, 58, 4900, 413, 74, 17011),
+    ("Arogya Yatra", 55000, 9900, 324, 4900, 1737, 313, 71526),
+    ("Elsewhere · Visa", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Elsewhere · Trip", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Activities", 9900, 1782, 58, 4900, 413, 74, 17011),
+    ("Expo Week", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Dastavez · Drafting", 149900, 26982, 884, 4900, 4522, 814, 186234),
+    ("Dastavez · Registration", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Dastavez · Legal Reference", 59900, 10782, 353, 4900, 1881, 339, 77449),
+    ("Clear Closure · Guided Resolution", 199900, 35982, 1179, 4900, 5990, 1078, 246671),
+    ("Clear Closure · Case Submission", 149900, 26982, 884, 4900, 4522, 814, 186234),
+    ("Clear Closure · Paperwork", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Aastha · Vidhi", 39900, 7182, 235, 4900, 1294, 233, 53274),
+    ("Aastha · Samagri", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Panchang", 9900, 1782, 58, 4900, 413, 74, 17011),
+    ("Anew", 59900, 10782, 353, 4900, 1881, 339, 77449),
+    ("Hunar · Kaushal", 9900, 1782, 58, 4900, 413, 74, 17011),
+    ("Hunar · Prastuti", 29900, 5382, 176, 4900, 1000, 180, 41186),
+    ("Niji Setu", 29900, 5382, 176, 4900, 1000, 180, 41186),
+    ("Partner · Merchandise", 199900, 35982, 1179, 4900, 5990, 1078, 246671),
+    ("Partner · Kiosk", 2699900, 485982, 5000, 4900, 79645, 14336, 3279763),
+    ("Contribute", 20645, 3716, 121, 4900, 729, 131, 30000),
+    ("Request · Submit Request", 4900, 882, 28, 4900, 266, 48, 10968),
+    ("Request · Amendment", 19900, 3582, 117, 4900, 707, 127, 29099),
+    ("Request · Drop Docs", 19900, 3582, 117, 4900, 707, 127, 29099),
+    ("Request · Vault", 4900, 882, 28, 4900, 266, 48, 10968),
     ("Shipment · Track", 0, 0, 0, 0, 0, 0, 0),
-    ("Shipment · Pickup", 65000, 11700, 383, 4500, 2020, 364, 83201),
+    ("Shipment · Pickup", 65000, 11700, 383, 4900, 2030, 365, 83612),
 ]
 
 
@@ -91,8 +93,8 @@ class UnifiedShopPricingTests(unittest.TestCase):
             "unitPricePaise": 9_900,
         }]
         # A frozen quote only carries backend-registered amounts. All synthetic
-        # ordinary test lines use the Rs45 policy unless explicitly Vault.
-        items = [dict(row, expressPaise=row.get("expressPaise", 4500)) for row in items]
+        # ordinary test lines use the Rs49 policy.
+        items = [dict(row, expressPaise=row.get("expressPaise", 4900)) for row in items]
         subtotal = sum(row["quantity"] * row["unitPricePaise"] for row in items)
         quote = checkout_pricing.compute_quote(
             collection if collection is not None else subtotal)
@@ -119,9 +121,9 @@ class UnifiedShopPricingTests(unittest.TestCase):
         self.assertEqual(data["pricingMetadata"]["supplyGstPaise"], 1782)
         self.assertEqual(data["pricingMetadata"]["discountPaise"], 58)
         self.assertEqual(data["delivery"], {
-            "paise": 4500, "optionId": "express",
+            "paise": 4900, "optionId": "express",
         })
-        self.assertEqual(priced.quote.total_payable_paise, 16600)
+        self.assertEqual(priced.quote.total_payable_paise, 17011)
         self.assertNotEqual(priced.snapshot_hash, base.snapshot_hash)
         self.assertEqual(base.frozen_data["delivery"]["paise"], 0)
 
@@ -134,7 +136,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
         ]
         subtotal = 89_900 + 2 * 9_900
         terms = unified_pricing.price_components(subtotal)
-        self.assertEqual(terms["expressPaise"], 4_500)
+        self.assertEqual(terms["expressPaise"], 4_900)
         self.assertEqual(terms["supplyGstPaise"],
                          checkout_pricing.round_half_up(subtotal, 1800))
         self.assertEqual(terms["delightPaise"],
@@ -148,7 +150,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
     def test_delight_capped_once_for_high_value_cart(self):
         terms = unified_pricing.price_components(26_999 * 100)
         self.assertEqual(terms["delightPaise"], 5_000)
-        self.assertEqual(terms["totalPayablePaise"], 3_279_351)
+        self.assertEqual(terms["totalPayablePaise"], 3_279_763)
 
     def test_invalid_or_double_adjusted_base_fails_closed(self):
         for invalid in (0, -1, True, 9.5, "9900", None):
@@ -177,9 +179,9 @@ class UnifiedShopPricingTests(unittest.TestCase):
     def test_f004_registered_sku_and_price(self):
         item = {"productId": express_policy.SUBMIT_REQUEST_PRODUCT_ID,
                 "variantId": express_policy.SUBMIT_REQUEST_VARIANT_ID,
-                "quantity": 1, "unitPricePaise": 4900, "expressPaise": 1500}
+                "quantity": 1, "unitPricePaise": 4900, "expressPaise": 4900}
         self.assertEqual(unified_pricing.quote_from_base_snapshot(
-            self.base_snapshot([item])).quote.total_payable_paise, 7468)
+            self.base_snapshot([item])).quote.total_payable_paise, 10968)
         for invalid in (dict(item, expressPaise=4500), dict(item, quantity=2),
                         dict(item, productId="other-product")):
             with self.assertRaises(checkout_pricing.PricingError):
@@ -197,20 +199,20 @@ class UnifiedShopPricingTests(unittest.TestCase):
             "variantId": express_policy.VAULT_VARIANT_ID,
             "quantity": 1,
             "unitPricePaise": 4_900,
-            "expressPaise": 2_500,
+            "expressPaise": 4_900,
         }
         quote = unified_pricing.quote_from_base_snapshot(self.base_snapshot([vault]))
-        self.assertEqual(quote.quote.total_payable_paise, 8_497)
-        self.assertEqual(quote.frozen_data["delivery"]["paise"], 2_500)
-        self.assertEqual(quote.frozen_data["pricingMetadata"]["expressPaise"], 2_500)
+        self.assertEqual(quote.quote.total_payable_paise, 10_968)
+        self.assertEqual(quote.frozen_data["delivery"]["paise"], 4_900)
+        self.assertEqual(quote.frozen_data["pricingMetadata"]["expressPaise"], 4_900)
         self.assertEqual(
             express_policy.expected_express_paise(
                 express_policy.CONTRIBUTE_PRODUCT_ID,
-                express_policy.CONTRIBUTE_VARIANT_ID), 1_500)
+                express_policy.CONTRIBUTE_VARIANT_ID), 4_900)
         self.assertEqual(
             express_policy.expected_express_paise(
                 express_policy.VAULT_PRODUCT_ID,
-                express_policy.VAULT_VARIANT_ID), 2_500)
+                express_policy.VAULT_VARIANT_ID), 4_900)
         # A missing or stale backend register is not a reason to guess fees.
         for bad_fee in (None, 4_500, 1_500, 25.0, True):
             with self.subTest(bad_fee=bad_fee):
@@ -220,7 +222,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
         other = {
             "lineItemId": "sku-ordinary", "productId": "product-ordinary",
             "variantId": "sku-ordinary", "quantity": 2,
-            "unitPricePaise": 9_900, "expressPaise": 4_500,
+            "unitPricePaise": 9_900, "expressPaise": 4_900,
         }
         with self.assertRaises(checkout_pricing.PricingError):
             unified_pricing.quote_from_base_snapshot(
@@ -231,14 +233,14 @@ class UnifiedShopPricingTests(unittest.TestCase):
         from collections import Counter
         root = Path(__file__).resolve().parents[1]
         manifest = json.loads(
-            (root / "scripts/shop_express_register_20261102.json").read_text(encoding="utf-8"))
+            (root / "scripts/shop_express_register_20261207.json").read_text(encoding="utf-8"))
         records = manifest["items"]
         self.assertEqual(len(records), 29)
         self.assertEqual(len({x["productId"] for x in records}), 29)
         self.assertEqual(len({x["variantId"] for x in records}), 29)
         self.assertNotIn("native:commerce-test-2", {x["productId"] for x in records})
         self.assertEqual(Counter(x["expressPaise"] for x in records),
-                         Counter({1500: 2, 2500: 1, 4500: 25, 0: 1}))
+                         Counter({4900: 28, 0: 1}))
         vault = next(x for x in records if x["slug"] == "vault")
         self.assertEqual((vault["productId"], vault["variantId"], vault["basePricePaise"]),
                          (express_policy.VAULT_PRODUCT_ID, express_policy.VAULT_VARIANT_ID, 4900))
@@ -257,22 +259,22 @@ class UnifiedShopPricingTests(unittest.TestCase):
         lookup = {}
         for kind,sku in service_requests.SERVICE_VARIANT_BY_KIND.items():
             lookup[sku] = {"priceMinor": 4900 if kind in (service_requests.VAULT, service_requests.SUBMIT_REQUEST) else 9900,
-                           "expressPaise": (2500 if kind == service_requests.VAULT else 1500 if kind == service_requests.SUBMIT_REQUEST else 4500),
+                           "expressPaise": 4900,
                            "currency": "INR", "status": "active"}
         lookup[service_pricing_native.SHIPMENT_TRACK_SKU] = {
             "priceMinor": 0, "expressPaise": 0, "currency": "INR",
             "status": "active"}
         for variant in blog_contribution.CONTRIBUTION_VARIANT_IDS:
-            lookup[variant] = {"priceMinor": 30000, "expressPaise": 1500,
+            lookup[variant] = {"priceMinor": 30000, "expressPaise": 4900,
                                "currency": "INR", "status": "active"}
         priced = service_pricing_native.resolve_all(lambda sku: lookup.get(sku))
         self.assertTrue(priced["prices"]["shipments-track"]["free"])
         self.assertEqual(priced["prices"]["shipments-track"]["breakdown"]["totalPayablePaise"], 0)
         self.assertTrue(priced["prices"]["vault"]["available"])
-        self.assertEqual(priced["prices"]["vault"]["breakdown"]["totalPayablePaise"], 8497)
-        self.assertEqual(priced["prices"]["vault"]["breakdown"]["expressPaise"], 2500)
-        self.assertEqual(priced["prices"]["drop-docs"]["breakdown"]["expressPaise"], 4500)
-        self.assertEqual(priced["prices"]["contribute"]["breakdown"]["expressPaise"], 1500)
+        self.assertEqual(priced["prices"]["vault"]["breakdown"]["totalPayablePaise"], 10968)
+        self.assertEqual(priced["prices"]["vault"]["breakdown"]["expressPaise"], 4900)
+        self.assertEqual(priced["prices"]["drop-docs"]["breakdown"]["expressPaise"], 4900)
+        self.assertEqual(priced["prices"]["contribute"]["breakdown"]["expressPaise"], 4900)
         lookup[express_policy.VAULT_VARIANT_ID]["expressPaise"] = 4500
         bad = service_pricing_native.resolve_all(lambda sku: lookup.get(sku))
         self.assertFalse(bad["prices"]["vault"]["available"])
@@ -280,12 +282,12 @@ class UnifiedShopPricingTests(unittest.TestCase):
 
     def test_public_shop_prices_exclude_private_and_free_cart_rows(self):
         ordinary = {"id": "one", "slug": "anew", "status": "active", "currency": "INR",
-                    "websiteEnabled": True, "variants": [{"sku": "ANW7Q5K2", "priceMinor": 59900, "expressPaise": 4500}]}
+                    "websiteEnabled": True, "variants": [{"sku": "ANW7Q5K2", "priceMinor": 59900, "expressPaise": 4900}]}
         disabled = {**ordinary, "id": "two", "slug": "hidden", "websiteEnabled": False}
         qa = {**ordinary, "id": "native:commerce-test-2", "slug": "test"}
         rows = service_pricing_native.resolve_shop_rows([ordinary, disabled, qa])
         self.assertEqual(set(rows), {"anew"})
-        self.assertEqual(rows["anew"]["breakdown"]["totalPayablePaise"], 77037)
+        self.assertEqual(rows["anew"]["breakdown"]["totalPayablePaise"], 77449)
         ordinary["variants"][0]["priceMinor"] = 89900
         self.assertEqual(service_pricing_native.resolve_shop_rows([ordinary])["anew"]["paise"], 89900)
         self.assertFalse(service_pricing_native.resolve_shop_rows([ordinary, ordinary])["anew"]["available"])
@@ -298,7 +300,7 @@ class UnifiedShopPricingTests(unittest.TestCase):
                 "quantity": 1, "unitPricePaise": 4900, "expressPaise": 4500,
             }])
 
-    def test_invoice_preset_register_has_all_three_rate_tiers(self):
+    def test_invoice_preset_register_has_one_paid_rate(self):
         path = (Path(__file__).resolve().parents[1] /
                 "src/content/invoicePresets.json")
         import json
@@ -307,13 +309,13 @@ class UnifiedShopPricingTests(unittest.TestCase):
         fees = {
             r["name"]: r["expressPaise"] for r in rows
         }
-        self.assertEqual(fees["Request · Vault"], 2500)
-        self.assertEqual(fees["Contribute"], 1500)
-        self.assertEqual(fees["Request · Submit Request"], 1500)
-        self.assertEqual(sum(v == 4500 for v in fees.values()), 25)
+        self.assertEqual(fees["Request · Vault"], 4900)
+        self.assertEqual(fees["Contribute"], 4900)
+        self.assertEqual(fees["Request · Submit Request"], 4900)
+        self.assertEqual(sum(v == 4900 for v in fees.values()), 28)
         self.assertEqual(
             next(r for r in rows if r["name"] == "Request · Vault")["totalPayablePaise"],
-            8497)
+            10968)
 
     def test_meta_single_sku_multiple_quantity_reconciles_exact_subtotal(self):
         import ast

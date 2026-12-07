@@ -52,7 +52,7 @@ async function withIsolatedBrowser(run) {
 const failures=[], evidence=[];
 const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic Customer', firstName:'Synthetic', lastName:'Customer', profileComplete:true, companyName:'Synthetic organisation', designation:'Tester', addressComplete:true, address:{addressLine1:'Synthetic street',addressLine2:'Synthetic unit',locality:'Synthetic area',city:'Kolkata',state:'West Bengal',postalCode:'700001',country:'India',countryCode:'IN',fullAddress:'Synthetic street, Synthetic unit, Synthetic area, Kolkata'}, phone:'', email:''};
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
-const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:23541,totalPaise:23541}],charges:{merchandisePaise:23541,supplyGstPaise:4237,discountPaise:138,deliveryPaise:1500,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
+const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:20645,totalPaise:20645}],charges:{merchandisePaise:20645,supplyGstPaise:3716,discountPaise:121,deliveryPaise:4900,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
 const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(e,fn){if(e==="payment.failed")window.__qaFail=fn;}close(){window.__qaRazorpayClosed=(window.__qaRazorpayClosed||0)+1;this.o.modal.ondismiss();}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
@@ -713,7 +713,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     const receivedHeading = amendment ? 'Amendment received' : 'Request received';
     const anotherLabel = amendment ? 'Submit another amendment' : 'Submit another request';
     const priceChanged = amendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.';
-    const amount = amendment ? 28687 : 7468;
+    const amount = amendment ? 29099 : 10968;
     const payLabel = 'Checkout';
     const serviceContext = amendment ? { serviceCode: 'REQUEST_AMENDMENT' } : {};
     const number = 'WD-ORD-7ZTSG8X7', reference = (amendment ? 'WD-AMD-' : 'WD-SR-') + 'AB1234CD', requestKey = 'a'.repeat(32);
@@ -728,9 +728,9 @@ async function verifyPaidRequestJourney(amendment = false) {
     // Synthetic, reconciled quote values only; production prices remain server-owned.
     const requestQuote = { orderNumber: number, currency: 'INR', totalPayablePaise: amount,
       ...(amendment ? { itemSubtotalPaise: 19900, supplyGstPaise: 3582, delightPaise: 117,
-        expressPaise: 4500, convenienceFeePaise: 697, convenienceGstPaise: 125 }
-        : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 1500,
-          convenienceFeePaise: 181, convenienceGstPaise: 33 }) };
+        expressPaise: 4900, convenienceFeePaise: 707, convenienceGstPaise: 127 }
+        : { itemSubtotalPaise: 4900, supplyGstPaise: 882, delightPaise: 28, expressPaise: 4900,
+          convenienceFeePaise: 266, convenienceGstPaise: 48 }) };
     let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, refusals = 0;
     let archiveMode = '', archiveReads = [];
     const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
