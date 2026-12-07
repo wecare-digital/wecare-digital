@@ -124,7 +124,7 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
            bar leaves a mouse-only user with no indication there is more to the right. */
         .tags{
           display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;
-          margin-top:52px;padding:26px 0 6px;border-top:1px solid #e5e7eb;
+          margin-top:52px;padding:26px 0 6px;border-top:1px solid var(--public-hairline);
           scrollbar-width:thin;align-items:center;
         }
         /* 2px, not 1px - and that change is the whole point of making these links.
@@ -140,7 +140,7 @@ const BlogTags: React.FC<BlogTagsProps> = ( { tags, className, ariaLabel = 'Tags
         .tags :global(a){
           flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:var(--tap-min);
           box-sizing:border-box;
-          font-size:14px;font-weight:400;letter-spacing:-.125px;
+          font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
           background:var(--public-bg);border:2px solid var(--public-hairline);border-radius:999px;
           padding:6px 13px;color:var(--public-muted);text-decoration:none;white-space:nowrap;
           transition:background-color .2s,border-color .2s,color .2s;
