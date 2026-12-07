@@ -457,7 +457,7 @@ for (const file of publicSourceFiles) {
 }
 // Search found no matches is a factual empty result, not a system failure.
 // The status must continue to distinguish zero results from unavailable service.
-assert.match(read('src/components/ProductBlogPanel.tsx'), /filtered\.length === 0[\s\S]*?0 results/,
+assert.match(read('src/components/ProductBlogPanel.tsx'), /filtered\.length === 0[\s\S]*?No matching posts\./,
   'Blog no-results feedback must remain factual rather than reporting a failed request');
 assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'no-results'[^\n]*0 results/,
   'Place search must keep no-results distinct from service unavailability');
