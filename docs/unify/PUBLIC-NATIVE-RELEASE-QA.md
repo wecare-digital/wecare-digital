@@ -14,3 +14,9 @@ The public config bundles out/ in a local WebView. Customer challenge/session re
 - Keep this PR on hold until evidence is complete. Do not sign, distribute or publish.
 
 The new route validator preserves query/fragment hints for known public routes. Existing Auth/order/checkout parsers remain authoritative. Android Back closes existing menu/share overlays only. Current CRM link handling is retained for known CRM IDs. Unknown native identities do not get public or CRM URL dispatch.
+
+## Independent native project recovery (draft)
+
+The installed CLI does not support `cap sync --config`. The corrected public commands create a fresh external project with the supplied ID and label, use the public configuration as the standard cwd config, and never edit or copy the checked-in CRM project. The historical `digital.wecare.public.ci` is restricted to QA. No permanent ID is chosen here. The local mode retains the approved bundled static export and is **not yet a connected authenticated app**. New native launcher icons and signing/association review remain required.
+
+The separate connected QA prototype uses ordinary platform WebViews on one exact HTTPS origin, never a remote Capacitor bridge. It preserves the existing server-owned cookie/CSRF model without changing Auth, pricing or customer ownership. Synthetic HTTPS origin testing exercises challenge, wrong CSRF, HttpOnly cookies, session and logout. The connected preview is CI-only, debug-only and deliberately blocks off-origin resources. It is **not** an approved replacement for the bundled public shell: production architecture, external payment/provider links, full native features, deep links, actual Auth on isolated service backend, app-store review and physical devices still require approval and verification. No real OTP or payment in QA. Never use a QA CA in a release binary. No signing or distribution.
