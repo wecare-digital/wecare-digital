@@ -114,7 +114,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
       .brand-lockup{display:inline-flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
       .brand-lockup img{height:60px;width:auto;border-radius:12px;flex-shrink:0;display:block;object-fit:contain;filter:grayscale(1)}
       .brand-copy{display:flex;flex-direction:column;justify-content:center;line-height:1.08}
-      .brand-copy>span{font-size:23px;font-weight:800;color:#1a1a1a;letter-spacing:-.5px}
+      .brand-copy>span{font-size:23px;font-weight:800;color:var(--public-brand-green);letter-spacing:-.5px}
       /* PUBLIC HEADER: common across all public pages. 64px/24px strengthens the brand inside
          the existing 108px desktop header without changing header height. The phone rule below
          uses 58px/22px on normal smartphones and falls back to 54px/21px at <=340px so the
@@ -127,7 +127,7 @@ const BrandLockup: React.FC<BrandLockupProps> = ( { className = '', compact = fa
          No glow, deliberately. A text-shadow halo is the usual way to make a colour look
          "neon", and at 26px on white it would just blur the one glyph that has to stay
          crisp - the saturation is doing the work instead. */
-      .brand-dot{color:var(--public-brand-green,#1a1a1a)}
+      .brand-dot{color:var(--public-brand-green)}
       .brand-stack{display:flex;align-items:center;gap:2px}
       /* Mobile steps DOWN from desktop, and it has to move whenever desktop does.
          Desktop went 68 -> 60px logo and 26 -> 23px type; mobile was 60px/24px, which
