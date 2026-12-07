@@ -84,3 +84,13 @@ try{
 }finally{await browser.close();}
 await verifyQaRevision(origin,revision);
 console.log('Approved eyebrow and contribution label desktop/mobile regression passed.');
+
+// Blog archive QA is explicitly scoped to the owner-approved editorial change.
+// Do not run the long crawl for unrelated future eyebrow or checkout changes.
+const {execFileSync}=await import('node:child_process');
+let blogQaChanged=false;
+try{blogQaChanged=execFileSync('git',['diff','--name-only','HEAD^1','HEAD'],{encoding:'utf8'}).split(/\r?\n/).includes('scripts/verify_blog_archive_browser.mjs');}catch{}
+if(process.env.PUBLIC_BLOG_QA_ALL==='1'||blogQaChanged){
+  const {verifyBlogArchive}=await import('./verify_blog_archive_browser.mjs');
+  await verifyBlogArchive({chromium,origin,revision});
+}

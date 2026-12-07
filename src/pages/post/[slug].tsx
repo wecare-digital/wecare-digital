@@ -2,7 +2,7 @@ import { type PageCrumb } from '../../lib/breadcrumbs';
 import { buildPageTitle } from '../../lib/page-title';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import BlogHero from '../../components/BlogHero';
@@ -161,6 +161,29 @@ export default function BlogPostPage ( {
   const author = cleanReadingText( post.authorName || 'Anew by WECARE.DIGITAL' ).trim() || 'Anew by WECARE.DIGITAL';
   const sections = useMemo( () => readingSections( ( post.richContent?.nodes || [] ) as RicosNode[], post.content || '', post.title, author ), [ post.richContent, post.content, post.title, author ] );
   const contents = useMemo( () => readingContents( sections ), [ sections ] );
+  const readingCardsRef = useRef<HTMLDivElement>(null);
+  // Content is always present and fully opaque at SSR, before hydration and without JS.
+  // Only cards initially below the viewport receive a small one-shot enhancement.
+  useEffect( () => {
+    const root = readingCardsRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (!motion.matches) entry.target.setAttribute('data-reading-entered','true');
+      }
+    }, {threshold: 0});
+    for (const card of root.querySelectorAll<HTMLElement>('.reading-card')) {
+      if (card.hasAttribute('data-reading-entered')) continue;
+      if (card.getBoundingClientRect().top >= window.innerHeight) observer.observe(card);
+    }
+    const stopOnReduce = () => { if (motion.matches) observer.disconnect(); };
+    motion.addEventListener?.('change', stopOnReduce);
+    return () => { observer.disconnect(); motion.removeEventListener?.('change', stopOnReduce); };
+  }, [post.slug, sections]);
   const readingSlot = (index: number) => editorialCardSlot(post.slug,index);
   const newerSlot = readingSlot(sections.length);
   const olderSlot = readingSlot(sections.length + 1);
@@ -337,7 +360,7 @@ export default function BlogPostPage ( {
               </section>
             ) }
           </form>
-          <header className="post-article-header">
+          <header key={ post.slug } className="post-article-header">
             { post.category && <div className="category">{ post.category }</div> }
             <h1 className="post-title">{ post.title }</h1>
             {/* Keep published dates in structured data only; author names are not translated. */}
@@ -352,7 +375,7 @@ export default function BlogPostPage ( {
               <ul>{ contents.map( section => <li key={ section.id }><a href={ '#'+section.id }>{ section.heading }</a></li> ) }</ul>
             </nav>
           ) }
-          <div className="content" data-public-reading-cards="">
+          <div key={ post.slug } ref={ readingCardsRef } className="content" data-public-reading-cards="">
             { sections.map( ( section, index ) => (
               <div key={ section.id } id={ section.id } className="reading-card" data-article-card-slot={ readingSlot(index) } style={ postCardStyle(readingSlot(index)) }>
                 { section.blocks.map( ( node, block ) => renderRicosNode( node, section.id+'-'+block ) ) }
@@ -468,7 +491,7 @@ export default function BlogPostPage ( {
         .reading-card{box-sizing:border-box;min-width:0;max-width:100%;color:var(--public-text);padding:var(--public-card-padding);border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:13px;background:var(--blog-card-fill,var(--public-home-surface));scroll-margin-top:calc(var(--public-shell-header-height) + 24px);overflow-wrap:anywhere}
         .reading-card > :global(:first-child){margin-top:0}
         .reading-card > :global(:last-child){margin-bottom:0}
-        .reading-card > :global(h2:first-child::after),.reading-card > :global(h3:first-child::after),.reading-card > :global(h4:first-child::after),.reading-card > :global(h5:first-child::after),.reading-card > :global(h6:first-child::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
+        .reading-card > :global(h2::after),.reading-card > :global(h3::after),.reading-card > :global(h4::after),.reading-card > :global(h5::after),.reading-card > :global(h6::after){content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:10px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .content :global(p),.content :global(li){font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .content :global(p){margin:0;white-space:pre-line}
         .reading-card > :global(* + p){margin-top:20px}
@@ -523,7 +546,7 @@ export default function BlogPostPage ( {
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .post-related-card h3 :global(a){display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
         .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:0;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime));flex:0 0 auto}
-        .post-related-card h3 :global(a:hover){text-decoration:underline;text-underline-offset:3px}
+        .post-related-card h3 :global(a:hover),.post-related-card h3 :global(a:focus-visible){text-decoration:underline;text-underline-offset:3px}
         .post-related-card h3 :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
         /* Non-Home labelled actions follow the shared Submit Request action
            foundation; keep a matching local fallback if the root theme is absent. */
@@ -562,8 +585,21 @@ export default function BlogPostPage ( {
           .post-related-card h3 :global(a)::after{background:CanvasText}
           .post-contents a:focus-visible,.content :global(a:focus-visible),.post-nav :global(.post-nav-step:focus-visible),.post-related-card h3 :global(a:focus-visible),.post-related :global(.post-related-all:focus-visible){outline-color:Highlight}
         }
+        /* Gentle finite motion, never a content-visibility or loading gate. */
+        @media(prefers-reduced-motion:no-preference){
+          .post-title{animation:blog-title-enter .32s cubic-bezier(.16,1,.3,1) both}
+          .category,.byline{animation:blog-meta-enter .24s ease-out both}
+          .reading-card[data-reading-entered="true"]{animation:blog-card-enter .32s cubic-bezier(.16,1,.3,1) both}
+          .reading-card[data-reading-entered="true"] > :global(h2::after),.reading-card[data-reading-entered="true"] > :global(h3::after),.reading-card[data-reading-entered="true"] > :global(h4::after),.reading-card[data-reading-entered="true"] > :global(h5::after),.reading-card[data-reading-entered="true"] > :global(h6::after){animation:blog-accent-enter .32s cubic-bezier(.16,1,.3,1) both;transform-origin:0 50%}
+          :global([dir='rtl']) .reading-card[data-reading-entered="true"] > :global(h2::after),:global([dir='rtl']) .reading-card[data-reading-entered="true"] > :global(h3::after),:global([dir='rtl']) .reading-card[data-reading-entered="true"] > :global(h4::after),:global([dir='rtl']) .reading-card[data-reading-entered="true"] > :global(h5::after),:global([dir='rtl']) .reading-card[data-reading-entered="true"] > :global(h6::after){transform-origin:100% 50%}
+          @keyframes blog-title-enter{from{transform:translateY(4px)}to{transform:none}}
+          @keyframes blog-meta-enter{from{opacity:.85}to{opacity:1}}
+          @keyframes blog-card-enter{from{transform:translateY(8px)}to{transform:none}}
+          @keyframes blog-accent-enter{from{transform:scaleX(.4)}to{transform:none}}
+        }
         @media(prefers-reduced-motion:reduce){
           .post-search input,.post-related :global(.post-related-all){transition:none}
+          .post-title,.category,.byline,.reading-card{animation:none;transform:none;opacity:1}
         }
       `}</style>
     </>
