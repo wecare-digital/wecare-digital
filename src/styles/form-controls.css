@@ -530,7 +530,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   cursor: pointer;
   /* A fallback for any engine that ignores appearance: none. Inert in Blink once it lands,
      which is why the drawn indicator below cannot rely on it. */
-  accent-color: var(--accent);
+  accent-color: var(--lime);
 }
 
 /* 8px AT RUNTIME, not the 6px tokens.css:139 declares: inner-ux.css:91 redeclares --radius-sm
@@ -820,8 +820,9 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 .ui-select-option:hover {
   background-color: var(--bg-hover);
 }
-.ui-select-option[aria-selected="true"] {
-  color: var(--accent);
+.ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
+  background-color: var(--lime);
+  color: var(--text);
   font-weight: var(--font-semibold);
 }
 .ui-select-option[aria-disabled="true"] {

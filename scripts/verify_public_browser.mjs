@@ -189,7 +189,7 @@ async function verifyMenu(page, name, width, height, touch) {
   await nav.waitFor({state: 'visible'});
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
   const arrowColor = await trigger.locator('.nav-trigger-icon').evaluate(el => getComputedStyle(el).fill);
-  assert.equal(arrowColor, 'rgb(26, 26, 26)', name + ': navigation trigger arrow color');
+  assert.equal(arrowColor, 'rgb(26, 58, 42)', name + ': navigation trigger arrow color');
   const chevrons = await nav.locator('.nav-row-chevron:visible').evaluateAll(els => els.map(el => getComputedStyle(el).fill));
   assert.ok(chevrons.every(color => color === arrowColor), name + ': inconsistent navigation chevron color');
   await assertBounds();
@@ -518,7 +518,7 @@ try {
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const homeMarkUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             assert.ok(cards.every(c=>homeMarkUrls.includes(c.logo)&&c.logoDecorative==='true'&&c.titleAccent==='rgb(209, 244, 112)'),name+': real decorative Home logo mark and brand-lime heading accent');
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===(c.href.startsWith('/orders/')?'Open in Orders':'Open')&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width Open links and truthful unavailable state');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href : c.href&&c.label===c.name&&Math.abs(c.actionWidth-c.actionsWidth)<=2),name+': full-width item-name links and truthful unavailable state');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             const requiredOrder=['/relay-os/','/atmos/nano-climate/','/atmos/mattercount/','/atmos/mattercount/energy-calculator/','/elsewhere/visa/','/elsewhere/trip/','/elsewhere/activities/','/elsewhere/rail/','/elsewhere/cruise/','/elsewhere/arogya-yatra/','/expo-week/','/dastavez/drafting/','/dastavez/registration/','/dastavez/legal-reference/','/shop/guided-resolution/','/shop/file-assist/','/shop/paperwork/','/aastha/vidhi/','/aastha/samagri/','/aastha/panchang/','/anew/','/hunar/kaushal/','/hunar/prastuti/','/niji-setu/parichay/','/niji-setu/khata/','/udyam-bids/','/get-kosh/','/orders/','/orders/#request=submit-request','/orders/#request=request-amendment','/orders/#request=drop-docs','/orders/#request=vault','/orders/#request=shipments-track','/orders/#request=request-pickup','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral','/shop/merchandise/','/shop/kiosk/','/shop/contribute/'];
@@ -715,7 +715,7 @@ try {
               };
             });
             assert.equal(layout.background, 'rgb(209, 244, 112)', name + ': eyebrow fill');
-            assert.equal(layout.ink, 'rgb(26, 26, 26)', name + ': eyebrow ink');
+            assert.equal(layout.ink, 'rgb(26, 58, 42)', name + ': eyebrow ink');
             assert.ok(layout.fits && layout.mark, name + ': eyebrow reflow ' + JSON.stringify(layout));
             assert.equal(layout.fontSize, width >= 768 ? '18px' : '17px', name + ': eyebrow text too small');
             assert.equal(layout.weight, '650', name + ': eyebrow font weight');

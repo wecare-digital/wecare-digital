@@ -35,7 +35,7 @@
   min-width: min(116px, 100%); max-width: 100%; padding: 10px 18px; border: 0;
   --public-hover-radius: var(--public-action-radius);
   border-radius: var(--public-action-radius);
-  background: var(--public-lime-tint); color: var(--public-brand-green);
+  background: var(--public-action-fill); color: var(--public-brand-green);
   font: 700 var(--public-responsive-cta-size)/1.35 var(--font-sans);
   letter-spacing: normal; text-align: center; text-decoration: underline;
   text-decoration-thickness: 1.5px; text-underline-offset: 4px;
@@ -69,7 +69,7 @@
   .wc-policy summary
 ):focus-visible {
   outline: 3px solid var(--public-brand-green); outline-offset: 3px;
-  background: var(--public-lime-tint); color: var(--public-brand-green);
+  background: var(--public-action-fill); color: var(--public-brand-green);
   box-shadow: none; transform: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
@@ -181,7 +181,7 @@
 /* Real options retain their distinction between selected and hover; don't
  * paint arbitrary aria-selected/aria-pressed buttons or dark editor tabs. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-checkout-select .ui-select-option[aria-selected="true"]:not([aria-disabled="true"]) {
-  background: var(--public-lime-tint);
+  background: var(--public-action-fill);
   box-shadow: inset 2px 0 0 var(--public-brand-green);
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-checkout-select .ui-select-option[data-active="true"]:not([aria-selected="true"]):not([aria-disabled="true"]) {
@@ -217,7 +217,7 @@
   }
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-expanded="true"] { background: var(--public-lime-tint); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-expanded="true"] { background: var(--public-action-fill); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:is(:disabled,[aria-disabled="true"]) { opacity: .6; cursor: not-allowed; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-busy="true"] { cursor: wait; }
 /* Native disclosures retain summary/details behavior and the approved legal

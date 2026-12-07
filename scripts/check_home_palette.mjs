@@ -19,7 +19,7 @@ const roles = {
   '--accent': '#1a3a2a', '--accent-hover': '#1a3a2a',
   '--public-brand-green': '#1a3a2a', '--public-brand-lime': '#d1f470',
   '--public-forest-ink': '#1a3a2a', '--public-forest-active-ink': '#1a3a2a',
-  '--public-nav-active-ink': '#1a3a2a',
+  '--public-nav-active-ink': '#1a3a2a', '--public-action-fill': '#d1f470', '--public-button-hover': '#c5e866',
   '--text': '#1a3a2a', '--public-text': '#1a3a2a', '--public-heading': '#1a3a2a', '--public-body': '#1a3a2a',
   '--text-secondary': '#52635a', '--text-muted': '#52635a', '--public-muted': '#52635a',
   '--bg': '#ffffff', '--bg-secondary': '#ffffff',

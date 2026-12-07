@@ -894,7 +894,8 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.ok(Math.abs(parseFloat(formStyle.sectionSize)-31.2)<0.06,'Request section uses the approved 390px section scale: '+formStyle.sectionSize);
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '6px');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '20px','Request CTA uses the approved 390px action scale');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(209, 244, 112, 0.22)');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(209, 244, 112)');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).color), 'rgb(26, 58, 42)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 52));
       // Both forms use the exact Requests menu glyph, optical crop and fill mode.
       const serviceIcon = form.locator('.sr-service-icon');

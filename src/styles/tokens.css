@@ -248,7 +248,8 @@
   /* Reuse the existing neutral grey; no additional palette colour. */
   --public-search-focus-underline: var(--text-muted);
   --public-search-focus-shadow: inset 0 -2px 0 var(--public-search-focus-underline);
-  --public-button-hover: var(--public-hover-surface);
+  --public-action-fill: var(--public-brand-lime);
+  --public-button-hover: var(--lime-hover);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);
   --public-form-control-height: 52px;
