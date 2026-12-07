@@ -433,6 +433,20 @@ try {
       }));
       if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(227, 247, 163)'||s.borders.some(width=>width!=='0px'))))
         result.failures.push('Policy details lighter Checkout action mismatch: '+JSON.stringify(result.policySurfaces));
+      const legalPolicyPaths = new Set(['/terms/', '/privacy/', '/atmos/mattercount/', '/atmos/mattercount/energy-calculator/', '/atmos/mattercount/cbam-supplier-pack/', '/atmos/mattercount/permit-tracker/', '/atmos/mattercount/scope-1-2-inventory/', '/atmos/nano-climate/', '/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/']);
+      if (legalPolicyPaths.has(route.path)) {
+        const details = page.locator('details.wc-policy');
+        const count = await details.count();
+        if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);
+        else {
+          const labels = await details.locator('.wc-policy-body p > strong').allTextContents();
+          const expected = ['Shipping / fulfilment:', 'Returns:', 'Refunds & cancellations:', 'Disclaimer:'];
+          if (JSON.stringify(labels) !== JSON.stringify(expected)) result.failures.push('Missing or duplicate policy concepts: '+JSON.stringify(labels));
+          const copy = (await details.locator('.wc-policy-body').textContent()) || '';
+          if ((route.path.startsWith('/atmos/mattercount/') || route.path === '/atmos/nano-climate/') && !/No payment is required/.test(copy)) result.failures.push('Free tool policy must state no payment required');
+          if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && !/No payment is offered on this page/.test(copy)) result.failures.push('Unpublished service policy must state no payment offered');
+        }
+      }
       if (route.path === '/shop/') {
         stage = 'shop-menu-and-sku';
         const shop=await page.evaluate(()=>{
