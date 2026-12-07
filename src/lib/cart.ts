@@ -193,6 +193,9 @@ function droppableUnknown ( item: CartItem ): boolean {
  */
 function reconcileStoredCart ( items: CartItem[] ): { items: CartItem[]; changed: boolean } {
   const reconciled = items.flatMap( item => {
+    // Contribution has one canonical name. Repair old stored labels without
+    // changing the selected SKU, quantity, price metadata or checkout intent.
+    if ( isContributionItem( item ) ) return [ { ...item, name: 'Contribute' } ];
     const product = currentProduct( item );
     if ( !product ) return droppableUnknown( item ) ? [] : [ item ];
 
@@ -494,12 +497,9 @@ export function setContribution ( variantId: string ): CartItem[] {
     // Empty, so cart.tsx's existing `item.slug ? <Link> : item.name` does NOT link to a
     // /shop/contribute/ page that `SHOP_PRODUCTS` deliberately excludes.
     slug: '',
-    // The amount is IN THE NAME, because a contribution has no other distinguishing feature and
-    // "Contribute" alone beside a price would read as a product.
-    name: `Contribute \u20B9${ choice.rupees }`,
-    // A REAL PRICE NOW, and it is honest: the variant is priced at exactly this figure in the
-    // catalogue and the quantity is 1, so the row total is the row price. Under the retired model
-    // this had to be blank, because a per-unit "Rs.1.00" beside a Rs.400 contribution was a lie.
+    // The name is display-only. Only the verified server quote displays amounts in checkout.
+    name: 'Contribute',
+    // Retain catalogue price metadata; it is never used as a payment authority.
     formattedPrice: `\u20B9${ choice.rupees }.00`,
     quantity: 1,
   };

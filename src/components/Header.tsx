@@ -113,6 +113,7 @@ const Header: React.FC = () => {
       : []
   ), [ localizedSearchText, searching, term ] );
   const resultGroups = useMemo( () => groupNavigationResults( filtered, term ), [ filtered, term ] );
+  const compactSearchResults = filtered.length <= 4;
 
   // SupportWidget translates the public menu in-place after render. The canonical search graph
   // above deliberately stays English, so harvest the CURRENT rendered labels just before a query
@@ -501,36 +502,33 @@ const Header: React.FC = () => {
                   <p className="nav-search-status" data-public-search-results="" role="status" aria-live="polite" aria-atomic="true">
                     { filtered.length } menu { filtered.length === 1 ? 'result' : 'results' }.
                   </p>
-                  <div className="nav-results" data-public-search-results="">
+                  <div className="nav-results" data-public-search-results="" data-compact={ compactSearchResults ? 'true' : undefined }>
                   { resultGroups.map( group => <div key={ group.key } className="nav-result-group" role="group" aria-label={ group.heading }>
                     <p className="nav-result-group-heading">{ group.heading }</p>
-                    { group.items.map( link => (
+                    { group.items.map( link => {
+                      const resultId = PUBLIC_NAV_ID + '-result-' + filtered.indexOf( link );
+                      const showFamily = compactSearchResults || group.key === 'best';
+                      const hasMetadata = !!link.description || showFamily;
+                      return (
                     <a
                       key={ link.label + link.href }
                       href={ orderRequestMenuHref( link.label, link.href ) }
                       data-nav-search-key={ menuSearchKey( link ) }
                       className={ `nav-item ${isActive( link ) ? 'active' : ''} ${group.key === 'best' ? 'nav-result-best' : ''}`.trim() }
                       aria-current={ isActive( link ) ? 'page' : undefined }
+                      aria-labelledby={ resultId + '-title' }
+                      aria-describedby={ hasMetadata ? resultId + '-metadata' : undefined }
                       onClick={ event => handleNavClick( event, link ) }
                     >
-                      { link.nested ? (
-                        <svg className="nav-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false">
-                          <path d={ SUBNAV_ICON_PATH } />
-                          <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } />
-                        </svg>
-                      ) : (
-                        <svg
-                          className={ `nav-row-icon ${FILLED_NAV_ICON_LABELS.has( link.label ) ? 'nav-row-icon-material' : ''}`.trim() }
-                          viewBox={ navIconViewBox( link.label ) }
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } />
-                        </svg>
-                      ) }
-                      <span className="nav-item-label"><SearchMatchText text={ link.label } query={ query } />{ link.description && <span className="nav-result-description"><SearchMatchText text={ link.description } query={ query } /></span> }</span>
+                      <span className="nav-item-label">
+                        <span className="nav-result-title" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
+                        { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>
+                          { link.description && <SearchMatchText text={ link.description } query={ query } /> }
+                          { showFamily && <>{ link.description ? ' · ' : '' }{ link.group }</> }
+                        </span> }
+                      </span>
                     </a>
-                  ) ) }</div> ) }
+                  ); } ) }</div> ) }
                   { !filtered.length && <div className="nav-empty" role="status"><p>No matching page.</p></div> }
                   </div>
                 </>
@@ -949,11 +947,25 @@ const Header: React.FC = () => {
            wider than a third and push the others narrow. */
         .nav-cols{display:grid;grid-template-columns:repeat(var(--nav-columns,3),minmax(0,1fr));gap:8px 20px;align-items:start}
         .nav-col{display:flex;flex-direction:column;gap:10px;min-width:0}
-        .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px}
+        /* Compact search results are a separate presentation from the full navigation.
+           Preserve ranked groups, accessible names and real current-page state. */
+        .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px;background:var(--public-bg)}
+        .nav-results[data-compact='true']{gap:2px}
         .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
-        .nav-result-group-heading{margin:4px 12px;font:600 var(--public-supporting-size)/var(--public-body-leading) var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
-        .nav-results .nav-item{font-family:var(--font-sans);font-weight:600;letter-spacing:var(--public-body-tracking)}
-        .nav-results .nav-result-best:not(.active){background:var(--public-search-field-surface)}
+        .nav-result-group-heading{margin:4px 10px;font:500 14px/1.35 var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
+        .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
+        .nav-results .nav-item{box-sizing:border-box;min-height:44px;padding:6px 10px;font-family:var(--font-sans);font-size:18px;font-weight:500;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:8px;background:var(--public-bg)}
+        .nav-results .nav-item:not(.active){background:var(--public-bg)}
+        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-field-surface)}
+        .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:500}
+        .nav-results .nav-item-label{padding-block:0}
+        .nav-results .nav-item::before,.nav-results .nav-item::after{display:none}
+        @media(forced-colors:none){
+          .nav-results :global(.public-search-match){background:transparent;font-weight:600}
+          .nav-search-field > .nav-search:focus-visible,.nav-results .nav-item:focus-visible{box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
+          :global([dir='rtl']) .nav-search-field > .nav-search:focus-visible,:global([dir='rtl']) .nav-results .nav-item:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
+        }
+        @media(forced-colors:active){.nav-results .nav-item.active{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 
         /* 12px/500 muted, matching the language panel's group label. A heading over
            menu items must read as a category and not as a disabled item, which is why
@@ -1106,7 +1118,7 @@ const Header: React.FC = () => {
         .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere}
         .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)}
         .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}
-        .nav-result-description{display:block;font-size:var(--public-menu-description-size);font-weight:400;color:var(--public-muted);line-height:1.35;margin-top:3px}
+        .nav-results .nav-result-description{display:block;font-size:14px;font-weight:400;color:inherit;opacity:.8;line-height:1.35;margin-top:2px}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
         .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}
 

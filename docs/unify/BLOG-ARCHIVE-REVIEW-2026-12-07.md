@@ -1,0 +1,36 @@
+# Blog archive editorial and presentation review — 7 December 2026
+
+## Source audit
+
+Read-only DynamoDB Query on `stack-wecare-digital-SeoToolsTable`, `recordType-createdAt-index`, recordType=blogPost. Continued from the last exact index/table key after the connector's 1,000-row cap; second page 430, no further continuation. 1,430 unique published rows: 976 Conversations and 454 Gastronomy. No missing title, slug, body, category, author or tags; no duplicate title or slug. 9 missing rich-content payloads use existing text fallback. 947 no authored headings; this is not automatically an error. Ten 700+ word pieces already have 20–26 readable paragraphs. Two 140+ word single plain paragraphs were identified; #3036 applies display-only reflow. No content writes performed.
+
+Comparison of 475 initially differing plain/rich records: 414 match after normalizing Markdown structure, one has equal lexical tokens but different punctuation/case, 60 have lexical differences. Of the 60, 44 Gastronomy are recipe/dish wording revisions, 15 Conversations show a joined token in plain text (e.g. rooma versus room a), and one Conversations article, possibility-is-not-another-task, contains substantive divergence (143 rich versus 165 plain lexical tokens). Retain the existing rich-first rendering contract until the owner selects the canonical version for each differing record; do not silently replace either. These are comparison flags, not a complete semantic or medical accuracy review.
+
+## Editorial heading proposals (not published)
+
+The following are proposed heading insertions before existing paragraph numbers, based on their topic transitions. Existing prose, paragraph sequence, metadata and title remain intact. Review against the full current article before approving changes. The paragraph anchors must be revalidated against the current record; no guessed content or automatic heading insertion.
+
+| Article slug | Suggested section headings (before paragraph) |
+|---|---|
+| what-becomes-possible-when-fear-is-present | How avoidance reinforces fear (4); What fear asks us to protect (9); Separating the past from the present (13); Possibility with care (16) |
+| when-everything-we-do-is-for-something-else | When achievement becomes reassurance (4); How strategies become identities (7); What must an action accomplish? (13); Choosing contribution without proof (16) |
+| when-we-know-more-is-possible-what-do-we-choose | Recognition and the familiar response (4); What feels important and what makes a difference (8); When justification postpones action (11); Returning to a commitment (14) |
+| when-our-history-starts-deciding-our-future | How experience becomes expectation (2); The past in present relationships (6); The futures we hope for and expect (11); Distinguishing acceptance from resignation (16) |
+| a-distinction-can-change-what-we-are-able-to-see | Distinctions in practice (5); A request is not a demand (9); The position from which we observe (12); Putting distinctions to work (15) |
+| the-context-that-makes-a-different-action-possible | The assumptions behind action (3); Disagreement and belonging (4); Changing the context, not just the content (9); A commitment enacted in practice (15) |
+| when-the-future-stops-repeating-an-old-conclusion | When difficulties become identity (1); A verdict or work still to be done (5); Descriptions and commitments (10); Keeping the future open (16) |
+| when-an-ideal-becomes-a-limit | From inspiration to judgment (3); How expectations become limits (6); Ideals, expectations, and chosen possibilities (13); Separating results from verdicts (17) |
+| the-courage-to-see-how-we-are-being | The cost of maintaining a pretense (5); Authenticity and honest participation (10); Freedom with boundaries (14); Keeping the inquiry open (18) |
+| who-are-we-before-the-definitions | How descriptions acquire authority (3); What we treat as inherent (9); Continuity without confinement (13); Acting before a new identity (16) |
+
+## Exact lexical-review queue
+
+Gastronomy (44): mexican-brunch-through-an-ayurvedic-lens; building-a-curry-from-spices-aromatics-and-a-main-ingredient; the-gentle-simmer-what-dals-and-soups-need-from-time; vagar-and-tadka-tempering-as-a-final-layer-of-flavor; coconut-sesame-and-olive-oil-choosing-fat-for-flavor; nuts-and-seeds-texture-richness-and-contrast; basmati-brown-rice-and-the-choice-of-grain; cilantro-and-mint-fresh-herbs-as-finishing-structure; coriander-the-quiet-spice-behind-many-curries; turmeric-beyond-color-how-it-works-in-cooking; raw-and-cooked-foods-two-different-roles-at-the-table; turmeric-tea; cooling-summer-tea; taste-texture-aroma-and-temperature-in-an-ayurvedic-kitchen; cumin-raita; carrot-pickles; cilantro-mint-chutney; saffron-cranberry-and-almond-vermicelli; flax-seed-raintree-crackers; vegetable-pasta; alu-roti; organic-brown-rice-pea-pilau; thai-godot-salad; the-dainty-cachumber; khandvi-rolls; paneer-samosas; baked-pakoras-bhajias; spinach-dip; black-bean-dip-with-sun-dried-tomatoes; four-layer-bean-dip; scrambled-eggs-with-boursin-and-chili; indian-omelet-with-red-onion-green-chili-and-cilantro; cumin-scrambled-eggs; sweet-french-toast-with-strawberries-and-mint; breakfast-stir-fry-with-tofu-and-vegetables; tofu-scramble-with-tomato-cilantro-and-turmeric; breakfast-rice-with-yogurt-cardamom-almonds; stovetop-granola-with-cardamom-cinnamon; brown-rice-flour-crepes; weekend-blueberry-pancakes-with-brown-rice-flour; berry-applesauce-breakfast-shake; goji-banana-pineapple-breakfast-shake; fresh-fruit-salad-with-yogurt-and-flax-seeds; berry-banana-breakfast-shake-with-hemp-protein.
+
+Conversations, plain-text joined-token candidates (15): a-need-matters-without-ruling-every-choice; a-day-ends-a-life-continues; an-account-balance-is-a-number-not-a-measure-of-worth; a-workable-space-is-not-a-perfect-space; family-ties-still-need-attention; how-do-you-know-your-work-helped; a-fallow-season-can-leave-room-for-what-comes-next; a-screen-can-carry-a-conversation-and-still-divide-attention; art-can-change-what-counts-as-worth-looking-at; respect-for-other-creatures-begins-with-attention; complete-work-can-stand-on-its-own-and-still-evolve; influence-grows-when-pressure-gives-way-to-participation; routines-can-give-uncertain-days-a-foothold; conviction-can-leave-room-for-a-reply; a-new-normal-is-something-we-learn-to-meet.
+
+Conversations, substantive difference (1): possibility-is-not-another-task. Punctuation/case-only (1): palak-paneer.
+
+## Automated presentation acceptance
+
+Every normal export now inspects each article's embedded source payload, H1, reading-card count, colors, visible narrative and recommendation sequence, writing a per-post JSON report. Heuristic text/heading flags remain advisory. The focused release QA invokes the exhaustive browser crawl for the approved change; desktop 1440 and phone 390, JS disabled for first-paint layout, bounded workers, exact revision, local export only. Separate JS-enabled motion sample checks normal and reduced motion, first visibility and no replay. Progress and shared hero/closing effects are not modified. Full CI results must be observed before claiming the browser crawl passed. The audit does not certify all real devices, screen readers or live network behavior.

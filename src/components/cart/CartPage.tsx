@@ -22,7 +22,7 @@ import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfi
 import CheckoutIdentityCard from '../CheckoutIdentityCard';
 import CheckoutReceipt from './CheckoutReceipt';
 import { SHOP_LISTINGS } from '../../content/shopProducts';
-import { loadProfileStatus, profileFrom } from '../../lib/customerProfile';
+import { loadProfileStatus, profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import Select from '../ui/Select';
 import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
 import type { CustomerSession } from '../../lib/customerAuth';
@@ -537,9 +537,17 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       try {
         const session = getSession() || await restoreSession();
         if ( !live || !session ) return;
+        const result = await readCustomerProfile( session.accessToken );
+        if ( !live || getSession()?.accessToken !== session.accessToken ) return;
+        if ( result.kind === 'expired' ) {
+          setCheckoutAccessToken( '' );
+          setQuoteSignInRequired( true );
+          try { clearSession(); } catch { /* Sign-in remains available. */ }
+          return;
+        }
+        if ( result.kind !== 'ok' ) return;
         setCheckoutAccessToken( session.accessToken );
-        const reply = await loadProfileStatus( session.accessToken );
-        if ( !live || !reply || getSession()?.accessToken !== session.accessToken ) return;
+        const reply = result.reply;
         const saved = profileFrom( reply );
         setProfile( saved );
         const status = deriveStatus( String( reply.status || '' ), Boolean( reply.addressComplete ), checkoutDetailsComplete( saved ) && reply.profileComplete !== false );
@@ -614,7 +622,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       try {
         const session = getSession() || await restoreSession();
         if ( !session ) {
-          if ( live ) { savePayConsent.current = null; setQuoteSignInRequired( true ); setQuoteNotice( 'Sign in to review your full price and choose a payment method.' ); }
+          if ( live ) { savePayConsent.current = null; setCheckoutAccessToken( '' ); setQuoteSignInRequired( true ); setQuoteNotice( 'Sign in to review your full price and choose a payment method.' ); }
           return;
         }
         if ( !live ) return;
@@ -642,6 +650,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           if ( !live ) return;
         }
         quoteRetryAfterSave.current = false;
+        // Do not reveal a late quote after its owning session has been cleared or replaced.
+        if ( getSession()?.accessToken !== session.accessToken ) return;
         const parsed = response.ok ? parseCheckoutQuote( body ) : null;
         if ( !parsed ) {
           savePayConsent.current = null;
@@ -677,6 +687,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         }
         // A stale response must never price a different basket selected meanwhile.
         if ( basketFingerprint( toLineItems( readCart() ) ) !== fingerprint ) return;
+        setCheckoutAccessToken( session.accessToken );
         setQuote( parsed );
         setQuoteFor( fingerprint );
         setQuoteToken( session.accessToken );
@@ -1831,11 +1842,14 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     try { return basketFingerprint( toLineItems( items ) ); }
     catch { return ''; }
   } )();
-  const quoteReady = Boolean( WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
-    && quoteFor && quoteFor === reviewedBasketFingerprint
+  // The stored cart is only selection intent. Review, form and pricing require an
+  // authenticated server profile or quote response; a local session hint is not enough.
+  const checkoutAuthenticated = profileArrivalChecked && Boolean( checkoutAccessToken ) && !quoteSignInRequired;
+  const quoteReady = Boolean( checkoutAuthenticated && WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
+    && quoteToken === checkoutAccessToken && quoteFor && quoteFor === reviewedBasketFingerprint
     && profileArrivalChecked && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
   // Display the ready amount, or a server preview during the required editor.
-  const editorActive = Boolean( profileArrivalChecked && showProfile && checkoutAccessToken && !railTerminal );
+  const editorActive = Boolean( checkoutAuthenticated && showProfile && !railTerminal );
   const editorBlocked: boolean = busy || modalOpen || quoteLoading || basketClaimBusy || Boolean( contributionSelectionError )
     || needsSingleItem || contributionNeedsReview || contributionQuoteMismatch || items.some( needsVariantSelection )
     || !WEBSITE_FULL_CART_QUOTE_ENABLED || Boolean( pendingAttempt ) || cartResetOffered;
@@ -1912,20 +1926,20 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             </div>
           )}
 
-          {ready && !contributionSelectionError && items.length > 0 && (
+          {ready && !contributionSelectionError && items.length > 0 && profileArrivalChecked && !checkoutAuthenticated && (
+            <div className="cart-signin">
+              {/* Full document navigation keeps the existing private Auth flow and stored cart. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a className="cart-auth-action cart-auth-primary" href="/auth?return=/checkout/">Sign in to continue</a>
+            </div>
+          )}
+
+          {ready && !contributionSelectionError && items.length > 0 && checkoutAuthenticated && (
             <>
               <div className="cart-review-grid">
               <div className="cart-details-panel">
                 <section className="cart-customer-summary" aria-labelledby="cart-customer-heading">
                   <h2 className="cart-panel-heading" id="cart-customer-heading">Customer details</h2>
-                  { quoteSignInRequired && (
-                    <div className="cart-signin">
-                      {/* A full page load: /auth is rendered without the analytics tags, which a client-side
-                          navigation would carry over from this page. */}
-                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                      <a className="cart-auth-action cart-auth-primary" href="/auth?return=/checkout/">Sign in to continue</a>
-                    </div>
-                  ) }
               {/* A returning customer's stored identity must remain visible when the
                   shipping address is missing. Non-shipping baskets omit the Deliver row;
                   physical baskets explicitly label an unsaved address. */}

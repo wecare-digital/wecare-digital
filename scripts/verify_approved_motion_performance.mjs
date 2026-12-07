@@ -9,6 +9,7 @@ const mode=process.argv[2],output=process.argv[3];
 if(mode==='compare'){
   const before=JSON.parse(await readFile(process.argv[3],'utf8')),after=JSON.parse(await readFile(process.argv[4],'utf8'));
   assert.equal(before.mode,'baseline');assert.equal(after.mode,'candidate');
+  assert.equal(before.complete,true);assert.equal(after.complete,true);
   const med=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
   const summary=[];
   for(const device of ['desktop','mobile'])for(const path of ['/','/relay-os/']){
@@ -81,8 +82,13 @@ async function assertMenu(page,device,checkAuth){
   await search.waitFor({state:'visible'});
   const elapsed=await page.evaluate(async start=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return performance.now()-start;},start);
   await search.fill('Visa');
-  const visa=nav.getByRole('link',{name:'Visa',exact:true});
+  // The approved compact result includes contextual metadata; its canonical
+  // destination and title, not the concatenated accessible row name, identify it.
+  const visa=nav.locator('.nav-results a[href="/elsewhere/visa/"]');
   await visa.waitFor({state:'visible'});
+  assert.equal(await visa.count(),1,'Unique Visa result');
+  assert.equal((await visa.locator('.nav-result-title').textContent()).trim(),'Visa','Expected real search result');
+  assert.equal(await visa.getAttribute('aria-labelledby'),await visa.locator('.nav-result-title').getAttribute('id'),'Accessible result title association');
   assert.ok(await nav.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+2;}),'Menu fits viewport '+device);
   if(checkAuth){
     await visa.click();
@@ -122,6 +128,8 @@ async function sample(device,path,run){
     const menuMs=await assertMenu(page,device.name,false);
     const record={device:device.name,path,run,...measurements,menuMs};
     samples.push(record);console.log('APPROVED_PERF_SAMPLE '+JSON.stringify({mode,...record}));
+    // Persist each successful sample; incomplete evidence never passes compare.
+    await writeFile(output,JSON.stringify({mode,revision,samples,layouts,motion,warm:null,complete:false},null,2));
   }finally{await context.close();}
 }
 async function verifyMotion(d,reduce){
@@ -209,6 +217,6 @@ try{
   }
   const warm=await warmCache();
   await verifyQaRevision(origin,revision);
-  await writeFile(output,JSON.stringify({mode,revision,samples,layouts,motion,warm},null,2));
+  await writeFile(output,JSON.stringify({mode,revision,samples,layouts,motion,warm,complete:true},null,2));
   console.log('APPROVED_WARM_CACHE '+JSON.stringify({mode,...warm}));
 }finally{await browser.close();}
