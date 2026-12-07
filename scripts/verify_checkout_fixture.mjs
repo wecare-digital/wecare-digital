@@ -238,6 +238,10 @@ async function runScenario(browser,width,mode) {
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
     assert.deepEqual(selectedBasket.map(({productId,variantId,quantity})=>({productId,variantId,quantity})),[{productId,variantId,quantity:1}]);
+    assert.equal(selectedBasket[0].name,'Contribute','New contribution selection stores the canonical name');
+    assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Signed-out contribution label contains no amount');
+    assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8');
+    assert.equal(await page.locator('.cart-row .cart-price').count(),0);
     assert.equal(new URL(page.url()).searchParams.has('contribute'),false,'Contribution selector consumed');
     assert.equal(await page.locator('.cart-row').count(),1);
     assert.equal(await page.locator('.cart-contribution-review').count(),0);
@@ -245,9 +249,18 @@ async function runScenario(browser,width,mode) {
     assert.equal(await page.getByText('Your contribution',{exact:true}).count(),0);
     assert.equal(prepare,0,'Selection must never prepare payment');
     assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0,'Selection must never open payment');
-    // Reload and explicitly reselect: same single line, no quantity increase.
+    // Reload a legacy price-bearing label: repair only its name, then reselect without increasing quantity.
+    await page.evaluate(()=>{
+      const key='wecare.cart.v1';
+      const basket=JSON.parse(localStorage.getItem(key)||'[]');
+      basket[0].name='Contribute \u20b91';
+      localStorage.setItem(key,JSON.stringify(basket));
+    });
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Old saved amount must not appear in checkout');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Legacy display repair must preserve selection and metadata');
+    assert.equal(prepare,0,'Repairing the name must never prepare payment');
     await page.locator('.cart-remove').click();
     await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
     await page.reload({waitUntil:'domcontentloaded'});
@@ -329,6 +342,7 @@ async function runScenario(browser,width,mode) {
     assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
     assert.equal(await page.getByLabel('First name',{exact:true}).getAttribute('placeholder'),'John');
     assert.equal(await page.getByLabel('Last name',{exact:true}).getAttribute('placeholder'),'Doe');
+    assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Signed-in contribution label contains no amount');
     assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
     assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');
     await captureSnapshot('returning-checkout-profile');
