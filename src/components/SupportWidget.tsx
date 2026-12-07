@@ -972,14 +972,12 @@ const SupportWidget: React.FC = () => {
            the DOM. Both halves matter: the pill sits at the bottom of the screen so the panel
            has nowhere to go but up, and DOM order is what decides tab order and the order a
            screen reader reads - the trigger should come before the thing it opens. */
-         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:var(--public-picker-radius);box-shadow:var(--public-picker-panel-shadow);overflow-y:auto;overflow-x:hidden}
+         .wc-panel{order:-1;display:flex;flex-direction:column;width:min(232px,var(--wc-panel-width,calc(100vw - 32px)));min-width:0;box-sizing:border-box;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:3px solid var(--public-brand-lime);border-radius:var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow);overflow-y:auto;overflow-x:hidden}
 
         /* The search is part of the panel, not a second outlined card.
            Own these radii and the single focus underline locally, on Home and
            every other route. Allow the 44px clear button to wrap at stress widths. */
-        .wc-search{--public-hover-radius:var(--public-search-field-radius);display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;flex-shrink:0;margin:4px 6px 0;padding:0 6px;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);box-shadow:none;transition:border-color .2s,background-color .2s}
-        .wc-search:focus-within{border-bottom-color:var(--public-search-focus-underline);box-shadow:none;outline:none}
-        @media (hover:hover) and (pointer:fine){.wc-search:hover:not(:focus-within){background:var(--public-nav-hover)}}
+        .wc-search{flex-shrink:0}
         @media (forced-colors: active){.wc-search{background:Canvas;border-bottom-color:ButtonText}.wc-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}
 
         /* THIS RULE IS MOSTLY UNDOING OTHER RULES, and each reset is here because the global
@@ -997,7 +995,7 @@ const SupportWidget: React.FC = () => {
            font-size:16px stays for iOS Safari, which zooms the viewport when a focused form
            control is under 16px and does not zoom back out on blur. Layout.css happens to
            force 16px on every input anyway, but this must not depend on that. */
-        .wc-search input{flex:1 1 68px;width:auto;min-width:0;min-height:42px;height:auto;border:0;border-radius:0;outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a)}
+        .wc-search input{flex:1 1 68px;width:auto;min-width:0;min-height:42px;height:auto;border:0;border-radius:var(--public-search-field-radius);outline:0;box-shadow:none;padding:0;margin:0;background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a)}
         .wc-search > :global(.public-search-clear){margin-inline-start:auto}
         .wc-search input:focus{border:0;box-shadow:none;outline:0}
         .wc-search input::placeholder{color:var(--public-muted);font-weight:400}

@@ -311,7 +311,7 @@ const AuthPage: React.FC = () => {
                       </span>
                     </button>
                     { countryOpen && (
-                      <div className="country-panel" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
+                      <div className="country-panel" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
                         <div className="country-search" data-public-picker-search="">
                           <input
                             ref={ countrySearchRef }
@@ -443,12 +443,11 @@ const AuthPage: React.FC = () => {
         .country-row:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .code-control{border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;box-shadow:none;transition:border-color .2s,box-shadow .2s}
         .code-control:focus{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
-        .country-panel{position:fixed;z-index:1200;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;overflow:hidden;border:1px solid var(--public-hairline);border-radius:8px;background:var(--public-bg);box-shadow:0 6px 20px rgba(0,0,0,.10);overscroll-behavior:contain;padding:4px}
+        .country-panel{position:fixed;z-index:1200;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;overflow:hidden;border:1px solid var(--public-hairline);border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);border-radius:var(--public-search-shell-radius);background:var(--public-bg);box-shadow:var(--public-picker-panel-shadow);overscroll-behavior:contain;padding:4px}
         .country-search{--public-hover-radius:var(--public-search-field-radius);min-width:0;margin:0 0 4px;padding:0 4px;flex:0 0 auto}
         .country-search input{width:0;min-width:0;flex:1 1 68px;min-height:44px;margin:0;padding:0 6px;border:0;border-radius:var(--public-search-field-radius);-webkit-appearance:none;appearance:none;background:transparent;color:var(--public-body);font:500 var(--public-supporting-size)/1.2 var(--font-sans);outline:0;box-shadow:none}
         .country-search input::-webkit-search-cancel-button,.country-search input::-webkit-search-decoration{display:none;-webkit-appearance:none}
         .country-search input::-ms-clear{display:none}
-        .country-search:focus-within{border-bottom-color:var(--public-search-focus-underline)}
         .country-search input:focus{border:0;box-shadow:none;outline:none}
         .country-search input:focus::placeholder{opacity:0}
         @media (forced-colors: active){.country-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}

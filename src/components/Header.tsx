@@ -462,17 +462,16 @@ const Header: React.FC = () => {
                   onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && query ) { event.preventDefault(); event.stopPropagation(); applySearchQuery( '' ); } } }
                 />
                 <PublicSearchAccessories query={ query } onClear={ () => applySearchQuery( '' ) } onTranscript={ applySearchQuery } />
-              </div>
 
               {/* Flat results while searching: column headings over a filtered list
                   describe categories that are no longer all present, which reads as
                   missing items rather than as a narrowed list. */}
               { searching && (
                 <>
-                  <p className="nav-search-status" role="status" aria-live="polite" aria-atomic="true">
+                  <p className="nav-search-status" data-public-search-results="" role="status" aria-live="polite" aria-atomic="true">
                     { filtered.length } menu { filtered.length === 1 ? 'result' : 'results' }.
                   </p>
-                  <div className="nav-results">
+                  <div className="nav-results" data-public-search-results="">
                   { filtered.map( link => (
                     <a
                       key={ link.label + link.href }
@@ -504,6 +503,8 @@ const Header: React.FC = () => {
                   </div>
                 </>
               ) }
+
+              </div>
 
               { !searching && (
                 <div className="nav-cols">
@@ -913,7 +914,7 @@ const Header: React.FC = () => {
            wider than a third and push the others narrow. */
         .nav-cols{display:grid;grid-template-columns:repeat(var(--nav-columns,3),minmax(0,1fr));gap:8px 20px;align-items:start}
         .nav-col{display:flex;flex-direction:column;gap:10px;min-width:0}
-        .nav-results{display:grid;grid-template-columns:repeat(var(--nav-columns,3),minmax(0,1fr));gap:2px 20px}
+        .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:4px}
 
         /* 12px/500 muted, matching the language panel's group label. A heading over
            menu items must read as a category and not as a disabled item, which is why
@@ -1081,7 +1082,7 @@ const Header: React.FC = () => {
             --home-menu-pane-width-1:env(viewport-segment-width 1 0);
           }
         }
-        @media(max-width:1024px){.nav-cols,.nav-results{grid-template-columns:repeat(var(--nav-columns,2),minmax(0,1fr))}}
+        @media(max-width:1024px){.nav-cols{grid-template-columns:repeat(var(--nav-columns,2),minmax(0,1fr))}}
         /* NOTE: .hdr-in must stay the first rule inside this media query - Header.test
            asserts the literal string "@media(max-width:767px){.hdr-in{height:96px".
            Below 768px the panel is a single scrolling column pinned to the viewport
@@ -1092,7 +1093,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols,.nav-results{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{height:44px;flex-basis:44px;margin-top:4px}.nav-products-more{width:44px;height:44px;min-width:44px;min-height:44px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{height:44px;flex-basis:44px;margin-top:4px}.nav-products-more{width:44px;height:44px;min-width:44px;min-height:44px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag
