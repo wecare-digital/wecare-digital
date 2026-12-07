@@ -26,6 +26,8 @@ assert.ok(shop.includes('className="shop-grid"') && /\.shop-grid\{\s*display:fle
 assert.ok(shop.includes('<PublicProgressSlider') && shop.includes('aria-label="Scroll product catalogue"') && shop.includes('onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
 assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
 assert.ok(shop.includes('<BrandLockup compact iconOnly />') && shop.includes('className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
-assert.ok(shop.includes('homeHeroWords(') && shop.includes('cardFillBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
+assert.ok(shop.includes('homeHeroWords(') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
+assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
+assert.ok(shop.includes('background:var(--shop-card-accent,var(--public-brand-lime))'),'Open uses the matching card accent');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 console.log('Shared public progress contract passed.');
