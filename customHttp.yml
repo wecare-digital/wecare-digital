@@ -458,6 +458,41 @@ customHeaders:
   # The pattern is `/_next/static/**/*` and NOT `**/*.js`. Only files under
   # /_next/static/ carry a content hash in the name. Stable filenames such as
   # `/vendor/amplify-ui.css` intentionally stay under the sitewide no-store policy.
+  # Exact versioned font and content-addressed public CSS only. Bump the font
+  # filename if bytes change; leave mutable aliases, HTML and API policy alone.
+  - pattern: "/fonts/InterVariable-4.1.woff2"
+    headers:
+      - key: Cache-Control
+        value: "public, max-age=31536000, immutable"
+      - key: X-Frame-Options
+        value: SAMEORIGIN
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: "camera=(), microphone=(self), geolocation=()"
+      - key: Strict-Transport-Security
+        value: max-age=31536000
+      - key: Content-Security-Policy
+        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+  - pattern: "/vendor/global-public.*.css"
+    headers:
+      - key: Cache-Control
+        value: "public, max-age=31536000, immutable"
+      - key: X-Frame-Options
+        value: SAMEORIGIN
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: "camera=(), microphone=(self), geolocation=()"
+      - key: Strict-Transport-Security
+        value: max-age=31536000
+      - key: Content-Security-Policy
+        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+
   - pattern: "/_next/static/**/*"
     headers:
       # Content-hashed assets are immutable by URL. Cache them aggressively; new deploys

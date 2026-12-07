@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// Read-only, exact static export. Viewport changes approximate fold/IME resize;
+// native keyboards and physical hinge sensors remain separate device evidence.
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import * as playwright from 'playwright';
+import {qaOrigin,verifyQaRevision} from './public_qa_origin.mjs';
+const {origin,snapshot}=qaOrigin();
+assert.ok(snapshot,'Synthetic interaction tests require the isolated export');
+const revision=await verifyQaRevision(origin);
+assert.ok(revision,'Exact revision required');
+const engine=process.env.PUBLIC_QA_ENGINE||'chromium';
+assert.ok(['chromium','webkit','firefox'].includes(engine));
+const out=process.env.PUBLIC_QA_OUTPUT;
+assert.ok(out);await mkdir(out,{recursive:true});
+const browser=await playwright[engine].launch({headless:true});
+const evidence={revision,engine,mode:'browser-emulated-resize-and-synthetic-network',sizes:[],authReads:0,mutationAttempts:0,failures:[]};
+let releaseFailure;
+try{
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce',ignoreHTTPSErrors:true,serviceWorkers:'block'});
+  if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',socket=>socket.close());
+  const interrupted=new Promise(resolve=>{releaseFailure=resolve;});
+  await context.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url()),method=req.method();
+    if(u.origin===origin.origin&&u.pathname==='/auth/state'&&method==='GET'){
+      evidence.authReads++;
+      assert.equal(u.searchParams.get('return'),'/');
+      assert.equal(u.searchParams.has('menu'),false);
+      if(evidence.authReads===1){await interrupted;return route.abort('failed');}
+      return route.fulfill({json:{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:'/',clientName:'WECARE.DIGITAL',destination:'synthetic'},headers:{'cache-control':'no-store'}});
+    }
+    if(u.origin===origin.origin&&!['GET','HEAD'].includes(method))evidence.mutationAttempts++;
+    if(u.origin!==origin.origin||!['GET','HEAD'].includes(method)||/^\/(api\/|auth\/(state|step)|site-language\/)/.test(u.pathname))return route.abort();
+    return route.continue();
+  });
+  const page=await context.newPage();
+  try{
+    await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+    const trigger=page.getByRole('button',{name:'Open navigation',exact:true});
+    await trigger.click();
+    const nav=page.getByRole('navigation',{name:'Public navigation'});
+    const search=nav.getByRole('searchbox',{name:'Search navigation'});
+    await search.fill('Visa');
+    const result=nav.locator('.nav-results a[href="/elsewhere/visa/"]');
+    await result.waitFor({state:'visible'});
+    assert.equal((await result.locator('.nav-result-title').textContent()).trim(),'Visa');
+    for(const [width,height] of [[280,653],[720,900],[844,390],[390,360],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>{
+        const nav=document.querySelector('.nav-menu.open'),field=nav?.querySelector('.nav-search-field');
+        if(!nav||!field)return false;
+        const r=nav.getBoundingClientRect(),s=field.getBoundingClientRect(),v=window.visualViewport;
+        const left=v?.offsetLeft||0,top=v?.offsetTop||0,right=left+(v?.width||innerWidth),bottom=top+(v?.height||innerHeight);
+        return r.left>=left-2&&r.right<=right+2&&r.top>=top-2&&r.bottom<=bottom+2&&s.left>=r.left-2&&s.right<=r.right+2&&s.bottom<=r.bottom+2;
+      },undefined,{timeout:10000});
+      assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+      assert.equal(await search.inputValue(),'Visa','Retain search through viewport transitions');
+      await result.waitFor({state:'visible'});
+      evidence.sizes.push({width,height,queryRetained:true,menuContained:true});
+      await page.screenshot({path:join(out,'resize-'+width+'x'+height+'.png')});
+    }
+    await search.press('Escape');assert.equal(await search.inputValue(),'');
+    await search.press('Escape');await nav.waitFor({state:'hidden'});
+    assert.ok(await trigger.evaluate(el=>el===document.activeElement),'Menu restores keyboard focus');
+    await trigger.click();await search.fill('Visa');await result.click();
+    await page.waitForURL(u=>u.pathname==='/auth/'&&u.searchParams.get('return')==='/'&&u.searchParams.get('menu')==='/elsewhere/visa/');
+    const phone=page.locator('#auth-phone'),signIn=page.getByRole('button',{name:'Sign in',exact:true});
+    await phone.waitFor({state:'visible'});assert.ok(await signIn.isDisabled());
+    await phone.fill('9000000000');await phone.press('Enter');
+    assert.equal(evidence.mutationAttempts,0,'Pending challenge cannot send OTP');
+    releaseFailure();
+    const retry=page.getByRole('button',{name:'Try again',exact:true});
+    await retry.waitFor({state:'visible'});
+    assert.equal(await phone.inputValue(),'9000000000');
+    await retry.click();
+    await page.waitForFunction(()=>[...document.querySelectorAll('button[type=submit]')].some(el=>el.textContent.trim()==='Sign in'&&!el.disabled));
+    assert.equal(await phone.inputValue(),'9000000000','Interrupted connection retains input');
+    assert.equal(evidence.authReads,2,'Retry is explicit and single');
+    assert.equal(evidence.mutationAttempts,0,'No OTP or customer mutation');
+    evidence.recovery=true;
+  }finally{releaseFailure?.();await context.close();}
+}catch(e){evidence.failures.push(String(e.message||e));throw e;}
+finally{
+  await browser.close();
+  await writeFile(join(out,'responsive-recovery.json'),JSON.stringify(evidence,null,2));
+}
+assert.equal(await verifyQaRevision(origin),revision);
+console.log(JSON.stringify(evidence));

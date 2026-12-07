@@ -45,6 +45,7 @@ const SESSION_HINT_COOKIE = 'wc_customer_session_hint';
 interface SessionHint { csrfToken: string; expiresAt: number; persistent: boolean; }
 let refreshInFlight: Promise<CustomerSession | null> | null = null;
 let refreshCsrf = '';
+let refreshRevision = -1;
 let sessionRevision = 0;
 let memoryHint: SessionHint | null = null;
 let memorySession: CustomerSession | null = null;
@@ -110,12 +111,13 @@ function sessionHint (): SessionHint | null {
 
 /** Restore the server-owned session. A transient failure keeps the hint for a later retry. */
 export async function restoreSession (): Promise<CustomerSession | null> {
+  // Read the browser handoff once per restore; preserve its invalidation semantics.
   const hint = sessionHint();
-  const current = getSession();
+  const current = currentMemorySession();
   if ( current ) return current;
   if ( !hint ) return null;
-  if ( refreshInFlight && refreshCsrf === hint.csrfToken ) return refreshInFlight;
   const revision = sessionRevision;
+  if ( refreshInFlight && refreshCsrf === hint.csrfToken && refreshRevision === revision ) return refreshInFlight;
   const pending = ( async () => {
     const response = await fetch( SESSION_ENDPOINT, {
       method: 'POST', credentials: 'same-origin',
@@ -139,6 +141,7 @@ export async function restoreSession (): Promise<CustomerSession | null> {
   } )();
   refreshInFlight = pending;
   refreshCsrf = hint.csrfToken;
+  refreshRevision = revision;
   try { return await pending; } finally { if ( refreshInFlight === pending ) refreshInFlight = null; }
 }
 
@@ -366,6 +369,10 @@ export function storeSession ( accessToken: string, expiresAt: number ): void {
 export function getSession (): CustomerSession | null {
   if ( typeof window === 'undefined' ) return null;
   sessionHint();
+  return currentMemorySession();
+}
+
+function currentMemorySession (): CustomerSession | null {
   const accessToken = memorySession?.accessToken;
   const expiresAt = memorySession?.expiresAt || 0;
   if ( !accessToken || !expiresAt ) return null;

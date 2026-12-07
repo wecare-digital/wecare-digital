@@ -13,6 +13,8 @@ jobs:
     name: Public release regression checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      export_ready: ${{ steps.exact-export.outputs.ready }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
@@ -46,6 +48,24 @@ jobs:
         run: npm run build
       - name: Verify exported customer routes and Vault CSS
         run: python3 scripts/checkout_release_check.py --export-dir out
+      - name: Package exact browser acceptance export
+        id: exact-export
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/exact-public-export"
+          mkdir -p "$dir"
+          git rev-parse HEAD > out/revision.txt
+          cp out/revision.txt "$dir/revision.txt"
+          tar -czf "$dir/export.tar.gz" out
+          (cd "$dir" && sha256sum export.tar.gz > export.sha256)
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Upload exact browser acceptance export
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exact-public-export
+          path: ${{ runner.temp }}/exact-public-export
+          retention-days: 3
+          if-no-files-found: error
       - name: Identify eyebrow or contribution changes
         id: motion-scope
         run: |
@@ -72,3 +92,229 @@ jobs:
           done
           curl --fail --silent --cacert "$RUNNER_TEMP/motion-qa.crt" https://127.0.0.1:4173/revision.txt
           PUBLIC_MOTION_QA_DEPS="$QA_DEPS" PUBLIC_QA_REVISION="$(git rev-parse HEAD)" node scripts/verify_approved_eyebrow_contribute.mjs
+      - name: Identify approved motion and performance changes
+        id: approved-perf-scope
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -Eq '^(src/pages/(index|_document)\.tsx|src/components/(PublicShare|BrandLockup|Header|public/ClosingBand)\.tsx|src/hooks/usePublicMotionReveal\.ts|src/lib/customer(Auth|Profile)\.ts|customHttp\.yml|scripts/verify_approved_(motion_performance|request_counts)\.mjs|\.github/workflows/release-verify\.yml)$'; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build exact baseline for comparison
+        if: steps.approved-perf-scope.outputs.required == 'true'
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/approved-performance-baseline"
+          git worktree add --detach "$baseline" "$(git rev-parse HEAD^1)"
+          cd "$baseline"
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Compare actual desktop and mobile performance and verify approved effects
+        if: steps.approved-perf-scope.outputs.required == 'true'
+        run: |
+          set -euo pipefail
+          QA_DEPS="$RUNNER_TEMP/approved-motion-qa"
+          if [ ! -x "$QA_DEPS/node_modules/.bin/playwright" ]; then
+            npm install --prefix "$QA_DEPS" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1
+            "$QA_DEPS/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          # Chromium may refuse HTTP-cache reuse for a certificate-error page.
+          # Give this ephemeral runner a trusted, loopback-only QA CA. Never
+          # bypass certificate validation in the warm-cache measurement.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3-tools
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/perf-ca.key" -out "$RUNNER_TEMP/perf-ca.crt" -days 1 -subj '/CN=WECARE ephemeral loopback QA CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
+          openssl req -new -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/perf-qa.key" -out "$RUNNER_TEMP/perf-qa.csr" -subj '/CN=127.0.0.1' >/dev/null 2>&1
+          printf '%s\n' 'subjectAltName=IP:127.0.0.1' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > "$RUNNER_TEMP/perf-qa.ext"
+          openssl x509 -req -in "$RUNNER_TEMP/perf-qa.csr" -CA "$RUNNER_TEMP/perf-ca.crt" -CAkey "$RUNNER_TEMP/perf-ca.key" -CAcreateserial -out "$RUNNER_TEMP/perf-qa.crt" -days 1 -extfile "$RUNNER_TEMP/perf-qa.ext" >/dev/null 2>&1
+          mkdir -p "$HOME/.pki/nssdb"
+          if [ ! -f "$HOME/.pki/nssdb/cert9.db" ]; then certutil -N --empty-password -d "sql:$HOME/.pki/nssdb"; fi
+          certutil -A -d "sql:$HOME/.pki/nssdb" -n "WECARE loopback QA only" -t "C,," -i "$RUNNER_TEMP/perf-ca.crt"
+          sudo cp "$RUNNER_TEMP/perf-ca.crt" /usr/local/share/ca-certificates/wecare-perf-qa.crt
+          sudo update-ca-certificates >/dev/null
+          rm -f "$RUNNER_TEMP/perf-ca.key"
+          baseline="$RUNNER_TEMP/approved-performance-baseline"
+          node scripts/verify_approved_request_counts.mjs "$baseline" baseline
+          node scripts/verify_approved_request_counts.mjs "$GITHUB_WORKSPACE" candidate
+          server_pid=''
+          stop_server() {
+            if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; server_pid=''; fi
+          }
+          trap stop_server EXIT
+          for mode in baseline candidate; do
+            if [ "$mode" = baseline ]; then source_root="$baseline"; else source_root="$GITHUB_WORKSPACE"; fi
+            revision="$(git -C "$source_root" rev-parse HEAD)"
+            printf '%s\n' "$revision" > "$source_root/out/revision.txt"
+            PUBLIC_QA_CACHE_CONFIG="$source_root/customHttp.yml" PUBLIC_QA_TLS_KEY="$RUNNER_TEMP/perf-qa.key" PUBLIC_QA_TLS_CERT="$RUNNER_TEMP/perf-qa.crt" node scripts/serve_public_qa.mjs "$source_root/out" > "$RUNNER_TEMP/perf-qa-$mode.log" 2>&1 &
+            server_pid=$!
+            for i in $(seq 1 30); do
+              if curl --fail --silent --cacert "$RUNNER_TEMP/perf-ca.crt" https://127.0.0.1:4173/revision.txt | grep -qx "$revision"; then break; fi
+              sleep 1
+            done
+            curl --fail --silent --cacert "$RUNNER_TEMP/perf-ca.crt" https://127.0.0.1:4173/revision.txt | grep -qx "$revision"
+            PUBLIC_MOTION_QA_DEPS="$QA_DEPS" PUBLIC_QA_REVISION="$revision" node scripts/verify_approved_motion_performance.mjs "$mode" "$RUNNER_TEMP/approved-$mode.json"
+            stop_server
+          done
+          node scripts/verify_approved_motion_performance.mjs compare "$RUNNER_TEMP/approved-baseline.json" "$RUNNER_TEMP/approved-candidate.json" "$RUNNER_TEMP/approved-performance-comparison.json"
+          cat "$RUNNER_TEMP/approved-performance-comparison.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload actual approved performance evidence
+        if: always() && steps.approved-perf-scope.outputs.required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-performance-evidence
+          path: |
+            ${{ runner.temp }}/approved-baseline.json
+            ${{ runner.temp }}/approved-candidate.json
+            ${{ runner.temp }}/approved-performance-comparison.json
+          if-no-files-found: warn
+
+  browser-acceptance:
+    name: Public acceptance (${{ matrix.engine }}, ${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    needs: verify
+    if: ${{ !cancelled() && needs.verify.outputs.export_ready == 'true' }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        engine: [chromium, webkit, firefox]
+        profile: [desktop, phone, tablet, landscape, fold, fold-unfolded]
+        include:
+          - engine: chromium
+            profile: fold-hinge
+          - engine: chromium
+            profile: stress
+    env:
+      PUBLIC_QA_BASE: https://127.0.0.1:4173/
+      PUBLIC_QA_SNAPSHOT: '1'
+      PUBLIC_QA_REVISION: ${{ github.sha }}
+      PUBLIC_QA_ENGINE: ${{ matrix.engine }}
+      PUBLIC_QA_PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install isolated browser and accessibility tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.14.1
+          ln -s "$RUNNER_TEMP/public-qa-deps/node_modules" node_modules
+          "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps "$PUBLIC_QA_ENGINE"
+      - name: Retrieve exact immutable export
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: exact-public-export
+          path: ${{ runner.temp }}/exact-public-export
+      - name: Verify checksum and serve TLS loopback export
+        id: snapshot
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/exact-public-export"
+          sha256sum -c export.sha256
+          test "$(cat revision.txt)" = "$PUBLIC_QA_REVISION"
+          tar -xzf export.tar.gz
+          test "$(cat out/revision.txt)" = "$PUBLIC_QA_REVISION"
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$PUBLIC_QA_REVISION"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/qa.key" -out "$RUNNER_TEMP/qa.crt" -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' >/dev/null 2>&1
+          PUBLIC_QA_TLS_KEY="$RUNNER_TEMP/qa.key" PUBLIC_QA_TLS_CERT="$RUNNER_TEMP/qa.crt" node "$GITHUB_WORKSPACE/scripts/serve_public_qa.mjs" out > "$RUNNER_TEMP/qa-server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent --cacert "$RUNNER_TEMP/qa.crt" https://127.0.0.1:4173/revision.txt | grep -qx "$PUBLIC_QA_REVISION"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/qa-server.log"
+          exit 1
+      - name: Run full public route and axe acceptance
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-acceptance
+        run: node scripts/audit_public_acceptance.mjs
+      - name: Retain exact revision reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: acceptance-${{ matrix.engine }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/public-acceptance
+          retention-days: 7
+
+  browser-interactions:
+    name: Synthetic checkout and responsive interactions (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    needs: verify
+    if: ${{ !cancelled() && needs.verify.outputs.export_ready == 'true' }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        engine: [chromium, webkit, firefox]
+    env:
+      PUBLIC_QA_BASE: https://127.0.0.1:4173/
+      PUBLIC_QA_SNAPSHOT: '1'
+      PUBLIC_QA_REVISION: ${{ github.sha }}
+      PUBLIC_QA_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install isolated browser and accessibility tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-qa-deps" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.14.1
+          ln -s "$RUNNER_TEMP/public-qa-deps/node_modules" node_modules
+          "$RUNNER_TEMP/public-qa-deps/node_modules/.bin/playwright" install --with-deps "$PUBLIC_QA_ENGINE"
+      - name: Retrieve exact immutable export
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: exact-public-export
+          path: ${{ runner.temp }}/exact-public-export
+      - name: Verify checksum and serve TLS loopback export
+        id: snapshot
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/exact-public-export"
+          sha256sum -c export.sha256
+          test "$(cat revision.txt)" = "$PUBLIC_QA_REVISION"
+          tar -xzf export.tar.gz
+          test "$(cat out/revision.txt)" = "$PUBLIC_QA_REVISION"
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$PUBLIC_QA_REVISION"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/qa.key" -out "$RUNNER_TEMP/qa.crt" -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' >/dev/null 2>&1
+          PUBLIC_QA_TLS_KEY="$RUNNER_TEMP/qa.key" PUBLIC_QA_TLS_CERT="$RUNNER_TEMP/qa.crt" node "$GITHUB_WORKSPACE/scripts/serve_public_qa.mjs" out > "$RUNNER_TEMP/qa-server.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent --cacert "$RUNNER_TEMP/qa.crt" https://127.0.0.1:4173/revision.txt | grep -qx "$PUBLIC_QA_REVISION"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/qa-server.log"
+          exit 1
+      - name: Run synthetic checkout, Auth retry and ownership acceptance
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/checkout-fixture
+        run: node scripts/verify_checkout_fixture.mjs
+      - name: Run narrow, wide, keyboard and reduced-motion menu regression
+        if: ${{ !cancelled() && steps.snapshot.outcome == 'success' }}
+        env:
+          PUBLIC_QA_ENGINES: ${{ matrix.engine }}
+          PUBLIC_QA_MENU_ONLY: '1'
+          PUBLIC_QA_ROUTE: /
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/menu-acceptance
+        run: node scripts/verify_public_browser.mjs
+      - name: Verify live resize state and interrupted connection recovery
+        if: ${{ !cancelled() && steps.snapshot.outcome == 'success' }}
+        env:
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/responsive-recovery
+        run: node scripts/verify_final_responsive_interactions.mjs
+      - name: Retain synthetic interaction evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: interaction-${{ matrix.engine }}
+          path: |
+            ${{ runner.temp }}/checkout-fixture
+            ${{ runner.temp }}/menu-acceptance
+            ${{ runner.temp }}/responsive-recovery
+          retention-days: 7
