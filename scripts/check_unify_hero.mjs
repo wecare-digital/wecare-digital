@@ -9,10 +9,10 @@ const paint = [
   { tint:'#fef3c7', dot:'#f0a818' },
   { tint:'#ede9fe', dot:'#9849e8' },
   { tint:'#e0f7c8', dot:'#3da35a' },
-  { tint:'#e5e7eb', dot:'#374151' },
+  { tint:'#dbeafe', dot:'#2563eb' },
 ];
 const colours = words => words.map(({ tint, dot }) => ({ tint, dot }));
-const old = ['one','two','three','four'].map(word=>({word,tint:'#dbeafe',dot:'#2563eb'}));
+const old = ['one','two','three','four'].map(word=>({word,tint:'#e5e7eb',dot:'#374151'}));
 test('Home words keep their exact colours and order', () => {
   assert.equal(typeof rotation.homeHeroWords, 'function');
   const words=rotation.homeHeroWords(['consumers','enterprises','climate tech','frontier tech']);
@@ -24,8 +24,27 @@ test('the render selector overrides legacy caller colours without changing words
   const actual=old.map((_,i)=>rotation.heroWordAt(old,i));
   assert.deepEqual(actual.map(w=>w.word),['one','two','three','four']);
   assert.deepEqual(colours(actual),paint);
-  assert.equal(old[0].tint,'#dbeafe');
+  assert.equal(old[0].tint,'#e5e7eb');
 });
+test('every four-slot hero shares one 2400ms clock and resumes without replay', () => {
+  const timers = new Map();
+  let id=0, ticks=0;
+  const clock=rotation.createHeroRotationClock((tick,interval)=>{
+    assert.equal(interval,2400);
+    timers.set(++id,tick); return id;
+  }, timer=>timers.delete(timer), ()=>ticks++);
+  assert.equal(rotation.HERO_ROTATION_INTERVAL_MS*paint.length,9600);
+  clock.sync(true); clock.sync(true);
+  assert.equal(timers.size,1);
+  for(let i=0;i<8;i++) for(const tick of timers.values()) tick();
+  assert.equal(ticks,8);
+  clock.sync(false); assert.equal(timers.size,0); assert.equal(ticks,8);
+  clock.sync(true); assert.equal(timers.size,1); assert.equal(ticks,8);
+  for(const tick of timers.values()) tick();
+  assert.equal(ticks,9);
+  clock.stop(); assert.equal(timers.size,0);
+});
+
 test('static word retains its existing paint; an empty list stays empty',()=>{
   assert.equal(typeof rotation.heroWordAt,'function');
   assert.deepEqual(rotation.heroWordAt(old.slice(0,1),0),old[0]);
