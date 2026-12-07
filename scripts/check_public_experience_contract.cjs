@@ -106,5 +106,6 @@ assert.ok(menuAccess.includes('legacyPublicMenuReturn') && menuAccess.includes('
 const authPage = read('src/pages/auth.tsx');
 assert.ok(authPage.indexOf('legacyPublicMenuReturn( incoming )') < authPage.indexOf('await restoreSession()'), 'Legacy public links navigate before the session read');
 assert.ok(authPage.includes("!step || step.phase === 'phone'") && authPage.includes('disabled={ busy || !step }') && authPage.includes('if ( !step || busy ) return;'), 'First-paint sign-in fields cannot submit without a server challenge');
+assert.ok(authPage.includes('setStartupAttempt( n => n + 1 )') && authPage.includes('controller.abort()') && !authPage.includes('window.location.reload()'), 'Auth retries in place and cancels obsolete requests');
 const homePage = read('src/pages/index.tsx');
 assert.ok(homePage.includes('<RotatingPill words={ CYCLE_WORDS } phase="final" />') && !homePage.includes("setPhase( 'armed' )"), 'Home never replays an intro shutter after first paint');
