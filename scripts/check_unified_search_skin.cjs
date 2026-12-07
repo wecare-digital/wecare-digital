@@ -5,7 +5,7 @@ const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8'
 const tokens = read('src/styles/tokens.css');
 const css = read('src/styles/public-interactions.css');
 const block = selector => {
-  const start = css.indexOf(selector + ' {');
+  const start = css.lastIndexOf(selector + ' {');
   assert.ok(start !== -1, 'Missing shared selector: ' + selector);
   return css.slice(start, css.indexOf('}', start));
 };
