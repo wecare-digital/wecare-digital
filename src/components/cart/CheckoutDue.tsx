@@ -9,6 +9,7 @@ import { validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
 import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
+import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
 import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
 
@@ -246,7 +247,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
   };
 
   return <><Head><title>{ requestPage ? "Request" : "Invoice checkout" } | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { frame: "Invoice", words: [] } ) } compact mobileFoundation={ requestPage }>
+    <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { frame: "Invoice", words: PUBLIC_TASK_HERO_WORDS.invoice, decorativeRotation: true } ) } compact mobileFoundation>
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <Link className="checkout-action" href={ requestPage ? requestSignInHref( { action: 'review-pay', invoice: invoiceId } ) : '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import RotatingHero from '../../components/RotatingHero';
+import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
@@ -290,7 +291,8 @@ export default function CheckoutStatus (): React.ReactElement {
       <RotatingHero
         ariaLabel="WECARE.DIGITAL customer"
         frame={ copy.title }
-        words={ [] }
+        decorativeRotation
+        words={ PUBLIC_TASK_HERO_WORDS.paymentStatus }
         mobileFoundation
         compact
       >

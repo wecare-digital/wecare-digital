@@ -50,3 +50,16 @@ export const PUBLIC_SHELF_CARD_PALETTE = [
   ...homeHeroWords( ['amber', 'purple', 'green', 'royal blue'] ).map( ( { tint }, index ) => ( { fill: tint, accent: SHELF_CARD_ACCENTS[index] } ) ),
   { fill: 'var(--public-home-surface)', accent: 'var(--public-brand-lime)' },
 ];
+
+/** Contextual vocabulary for shared customer-facing task and holding heroes.
+ * Payment and launch outcomes remain in the fixed heading, never inferred from a pill. */
+export const PUBLIC_TASK_HERO_WORDS = {
+  auth: homeHeroWords( ['verify', 'review', 'update', 'continue'] ),
+  shop: homeHeroWords( ['products', 'services', 'requests', 'contributions'] ),
+  orders: homeHeroWords( ['orders', 'payments', 'invoices', 'purchases'] ),
+  paymentStatus: homeHeroWords( ['status', 'verification', 'details', 'next steps'] ),
+  paymentRecovery: homeHeroWords( ['payment status', 'verification', 'details', 'next steps'] ),
+  invoice: homeHeroWords( ['invoice', 'amount', 'details', 'review'] ),
+  '/udyam-bids/': homeHeroWords( ['Tender discovery', 'Tender tracking', 'Availability', 'Not launched'] ),
+  '/get-kosh/': homeHeroWords( ['Prepaid cards', 'Service information', 'Availability', 'Not launched'] ),
+};

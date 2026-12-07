@@ -139,13 +139,13 @@ interface RotatingHeroProps {
    * their actual content ends so the shared Stay connected/footer surfaces follow naturally.
    */
   compact?: boolean;
-  /** Keep Home's section rhythm in a content-fit transactional shell. */
+  /** Home section rhythm is the default, including content-fit transactional shells. */
   homeRhythm?: boolean;
   /** Shared approved mobile scale; explicit legacy opt-out remains available. */
   enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = false, enlargedMobileType = true } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
   /**
    * 'final' is the CSS default: shutter gone, dot popped, nothing animating. 'armed' puts
    * the start state back, 'shown' plays it. Starting at 'final' is what makes the entrance
@@ -354,7 +354,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
         .rh-head-inline-rotate{display:flex;align-items:baseline;gap:.18em;flex-wrap:wrap;min-width:0}
         .rh-head-prefix{display:inline-block;min-width:0;overflow-wrap:anywhere}
         .rh-title{text-wrap:balance}
-        .rh-decoration{margin-top:.12em}
+        .rh-decoration{margin-top:0}
 
         /* The single body rung the contract allows: 20px/400/1.4/-.125px at
            rgba(0,0,0,.898). 560px rather than the headline's 900px, because at 20px a
