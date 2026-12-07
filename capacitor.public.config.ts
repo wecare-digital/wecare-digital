@@ -9,7 +9,7 @@ import { KeyboardResize } from '@capacitor/keyboard';
  * engineering default can never become a permanent App Store / Play Store identifier.
  */
 const appId = process.env.WECARE_PUBLIC_APP_ID;
-if ( !appId ) {
+if ( !appId || !/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(appId) || ['wecare.digital','digital.wecare.stackcrm'].includes(appId) || (appId === 'digital.wecare.public.ci' && process.env.WECARE_PUBLIC_NATIVE_QA !== 'yes') ) {
   throw new Error( 'WECARE_PUBLIC_APP_ID is required for the public WECARE.DIGITAL app shell.' );
 }
 
@@ -37,7 +37,7 @@ const config: CapacitorConfig = {
     },
   },
   ios: {
-    scheme: 'WECARE.DIGITAL',
+    scheme: 'App',
     contentInset: 'automatic',
     preferredContentMode: 'mobile',
     backgroundColor: '#ffffff',
