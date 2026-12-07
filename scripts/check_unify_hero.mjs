@@ -99,10 +99,14 @@ test('Home and shared heroes use approved common mobile roles with preserved fal
   assert.ok(home.includes('<HomeMobilePilotStyles />'),'Home explicitly mounts its layout styles');
   const app=readFileSync('src/pages/_app.tsx','utf8');
   const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8');
-  assert.ok(app.includes('data-public-type-scale="unified-v2"'));
+  const foundation=readFileSync('src/components/public/PublicPageFoundation.tsx','utf8');
+  const vault=readFileSync('src/components/public/CustomerVaultChrome.tsx','utf8');
+  assert.ok(app.includes('<PublicPageFoundation />'));
+  assert.ok(vault.includes('<PublicPageFoundation />'));
+  assert.ok(foundation.includes('data-public-type-scale="unified-v2"'));
   assert.ok(hero.includes('enlargedMobileType = true'));
   for(const role of ['--public-enlarged-hero-size','--public-enlarged-body-size']){
-    assert.ok(tokens.includes(role));assert.ok(app.includes('var('+role+')'));assert.ok(pilot.includes('var('+role+')'));
+    assert.ok(tokens.includes(role));assert.ok(foundation.includes('var('+role+')'));assert.ok(pilot.includes('var('+role+')'));
   }
 });
 test('Nano Climate uses the shared hero typography without local overrides', () => {

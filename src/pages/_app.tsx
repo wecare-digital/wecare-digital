@@ -93,6 +93,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import PublicShare from '../components/PublicShare';
 import PublicToastProvider from '../components/public/PublicToastProvider';
+import PublicPageFoundation from '../components/public/PublicPageFoundation';
 import PublicPolicyDetails from '../components/public/PublicPolicyDetails';
 import { ToastProvider } from '../contexts/ToastContext';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
@@ -1024,30 +1025,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The snippet is injected client-side by next/script, so it never appeared in
             the static HTML and could not be found by grepping the export - only a
             request log shows it. */}
-        {/* Public-only reflow defaults; explicit layout, code and table styles win. */}
-        <style jsx global>{`
-          :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
-          :where(main img,main video){max-inline-size:100%}
-          :where(main input,main select,main textarea){min-inline-size:0;max-inline-size:100%}
-          @media(max-width:767px){h1,h2,h3{text-wrap:balance}}
-          /* Public route-lifetime styles: no private root, UA check or layout wrapper.
-             The common token values are also available to the isolated staff theme. */
-          @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
-            html:root {
-              --public-body-size:var(--public-enlarged-body-size);
-              --public-mobile-hero-size:var(--public-enlarged-hero-size);
-              --public-narrow-hero-size:var(--public-enlarged-hero-size);
-              --public-section-size:var(--public-enlarged-section-size);
-              --public-mobile-section-size:var(--public-enlarged-section-size);
-              --public-mobile-card-size:var(--public-enlarged-feature-size);
-              --public-feature-heading-size:var(--public-enlarged-feature-size);
-              --public-mobile-form-font-size:var(--public-enlarged-form-size);
-              --public-mobile-cta-font-size:var(--public-enlarged-cta-size);
-              --public-responsive-cta-size:var(--public-enlarged-cta-size);
-            }
-          }
-        `}</style>
-        <span hidden aria-hidden="true" data-public-type-scale="unified-v2" />
+        <PublicPageFoundation />
         <Header />
         {/* The shared form/button theme must not depend on mounting promotional chrome. */}
         { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }
@@ -1062,33 +1040,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
         </div>
         <Footer />
         </> }
-        <style jsx>{`
-          .public-action-tail{
-            width:100%;
-            max-width:var(--public-content-max);
-            margin:0 auto;
-            padding:0 var(--public-responsive-gutter) 48px;
-          padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);
-            box-sizing:border-box;
-            font-family:var(--font-sans);
-            color:var(--public-text);
-            /* CONTAIN THE SHARED RAIL. PublicShare renders a fixed-width icon row whose
-               children (the share trigger and its nowrap hover tooltip) carry an intrinsic
-               width that, at 200 percent zoom on a 320 device (layout viewport near 160 CSS
-               px), set a page-level min-width floor and gave the document about 18px of
-               horizontal scroll. min-width:0 stops this wrapper from passing that intrinsic
-               floor up to the page, and overflow-x:clip lets the rail (and the tooltip that
-               pops off its trigger) overflow THIS box instead of widening the document.
-               overflow-x:hidden is declared first as the pre-clip fallback; clip wins where
-               supported and, unlike hidden, never creates a scroll container. */
-            min-width:0;
-            overflow-x:hidden;
-            overflow-x:clip;
-          }
-          @media(max-width:767px){
-            .public-action-tail{padding-bottom:40px}
-          }
-        `}</style>
         {/* WhatsApp contact + page translation. This comment used to read "translation +
             read-aloud, public pages only, and deliberately not on the authenticated
             dashboard" and both halves are now wrong, which is why it is rewritten rather

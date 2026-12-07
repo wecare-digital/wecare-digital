@@ -742,7 +742,7 @@ const ContactLocation: React.FC = () => {
            NO BACKTICKS IN THIS COMMENT: styled-jsx template literal. */
         .cl-card{
           position:absolute;top:16px;inset-inline-start:16px;z-index:1;
-          max-width:calc(100% - 32px);
+          box-sizing:border-box;min-width:0;max-width:calc(100% - 32px);
           padding:14px 18px;
           border:2px solid #d1f470;border-radius:14px;
           background:#fff;
@@ -750,8 +750,8 @@ const ContactLocation: React.FC = () => {
         }
         /* Card-heading rung at its small end: 19px/700. Smaller than the 22px used on the
            page's own cards because this one overlays a map and must not dominate it. */
-        .cl-card-name{margin:0 0 4px;font-size:19px;font-weight:700;letter-spacing:-.25px;line-height:1.2;color:var(--public-brand-green)}
-        .cl-card-addr{margin:0;font-size:15px;font-weight:400;line-height:1.4;color:var(--public-muted)}
+        .cl-card-name{margin:0 0 4px;font-size:var(--public-data-size);font-weight:var(--public-card-weight);letter-spacing:var(--public-card-tracking);line-height:var(--public-card-leading);color:var(--public-heading);overflow-wrap:anywhere}
+        .cl-card-addr{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
 
         /* The live row. Separated by the site's 1px static hairline rather than extra space,
            so it reads as a second kind of information instead of a loose afterthought. */
@@ -767,10 +767,10 @@ const ContactLocation: React.FC = () => {
           display:inline-flex;align-items:baseline;gap:5px;
           padding:4px 9px;border-radius:10px;
           background:var(--public-lime-tint);
-          white-space:nowrap;
+          min-width:0;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;
         }
         /* Uppercase micro-label, same 12px/700/.08em as every eyebrow on the site. */
-        .cl-chip-k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(0,0,0,.72)}
+        .cl-chip-k{font-size:var(--public-meta-size);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--public-muted)}
         /* tabular-nums keeps the clock from shifting width as the digits change, which is
            what makes a ticking time look like a bug. */
         .cl-chip-v{font-size:16px;font-weight:700;letter-spacing:-.1px;color:var(--public-brand-green);font-variant-numeric:tabular-nums}

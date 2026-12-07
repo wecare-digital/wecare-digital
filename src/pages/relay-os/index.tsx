@@ -891,7 +891,7 @@ response = requests.post(
           .section-header p{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0;text-align:center;width:100%}
           
           /* Touchpoint Section */
-          .touchpoint{padding:60px 0;background:#fff}
+          .touchpoint{padding:calc(var(--public-hero-section-gap) / 2) 0;background:var(--public-bg)}
           /* Grid, not wrapped flex, so the six use cases land 3 + 3 deterministically.
              Under flex with a 700px cap they broke 4 + 2 — the first row fitted four
              pills at ~607px and the fifth pushed past the cap — which reads as a wrap
@@ -920,7 +920,7 @@ response = requests.post(
           .pill:hover{border-color:var(--public-brand-lime);color:var(--public-brand-green);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
           
           /* API Section */
-          .api{padding:60px 24px;max-width:var(--public-content-max);margin:0 auto;background:#fff}
+          .api{padding:calc(var(--public-hero-section-gap) / 2) var(--public-responsive-gutter);max-width:var(--public-content-max);margin:0 auto;background:var(--public-bg)}
           /* start, not center. The left column is ~200px tall against a ~360px code
              panel, so centring dropped the heading roughly 80px below the panel's top
              edge and the text read as floating rather than as the other half of a pair.
@@ -979,7 +979,7 @@ response = requests.post(
           .api-step-body{min-width:0}
           /* Card-heading rung (22px/700), one step below the section h2 in the same
              column, so the outline is h2 -> h3 with no skipped level. */
-          .api-step-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:0 0 6px}
+          .api-step-title{font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:0 0 6px}
           /* Supporting line uses the same 20px body rung as Home. */
           .api-step-line{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);margin:0}          /* Buy block: one ProductBuyBox checkout, then SKU/policy. */
           .api-steps-buy{max-width:700px}
@@ -1152,11 +1152,11 @@ response = requests.post(
             
             .section-header{padding:0 20px}
 
-            .touchpoint{padding:50px 0}
+            .touchpoint{padding:calc(var(--public-hero-section-gap) / 2) 0}
             .usecase-pills{gap:10px}
             .pill{padding:12px 22px}
             
-            .api{padding:50px 20px}
+            .api{padding:calc(var(--public-hero-section-gap) / 2) var(--public-responsive-gutter)}
             .api-grid{grid-template-columns:1fr;gap:36px;text-align:start}
             .api-info h2{text-align:start}
             .api-desc{max-width:100%;text-align:start}

@@ -27,16 +27,13 @@ const PublicPolicyDetails: React.FC = () => {
           width:100%;
           max-width:var(--public-content-max);
           margin:0 auto;
-          padding:0 var(--public-responsive-gutter) 48px;
+          padding:0 var(--public-responsive-gutter) var(--public-page-bottom);
           padding-left:var(--public-safe-gutter-left);padding-right:var(--public-safe-gutter-right);
           box-sizing:border-box;
           font-family:var(--font-sans);
           color:var(--public-text);
         }
         .public-policy-inner{width:100%;max-width:var(--public-reading-max)}
-        @media(max-width:767px){
-          .public-policy-tail{padding-bottom:40px}
-        }
       `}</style>
     </section>
   );

@@ -223,7 +223,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
              met (.pdp-cta is var(--public-cta-height)=52px >= 44px) and the notch inset is owned
              upstream by Header/Layout, so this unit is containment-only, matching how the home
              unit carried no inline --safe-top/--tap-min. */
-          .pdp{max-width:min(700px,100%);min-width:0;overflow-wrap:anywhere}
+          .pdp{max-width:min(var(--public-reading-max),100%);min-width:0;overflow-wrap:anywhere}
           .pdp-h2{
             font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
             letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:0 0 22px;
@@ -239,7 +239,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
           /* min-width:0 on the flex row + its text column lets a long heading/body wrap instead
              of widening the row; the numbered marker keeps its fixed 34px via flex:0 0 auto. */
           .pdp-point{display:flex;gap:16px;align-items:flex-start;min-width:0}
-          .pdp-detail-tools{margin-top:32px;min-width:0}
+          .pdp-detail-tools{margin-top:var(--public-hero-section-gap);min-width:0}
           .pdp-detail-tool{min-width:0}
           .pdp-tool-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:var(--public-brand-green);text-decoration:underline;overflow-wrap:anywhere}
           .pdp-tool-link:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
