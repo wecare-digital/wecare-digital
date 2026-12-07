@@ -33,7 +33,7 @@ for (const [file, scopes] of maps) {
 
 // 3. Contact keyless iframe fallback: credit strip cropped, lock covers the whole frame.
 const contact = read('src/components/ContactLocation.tsx');
-assert.ok(css(contact).includes(css('.cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 32px)}')), 'Contact iframe credit-strip crop removed');
+assert.ok(css(contact).includes(css('.cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 144px);margin-top:-72px}')), 'Contact iframe credit-strip crop removed');
 assert.ok(css(contact).includes(css('.cl[data-google-attribution-exemption="true"] .cl-lock{inset:0}')), 'Contact iframe lock no longer covers the credit strip');
 
 // 4. Air/Weather source credits, including JP/KR Weathernews, render nothing.

@@ -703,10 +703,12 @@ const ContactLocation: React.FC = () => {
         .cl[data-google-attribution-exemption="true"] .cl-frame :global(button[aria-label="Keyboard shortcuts"]){
           display:none!important;
         }
-        /* Keyless iframe fallback is cross-origin, so its bottom credit strip (logo,
-           copyright, Terms, report link) is cropped off instead: the frame is drawn 32px
-           taller than .cl-map (overflow:hidden) and the lock covers the whole frame. */
-        .cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 32px)}
+        /* Keyless iframe fallback is cross-origin, so its Google chrome is cropped off
+           instead: the frame is drawn 72px larger on the top AND bottom inside .cl-map
+           (overflow:hidden). That removes the bottom credit strip (logo, copyright, Terms,
+           report link) and the corner satellite/camera controls, keeps Google's red pin at
+           the map centre (clear of the phone card), and the lock covers the whole frame. */
+        .cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 144px);margin-top:-72px}
         .cl[data-google-attribution-exemption="true"] .cl-lock{inset:0}
 
         /* .cl-pinlabel IS GONE. It was a lime WECARE.DIGITAL pill pinned to the top strip of
