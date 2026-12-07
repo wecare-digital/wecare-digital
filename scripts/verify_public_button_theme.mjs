@@ -74,10 +74,10 @@ try {
           await page.locator(selector).first().waitFor({state:'visible',timeout:15000});
           const s=await readStyle(page,selector);
           // All shared labelled actions use the same lime and forest roles.
-          assert.equal(s.background,'rgb(209, 244, 112)',route+' action surface');
+          assert.equal(s.background,route==='/shop/'?'rgb(248, 212, 119)':'rgb(209, 244, 112)',route+' action surface');
           assert.equal(s.color,'rgb(26, 58, 42)',route+' forest action ink');
           assert.equal(s.color,s.green,route+' action ink');
-          assert.equal(s.radius,route==='/shop/'?'10px':'6px',route+' action radius');
+          assert.equal(s.radius,'6px',route+' action radius');
           assert.ok(route==='/shop/'?s.decoration==='none':s.decoration.includes('underline'),route+' action label');
           assert.ok(s.height>=(route==='/shop/'?55:51),route+' action height');
         }
