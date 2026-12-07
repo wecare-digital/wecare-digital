@@ -5,7 +5,8 @@ import type { BlogCard } from './public-blog';
  */
 let pending: Promise<BlogCard[]> | undefined;
 let cached: BlogCard[] | undefined;
-export function loadBlogCardIndex(): Promise<BlogCard[]> {
+export function loadBlogCardIndex( refresh = false ): Promise<BlogCard[]> {
+  if ( refresh ) cached = undefined;
   if ( cached ) return Promise.resolve( cached );
   if ( !pending ) {
     pending = fetch( '/blog/search-index.json', { headers: { Accept: 'application/json' } } )
