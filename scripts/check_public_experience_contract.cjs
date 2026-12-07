@@ -114,6 +114,7 @@ const sharedHero = read('src/components/RotatingHero.tsx');
 const sharedPill = read('src/components/RotatingPill.tsx');
 assert.ok(sharedHero.includes('<div className="rh-layout">') && (sharedHero.match(/phase="final"/g) || []).length === 3 && !/setPhase|animateEntrance|is-armed|rh-eyebrow-enter/.test(sharedHero), 'Every shared public hero stays settled after hydration');
 assert.ok(sharedPill.includes("phase?: 'final'") && !/is-armed|is-shown|rp-mark::before/.test(sharedPill) && sharedPill.includes('createHeroRotationClock'), 'The shared pill cannot reintroduce a white shutter; continuous rotation is retained');
+assert.doesNotMatch(read('src/components/public/ClosingBand.tsx'), /IntersectionObserver|is-armed|opacity:0|pointer-events:none/, 'Public closing text and actions cannot wait for a scroll reveal');
 assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
 
 assert.ok(menuAccess.includes('legacyPublicMenuRedirectScript') && read('src/pages/_document.tsx').includes("__NEXT_DATA__.page === '/auth'"), 'Exact legacy public menu links redirect before Auth hydration');

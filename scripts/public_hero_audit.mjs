@@ -4,7 +4,7 @@ export async function installHeroEntranceTrace(page) {
   await page.addInitScript(() => {
     const trace = [];
     Object.defineProperty(window, '__wcHeroEntranceTrace', {value: trace});
-    const armed = '.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed';
+    const armed = '.home-head .rp-mark.is-armed,.rh-layout.is-armed,.rh-layout .rp-mark.is-armed,.cb.is-armed';
     const record = node => {
       if (!(node instanceof Element)) return;
       if (node.matches(armed) || node.querySelector(armed)) trace.push('armed hero');
@@ -12,7 +12,7 @@ export async function installHeroEntranceTrace(page) {
     new MutationObserver(records => {
       for (const entry of records) {
         if (entry.type === 'attributes' && entry.target instanceof Element &&
-            entry.target.matches('.rh-layout,.home-head .rp-mark,.rh-layout .rp-mark') &&
+            entry.target.matches('.rh-layout,.home-head .rp-mark,.rh-layout .rp-mark,.cb') &&
             (entry.target.classList.contains('is-armed') || entry.oldValue?.split(/\s+/).includes('is-armed'))) trace.push('hero class rearmed');
         for (const node of entry.addedNodes) record(node);
       }
@@ -24,11 +24,15 @@ export async function installHeroEntranceTrace(page) {
 export async function heroEntranceIssues(page) {
   return page.evaluate(() => {
     if (!Array.isArray(window.__wcHeroEntranceTrace)) return ['Missing first-paint hero trace'];
-    if (window.__wcHeroEntranceTrace.length || document.querySelector('.rh-layout.is-armed,.home-head .rp-mark.is-armed,.rh-layout .rp-mark.is-armed')) return ['Hero replayed an entrance after first paint'];
+    if (window.__wcHeroEntranceTrace.length || document.querySelector('.rh-layout.is-armed,.home-head .rp-mark.is-armed,.rh-layout .rp-mark.is-armed,.cb.is-armed')) return ['Hero or closing panel replayed an entrance after first paint'];
     const issues = [];
     for (const dot of document.querySelectorAll('.home-head .rp-mark-dot,.rh-layout .rp-mark-dot')) {
       const style = getComputedStyle(dot);
       if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || dot.getBoundingClientRect().width <= 0) issues.push('Hero dot not fully visible');
+    }
+    for (const action of document.querySelectorAll('.cb .cb-cta,.cb .cb-points li')) {
+      const style = getComputedStyle(action);
+      if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || style.pointerEvents === 'none') issues.push('Closing content or action hidden pending reveal');
     }
     return issues;
   });
