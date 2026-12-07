@@ -1539,7 +1539,14 @@ async function verifyMenuAuthentication() {
           await page.getByRole('button',{name:'Open navigation',exact:true}).click();
           const nav=page.getByRole('navigation',{name:'Public navigation'});
           await nav.getByRole('searchbox',{name:'Search navigation'}).fill(label);
-          await nav.getByRole('link',{name:label,exact:true}).click();
+          const href={Visa:'/elsewhere/visa/',Home:'/',Orders:'/orders/'}[label];
+          assert.ok(href,'Known synthetic menu target');
+          const result=nav.locator('.nav-results a[href="'+href+'"]');
+          await result.waitFor({state:'visible'});
+          assert.equal(await result.count(),1,'Unique canonical search result');
+          assert.equal((await result.locator('.nav-result-title').textContent()).trim(),label);
+          assert.equal(await result.getAttribute('aria-labelledby'),await result.locator('.nav-result-title').getAttribute('id'));
+          await result.click();
         };
         const home=()=>page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
         const expectGate=async(target,backend)=>{
