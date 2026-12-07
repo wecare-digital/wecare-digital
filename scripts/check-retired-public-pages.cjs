@@ -219,6 +219,9 @@ const serviceConfig = fs.readFileSync(path.join(root, 'src/config/services.ts'),
 if (/path:'\/(?:submit-request|request-amendment|drop-docs|request-pickup|vault)\/'/.test(serviceConfig)) {
   failures.push('Staff service navigation still references retired public routes');
 }
+if (!listingGenerator.includes('if r.get("slug") in ORDER_HUB_SERVICE_SLUGS') || !listingGenerator.includes('Orders-only services cannot enter public publication')) {
+  failures.push('Orders-only services require a fail-closed publication guard independent of snapshot order');
+}
 const shelfOrder = listingGenerator.split('SHELF_ORDER: tuple[str, ...] = (')[1]
   ?.split('OFF_SHELF_SLUGS:')[0] || '';
 for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {

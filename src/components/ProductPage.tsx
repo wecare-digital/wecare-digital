@@ -154,6 +154,20 @@ const ProductPage: React.FC<ProductPageProps> = ( {
           ) ) }
         </ul>
 
+        { !!product.detailTools?.length && (
+          <section className="pdp-detail-tools" aria-label="Product tools">
+            <h2 className="pdp-h2">Free tools</h2>
+            <ul className="pdp-points">
+              { product.detailTools.map(tool => (
+                <li key={tool.href} className="pdp-detail-tool">
+                  <h3 className="pdp-point-t"><a className="pdp-tool-link" href={tool.href}>{tool.label}</a></h3>
+                  <p className="pdp-p">{tool.description}</p>
+                </li>
+              )) }
+            </ul>
+          </section>
+        ) }
+
         {/* Non-commerce routes keep their route-specific conversation CTA. Commerce routes pass
             belowCta, which suppresses this row entirely so the route has only one Checkout action.
             A second non-commerce CTA remains supported for the few routes that explicitly define it. */}
@@ -222,6 +236,10 @@ const ProductPage: React.FC<ProductPageProps> = ( {
           /* min-width:0 on the flex row + its text column lets a long heading/body wrap instead
              of widening the row; the numbered marker keeps its fixed 34px via flex:0 0 auto. */
           .pdp-point{display:flex;gap:16px;align-items:flex-start;min-width:0}
+          .pdp-detail-tools{margin-top:32px;min-width:0}
+          .pdp-detail-tool{min-width:0}
+          .pdp-tool-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:var(--public-brand-green);text-decoration:underline;overflow-wrap:anywhere}
+          .pdp-tool-link:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
           .pdp-point>div{min-width:0}
           /* The .22 lime tint: the contract's quiet treatment, right for a counter that
              labels rather than acts. Full-strength lime is reserved for the CTA below. */

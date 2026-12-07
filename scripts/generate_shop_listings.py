@@ -32,8 +32,9 @@ FAIL-CLOSED RULES
 * Artwork must use a canonical `secure/d/public/catalog-deploy/catalog/products/` key delivered
   through `/api/catalog-media/<same filename>`. An imageless product is listed only when it is
   explicitly kept off the image shelf (`OFF_SHELF_SLUGS`).
-* Every listed slug needs a deliberate place in `SHELF_ORDER`, which mirrors the approved
-  artwork manifest order (`catalog/catalog-v3-final-manifest.json`).
+* The website menu determines the visible shelf, not this metadata snapshot's order.
+  Newly eligible products need no manual ordering entry; preserve existing canonical SKU,
+  price, approved artwork and retired-service publication guards.
 """
 from __future__ import annotations
 
@@ -58,7 +59,7 @@ ORIGIN = "https://wecare.digital"
 CANONICAL_IMAGE_PREFIX = "secure/d/public/catalog-deploy/catalog/products/"
 CATALOG_MEDIA_BASE = f"{ORIGIN}/api/catalog-media/"
 
-#: Approved shelf order: the artwork manifest's `order`, then imageless off-shelf rows.
+#: Stable historical snapshot serialization order only, not the visible Shop order.
 SHELF_ORDER: tuple[str, ...] = (
     "grahak-os", "vayulok", "sehat",
     "elsewhere-visa", "elsewhere-trip", "elsewhere-activities",
@@ -87,8 +88,8 @@ OFF_SHELF_SLUGS: frozenset[str] = frozenset({"contribute"})
 RETIRED_PUBLIC_SLUGS: frozenset[str] = frozenset({"niji-setu"})
 
 # These remain active paid-service identities for Orders, not standalone pages.
-# They are intentionally absent from SHELF_ORDER. Re-enabling websiteEnabled
-# alone must fail publication rather than recreate an old Shop entry.
+# Re-enabling websiteEnabled alone must fail publication rather than recreate
+# an old Shop entry, regardless of snapshot serialization order.
 # Keep the defensive Orders URL mapping for any reviewed future migration.
 ORDER_HUB_SERVICE_SLUGS: frozenset[str] = frozenset({
     "submit-request", "request-amendment", "drop-docs", "vault",
@@ -329,6 +330,13 @@ def render(listings: list[dict[str, Any]]) -> str:
     return HEADER + "".join(lines) + FOOTER
 
 
+def snapshot_order_key(slug: str) -> tuple[int, str]:
+    """New eligible products serialize deterministically without a manual shelf slot."""
+    if slug == "contribute":
+        return (len(SHELF_ORDER) + 1, slug)
+    return (SHELF_ORDER.index(slug), slug) if slug in SHELF_ORDER else (len(SHELF_ORDER), slug)
+
+
 def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[str]]:
     validate_catalogue_skus(rows)
     projection = load_projection()
@@ -336,15 +344,15 @@ def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[s
               and r.get("slug") not in RETIRED_PUBLIC_SLUGS]
     skipped = [f"{r.get('slug')} (status={r.get('status')}, websiteEnabled={r.get('websiteEnabled')})"
                for r in rows if r not in listed]
-    unplaced = sorted(str(r.get("slug")) for r in listed if r.get("slug") not in SHELF_ORDER)
-    if unplaced:
-        raise ProjectionError(f"add a deliberate SHELF_ORDER place for: {', '.join(unplaced)}")
+    order_services = sorted(str(r.get("slug")) for r in listed if r.get("slug") in ORDER_HUB_SERVICE_SLUGS)
+    if order_services:
+        raise ProjectionError(f"Orders-only services cannot enter public publication: {', '.join(order_services)}")
     slugs = [str(r.get("slug")) for r in listed]
     if len(set(slugs)) != len(slugs):
         raise ProjectionError("duplicate slugs among listed products")
     if "page" in slugs:
         raise ProjectionError("a product slugged 'page' would collide with /shop/page/N/")
-    listed.sort(key=lambda r: SHELF_ORDER.index(str(r.get("slug"))))
+    listed.sort(key=lambda r: snapshot_order_key(str(r.get("slug"))))
     listings = [listing_for(row, projection) for row in listed]
     # Retain the exact canonical SKU even when a separate displaySku is published.
     for row, listing in zip(listed, listings):

@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from generate_shop_listings import ProjectionError, validate_catalogue_skus
+from generate_shop_listings import ProjectionError, validate_catalogue_skus, snapshot_order_key, build
 
 ROOT = Path(__file__).resolve().parents[1]
 plan = json.loads((ROOT / "scripts/catalogue_display_sku_migration.json").read_text())
@@ -41,3 +41,12 @@ for x in plan:
         assert (x["slug"], x["canonicalSku"], x["displaySku"]) in entries
 assert "listing.displaySku || listing.sku" in (ROOT / "src/components/ShopListingView.tsx").read_text()
 print("PASS: eight-character display SKUs, collision guards, canonical identities preserved")
+
+assert sorted(["contribute","future-z","grahak-os","future-a"], key=snapshot_order_key) == ["grahak-os","future-a","future-z","contribute"]
+try:
+    build([{"id":"test-order","slug":"submit-request","status":"active","websiteEnabled":True,"variants":[{"sku":"ORDTEST1","priceMinor":100}]}])
+except ProjectionError as exc:
+    assert "Orders-only services" in str(exc), str(exc)
+else:
+    raise AssertionError("Orders-only service unexpectedly enabled for public publication")
+print("PASS: future publication order is automatic; Orders-only publication stays blocked")

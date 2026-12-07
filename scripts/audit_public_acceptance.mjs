@@ -433,6 +433,35 @@ try {
       }));
       if (result.policySurfaces.some(s=>!s.forcedColors&&s.background!=='rgb(227, 247, 163)'))
         result.failures.push('Policy details pale-lime background mismatch: '+JSON.stringify(result.policySurfaces));
+      if (route.path === '/shop/') {
+        stage = 'shop-menu-and-sku';
+        const shop=await page.evaluate(()=>{
+          const cards=[...document.querySelectorAll('.shop-grid .shop-card')].map(el=>({
+            href:el.querySelector('.shop-card-action')?.getAttribute('href')||null,
+            sku:el.getAttribute('data-shop-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent||null,
+            fill:getComputedStyle(el).backgroundColor,accent:el.querySelector('.shop-card-action')?getComputedStyle(el.querySelector('.shop-card-action')).backgroundColor:null,
+          }));
+          const menu=[...document.querySelectorAll('.nav-group')].flatMap(group=>{
+            const heading=group.querySelector(':scope > .nav-group-label')?.textContent?.trim();
+            if(!['Products','Request','Refer & Earn'].includes(heading))return [];
+            return [...group.querySelectorAll('a.nav-item')].filter(a=>a.querySelector('.nav-item-label')?.textContent?.trim()!=='Contribute').map(a=>a.getAttribute('href')).filter(href=>href?.startsWith('/')&&!href.startsWith('//')&&href!=='/shop/contribute/');
+          });
+          return {cards,menu:[...new Set(menu)]};
+        });
+        const fills=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
+        const accents=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
+        result.shopCatalogue={count:shop.cards.length,menuCount:shop.menu.length,skuCount:shop.cards.filter(c=>c.sku).length};
+        if (!shop.menu.length||JSON.stringify(shop.cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href))!==JSON.stringify(shop.menu))result.failures.push('Shop differs from product/request/partner menu order');
+        if (shop.cards.at(-1)?.href!=='/shop/contribute/'||shop.cards.filter(c=>c.href==='/shop/contribute/').length!==1)result.failures.push('Contribute must be unique and last');
+        if(shop.cards.filter(c=>c.href==='/atmos/mattercount/').length!==1||shop.cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'))result.failures.push('MatterCount must be one parent card, not separate tool cards');
+        if(shop.cards.some((c,i)=>c.fill!==fills[i%5]||(c.href&&c.accent!==accents[i%5])))result.failures.push('Shop five-colour sequence is interrupted');
+        if(shop.cards.some(c=>c.visibleSku!==c.sku||(c.sku&&!/^[A-Z0-9]{8}$/.test(c.sku))))result.failures.push('Shop visible SKU differs from authoritative display SKU');
+      }
+      if(route.path==='/atmos/mattercount/'){
+        const links=await page.locator('.pdp-detail-tools .pdp-tool-link').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href')));
+        const expected=['energy-calculator','permit-tracker','scope-1-2-inventory','cbam-supplier-pack'].map(slug=>'/atmos/mattercount/'+slug+'/');
+        if(JSON.stringify(links)!==JSON.stringify(expected))result.failures.push('MatterCount parent lacks its four detail tool links');
+      }
       stage = 'hero-layout';
       if (profile.hinge) {
         result.hinge = await page.evaluate(() => ({segments:matchMedia('(horizontal-viewport-segments: 2)').matches, width:innerWidth}));

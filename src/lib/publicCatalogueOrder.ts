@@ -1,5 +1,6 @@
 import type { NavColumn, NavLink } from './publicNavigation';
 import type { ShopListing } from '../content/shopProducts';
+import { isMatterCountToolPath } from '../content/mattercountTools.ts';
 
 export type ShopDisplayListing = ShopListing & {
   discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' | 'Sign-in required';
@@ -19,9 +20,16 @@ export function pinContributionLast(rows: readonly ShopDisplayListing[]): ShopDi
   return [...rows.filter(row => !isContribution(row)), ...rows.filter(isContribution)];
 }
 
+/** Apply the approved repeating palette to the final, unfiltered shelf.
+ * Insertion/removal/reordering recomputes every subsequent slot. Search may
+ * reuse the resulting map so a matched product retains its current colour. */
+export function cataloguePaletteBySlug<T>(rows: readonly ShopDisplayListing[], palette: readonly T[]): Map<string,T> {
+  return palette.length ? new Map(rows.map((row,index) => [row.slug,palette[index % palette.length]] as const)) : new Map<string,T>();
+}
+
 /** The Header navigation is the discovery/order authority; catalogue records
- * supply metadata only. Explicit Shop-only children are declared beside their
- * menu parent. Removing a menu entry must not reintroduce it as a loose record. */
+ * supply metadata only. Detail tools stay on their parent product page, and
+ * removing a menu entry must not reintroduce it as a loose record. */
 export function buildPublicShopShelf(
   columns: readonly NavColumn[],
   commerce: readonly ShopDisplayListing[],
@@ -34,7 +42,7 @@ export function buildPublicShopShelf(
   const knownSlugs = new Set(commerce.map(row => row.slug));
   const known = [...commerce, ...discovery.filter(row => !knownSlugs.has(row.slug) && !knownPaths.has(keyFor(row.href)))];
   const add = (row: ShopDisplayListing) => {
-    if (seen.has(row.slug) || isContribution(row)) return;
+    if (seen.has(row.slug) || isContribution(row) || isMatterCountToolPath(row.href)) return;
     seen.add(row.slug);
     result.push(row);
   };
@@ -44,18 +52,12 @@ export function buildPublicShopShelf(
       for (const link of section.links) roots.push({link,request:section.heading === 'Request'});
     }
   }
-  const menuPaths = new Set<string>();
-  const collect = (link: NavLink) => {
-    if (link.href && !link.external) menuPaths.add(keyFor(resolveHref(link.label,link.href)));
-    for (const child of link.children || []) collect(child);
-  };
-  roots.forEach(({link})=>collect(link));
   const visit = (link: NavLink, family: string[], request: boolean) => {
     if (link.href && !link.external && link.href.startsWith('/') && !link.href.startsWith('//')) {
       const href = resolveHref(link.label, link.href);
       const key = keyFor(href);
       // Contribute always uses the existing detail page, never a menu checkout link.
-      if (key !== '/shop/contribute' && link.label !== 'Contribute') {
+      if (key !== '/shop/contribute' && link.label !== 'Contribute' && !isMatterCountToolPath(href)) {
         const matches = known.filter(row => keyFor(row.href) === key && !isContribution(row));
         if (matches.length) matches.forEach(add);
         else add({
@@ -68,11 +70,6 @@ export function buildPublicShopShelf(
     }
     const nextFamily = [...family,link.label];
     for (const child of link.children || []) visit(child, nextFamily, request);
-    // If a Shop-only tool is promoted to the visible menu, its visible menu
-    // position wins. No path-prefix scan of stale records or removed children.
-    for (const child of link.shopChildren || []) {
-      if (!child.href || !menuPaths.has(keyFor(resolveHref(child.label, child.href)))) visit(child, nextFamily, request);
-    }
     // Retired non-navigable identity retained only while its family is in the menu.
     if (link.shopIdentitySlug) {
       const identity = known.find(row => row.slug === link.shopIdentitySlug);

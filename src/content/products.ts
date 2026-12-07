@@ -83,6 +83,8 @@ export interface ProductDef {
   sectionHeading: string;
   lead: string;
   points: ProductPoint[];
+  /** Free tools linked on their parent detail page, never standalone Shop cards. */
+  detailTools?: readonly {label:string;href:string;description:string}[];
   /** Boundary statement, where the service is regulated or easily misread. */
   note?: string;
   ctaLabel: string;
