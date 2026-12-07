@@ -91,7 +91,7 @@ export const PAGE_SEO = {
   },
   contacts: {
     title: 'Contacts - Customer Management',
-    description: 'Manage your customer contacts. Import, export, search and organize contacts for WhatsApp, SMS, and Email campaigns.',
+    description: 'Manage your customer contacts. Import, export, search and organise contacts for WhatsApp, SMS, and Email campaigns.',
   },
   whatsapp: {
     title: 'WhatsApp Messaging - Business API',
@@ -134,11 +134,11 @@ export const PAGE_SEO = {
   },
   documents: {
     title: 'Drop Docs - Document Management',
-    description: 'Manage customer-uploaded documents. Review, approve, and organize prescriptions, IDs, and other files.',
+    description: 'Manage customer-uploaded documents. Review, approve, and organise prescriptions, IDs, and other files.',
   },
   faq: {
     title: 'FAQ Management',
-    description: 'Manage frequently asked questions. Create, edit, and organize FAQ entries by category.',
+    description: 'Manage frequently asked questions. Create, edit, and organise FAQ entries by category.',
   },
   appointments: {
     title: 'Appointments - Schedule Management',

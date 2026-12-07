@@ -326,9 +326,9 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
                 </label>
                 <div className={styles.twoColumns}>
                   <label className={styles.field}>
-                    <span>Organization <em>Optional</em></span>
+                    <span>Organisation <em>Optional</em></span>
                     <input value={organization} onChange={e => { setOrganization(e.target.value); setError(''); }}
-                      maxLength={200} placeholder="Company or organization" />
+                      maxLength={200} placeholder="Company or organisation" />
                   </label>
                   <label className={styles.field}>
                     <span>Job title <em>Optional</em></span>
@@ -385,7 +385,7 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
                     {editing && contact?.whatsappIdentities?.['125951953587391']?.bsuid && <><dt>Manish Agarwal BSUID (read-only)</dt><dd>{contact.whatsappIdentities['125951953587391'].bsuid}</dd></>}
                     {editing && contact?.username && <><dt>Meta username (read-only)</dt><dd>{contact.username}</dd></>}
                     {username.trim() && <><dt>Profile username</dt><dd>{username.trim()}</dd></>}
-                    {organization.trim() && <><dt>Organization</dt><dd>{organization.trim()}</dd></>}
+                    {organization.trim() && <><dt>Organisation</dt><dd>{organization.trim()}</dd></>}
                     {jobTitle.trim() && <><dt>Job title</dt><dd>{jobTitle.trim()}</dd></>}
                   </dl>
                 </div>
