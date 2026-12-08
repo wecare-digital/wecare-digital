@@ -38,12 +38,12 @@
 }
 :root:has([data-public-auth-button-theme="active"]) input:is([type="checkbox"],[type="radio"]):not(:where([data-ui-raw],[data-public-ui],.amplify-input,.gm-style *)) {
   --control-box: 20px;
-  --control-border-focus: var(--public-brand-green);
+  --control-border-focus: var(--public-control-focus);
   --focus-ring: 0 0 0 2px var(--public-brand-green);
   flex-shrink: 0;
 }
 :root:has([data-public-auth-button-theme="active"]) input:is([type="checkbox"],[type="radio"]):not(:where([data-ui-raw],[data-public-ui],.amplify-input,.gm-style *)):focus-visible {
-  outline: 2px solid var(--public-brand-green);
+  outline: 2px solid var(--public-control-focus);
   outline-offset: 3px;
 }
 
@@ -509,7 +509,7 @@
   box-shadow: none;
 }
 :root:has([data-public-auth-button-theme="active"]) .public-checkout-select .ui-select-option[data-active="true"]:not([aria-disabled="true"]) {
-  outline: 1px solid var(--public-brand-green);
+  outline: 1px solid var(--public-control-focus);
   outline-offset: -2px;
 }
 .public-checkout-select .public-select-search {
@@ -609,7 +609,7 @@
   text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:focus-visible {
-  outline: var(--public-form-focus-width) solid var(--public-brand-green); outline-offset: 2px; box-shadow: none;
+  outline: var(--public-form-focus-width) solid var(--public-control-focus); outline-offset: 2px; box-shadow: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:disabled { opacity: .65; cursor: not-allowed; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) input[type="file"][data-public-file-field]:disabled::file-selector-button { cursor: not-allowed; }
@@ -623,7 +623,7 @@
   max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region]:focus-visible {
-  outline: var(--public-focus-ring) solid var(--public-brand-green); outline-offset: 3px;
+  outline: var(--public-focus-ring) solid var(--public-control-focus); outline-offset: 3px;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table="standard"] {
   width: 100%; border-collapse: collapse; color: var(--public-body);

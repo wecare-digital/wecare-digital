@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const root = path.resolve(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
+const file = path.join(root,'src/lib/orderActionRoute.ts');
+const code = require('esbuild').buildSync({entryPoints:[file],bundle:true,platform:'node',format:'cjs',write:false,logLevel:'silent'}).outputFiles[0].text;
+const mod = new Module(file,module);
+mod.filename=file;mod.paths=Module._nodeModulePaths(path.dirname(file));mod._compile(code,file);
+const {requestHref,parseRequestSelection,requestSignInHref,needsOrder}=mod.exports;
+for (const action of ['subscribe','customer-information']) {
+  const href=requestHref({action});
+  assert.equal(href,'/orders/request/#action='+action);
+  assert.deepEqual(parseRequestSelection(new URL(href,'https://wecare.digital').hash),{action});
+  assert.equal(needsOrder(action),false);
+  assert.equal(requestSignInHref({action}),'/auth?return=/orders/#action='+action);
+  for(const extra of ['&order=ORD12345','&invoice=abc','&ref=abc','&action=subscribe','&phone=123','&return=https://example.com'])assert.equal(parseRequestSelection('#action='+action+extra),null);
+}
+const share=read('src/components/PublicShare.tsx');
+assert.ok(share.includes("href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
+assert.ok(share.includes('border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-forest-ink)')&&share.includes("[aria-expanded='true'] .ps-tip"),'Lime tooltip visible when open');
+const actions=read('src/components/orders/CustomerAccountActions.tsx');
+assert.ok(actions.includes("requestHref( { action: 'subscribe' } )")&&actions.includes("requestHref( { action: 'customer-information' } )")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');
+assert.ok(actions.includes('min-height:44px')&&actions.includes('outline:2px solid var(--public-control-focus)')&&actions.includes('forced-colors:active'),'Accessible account navigation');
+const orders=read('src/components/orders/OrdersPage.tsx');
+const request=read('src/pages/orders/request.tsx');
+assert.ok(orders.includes('<CustomerAccountActions />')&&request.includes('<CustomerAccountActions active={ selection?.action } />'),'Both authenticated pages expose account actions');
+assert.ok(request.indexOf('if ( !resolved ) return')<request.indexOf('<CustomerAccountActions active='),'No private actions before session resolution');
+assert.ok(request.includes('requestSignInHref( selection )')&&request.includes("if ( !session )"),'Existing session and return gates retained');
+const form=read('src/components/orders/OrderServiceForm.tsx');
+assert.ok(form.includes("action === 'subscribe' || action === 'customer-information'")&&form.includes("editing={ action === 'customer-information' }")&&form.includes("Authorization: 'Bearer ' + token")&&form.includes("body: '{}'")&&form.includes("onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
+assert.ok(!form.includes('sendProfileUpdate'),'Opening profile does not initiate WhatsApp message');
+console.log('Public customer account navigation, tooltip and auth contracts passed.');

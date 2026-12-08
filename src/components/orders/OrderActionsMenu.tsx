@@ -74,7 +74,7 @@ const SHIPMENT_ACTIONS: readonly Action[] = [
 const OTHER_ACTIONS: readonly Action[] = [
   { label: 'Leave Review', subtitle: 'Share feedback', href: CUSTOMER_MENU_HREFS['leave-review'],
     icon: 'review', keywords: 'review feedback rating' },
-  { label: 'Subscribe', subtitle: 'Update your profile', href: CUSTOMER_MENU_HREFS.subscribe,
+  { label: 'Subscribe', subtitle: 'Open customer details form', href: CUSTOMER_MENU_HREFS.subscribe,
     icon: 'subscribe', keywords: 'profile address account' },
   { label: 'Referral', subtitle: 'Refer & earn', href: CUSTOMER_MENU_HREFS.referral,
     icon: 'referral', keywords: 'refer referral partner earn reward' },
@@ -233,9 +233,9 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         return;
       }
       const sendAction = menuActionForLabel( action.label );
-      if ( sendAction ) {
+      if ( sendAction && onService ) {
         event.preventDefault();
-        onService?.( sendAction );
+        onService( sendAction );
       }
     }
     setOpen( false );

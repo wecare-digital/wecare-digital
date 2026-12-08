@@ -2,7 +2,7 @@ import { isOrderNumber } from './paymentVocabulary.ts';
 import { orderRequestFromHash, websiteFormFromHash, selectedOrderNumberFromHash, paidOrderServiceFromHash, selectedDropDocsOrderFromHash, selectedDueInvoiceFromHash } from './orderRequestSelection.ts';
 
 export const REQUEST_PATH = '/orders/request/';
-export const REQUEST_ACTIONS = ['submit-request', 'request-amendment', 'drop-docs', 'vault', 'shipments-track', 'request-pickup', 'leave-review', 'subscribe', 'referral', 'view-response', 'review-pay', 'contribute', 'invoice'] as const;
+export const REQUEST_ACTIONS = ['submit-request', 'request-amendment', 'drop-docs', 'vault', 'shipments-track', 'request-pickup', 'leave-review', 'subscribe', 'customer-information', 'referral', 'view-response', 'review-pay', 'contribute', 'invoice'] as const;
 export type RequestAction = typeof REQUEST_ACTIONS[number];
 export type RequestSelection = { action: RequestAction; order?: string; invoice?: string; ref?: string };
 const ACTIONS = new Set<string>( REQUEST_ACTIONS );

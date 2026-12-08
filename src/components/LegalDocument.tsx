@@ -37,14 +37,16 @@ interface LegalDocumentProps {
   notice?: React.ReactNode;
 }
 
-/** Turns bare /terms/ and /privacy/ references in the text into real links. */
+/** Turns policy references and the published support email into real links. */
 const withLinks = ( text: string, keyBase: string ): React.ReactNode => {
-  const parts = text.split( /(\/terms\/|\/privacy\/)/g );
+  const parts = text.split( /(\/terms\/|\/privacy\/|one@wecare\.digital)/g );
   if ( parts.length === 1 ) return text;
   return parts.map( ( part, i ) => (
     part === '/terms/' || part === '/privacy/'
       ? <a key={ `${keyBase}-${i}` } className="lgd-inline-link" href={ part }>{ part === '/terms/' ? 'Terms of Service' : 'Privacy Policy' }</a>
-      : <React.Fragment key={ `${keyBase}-${i}` }>{ part }</React.Fragment>
+      : part === 'one@wecare.digital'
+        ? <a key={ `${keyBase}-${i}` } className="lgd-inline-link" href="mailto:one@wecare.digital">{ part }</a>
+        : <React.Fragment key={ `${keyBase}-${i}` }>{ part }</React.Fragment>
   ) );
 };
 

@@ -17,6 +17,7 @@ import { fetchOrders, type OrderRow, type OrdersResponse } from '../../lib/custo
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
+import CustomerAccountActions from './CustomerAccountActions';
 import { useCustomerDues } from './CustomerDues';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
@@ -487,13 +488,14 @@ export default function OrdersPage (): React.ReactElement {
 
           { signedIn && (
             <div className="ord-shell">
-              { /* Account details stay private; Subscribe remains in the actions menu. */ }
+              { /* Account details stay private; explicit account actions open the authenticated form. */ }
 
               { /* RIGHT: the order history. Keep the real table mounted even with zero verified rows. */ }
               <div className="ord-main">
             <section className="ord-list" aria-labelledby="ord-history" aria-busy={ view === 'loading' || checking || dues.state === 'loading' || undefined }>
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history" style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Orders</h2>
+                <CustomerAccountActions />
                 <button type="button" className="ord-account-action ord-signout"
                   aria-label="Sign out" title="Sign out" onClick={ signOut }>
                   <OrderActionIcon name="logout" />
@@ -805,15 +807,15 @@ export default function OrdersPage (): React.ReactElement {
             border-top:4px solid var(--public-brand-lime);border-radius:24px;background:var(--public-bg);
             box-shadow:0 14px 38px rgba(26,26,26,.08);
           }
-          .ord-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+          .ord-list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
           .ord-account-action{
             display:inline-flex;align-items:center;justify-content:center;min-height:44px;
-            padding:8px 16px;border:2px solid var(--public-brand-green);border-radius:11px;
+            padding:8px 16px;border:2px solid transparent;border-radius:11px;
             color:var(--public-brand-green);font:inherit;font-size:16px;font-weight:700;line-height:1.35;
             cursor:pointer;transition:background-color .18s,transform .18s,box-shadow .18s;
           }
           .ord-account-action:hover:not(:disabled){background:var(--public-button-hover);transform:translateY(-1px);box-shadow:var(--public-lift-shadow)}
-          .ord-account-action:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+          .ord-account-action:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
           .ord-account-action:disabled{opacity:.55;cursor:default}
           .ord-account-action[aria-busy='true']{cursor:progress}
           .ord-list .ord-h2{margin:0}
@@ -855,7 +857,7 @@ export default function OrdersPage (): React.ReactElement {
           }
           .ord-account-action:focus-visible,
           .ord-copy:focus-visible,.ord-inv:focus-visible{
-            background:transparent;outline:2px solid var(--public-brand-green);
+            background:transparent;outline:2px solid var(--public-control-focus);
             outline-offset:2px;
           }
           .ord-account-action:disabled,.ord-copy:disabled,.ord-inv:disabled{

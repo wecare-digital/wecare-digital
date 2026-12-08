@@ -621,4 +621,11 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Use those details for any question, complaint or concern about these Terms or the Services. Our Privacy Policy is at /privacy/.',
     ],
   },
+  {
+    number: '47.1', heading: 'Accessibility', id: 's47-1',
+    paragraphs: [
+      'We aim to make our website usable by everyone and are working towards WCAG 2.2 Level AA. We are continuing to review keyboard access, screen-reader use, text resizing and mobile compatibility. We have not yet completed a full conformance assessment.',
+      'If you have difficulty using our website or need information in an accessible format, email one@wecare.digital. Please describe the page and the difficulty you encountered, without sharing passwords or verification codes.',
+    ],
+  },
 ];

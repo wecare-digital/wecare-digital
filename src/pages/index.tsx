@@ -152,7 +152,9 @@ const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 
 
 const HomePage: React.FC = () => {
   const flowListRef = useRef<HTMLUListElement | null>( null );
-  usePublicMotionReveal( flowListRef );
+  const flowCopyRef = useRef<HTMLDivElement | null>( null );
+  usePublicMotionReveal( flowListRef, true );
+  usePublicMotionReveal( flowCopyRef, true );
   // The same RotatingPill owns the finite first-paint entrance, four-word
   // rotation, palette, pause and reduced-motion behavior on all public heroes.
   // ClosingBand owns the separately triggered scroll reveal.
@@ -274,7 +276,7 @@ const HomePage: React.FC = () => {
                  with the old stream positioned this as an agentic AI product. It is not:
                  many services run here, they run on one shared foundation, and AI is a
                  feature inside a few of them rather than the thing being sold. */ }
-            <div className="home-flow-copy">
+            <div className="home-flow-copy" ref={ flowCopyRef }>
               {/* WRITTEN FOR A CUSTOMER, NOT FOR AN ENGINEER. The previous version of this
                   column said "they share one login, one audit trail, one bill and one place
                   to watch them" and called the terminal "the panel". Audit trails, queues,
@@ -540,12 +542,14 @@ const HomePage: React.FC = () => {
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
         /* Approved readable one-shot motion; no layout or rotation changes. */
         @media(prefers-reduced-motion:no-preference){
-          .home-head-line{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) backwards}
-          .home-sub{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) .08s backwards}
-          .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) backwards}
-          .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.08s}
-          .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.16s}
-          @keyframes home-readable-rise{from{transform:translateY(4px)}to{transform:none}}
+          .home-head-line{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-sub{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .home-flow-copy[data-public-motion-in] .home-flow-title{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-copy[data-public-motion-in] .home-flow-lead{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
+          .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
+          @keyframes home-readable-rise{from{transform:translateY(10px)}to{transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
