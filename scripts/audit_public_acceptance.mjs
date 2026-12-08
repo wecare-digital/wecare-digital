@@ -449,11 +449,12 @@ try {
         const count = await details.count();
         if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);
         else {
-          const labels = await details.locator('.wc-policy-body p > strong').allTextContents();
+          const labels = await details.locator('.wc-policy-table tbody th[scope="row"]').allTextContents();
           const expected = route.path === '/privacy/'
-            ? ['Delivery information:', 'Return and replacement information:', 'Payment and refund information:', 'Your rights and choices:']
-            : ['Delivery and fulfilment:', 'Returns:', 'Refunds and cancellations:', 'Important information:'];
+            ? ['Delivery information', 'Return and replacement information', 'Payment and refund information', 'Your rights and choices']
+            : ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations'];
           if (JSON.stringify(labels) !== JSON.stringify(expected)) result.failures.push('Missing or duplicate policy concepts: '+JSON.stringify(labels));
+          if (route.path !== '/privacy/' && !(await details.locator('.wc-policy-table tfoot td').textContent())?.trim()) result.failures.push('Required disclaimer copy missing from policy table');
           const copy = (await details.locator('.wc-policy-body').textContent()) || '';
           if ((route.path.startsWith('/atmos/mattercount/') || route.path === '/atmos/nano-climate/') && !/No payment is required/.test(copy)) result.failures.push('Free tool policy must state no payment required');
           if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && !/No payment is offered on this page/.test(copy)) result.failures.push('Unpublished service policy must state no payment offered');

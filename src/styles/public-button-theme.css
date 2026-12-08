@@ -67,7 +67,7 @@
   .osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button,
   .wc-policy summary
 ):focus-visible {
-  outline: 3px solid var(--public-brand-green); outline-offset: 3px;
+  outline: 3px solid var(--public-control-focus); outline-offset: 3px;
   background: var(--public-action-fill); color: var(--public-brand-green);
   box-shadow: none; transform: none;
 }
@@ -271,7 +271,7 @@
 
 /* Labelled primary actions get a direction indicator; special icon controls do not. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]){position:relative;min-height:var(--public-form-control-height);padding-inline:42px;inline-size:100%;font-weight:600;}
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])::after{content:"";position:absolute;inset-inline-end:16px;top:calc(50% - 11px);inline-size:22px;block-size:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:translate var(--public-form-motion);pointer-events:none;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])::after{content:"";position:absolute;inset-inline-end:16px;top:calc(50% - 11px);inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none;}
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]):active:not(:disabled)::after{translate:3px 0}
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]):disabled:not([aria-busy="true"])::after{visibility:hidden}
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])[aria-busy="true"]::after{mask:none;background:transparent;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;box-sizing:border-box;animation:public-form-spin .8s linear infinite;}

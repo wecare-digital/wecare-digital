@@ -702,7 +702,7 @@
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(:focus,:focus-within,[aria-expanded="true"]) {
     border-color:var(--public-brand-lime);background-color:var(--public-form-active-surface);
-    outline:2px solid var(--public-forest-ink);outline-offset:1px;
+    outline:2px solid var(--public-control-focus);outline-offset:1px;
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
@@ -712,7 +712,7 @@
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
 ):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is([aria-invalid="true"],.phone-control:has(>input[aria-invalid="true"])) {
-    border-color:var(--public-forest-ink);border-style:dashed;background-color:var(--public-form-active-surface);
+    border-color:var(--public-control-focus);border-style:dashed;background-color:var(--public-form-active-surface);
   }
   @media (hover:hover) and (pointer:fine) {
     :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
@@ -722,7 +722,7 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):not(:disabled):not([aria-invalid="true"]):not(:focus-within):hover {border-color:var(--public-forest-ink);}
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):not(:disabled):not([aria-invalid="true"]):not(:focus-within):hover {border-color:var(--public-control-focus);}
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .sr-form input, .sr-form textarea, .sr-form select,
@@ -759,14 +759,14 @@
   .osf-field input, .osf-field textarea,
   [data-public-field-group="appointment"] input, [data-public-field-group="appointment"] textarea,
   .code-control, .phone-control, .public-form-select .ui-select-trigger
-):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(select,input[type="date"],input[type="time"],input[type="datetime-local"],.ui-select-trigger):focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:2px;}
+):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]):is(select,input[type="date"],input[type="time"],input[type="datetime-local"],.ui-select-trigger):focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px;}
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(select[data-public-form-field], .sr-form select, .sr-form input[type="date"], [data-public-field-group="appointment"] input:is([type="date"],[type="time"],[type="datetime-local"]), input[data-public-form-field]:is([type="date"],[type="time"],[type="datetime-local"])) {
     --control-h:var(--public-outlined-field-height);
     --control-border-w:var(--public-outlined-stroke);
     --control-radius:var(--public-outlined-radius);
     --control-px:var(--public-outlined-padding);
     --control-border:var(--public-outlined-border);
-    --control-border-hover:var(--public-forest-ink);
+    --control-border-hover:var(--public-control-focus);
     --control-border-focus:var(--public-brand-lime);
     --control-bg:var(--public-form-rest-surface);--focus-ring:none;
   }
