@@ -8,7 +8,9 @@ function fixture({reduced=false, height=800, targetHeight=60, supported=true}={}
     removeAttribute(name){this.attributes.delete(name);}
   }));
   const observers=[], focus=new Map(), changes=new Map();
-  const root={querySelectorAll(selector){this.selector=selector;return children;},
+  const root={attributes:new Set(),starts:0,getBoundingClientRect(){return {height:targetHeight};},
+    setAttribute(name){this.attributes.add(name);this.starts++;},removeAttribute(name){this.attributes.delete(name);},
+    querySelectorAll(selector){this.selector=selector;return children;},
     addEventListener(name,fn){focus.set(name,fn);},removeEventListener(name){focus.delete(name);}};
   const media={matches:reduced,addEventListener(name,fn){changes.set(name,fn);},removeEventListener(name){changes.delete(name);}};
   class Observer {
@@ -21,9 +23,9 @@ function fixture({reduced=false, height=800, targetHeight=60, supported=true}={}
   return {root,env,children,observers,focus,media,changes};
 }
 test('each closing element starts only on its own visible entry and only once',()=>{
-  const f=fixture(), cleanup=observeClosingBandMotion(f.root,f.env,true);
+  const f=fixture(), cleanup=observeClosingBandMotion(f.root,f.env,false);
   assert.equal(f.observers.length,8);
-  assert.match(f.root.selector,/\.cb-eyebrow,\.cb-title,\.cb-lead,/);
+  assert.equal(f.root.selector,'.cb-rule,.cb-points > li,.cb-cta');
   f.observers[0].emit(.01); assert.equal(f.children[0].starts,0);
   f.observers[0].emit(.4); assert.equal(f.children[0].starts,1);
   assert.equal(f.children.slice(1).reduce((n,c)=>n+c.starts,0),0);
@@ -36,9 +38,10 @@ test('each closing element starts only on its own visible entry and only once',(
 test('tall content and restored-scroll initial entries can animate without hiding content',()=>{
   const f=fixture({height:240,targetHeight:1200});
   const cleanup=observeClosingBandMotion(f.root,f.env,true);
-  assert.ok(f.observers[0].options.threshold<.1);
-  assert.equal(f.children[0].attributes.size,0);
-  f.observers[0].emit(.1);assert.equal(f.children[0].starts,1);cleanup();
+  assert.equal(f.observers[0].options.threshold,.1); // 240 / 1200 / 2, original adaptive threshold
+  assert.equal(f.root.attributes.size,0);
+  f.observers[0].emit(.09);assert.equal(f.root.starts,0);
+  f.observers[0].emit(.1);assert.equal(f.root.starts,1);cleanup();
 });
 test('reduced motion, missing observer, preference changes and keyboard focus settle safely',()=>{
   for(const options of [{reduced:true},{supported:false}]){
@@ -54,4 +57,17 @@ test('reduced motion, missing observer, preference changes and keyboard focus se
     f.observers[1].emit(1);
     assert.equal(f.children[1].starts,0);assert.ok(f.children.every(c=>!c.attributes.size));cleanup();
   }
+});
+
+test('Home starts one coordinated original sequence only at the original threshold',()=>{
+  const f=fixture({targetHeight:600}), cleanup=observeClosingBandMotion(f.root,f.env,true);
+  assert.equal(f.observers.length,1);assert.equal(f.observers[0].target,f.root);
+  assert.equal(f.observers[0].options.threshold,.18);
+  assert.equal(f.root.attributes.size,0);
+  f.observers[0].emit(.01);assert.equal(f.root.starts,0);
+  f.observers[0].emit(.18);assert.equal(f.root.starts,1);
+  f.observers[0].emit(1);assert.equal(f.root.starts,1);
+  assert.ok(f.children.every(c=>c.starts===0));
+  f.focus.get('focusin')();assert.equal(f.root.attributes.size,0);
+  cleanup();assert.equal(f.focus.size,0);assert.equal(f.changes.size,0);
 });

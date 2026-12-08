@@ -289,23 +289,24 @@
 
 /* Stay Connected dock is outside the labelled action theme on Home.
  * This dedicated role owns normal, hover, pressed and open paint globally.
- * Keep the icon stroke as foreground; no dark outline around the circular control. */
+ * Owner-approved exception: the three circular dock icons have a forest border.
+ * No second outer focus ring or dark shadow; all other controls stay unchanged. */
 .public-share .ps-row [data-public-dock-action] {
   appearance: none; -webkit-appearance: none;
-  border: 0; border-radius: 50%; box-shadow: none;
+  border: 2px solid var(--public-brand-green); border-radius: 50%; box-shadow: none;
   background: var(--public-form-rest-surface); color: var(--public-forest-ink);
   -webkit-tap-highlight-color: transparent;
 }
 .public-share .ps-row [data-public-dock-action="subscribe"] { background: var(--public-brand-lime); }
 .public-share .ps-row [data-public-dock-action]:is(:hover,:active,[aria-expanded="true"]) {
-  border: 0; box-shadow: none; background: var(--public-brand-lime); color: var(--public-forest-ink);
+  border: 2px solid var(--public-brand-green); box-shadow: none; background: var(--public-brand-lime); color: var(--public-forest-ink);
 }
 .public-share .ps-row [data-public-dock-action]:focus:not(:focus-visible) { outline: none; }
 @media (forced-colors: none) {
-  /* Legacy global button/anchor styles must not paint a circle around these icons. */
+  /* Keep the approved 2px circle in every state, without an extra outline. */
   .public-share .ps-row [data-public-dock-action],
   .public-share .ps-row [data-public-dock-action]:is(:hover,:active,:focus,[aria-expanded="true"]) {
-    border: 0 !important; outline: 0 none !important; box-shadow: none !important;
+    border: 2px solid var(--public-brand-green) !important; outline: 0 none !important; box-shadow: none !important;
   }
   .public-share .ps-row [data-public-dock-action]:focus-visible::after {
     content: ""; position: absolute; inset-inline: 25%; inset-block-end: 5px;

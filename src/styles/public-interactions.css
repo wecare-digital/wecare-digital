@@ -294,19 +294,27 @@
 }
 
 
-/* ClosingBand: each child starts only when it is actually entering view.
+/* ClosingBand: Home uses its original coordinated scroll entrance; other bands
+ * retain the individual viewport arrivals.
  * Global, stable selectors also survive styled-jsx hydration and client navigation.
  * The static/reduced-motion presentation is fully visible; no pre-scroll hiding. */
 @media (prefers-reduced-motion: no-preference) {
-  .cb.home-close .cb-eyebrow[data-closing-motion] { animation: cb-eyebrow-enter .58s cubic-bezier(.16,1,.3,1) backwards; }
-  .cb.home-close .cb-title[data-closing-motion] { animation: cb-eyebrow-enter .58s cubic-bezier(.16,1,.3,1) .10s backwards; }
-  .cb.home-close .cb-lead[data-closing-motion] { animation: cb-eyebrow-enter .58s cubic-bezier(.16,1,.3,1) .18s backwards; }
+  /* Original Home choreography from 63f9349896da. Headline and lead stay static. */
+  .cb.home-close[data-closing-motion] .cb-eyebrow { animation: cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards; transform-origin: left center; }
+  .cb.home-close[data-closing-motion] .cb-rule { animation: cb-home-rule-enter .62s cubic-bezier(.22,.61,.36,1) backwards; }
+  .cb.home-close[data-closing-motion] .cb-points > li { animation: cb-home-point-enter .5s ease .34s backwards; }
+  .cb.home-close[data-closing-motion] .cb-points > li:nth-child(2) { animation-delay: .43s; }
+  .cb.home-close[data-closing-motion] .cb-points > li:nth-child(3) { animation-delay: .52s; }
+  .cb.home-close[data-closing-motion] .cb-cta:not(:focus) { animation: cb-home-action-rise .24s var(--ease-out) .62s backwards; }
+  @keyframes cb-home-rule-enter { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes cb-home-point-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes cb-home-action-rise { from { translate: 0 6px; } to { translate: 0 0; } }
   .cb .cb-rule[data-closing-motion] { animation: cb-rule-enter .62s cubic-bezier(.22,.61,.36,1) backwards; }
   .cb .cb-points > li[data-closing-motion] { animation: cb-point-enter .54s cubic-bezier(.16,1,.3,1) backwards; }
   .cb .cb-points > li:nth-child(2)[data-closing-motion] { animation-delay: .08s; }
   .cb .cb-points > li:nth-child(3)[data-closing-motion] { animation-delay: .16s; }
   .cb .cb-cta[data-closing-motion]:not(:focus) { animation: cb-action-rise .48s var(--ease-out) .12s backwards; }
-  @keyframes cb-eyebrow-enter { from { opacity: .8; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes cb-eyebrow-enter { from { opacity: .3; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes cb-rule-enter { from { transform: scaleX(.12); } to { transform: scaleX(1); } }
   @keyframes cb-point-enter { from { opacity: .8; transform: translateY(16px); } to { opacity: 1; transform: none; } }
   @keyframes cb-action-rise { from { translate: 0 12px; } to { translate: 0 0; } }
