@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import SearchMatchText from './SearchMatchText';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
 import { PublicSearchAccessories } from './PublicSearchControls';
@@ -61,6 +63,14 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   const navRef = useRef<HTMLElement>( null );
   const searchId = useId();
   const indexId = useId();
+  const dialogId = useId();
+  const dialogRef = useRef<HTMLDialogElement>( null );
+  const shortcutRef = useRef<HTMLButtonElement>( null );
+  const openGroupsRef = useRef<string[]>( [] );
+  const restoreFocusRef = useRef( false );
+  const readingAnchorRef = useRef<{ id: string; top: number } | null>( null );
+  const [ panelOpen, setPanelOpen ] = useState( false );
+  const [ slotHeight, setSlotHeight ] = useState( 0 );
   const [ activeId, setActiveId ] = useState( '' );
   const [ sectionQuery, setSectionQuery ] = useState( '' );
   const [ showContentsShortcut, setShowContentsShortcut ] = useState( false );
@@ -87,7 +97,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   useEffect( () => {
     const list = navRef.current?.querySelector<HTMLOListElement>( '.lgd-toc-list' );
     if ( list ) list.scrollTop = 0;
-  }, [ sectionQuery ] );
+  }, [ sectionQuery, panelOpen ] );
   const activeGroup = sections.find( section => section.id === activeId )?.number.split( '.' )[0];
   const lastScrollGroup = useRef( '' );
 
@@ -148,25 +158,75 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     };
   }, [ sections, searchTerm ] );
 
+  const rememberGroups = () => {
+    openGroupsRef.current = Array.from( navRef.current?.querySelectorAll<HTMLDetailsElement>( 'details[open]' ) || [] ).map( item => item.id );
+  };
+  const closePanel = ( restoreFocus = true ) => {
+    rememberGroups();
+    restoreFocusRef.current = restoreFocus;
+    if ( dialogRef.current?.open ) dialogRef.current.close();
+    setPanelOpen( false );
+  };
   const selectSection = ( event: React.MouseEvent<HTMLAnchorElement>, id: string ) => {
-    // Keep native fragment history and modifier-click semantics.
+    // Keep native fragment history and modifier-click semantics in the inline list.
     if ( event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
     setActiveId( id );
+    if ( !panelOpen ) return;
+    event.preventDefault();
+    closePanel( false );
+    // Wait for the real list to return to its original slot, then follow the anchor.
+    window.requestAnimationFrame( () => {
+      if ( window.location.hash !== '#' + id ) window.location.hash = id;
+      const target = document.getElementById( id );
+      target?.scrollIntoView( { block: 'start', behavior: 'instant' } );
+      target?.querySelector<HTMLElement>( 'h2,h3' )?.focus( { preventScroll: true } );
+    } );
   };
-
   const openIndex = () => {
     const nav = navRef.current;
     if ( !nav ) return;
-    const parent = sections.find( section => section.number === activeGroup );
-    const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
-    if ( group instanceof HTMLDetailsElement ) group.open = true;
-    const input = nav.querySelector<HTMLInputElement>( 'input[type="search"]' );
-    const bounds = input?.getBoundingClientRect();
-    // Keep the desktop reading position when its sticky search is already visible.
-    // On a narrow viewport, return to the existing index rather than duplicate it.
-    if ( !bounds || bounds.top < 128 || bounds.bottom > window.innerHeight ) nav.scrollIntoView( { block: 'start', behavior: 'instant' } );
-    input?.focus( { preventScroll: true } );
+    const dialog = dialogRef.current;
+    if ( !dialog || typeof dialog.showModal !== 'function' ) {
+      // Older embedded browsers keep the accessible inline navigation.
+      nav.scrollIntoView( { block: 'start', behavior: 'instant' } );
+      nav.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
+      return;
+    }
+    rememberGroups();
+    const readingAnchor = document.getElementById( activeId );
+    readingAnchorRef.current = readingAnchor ? { id: activeId, top: readingAnchor.getBoundingClientRect().top } : null;
+    setSlotHeight( nav.getBoundingClientRect().height + parseFloat( getComputedStyle( nav ).marginBottom || '0' ) );
+    setPanelOpen( true );
   };
+  useEffect( () => {
+    const nav = navRef.current;
+    const dialog = dialogRef.current;
+    if ( !nav ) return;
+    for ( const group of nav.querySelectorAll<HTMLDetailsElement>( 'details' ) ) {
+      if ( openGroupsRef.current.includes( group.id ) || group.id === 'lgd-toc-group-' + sections.find( section => section.number === activeGroup )?.id ) group.open = true;
+    }
+    if ( panelOpen && dialog ) {
+      try { if ( !dialog.open ) dialog.showModal(); }
+      catch { setPanelOpen( false ); return; }
+      // Focus without scrolling the underlying reading position.
+      nav.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
+      if ( !searchTerm ) {
+        const list = nav.querySelector<HTMLOListElement>( '.lgd-toc-list' );
+        const current = list?.querySelector<HTMLElement>( '[aria-current="location"],.is-current' );
+        if ( list && current ) list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      }
+    } else if ( restoreFocusRef.current ) {
+      restoreFocusRef.current = false;
+      const anchor = readingAnchorRef.current;
+      const target = anchor && document.getElementById( anchor.id );
+      if ( anchor && target ) window.scrollBy( { top: target.getBoundingClientRect().top - anchor.top, behavior: 'instant' } );
+      readingAnchorRef.current = null;
+      shortcutRef.current?.focus( { preventScroll: true } );
+    }
+  // The list moves only on opening/closing. Changes to search or reading position
+  // must never reopen the modal or steal focus while someone is typing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ panelOpen ] );
 
   /**
    * HOW MANY ROWS THE CONTENTS RAIL HAS TO SPAN, counted from the children that actually
@@ -194,6 +254,11 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     + ( notice ? 1 : 0 )
     + sections.length;
 
+  // A single navigation tree moves into the native dialog. The measured slot
+  // keeps the original document geometry while the dialog is open.
+  const placeContents = ( contents: React.ReactElement ) => panelOpen && dialogRef.current
+    ? createPortal( contents, dialogRef.current ) : contents;
+
   return (
     <div className="lgd">
       { /* NO "LAST UPDATED" LINE, on instruction. The revision dates still exist as
@@ -213,32 +278,30 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       { /* gridRow is inline because it depends on the document's length, which CSS cannot
            count. Harmless below 1100px, where .lgd is not a grid and the property is
            ignored. */ }
-      <nav ref={ navRef } id={ indexId } className="lgd-toc" aria-label="Legal sections" style={ { gridRow: `1 / span ${columnOneRows}` } }>
-        <div className="lgd-index-heading">
-          <h2>Index</h2><span>{ sections.length } clauses</span>
-        </div>
+      <div className="lgd-toc-slot" style={ { gridRow: `1 / span ${columnOneRows}`, ...( panelOpen ? { minHeight: slotHeight } : {} ) } }>
+      { placeContents( <nav ref={ navRef } id={ indexId } className="lgd-toc" aria-label="Page contents">
         {/* Keep the search and bounded, always-available clause index together. */}
         <div className="lgd-toc-search">
           <div className="lgd-search-field" data-public-search-field="compact">
-            <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Find a legal clause"
+            <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Search this page"
               onChange={ event => applySectionQuery( event.target.value ) }
               onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && sectionQuery ) { event.preventDefault(); applySectionQuery( '' ); } } } />
             <PublicSearchAccessories query={ sectionQuery } onClear={ () => applySectionQuery( '' ) } onTranscript={ applySectionQuery } />
           </div>
         </div>
         <div className="lgd-contents">
-          { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'clause' : 'clauses' } found</p> }
-          { searchTerm ? <ol className="lgd-toc-list" aria-label="Matching clauses">
+          { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'result' : 'results' } found</p> }
+          { searchTerm ? <ol className="lgd-toc-list" aria-label="Search results">
             { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
               { section.number.includes( '.' ) ? <>
                 <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
-                <span className="lgd-toc-label"><span className="lgd-toc-num">{ section.number }</span>{ ' ' }{ section.heading }</span>
+                <span className="lgd-toc-label"><span className="lgd-toc-num">{ section.number }</span>{ ' ' }<SearchMatchText text={ section.heading } query={ sectionQuery } /></span>
               </> : <>
-                <span className="lgd-toc-num">{ section.number }</span><span className="lgd-toc-label">{ section.heading }</span>
+                <span className="lgd-toc-num">{ section.number }</span><span className="lgd-toc-label"><SearchMatchText text={ section.heading } query={ sectionQuery } /></span>
               </> }
             </a></li> ) }
-            { !matches.length && <li className="lgd-toc-empty">No matching clauses. Try a related word, such as payment or privacy, or a clause number.</li> }
-          </ol> : <ol className="lgd-toc-list" aria-label="Legal clause index">
+            { !matches.length && <li className="lgd-toc-empty">No results. Try another word or a section number.</li> }
+          </ol> : <ol className="lgd-toc-list" aria-label="Contents">
             { topLevel.map( section => {
               const children = sections.filter( child => child.number.startsWith( `${section.number}.` ) );
               return (
@@ -250,7 +313,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
                         <span className="lgd-toc-label">{ section.heading }</span>
                         <svg className="lgd-group-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ ROW_CHEVRON_PATH } /></svg>
                       </summary>
-                      <ol className="lgd-toc-children" aria-label={ `Section ${section.number} subsections` }>
+                      <ol className="lgd-toc-children" aria-label={ `Section ${section.number}` }>
                         <li><a href={ `#${section.id}` } className="lgd-toc-link lgd-child-link" aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
                           <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
                           <span className="lgd-toc-label">Section { section.number } overview</span>
@@ -276,9 +339,17 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             } ) }
           </ol> }
         </div>
-      </nav>
+      </nav> ) }
+      </div>
 
-      { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open legal section search" title="Open legal section search" aria-controls={ indexId } onClick={ openIndex }>
+      <dialog ref={ dialogRef } id={ dialogId } className="lgd-contents-dialog" aria-label="Page contents"
+        onCancel={ event => { event.preventDefault(); closePanel(); } }
+        onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
+        <button type="button" className="lgd-close-panel" aria-label="Close" onClick={ () => closePanel() }>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </dialog>
+      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex }>
         <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </button> }
 
@@ -287,8 +358,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         return (
           <section key={ section.id } id={ section.id } className={ `lgd-section ${sub ? 'is-sub' : ''}`.trim() }>
             { sub
-              ? <h3 className="lgd-h3"><span className="lgd-num">{ section.number }</span>{ ' ' }<span className="lgd-heading-text">{ section.heading }</span></h3>
-              : <h2 className="lgd-h2"><span className="lgd-num">{ section.number }</span>{ ' ' }<span className="lgd-heading-text">{ section.heading }</span></h2> }
+              ? <h3 className="lgd-h3" tabIndex={ -1 }><span className="lgd-num">{ section.number }</span>{ ' ' }<span className="lgd-heading-text">{ section.heading }</span></h3>
+              : <h2 className="lgd-h2" tabIndex={ -1 }><span className="lgd-num">{ section.number }</span>{ ' ' }<span className="lgd-heading-text">{ section.heading }</span></h2> }
             { section.paragraphs.map( ( paragraph, i ) => (
               <p key={ `${section.id}-${i}` } className="lgd-p">{ withLinks( paragraph, `${section.id}-${i}` ) }</p>
             ) ) }
@@ -341,15 +412,16 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
              document height, which is what gives sticky something to travel inside.
              max-height keeps 45 entries reachable on a short laptop screen rather than
              running off the bottom unscrollable. */
-          .lgd > .lgd-toc{
+          .lgd > .lgd-toc-slot{
             grid-column:2;
             position:sticky;top:128px;
-            margin:0;
-            /* Only the clause list scrolls. Search stays visible. */
+            min-width:0;
+            /* Only the contents list scrolls. Search stays visible. */
           }
+          .lgd-toc-slot .lgd-toc{margin:0}
           .lgd-toc-list{
-            max-height:max(80px,calc(100vh - 365px));
-            max-height:max(80px,calc(100dvh - 365px));
+            max-height:max(80px,calc(100vh - 325px));
+            max-height:max(80px,calc(100dvh - 325px));
             overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
           }
         }
@@ -375,10 +447,29 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
           border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);min-width:0;scroll-margin-top:128px;
         }
-        .lgd-index-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-inline:2px;color:var(--public-forest-ink)}
-        .lgd-index-heading h2{margin:0;font:600 var(--public-supporting-size)/1.35 var(--font-sans);color:inherit}
-        .lgd-index-heading span{font:400 var(--public-meta-size)/1.35 var(--font-sans);color:inherit;white-space:nowrap}
+        .lgd-toc-slot{min-width:0;display:flow-root}
         .lgd-contents{min-width:0}
+        .lgd-contents-dialog:not([open]){display:none}
+        .lgd-contents-dialog[open]{
+          display:flex;flex-direction:column;position:fixed;inset:auto auto calc(80px + var(--safe-bottom)) max(16px,var(--safe-left));margin:0;
+          width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 108px);max-height:calc(100dvh - 108px);
+          box-sizing:border-box;padding:8px;border:1px solid var(--public-hairline);border-block-start:3px solid var(--public-brand-lime);
+          border-radius:13px;background:var(--public-bg);color:var(--public-forest-ink);font-family:var(--font-sans);
+          overflow:auto;overscroll-behavior:contain;animation:lgd-panel-in .24s cubic-bezier(.16,1,.3,1) both;
+        }
+        .lgd-contents-dialog::backdrop{background:transparent}
+        .lgd-contents-dialog .lgd-toc{margin:0;padding:0;border:0;min-height:0;width:100%;box-sizing:border-box}
+        .lgd-contents-dialog .lgd-toc-list{max-height:max(80px,calc(100dvh - 250px));overflow-y:auto;overscroll-behavior:contain}
+        .lgd-close-panel{align-self:flex-end;display:grid;place-items:center;width:44px;height:44px;min-height:44px;flex:none;margin-bottom:4px;padding:0;border:0;border-radius:13px;background:var(--public-brand-lime);color:#484c50;cursor:pointer}
+        .lgd-close-panel svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+        .lgd-close-panel:focus-visible{outline:2px solid #484c50;outline-offset:2px}
+        @keyframes lgd-panel-in{from{transform:translateY(14px)}to{transform:translateY(0)}}
+        @media(max-width:767px){
+          .lgd-contents-dialog[open]{inset:auto 0 0;width:100%;max-width:100%;max-height:75vh;max-height:75dvh;padding:8px max(10px,var(--safe-right)) max(10px,var(--safe-bottom)) max(10px,var(--safe-left));border-radius:13px 13px 0 0}
+          .lgd-contents-dialog .lgd-toc-list{max-height:max(60px,calc(75dvh - 160px))}
+        }
+        @media(prefers-reduced-motion:reduce){.lgd-contents-dialog[open]{animation:none}}
+        @media(forced-colors:active){.lgd-close-panel{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
         .lgd-toc-search{
           display:flex;align-items:center;min-height:var(--tap-min);margin:0;
         }
@@ -410,7 +501,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
           inline-size:48px;block-size:48px;min-width:var(--tap-min);min-height:var(--tap-min);padding:8px;
           box-sizing:border-box;border:0;border-radius:13px;
-          background:var(--public-forest-ink);color:var(--public-brand-lime);cursor:pointer;
+          background:var(--public-brand-lime);color:#484c50;cursor:pointer;
           transition:transform .18s ease;
         }
         .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
@@ -460,7 +551,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
         @media (hover:hover) and (pointer:fine){.lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-brand-lime)}}
-        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:3px}
+        .lgd-return-to-contents:focus-visible{outline:2px solid #484c50;outline-offset:3px}
         .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
         }
@@ -499,6 +590,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
 
         .lgd-p{margin:0 0 12px;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .lgd-p:last-child{margin-bottom:0}
+        .lgd-intro,.lgd-p{overflow-wrap:anywhere;text-wrap:pretty}
+        .lgd-h2:focus-visible,.lgd-h3:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:4px;border-radius:4px}
 
         .lgd-inline-link{color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
         .lgd-inline-link:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}

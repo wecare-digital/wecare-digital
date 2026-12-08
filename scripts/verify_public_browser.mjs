@@ -47,8 +47,8 @@ const devices = [
 const routes = [
   {path: '/', name: 'home'},
   {path: '/shop/', name: 'shop', input: '#shop-q', query: 'visa'},
-  {path: '/terms/', name: 'terms', input: 'input[aria-label="Find a legal clause"]', query: 'refund'},
-  {path: '/privacy/', name: 'privacy', input: 'input[aria-label="Find a legal clause"]', query: 'personal data'},
+  {path: '/terms/', name: 'terms', input: 'input[aria-label="Search this page"]', query: 'refund'},
+  {path: '/privacy/', name: 'privacy', input: 'input[aria-label="Search this page"]', query: 'personal data'},
   {path: '/blog/', name: 'blog', input: '#blog-q', query: 'integrity'},
   {path: '/anew/', name: 'anew', input: '#pbp-q', query: 'integrity'},
   {path: '/atmos/nano-climate/', name: 'atmos-nano-climate', input: '#vl-live-search', query: 'Delhi'},
@@ -862,17 +862,39 @@ try {
             if ([390, 1440].includes(width)) {
               const section = page.locator('.lgd-section').nth(8);
               await section.evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
-              const shortcut = page.getByRole('button',{name:'Open legal section search',exact:true});
+              const shortcut = page.getByRole('button',{name:'Open page contents',exact:true});
               await shortcut.waitFor({state:'visible'});
               const skin = await shortcut.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {position:s.position,color:s.color,background:s.backgroundColor,width:r.width,height:r.height,inside:r.left>=0&&r.bottom<=innerHeight+1,forced:matchMedia('(forced-colors: active)').matches,target:!!document.getElementById(el.getAttribute('aria-controls'))};});
               assert.equal(skin.position,'fixed',name+': floating legal index');
               assert.ok(skin.width>=44&&skin.height>=44&&skin.inside&&skin.target,name+': reachable index shortcut');
-              if(!skin.forced){assert.equal(skin.color,'rgb(209, 244, 112)');assert.equal(skin.background,'rgb(26, 58, 42)');}
+              if(!skin.forced){assert.equal(skin.color,'rgb(72, 76, 80)');assert.equal(skin.background,'rgb(209, 244, 112)');}
+              const readingY=await page.evaluate(()=>scrollY);
               await shortcut.click();
-              const search = page.getByRole('searchbox',{name:'Find a legal clause'});
+              const popup=page.getByRole('dialog',{name:'Page contents',exact:true});
+              await popup.waitFor({state:'visible'});
+              const search = popup.getByRole('searchbox',{name:'Search this page'});
               await search.waitFor({state:'visible'});
               assert.ok(await search.evaluate(el=>el===document.activeElement),name+': shortcut focuses actual search');
-              await search.evaluate(el=>el.blur());
+              assert.equal(await page.locator('.lgd-toc').count(),1,name+': no duplicated contents');
+              await page.waitForFunction(()=>{const el=document.querySelector('.lgd-contents-dialog[open]');return !!el && el.getAnimations().every(a=>a.playState!=='running');});
+              const panel=await popup.evaluate(el=>{const r=el.getBoundingClientRect();return {inside:r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1,bottom:r.bottom,width:r.width,vw:innerWidth,vh:innerHeight};});
+              assert.ok(panel.inside,name+': contents dialog fits viewport');
+              if(width===390)assert.ok(Math.abs(panel.bottom-panel.vh)<=2&&Math.abs(panel.width-panel.vw)<=2,name+': mobile bottom sheet');
+              await popup.getByRole('button',{name:'Close',exact:true}).click();
+              await popup.waitFor({state:'hidden'});
+              await page.waitForFunction(()=>document.activeElement?.classList.contains('lgd-return-to-contents'));
+              assert.ok(Math.abs(await page.evaluate(()=>scrollY)-readingY)<=3,name+': dismissal retains reading position');
+              await shortcut.click();
+              await popup.waitFor({state:'visible'});
+              await popup.getByRole('searchbox',{name:'Search this page'}).fill('1');
+              const link=popup.getByRole('list',{name:'Search results'}).getByRole('link').first();
+              const hash=await link.getAttribute('href');
+              await link.click();
+              await popup.waitFor({state:'hidden'});
+              await page.waitForFunction(expected=>location.hash===expected,hash);
+              await page.evaluate(()=>{history.replaceState(null,'',location.pathname+location.search);window.scrollTo({top:0,behavior:'instant'});});
+              await page.getByRole('searchbox',{name:'Search this page'}).fill('');
+              await page.getByRole('searchbox',{name:'Search this page'}).evaluate(el=>el.blur());
               await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
             }
           }
@@ -890,7 +912,7 @@ try {
             await field.fill(route.query);
             await clear.waitFor({state: 'visible', timeout: 10000});
             if (legalRoute) {
-              await page.getByRole('list', {name: 'Matching clauses'}).getByRole('link').first().waitFor({state: 'visible'});
+              await page.getByRole('list', {name: 'Search results'}).getByRole('link').first().waitFor({state: 'visible'});
               await assertLegalSearchToolbar(field, name + '-populated');
               await page.waitForFunction(() => document.querySelector('.lgd-toc-list')?.scrollTop === 0);
             }
