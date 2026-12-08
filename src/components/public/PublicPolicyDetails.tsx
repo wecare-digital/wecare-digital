@@ -20,6 +20,7 @@ const PublicPolicyDetails: React.FC = () => {
           returns={ policy.returns }
           refunds={ policy.refunds }
           disclaimer={ policy.disclaimer }
+          labels={ router.pathname === '/privacy' ? ['Delivery information', 'Return and replacement information', 'Payment and refund information', 'Your rights and choices'] : undefined }
         />
       </div>
       <style jsx>{`

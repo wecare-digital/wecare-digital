@@ -71,3 +71,11 @@ const forbidden = [
 ];
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': retired rule ' + needle);
 console.log('Public components source contract passed (' + (required.length + forbidden.length + 4) + ' assertions).');
+
+const policyDetails = read('src/components/public/PolicyDetails.tsx');
+const policyCopy = read('src/content/publicPolicyDetails.ts');
+assert.ok(policyDetails.includes('border-block-start:2px solid var(--public-brand-lime)') && policyDetails.includes('color:var(--public-forest-ink)') && policyDetails.includes('@media(prefers-reduced-motion:reduce)'), 'Consistent light policy disclosure with reduced motion');
+assert.ok(!policyDetails.includes('var(--public-accent-blue)') && !policyDetails.includes('var(--public-accent-purple)'), 'One brand accent in policy disclosures');
+assert.doesNotMatch(policyCopy,/pre-launch information page|is a planned digital profile tool|is a planned invoice creation tool/, 'Plain customer-facing availability wording');
+assert.doesNotMatch(read('src/content/legal/terms.ts'),/internally registered price/, 'No internal pricing terminology in Terms');
+assert.ok(read('src/components/public/PublicPolicyDetails.tsx').includes('Your rights and choices'), 'Privacy-specific policy labels');

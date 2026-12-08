@@ -261,14 +261,6 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
 
   return (
     <div className="lgd">
-      { /* NO "LAST UPDATED" LINE, on instruction. The revision dates still exist as
-           TERMS_UPDATED and PRIVACY_UPDATED in src/content/legal/ for engineering
-           reference; they are simply not rendered, and the prop that carried them here
-           was removed rather than left accepting a value nobody displays.
-           Worth knowing what this costs, once: an effective date is the normal way a
-           reader, an app store reviewer or a regulator establishes WHICH version of a
-           contract they are looking at, and without one a later dispute has nothing to
-           anchor to. The owner's call, and reversible in one line. */ }
       { intro.map( ( paragraph, i ) => (
         <p key={ `intro-${i}` } className="lgd-intro">{ withLinks( paragraph, `intro-${i}` ) }</p>
       ) ) }
@@ -316,7 +308,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
                       <ol className="lgd-toc-children" aria-label={ `Section ${section.number}` }>
                         <li><a href={ `#${section.id}` } className="lgd-toc-link lgd-child-link" aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
                           <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
-                          <span className="lgd-toc-label">Section { section.number } overview</span>
+                          <span className="lgd-toc-label">Overview</span>
                         </a></li>
                         { children.map( child => (
                           <li key={ child.id }>

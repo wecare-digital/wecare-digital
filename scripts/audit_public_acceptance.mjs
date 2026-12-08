@@ -450,7 +450,9 @@ try {
         if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);
         else {
           const labels = await details.locator('.wc-policy-body p > strong').allTextContents();
-          const expected = ['Shipping / fulfilment:', 'Returns:', 'Refunds & cancellations:', 'Disclaimer:'];
+          const expected = route.path === '/privacy/'
+            ? ['Delivery information:', 'Return and replacement information:', 'Payment and refund information:', 'Your rights and choices:']
+            : ['Delivery and fulfilment:', 'Returns:', 'Refunds and cancellations:', 'Important information:'];
           if (JSON.stringify(labels) !== JSON.stringify(expected)) result.failures.push('Missing or duplicate policy concepts: '+JSON.stringify(labels));
           const copy = (await details.locator('.wc-policy-body').textContent()) || '';
           if ((route.path.startsWith('/atmos/mattercount/') || route.path === '/atmos/nano-climate/') && !/No payment is required/.test(copy)) result.failures.push('Free tool policy must state no payment required');

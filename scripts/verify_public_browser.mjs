@@ -814,6 +814,22 @@ try {
                 const skin=await policySummary.evaluate(el=>{const s=getComputedStyle(el);const reference=document.createElement('button');reference.className='cart-auth-action';reference.hidden=true;el.parentElement.append(reference);const action=getComputedStyle(reference);const same=s.borderRadius===action.borderRadius&&s.color===action.color&&s.fontSize===action.fontSize&&s.fontWeight===action.fontWeight;reference.remove();return {same,background:s.backgroundColor,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};});
                 assert.deepEqual(skin,{same:true,background:'rgb(227, 247, 163)',borders:['0px','0px','0px','0px']},name+': lighter borderless policy action matches Checkout geometry');
               }
+              if ([390,1440].includes(width)) {
+                const previousY=await page.evaluate(()=>scrollY);
+                await policySummary.press('Enter');
+                await page.waitForFunction(()=>document.querySelector('details.wc-policy')?.open===true);
+                const policyBody=policies.locator('.wc-policy-body');
+                await policyBody.waitFor({state:'visible'});
+                const bodySkin=await policyBody.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {background:s.backgroundColor,edge:s.borderTopColor,ink:getComputedStyle(el.querySelector('p')).color,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,forced:matchMedia('(forced-colors: active)').matches};});
+                assert.ok(bodySkin.inside,name+': policy body fits viewport');
+                if(!bodySkin.forced){assert.equal(bodySkin.background,'rgb(255, 255, 255)');assert.equal(bodySkin.edge,'rgb(209, 244, 112)');assert.equal(bodySkin.ink,'rgb(26, 58, 42)');}
+                const labels=await policyBody.locator('p > strong').allTextContents();
+                assert.deepEqual(labels,route.path==='/privacy/'?['Delivery information:','Return and replacement information:','Payment and refund information:','Your rights and choices:']:['Delivery and fulfilment:','Returns:','Refunds and cancellations:','Important information:'],name+': customer-facing policy topics');
+                await policySummary.press('Enter');
+                await policyBody.waitFor({state:'hidden'});
+                await policySummary.evaluate(el=>el.blur());
+                await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),previousY);
+              }
             }
   
             const tagline = page.locator('.ft-tagline');
