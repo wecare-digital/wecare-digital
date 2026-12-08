@@ -291,7 +291,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               autoComplete="off" />
             <PublicSearchAccessories query={ search } onClear={ () => setSearch( '' ) } onTranscript={ value => setSearch( value.slice( 0, 120 ) ) } ariaLabel="Search order actions by voice" />
           </div>
-          <div className="orm-entries">
+          <div className="orm-entries" data-searching={ term ? "true" : undefined }>
             { requests.map( action => (
               <a key={ action.label } href={ actionHref( action ) } className="orm-item"
                 onClick={ event => onNavigate( event, action ) }>
@@ -465,6 +465,10 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         }
         .orm-section .orm-section-icon-fill{fill:currentColor;stroke:none}
         .orm-entries{padding:0 6px 6px}
+        .orm-entries[data-searching=true] .orm-item{min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)}
+        .orm-entries[data-searching=true] .orm-title{font-size:16px;font-weight:600}
+        .orm-entries[data-searching=true] .orm-item::after{display:none}
+        .orm-entries[data-searching=true] .orm-item:not(:disabled):is(:hover,:focus-visible){background:var(--public-brand-lime)}
         .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
         .orm-local-action:disabled{opacity:.55;cursor:not-allowed}
         .orm-family-title> :global(svg:first-child),.orm-local-action> :global(svg:first-child){flex:none}

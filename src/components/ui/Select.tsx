@@ -46,6 +46,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
 import SearchClearButton from '../SearchClearButton';
 import { PublicLimeArrow } from '../PublicSearchDropdown';
+import { rankPickerOptions } from '../../lib/navigationSearch';
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 export type SelectGroup = { label: string; options: SelectOption[] };
@@ -143,9 +144,8 @@ const Select: React.FC<SelectProps> = ( {
         [ groups ]
     );
     const visibleIndices = useMemo( () => {
-        const words = ( publicMenu ? query : '' ).normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
-        return flat.flatMap( ( option, index ) => words.every( word =>
-            ( option.label + ' ' + option.value ).normalize( 'NFKC' ).toLowerCase().includes( word ) ) ? [ index ] : [] );
+        const hits = new Set( rankPickerOptions( flat, publicMenu ? query : '', option => option.label, option => [], option => option.value ) );
+        return flat.flatMap( ( option, index ) => hits.has( option ) ? [ index ] : [] );
     }, [ flat, publicMenu, query ] );
     const visibleSet = useMemo( () => new Set( visibleIndices ), [ visibleIndices ] );
 
@@ -245,9 +245,9 @@ const Select: React.FC<SelectProps> = ( {
 
     const changeSearch = ( next: string ) => {
         setQuery( next );
-        const words = next.normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
-        setActiveIndex( flat.findIndex( option => !option.disabled && words.every( word =>
-            ( option.label + ' ' + option.value ).normalize( 'NFKC' ).toLowerCase().includes( word ) ) ) );
+        const hits = rankPickerOptions( flat, next, option => option.label, option => [], option => option.value );
+        const first = hits.find( option => !option.disabled );
+        setActiveIndex( first ? flat.indexOf( first ) : -1 );
     };
 
     const onSearchKey = ( event: React.KeyboardEvent<HTMLInputElement> ) => {

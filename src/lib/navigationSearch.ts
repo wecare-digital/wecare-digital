@@ -67,6 +67,18 @@ export function rankNavigation<T extends { label: string; searchText: string }> 
   const hits = strong.length ? strong : collect( true );
   return hits.sort( ( a, b ) => b.score - a.score || a.index - b.index ).map( hit => hit.entry );
 }
+/** Local picker discovery: exact code first, preserve substring matches, then bounded typo/prefix ranking. */
+export function rankPickerOptions<T> ( entries: readonly T[], query: string, label: ( entry: T ) => string, fields: ( entry: T ) => readonly string[], identifier: ( entry: T ) => string = () => '' ): T[] {
+  const raw = query.normalize( 'NFKC' ).trim().toLocaleLowerCase().slice( 0, 120 );
+  if ( !raw ) return [...entries];
+  const tokens = raw.split( /\s+/ ).filter( Boolean );
+  const rows = entries.map( entry => ( { entry, label: label( entry ), searchText: [ label( entry ), identifier( entry ), ...fields( entry ) ].join( ' ' ) } ) );
+  const literal = rows.filter( row => tokens.every( token => row.searchText.normalize( 'NFKC' ).toLocaleLowerCase().includes( token ) ) );
+  const ranked = rankNavigation( literal.length ? literal : rows, raw );
+  const hits = literal.length ? [...ranked, ...literal.filter( row => !ranked.includes( row ) )] : ranked;
+  const exact = hits.filter( row => identifier( row.entry ).normalize( 'NFKC' ).toLocaleLowerCase() === raw );
+  return [...exact, ...hits.filter( row => !exact.includes( row ) )].map( row => row.entry );
+}
 /** Resolve only explicit, known navigation intentions; no invented pages or broad cross-domain substitutions. */
 export function navigationIntentLabel ( query: string ): string | undefined {
   const text = normalizeNavigationText( query.slice( 0, 120 ) ).replace( /\btoday s\b/g, 'today' );

@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { PublicSearchAccessories } from './PublicSearchControls';
+import SearchMatchText from './SearchMatchText';
+import { rankPickerOptions } from '../lib/navigationSearch';
 
 export interface PublicSearchOption {
   key: string;
@@ -8,11 +10,7 @@ export interface PublicSearchOption {
   searchText?: string;
 }
 export function filterPublicOptions( options: readonly PublicSearchOption[], query: string ) {
-  const words = query.normalize( 'NFKC' ).trim().toLowerCase().split( /\s+/ ).filter( Boolean );
-  return options.filter( option => {
-    const text = [ option.label, option.key, option.unit, option.searchText ].filter( Boolean ).join( ' ' ).normalize( 'NFKC' ).toLowerCase();
-    return words.every( word => text.includes( word ) );
-  } );
+  return rankPickerOptions( options, query, option => option.label, option => [ option.unit || '', option.searchText || '' ], option => option.key );
 }
 
 export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 'up' | 'left' | 'right' } ) {
@@ -74,10 +72,10 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
               if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); if ( hits.length ) setActive( ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
               else if ( event.key === 'Enter' && hits[ index ] ) { event.preventDefault(); choose( hits[ index ].key ); }
             } } />
-          <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
+          <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
         </div>
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
-          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span>{ option.label }</span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
+          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
         </div>
         { !hits.length && <p className="public-picker-empty">No results</p> }
         <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'option' : 'options' }</div>

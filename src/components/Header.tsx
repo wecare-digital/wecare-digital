@@ -955,10 +955,10 @@ const Header: React.FC = () => {
         .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
         .nav-result-group-heading{margin:4px 10px;font:500 14px/1.35 var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
         .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
-        .nav-results .nav-item{box-sizing:border-box;min-height:44px;padding:6px 10px;font-family:var(--font-sans);font-size:18px;font-weight:500;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:8px;background:var(--public-bg)}
+        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
         .nav-results .nav-item:not(.active){background:var(--public-bg)}
-        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-field-surface)}
-        .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:500}
+        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-brand-lime)}
+        .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600}
         .nav-results .nav-item-label{padding-block:0}
         .nav-results .nav-item::before,.nav-results .nav-item::after{display:none}
         @media(forced-colors:none){

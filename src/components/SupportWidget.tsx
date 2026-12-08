@@ -1236,7 +1236,7 @@ const SupportWidget: React.FC = () => {
                 // Normal Tab navigation is preserved; leaving the dock closes it on blur.
               } }
             />
-            <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } />
+            <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
           </div>
 
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
