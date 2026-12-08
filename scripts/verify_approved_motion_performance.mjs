@@ -181,7 +181,8 @@ async function verifyMotion(d,reduce){
     await action.click();
     await borderless();
     const dropdown=page.locator('#ps-contribute-menu');await dropdown.waitFor({state:'visible'});
-    const tooltip=await action.locator('.ps-tip').evaluate(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopWidth,visible:s.visibility};});
+    const tooltip=await page.locator('.ps-tip-slot .ps-tip').evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),k=document.querySelector('.ps-kicker').getBoundingClientRect(),row=document.querySelector('.ps-row').getBoundingClientRect();return {background:s.backgroundColor,color:s.color,border:s.borderTopWidth,visible:s.visibility,text:e.textContent,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,clear:r.top>=k.bottom&&r.bottom<=row.top};});
+    assert.equal(tooltip.text,'Contribute');assert.ok(tooltip.inside&&tooltip.clear,'Tooltip lies completely between label and icons, within viewport');
     assert.equal(tooltip.background,'rgb(209, 244, 112)','Lime tooltip');
     assert.equal(tooltip.border,'0px','No dark tooltip border');
     assert.equal(tooltip.visible,'visible','Tooltip visible on click');

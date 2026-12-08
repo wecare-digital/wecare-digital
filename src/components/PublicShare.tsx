@@ -43,6 +43,10 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ resolvedUrl, setResolvedUrl ] = useState( url || '' );
   const [ resolvedTitle, setResolvedTitle ] = useState( title || '' );
   const [ openMenu, setOpenMenu ] = useState<OpenMenu>( null );
+  const [ hoveredAction, setHoveredAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
+  const [ focusedAction, setFocusedAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
+  const tipAction = hoveredAction || openMenu || focusedAction;
+  const tipLabel = tipAction === 'contribute' ? 'Contribute' : tipAction === 'subscribe' ? 'Subscribe' : tipAction === 'share' ? label : '';
   const [ canNativeShare, setCanNativeShare ] = useState( false );
   const [ canCopy, setCanCopy ] = useState( false );
 
@@ -132,7 +136,12 @@ const PublicShare: React.FC<PublicShareProps> = ( {
       {/* "Stay connected" eyebrow kept on top of the dock (owner request). Carried over from the
           retired PublicFooterBand so the app-owned dock keeps the same visible label on every public route. */}
       <span className="ps-kicker">Stay connected</span>
-      <div className="ps-row">
+      <div className="ps-tip-slot" aria-hidden="true"><span className="ps-tip" data-visible={ tipAction ? 'true' : 'false' }>{ tipLabel || '\u00a0' }</span></div>
+      <div className="ps-row"
+        onPointerOver={ event => { if ( event.pointerType !== 'mouse' && event.pointerType !== 'pen' ) return; const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'share' ) setHoveredAction( action ); } }
+        onPointerLeave={ () => setHoveredAction( null ) }
+        onFocus={ event => { const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'share' ) setFocusedAction( action ); } }
+        onBlur={ () => setFocusedAction( null ) }>
         <section className="contribute" aria-labelledby="ps-contribute-heading">
             <h2 className="ps-sr-only" id="ps-contribute-heading">Contribute</h2>
             <button
@@ -145,7 +154,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
               onClick={ () => toggleMenu( 'contribute' ) }
             >
               <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6 4h12M6 8h12M7 4c7 0 7 8 0 8H6l10 8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <span className="ps-tip" aria-hidden="true">Contribute</span>
             </button>
         </section>
 
@@ -155,7 +163,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           aria-label="Subscribe"
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span className="ps-tip" aria-hidden="true">Subscribe</span>
         </a>
 
         <button
@@ -168,7 +175,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           onClick={ () => toggleMenu( 'share' ) }
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M8 12l8-5m-8 5 8 5M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14-7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span className="ps-tip" aria-hidden="true">{ label }</span>
         </button>
       </div>
 
@@ -281,7 +287,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
              text while forcing it onto its own line, so the margin below reliably opens a gap
              between the eyebrow and the Contribute/Subscribe/Share icon row. */
           display:flex;width:max-content;max-width:100%;align-items:center;
-          min-height:32px;padding:0 14px;margin:0 0 18px;
+          min-height:32px;padding:0 14px;margin:0 0 8px;
           border-radius:999px;background:var(--public-brand-lime);color:var(--public-brand-green);
           font-size:17px;font-weight:700;line-height:1;
         }
@@ -314,17 +320,15 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         /* Decorative vectors never expose ligature words when webfonts are blocked
            or delayed. Keep the icon's box stable, including on the smallest layout. */
         .ps-vector{display:block;flex:0 0 auto;max-width:100%;pointer-events:none}
+        /* Reserved line avoids heading/icon/menu overlap and transformed stacking contexts. */
+        .ps-tip-slot{display:flex;align-items:center;min-block-size:44px;min-inline-size:0;max-inline-size:100%;padding-block:3px;box-sizing:border-box}
         .ps-tip{
-          position:absolute;inset-inline-start:50%;bottom:calc(100% + 9px);
-          transform:translateX(-50%) translateY(4px);
+          display:block;max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
           padding:6px 9px;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-forest-ink);
-          white-space:nowrap;font-size:14px;font-weight:650;line-height:1.2;
-          opacity:0;visibility:hidden;pointer-events:none;z-index:40;
-          transition:opacity .15s,transform .15s;
+          overflow-wrap:anywhere;font-size:14px;font-weight:650;line-height:1.2;
+          visibility:hidden;pointer-events:none;
         }
-        .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip,.ps-action[aria-expanded='true'] .ps-tip{
-          opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);
-        }
+        .ps-tip[data-visible='true']{visibility:visible}
 
         /* ANCHORED TO THE BOTTOM OF THE BUTTON ROW, not a fixed offset. top was 82px (78px on
            phones), set before #761 put the "Stay connected" eyebrow above the row and pushed the
@@ -384,10 +388,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-menu{position:relative;top:auto;inset-inline-start:auto;width:min(330px,100%);margin-top:10px}
           .ps-menu::before{display:none}
         }
-        /* The first icon sits at the dock's inline edge. Align its label inward
-           rather than centering a wider tooltip outside the viewport. */
-        .ps-contribute .ps-tip{inset-inline-start:0;transform:translateY(4px)}
-        .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}
         @media(max-width:390px){
           .ps-row{gap:8px}
           .ps-menu{width:100%}
@@ -398,9 +398,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-chevron{display:none}
           .ps-menu-head{padding-inline:4px}
           .ps-kicker{min-width:0;box-sizing:border-box;padding-inline:8px;overflow-wrap:anywhere}
-          .ps-tip{inset-inline-start:0;max-width:calc(100vw - 40px);white-space:normal;overflow-wrap:anywhere;transform:translateY(4px)}
-          .ps-subscribe .ps-tip{inset-inline-start:auto;inset-inline-end:0}
-          .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip,.ps-action[aria-expanded='true'] .ps-tip{transform:none}
         }
         /* Below 192px the three 48px buttons and their 8px gaps no longer fit in one row and
            Share wraps under Contribute, so the arrows' fixed offsets would point at the wrong
@@ -419,7 +416,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
            scoped styled-jsx :global([dir]) did not match the shipped ancestor rule, so Chromium
            computed transform:none even though the source declaration existed. */
         html[dir='rtl'] .public-share .ps-chevron{transform:scaleX(-1)}
-         @media(min-width:280px){html[dir='rtl'] .public-share .ps-tip{transform:translateX(50%) translateY(4px)}html[dir='rtl'] .public-share .ps-action:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:translateX(50%)}html[dir='rtl'] .public-share .ps-contribute .ps-tip{transform:translateY(4px)}html[dir='rtl'] .public-share .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}}
       `}</style>
     </section>
   );
