@@ -68,6 +68,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   const shortcutRef = useRef<HTMLButtonElement>( null );
   const openGroupsRef = useRef<string[]>( [] );
   const restoreFocusRef = useRef( false );
+  const readingAnchorRef = useRef<{ id: string; top: number } | null>( null );
   const [ panelOpen, setPanelOpen ] = useState( false );
   const [ slotHeight, setSlotHeight ] = useState( 0 );
   const [ activeId, setActiveId ] = useState( '' );
@@ -192,6 +193,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       return;
     }
     rememberGroups();
+    const readingAnchor = document.getElementById( activeId );
+    readingAnchorRef.current = readingAnchor ? { id: activeId, top: readingAnchor.getBoundingClientRect().top } : null;
     setSlotHeight( nav.getBoundingClientRect().height + parseFloat( getComputedStyle( nav ).marginBottom || '0' ) );
     setPanelOpen( true );
   };
@@ -214,6 +217,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       }
     } else if ( restoreFocusRef.current ) {
       restoreFocusRef.current = false;
+      const anchor = readingAnchorRef.current;
+      const target = anchor && document.getElementById( anchor.id );
+      if ( anchor && target ) window.scrollBy( { top: target.getBoundingClientRect().top - anchor.top, behavior: 'instant' } );
+      readingAnchorRef.current = null;
       shortcutRef.current?.focus( { preventScroll: true } );
     }
   // The list moves only on opening/closing. Changes to search or reading position

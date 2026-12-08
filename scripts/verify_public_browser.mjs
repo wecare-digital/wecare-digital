@@ -876,6 +876,7 @@ try {
               await search.waitFor({state:'visible'});
               assert.ok(await search.evaluate(el=>el===document.activeElement),name+': shortcut focuses actual search');
               assert.equal(await page.locator('.lgd-toc').count(),1,name+': no duplicated contents');
+              await page.waitForFunction(()=>{const el=document.querySelector('.lgd-contents-dialog[open]');return !!el && el.getAnimations().every(a=>a.playState!=='running');});
               const panel=await popup.evaluate(el=>{const r=el.getBoundingClientRect();return {inside:r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1,bottom:r.bottom,width:r.width,vw:innerWidth,vh:innerHeight};});
               assert.ok(panel.inside,name+': contents dialog fits viewport');
               if(width===390)assert.ok(Math.abs(panel.bottom-panel.vh)<=2&&Math.abs(panel.width-panel.vw)<=2,name+': mobile bottom sheet');
