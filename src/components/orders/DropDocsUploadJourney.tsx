@@ -402,7 +402,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     { receipt && <CheckoutReceipt quote={ receipt } itemSku="RDD9P3M7" requestSummary /> }
     <div className="osf-actions">
       { !receipt && <button type="button" className="osf-action" data-public-action-kind="primary" aria-busy={ busy || undefined } disabled={ busy || ( !locked && !valid ) } onClick={ () => { void run(); } }>{ busy ? 'Checking documents…' : retryScan ? 'Retry / check verification' : 'Upload & review' }</button> }
-      { receipt && <button type="button" className="osf-action" data-public-action-kind="primary" aria-busy={ busy || undefined } disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>{ busy ? 'Checking payment…' : 'Checkout' }</button> }
+      { receipt && <button type="button" className="osf-action" data-public-action-kind="primary" aria-busy={ busy || undefined } disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>Checkout</button> }
       <button type="button" className="osf-action" data-public-action-kind="quiet" disabled={ busy } onClick={ onClose }> { locked ? 'Close' : 'Cancel' } </button>
     </div>
     { locked && !receipt && <small>Keep this page open to retry this upload. Closing may require waiting for the upload window to expire.</small> }
