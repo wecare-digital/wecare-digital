@@ -1,97 +1,79 @@
 name: Auto-merge
-# Only a successful, revision-matched, unprivileged PR verification can
-# authorize this workflow to squash. Never execute PR code with the PAT.
-# Drafts and review holds remain manual; never automatically mark them ready.
+# Squash-merge every same-repository PR into wecare.digital once its required
+# CI check ("Public release regression checks") has passed on the PR head.
+# - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
+# - The only hold is the `do-not-merge` label.
+# - PRs that change .github/workflows/ are merged manually (a PR must not be
+#   able to authorise changes to its own merge/CI workflows).
+# - A sweep every 15 minutes merges anything a completed CI run missed.
+# Never execute PR code with the PAT.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: verified-production-auto-merge
   cancel-in-progress: false
 jobs:
   merge:
-    name: Merge verified revision
+    name: Merge verified PRs
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Check exact verified revision and merge
+      - name: Merge every verified PR
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          REQUIRED_CHECK: Public release regression checks
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::AUTOMERGE_TOKEN is unavailable."
             exit 1
           fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/run.json
-          echo "Checking completed verification run $RUN_ID."
-          # Accept exactly one same-repository PR against the production branch.
-          # If GitHub omits the association, fail closed rather than guessing.
-          if ! jq -e '.event == "pull_request" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/ci.yml" and (.pull_requests | length == 1)' /tmp/run.json >/dev/null; then
-            echo "::notice::No unambiguous successful release verification."
-            exit 0
-          fi
-          number="$(jq -r '.pull_requests[0].number' /tmp/run.json)"
-          tested_head="$(jq -r '.pull_requests[0].head.sha' /tmp/run.json)"
-          tested_base="$(jq -r '.pull_requests[0].base.sha' /tmp/run.json)"
-          run_head="$(jq -r '.head_sha' /tmp/run.json)"
-          if ! [[ "$tested_head" =~ ^[0-9a-f]{40}$ && "$tested_base" =~ ^[0-9a-f]{40}$ && "$number" =~ ^[0-9]+$ ]] || [ "$tested_head" != "$run_head" ]; then
-            echo "::notice::Verification metadata is incomplete or revision-mismatched; fresh verification required."
-            exit 0
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$number" > /tmp/pr.json
-          current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
-          if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg head "$tested_head" --arg base "$tested_base" \
-              '.state == "open" and (.draft | not) and .head.repo.full_name == $repo and .base.repo.full_name == $repo and .base.ref == "wecare.digital" and .head.sha == $head and .base.sha == $base' /tmp/pr.json >/dev/null \
-              || [ "$current_base" != "$tested_base" ]; then
-            echo "::notice::Draft, closed, moved or stale PR; fresh verification required."
-            exit 0
-          fi
-          if python3 - /tmp/pr.json <<'PY'
-          import json, re, sys
-          pr = json.load(open(sys.argv[1]))
-          text = (pr.get("title") or "") + "\n" + (pr.get("body") or "")
-          labels = {l["name"].lower() for l in pr.get("labels", [])}
-          rx = re.compile(r"do\s*n[o'’]?t\s+(\w+\s+(or|and)\s+)?merge|not\s+ready\s+(to|for)\s+merge"
-                          r"|(?<![-\w])(DNM|WIP)(?![-\w])", re.I)
-          sys.exit(0 if "do-not-merge" in labels or rx.search(text) else 1)
-          PY
-          then
-            echo "::notice::PR is on review hold."
-            exit 0
-          fi
-          # A PR cannot authorize changes to its own merge/validation workflows.
-          # Renames out of this directory also remove an active workflow.
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
-          if grep -q '^\.github/workflows/' /tmp/files.txt; then
-            echo "::notice::Workflow changes require manual review."
-            exit 0
-          fi
-          # Recheck revision immediately before the guarded merge. A move of the
-          # head is also rejected by gh's match-head-commit option.
-          current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
-          if [ "$current_base" != "$tested_base" ]; then
-            echo "::notice::Production advanced during verification; fresh verification required."
-            exit 0
-          fi
-          if gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$tested_head"; then
-            echo "Verified PR #$number merged."
-          else
-            # Concurrent merges or updated PRs are benign stale work, not a build defect.
-            # A genuine permission/protection/merge error for the same open revision must still fail.
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" > /tmp/pr-after.json
-            current_base="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/wecare.digital" --jq '.object.sha')"
-            if jq -e --arg head "$tested_head" '.state != "open" or .draft or .head.sha != $head' /tmp/pr-after.json >/dev/null || [ "$current_base" != "$tested_base" ]; then
-              echo "::notice::PR closed, moved, became draft, or production advanced while merging; no stale merge retried."
-              exit 0
+          repo="$GITHUB_REPOSITORY"
+          gh pr list --repo "$repo" --base wecare.digital --state open --limit 100 \
+            --json number,headRefOid,isDraft,isCrossRepository,labels > /tmp/prs.json
+          jq -c '.[]' /tmp/prs.json | while read -r pr; do
+            number="$(jq -r '.number' <<<"$pr")"
+            head="$(jq -r '.headRefOid' <<<"$pr")"
+            if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
+              echo "#$number: fork PR; skipped"; continue
             fi
-            echo "::error::Verified PR #$number could not merge; inspect the preceding GitHub CLI error and required checks."
-            exit 1
-          fi
+            if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
+              echo "#$number: do-not-merge label; skipped"; continue
+            fi
+            # Required check must have succeeded on the exact current head.
+            conclusion="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.completed_at) | last | .conclusion // \"\"")"
+            if [ "$conclusion" != success ]; then
+              echo "#$number: required check is '${conclusion:-not finished}'; waiting"; continue
+            fi
+            gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
+            if grep -q '^\.github/workflows/' /tmp/files.txt; then
+              echo "::notice::#$number changes workflows; merge it manually."; continue
+            fi
+            if jq -e '.isDraft' <<<"$pr" >/dev/null; then
+              gh pr ready "$number" --repo "$repo"
+              echo "#$number: draft marked ready"
+            fi
+            if gh pr merge "$number" --repo "$repo" --squash --match-head-commit "$head"; then
+              echo "#$number merged at $head"
+            else
+              state="$(gh pr view "$number" --repo "$repo" --json state,headRefOid --jq '.state + " " + .headRefOid')"
+              if [ "$state" != "OPEN $head" ]; then
+                echo "::notice::#$number closed or moved while merging ($state); next run picks it up."
+              else
+                echo "::warning::#$number could not merge (conflict or protection); see the gh error above."
+              fi
+            fi
+          done

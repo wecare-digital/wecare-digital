@@ -2,7 +2,8 @@
 verbatim as ZipFile code in release-automation.json; change both together.
 
 - Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.
-- Amplify job FAILED with a transient reason -> retry it once.
+- Amplify job FAILED on wecare.digital -> retry it once automatically (any reason;
+  flaky failures recover, a real code failure fails again and emails once).
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
@@ -53,9 +54,7 @@ def maybe_retry(job_id):
         print("job is already a retry; not retrying again")
         return
     reasons = " ".join((s.get("statusReason") or "") for s in job.get("steps", [])).lower()
-    if not any(word in reasons for word in TRANSIENT):
-        print("failure is not transient; no retry:", reasons[:300])
-        return
+    print("retrying failed job", job_id, "transient" if any(w in reasons for w in TRANSIENT) else "non-transient", reasons[:300])
     new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RETRY", jobId=job_id,
                             jobReason=f"auto-retry of job {job_id}")
     print("retried", job_id, "as", new["jobSummary"]["jobId"])
