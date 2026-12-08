@@ -39,8 +39,8 @@ export default function PublicPageFoundation(): React.ReactElement {
       main.scrollIntoView( { block: 'start', behavior: 'instant' } );
     } }>Skip to main content</a>
     <style jsx global>{`
-          :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:128px}
-      #public-content-start{display:block;block-size:0;scroll-margin-block-start:128px}
+          :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:0}
+      #public-content-start{display:block;block-size:0}
       .public-skip-link{position:fixed;inset-block-start:max(8px,var(--safe-top,0px));inset-inline-start:8px;z-index:2147483000;max-inline-size:calc(100vw - 16px);padding:10px 12px;min-block-size:44px;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-forest-ink);border:2px solid var(--public-forest-ink);border-radius:13px;font:600 16px/1.4 var(--font-sans);text-decoration:underline;overflow-wrap:anywhere}
       .public-skip-link:not(:focus){clip-path:inset(50%);inline-size:1px;block-size:1px;min-block-size:0;padding:0;border:0;overflow:hidden;white-space:nowrap}
       .public-skip-link:focus{outline:2px solid var(--public-forest-ink);outline-offset:2px}

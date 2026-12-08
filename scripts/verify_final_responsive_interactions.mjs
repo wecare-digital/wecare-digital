@@ -21,6 +21,7 @@ try{
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce',ignoreHTTPSErrors:true,serviceWorkers:'block'});
   if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',socket=>socket.close());
   const interrupted=new Promise(resolve=>{releaseFailure=resolve;});
+  let codeFixture=false;
   await context.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url()),method=req.method();
     if(u.origin===origin.origin&&u.pathname==='/auth/state'&&method==='GET'){
@@ -28,7 +29,7 @@ try{
       assert.equal(u.searchParams.get('return'),'/');
       assert.equal(u.searchParams.has('menu'),false);
       if(evidence.authReads===1){await interrupted;return route.abort('failed');}
-      return route.fulfill({json:{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:'/',clientName:'WECARE.DIGITAL',destination:'synthetic'},headers:{'cache-control':'no-store'}});
+      return route.fulfill({json:{phase:codeFixture?'code':'phone',csrf:'qa-csrf',message:'',website:true,returnPath:'/',clientName:'WECARE.DIGITAL',destination:'synthetic'},headers:{'cache-control':'no-store'}});
     }
     if(u.origin===origin.origin&&!['GET','HEAD'].includes(method))evidence.mutationAttempts++;
     if(u.origin!==origin.origin||!['GET','HEAD'].includes(method)||/^\/(api\/|auth\/(state|step)|site-language\/)/.test(u.pathname))return route.abort();
@@ -37,6 +38,12 @@ try{
   const page=await context.newPage();
   try{
     await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
+    const skip=page.getByRole('link',{name:'Skip to main content',exact:true});
+    await skip.focus();
+    assert.ok(await skip.evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().height>=44),'Keyboard-visible skip link');
+    await skip.press('Enter');
+    assert.ok(await page.evaluate(()=>document.activeElement?.tagName==='MAIN'||document.activeElement?.id==='public-content-start'),'Skip takes focus to content');
+    evidence.skipNavigation=true;
     const trigger=page.getByRole('button',{name:'Open navigation',exact:true});
     await trigger.click();
     const nav=page.getByRole('navigation',{name:'Public navigation'});
@@ -79,6 +86,37 @@ try{
     assert.equal(evidence.authReads,2,'Retry is explicit and single');
     assert.equal(evidence.mutationAttempts,0,'No OTP or customer mutation');
     evidence.recovery=true;
+    // Synthetic code phase: no message, OTP request, or customer mutation.
+    codeFixture=true;
+    await page.goto(new URL('/auth/?return=/',origin).href,{waitUntil:'domcontentloaded'});
+    const code=page.locator('#auth-code');
+    await code.waitFor({state:'visible'});
+    assert.equal(await code.getAttribute('autocomplete'),'one-time-code');
+    await code.fill('12');
+    await page.getByRole('button',{name:'Verify',exact:true}).click();
+    await page.getByText('Enter or paste the complete six-digit code.',{exact:true}).waitFor();
+    assert.equal(await code.getAttribute('aria-invalid'),'true');
+    assert.ok(await code.evaluate(el=>document.activeElement===el),'Invalid code returns focus to the field');
+    await code.evaluate(el=>{
+      const data=new DataTransfer();data.setData('text/plain','123 456');
+      el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    });
+    assert.equal(await code.inputValue(),'123456','Formatted six-digit paste works');
+    assert.equal(await code.getAttribute('aria-invalid'),'false');
+    assert.equal(evidence.mutationAttempts,0,'No real or simulated submission needed for paste test');
+    evidence.codePaste=true;
+    // 320 CSS px approximates the content viewport of a 1280px desktop at
+    // 400% zoom. This is not a native browser zoom or device claim.
+    await page.setViewportSize({width:320,height:640});
+    await page.goto(new URL('/contact/#accessibility',origin).href,{waitUntil:'domcontentloaded'});
+    const statement=page.locator('#accessibility');
+    await statement.waitFor({state:'visible'});
+    await page.addStyleTag({content:'main * {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} main p {margin-block-end:2em !important}'});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Text spacing at 320 CSS px does not overflow the page');
+    await statement.getByRole('link',{name:'one@wecare.digital'}).focus();
+    await page.waitForFunction(()=>{const e=document.activeElement,r=e?.getBoundingClientRect();if(!r)return false;const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2,y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;if(x<0||y<0||x>=innerWidth||y>=innerHeight)return false;const hit=document.elementFromPoint(x,y);return hit===e||e.contains(hit);});
+    evidence.textSpacingReflow=true;
+    await page.screenshot({path:join(out,'accessibility-contact-320.png')});
   }finally{releaseFailure?.();await context.close();}
 }catch(e){evidence.failures.push(String(e.message||e));throw e;}
 finally{

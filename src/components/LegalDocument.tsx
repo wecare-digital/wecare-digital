@@ -282,7 +282,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           </div>
         </div>
         <div className="lgd-contents">
-          { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'result' : 'results' } found</p> }
+          <p className={ `lgd-toc-status${searchTerm ? '' : ' lgd-sr-only'}` } role="status" aria-live="polite" aria-atomic="true">{ searchTerm ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'} found` : '' }</p>
           { searchTerm ? <ol className="lgd-toc-list" aria-label="Search results">
             { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
               { section.number.includes( '.' ) ? <>
@@ -441,6 +441,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         }
         .lgd-toc-slot{min-width:0;display:flow-root}
         .lgd-contents{min-width:0}
+        .lgd-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .lgd-contents-dialog:not([open]){display:none}
         .lgd-contents-dialog[open]{
           display:flex;flex-direction:column;position:fixed;inset:auto auto calc(80px + var(--safe-bottom)) max(16px,var(--safe-left));margin:0;
