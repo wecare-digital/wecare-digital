@@ -41,7 +41,7 @@ export const ORDERS_POLICY_DETAILS: PublicPolicyCopy = {
  * repeat page context or append a generic legal footer.
  */
 const MATTERCOUNT_FREE_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
-  shipping: 'This free tool runs in your browser. Save an export if you want to retain the results.',
+  shipping: 'This free tool works in your browser. Save a copy of your results if you want to keep them.',
   returns: 'There is no purchased item to return. Check your inputs and regenerate the output if needed.',
   refunds: 'No payment is required to use this tool. Refund and cancellation conditions for any separately purchased service remain governed by its disclosed terms and applicable law.',
 };
@@ -51,25 +51,25 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'Prepaid card services are not yet available. Any future fulfilment arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return and replacement conditions and applicable consumer remedies will apply.',
     refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
-    disclaimer: 'GetKosh is a pre-launch information page. Card issuance, activation and payment services are not offered here.',
+    disclaimer: 'Card issuance, activation and payment services are not currently available through GetKosh.',
   },
   '/udyam-bids': {
     shipping: 'Tender discovery and tracking services are not yet available. Any future service delivery arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return or correction conditions and applicable consumer remedies will apply.',
     refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
-    disclaimer: 'UdyamBids is a pre-launch information page. Tender discovery and tracking are not yet available; no tender outcome is promised.',
+    disclaimer: 'Tender discovery and tracking are not currently available through UdyamBids. Tender outcomes are not guaranteed.',
   },
   '/niji-setu/parichay': {
     shipping: 'Any profile service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital profile deliverables may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
     refunds: 'No payment is offered on this page. If a paid profile service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
-    disclaimer: 'Parichay is a planned digital profile tool. Availability must be confirmed; share personal information only with intended recipients.',
+    disclaimer: 'Parichay digital profile services are not currently available. Share personal information only with intended recipients.',
   },
   '/niji-setu/khata': {
     shipping: 'Any invoice creation service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital invoice services may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
     refunds: 'No payment is offered on this page. If a paid invoice service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
-    disclaimer: 'Khata is a planned invoice creation tool, not tax or accounting advice. Verify invoice particulars and applicable tax requirements.',
+    disclaimer: 'Khata invoice creation services are not currently available. Invoice tools do not provide tax or accounting advice. Verify invoice details and applicable tax requirements.',
   },
   '/atmos/mattercount': {
     ...MATTERCOUNT_FREE_POLICY,
@@ -149,13 +149,13 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'We share delivery details, including your name, address and phone number, with couriers, sellers and fulfilment partners as needed to complete delivery.',
     returns: 'We use relevant order and contact information to handle return and replacement requests and share information with the relevant providers as needed.',
     refunds: 'Payment providers may receive information needed to process refunds or resolve payment disputes. Transaction records may be retained for accounting, tax, fraud prevention and legal obligations.',
-    disclaimer: 'Independent providers may handle personal data under their own privacy policies. For access, correction, erasure, withdrawal of consent or a privacy grievance, contact one@wecare.digital. Your statutory rights remain unaffected.',
+    disclaimer: 'Independent providers may handle personal data under their own privacy policies. If you use voice search, your browser may process audio through its speech recognition service. You can use typed search instead or manage microphone permissions. For access, correction, erasure, withdrawal of consent or a privacy grievance, contact one@wecare.digital. Your statutory rights remain unaffected.',
   },
   '/terms': {
     shipping: 'Delivery availability, charges and timelines depend on the product or service, destination and provider. Estimated dates do not affect your statutory rights for late or failed delivery.',
     returns: 'Eligibility depends on the product or service, reason for the request, fulfilment progress and disclosed conditions. Statutory remedies for defective or misdescribed goods, deficient services or late deliveries remain available in accordance with law.',
     refunds: 'Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days, subject to applicable law. Monetary refunds are provided where required by law.',
-    disclaimer: 'Services are subject to availability and applicable service-specific terms. General information does not constitute personalised professional advice. Your mandatory consumer and other statutory rights and remedies remain unaffected.',
+    disclaimer: 'Services are subject to availability and applicable service-specific terms. Search results help you find information but do not replace the full Terms of Service or Privacy Policy. General information does not constitute personalised professional advice. Your mandatory consumer and other statutory rights and remedies remain unaffected.',
   },
   '/shop': {
     shipping: 'Delivery or digital fulfilment depends on the selected product, confirmed destination and disclosed delivery charges or service arrangements.',

@@ -66,7 +66,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'We may automatically collect IP addresses, browser and device information, identifiers associated with your device or visit, information about how and when you use the service, how you reached it, and information needed to diagnose problems and protect your security.',
       'When you choose voice search, we use your browser’s speech recognition feature and the text it returns for your search. Depending on your browser, microphone audio may be processed on your device or sent to the browser’s speech recognition service. That provider’s settings and privacy information apply to its processing. You can use typed search instead, stop listening, or manage microphone permissions in your browser or device settings. Avoid entering confidential or unnecessary personal information in search fields.',
-      'Searching within these Terms of Service or this Privacy Policy matches your query against the document text already loaded on the page.',
+      'When you search these policies, your search is matched against their text on your device.',
     ],
   },
   {
