@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { initFocusedSessionHint } from './focused_fixture_session.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
 
 for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
@@ -13,6 +15,10 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
     for (const path of ['/checkout/', '/orders/', '/orders/request/', '/_next/static/chunks/app.js', '/_next/data/qa/orders.json']) {
       assert.equal(allowedCheckoutStatic(new URL(path, origin), origin), true, path);
     }
+  });
+  test('exact Relay OS destination and route data only: '+base, () => {
+    for(const path of ['/relay-os/','/_next/data/qa/relay-os.json']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),true,path);
+    for(const path of ['/relay-os/private/','/_next/data/qa/relay-os/private.json','/api/ecommerce/customer-session','https://example.invalid/relay-os/']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),false,path);
   });
   test('no new provider, API, staff CSS or arbitrary vendor access: ' + base, () => {
     for (const path of ['/vendor/global-workspace.css', '/vendor/global-workspace.'+'b'.repeat(64)+'.css', '/vendor/global-public.bad.css', '/fonts/unknown.woff2', '/vendor/amplify-ui.css', '/vendor/global-public.css.bak', '/vendor/unknown.css', '/api/ecommerce/checkout', '/auth/state', '/auth/step', 'https://checkout.razorpay.com/v1/checkout.js', 'https://example.test/vendor/global-public.css']) {
@@ -41,4 +47,17 @@ test('ambiguous or injected Request selectors cannot mount any customer form', (
   assert.deepEqual(parseRequestSelection('#drop-docs=WD-ORD-ABC23456'),{action:'drop-docs',order:'WD-ORD-ABC23456'});
   assert.deepEqual(parseRequestSelection('#due=fixture-invoice'),{action:'review-pay',invoice:'fixture-invoice'});
   assert.deepEqual(parseRequestSelection('#service=referral'),{action:'referral'});
+});
+
+
+test('focused layout flow keeps Home/Auth anonymous and Checkout/Orders synthetic signed in', () => {
+  const storage = new Map([['wecare.customer.sessionHint','stale'],['unrelated','retained']]);
+  const key='wecare.customer.sessionHint';
+  const execute = (pathname, layoutQA) => runInNewContext('('+initFocusedSessionHint.toString()+')(layoutQA)',{layoutQA,location:{pathname},localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+  execute('/',true); assert.equal(storage.has(key),false);
+  storage.set(key,'stale'); execute('/auth/',true); assert.equal(storage.has(key),false);
+  storage.set(key,'stale'); execute('/auth',true); assert.equal(storage.has(key),false);
+  for(const path of ['/checkout/','/orders/request/']) { execute(path,true); const hint=JSON.parse(storage.get(key)); assert.equal(hint.csrfToken,'qa-csrf'); assert.equal(hint.persistent,false); assert.ok(hint.expiresAt>Date.now()); }
+  execute('/auth/',false); assert.equal(JSON.parse(storage.get(key)).csrfToken,'qa-csrf');
+  assert.equal(storage.get('unrelated'),'retained');
 });

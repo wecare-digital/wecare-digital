@@ -15,6 +15,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { canonicalOrigin, qaOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
+import { sdk } from './checkout_fixture_payment_sdk.mjs';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../src/lib/publicNavigationIcons.ts';
 
 const {origin, snapshot} = qaOrigin();
@@ -54,7 +55,7 @@ const profile = {status:'PROFILE_READY', contactId:'qa-contact', name:'Synthetic
 const amount=30000, productId='24fa0f39-330b-5365-b7eb-9caf27ad37f1', variantId='CNT5Q2M8';
 const quote = delta => ({status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Contribution',quantity:1,unitPricePaise:20645,totalPaise:20645}],charges:{merchandisePaise:20645,supplyGstPaise:3716,discountPaise:121,deliveryPaise:4900,convenienceFeePaise:729+delta,convenienceGstPaise:131,totalPaise:amount+delta}}});
 const attempt='qa-attempt', order='WD-ORD-QA0001';
-const sdk = 'window.Razorpay=class{constructor(o){if(o.timeout!==900||o.retry?.enabled!==false)throw new Error("SINGLE_PAYMENT_WINDOW_REQUIRED");this.o=o;window.__qaRazorpayOptions={amount:o.amount,currency:o.currency};}on(e,fn){if(e==="payment.failed")window.__qaFail=fn;}close(){window.__qaRazorpayClosed=(window.__qaRazorpayClosed||0)+1;this.o.modal.ondismiss();}open(){window.__qaRazorpayOpen=(window.__qaRazorpayOpen||0)+1;window.__qaDismiss=()=>this.o.modal.ondismiss();window.__qaCapture=()=>this.o.handler({razorpay_payment_id:"qa-payment",razorpay_order_id:"order_fixtureCheckout",razorpay_signature:"qa-signature"});}};';
+
 const allowedStatic = url => allowedCheckoutStatic(url, origin);
 const cors = {'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const json = (route,data,status=200) => route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
@@ -307,6 +308,7 @@ async function runScenario(browser,width,mode) {
       assert.equal(activeName.color,'rgb(26, 58, 42)');
       assert.equal(activeName.width,'2px');
       assert.equal(activeName.top,'2px');
+      await page.waitForFunction(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor==='rgb(209, 244, 112)',await firstName.elementHandle(),{timeout:3000});
       assert.equal(await firstName.evaluate(el=>getComputedStyle(el.parentElement.querySelector('span')).backgroundColor),'rgb(209, 244, 112)');
       assert.equal(activeName.w,idleName.w);
       assert.equal(activeName.h,idleName.h);
@@ -399,11 +401,13 @@ async function runScenario(browser,width,mode) {
     if (['prepared-race','malformed-options','prepared-amount-change'].includes(mode)) {
       await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')===attempt);
       assert.equal(await page.evaluate(()=>window.__qaRazorpayOpen||0),0,'Unreviewed options must never open a payment window');
+      assert.equal(await page.evaluate(()=>Number(sessionStorage.getItem('qa-checkout-sdk-open-count')||0)),0,'Unreviewed options must not open even across navigation');
       assert.equal(prepare,1);assert.equal(verify,0);
       console.log(JSON.stringify({engine,width,mode,preparedRecovery:true,prepare,verify,syntheticOnly:true}));
       return;
     }
     await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','Exactly one initial SDK opening');
     assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.ok(await pay.isDisabled());
     assert.equal(prepare,1);
@@ -418,8 +422,12 @@ async function runScenario(browser,width,mode) {
     await captureSnapshot('dismissed');
     // Standard Checkout cannot cancel an existing provider order. The exact
     // same order remains an exceptional explicit retry, not a new checkout.
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'1','No SDK reopening before explicit retry');
     await page.getByRole('button',{name:mode==='failed-window'?'Open a new payment window':'Continue existing payment',exact:true}).click();
-    await page.waitForFunction(()=>window.__qaRazorpayOpen===1);
+    // Shallow navigation can retain window counters; full navigation resets
+    // them. The tab-local count must prove exactly one additional SDK opening.
+    await page.waitForFunction(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')==='2'&&typeof window.__qaCapture==='function');
+    assert.deepEqual(await page.evaluate(()=>window.__qaRazorpayOptions),{amount:30000,currency:'INR'});
     assert.equal(resumed,1);assert.equal(prepare,1);
     await page.evaluate(()=>window.__qaCapture());
     await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.has('a'),{timeout:30000});
@@ -428,6 +436,8 @@ async function runScenario(browser,width,mode) {
     assert.ok(statusRejected&&statusRefreshed,'A rejected status token must renew before displaying the receipt');
     assert.match(await page.locator('.receipt-total').innerText(),/300(?:\.00)?/);
     await captureSnapshot('inline-receipt');
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qa-checkout-sdk-open-count')),'2','No extra SDK opening after capture');
+    assert.equal(resumed,1);assert.equal(prepare,1);assert.equal(verify,1);
     await page.getByRole('link',{name:'View orders',exact:true}).click();
     await page.waitForURL('**/orders/**',{timeout:30000});
     // The prior receipt can still be visible while client navigation mounts Orders.
@@ -1302,9 +1312,26 @@ async function verifyAccountRecovery() {
       await b.evaluate(()=>{void window.__recoveryCapture()});
       await b.getByText(recoveryNumber,{exact:true}).waitFor({state:'visible'});
       assert.equal(await b.evaluate(()=>localStorage.getItem('wecare.cart.v1')),basket,'Another device must not clear its unrelated local basket');
+      // Observe the exact account-owned grant request and actual download. Keep
+      // both promises observed even if the click fails; an unhandled timeout
+      // must not terminate the remaining independent synthetic scenarios.
+      const invoiceButton=b.getByRole('button',{name:'Download invoice',exact:true});
+      const grant=b.waitForResponse(response=>new URL(response.url()).pathname==='/api/ecommerce/my-invoice'&&response.request().method()==='POST',{timeout:20000});
       const download=b.waitForEvent('download',{timeout:20000});
-      await b.getByRole('button',{name:'Download invoice',exact:true}).click();
-      assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
+      const evidence=Promise.allSettled([grant,download]);
+      let clickError=null;
+      try { await invoiceButton.click(); } catch(e) { clickError=e; }
+      const [grantResult,downloadResult]=await evidence;
+      const grantStatus=grantResult.status==='fulfilled'?grantResult.value.status():null;
+      const diagnostics={grantStatus,invoiceReads,downloadReceived:downloadResult.status==='fulfilled',
+        signedInNotice:await b.getByText('Sign in to download your invoice from Orders.',{exact:true}).count(),
+        unavailableNotice:await b.getByText('Your invoice is not available yet. Check again later.',{exact:true}).count(),
+        retryNotice:await b.getByText('Could not download your invoice. Please try again.',{exact:true}).count()};
+      console.log(JSON.stringify({engine,accountRecoveryInvoiceDiagnostics:diagnostics,syntheticOnly:true}));
+      if(clickError)throw clickError;
+      assert.equal(grantStatus,200,'Account recovery invoice grant: '+JSON.stringify(diagnostics));
+      assert.equal(downloadResult.status,'fulfilled','Account recovery actual download: '+JSON.stringify(diagnostics));
+      assert.equal(downloadResult.value.suggestedFilename(),'synthetic-checkout-fixture.txt');
       assert.equal(prepares,2);assert.equal(resumed,2);assert.equal(verifies,1);assert.equal(invoiceReads,1);assert.ok(discoveries>=1);
       const axe=await new AxeBuilder({page:b}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
       assert.equal(axe.violations.length,0,JSON.stringify(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))));
@@ -1506,7 +1533,7 @@ async function verifyMenuAuthentication() {
     for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
       const context=await browser.newContext({viewport,serviceWorkers:'block',ignoreHTTPSErrors:snapshot,reducedMotion:'no-preference'});
       let authReads=0,ordersReads=0,mutations=0,profileReads=0,releaseState,authenticated=false;
-      const visited=[];
+      const visited=[], unexpectedOperations=[], refusedReadPaths=[];
       const stateGate=new Promise(resolve=>{releaseState=resolve;});
       try {
         await context.route('**/*',async route=>{
@@ -1520,8 +1547,23 @@ async function verifyMenuAuthentication() {
             return json(route,{phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:target,clientName:'WECARE.DIGITAL',destination:'synthetic'});
           }
           if(isFixtureApi(url)&&method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+          // A refresh is a POST because it is CSRF-protected, not a payment,
+          // OTP or profile edit. A revoked synthetic session must receive 401
+          // even if a final read races the signed-out navigation. Every
+          // request is intercepted and unknown payloads still fail the test.
+          if(isFixtureApi(url)&&method==='POST'&&!authenticated){
+            const body=req.postDataJSON();
+            const refresh=url.pathname==='/api/ecommerce/customer-session'&&body?.action==='refresh'&&Object.keys(body).length===1&&req.headers()['x-customer-csrf']==='qa-csrf';
+            const readProfile=url.pathname==='/api/ecommerce/prepare-checkout'&&body?.action==='profile'&&Object.keys(body).length===1&&req.headers().authorization==='Bearer qa-menu-session-only';
+            const ownProfile=url.pathname==='/api/customer/profile'&&body&&Object.keys(body).length===0&&req.headers().authorization==='Bearer qa-menu-session-only';
+            if(refresh||readProfile||ownProfile){refusedReadPaths.push(url.pathname);return json(route,{error:'SYNTHETIC_SESSION_REVOKED'},401);}
+          }
           if(isFixtureApi(url)&&method==='POST'&&authenticated){
-            if(url.pathname==='/api/ecommerce/customer-session')return json(route,{accessToken:'qa-menu-session-only',expiresAt:Date.now()+3600000});
+            if(url.pathname==='/api/ecommerce/customer-session'){
+              assert.deepEqual(req.postDataJSON(),{action:'refresh'});
+              assert.equal(req.headers()['x-customer-csrf'],'qa-csrf');
+              return json(route,{accessToken:'qa-menu-session-only',expiresAt:Date.now()+3600000});
+            }
             if(url.pathname==='/api/ecommerce/prepare-checkout'&&req.postDataJSON()?.action==='profile'){
               assert.equal(req.headers().authorization,'Bearer qa-menu-session-only');
               profileReads++;
@@ -1532,7 +1574,10 @@ async function verifyMenuAuthentication() {
               return json(route,{...profile,phone:'+12025550123'});
             }
           }
-          if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method))mutations++;
+          if((url.origin===origin.origin||url.origin===canonicalOrigin.origin)&&(url.pathname==='/auth/step'||url.pathname.startsWith('/api/ecommerce/')||url.pathname==='/api/customer/profile')&&!['GET','HEAD','OPTIONS'].includes(method)){
+            mutations++;
+            unexpectedOperations.push({method,path:url.pathname});
+          }
           return ['GET','HEAD'].includes(method)&&allowedStatic(url)?route.continue():route.abort();
         });
         const page=await context.newPage();
@@ -1622,7 +1667,8 @@ async function verifyMenuAuthentication() {
         await page.goto(new URL('/orders/request/#action=subscribe',origin).href,{waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/auth/'&&url.hash==='#action=subscribe');
         assert.equal(await page.locator('.osf-frame').count(),0,'No request form on unauthenticated direct entry');
-        assert.equal(mutations,0,'No real OTP, profile write or payment operation');
+        console.log(JSON.stringify({engine,viewport,refusedReadPaths,unexpectedOperations,syntheticOnly:true}));
+        assert.equal(mutations,0,'No real OTP, profile write or payment operation: '+JSON.stringify(unexpectedOperations));
         console.log(JSON.stringify({engine,viewport,menuAuthentication:true,firstPaintAuth:true,syntheticOnly:true}));
       } finally {releaseState();await context.close();}
     }

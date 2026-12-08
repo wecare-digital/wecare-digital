@@ -7,3 +7,5 @@ const links=extractExportLinks('<a href="../">Shop</a><a href="/terms?source=sho
 assert.equal(links[1],'/terms?source=shop&one=1');
 assert.deepEqual(reviewExportLinks('shop/item/index.html',links,routes),{checked:5,external:1,dynamic:1,unresolved:['/missing']});
 console.log('Static export-link review contract passed');
+
+assert.deepEqual(reviewExportLinks('index.html',['javascript:alert(1)','data:text/html,hello','https://user:pass@example.com/','tel:+12025550123','mailto:hello@example.com','https://example.com/'],routes),{checked:0,external:3,dynamic:0,unresolved:['Unsafe link protocol or credentials']});

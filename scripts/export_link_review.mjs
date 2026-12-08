@@ -1,6 +1,6 @@
-// Offline export-link inventory. Unresolved paths can be valid CDN redirects
-// or application-generated routes, so report them for review rather than
-// silently declaring them broken or making live requests.
+// Offline export-link inventory. Report unresolved paths and unsafe protocols;
+// the release audit blocks unresolved destinations pending review. Never
+// classify valid external URLs as broken just because they are off-origin.
 const origin='https://wecare.digital';
 const norm=pathname=>pathname.replace(/\/+$/,'')||'/';
 const pathForFile=file=>'/'+file.split('/').map(encodeURIComponent).join('/');
@@ -36,6 +36,7 @@ export function reviewExportLinks(file,links,routes){
     if(!href||href.startsWith('#'))continue;
     let url;
     try{url=new URL(href,pageExportUrl(file));}catch{missing.add('Invalid internal link syntax');continue;}
+    if(['javascript:','vbscript:','data:','file:','blob:'].includes(url.protocol)||url.username||url.password){missing.add('Unsafe link protocol or credentials');continue;}
     if(url.origin!==origin){external++;continue;}
     if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/_next/')){dynamic++;continue;}
     const path=norm(url.pathname);

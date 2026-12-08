@@ -1211,6 +1211,11 @@ const WorkflowTerminal: React.FC = () => {
           .wt-window{height:auto;min-height:340px}
           .wt-space{flex:1 0 auto;height:240px;box-sizing:border-box}
         }
+        /* At widths below the 280px fold, the wrapped demo request can itself
+           exceed the compact trace box. Reserve a taller trace, not smaller text. */
+        @media(max-width:279px) and (max-height:480px){
+          .wt-space{height:360px}
+        }
         @media(max-width:319px){
           /* 280px Fold is the only real compromise: drop the status dot before sacrificing
              the title or the 44px control. The title gets one small step down, but machine
