@@ -363,6 +363,10 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     </div>
   </div>;
   if ( !ready ) return <>{ preview }</>;
+  const verifiedCount = status?.documents.filter( d => d.verified ).length ?? 0;
+  // A successful/conditional PUT is not a security verification. Only the
+  // server's verified flag drives the second meter and payment readiness.
+  const submittedCount = Math.min( rows.length, Math.max( sentCount, verifiedCount ) );
   return <div className="osf-fields">
     <fieldset className="osf-fields" disabled={ locked || busy }>
       <label className="osf-field"><span>Note</span><textarea rows={ 4 } placeholder=" " required maxLength={ 300 } value={ note } onChange={ e => setNote( e.target.value ) } /><small>{ note.length } / 300</small></label>
@@ -383,7 +387,17 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       } }>+ Add another document</button>
     </fieldset>
     <small>{ rows.length } / 50 document slots · { ( total / 1048576 ).toFixed( 2 ) } / 250 MB</small>
-    { status && <p role="status">{ Math.max( sentCount, status.documents.filter( d => d.verified ).length ) } / { rows.length } uploaded · { status.documents.filter( d => d.verified ).length } verified</p> }
+    { status && <div className="drop-docs-progress" aria-label="Document progress" role="group">
+      <div className="drop-docs-progress-row">
+        <span>Submitted for checking</span><span>{ submittedCount } / { rows.length }</span>
+      </div>
+      <progress className="drop-docs-meter" aria-label="Documents submitted for checking" max={ rows.length } value={ submittedCount } />
+      <div className="drop-docs-progress-row">
+        <span>Security verified</span><span>{ verifiedCount } / { rows.length }</span>
+      </div>
+      <progress className="drop-docs-meter is-verified" aria-label="Documents security verified" max={ rows.length } value={ verifiedCount } />
+      <p role="status" className="drop-docs-progress-status">{ verifiedCount === rows.length ? 'All documents verified.' : `${verifiedCount} of ${rows.length} documents verified.` }</p>
+    </div> }
     { message && <p role="status" className="osf-notice">{ message }</p> }
     { receipt && <CheckoutReceipt quote={ receipt } itemSku="RDD9P3M7" requestSummary /> }
     <div className="osf-actions">
@@ -392,6 +406,18 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       <button type="button" className="osf-action" data-public-action-kind="quiet" disabled={ busy } onClick={ onClose }> { locked ? 'Close' : 'Cancel' } </button>
     </div>
     { locked && !receipt && <small>Keep this page open to retry this upload. Closing may require waiting for the upload window to expire.</small> }
-    <style jsx>{`.drop-docs-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px}`}</style>
+    <style jsx>{`
+      .drop-docs-row-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+      .drop-docs-progress{display:grid;gap:8px;min-inline-size:0;padding:12px;border:1px solid var(--public-card-hairline);border-radius:var(--public-cta-radius);background:var(--public-bg)}
+      .drop-docs-progress-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-forest-ink)}
+      .drop-docs-progress-row>span:last-child{font-variant-numeric:tabular-nums}
+      .drop-docs-meter{display:block;width:100%;min-width:0;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--public-progress-track);accent-color:var(--public-brand-green)}
+      .drop-docs-meter::-webkit-progress-bar{background:var(--public-progress-track);border-radius:4px}
+      .drop-docs-meter::-webkit-progress-value{background:var(--public-brand-green);border-radius:4px}
+      .drop-docs-meter::-moz-progress-bar{background:var(--public-brand-green);border-radius:4px}
+      .drop-docs-progress-status{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);overflow-wrap:anywhere}
+      @media(prefers-reduced-motion:no-preference){.drop-docs-meter::-webkit-progress-value{transition:width var(--public-form-motion)}}
+      @media(forced-colors:active){.drop-docs-meter{forced-color-adjust:auto;border:1px solid ButtonText;accent-color:Highlight}}
+    `}</style>
   </div>;
 }

@@ -1049,34 +1049,14 @@ const SupportWidget: React.FC = () => {
         .wc-empty,.wc-more{margin:0;padding:8px 12px;font-size:var(--public-meta-size);font-weight:600;color:var(--public-muted);background:var(--public-bg);overflow-wrap:anywhere}
         .wc-more{flex-shrink:0;border-top:1px solid var(--public-hairline)}
 
-        /* ===== TRANSLATING =====
-           NO DARK INVERSION. The chip used to flip to a #1a3a2a fill while working, which
-           put the single darkest object on the page in the corner of every translation and
-           read as an error state rather than as progress. The busy signal is now entirely
-           lime and stays on the light surface:
-             1. a lime ring pulses around the chip
-             2. a lime line sweeps left-to-right along the bottom edge of the whole pill
-           Both are transform/opacity only, so neither causes layout on any frame. */
-        .wc-chip.is-busy{background:rgba(209,244,112,.38);cursor:progress;animation:wc-ring 1.5s ease-in-out infinite}
-        @keyframes wc-ring{
-          0%,100%{box-shadow:0 0 0 0 rgba(209,244,112,.9)}
-          50%{box-shadow:0 0 0 5px rgba(209,244,112,0)}
-        }
-        /* The sweep. scaleX on a pinned 2px bar - compositor-only, and clipped by the
-           pill's overflow:hidden so it follows the rounded shape. It is the honest signal
-           that batches are still in flight: translation is a sequence of network round
-           trips over every text node, so it can take a couple of seconds on a long page. */
-        /* inset-inline:0 replaces the symmetric left/right pair - same result in ltr, and
-           direction-safe. transform-origin has NO logical keyword, so the rtl start edge is
-           set explicitly below: a progress sweep must grow from the edge the reader starts
-           at, or it appears to run backwards. */
-        .wc-sweep{position:absolute;inset-inline:0;bottom:0;height:2px;background:#d1f470;transform-origin:left center;animation:wc-sweep 1.1s cubic-bezier(.4,0,.2,1) infinite}
-        :global([dir='rtl']) .wc-sweep{transform-origin:right center}
-        @keyframes wc-sweep{
-          0%{transform:scaleX(0);opacity:1}
-          60%{transform:scaleX(1);opacity:1}
-          100%{transform:scaleX(1);opacity:0}
-        }
+        /* Keep the busy control focusable, and distinguish real translation
+           from completion. No opacity pulse, shadow animation, or fake percentage. */
+        .wc-chip.is-busy{background:var(--public-form-active-surface);cursor:progress}
+        .wc-busy-mark{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:5px;inline-size:12px;font-weight:700;color:var(--public-forest-ink)}
+        .wc-sweep{position:absolute;bottom:1px;left:calc(50% - 12px);width:24px;height:2px;background:var(--public-forest-ink);transform-origin:center;animation:wc-sweep 1.1s ease-in-out infinite}
+        @keyframes wc-sweep{0%,100%{transform:scaleX(.35)}50%{transform:scaleX(1)}}
+        @media(prefers-reduced-motion:no-preference){.wc-panel{animation:wc-panel-in var(--public-form-motion) both}}
+        @keyframes wc-panel-in{from{transform:translateY(4px)}to{transform:translateY(0)}}
 
         .wc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
@@ -1118,13 +1098,11 @@ const SupportWidget: React.FC = () => {
           .wc-sep{height:22px}
         }
         @media print{.wc-langbar{display:none}}
-        /* The sweep and the ring keep moving under reduced motion, slowed rather than
-           stopped: they are the only indication that work is in flight, and freezing them
-           would misreport a live translation as a stalled one. */
         @media(prefers-reduced-motion:reduce){
-          .wc-chip.is-busy{animation-duration:3s}
-          .wc-sweep{animation-duration:2.6s}
+          .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none}
+          .wc-panel,.wc-sweep{animation:none;transform:none}
         }
+        @media(forced-colors:active){.wc-chip.is-busy{outline:2px solid Highlight;outline-offset:-2px}.wc-sweep{background:ButtonText}.wc-busy-mark{color:ButtonText}}
       `}</style>
 
       <div className="wc-pill">
@@ -1167,9 +1145,11 @@ const SupportWidget: React.FC = () => {
             type="button"
             className={ `wc-chip ${busy ? 'is-busy' : ''}`.trim() }
             aria-disabled={ busy }
+            aria-busy={ busy || undefined }
             aria-expanded={ open }
             aria-controls={ open ? 'wc-lang-panel' : undefined }
-            aria-label={ `${chipLabel} — Language: ${langs.find( lang => lang.code === current )?.name || 'English'}. Choose another.` }
+            aria-label={ busy ? `Translation in progress — ${langs.find( lang => lang.code === current )?.name || chipLabel}` : `${chipLabel} — Language: ${langs.find( lang => lang.code === current )?.name || 'English'}. Choose another.` }
+            title={ busy ? 'Translating…' : undefined }
             onClick={ () => {
               // The refusal that `disabled` used to do for us, minus the focus loss.
               if ( busy ) return;
@@ -1178,7 +1158,7 @@ const SupportWidget: React.FC = () => {
             } }
           >
             { chipLabel }
-            <span className="wc-arw" aria-hidden="true" />
+            { busy ? <span className="wc-busy-mark" aria-hidden="true">…</span> : <span className="wc-arw" aria-hidden="true" /> }
           </button>
         ) }
 

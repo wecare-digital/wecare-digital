@@ -817,8 +817,10 @@ try {
               }
               if ([390,1440].includes(width)) {
                 const previousY=await page.evaluate(()=>scrollY);
+                const closedChevron=await policySummary.evaluate(el=>getComputedStyle(el,'::after').transform);
                 await policySummary.press('Enter');
                 await page.waitForFunction(()=>document.querySelector('details.wc-policy')?.open===true);
+                await page.waitForFunction(({closedChevron})=>{const el=document.querySelector('details.wc-policy[open] summary');return el&&getComputedStyle(el,'::after').transform!==closedChevron;},{closedChevron});
                 const policyBody=policies.locator('.wc-policy-body');
                 await policyBody.waitFor({state:'visible'});
                 const bodySkin=await policyBody.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {background:s.backgroundColor,edge:s.borderTopColor,ink:getComputedStyle(el.querySelector('p')).color,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,forced:matchMedia('(forced-colors: active)').matches};});

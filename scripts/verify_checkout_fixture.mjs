@@ -1527,6 +1527,7 @@ async function verifyMenuAuthentication() {
       for(const query of ['return=%2Forders%2F&menu=%2Forders%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2F','return=%2F&menu=https%3A%2F%2Fexample.invalid','return=%2F&menu=%2F&menu=%2Felsewhere%2Fvisa%2F','return=%2F&menu=%2Felsewhere%2Fvisa%2F&client_id=qa-only']){
         await page.goto(new URL('/auth/?'+query,origin).href,{waitUntil:'domcontentloaded'});
         assert.equal(new URL(page.url()).pathname,'/auth/','Static Auth never bypasses sign-in');
+        await page.locator('#auth-phone').waitFor({state:'visible'});
         assert.ok(await page.locator('#auth-phone').isVisible(),'Auth phone input is present in the static export');
         assert.ok(await page.locator('.auth-card button[type=submit]').isDisabled(),'Unhydrated sign-in cannot submit');
       }
@@ -1606,7 +1607,7 @@ async function verifyMenuAuthentication() {
           await page.locator('#auth-phone').waitFor({state:'visible'});
         };
         const signIn=page.getByRole('button',{name:'Send code',exact:true});
-        const ready=()=>page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Sign in'&&!button.disabled));
+        const ready=()=>page.waitForFunction(()=>Array.from(document.querySelectorAll('button[type=submit]')).some(button=>button.textContent.trim()==='Send code'&&!button.disabled));
         await home();
         await page.waitForFunction(()=>window.__qaEntranceStarts.some(n=>n.includes('rp-shutter-enter'))&&window.__qaEntranceStarts.some(n=>n.includes('rp-dot-enter')));
         assert.equal(await page.locator('.cb.home-close .cb-cta').count(),1);

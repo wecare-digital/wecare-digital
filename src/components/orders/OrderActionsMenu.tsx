@@ -279,7 +279,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       </button>
 
       { open && position && typeof document !== 'undefined' && createPortal(
-        <div ref={ panelRef } id={ panelId } className="orm-menu" data-public-overlay-panel="popover"
+        <div ref={ panelRef } id={ panelId } className="orm-menu" data-public-overlay-panel="popover" data-public-form-picker-motion=""
           role="dialog" aria-label="Order actions" style={ position }>
           {/* Same borderless search + shared microphone as Header and BlogSearch.
               Use the shared explicit clear control instead of browser-specific icons. */}

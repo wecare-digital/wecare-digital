@@ -425,7 +425,19 @@ const WorkflowTerminal: React.FC = () => {
       setRun( true );
     }, 0 );
 
-    return () => { cancelled = true; window.clearTimeout( id ); };
+    const motion = typeof window.matchMedia === 'function' ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : null;
+    const onMotionChange = ( event: MediaQueryListEvent ) => {
+      // Respect a newly enabled system preference immediately, without
+      // overriding an explicit pause when that preference is disabled later.
+      if ( event.matches ) setPaused( true );
+    };
+    if ( motion?.addEventListener ) motion.addEventListener( 'change', onMotionChange );
+    else motion?.addListener?.( onMotionChange );
+    return () => {
+      cancelled = true; window.clearTimeout( id );
+      if ( motion?.removeEventListener ) motion.removeEventListener( 'change', onMotionChange );
+      else motion?.removeListener?.( onMotionChange );
+    };
   }, [] );
 
   /* THE BACKGROUND-TAB GUARD, which is what the removed scroll gate was really for. An

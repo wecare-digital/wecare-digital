@@ -30,7 +30,7 @@ export default function PublicPageFoundation(): React.ReactElement {
     return () => { cancelAnimationFrame( frame ); document.removeEventListener( 'focusin', reveal ); };
   }, [] );
   return <>
-    <a className="public-skip-link" href="#public-content-start" onClick={ event => {
+    <a className="public-skip-link" href="#public-content-start" tabIndex={ 0 } onClick={ event => {
       const main = document.querySelector<HTMLElement>( 'main:not([aria-hidden="true"])' ) || document.getElementById( 'public-content-start' );
       if ( !main ) return;
       event.preventDefault();
@@ -43,7 +43,7 @@ export default function PublicPageFoundation(): React.ReactElement {
       #public-content-start{display:block;block-size:0}
       .public-skip-link{position:fixed;inset-block-start:max(8px,var(--safe-top,0px));inset-inline-start:8px;z-index:2147483000;max-inline-size:calc(100vw - 16px);padding:10px 12px;min-block-size:44px;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-forest-ink);border:2px solid var(--public-forest-ink);border-radius:13px;font:600 16px/1.4 var(--font-sans);text-decoration:underline;overflow-wrap:anywhere}
       .public-skip-link:not(:focus){clip-path:inset(50%);inline-size:1px;block-size:1px;min-block-size:0;padding:0;border:0;overflow:hidden;white-space:nowrap}
-      .public-skip-link:focus{outline:2px solid var(--public-forest-ink);outline-offset:2px}
+      .public-skip-link:focus{clip-path:none;inline-size:auto;block-size:auto;min-block-size:44px;padding:10px 12px;border:2px solid var(--public-forest-ink);overflow:visible;white-space:normal;outline:2px solid var(--public-forest-ink);outline-offset:2px}
       html:has(.public-skip-link){scroll-padding-block-start:128px;scroll-padding-block-end:calc(92px + var(--safe-bottom,0px))}
       @media(max-height:360px){html:has(.public-skip-link){scroll-padding-block-start:80px;scroll-padding-block-end:52px}}
       @media(forced-colors:active){.public-skip-link{background:ButtonFace;color:ButtonText;border-color:ButtonText}.public-skip-link:focus{outline-color:Highlight}}

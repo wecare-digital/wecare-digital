@@ -919,7 +919,7 @@ const Header: React.FC = () => {
 
            NO LINES HERE, deliberately: a three-line burger was mocked in round one
            (docs/menu-mock/a4-three-lines.png) and the owner kept the chevron. */
-        .nav-trigger-icon{margin:0;fill:var(--public-nav-arrow);transform:rotate(0deg);transition:transform .2s}
+        .nav-trigger-icon{margin:0;fill:var(--public-nav-arrow);transform:rotate(0deg);transition:transform var(--public-form-motion)}
         .nav-trigger[aria-expanded='true'] .nav-trigger-icon{transform:rotate(180deg)}
 
         /* MEGA PANEL. The shared geometry function anchors a maximum 760px
@@ -927,8 +927,8 @@ const Header: React.FC = () => {
            within the visible viewport on all routes. Use physical coordinates
            deliberately: the geometry already accounts for RTL and safe areas.
            The popup owns vertical scrolling and never widens the document. */
-        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .2s,transform .2s,visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
-        .nav-menu.open{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .2s,transform .2s,visibility 0s}
+        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+        .nav-menu.open{visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s}
 
         /* Owner-approved shared lime search: the header is stationary while the
            actual results/catalogue body scrolls. At extreme keyboard or zoom

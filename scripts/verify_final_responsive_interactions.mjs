@@ -40,6 +40,7 @@ try{
     await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
     const skip=page.getByRole('link',{name:'Skip to main content',exact:true});
     await skip.focus();
+    await page.waitForFunction(el=>document.activeElement===el&&el.getBoundingClientRect().height>=44,await skip.elementHandle());
     assert.ok(await skip.evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().height>=44),'Keyboard-visible skip link');
     await skip.press('Enter');
     assert.ok(await page.evaluate(()=>document.activeElement?.tagName==='MAIN'||document.activeElement?.id==='public-content-start'),'Skip takes focus to content');
@@ -99,8 +100,13 @@ try{
     assert.ok(await code.evaluate(el=>document.activeElement===el),'Invalid code returns focus to the field');
     await code.evaluate(el=>{
       const data=new DataTransfer();data.setData('text/plain','123 456');
-      el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+      const event=new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
+      // Some engines omit clipboardData on constructed (untrusted) events.
+      // Supply the synthetic fixture data only if the constructor did not.
+      if(event.clipboardData?.getData('text/plain')!=='123 456')Object.defineProperty(event,'clipboardData',{value:data});
+      el.dispatchEvent(event);
     });
+    await page.waitForFunction(el=>el.value==='123456'&&el.getAttribute('aria-invalid')==='false',await code.elementHandle());
     assert.equal(await code.inputValue(),'123456','Formatted six-digit paste works');
     assert.equal(await code.getAttribute('aria-invalid'),'false');
     assert.equal(evidence.mutationAttempts,0,'No real or simulated submission needed for paste test');
