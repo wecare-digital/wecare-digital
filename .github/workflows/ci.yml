@@ -1,0 +1,52 @@
+name: CI
+# One job, one required check. Branch protection on wecare.digital requires the
+# job name "Public release regression checks"; keep it unchanged.
+# Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
+on:
+  pull_request:
+    branches: [wecare.digital]
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Public release regression checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
+    steps:
+      # GitHub's synthetic merge commit, no secrets, no persisted credentials.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check tested revision
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: |
+          PINNED_NPM="$(node -p 'require("./package.json").packageManager.split("@").pop()')"
+          npm install --global "npm@$PINNED_NPM"
+          test "$(npm --version)" = "$PINNED_NPM"
+          npm ci --no-audit --no-fund
+      - name: Release contracts
+        run: python3 scripts/check_release_contracts.py
+      - name: Climate layout
+        run: python3 scripts/check_nano_climate_layout.py
+      - name: Build site
+        run: npm run build
+      - name: Check exported routes
+        run: python3 scripts/checkout_release_check.py --export-dir out

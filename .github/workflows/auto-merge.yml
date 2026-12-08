@@ -4,7 +4,7 @@ name: Auto-merge
 # Drafts and review holds remain manual; never automatically mark them ready.
 on:
   workflow_run:
-    workflows: [Public release verification]
+    workflows: [CI]
     types: [completed]
 permissions: {}
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           echo "Checking completed verification run $RUN_ID."
           # Accept exactly one same-repository PR against the production branch.
           # If GitHub omits the association, fail closed rather than guessing.
-          if ! jq -e '.event == "pull_request" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/release-verify.yml" and (.pull_requests | length == 1)' /tmp/run.json >/dev/null; then
+          if ! jq -e '.event == "pull_request" and .status == "completed" and .conclusion == "success" and .path == ".github/workflows/ci.yml" and (.pull_requests | length == 1)' /tmp/run.json >/dev/null; then
             echo "::notice::No unambiguous successful release verification."
             exit 0
           fi

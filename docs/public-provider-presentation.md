@@ -45,7 +45,7 @@ To change this decision, the owner must ask explicitly. Update this section, the
 
 ## Mandatory regression coverage
 
-- `python3 scripts/check_release_contracts.py` runs `scripts/check_public_acceptance_contracts.mjs` in the Public release verification workflow. It checks the recorded scoped map CSS and existing Air/Weather, comparison, search and notification presentation assertions. Source regression checks protect the reviewed baseline; they are not a legal compliance certification.
+- `python3 scripts/check_release_contracts.py` runs `scripts/check_public_acceptance_contracts.mjs` in the CI workflow. It checks the recorded scoped map CSS and existing Air/Weather, comparison, search and notification presentation assertions. Source regression checks protect the reviewed baseline; they are not a legal compliance certification.
 - `scripts/audit_public_acceptance.mjs` and `scripts/audit_nano_climate.mjs` record actual known SDK attribution-node visibility and Climate source-credit regressions. Unknown/new markup, cross-origin iframe, missing key or failed tiles do not prove an attribution-free map. Inspect new markup manually. Do not weaken read-only provider/network protections.
 - Use the existing revision-pinned live acceptance dispatch as described in [Phase 7](execution/phase-7-public-acceptance.md). Browser acceptance is separate evidence, not a claim that every live provider path was tested by CI.
 
