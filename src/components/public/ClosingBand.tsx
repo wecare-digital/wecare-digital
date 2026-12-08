@@ -11,7 +11,7 @@ interface ClosingBandProps {
   action: string;
 }
 
-/** Content is visible without JS; each part animates once when it enters view. */
+/** Home uses the original coordinated sequence; other bands reveal individual parts. Content is visible without JS. */
 export default function ClosingBand( { id, eyebrow, title, lead, points, href, action }: ClosingBandProps ) {
   const ref = useRef<HTMLElement | null>( null );
   useEffect( () => {
