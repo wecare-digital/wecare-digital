@@ -60,6 +60,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   const topLevel = sections.filter( s => !s.number.includes( '.' ) );
   const navRef = useRef<HTMLElement>( null );
   const searchId = useId();
+  const indexId = useId();
   const [ activeId, setActiveId ] = useState( '' );
   const [ sectionQuery, setSectionQuery ] = useState( '' );
   const [ showContentsShortcut, setShowContentsShortcut ] = useState( false );
@@ -123,7 +124,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       }
       const last = sections[ sections.length - 1 ];
       const articleEnd = last ? document.getElementById( last.id )?.getBoundingClientRect().bottom : undefined;
-      setShowContentsShortcut( !!navRef.current && navRef.current.getBoundingClientRect().bottom < 128 && ( articleEnd ?? 0 ) > readingLine );
+      // The same shortcut is available throughout reading on desktop and mobile,
+      // including when the desktop sticky rail is already visible.
+      setShowContentsShortcut( !!current && ( articleEnd ?? 0 ) > readingLine );
       if ( !current ) { setActiveId( '' ); return; }
       setActiveId( current.id );
       const groupNumber = current.number.split( '.' )[0];
@@ -149,6 +152,20 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     // Keep native fragment history and modifier-click semantics.
     if ( event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
     setActiveId( id );
+  };
+
+  const openIndex = () => {
+    const nav = navRef.current;
+    if ( !nav ) return;
+    const parent = sections.find( section => section.number === activeGroup );
+    const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
+    if ( group instanceof HTMLDetailsElement ) group.open = true;
+    const input = nav.querySelector<HTMLInputElement>( 'input[type="search"]' );
+    const bounds = input?.getBoundingClientRect();
+    // Keep the desktop reading position when its sticky search is already visible.
+    // On a narrow viewport, return to the existing index rather than duplicate it.
+    if ( !bounds || bounds.top < 128 || bounds.bottom > window.innerHeight ) nav.scrollIntoView( { block: 'start', behavior: 'instant' } );
+    input?.focus( { preventScroll: true } );
   };
 
   /**
@@ -196,7 +213,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       { /* gridRow is inline because it depends on the document's length, which CSS cannot
            count. Harmless below 1100px, where .lgd is not a grid and the property is
            ignored. */ }
-      <nav ref={ navRef } className="lgd-toc" aria-label="Legal sections" style={ { gridRow: `1 / span ${columnOneRows}` } }>
+      <nav ref={ navRef } id={ indexId } className="lgd-toc" aria-label="Legal sections" style={ { gridRow: `1 / span ${columnOneRows}` } }>
+        <div className="lgd-index-heading">
+          <h2>Index</h2><span>{ sections.length } clauses</span>
+        </div>
         {/* Keep the search and bounded, always-available clause index together. */}
         <div className="lgd-toc-search">
           <div className="lgd-search-field" data-public-search-field="compact">
@@ -258,13 +278,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         </div>
       </nav>
 
-      { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open legal section search" title="Open legal section search" onClick={ () => {
-        const parent = sections.find( section => section.number === activeGroup );
-        const group = parent && document.getElementById( `lgd-toc-group-${parent.id}` );
-        if ( group instanceof HTMLDetailsElement ) group.open = true;
-        navRef.current?.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
-        navRef.current?.scrollIntoView( { block: 'start', behavior: 'auto' } );
-      } }>
+      { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open legal section search" title="Open legal section search" aria-controls={ indexId } onClick={ openIndex }>
         <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </button> }
 
@@ -334,8 +348,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             /* Only the clause list scrolls. Search stays visible. */
           }
           .lgd-toc-list{
-            max-height:max(80px,calc(100vh - 325px));
-            max-height:max(80px,calc(100dvh - 325px));
+            max-height:max(80px,calc(100vh - 365px));
+            max-height:max(80px,calc(100dvh - 365px));
             overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
           }
         }
@@ -361,6 +375,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
           border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);min-width:0;scroll-margin-top:128px;
         }
+        .lgd-index-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-inline:2px;color:var(--public-forest-ink)}
+        .lgd-index-heading h2{margin:0;font:600 var(--public-supporting-size)/1.35 var(--font-sans);color:inherit}
+        .lgd-index-heading span{font:400 var(--public-meta-size)/1.35 var(--font-sans);color:inherit;white-space:nowrap}
         .lgd-contents{min-width:0}
         .lgd-toc-search{
           display:flex;align-items:center;min-height:var(--tap-min);margin:0;
@@ -386,17 +403,19 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           :global([dir='rtl']) .lgd-search-field > input[type="search"]:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
         }
         .lgd-toc-status,.lgd-toc-empty{font-size:var(--public-meta-size);color:var(--public-muted);margin:10px 0}
-        .lgd-return-to-contents{display:none}
-        @media(max-width:1099px){
-          .lgd-return-to-contents{
-            display:flex;align-items:center;justify-content:center;position:fixed;
-            inset-inline-start:max(12px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
-            min-width:var(--tap-min);min-height:var(--tap-min);padding:8px;
-            border:1px solid var(--public-hairline);border-radius:var(--public-nav-radius);
-            box-shadow:var(--public-lift-shadow);background:var(--public-bg);color:var(--public-brand-green);cursor:pointer;
-          }
-          .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
+        /* One floating index action on all viewport widths, on the opposite
+           physical side from the existing right-hand language/WhatsApp dock. */
+        .lgd-return-to-contents{
+          display:grid;place-items:center;position:fixed;
+          left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
+          inline-size:48px;block-size:48px;min-width:var(--tap-min);min-height:var(--tap-min);padding:8px;
+          box-sizing:border-box;border:0;border-radius:13px;
+          background:var(--public-forest-ink);color:var(--public-brand-lime);cursor:pointer;
+          transition:transform .18s ease;
         }
+        .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
+        .lgd-return-to-contents:active{transform:scale(.94)}
+        @media (forced-colors:active){.lgd-return-to-contents{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
         .lgd-toc-group-summary{
           display:flex;align-items:center;gap:10px;min-height:var(--tap-min);box-sizing:border-box;
           cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-control-radius);
@@ -423,31 +442,34 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           }
         }
         .lgd-toc-list li{margin:0 0 2px;min-width:0}
+        .lgd-toc-list > li + li{border-block-start:1px solid var(--public-hairline);padding-block-start:2px}
         /* White reading rows, forest ink and a small stable accent under each
            number. Preserve the active reading position with weight and a
            quiet lime surface, never five full-colour legal cards. */
         .lgd-toc-link,.lgd-toc-group-summary{
-          display:flex;align-items:flex-start;gap:8px;min-height:max(44px,var(--tap-min));
-          box-sizing:border-box;padding:8px;border-radius:var(--public-control-radius);
-          font-family:inherit;font-size:var(--public-body-size);font-weight:var(--public-body-weight);
-          line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
-          color:var(--public-body);text-decoration:none;
+          display:flex;align-items:center;gap:8px;min-height:var(--public-picker-option-height);
+          box-sizing:border-box;padding:10px 8px;border-radius:var(--public-picker-option-radius);
+          font-family:inherit;font-size:16px;font-weight:600;
+          line-height:1.4;letter-spacing:var(--public-body-tracking);
+          color:var(--public-forest-ink);text-decoration:none;background:var(--public-bg);
         }
         .lgd-toc-group-summary{font-weight:600}
         .lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{
-          background:var(--public-search-active-surface);font-weight:600;
-          border-inline-start:3px solid var(--public-brand-green);padding-inline-start:5px;
+          background:var(--public-brand-lime);font-weight:600;
         }
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
-        .lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-nav-hover)}
-        .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible,.lgd-return-to-contents:focus-visible{
+        @media (hover:hover) and (pointer:fine){.lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-brand-lime)}}
+        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:3px}
+        .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
         }
-        .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-muted);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
-        @media(forced-colors:active){.lgd-toc-num{border-block-end-color:CanvasText}.lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{border-inline-start-color:Highlight}}
+        .lgd-toc-list > li > :is(.lgd-toc-link,.lgd-toc-group) > .lgd-toc-num,.lgd-toc-group-summary > .lgd-toc-num{min-inline-size:2rem}
+        .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-forest-ink);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
+        @media(forced-colors:active){.lgd-toc-num{border-block-end-color:CanvasText}.lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{outline:2px solid Highlight;outline-offset:-2px}}
         @media(prefers-reduced-motion:reduce){
-          .lgd-group-chevron,.lgd-toc-search input{transition:none}
+          .lgd-group-chevron,.lgd-toc-search input,.lgd-return-to-contents{transition:none}
+          .lgd-return-to-contents:active{transform:none}
         }
 
         /* scroll-margin-top clears the fixed 108px header. Without it, following a

@@ -121,3 +121,7 @@ assert.doesNotMatch(legalSearch,/<summary[^>]*className="lgd-toc-summary"/,"No t
 assert.doesNotMatch(legalSearch,/<details className="lgd-contents"|tocRef\.current\.open/,"Legal index never depends on an outer disclosure");
 assert.match(legalSearch,/\.lgd-search-field\s*>\s*input\[type="search"\]:focus-visible\s*\{[^}]*box-shadow:none!important;[^}]*background-size:24px 2px/,"Short straight legal search keyboard indicator");
 assert.match(legalSearch,/@media\s*\(max-width:1099px\)\s*\{[^{}]*\.lgd-toc-list\s*\{[^}]*max-height:[^;]+;[^}]*overflow-y:auto/,"Legal list remains independently scrollable on narrow screens");
+
+assert.ok(legalSearch.includes('aria-controls={ indexId }') && legalSearch.includes('onClick={ openIndex }'),'Floating shortcut opens the one real index');
+assert.match(legalSearch,/\.lgd-return-to-contents\s*\{[^}]*position:fixed;[^}]*background:var\(--public-forest-ink\);color:var\(--public-brand-lime\)/,'Floating index control uses contrasting lime glyph on all widths');
+assert.match(legalSearch,/\.lgd-toc-link,\.lgd-toc-group-summary\s*\{[^}]*min-height:var\(--public-picker-option-height\)/,'Index uses the language-picker row height');

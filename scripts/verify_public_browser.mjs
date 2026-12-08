@@ -858,6 +858,23 @@ try {
               assert.ok(Math.abs(heading.titleOffset - headings[0].titleOffset) <= 1,
                 name + ': inconsistent title column ' + JSON.stringify(heading));
             }
+            // Reading index shortcut is fixed on desktop and mobile, and targets the single real index.
+            if ([390, 1440].includes(width)) {
+              const section = page.locator('.lgd-section').nth(8);
+              await section.evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+              const shortcut = page.getByRole('button',{name:'Open legal section search',exact:true});
+              await shortcut.waitFor({state:'visible'});
+              const skin = await shortcut.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {position:s.position,color:s.color,background:s.backgroundColor,width:r.width,height:r.height,inside:r.left>=0&&r.bottom<=innerHeight+1,forced:matchMedia('(forced-colors: active)').matches,target:!!document.getElementById(el.getAttribute('aria-controls'))};});
+              assert.equal(skin.position,'fixed',name+': floating legal index');
+              assert.ok(skin.width>=44&&skin.height>=44&&skin.inside&&skin.target,name+': reachable index shortcut');
+              if(!skin.forced){assert.equal(skin.color,'rgb(209, 244, 112)');assert.equal(skin.background,'rgb(26, 58, 42)');}
+              await shortcut.click();
+              const search = page.getByRole('searchbox',{name:'Find a legal clause'});
+              await search.waitFor({state:'visible'});
+              assert.ok(await search.evaluate(el=>el===document.activeElement),name+': shortcut focuses actual search');
+              await search.evaluate(el=>el.blur());
+              await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+            }
           }
           await page.screenshot({path: join(output, name + '.png')});
           if (route.input) {
