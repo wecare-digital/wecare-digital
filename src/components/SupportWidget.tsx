@@ -1206,7 +1206,7 @@ const SupportWidget: React.FC = () => {
               aria-expanded="true"
               aria-controls="wc-lang-list"
               aria-autocomplete="list"
-              aria-activedescendant={ hits.length ? `wc-lang-${hits[ Math.min( active, hits.length - 1 ) ].code}` : undefined }
+              aria-activedescendant={ hits.length ? `wc-lang-${hits[ Math.min( active, hits.length - 1, MAX_ROWS - 1 ) ].code}` : undefined }
               aria-label="Search language"
               placeholder="Search language"
               value={ query }
@@ -1239,6 +1239,7 @@ const SupportWidget: React.FC = () => {
             <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
           </div>
 
+          <div className="wc-sr" role="status" aria-live="polite" aria-atomic="true">{ hits.length } { hits.length === 1 ? 'language' : 'languages' } found</div>
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
             { hits.slice( 0, MAX_ROWS ).map( ( lang, index ) => (
               <button

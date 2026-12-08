@@ -68,6 +68,9 @@ const AuthPage: React.FC = () => {
   const countryTriggerRef = useRef<HTMLButtonElement | null>( null );
   const countrySearchRef = useRef<HTMLInputElement | null>( null );
   const phoneRef = useRef<HTMLInputElement | null>( null );
+  const codeRef = useRef<HTMLInputElement | null>( null );
+  const lastPhase = useRef<AuthStep['phase'] | undefined>( undefined );
+  const focusError = useRef( false );
   const focusCountrySearch = useRef( false );
   const [ countryPanelStyle, setCountryPanelStyle ] = useState<React.CSSProperties | null>( null );
 
@@ -258,6 +261,18 @@ const AuthPage: React.FC = () => {
     }
   };
 
+  useEffect( () => {
+    if ( !step || busy || review ) return;
+    const previous = lastPhase.current;
+    lastPhase.current = step.phase;
+    // Never summon a mobile keyboard on first page load. Focus after a
+    // deliberate phase transition or failed validation only.
+    if ( ( previous && previous !== step.phase ) || focusError.current ) {
+      focusError.current = false;
+      ( step.phase === 'phone' ? phoneRef.current : codeRef.current )?.focus();
+    }
+  }, [ step, busy, error, review ] );
+
   const submitStep = async ( values: Record<string, string> ) => {
     if ( !step || busy ) return;
     setBusy( true );
@@ -297,7 +312,7 @@ const AuthPage: React.FC = () => {
       setCode( '' );
       if ( next.phase === 'phone' ) setPhone( '' );
       const notice = authStepFeedback( next.message, next.outcome );
-      if ( notice?.tone === 'error' ) setError( notice.message );
+      if ( notice?.tone === 'error' ) { focusError.current = true; setError( notice.message ); }
       else if ( notice ) setFeedback( notice.message );
     } catch {
       setError( publicActionText( 'failure' ) );
@@ -311,19 +326,17 @@ const AuthPage: React.FC = () => {
     if ( !step || busy ) return;
     if ( step.phase === 'phone' ) {
       const national = phone.replace( /\D/g, '' ).replace( /^0+/, '' );
-      if ( !national ) {
-        setError( publicActionText( 'failure' ) );
-        return;
-      }
-      if ( !isValidNationalLength( dialCode, national ) ) {
-        setError( publicActionText( 'failure' ) );
+      if ( !national || !isValidNationalLength( dialCode, national ) ) {
+        setError( 'Enter a valid WhatsApp number for the selected country.' );
+        phoneRef.current?.focus();
         return;
       }
       void submitStep( { country: dialCode, phone: national } );
       return;
     }
     if ( !/^\d{6}$/.test( code ) ) {
-      setError( publicActionText( 'failure' ) );
+      setError( 'Enter or paste the complete six-digit code.' );
+      codeRef.current?.focus();
       return;
     }
     void submitStep( { code } );
@@ -374,6 +387,7 @@ const AuthPage: React.FC = () => {
                     </button>
                     { countryOpen && (
                       <div className="country-panel" data-public-form-picker-motion="" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
+                        <span className="auth-country-count" role="status" aria-live="polite" aria-atomic="true">{ countries.length } { countries.length === 1 ? 'country' : 'countries' } found</span>
                         <div className="country-search" data-public-picker-search="">
                           <input
                             ref={ countrySearchRef }
@@ -429,6 +443,7 @@ const AuthPage: React.FC = () => {
                       if ( error && step ) setError( '' );
                     } }
                     disabled={ busy }
+                    aria-required="true"
                     aria-invalid={ Boolean( error ) }
                     aria-describedby={ error ? 'auth-error' : undefined }
                   />
@@ -440,6 +455,7 @@ const AuthPage: React.FC = () => {
               <div className="public-outlined-field">
                 <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
+                  ref={ codeRef }
                   id="auth-code"
                   placeholder=" "
                   className="code-control"
@@ -453,10 +469,17 @@ const AuthPage: React.FC = () => {
                     setCode( event.target.value.replace( /\D/g, '' ).slice( 0, 6 ) );
                     if ( error ) setError( '' );
                   } }
+                  onPaste={ event => {
+                    const pasted = event.clipboardData.getData( 'text' ).trim();
+                    const digits = pasted.replace( /[\s-]/g, '' );
+                    if ( /^\d{6}$/.test( digits ) ) { event.preventDefault(); setCode( digits ); setError( '' ); }
+                  } }
                   disabled={ busy }
+                  aria-required="true"
                   aria-invalid={ Boolean( error ) }
-                  aria-describedby={ error ? 'auth-error' : undefined }
+                  aria-describedby={ error ? 'auth-code-help auth-error' : 'auth-code-help' }
                 />
+                <p id="auth-code-help" className="auth-code-help">Enter or paste the six-digit code from WhatsApp.</p>
               </div>
             ) }
 
@@ -467,7 +490,7 @@ const AuthPage: React.FC = () => {
             { !startupError && (
               <div className="auth-actions">
                 <button className="auth-action auth-primary" type="submit" disabled={ busy || !step } aria-busy={ busy || undefined }>
-                  { step && step.phase !== 'phone' ? 'Verify' : 'Send code' }
+                  { busy ? 'Processing…' : step && step.phase !== 'phone' ? 'Verify' : 'Send code' }
                 </button>
                 { step && step.phase !== 'phone' && (
                   <>
@@ -520,6 +543,8 @@ const AuthPage: React.FC = () => {
         .country-row{width:100%;box-sizing:border-box;min-height:48px;padding:10px 10px;border:0;border-inline-start:2px solid transparent;border-radius:var(--public-hover-radius);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.3 var(--font-sans);touch-action:manipulation;cursor:pointer}
         .country-row>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .country-row>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
+        .auth-code-help{margin:0;font-size:var(--public-supporting-size);line-height:1.4;color:var(--public-muted)}
+        .auth-country-count{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .country-empty{margin:0;padding:18px 14px;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
         @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)}}
         .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}

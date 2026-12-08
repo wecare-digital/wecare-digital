@@ -261,7 +261,8 @@
   --public-outlined-radius: 13px;
   --public-outlined-padding: 12px;
   --public-outlined-label-size: 15px;
-  --public-outlined-border: transparent;
+  --public-control-boundary: var(--text-secondary);
+  --public-outlined-border: var(--public-control-boundary);
   --public-form-rest-surface: var(--public-search-field-surface);
   --public-form-active-surface: var(--public-search-active-surface);
   --public-form-disabled-surface: var(--public-task-field-surface);

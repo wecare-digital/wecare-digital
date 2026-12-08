@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PublicNotice from './public/PublicNotice';
 import { publicActionText } from '../lib/publicActionNotices';
@@ -113,6 +113,13 @@ const CheckoutProfile: React.FC<Props> = ( {
   const [ message, setMessage ] = useState( '' );
   const [ addressField, setAddressField ] = useState( '' );
   const noticeId = useId();
+  const sectionRef = useRef<HTMLElement>( null );
+  const [ nameRejected, setNameRejected ] = useState( false );
+  useEffect( () => {
+    if ( saving || !message ) return;
+    const target = sectionRef.current?.querySelector<HTMLElement>( addressField ? '[aria-invalid="true"]' : nameRejected ? 'input[autocomplete="name"],input[autocomplete="given-name"]' : '[data-profile-save-error]' );
+    target?.focus();
+  }, [ saving, message, addressField, nameRejected ] );
 
   const showProfile = requireAllDetails || mode === 'create' || mode === 'profile' || mode === 'name';
   const requireAddress = requireAllDetails || mode === 'create' || mode === 'address';
@@ -132,6 +139,7 @@ const CheckoutProfile: React.FC<Props> = ( {
     setSaving( true );
     setMessage( '' );
     setAddressField( '' );
+    setNameRejected( false );
 
     const body = {
       ...( showProfile ? {
@@ -187,9 +195,10 @@ const CheckoutProfile: React.FC<Props> = ( {
           else setMessage( 'Your sign-in has expired. Return to checkout and sign in again.' );
         } else if ( reply.error === 'INVALID_ADDRESS' ) {
           setAddressField( String( reply.field || '' ) );
-          setMessage( publicActionText( 'failure' ) );
+          setMessage( 'Check the highlighted address details and try again.' );
         } else if ( reply.error === 'NAME_REQUIRED' ) {
-          setMessage( publicActionText( 'failure' ) );
+          setNameRejected( true );
+          setMessage( 'Check your name and try again.' );
         } else {
           setMessage( publicActionText( 'failure' ) );
         }
@@ -243,7 +252,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       </div>
   );
   return (
-    <section className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label={ regionLabel } aria-busy={ saving }>
+    <section ref={ sectionRef } className="checkout-profile" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label={ regionLabel } aria-busy={ saving }>
 
       { showProfile && (
         <div className="checkout-profile-grid">
@@ -254,8 +263,10 @@ const CheckoutProfile: React.FC<Props> = ( {
                 placeholder="John Doe"
                 value={ fullName }
                 disabled={ saving }
-                onChange={ event => setFullName( event.target.value ) }
+                onChange={ event => { setFullName( event.target.value ); if ( nameRejected ) { setNameRejected( false ); setMessage( '' ); } } }
                 autoComplete="name"
+                aria-invalid={ nameRejected || undefined }
+                aria-describedby={ nameRejected ? noticeId : undefined }
                 maxLength={ 200 }
                 aria-required="true"
               />
@@ -267,8 +278,10 @@ const CheckoutProfile: React.FC<Props> = ( {
                 placeholder="John"
                 value={ nameParts.firstName }
                 disabled={ saving }
-                onChange={ event => setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ) }
+                onChange={ event => { setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ); if ( nameRejected ) { setNameRejected( false ); setMessage( '' ); } } }
                 autoComplete="given-name"
+                aria-invalid={ nameRejected || undefined }
+                aria-describedby={ nameRejected ? noticeId : undefined }
                 required
                 maxLength={ 100 }
                 aria-required="true"
@@ -358,7 +371,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       { showAddress && (
         <AddressFields
           value={ address }
-          onChange={ next => { setAddress( next ); setAddressEdited( true ); } }
+          onChange={ next => { setAddress( next ); setAddressEdited( true ); if ( addressField ) { setAddressField( '' ); setMessage( '' ); } } }
           required={ includeAddress }
           requireEveryField={ requireAllDetails }
           disabled={ saving }
