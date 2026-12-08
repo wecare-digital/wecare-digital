@@ -215,7 +215,7 @@
     background: var(--public-brand-lime); color: var(--public-brand-green); box-shadow: none; transform: none;
   }
 }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: 2px; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:focus-visible { outline: 2px solid var(--public-control-focus); outline-offset: 2px; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-expanded="true"] { background: var(--public-action-fill); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action]:is(:disabled,[aria-disabled="true"]) { opacity: .6; cursor: not-allowed; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action][aria-busy="true"] { cursor: wait; }
@@ -223,7 +223,7 @@
  * reading-position colors. Do not add a button role or JS toggle. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure] { border-radius: var(--public-control-radius); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="action"] { justify-content: space-between; gap: var(--space-2); border-radius: var(--public-action-radius); }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="navigation"]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: -2px; }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="navigation"]:focus-visible { outline: 2px solid var(--public-control-focus); outline-offset: -2px; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure-chevron]::after {
   content: ''; inline-size: 8px; block-size: 8px; flex: none;
   border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;

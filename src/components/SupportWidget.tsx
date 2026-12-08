@@ -930,7 +930,7 @@ const SupportWidget: React.FC = () => {
            asks of a focus indicator. Opaque dark green on lime #d1f470 is 10.04:1, and it
            is the pair this design language already uses for type on lime, so the focused
            state looks like the rest of the system rather than like a new treatment. */
-        .wc-wa:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
+        .wc-wa:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:2px}
         .wc-wa svg{width:23px;height:23px;display:block}
         .wc-sep{width:1px;height:24px;background:var(--public-brand-lime);flex:0 0 auto}
 
@@ -964,7 +964,7 @@ const SupportWidget: React.FC = () => {
            Two changes make it robust rather than dependent on that resolution: the fill is
            gone, so the worst case is a legible focus ring instead of a state that reads as
            "selected", and focus is only returned when the panel was closed by keyboard. */
-        .wc-chip:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:2px}
+        .wc-chip:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:2px}
         /* margin-inline-start, so the chevron sits after the label in either direction. The
            two borders are NOT logical on purpose: rotated 45deg they form a chevron pointing
            DOWN, which is an orientation rather than a side, and mirroring it would point it
@@ -1039,9 +1039,9 @@ const SupportWidget: React.FC = () => {
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
-        .wc-row.is-active{background:var(--public-brand-lime);outline:1px solid var(--public-brand-green);outline-offset:-2px}
+        .wc-row.is-active{background:var(--public-brand-lime);outline:1px solid var(--public-control-focus);outline-offset:-2px}
         .wc-row.is-on{background:var(--public-brand-lime)}
-        .wc-row:focus-visible{outline:3px solid var(--public-text,#1a1a1a);outline-offset:-3px}
+        .wc-row:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:-3px}
         .wc-row-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .wc-row-code{flex:0 0 auto;font-size:var(--public-meta-size);font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
         .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1}

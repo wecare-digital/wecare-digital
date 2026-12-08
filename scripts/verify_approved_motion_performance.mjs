@@ -156,6 +156,8 @@ async function verifyMotion(d,reduce){
     await page.locator('.home-close .cb-eyebrow').scrollIntoViewIfNeeded();
     if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.home-close')?.classList.contains('is-in'));
     await testAnim('.home-close .cb-eyebrow','cb-eyebrow-enter','0.48s','0s');
+    await testAnim('.home-close .cb-title','cb-eyebrow-enter','0.48s','0.08s');
+    await testAnim('.home-close .cb-lead','cb-eyebrow-enter','0.48s','0.16s');
     await page.locator('.ps-kicker').scrollIntoViewIfNeeded();
     if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.public-share')?.hasAttribute('data-public-motion-in'));
     await testAnim('.ps-kicker','ps-eyebrow-enter','0.48s','0s');
@@ -166,6 +168,11 @@ async function verifyMotion(d,reduce){
     assert.equal(lift,reduce==='reduce'||d.hasTouch?'none':'0px -2px','Fine-pointer-only hover');
     await action.click();
     const dropdown=page.locator('#ps-contribute-menu');await dropdown.waitFor({state:'visible'});
+    const tooltip=await action.locator('.ps-tip').evaluate(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopWidth,visible:s.visibility};});
+    assert.equal(tooltip.background,'rgb(209, 244, 112)','Lime tooltip');
+    assert.equal(tooltip.border,'0px','No dark tooltip border');
+    assert.equal(tooltip.visible,'visible','Tooltip visible on click');
+    assert.equal(await page.locator('.ps-subscribe').getAttribute('href'),'/orders/request/#action=subscribe','Subscribe opens customer form');
     assert.equal((await dropdown.locator('.contribute-label').innerText()).trim(),'Contribute');
     assert.equal(await dropdown.getByRole('link',{name:/Checkout/}).getAttribute('href'),'/checkout/?contribute=1');
     await page.keyboard.press('Escape');await dropdown.waitFor({state:'hidden'});

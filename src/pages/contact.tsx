@@ -47,19 +47,6 @@ const ContactPage: React.FC = () => (
         <PageShell title="Contact" description="Submit a request, amend or track an existing one, drop documents, or leave a review."
           canonical="/contact/" crumbs={ [ { name: 'Home', href: '/' }, { name: 'Contact' } ] } />
         <ContactLocation />
-        <section id="accessibility" className="contact-accessibility" aria-labelledby="accessibility-heading">
-          <h2 id="accessibility-heading">Accessibility</h2>
-          <p>We aim to make our website usable by everyone and are working towards WCAG 2.2 Level AA. We are continuing to review keyboard access, screen-reader use, text resizing and mobile compatibility. We have not yet completed a full conformance assessment.</p>
-          <p>If you have difficulty using our website or need information in an accessible format, email <a href="mailto:one@wecare.digital">one@wecare.digital</a>. Please describe the page and the difficulty you encountered, without sharing passwords or verification codes.</p>
-        </section>
-        <style jsx>{`
-          .contact-accessibility{margin-block:32px 0;scroll-margin-block-start:128px;max-inline-size:72ch;color:var(--public-text);overflow-wrap:anywhere}
-          .contact-accessibility h2{font-size:var(--public-section-size);line-height:1.3;font-weight:600;margin:0 0 12px}
-          .contact-accessibility p{font-size:var(--public-body-size);line-height:var(--public-body-leading);margin:0 0 12px}
-          .contact-accessibility a{color:var(--public-forest-ink);text-decoration:underline;text-underline-offset:3px}
-          .contact-accessibility a:focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:2px}
-          @media(forced-colors:active){.contact-accessibility a:focus-visible{outline-color:Highlight}}
-        `}</style>
       </div>
 
       {/* THE CAPABILITY STRIP LEFT THIS PAGE, at the owner's request. It used to sit here as

@@ -29,8 +29,9 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
 
 import { REQUEST_ACTIONS, REQUEST_PATH, needsOrder, requestHref, parseRequestSelection, requestSignInHref } from '../src/lib/orderActionRoute.ts';
 
-test('all thirteen Orders actions resolve to one private Request page', () => {
-  assert.equal(REQUEST_ACTIONS.length, 13);
+test('all fourteen Orders actions including Customer Information resolve to one private Request page', () => {
+  assert.equal(REQUEST_ACTIONS.length, 14);
+  assert.ok(REQUEST_ACTIONS.includes('customer-information'));
   for (const action of REQUEST_ACTIONS) {
     const selection = {action, ...(needsOrder(action)?{order:'WD-ORD-ABC23456'}:{}), ...(action==='review-pay'?{invoice:'fixture-invoice'}:{}), ...(action==='invoice'?{ref:'WD-PAY-FIXTURE'}:{})};
     const url = new URL(requestHref(selection), 'https://wecare.digital');
@@ -42,7 +43,7 @@ test('all thirteen Orders actions resolve to one private Request page', () => {
   }
 });
 test('ambiguous or injected Request selectors cannot mount any customer form', () => {
-  for (const hash of ['#action=invoice&action=referral','#action=invoice&ref=foo','#action=subscribe&order=WD-ORD-ABC23456','#action=review-pay&invoice=../other','#action=invoice&order=WD-ORD-ABC23456&ref=https%3A%2F%2Fevil.test','#action=drop-docs&order=WD-ORD-ABC23456&amount=1','#action=unknown','#action=review-pay&invoice=x&invoice=y']) assert.equal(parseRequestSelection(hash),null,hash);
+  for (const hash of ['#action=invoice&action=referral','#action=invoice&ref=foo','#action=subscribe&order=WD-ORD-ABC23456','#action=customer-information&order=WD-ORD-ABC23456','#action=customer-information&phone=123','#action=review-pay&invoice=../other','#action=invoice&order=WD-ORD-ABC23456&ref=https%3A%2F%2Fevil.test','#action=drop-docs&order=WD-ORD-ABC23456&amount=1','#action=unknown','#action=review-pay&invoice=x&invoice=y']) assert.equal(parseRequestSelection(hash),null,hash);
   assert.deepEqual(parseRequestSelection('#order=WD-ORD-ABC23456&service=request-amendment'),{action:'request-amendment',order:'WD-ORD-ABC23456'});
   assert.deepEqual(parseRequestSelection('#drop-docs=WD-ORD-ABC23456'),{action:'drop-docs',order:'WD-ORD-ABC23456'});
   assert.deepEqual(parseRequestSelection('#due=fixture-invoice'),{action:'review-pay',invoice:'fixture-invoice'});

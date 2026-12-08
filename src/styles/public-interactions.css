@@ -105,7 +105,7 @@
 [data-public-search-field] > button:focus-visible,
 [data-public-picker-search] > button:focus-visible,
 [data-public-search-results] :is(a,button):focus-visible {
-  outline:2px solid var(--public-brand-green); outline-offset:-2px;
+  outline:2px solid var(--public-control-focus); outline-offset:-2px;
 }
 @media (hover:hover) and (pointer:fine) {
   [data-public-search-results] a:hover {background:var(--public-brand-lime)}
@@ -206,7 +206,7 @@
 /* Labelled actions are owned by public-button-theme.css. */
 [data-public-picker-option] {min-height:var(--public-picker-option-height);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:10px 8px;color:var(--public-brand-green);overflow-wrap:anywhere}
 [data-public-picker-option][aria-selected="true"],[data-public-picker-option][aria-current="page"] {background:var(--public-brand-lime)}
-[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-brand-lime);outline:1px solid var(--public-brand-green);outline-offset:-2px}
+[data-public-picker-option][data-active="true"]:not([aria-selected="true"]) {background:var(--public-brand-lime);outline:1px solid var(--public-control-focus);outline-offset:-2px}
 /* Actual button options share one background owner. Keep the state selector
  * independent of styled-jsx classes and the legacy Workspace button skin. */
 [data-public-picker-panel] .public-picker-list > button[data-public-picker-option] {background-color:var(--public-bg);transition:none}
@@ -221,7 +221,7 @@
 [data-public-choice-group="pills"]>[data-public-choice="pill"]:is([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]) {background:var(--public-brand-lime)}
 [data-public-choice-group="pills"]>[data-public-choice="pill"][aria-current="page"] {cursor:default}
 [data-public-choice-group="pills"]>[data-public-choice="pill"]:disabled {opacity:.55;cursor:default}
-[data-public-choice-group="pills"]>[data-public-choice="pill"]:focus-visible,.public-switch:focus-visible {outline:2px solid var(--public-brand-green);outline-offset:2px}
+[data-public-choice-group="pills"]>[data-public-choice="pill"]:focus-visible,.public-switch:focus-visible {outline:2px solid var(--public-control-focus);outline-offset:2px}
 .public-switch {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;width:100%;box-sizing:border-box;padding:7px 0;border:0;box-shadow:none;background:transparent;color:var(--public-brand-green);text-align:start;font:600 var(--public-meta-size)/1.4 var(--font-sans);cursor:pointer}
 .public-switch:hover,.public-switch:active {background:transparent;border:0;box-shadow:none;transform:none}
 .public-switch:disabled {opacity:.55;cursor:default}
@@ -280,7 +280,7 @@
   box-shadow: none;
 }
 [data-public-state] > button:focus-visible {
-  outline: var(--public-focus-ring) solid var(--public-brand-green);
+  outline: var(--public-focus-ring) solid var(--public-control-focus);
   outline-offset: 3px;
 }
 [data-public-state] > button:disabled { opacity: .6; cursor: not-allowed; }

@@ -23,7 +23,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
     if ( media?.matches ) return;
     // A restored scroll position must not hide already-visible content.
     const rect = el.getBoundingClientRect();
-    if ( rect.top < window.innerHeight && rect.bottom > 0 ) return;
+    if ( rect.top < window.innerHeight && rect.bottom > 0 && ( id !== 'home-close' || window.scrollY > 0 || rect.top < 0 ) ) return;
     el.classList.add( 'is-armed' );
     const reveal = () => {
       el.classList.add( 'is-in' );
@@ -47,7 +47,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
       el.removeEventListener( 'focusin', finish );
       media?.removeEventListener?.( 'change', motionChanged );
     };
-  }, [] );
+  }, [ id ] );
   return <section className={ `cb ${id}` } aria-labelledby={ `${id}-title` } ref={ ref }>
     <div className={ `cb-panel ${id}-panel` }>
       <p className={ `cb-eyebrow ${id}-eyebrow` }>{ eyebrow }</p>
@@ -68,10 +68,12 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           margin:0 0 14px;font-size:14px;font-weight:700;
           letter-spacing:.08em;text-transform:uppercase;color:var(--public-brand-green);
         }
-        /* Only Home's existing Everyday Bharat eyebrow joins its existing scroll reveal. */
+        /* Everyday Bharat's heading, lead and eyebrow arrive together, with text always readable. */
         @media(prefers-reduced-motion:no-preference){
           .cb.home-close.is-armed.is-in .cb-eyebrow{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
-          @keyframes cb-eyebrow-enter{from{transform:translateY(4px)}to{transform:none}}
+          .cb.home-close.is-armed.is-in .cb-title{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) .08s backwards}
+          .cb.home-close.is-armed.is-in .cb-lead{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) .16s backwards}
+          @keyframes cb-eyebrow-enter{from{transform:translateY(10px)}to{transform:none}}
         }
         .cb-title{
           margin:0 0 16px;max-width:19ch;
@@ -107,7 +109,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           border-left:2.5px solid #3da35a;border-bottom:2.5px solid #3da35a;
           transform:rotate(-45deg);
         }
-        .cb.is-armed .cb-points li{opacity:1;transform:translateY(4px)}
+        .cb.is-armed .cb-points li{opacity:1;transform:translateY(10px)}
         .cb.is-armed.is-in .cb-points li{opacity:1;transform:none}
         .cb.is-armed.is-in .cb-points li:nth-child(1){transition-delay:.34s}
         .cb.is-armed.is-in .cb-points li:nth-child(2){transition-delay:.43s}
@@ -120,8 +122,8 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           transition:transform var(--public-form-motion);
         }
         .cb.is-armed .cb-cta{transform:none;pointer-events:auto}
-        @media(prefers-reduced-motion:no-preference){.cb.is-armed.is-in .cb-cta{animation:cb-action-rise .24s var(--ease-out) .62s backwards}}
-        @keyframes cb-action-rise{from{translate:0 6px}to{translate:0 0}}
+        @media(prefers-reduced-motion:no-preference){.cb.is-armed.is-in .cb-cta{animation:cb-action-rise .36s var(--ease-out) .62s backwards}}
+        @keyframes cb-action-rise{from{translate:0 10px}to{translate:0 0}}
         .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none;animation:none}
         @media(hover:hover) and (pointer:fine){.cb-cta:hover{background:var(--public-button-hover);box-shadow:none}}
         .cb-cta::after{content:"";display:block;flex:0 0 22px;inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none}

@@ -295,7 +295,6 @@ const Footer: React.FC = () => {
               side is genuinely empty, and the collision cannot recur at any width because
               the two objects no longer share a column. */}
           <span className="ft-dash" ref={ dashRef } aria-hidden="true" />
-          <a className="ft-accessibility" href="/contact/#accessibility">Accessibility</a>
         </div>
       </div>
     </div>
@@ -337,10 +336,7 @@ const Footer: React.FC = () => {
          already looking for it and to nobody else. Opaque on white is 12.48:1.
          The alpha was presumably there to soften the ring; outline-offset already does that
          job by holding it off the lockup, and it does it without spending contrast. */
-      .ft-accessibility{display:inline-flex;align-items:center;min-height:44px;color:var(--public-forest-ink);font-size:var(--public-supporting-size);text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
-      .ft-accessibility:focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:2px}
-      @media(forced-colors:active){.ft-accessibility:focus-visible{outline-color:Highlight}}
-      .ft-home:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .ft-home:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
 
       /* THE TAGLINE'S COLOUR WAS OFF-PALETTE. It was #9ca3af, a legacy Tailwind grey, which
          rendered the one brand statement on the page as the lightest text in the footer -

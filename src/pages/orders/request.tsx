@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import RotatingHero from '../../components/RotatingHero';
 import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
 import OrderServiceFrame from '../../components/orders/OrderServiceFrame';
+import CustomerAccountActions from '../../components/orders/CustomerAccountActions';
 import OrderServiceForm, { type AttachedService } from '../../components/orders/OrderServiceForm';
 import SubmitRequestJourney from '../../components/orders/SubmitRequestJourney';
 import CheckoutDue from '../../components/cart/CheckoutDue';
@@ -23,7 +24,7 @@ const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' )
 const LABELS = {
   'submit-request': 'Submit Request', 'request-amendment': 'Request Amendment', 'drop-docs': 'Drop Docs',
   vault: 'Vault', 'shipments-track': 'Track', 'request-pickup': 'Pickup Request', 'leave-review': 'Leave Review',
-  subscribe: 'Subscribe', referral: 'Referral', 'view-response': 'View Response', 'review-pay': 'Review & Pay',
+  subscribe: 'Subscribe', 'customer-information': 'Customer Information', referral: 'Referral', 'view-response': 'View Response', 'review-pay': 'Review & Pay',
   contribute: 'Contribute', invoice: 'Invoice',
 };
 function done () { void Router.push( '/orders/' ); }
@@ -176,8 +177,11 @@ export default function OrderRequestPage (): React.ReactElement {
   return <>
     <Head><title>Request | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation ariaLabel="Order request">
-      { selection ? <RequestBody key={ requestHref( selection ) } selection={ selection } />
-        : <OrderServiceFrame title="Request" heading={ resolved ? 'Choose a service from Orders' : 'Loading…' }><Link className="osf-action" href="/orders/">Back to orders</Link></OrderServiceFrame> }
+      <div style={ { minWidth: 0 } }>
+        <CustomerAccountActions active={ selection?.action } />
+        { selection ? <RequestBody key={ requestHref( selection ) } selection={ selection } />
+          : <OrderServiceFrame title="Request" heading={ resolved ? 'Choose a service from Orders' : 'Loading…' }><Link className="osf-action" href="/orders/">Back to orders</Link></OrderServiceFrame> }
+      </div>
     </RotatingHero>
   </>;
 }

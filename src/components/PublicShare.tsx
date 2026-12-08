@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useActionCopy } from '../hooks/useActionCopy';
 import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
-import { CUSTOMER_MENU_HREFS, isPrimaryMenuActivation, stashCustomerMenuAction } from '../lib/customerMenuActions';
-import { useCustomerMenuQuickSend } from '../hooks/useCustomerMenuQuickSend';
+import { CUSTOMER_MENU_HREFS } from '../lib/customerMenuActions';
+import { requestHref } from '../lib/orderActionRoute';
 import { whatsappShareHref } from '../config/share';
 
 /**
@@ -12,7 +12,7 @@ import { whatsappShareHref } from '../config/share';
  * Preserve the owner-approved Stay connected layout and Contribute dropdown.
  * Contribute enters the existing server-priced website checkout. Only the
  * explicit checkout review/payment controls can modify a cart or initiate payment.
- * Subscribe and sharing retain their existing WhatsApp behavior.
+ * Subscribe opens the authenticated website customer form; sharing retains its existing WhatsApp option.
  */
 export interface PublicShareProps {
   /** Override the shared URL. Defaults to the clean current URL after hydration. */
@@ -40,7 +40,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   label = 'Share',
 } ) => {
   const copyAction = useActionCopy();
-  const quickSend = useCustomerMenuQuickSend();
   const [ resolvedUrl, setResolvedUrl ] = useState( url || '' );
   const [ resolvedTitle, setResolvedTitle ] = useState( title || '' );
   const [ openMenu, setOpenMenu ] = useState<OpenMenu>( null );
@@ -48,7 +47,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ canCopy, setCanCopy ] = useState( false );
 
   const rootRef = useRef<HTMLElement | null>( null );
-  usePublicMotionReveal( rootRef );
+  usePublicMotionReveal( rootRef, true );
   const contributeTriggerRef = useRef<HTMLButtonElement | null>( null );
   const shareTriggerRef = useRef<HTMLButtonElement | null>( null );
 
@@ -152,19 +151,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
 
         <a
           className="ps-action ps-subscribe"
-          href={ CUSTOMER_MENU_HREFS.subscribe }
-          aria-label="Subscribe on WhatsApp"
-          aria-busy={ quickSend.busy || undefined }
-          onClick={ event => {
-            if ( !isPrimaryMenuActivation( event ) ) return;
-            // Already signed in? Send directly without a redundant Orders page
-            // load. Without a session the hook navigates to Orders sign-in.
-            if ( quickSend.start( 'subscribe' ) ) {
-              event.preventDefault();
-              return;
-            }
-            stashCustomerMenuAction( 'subscribe' );
-          } }
+          href={ requestHref( { action: 'subscribe' } ) }
+          aria-label="Subscribe"
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="ps-tip" aria-hidden="true">Subscribe</span>
@@ -183,13 +171,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           <span className="ps-tip" aria-hidden="true">{ label }</span>
         </button>
       </div>
-
-      { quickSend.error && (
-        <div className="ps-send-error" role="alert">
-          <span>{ quickSend.error }</span>
-          <button type="button" onClick={ quickSend.dismissError }>Dismiss</button>
-        </div>
-      ) }
 
       <div
           className={ openMenu === 'contribute' ? 'ps-menu ps-contribute-menu is-open' : 'ps-menu ps-contribute-menu' }
@@ -291,21 +272,6 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           box-sizing:border-box;
           font-family:var(--font-sans);
         }
-        .ps-send-error{
-          display:flex;align-items:center;gap:12px;max-width:420px;
-          padding:12px;margin-top:12px;border:1px solid var(--public-brand-green);
-          border-inline-start:4px solid var(--public-brand-lime);border-radius:10px;
-          color:var(--public-brand-green);background:var(--public-lime-tint);
-          font-size:15px;line-height:1.45;
-        }
-        .ps-send-error span{min-width:0;flex:1;overflow-wrap:anywhere}
-        .ps-send-error button{
-          min-height:44px;padding:0 8px;border:0;background:transparent;
-          font:inherit;font-weight:700;color:inherit;cursor:pointer;
-        }
-        .ps-send-error button:focus-visible{
-          outline:2px solid var(--public-brand-green);outline-offset:2px;
-        }
         .public-share.has-contribute{margin-top:32px}
         /* "Stay connected" eyebrow, on top of the dock. Same green lime pill the retired
            PublicFooterBand used. 17px/700 so the label matches the prominence of the eyebrows on
@@ -325,19 +291,19 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .contribute{margin:0;padding:0;border:0;position:static}
         .ps-action{
           position:relative;width:48px;height:48px;box-sizing:border-box;border-radius:50%;
-          border:2px solid var(--public-hairline);background:#fff;color:var(--public-brand-green);
+          border:2px solid transparent;background:var(--public-form-rest-surface);color:var(--public-brand-green);
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
           transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
         }
         .ps-action:hover{
-          border-color:var(--public-brand-green);background:var(--public-hover-surface);transform:none;
+          border-color:transparent;background:var(--public-hover-surface);transform:none;
           box-shadow:none;
         }
         /* Keep the round rupee icon consistent with Subscribe and Share. The dropdown
            intentionally makes no price or checkout promise while fulfillment is pending. */
-        .ps-contribute{background:#eef7d6;border-color:var(--public-brand-green)}
-        .ps-subscribe{background:var(--public-brand-lime);border-color:var(--public-brand-green)}
+        .ps-contribute{background:var(--public-form-rest-surface);border-color:transparent}
+        .ps-subscribe{background:var(--public-brand-lime);border-color:transparent}
         .ps-subscribe:hover{background:var(--public-hover-surface)}
         /* Existing artwork and surfaces stay intact; motion only. */
         @media(prefers-reduced-motion:no-preference){
@@ -345,13 +311,13 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .2s backwards}
           .public-share[data-public-motion-in] .ps-subscribe{animation-delay:.32s}
           .public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.44s}
-          @keyframes ps-eyebrow-enter{from{opacity:.3;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-          @keyframes ps-icon-enter{from{opacity:.35;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+          @keyframes ps-eyebrow-enter{from{transform:translateY(10px) scale(.97)}to{transform:none}}
+          @keyframes ps-icon-enter{from{transform:translateY(10px) scale(.94)}to{transform:none}}
         }
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
         .ps-action:active{transform:translateY(0);translate:none}
         .ps-action:focus-visible,.ps-menu-item:focus-visible{
-          outline:3px solid var(--public-brand-green);outline-offset:3px;
+          outline:3px solid var(--public-control-focus);outline-offset:3px;
         }
         /* Decorative vectors never expose ligature words when webfonts are blocked
            or delayed. Keep the icon's box stable, including on the smallest layout. */
@@ -359,12 +325,12 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .ps-tip{
           position:absolute;inset-inline-start:50%;bottom:calc(100% + 9px);
           transform:translateX(-50%) translateY(4px);
-          padding:6px 9px;border-radius:8px;background:var(--public-brand-green);color:#fff;
+          padding:6px 9px;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-forest-ink);
           white-space:nowrap;font-size:14px;font-weight:650;line-height:1.2;
           opacity:0;visibility:hidden;pointer-events:none;z-index:40;
           transition:opacity .15s,transform .15s;
         }
-        .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip{
+        .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip,.ps-action[aria-expanded='true'] .ps-tip{
           opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);
         }
 
@@ -426,6 +392,10 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-menu{position:relative;top:auto;inset-inline-start:auto;width:min(330px,100%);margin-top:10px}
           .ps-menu::before{display:none}
         }
+        /* The first icon sits at the dock's inline edge. Align its label inward
+           rather than centering a wider tooltip outside the viewport. */
+        .ps-contribute .ps-tip{inset-inline-start:0;transform:translateY(4px)}
+        .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}
         @media(max-width:390px){
           .ps-row{gap:8px}
           .ps-menu{width:100%}
@@ -438,7 +408,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-kicker{min-width:0;box-sizing:border-box;padding-inline:8px;overflow-wrap:anywhere}
           .ps-tip{inset-inline-start:0;max-width:calc(100vw - 40px);white-space:normal;overflow-wrap:anywhere;transform:translateY(4px)}
           .ps-subscribe .ps-tip{inset-inline-start:auto;inset-inline-end:0}
-          .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip{transform:none}
+          .ps-action:hover .ps-tip,.ps-action:focus-visible .ps-tip,.ps-action[aria-expanded='true'] .ps-tip{transform:none}
         }
         /* Below 192px the three 48px buttons and their 8px gaps no longer fit in one row and
            Share wraps under Contribute, so the arrows' fixed offsets would point at the wrong
@@ -446,6 +416,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(max-width:191.98px){
           .ps-menu::before{display:none}
         }
+        @media(forced-colors:active){.ps-action{border-color:ButtonText}.ps-action:focus-visible,.ps-menu-item:focus-visible{outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
         @media(prefers-reduced-motion:reduce){
           .ps-action,.ps-tip{transition:none}
           .ps-action:hover{transform:none;box-shadow:none}
@@ -456,6 +427,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
            scoped styled-jsx :global([dir]) did not match the shipped ancestor rule, so Chromium
            computed transform:none even though the source declaration existed. */
         html[dir='rtl'] .public-share .ps-chevron{transform:scaleX(-1)}
+         @media(min-width:280px){html[dir='rtl'] .public-share .ps-tip{transform:translateX(50%) translateY(4px)}html[dir='rtl'] .public-share .ps-action:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:translateX(50%)}html[dir='rtl'] .public-share .ps-contribute .ps-tip{transform:translateY(4px)}html[dir='rtl'] .public-share .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}}
       `}</style>
     </section>
   );

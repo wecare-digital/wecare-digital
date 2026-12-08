@@ -30,6 +30,7 @@ CHECKS = (
     "check_neutral_status_contract.cjs",
     "check_public_design_reference.cjs",
     "check_public_experience_contract.cjs",
+    "check_public_customer_actions.cjs",
     "check_public_components_contract.cjs",
     "check_global_css_development.cjs",
     "check_checkout_fixture_static.mjs",

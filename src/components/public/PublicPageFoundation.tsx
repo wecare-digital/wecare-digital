@@ -41,9 +41,9 @@ export default function PublicPageFoundation(): React.ReactElement {
     <style jsx global>{`
           :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:0}
       #public-content-start{display:block;block-size:0}
-      .public-skip-link{position:fixed;inset-block-start:max(8px,var(--safe-top,0px));inset-inline-start:8px;z-index:2147483000;max-inline-size:calc(100vw - 16px);padding:10px 12px;min-block-size:44px;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-forest-ink);border:2px solid var(--public-forest-ink);border-radius:13px;font:600 16px/1.4 var(--font-sans);text-decoration:underline;overflow-wrap:anywhere}
+      .public-skip-link{position:fixed;inset-block-start:max(8px,var(--safe-top,0px));inset-inline-start:8px;z-index:2147483000;max-inline-size:calc(100vw - 16px);padding:10px 12px;min-block-size:44px;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-forest-ink);border:2px solid var(--public-control-boundary);border-radius:13px;font:600 16px/1.4 var(--font-sans);text-decoration:underline;overflow-wrap:anywhere}
       .public-skip-link:not(:focus){clip-path:inset(50%);inline-size:1px;block-size:1px;min-block-size:0;padding:0;border:0;overflow:hidden;white-space:nowrap}
-      .public-skip-link:focus{clip-path:none;inline-size:auto;block-size:auto;min-block-size:44px;padding:10px 12px;border:2px solid var(--public-forest-ink);overflow:visible;white-space:normal;outline:2px solid var(--public-forest-ink);outline-offset:2px}
+      .public-skip-link:focus{clip-path:none;inline-size:auto;block-size:auto;min-block-size:44px;padding:10px 12px;border:2px solid var(--public-control-boundary);overflow:visible;white-space:normal;outline:2px solid var(--public-control-focus);outline-offset:2px}
       html:has(.public-skip-link){scroll-padding-block-start:128px;scroll-padding-block-end:calc(92px + var(--safe-bottom,0px))}
       @media(max-height:360px){html:has(.public-skip-link){scroll-padding-block-start:80px;scroll-padding-block-end:52px}}
       @media(forced-colors:active){.public-skip-link{background:ButtonFace;color:ButtonText;border-color:ButtonText}.public-skip-link:focus{outline-color:Highlight}}
@@ -76,7 +76,7 @@ export default function PublicPageFoundation(): React.ReactElement {
           }
           [data-public-shelf-track][data-progress-ready="true"]{scrollbar-width:none}
           [data-public-shelf-track][data-progress-ready="true"]::-webkit-scrollbar{display:none}
-          [data-public-shelf-track]:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px;border-radius:13px}
+          [data-public-shelf-track]:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px;border-radius:13px}
           [data-public-shelf-card]{
             --public-shelf-card-padding:18px;
             display:flex;flex:0 0 min(100%,224px);min-width:0;max-width:100%;min-height:274px;

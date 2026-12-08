@@ -91,5 +91,7 @@ assert.ok(app.includes('id="public-content-start" tabIndex={ -1 }')&&vault.inclu
 const a11yAuth=read('src/pages/auth.tsx');
 assert.ok(a11yAuth.includes('autoComplete="one-time-code"')&&a11yAuth.includes('onPaste={ event =>')&&a11yAuth.includes('codeRef.current?.focus()'),'Accessible OTP without bypass');
 assert.ok(read('src/components/SupportWidget.tsx').includes("hits.length === 1 ? 'language' : 'languages'"),'Announce search counts');
-assert.ok(read('src/pages/contact.tsx').includes('We have not yet completed a full conformance assessment.')&&read('src/components/Footer.tsx').includes('/contact/#accessibility'),'Truthful accessibility statement and feedback link');
+const accessibilityTerms=read('src/content/legal/terms.ts');
+assert.ok(accessibilityTerms.includes("number: '47.1', heading: 'Accessibility', id: 's47-1'")&&accessibilityTerms.includes('We have not yet completed a full conformance assessment.')&&accessibilityTerms.includes('email one@wecare.digital')&&accessibilityTerms.includes('without sharing passwords or verification codes')&&read('src/components/LegalDocument.tsx').includes('href="mailto:one@wecare.digital"'),'Truthful accessibility statement in Terms with feedback link');
+assert.ok(!read('src/pages/contact.tsx').includes('contact-accessibility')&&!read('src/components/Footer.tsx').includes('ft-accessibility'),'No duplicate Contact or footer accessibility statement');
 });
