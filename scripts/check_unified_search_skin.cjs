@@ -29,3 +29,5 @@ assert.match(mic, /color:var\(--public-forest-ink\)/, 'Homepage forest icon');
 assert.match(css, /:has\(> \.voice-search-status\.is-active\)[^\n]*\{display:none\}/, 'Listening replaces input without a second row');
 assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microphone fill');
 console.log('Unified search skin source contract passed.');
+
+assert.match(css, /public-voice-wave/, 'Decorative listening movement');

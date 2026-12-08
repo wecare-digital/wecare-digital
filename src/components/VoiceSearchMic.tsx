@@ -199,6 +199,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
       </button>
       <span id={ statusId } className={ `voice-search-status${feedback ? ' is-visible' : listening || starting ? ' is-active' : ''}` } role="status" aria-live="polite" aria-atomic="true">
         { feedback || ( starting ? 'Starting voice search' : listening ? 'Listening…' : '' ) }
+        { !feedback && ( starting || listening ) && <span className="voice-search-waves" aria-hidden="true"><i /><i /><i /></span> }
       </span>
       <style jsx>{`
         .voice-search-mic{
@@ -213,6 +214,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         .voice-search-mic.has-feedback{top:0;bottom:auto}
         .voice-search-status{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .voice-search-status.is-visible{position:static;display:block;flex:0 0 100%;inline-size:100%;block-size:auto;margin:4px 0 0;padding:6px 2px;clip:auto;overflow:visible;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.4 var(--font-sans)}
+        .voice-search-waves{display:none}
         .voice-search-mic svg{width:24px;height:24px;display:block;overflow:visible}
         .voice-search-mic-glyph{fill:currentColor}
         rect.voice-search-mic-glyph{fill:none;stroke:currentColor;stroke-width:80}

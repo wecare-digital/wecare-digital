@@ -319,7 +319,7 @@ async function verifyVoiceFallback(page, route, name) {
     await page.getByRole('button', {name:'Open navigation',exact:true}).click();
     field = page.getByRole('navigation', {name:'Public navigation'}).getByRole('searchbox', {name:'Search navigation'});
   }
-  const parent = field.locator('..');
+  const parent = route.input ? field.locator('..') : page.locator('.nav-search-field');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
   // Exercise the real component's recognition state machine, using the
@@ -335,6 +335,7 @@ async function verifyVoiceFallback(page, route, name) {
     await parent.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
     assert.equal(await field.isVisible(),false,name+': inline listening state replaces only visual input');
     assert.equal(await parent.locator('.voice-search-status.is-active').count(),1,name+': a single inline status');
+    assert.equal(await parent.locator('.voice-search-waves i').count(),3,name+': decorative motion remains inside the field');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
     const listening=await voiceSkin();
