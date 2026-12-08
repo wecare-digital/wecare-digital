@@ -164,7 +164,7 @@ try {
         const parent=el.parentElement, style=getComputedStyle(parent), inputStyle=getComputedStyle(el), bounds=parent.getBoundingClientRect();
         const buttons=[...parent.querySelectorAll(':scope > button.public-search-clear,:scope > button.voice-search-mic')];
         const controls=[el,...buttons].map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,radius:getComputedStyle(node).borderTopLeftRadius,mic:node.classList.contains('voice-search-mic'),bg:getComputedStyle(node).backgroundColor};});
-        return {focusVisible:el.matches(':focus-visible'),inputShadow:inputStyle.boxShadow,radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
+        return {focusVisible:el.matches(':focus-visible'),inputShadow:inputStyle.boxShadow,focusSize:inputStyle.backgroundSize,focusImage:inputStyle.backgroundImage,radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
       assert.equal(idle.radius,'10px','Rounded unified frame');
@@ -201,7 +201,7 @@ try {
         assert.equal(idle.underlineColor,'rgba(0, 0, 0, 0)','Quiet idle border');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Active lime perimeter');
         assert.equal(focused.outlineStyle,'none');
-        if(focused.focusVisible)assert.match(focused.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
+        if(focused.focusVisible){assert.equal(focused.inputShadow,'none');assert.equal(focused.focusSize,'24px 2px');assert.match(focused.focusImage,/linear-gradient/);}
         assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
       } else {
@@ -213,11 +213,11 @@ try {
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
-      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none');if(typed.focusVisible)assert.match(typed.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
+      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none');if(typed.focusVisible){assert.equal(typed.inputShadow,'none');assert.equal(typed.focusSize,'24px 2px');assert.match(typed.focusImage,/linear-gradient/);}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
-      assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius===(r.mic?'50%':'10px')),'Rounded accessories retain touch targets');
+      assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius===(r.mic?'13px':'10px')),'Rounded accessories retain touch targets');
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
       if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
         const clear=gallery.getByRole('button',{name:'Clear search',exact:true});

@@ -47,7 +47,7 @@
 }
 [data-public-search-field] > button.voice-search-mic {
   border-inline-start: 0;
-  border-radius:50%; background-color:var(--public-brand-lime); color:#1a1a1a;
+  border-radius:var(--public-search-mic-radius); background-color:var(--public-brand-lime); color:var(--public-forest-ink);
 }
 [data-public-search-field] > input[type="search"]:focus {
   outline:none; border-radius:var(--public-search-field-radius);
@@ -63,15 +63,37 @@
 [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable),
 [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable):hover,
 [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
-  background-color:var(--public-brand-lime); color:#1a1a1a;
+  background-color:var(--public-brand-lime); color:var(--public-forest-ink);
 }
-[data-public-search-field] > .voice-search-status.is-active,
-[data-public-search-field] > .voice-search-status.is-visible {
+[data-public-search-field] > .voice-search-status.is-visible,
+[data-public-picker-search] > .voice-search-status.is-visible {
   position:static; display:block; flex:0 0 100%; inline-size:100%; block-size:auto;
   margin:0; padding:4px 10px 6px; clip:auto; overflow:visible; white-space:normal;
   overflow-wrap:anywhere; box-sizing:border-box; color:var(--public-brand-green);
   background:var(--public-bg);
   font:600 var(--public-supporting-size)/1.4 var(--font-sans);
+}
+/* Listening temporarily replaces the visual input, not its stored query.
+ * Normal status stays in the same row; genuine errors retain their recovery row.
+ * Without :has support the live status remains accessible and the stop icon works. */
+@supports selector(:has(*)) {
+  :is([data-public-search-field],[data-public-picker-search]):has(> .voice-search-status.is-active) > :is(input,button.public-search-clear) {display:none}
+  :is([data-public-search-field],[data-public-picker-search]) > .voice-search-status.is-active {
+    position:static; order:-1; display:flex; align-items:center; justify-content:space-between; gap:6px; flex:1 1 0; inline-size:auto; min-inline-size:0; block-size:auto;
+    margin:0; padding:0 10px; clip:auto; overflow:visible; white-space:normal; overflow-wrap:anywhere;
+    color:var(--public-forest-ink); background:transparent;
+    font:400 var(--public-menu-search-size)/1.4 var(--font-sans);
+  }
+  :is([data-public-search-field],[data-public-picker-search]) > .voice-search-status.is-active .voice-search-waves {display:flex; align-items:center; gap:3px; flex:none; block-size:22px}
+  .voice-search-waves i {display:block; inline-size:4px; block-size:16px; border-radius:4px; background:var(--public-brand-lime); animation:public-voice-wave 1.2s ease-in-out infinite}
+  .voice-search-waves i:nth-child(2) {block-size:22px; animation-delay:-.25s}
+  .voice-search-waves i:nth-child(3) {animation-delay:-.5s}
+  @keyframes public-voice-wave {0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+  @media(prefers-reduced-motion:reduce){.voice-search-waves i{animation:none}}
+}
+[data-public-picker-search] > button.voice-search-mic {
+  position:static; inset:auto; flex:0 0 auto; border-radius:var(--public-search-mic-radius);
+  background-color:var(--public-brand-lime); color:var(--public-forest-ink);
 }
 /* Results that belong to the search frame stay in it. Inline catalogue
  * filters continue to render their own cards, never fake suggestions. */
@@ -124,8 +146,11 @@
 @media (forced-colors:none) {
   [data-public-search-field] > input[type="search"]:focus-visible,
   [data-public-picker-search] > input:focus-visible {
-    outline:0 none!important; box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
+    outline:0 none!important; box-shadow:none!important;
+    background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;
+    background-size:var(--public-search-focus-length) 2px!important; background-position:10px calc(100% - 3px)!important; background-repeat:no-repeat!important;
   }
+  :where([dir='rtl']) :is([data-public-search-field] > input[type="search"],[data-public-picker-search] > input):focus-visible {background-position:calc(100% - 10px) calc(100% - 3px)!important}
   [data-public-search-results] :is(a,button):focus-visible {
     outline:0 none!important; box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
   }
@@ -171,10 +196,10 @@
     outline:2px solid Highlight !important; outline-offset:-2px !important;
     caret-color:CanvasText;
   }
-  [data-public-search-field] > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
+  :is([data-public-search-field],[data-public-picker-search]) > button.voice-search-mic:not(:disabled):not(.is-unavailable) {
     background-color:ButtonFace; color:ButtonText;
   }
-  [data-public-search-field] > button.voice-search-mic[aria-pressed="true"] {
+  :is([data-public-search-field],[data-public-picker-search]) > button.voice-search-mic[aria-pressed="true"] {
     background-color:Highlight; color:HighlightText; outline:2px solid Highlight; outline-offset:-2px;
   }
 }

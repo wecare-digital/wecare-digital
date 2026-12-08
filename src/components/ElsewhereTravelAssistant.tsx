@@ -619,7 +619,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-material{font-family:'Material Symbols Rounded';font-size:21px;font-weight:500;line-height:1;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
         .eta-mic-slot{position:relative;display:block;width:46px;height:46px;flex:0 0 46px}
         .eta-mic-slot :global(.voice-search-mic){
-          border-radius:999px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+          border-radius:var(--public-search-mic-radius);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         }
         .eta-send{
           display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;

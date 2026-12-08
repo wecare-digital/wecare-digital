@@ -32,7 +32,7 @@ try {
       await search.focus();
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor),'rgb(209, 244, 112)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'none');
-      if(await search.evaluate(el=>el.matches(':focus-visible')))assert.match(await search.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
+      if(await search.evaluate(el=>el.matches(':focus-visible'))){assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundSize),'24px 2px');assert.match(await search.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);}
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'2px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');

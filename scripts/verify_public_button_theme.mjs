@@ -83,7 +83,7 @@ try {
         }
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
         for(const search of await searches.all()){
-          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>({actual:getComputedStyle(node).borderRadius,expected:node.classList.contains('voice-search-mic')?'50%':'10px'})));
+          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>({actual:getComputedStyle(node).borderRadius,expected:node.classList.contains('voice-search-mic')?'13px':'10px'})));
           assert.ok(radii.every(({actual,expected})=>actual===expected),route+' shared search shell/input/accessories: '+JSON.stringify(radii));
         }
         const pager=page.locator('.pager:visible').first();

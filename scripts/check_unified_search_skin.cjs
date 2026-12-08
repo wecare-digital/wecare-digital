@@ -23,6 +23,11 @@ for (const selector of ['[data-public-search-field]', '[data-public-picker-searc
 }
 assert.match(tokens, /--public-search-active-surface:\s*#ebf5d2\s*;/i, 'Active tonal search surface');
 const mic = block('[data-public-search-field] > button.voice-search-mic');
-assert.match(mic, /border-radius:\s*50%/, 'Circular microphone');
+assert.match(tokens, /--public-search-mic-radius:\s*13px\s*;/, 'Approved microphone corners');
+assert.match(mic, /border-radius:\s*var\(--public-search-mic-radius\)/, 'Rounded microphone');
+assert.match(mic, /color:var\(--public-forest-ink\)/, 'Homepage forest icon');
+assert.match(css, /:has\(> \.voice-search-status\.is-active\)[^\n]*\{display:none\}/, 'Listening replaces input without a second row');
 assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microphone fill');
 console.log('Unified search skin source contract passed.');
+
+assert.match(css, /public-voice-wave/, 'Decorative listening movement');
