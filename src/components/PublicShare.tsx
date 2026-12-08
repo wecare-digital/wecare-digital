@@ -392,6 +392,10 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           .ps-menu{position:relative;top:auto;inset-inline-start:auto;width:min(330px,100%);margin-top:10px}
           .ps-menu::before{display:none}
         }
+        /* The first icon sits at the dock's inline edge. Align its label inward
+           rather than centering a wider tooltip outside the viewport. */
+        .ps-contribute .ps-tip{inset-inline-start:0;transform:translateY(4px)}
+        .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}
         @media(max-width:390px){
           .ps-row{gap:8px}
           .ps-menu{width:100%}
@@ -423,7 +427,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
            scoped styled-jsx :global([dir]) did not match the shipped ancestor rule, so Chromium
            computed transform:none even though the source declaration existed. */
         html[dir='rtl'] .public-share .ps-chevron{transform:scaleX(-1)}
-         @media(min-width:280px){html[dir='rtl'] .public-share .ps-tip{transform:translateX(50%) translateY(4px)}html[dir='rtl'] .public-share .ps-action:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:translateX(50%)}}
+         @media(min-width:280px){html[dir='rtl'] .public-share .ps-tip{transform:translateX(50%) translateY(4px)}html[dir='rtl'] .public-share .ps-action:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:translateX(50%)}html[dir='rtl'] .public-share .ps-contribute .ps-tip{transform:translateY(4px)}html[dir='rtl'] .public-share .ps-contribute:is(:hover,:focus-visible,[aria-expanded='true']) .ps-tip{transform:none}}
       `}</style>
     </section>
   );
