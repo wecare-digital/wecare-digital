@@ -1,6 +1,6 @@
 /* Shared Material-inspired tonal search. Keep the reference pale-lime surface,
  * a slightly stronger active tint, and stable lime border geometry.
- * The actual input has a contrasting inner keyboard indicator, not a dark shell ring. */
+ * A contrasting resting boundary and focused shell supplement the inner indicator. */
 :is([data-public-search-field],[data-public-picker-search],[data-public-picker-panel]) {
   --public-brand-green: var(--public-forest-ink);
   --public-text: var(--public-forest-ink);
@@ -15,7 +15,7 @@
   gap:var(--public-search-gap); min-width:0; max-width:100%; box-sizing:border-box;
   position:relative;
   padding:1px 4px;
-  border:2px solid transparent;
+  border:2px solid var(--public-control-boundary);
   border-radius:var(--public-search-field-radius);
   background:var(--public-search-field-surface);
   box-shadow:none;
@@ -24,7 +24,7 @@
 /* Reserve the same border width in both states to avoid layout shift. */
 [data-public-search-field]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:none; outline-width:0;
+  outline:2px solid var(--public-forest-ink); outline-offset:1px;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
@@ -120,13 +120,13 @@
 [data-public-picker-search] {
   --public-hover-radius: var(--public-search-field-radius);
   display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:44px;
-  box-sizing:border-box; margin:4px 6px 0; padding:0 6px; border:2px solid transparent;
+  box-sizing:border-box; margin:4px 6px 0; padding:0 6px; border:2px solid var(--public-control-boundary);
   border-radius:var(--public-search-field-radius); background:var(--public-search-field-surface);
   box-shadow:none;
 }
 [data-public-picker-search]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:none; outline-width:0;
+  outline:2px solid var(--public-forest-ink); outline-offset:1px;
 }
 /* Use the homepage's shared Inter body typography without changing compact
  * menu/picker dimensions or ordinary form fields. */

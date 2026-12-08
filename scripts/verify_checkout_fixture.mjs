@@ -299,7 +299,7 @@ async function runScenario(browser,width,mode) {
       assert.equal(idleName.bg,'rgb(243, 249, 224)');
       assert.equal(idleName.top,'2px');
       assert.equal(idleName.width,'2px');
-      assert.equal(idleName.color,'rgba(0, 0, 0, 0)');
+      assert.equal(idleName.color,'rgb(82, 99, 90)');
       assert.ok(idleName.h>=54);
       await firstName.fill('Synthetic');
       await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await firstName.elementHandle());
@@ -313,7 +313,7 @@ async function runScenario(browser,width,mode) {
       assert.equal(activeName.w,idleName.w);
       assert.equal(activeName.h,idleName.h);
       await lastName.fill('Customer');
-      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgba(0, 0, 0, 0)',await firstName.elementHandle());
+      await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await firstName.elementHandle());
       const layout=await page.locator('.checkout-profile-grid').evaluate(grid=>{
         const cells=[...grid.querySelectorAll('label')].map(label=>label.getBoundingClientRect());
         return {width:grid.getBoundingClientRect().width,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
@@ -677,7 +677,7 @@ async function runAppointmentGate(browser){
       assert.equal(style.font,'18px','Appointment fields use the approved 390px form scale');
     }
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
-    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await picker.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(82, 99, 90)');
     await picker.click();
     const dropdown=page.locator('.ui-popover.public-checkout-select');
     const search=dropdown.locator('input');
@@ -968,14 +968,14 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.deepEqual(style.widths, ['2px','2px','2px','2px']);
         assert.equal(style.font, '18px','Request fields use the approved 390px form scale');
         assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'none');
+        assert.equal(style.outline, 'solid');assert.equal(style.outlineWidth,'2px');assert.equal(style.outlineColor,'rgb(26, 58, 42)');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
         assert.equal(style.bg, 'rgb(235, 245, 210)');
         assert.match(style.image,/linear-gradient/);
         await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle());
         assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgba(0, 0, 0, 0)', await field.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgb(82, 99, 90)', await field.elementHandle());
         const resting = await field.evaluate(el => {
           const s = getComputedStyle(el);
           return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage, outline:s.outlineStyle };

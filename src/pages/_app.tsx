@@ -1029,6 +1029,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <Header />
         {/* The shared form/button theme must not depend on mounting promotional chrome. */}
         { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }
+        <span id="public-content-start" tabIndex={ -1 } />
         <Component { ...pageProps } />
         {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card

@@ -73,3 +73,23 @@ test('shared shelf has no retired closures and narrative and map roles stay alig
   assert.ok(read('scripts/audit_public_acceptance.mjs').includes('expectedHeight:Math.max(360,Math.min(400,innerWidth*.92))'));
   assert.ok(read('src/components/ContactLocation.tsx').includes('height:clamp(360px,92vw,400px)'));
 });
+
+// Accessibility hardening is part of the existing release source contract.
+test('public accessibility contrast, navigation, authentication and feedback', () => {
+const foundation=read('src/components/public/PublicPageFoundation.tsx');
+const app=read('src/pages/_app.tsx');
+const vault=read('src/components/public/CustomerVaultChrome.tsx');
+const a11yTokens=read('src/styles/tokens.css');
+const a11yVars=new Map([...a11yTokens.matchAll(/(--[\w-]+)\s*:\s*([^;}]+);/g)].map(m=>[m[1],m[2].trim()]));
+const resolveA11yColor=(name,seen=new Set())=>{assert.ok(!seen.has(name),'Colour alias cycle');const value=a11yVars.get(name);assert.ok(value,name);const alias=value.match(/^var\((--[\w-]+)\)$/);return alias?resolveA11yColor(alias[1],new Set([...seen,name])):value;};
+const luminance=value=>{assert.match(value,/^#[\da-f]{6}$/i);const linear=value.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];};
+const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+for(const bg of ['#ffffff',resolveA11yColor('--public-search-field-surface'),resolveA11yColor('--public-search-active-surface')])assert.ok(contrast(resolveA11yColor('--public-control-boundary'),bg)>=3,'Field boundary contrast');
+assert.ok(contrast(resolveA11yColor('--public-forest-ink'),resolveA11yColor('--public-brand-lime'))>=4.5,'Primary text contrast');
+assert.ok(foundation.includes('href="#public-content-start"')&&foundation.includes('main.focus( { preventScroll: true } )')&&foundation.includes("addEventListener( 'focusin', reveal )"),'Keyboard bypass and focus visibility');
+assert.ok(app.includes('id="public-content-start" tabIndex={ -1 }')&&vault.includes('id="public-content-start" tabIndex={ -1 }'),'Public and Vault fallback skip target');
+const a11yAuth=read('src/pages/auth.tsx');
+assert.ok(a11yAuth.includes('autoComplete="one-time-code"')&&a11yAuth.includes('onPaste={ event =>')&&a11yAuth.includes('codeRef.current?.focus()'),'Accessible OTP without bypass');
+assert.ok(read('src/components/SupportWidget.tsx').includes("hits.length === 1 ? 'language' : 'languages'"),'Announce search counts');
+assert.ok(read('src/pages/contact.tsx').includes('We have not yet completed a full conformance assessment.')&&read('src/components/Footer.tsx').includes('/contact/#accessibility'),'Truthful accessibility statement and feedback link');
+});

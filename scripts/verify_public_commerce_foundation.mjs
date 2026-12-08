@@ -49,7 +49,7 @@ try {
           const style = await page.locator('.phone-control').evaluate(el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle,border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};});
           assert.equal(style.radius, '13px');
           assert.equal(style.shadow, 'none');
-          assert.equal(style.outline, 'none');
+          assert.equal(style.outline, 'solid');
           assert.deepEqual(style.border, ['2px','2px','2px','2px']);
           assert.equal(style.background,'rgb(235, 245, 210)');
           assert.equal(await page.locator('.country-trigger').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');

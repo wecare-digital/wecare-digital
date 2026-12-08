@@ -198,9 +198,9 @@ try {
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(235, 245, 210)','Shared tonal active frame');
         assert.equal(focused.image,'none');
-        assert.equal(idle.underlineColor,'rgba(0, 0, 0, 0)','Quiet idle border');
+        assert.equal(idle.underlineColor,'rgb(82, 99, 90)','Contrasting idle border');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Active lime perimeter');
-        assert.equal(focused.outlineStyle,'none');
+        assert.equal(focused.outlineStyle,'solid');assert.equal(focused.outlineWidth,'2px');assert.equal(focused.outlineColor,'rgb(26, 58, 42)');
         if(focused.focusVisible){assert.equal(focused.inputShadow,'none');assert.equal(focused.focusSize,'24px 2px');assert.match(focused.focusImage,/linear-gradient/);}
         assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
@@ -213,7 +213,7 @@ try {
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
-      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none');if(typed.focusVisible){assert.equal(typed.inputShadow,'none');assert.equal(typed.focusSize,'24px 2px');assert.match(typed.focusImage,/linear-gradient/);}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
+      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'solid');if(typed.focusVisible){assert.equal(typed.inputShadow,'none');assert.equal(typed.focusSize,'24px 2px');assert.match(typed.focusImage,/linear-gradient/);}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
@@ -335,7 +335,7 @@ try {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
       } else {
         assert.equal(fieldStyle.background, 'rgb(235, 245, 210)');
-        assert.equal(fieldStyle.outlineStyle, 'none');
+        assert.equal(fieldStyle.outlineStyle, 'solid');assert.equal(fieldStyle.outline,'2px');assert.equal(fieldStyle.outlineColor,'rgb(26, 58, 42)');
         await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await sampleNote.elementHandle());
         assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline','Keyboard focus also emphasizes existing label');
         assert.equal(fieldStyle.shadow, 'none');
@@ -348,7 +348,7 @@ try {
       if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
         await sampleSubmit.focus();
         await sampleNote.hover();
-        await page.waitForFunction(el=>!el.matches(':focus') && el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>!el.matches(':focus') && el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await sampleNote.elementHandle());
         await sampleSubmit.hover();
       } else await page.mouse.move(0,0);
       await sampleSubmit.focus();
@@ -356,7 +356,7 @@ try {
       if (!scenario.forcedColors) {
         await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(243, 249, 224)', await sampleNote.elementHandle());
         await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await sampleNote.elementHandle());
-        await page.waitForFunction(el=>!el.matches(':focus') && !el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgba(0, 0, 0, 0)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>!el.matches(':focus') && !el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(82, 99, 90)',await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to resting outline on blur');
       }
       if (!scenario.forcedColors) {
