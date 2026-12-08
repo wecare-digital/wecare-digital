@@ -868,11 +868,32 @@ try {
               assert.equal(skin.position,'fixed',name+': floating legal index');
               assert.ok(skin.width>=44&&skin.height>=44&&skin.inside&&skin.target,name+': reachable index shortcut');
               if(!skin.forced){assert.equal(skin.color,'rgb(72, 76, 80)');assert.equal(skin.background,'rgb(209, 244, 112)');}
+              const readingY=await page.evaluate(()=>scrollY);
               await shortcut.click();
-              const search = page.getByRole('searchbox',{name:'Search this page'});
+              const popup=page.getByRole('dialog',{name:'Page contents',exact:true});
+              await popup.waitFor({state:'visible'});
+              const search = popup.getByRole('searchbox',{name:'Search this page'});
               await search.waitFor({state:'visible'});
               assert.ok(await search.evaluate(el=>el===document.activeElement),name+': shortcut focuses actual search');
-              await search.evaluate(el=>el.blur());
+              assert.equal(await page.locator('.lgd-toc').count(),1,name+': no duplicated contents');
+              const panel=await popup.evaluate(el=>{const r=el.getBoundingClientRect();return {inside:r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1,bottom:r.bottom,width:r.width,vw:innerWidth,vh:innerHeight};});
+              assert.ok(panel.inside,name+': contents dialog fits viewport');
+              if(width===390)assert.ok(Math.abs(panel.bottom-panel.vh)<=2&&Math.abs(panel.width-panel.vw)<=2,name+': mobile bottom sheet');
+              await popup.getByRole('button',{name:'Close',exact:true}).click();
+              await popup.waitFor({state:'hidden'});
+              await page.waitForFunction(()=>document.activeElement?.classList.contains('lgd-return-to-contents'));
+              assert.ok(Math.abs(await page.evaluate(()=>scrollY)-readingY)<=3,name+': dismissal retains reading position');
+              await shortcut.click();
+              await popup.waitFor({state:'visible'});
+              await popup.getByRole('searchbox',{name:'Search this page'}).fill('1');
+              const link=popup.getByRole('list',{name:'Search results'}).getByRole('link').first();
+              const hash=await link.getAttribute('href');
+              await link.click();
+              await popup.waitFor({state:'hidden'});
+              await page.waitForFunction(expected=>location.hash===expected,hash);
+              await page.evaluate(()=>{history.replaceState(null,'',location.pathname+location.search);window.scrollTo({top:0,behavior:'instant'});});
+              await page.getByRole('searchbox',{name:'Search this page'}).fill('');
+              await page.getByRole('searchbox',{name:'Search this page'}).evaluate(el=>el.blur());
               await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
             }
           }

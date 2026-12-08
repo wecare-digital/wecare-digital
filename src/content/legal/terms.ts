@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const TERMS_UPDATED = '2026-12-07';
+export const TERMS_UPDATED = '2026-12-08';
 
 export const TERMS_INTRO: string[] = [
   'These Terms of Service govern your use of the websites, apps, products and services offered under the WECARE.DIGITAL name (the "Services").',
@@ -604,6 +604,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     number: '46', heading: 'Automated tools and information', id: 's46',
     paragraphs: [
       'Certain Services use automated tools, including artificial intelligence, for communication, documentation, content, translation and service delivery.',
+      'Search and voice search help you find information. Voice search depends on your browser, device and microphone permissions. Check the recognised text and selected result; you can use typed search instead. Search results within these Terms and the Privacy Policy help you navigate the document and do not replace its full text.',
       'Information produced with automated assistance may be inaccurate, incomplete or outdated. It is not a substitute for qualified professional advice. Verify material information with reliable sources or a suitably qualified professional before relying on it for legal, medical, financial or safety decisions.',
       'Where a qualified professional provides a Service, the professional\'s advice and applicable service terms govern.',
       'To request clarification or human review of an automated decision that materially affects you, contact one@wecare.digital. Rights to review or other remedies under applicable law remain unaffected.',

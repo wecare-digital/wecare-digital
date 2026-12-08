@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const PRIVACY_UPDATED = '2026-12-07';
+export const PRIVACY_UPDATED = '2026-12-08';
 
 export const PRIVACY_INTRO: string[] = [
   'This policy explains what personal data WECARE.DIGITAL collects, why we collect it, who we share it with, how long we keep it, and what you can ask us to do about it.',
@@ -65,6 +65,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     number: '3.5', heading: 'Device and usage data', id: 's3-5',
     paragraphs: [
       'We may automatically collect IP addresses, browser and device information, identifiers associated with your device or visit, information about how and when you use the service, how you reached it, and information needed to diagnose problems and protect your security.',
+      'When you choose voice search, we use your browser’s speech recognition feature and the text it returns for your search. Depending on your browser, microphone audio may be processed on your device or sent to the browser’s speech recognition service. That provider’s settings and privacy information apply to its processing. You can use typed search instead, stop listening, or manage microphone permissions in your browser or device settings. Avoid entering confidential or unnecessary personal information in search fields.',
+      'Searching within these Terms of Service or this Privacy Policy matches your query against the document text already loaded on the page.',
     ],
   },
   {

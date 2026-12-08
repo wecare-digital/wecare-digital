@@ -128,3 +128,7 @@ assert.match(legalSearch,/\.lgd-toc-link,\.lgd-toc-group-summary\s*\{[^}]*min-he
 
 assert.doesNotMatch(legalSearch, /<h2>Index<\/h2>|\{ sections\.length \} clauses|aria-label="(?:Find a legal clause|Legal clause index|Matching clauses|Open legal section search)"/, 'No internal terminology in contents controls');
 assert.ok(legalSearch.includes('aria-label="Search this page"') && legalSearch.includes('aria-label="Open page contents"'), 'Plain-language accessible controls');
+
+assert.ok(legalSearch.includes('createPortal( contents, dialogRef.current )') && legalSearch.includes('dialog.showModal()') && legalSearch.includes('onCancel='), 'One contents list in a native modal with dismissal');
+assert.match(legalSearch,/\.lgd-contents-dialog\[open\][^}]*position:fixed/, 'Floating contents dialog');
+assert.ok(legalSearch.includes('SearchMatchText') && legalSearch.includes('closePanel( false )'), 'Search emphasis and direct navigation');
