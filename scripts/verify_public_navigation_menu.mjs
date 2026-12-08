@@ -183,7 +183,7 @@ try{
         await visaResult.waitFor({state:'visible'});
         await page.mouse.move(0,0);
         assert.equal(await visaResult.locator('svg').count(),0,'Search results omit decorative icons');
-        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['18px','500','rgb(255, 255, 255)'],'Compact white result even for best match');
+        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['16px','600','rgb(255, 255, 255)'],'Language-widget-style white result even for best match');
         assert.equal(await visaResult.locator('.nav-result-description').evaluate(el=>getComputedStyle(el).fontSize),'14px','Compact metadata');
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
         await search.fill('Drafting');

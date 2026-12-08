@@ -37,7 +37,7 @@ require('./check_unified_search_skin.cjs');
 assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Surrounding picker panel geometry unchanged');
 assert.match(tokens,/--public-search-field-radius:\s*10px\s*;/,'Shared search corners');
 assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Surrounding picker panel top edge unchanged');
-assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-visible,\s*\[data-public-picker-search\] > input:focus-visible\s*\{[^}]*outline:0 none!important;[^}]*box-shadow:inset 0 -2px 0 var\(--public-brand-green\)!important/,'Visible contrasting inner keyboard focus without dark perimeter');
+assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-visible,\s*\[data-public-picker-search\] > input:focus-visible\s*\{[^}]*outline:0 none!important;[^}]*box-shadow:none!important;[^}]*background-size:var\(--public-search-focus-length\) 2px/,'Short contrasting inner keyboard focus without dark perimeter');
 // Both approved declarations reset style and width. Keep this source contract
 // strict about zero width and no visible outline, not one CSS spelling.
 const zeroOutline=block=>{
@@ -75,7 +75,7 @@ assert.match(css,/@media\s*\(forced-colors:active\)\s*\{[\s\S]*?\[data-public-se
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Only the focused visual placeholder is hidden');
 assert.ok(css.includes('--public-search-underline: transparent;') && css.includes('--public-search-focus-shadow: none;'),'No duplicate input underline');
 assert.match(tokens,/--public-search-field-surface:\s*#f3f9e0\s*;/,'Approved pale lime resting tint');
-assert.match(css,/\[data-public-search-field\] > button\.voice-search-mic\s*\{[^}]*border-inline-start: 0;[^}]*border-radius:50%;[^}]*background-color:var\(--public-brand-lime\)/,'No accessory divider, circular lime microphone');
+assert.match(css,/\[data-public-search-field\] > button\.voice-search-mic\s*\{[^}]*border-inline-start: 0;[^}]*border-radius:var\(--public-search-mic-radius\);[^}]*background-color:var\(--public-brand-lime\)/,'No accessory divider, rounded lime microphone');
 assert.ok(css.includes('button.voice-search-mic[aria-pressed="true"]') && css.includes('.voice-search-status.is-active'),'Real voice state remains visible');
 const mic=read('src/components/VoiceSearchMic.tsx');
 assert.ok(mic.includes('listening || starting') && mic.includes('<rect className="voice-search-mic-glyph"') && mic.includes("' is-active'"),'Actual voice lifecycle owns stop icon and status');
@@ -121,3 +121,7 @@ assert.doesNotMatch(legalSearch,/<summary[^>]*className="lgd-toc-summary"/,"No t
 assert.doesNotMatch(legalSearch,/<details className="lgd-contents"|tocRef\.current\.open/,"Legal index never depends on an outer disclosure");
 assert.match(legalSearch,/\.lgd-search-field\s*>\s*input\[type="search"\]:focus-visible\s*\{[^}]*box-shadow:none!important;[^}]*background-size:24px 2px/,"Short straight legal search keyboard indicator");
 assert.match(legalSearch,/@media\s*\(max-width:1099px\)\s*\{[^{}]*\.lgd-toc-list\s*\{[^}]*max-height:[^;]+;[^}]*overflow-y:auto/,"Legal list remains independently scrollable on narrow screens");
+
+assert.ok(legalSearch.includes('aria-controls={ indexId }') && legalSearch.includes('onClick={ openIndex }'),'Floating shortcut opens the one real index');
+assert.match(legalSearch,/\.lgd-return-to-contents\s*\{[^}]*position:fixed;[^}]*background:var\(--public-forest-ink\);color:var\(--public-brand-lime\)/,'Floating index control uses contrasting lime glyph on all widths');
+assert.match(legalSearch,/\.lgd-toc-link,\.lgd-toc-group-summary\s*\{[^}]*min-height:var\(--public-picker-option-height\)/,'Index uses the language-picker row height');

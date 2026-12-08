@@ -47,3 +47,14 @@ test('highlighting preserves original text and does not mark unrelated or invent
   assert.deepEqual(search.searchHighlightParts('Visa', 'visaa').filter(p => p.match), []);
   assert.deepEqual(search.searchHighlightParts('বাংলা ভিসা', 'ভিসা').filter(p => p.match).map(p => p.text), ['ভিসা']);
 });
+
+test('picker ranking retains exact codes, partial words and typo recovery without invented options', () => {
+  const rows = [{key:'INR',label:'Indian Rupee'},{key:'USD',label:'US Dollar'},{key:'CAD',label:'Canadian Dollar'}];
+  const rank = query => search.rankPickerOptions(rows,query,row=>row.label,row=>[],row=>row.key).map(row=>row.key);
+  assert.deepEqual(rank(''),['INR','USD','CAD']);
+  assert.equal(rank('USD')[0],'USD');
+  assert.equal(rank('rupee')[0],'INR');
+  assert.equal(rank('dollra')[0],'USD');
+  assert.deepEqual(rank('adian'),['CAD']);
+  assert.deepEqual(rank('zzzzzzzzzz'),[]);
+});

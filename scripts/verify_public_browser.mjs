@@ -145,8 +145,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
     assert.equal(geometry.shellOutlineStyle,'none',name+': no dark shell perimeter');
     if(geometry.focusVisible){
-      if(geometry.straightFocus){assert.equal(geometry.focusShadow,'none',name+': no curved menu or legal input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short straight contrasting focus indicator');}
-      else assert.match(geometry.focusShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/,name+': contrasting inner keyboard indicator');
+      assert.equal(geometry.focusShadow,'none',name+': no long input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short contrasting focus indicator');
     }
     if (geometry.focused) {
       assert.ok(geometry.outlineStyle === 'none' || parseFloat(geometry.outlineWidth) === 0, name + ': no redundant input focus box');
@@ -162,7 +161,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       assert.ok(a.width >= geometry.contentWidth - 2 && a.height > 1, name + ': failure status does not fill its own row');
     } else if (i > 0) {
       assert.ok(a.width >= 44 && a.height >= 44, name + ': search action touch size');
-      assert.equal(a.radius,a.mic?'50%':'10px',name + ': search accessory geometry');
+      assert.equal(a.radius,a.mic?'13px':'10px',name + ': search accessory geometry');
       if(a.mic&&!geometry.forcedColors)assert.equal(a.bg,'rgb(209, 244, 112)',name+': lime microphone');
     }
     for (const b of geometry.rects.slice(i+1)) {
@@ -320,7 +319,7 @@ async function verifyVoiceFallback(page, route, name) {
     await page.getByRole('button', {name:'Open navigation',exact:true}).click();
     field = page.getByRole('navigation', {name:'Public navigation'}).getByRole('searchbox', {name:'Search navigation'});
   }
-  const parent = field.locator('..');
+  const parent = route.input ? field.locator('..') : page.locator('.nav-search-field');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
   // Exercise the real component's recognition state machine, using the
@@ -329,11 +328,14 @@ async function verifyVoiceFallback(page, route, name) {
   await voice.waitFor({state:'visible'});
   const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
   const idle=await voiceSkin();
-  if(!idle.forced){assert.equal(idle.bg,'rgb(209, 244, 112)',name+': microphone uses approved lime fill');assert.equal(idle.color,'rgb(26, 26, 26)',name+': contrasting microphone glyph');}
+  if(!idle.forced){assert.equal(idle.bg,'rgb(209, 244, 112)',name+': microphone uses approved lime fill');assert.equal(idle.color,'rgb(26, 58, 42)',name+': contrasting microphone glyph');}
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
   try{
     await voice.click();
-    await parent.getByText('Listening for your search',{exact:true}).waitFor({state:'visible'});
+    await parent.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await field.isVisible(),false,name+': inline listening state replaces only visual input');
+    assert.equal(await parent.locator('.voice-search-status.is-active').count(),1,name+': a single inline status');
+    assert.equal(await parent.locator('.voice-search-waves i').count(),3,name+': decorative motion remains inside the field');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
     const listening=await voiceSkin();
@@ -398,7 +400,7 @@ async function verifySupport(page, name, width, height) {
     return {
       color: style.outlineColor,
       outline:style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:getComputedStyle(el).caretColor,
-      bg:style.backgroundColor,borderColor:style.borderTopColor,focusVisible:el.matches(':focus-visible'),inputShadow:getComputedStyle(el).boxShadow,
+      bg:style.backgroundColor,borderColor:style.borderTopColor,focusVisible:el.matches(':focus-visible'),inputShadow:getComputedStyle(el).boxShadow,focusSize:getComputedStyle(el).backgroundSize,focusImage:getComputedStyle(el).backgroundImage,
       widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
       shadow: style.boxShadow,
       forced: matchMedia('(forced-colors: active)').matches,
@@ -406,7 +408,7 @@ async function verifySupport(page, name, width, height) {
   });
   if (!underline.forced) {
     assert.equal(underline.outlineStyle,'none');
-    if(underline.focusVisible)assert.match(underline.inputShadow,/rgb\(26, 58, 42\).*inset|inset.*rgb\(26, 58, 42\)/);
+    if(underline.focusVisible){assert.equal(underline.inputShadow,'none');assert.equal(underline.focusSize,'24px 2px');assert.match(underline.focusImage,/linear-gradient/);}
     assert.equal(underline.bg,'rgb(235, 245, 210)');
     assert.equal(underline.borderColor,'rgb(209, 244, 112)');
     assert.equal(underline.caretColor,'rgb(26, 58, 42)',name + ': visible language search caret');
@@ -855,6 +857,23 @@ try {
               assert.ok(heading.ok, name + ': number spacing or heading style ' + JSON.stringify(heading));
               assert.ok(Math.abs(heading.titleOffset - headings[0].titleOffset) <= 1,
                 name + ': inconsistent title column ' + JSON.stringify(heading));
+            }
+            // Reading index shortcut is fixed on desktop and mobile, and targets the single real index.
+            if ([390, 1440].includes(width)) {
+              const section = page.locator('.lgd-section').nth(8);
+              await section.evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+              const shortcut = page.getByRole('button',{name:'Open legal section search',exact:true});
+              await shortcut.waitFor({state:'visible'});
+              const skin = await shortcut.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {position:s.position,color:s.color,background:s.backgroundColor,width:r.width,height:r.height,inside:r.left>=0&&r.bottom<=innerHeight+1,forced:matchMedia('(forced-colors: active)').matches,target:!!document.getElementById(el.getAttribute('aria-controls'))};});
+              assert.equal(skin.position,'fixed',name+': floating legal index');
+              assert.ok(skin.width>=44&&skin.height>=44&&skin.inside&&skin.target,name+': reachable index shortcut');
+              if(!skin.forced){assert.equal(skin.color,'rgb(209, 244, 112)');assert.equal(skin.background,'rgb(26, 58, 42)');}
+              await shortcut.click();
+              const search = page.getByRole('searchbox',{name:'Find a legal clause'});
+              await search.waitFor({state:'visible'});
+              assert.ok(await search.evaluate(el=>el===document.activeElement),name+': shortcut focuses actual search');
+              await search.evaluate(el=>el.blur());
+              await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
             }
           }
           await page.screenshot({path: join(output, name + '.png')});

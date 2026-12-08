@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      WECARE_PUBLIC_APP_ID: digital.wecare.public.ci
+      WECARE_PUBLIC_APP_ID: digital.wecare.publicqa.ci
       WECARE_NATIVE_QA_ISOLATED: 'yes'
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
@@ -46,7 +46,7 @@ jobs:
       - name: Prepare disposable offline public Android shell
         run: |
           set -euo pipefail
-          test "$WECARE_PUBLIC_APP_ID" = digital.wecare.public.ci
+          test "$WECARE_PUBLIC_APP_ID" = digital.wecare.publicqa.ci
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -99,8 +99,11 @@ jobs:
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          # Pin one AVD directory: avdmanager and the emulator otherwise search different defaults.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name wecare_public_qa --package 'system-images;android-35;google_apis;x86_64'
-          emulator -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd wecare_public_qa -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -camera-front none -gpu swiftshader_indirect > "$RUNNER_TEMP/wecare-emulator.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/wecare-emulator.pid"
           timeout 240 adb wait-for-device
           for i in $(seq 1 100); do
