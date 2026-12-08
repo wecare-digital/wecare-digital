@@ -78,7 +78,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       .wc-policy-table tbody tr:nth-child(3){--policy-accent:var(--public-accent-purple);--policy-tint:var(--public-accent-purple-tint)}
       .wc-policy-table tbody tr:nth-child(4){--policy-accent:var(--public-accent-amber);--policy-tint:var(--public-accent-amber-tint)}
       .wc-policy-table tfoot td{background:var(--public-form-rest-surface);border-block-end:0}
-      .wc-policy-table p{margin:0}
+      .wc-policy-table p{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
       .wc-policy-table p+p{margin-block-start:10px}
       @keyframes wc-policy-open{from{transform:translateY(4px)}to{transform:translateY(0)}}
       @media(max-width:767px){.wc-policy-table :is(th,td){padding:10px 8px;font-size:var(--public-supporting-size)}}
