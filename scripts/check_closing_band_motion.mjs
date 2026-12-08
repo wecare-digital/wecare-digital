@@ -38,8 +38,9 @@ test('each closing element starts only on its own visible entry and only once',(
 test('tall content and restored-scroll initial entries can animate without hiding content',()=>{
   const f=fixture({height:240,targetHeight:1200});
   const cleanup=observeClosingBandMotion(f.root,f.env,true);
-  assert.ok(f.observers[0].options.threshold<.1);
+  assert.equal(f.observers[0].options.threshold,.1); // 240 / 1200 / 2, original adaptive threshold
   assert.equal(f.root.attributes.size,0);
+  f.observers[0].emit(.09);assert.equal(f.root.starts,0);
   f.observers[0].emit(.1);assert.equal(f.root.starts,1);cleanup();
 });
 test('reduced motion, missing observer, preference changes and keyboard focus settle safely',()=>{
