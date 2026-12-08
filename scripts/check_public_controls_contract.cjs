@@ -42,9 +42,13 @@ assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-vi
 // and focus outline. Transparent edges alone are not adequate on white.
 for(const selector of [/\[data-public-search-field\]:focus-within\s*\{([^{}]*)\}/,/\[data-public-picker-search\]:focus-within\s*\{([^{}]*)\}/]){
  const block=css.match(selector)?.[1];
- assert.ok(block&&/outline:2px solid var\(--public-forest-ink\)/.test(block),'Visible contrasting focus perimeter');
+ assert.ok(block&&/outline:2px solid var\(--public-control-focus\)/.test(block),'Visible contrasting focus perimeter');
 }
-assert.match(tokens,/--public-control-boundary:\s*var\(--text-secondary\)/);
+assert.match(tokens,/--public-control-boundary:\s*#6f8440\s*;/);
+assert.match(tokens,/--public-control-focus:\s*#637b39\s*;/);
+// Preserve measurable non-text contrast on all approved public control surfaces.
+const luminance = hex => { const rgb = hex.match(/../g).map(c => parseInt(c,16)/255).map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4); return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]; };
+for (const ink of ['6f8440','637b39']) for (const surface of ['ffffff','f3f9e0','ebf5d2','d1f470']) assert.ok((luminance(surface)+.05)/(luminance(ink)+.05)>=3, 'Control boundary and focus retain 3:1 contrast');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
 assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
 assert.match(css,/@media\s*\(forced-colors:active\)\s*\{[\s\S]*?\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight\s*!important;\s*outline-offset:-2px\s*!important/,'System focus wins competing zero-outline resets in forced colours');

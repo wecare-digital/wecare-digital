@@ -533,20 +533,20 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-link,.lgd-toc-group-summary{
           display:flex;align-items:center;gap:8px;min-height:var(--public-picker-option-height);
           box-sizing:border-box;padding:10px 8px;border-radius:var(--public-picker-option-radius);
-          font-family:inherit;font-size:16px;font-weight:600;
-          line-height:1.4;letter-spacing:var(--public-body-tracking);
+          font-family:var(--font-sans);font-size:var(--public-body-size);font-weight:var(--public-body-weight);
+          line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);
           color:var(--public-forest-ink);text-decoration:none;background:var(--public-bg);
         }
-        .lgd-toc-group-summary{font-weight:600}
+        .lgd-toc-group-summary{font-weight:var(--public-card-weight)}
         .lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{
-          background:var(--public-brand-lime);font-weight:600;
+          background:var(--public-brand-lime);font-weight:var(--public-card-weight);
         }
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
         @media (hover:hover) and (pointer:fine){.lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-brand-lime)}}
-        .lgd-return-to-contents:focus-visible{outline:2px solid #484c50;outline-offset:3px}
+        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:3px}
         .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible{
-          outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
+          outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:-2px;
         }
         .lgd-toc-list > li > :is(.lgd-toc-link,.lgd-toc-group) > .lgd-toc-num,.lgd-toc-group-summary > .lgd-toc-num{min-inline-size:2rem}
         .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-forest-ink);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
@@ -592,6 +592,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         @media(max-width:767px){
           .lgd-toc{--lgd-toc-pad-block:8px;--lgd-toc-pad-inline:10px;margin-bottom:36px}
           .lgd-toc-children{margin-inline-start:10px;padding-inline-start:6px}
+          .lgd-toc-link,.lgd-toc-group-summary{font-size:var(--public-supporting-size)}
           .lgd-section{scroll-margin-top:112px}
           .lgd-h2{font-size:var(--public-mobile-section-size)}
           .lgd-h3{font-size:var(--public-mobile-card-size)}

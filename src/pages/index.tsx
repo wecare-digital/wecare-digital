@@ -540,12 +540,12 @@ const HomePage: React.FC = () => {
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
         /* Approved readable one-shot motion; no layout or rotation changes. */
         @media(prefers-reduced-motion:no-preference){
-          .home-head-line{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
-          .home-sub{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
-          .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
-          .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
-          .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
-          @keyframes home-readable-rise{from{opacity:.75;transform:translateY(8px)}to{opacity:1;transform:none}}
+          .home-head-line{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) backwards}
+          .home-sub{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) .08s backwards}
+          .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .36s cubic-bezier(.16,1,.3,1) backwards}
+          .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.08s}
+          .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.16s}
+          @keyframes home-readable-rise{from{transform:translateY(4px)}to{transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */

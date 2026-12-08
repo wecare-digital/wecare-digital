@@ -195,6 +195,7 @@
   --public-nav-arrow: var(--public-brand-green); /* Match navigation icons. */
   --public-nav-icon-size: 24px;
   --public-action-icon-size: var(--public-nav-icon-size);
+  --public-direction-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
   --public-order-icon-size: 28px;
   --public-nav-heading-size: 15px;
   --public-nav-heading-weight: 700;
@@ -261,7 +262,9 @@
   --public-outlined-radius: 13px;
   --public-outlined-padding: 12px;
   --public-outlined-label-size: 15px;
-  --public-control-boundary: var(--text-secondary);
+  /* Mid-tone olive: 3.67:1 on active pale lime, 4.16:1 on white. */
+  --public-control-boundary: #6f8440;
+  --public-control-focus: #637b39;
   --public-outlined-border: var(--public-control-boundary);
   --public-form-rest-surface: var(--public-search-field-surface);
   --public-form-active-surface: var(--public-search-active-surface);

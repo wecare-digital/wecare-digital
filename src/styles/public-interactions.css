@@ -24,7 +24,7 @@
 /* Reserve the same border width in both states to avoid layout shift. */
 [data-public-search-field]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:2px solid var(--public-forest-ink); outline-offset:1px;
+  outline:2px solid var(--public-control-focus); outline-offset:1px;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
@@ -126,7 +126,7 @@
 }
 [data-public-picker-search]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:2px solid var(--public-forest-ink); outline-offset:1px;
+  outline:2px solid var(--public-control-focus); outline-offset:1px;
 }
 /* Use the homepage's shared Inter body typography without changing compact
  * menu/picker dimensions or ordinary form fields. */
