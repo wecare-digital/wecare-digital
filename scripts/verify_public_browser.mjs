@@ -139,12 +139,12 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgb(82, 99, 90)',name+': brand lime active border');
+    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgb(111, 132, 64)',name+': brand lime active border');
     assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(235, 245, 210)':'rgb(243, 249, 224)',name+': idle and active surfaces');
     assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
     assert.equal(geometry.shellOutlineStyle,geometry.shellFocused?'solid':'none',name+': contrasting focused shell');
-    if(geometry.shellFocused){assert.equal(geometry.shellOutline,'2px');assert.equal(geometry.shellOutlineColor,'rgb(26, 58, 42)');}
+    if(geometry.shellFocused){assert.equal(geometry.shellOutline,'2px');assert.equal(geometry.shellOutlineColor,'rgb(99, 123, 57)');}
     if(geometry.focusVisible){
       assert.equal(geometry.focusShadow,'none',name+': no long input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short contrasting focus indicator');
     }
@@ -408,7 +408,7 @@ async function verifySupport(page, name, width, height) {
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.outlineStyle,'solid');assert.equal(underline.outline,'2px');assert.equal(underline.color,'rgb(26, 58, 42)');
+    assert.equal(underline.outlineStyle,'solid');assert.equal(underline.outline,'2px');assert.equal(underline.color,'rgb(99, 123, 57)');
     if(underline.focusVisible){assert.equal(underline.inputShadow,'none');assert.equal(underline.focusSize,'24px 2px');assert.match(underline.focusImage,/linear-gradient/);}
     assert.equal(underline.bg,'rgb(235, 245, 210)');
     assert.equal(underline.borderColor,'rgb(209, 244, 112)');
@@ -823,11 +823,18 @@ try {
                 await page.waitForFunction(({closedChevron})=>{const el=document.querySelector('details.wc-policy[open] summary');return el&&getComputedStyle(el,'::after').transform!==closedChevron;},{closedChevron});
                 const policyBody=policies.locator('.wc-policy-body');
                 await policyBody.waitFor({state:'visible'});
-                const bodySkin=await policyBody.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {background:s.backgroundColor,edge:s.borderTopColor,ink:getComputedStyle(el.querySelector('p')).color,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,forced:matchMedia('(forced-colors: active)').matches};});
+                const bodySkin=await policyBody.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {background:s.backgroundColor,edge:s.borderTopColor,ink:getComputedStyle(el.querySelector('td')).color,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,forced:matchMedia('(forced-colors: active)').matches};});
                 assert.ok(bodySkin.inside,name+': policy body fits viewport');
                 if(!bodySkin.forced){assert.equal(bodySkin.background,'rgb(255, 255, 255)');assert.equal(bodySkin.edge,'rgb(209, 244, 112)');assert.equal(bodySkin.ink,'rgb(26, 58, 42)');}
-                const labels=await policyBody.locator('p > strong').allTextContents();
-                assert.deepEqual(labels,route.path==='/privacy/'?['Delivery information:','Return and replacement information:','Payment and refund information:','Your rights and choices:']:['Delivery and fulfilment:','Returns:','Refunds and cancellations:','Important information:'],name+': customer-facing policy topics');
+                const labels=await policyBody.locator('tbody th[scope="row"]').allTextContents();
+                assert.deepEqual(labels,route.path==='/privacy/'?['Delivery information','Return and replacement information','Payment and refund information','Your rights and choices']:['Delivery and fulfilment','Returns','Refunds and cancellations'],name+': customer-facing policy topics');
+                if(route.path!=='/privacy/') assert.ok((await policyBody.locator('tfoot td').textContent())?.trim(),name+': retained disclaimer copy');
+                const policyRows=await policyBody.locator('tbody th[scope="row"]').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,accent:s.borderInlineStartColor,font:s.fontFamily};}));
+                if(!bodySkin.forced){
+                  assert.deepEqual(policyRows.map(row=>row.bg),['rgb(224, 247, 200)','rgb(219, 234, 254)','rgb(237, 233, 254)',...(route.path==='/privacy/'?['rgb(254, 243, 199)']:[])]);
+                  assert.deepEqual(policyRows.map(row=>row.accent),['rgb(61, 163, 90)','rgb(37, 99, 235)','rgb(152, 73, 232)',...(route.path==='/privacy/'?['rgb(240, 168, 24)']:[])]);
+                  assert.ok(policyRows.every(row=>row.font.includes('Inter')),name+': shared Home typography');
+                }
                 await policySummary.press('Enter');
                 await policyBody.waitFor({state:'hidden'});
                 await policySummary.evaluate(el=>el.blur());
