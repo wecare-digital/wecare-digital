@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { observeClosingBandMotion } from '../../lib/closingBandMotion';
 
 interface ClosingBandProps {
   id: string;
@@ -10,43 +11,12 @@ interface ClosingBandProps {
   action: string;
 }
 
-/** One reveal and one accessible panel. Copy and destination belong to each public page.
- * Content ships visible; animation is armed only when supported. Focus and reduced motion
- * always reveal the action, including when the preference changes after the observer starts.
- */
+/** Content is visible without JS; each part animates once when it enters view. */
 export default function ClosingBand( { id, eyebrow, title, lead, points, href, action }: ClosingBandProps ) {
   const ref = useRef<HTMLElement | null>( null );
   useEffect( () => {
     const el = ref.current;
-    if ( !el || typeof IntersectionObserver === 'undefined' ) return;
-    const media = typeof window.matchMedia === 'function' ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : null;
-    if ( media?.matches ) return;
-    // A restored scroll position must not hide already-visible content.
-    const rect = el.getBoundingClientRect();
-    if ( rect.top < window.innerHeight && rect.bottom > 0 && ( id !== 'home-close' || window.scrollY > 0 || rect.top < 0 ) ) return;
-    el.classList.add( 'is-armed' );
-    const reveal = () => {
-      el.classList.add( 'is-in' );
-      observer.disconnect();
-    };
-    // A tall panel at extreme reflow must still be able to reach the threshold.
-    const threshold = Math.min( 0.18, window.innerHeight / Math.max( 1, rect.height ) / 2 );
-    const observer = new IntersectionObserver( entries => {
-      if ( entries.some( entry => entry.isIntersecting ) ) reveal();
-    }, { threshold } );
-    const finish = () => {
-      observer.disconnect();
-      el.classList.remove( 'is-armed', 'is-in' );
-    };
-    const motionChanged = () => { if ( media?.matches ) finish(); };
-    el.addEventListener( 'focusin', finish );
-    media?.addEventListener?.( 'change', motionChanged );
-    observer.observe( el );
-    return () => {
-      finish();
-      el.removeEventListener( 'focusin', finish );
-      media?.removeEventListener?.( 'change', motionChanged );
-    };
+    if ( el ) return observeClosingBandMotion( el, window, id === 'home-close' );
   }, [ id ] );
   return <section className={ `cb ${id}` } aria-labelledby={ `${id}-title` } ref={ ref }>
     <div className={ `cb-panel ${id}-panel` }>
@@ -68,13 +38,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           margin:0 0 14px;font-size:14px;font-weight:700;
           letter-spacing:.08em;text-transform:uppercase;color:var(--public-brand-green);
         }
-        /* Everyday Bharat's heading, lead and eyebrow arrive together, with text always readable. */
-        @media(prefers-reduced-motion:no-preference){
-          .cb.home-close.is-armed.is-in .cb-eyebrow{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
-          .cb.home-close.is-armed.is-in .cb-title{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) .08s backwards}
-          .cb.home-close.is-armed.is-in .cb-lead{animation:cb-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) .16s backwards}
-          @keyframes cb-eyebrow-enter{from{transform:translateY(10px)}to{transform:none}}
-        }
         .cb-title{
           margin:0 0 16px;max-width:19ch;
           font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
@@ -88,10 +51,8 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         .cb-rule{
           display:block;height:3px;margin:30px 0;background:var(--public-brand-lime);
           transform-origin:left center;
-          transition:transform .62s cubic-bezier(.22,.61,.36,1);
         }
-        .cb.is-armed .cb-rule{transform:scaleX(0)}
-        .cb.is-armed.is-in .cb-rule{transform:scaleX(1)}
+        .cb:dir(rtl) .cb-rule{transform-origin:right center}
         .cb-points{margin:0;padding:0;max-width:62ch;list-style:none;display:flex;flex-direction:column;gap:12px}
         /* overflow-wrap is zoom containment: at 200% zoom on a 320px phone (160px layout) a
            point has about 42px of line, so words like remember ran past the viewport and were
@@ -99,7 +60,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         .cb-points li{
           position:relative;padding-inline-start:26px;overflow-wrap:break-word;
           font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body);
-          transition:opacity .5s ease,transform .5s ease;
         }
         .cb-points li:nth-child(2)::before{border-left-color:#2563eb;border-bottom-color:#2563eb}
         .cb-points li:nth-child(3)::before{border-left-color:#9849e8;border-bottom-color:#9849e8}
@@ -109,11 +69,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           border-left:2.5px solid #3da35a;border-bottom:2.5px solid #3da35a;
           transform:rotate(-45deg);
         }
-        .cb.is-armed .cb-points li{opacity:1;transform:translateY(10px)}
-        .cb.is-armed.is-in .cb-points li{opacity:1;transform:none}
-        .cb.is-armed.is-in .cb-points li:nth-child(1){transition-delay:.34s}
-        .cb.is-armed.is-in .cb-points li:nth-child(2){transition-delay:.43s}
-        .cb.is-armed.is-in .cb-points li:nth-child(3){transition-delay:.52s}
         .cb-cta{
           display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-top:32px;
           position:relative;max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
@@ -121,10 +76,6 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
           transition:transform var(--public-form-motion);
         }
-        .cb.is-armed .cb-cta{transform:none;pointer-events:auto}
-        @media(prefers-reduced-motion:no-preference){.cb.is-armed.is-in .cb-cta{animation:cb-action-rise .36s var(--ease-out) .62s backwards}}
-        @keyframes cb-action-rise{from{translate:0 10px}to{translate:0 0}}
-        .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none;animation:none}
         @media(hover:hover) and (pointer:fine){.cb-cta:hover{background:var(--public-button-hover);box-shadow:none}}
         .cb-cta::after{content:"";display:block;flex:0 0 22px;inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none}
         .cb-cta:dir(rtl)::after{scale:-1 1}
@@ -136,11 +87,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         .cb-cta:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
         @media(forced-colors:active){.cb-cta::after{display:none}.cb-cta:focus-visible{outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
-          .cb-rule,.cb-points li,.cb-cta{transition:none}
-          .cb.is-armed .cb-rule{transform:scaleX(1)}
-          .cb.is-armed .cb-points li,
-          .cb.is-armed .cb-cta{opacity:1;transform:none}
-          .cb.is-armed .cb-cta{pointer-events:auto}
+          .cb-cta{transition:none}
           .cb-cta:active{transform:none}
           .cb-cta::after{transition:none;translate:none}
         }
