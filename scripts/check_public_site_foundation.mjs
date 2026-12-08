@@ -75,6 +75,10 @@ test('shared shelf has no retired closures and narrative and map roles stay alig
 });
 
 // Accessibility hardening is part of the existing release source contract.
+test('public accessibility contrast, navigation, authentication and feedback', () => {
+const foundation=read('src/components/public/PublicPageFoundation.tsx');
+const app=read('src/pages/_app.tsx');
+const vault=read('src/components/public/CustomerVaultChrome.tsx');
 const a11yTokens=read('src/styles/tokens.css');
 const a11yVars=new Map([...a11yTokens.matchAll(/(--[\w-]+)\s*:\s*([^;}]+);/g)].map(m=>[m[1],m[2].trim()]));
 const resolveA11yColor=(name,seen=new Set())=>{assert.ok(!seen.has(name),'Colour alias cycle');const value=a11yVars.get(name);assert.ok(value,name);const alias=value.match(/^var\((--[\w-]+)\)$/);return alias?resolveA11yColor(alias[1],new Set([...seen,name])):value;};
@@ -88,3 +92,4 @@ const a11yAuth=read('src/pages/auth.tsx');
 assert.ok(a11yAuth.includes('autoComplete="one-time-code"')&&a11yAuth.includes('onPaste={ event =>')&&a11yAuth.includes('codeRef.current?.focus()'),'Accessible OTP without bypass');
 assert.ok(read('src/components/SupportWidget.tsx').includes("hits.length === 1 ? 'language' : 'languages'"),'Announce search counts');
 assert.ok(read('src/pages/contact.tsx').includes('We have not yet completed a full conformance assessment.')&&read('src/components/Footer.tsx').includes('/contact/#accessibility'),'Truthful accessibility statement and feedback link');
+});
