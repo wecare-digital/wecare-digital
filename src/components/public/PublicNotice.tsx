@@ -36,6 +36,7 @@ export default function PublicNotice ( {
         aria-live={ role === 'alert' ? 'assertive' : 'polite' }
         aria-atomic="true"
       >
+        { tone === 'error' && mode === 'inline' && <svg className="wc-notice-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg> }
         { message }
       </p>
       <style jsx>{`
@@ -50,7 +51,11 @@ export default function PublicNotice ( {
         /* All toast visuals come from the global .wc-action-toast rule.
            Inline and screen-reader variants keep their existing semantics. */
         .wc-public-notice.tone-info:not(.is-toast){border-inline-start-color:var(--warning);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
-        .wc-public-notice.tone-error:not(.is-toast){font-weight:700;border-inline-start-color:var(--danger);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
+        .wc-public-notice.tone-error:not(.is-toast){font-weight:600;border-inline-start-color:var(--public-brand-lime);background:var(--public-status-neutral-surface);color:var(--public-forest-ink)}
+        .wc-public-notice.is-inline.tone-error{animation:wc-form-notice-in var(--public-form-motion) both}
+        .wc-notice-icon{display:inline-block;vertical-align:text-bottom;width:22px;height:22px;margin-inline-end:6px;fill:none;stroke:var(--public-status-neutral-ink);stroke-width:1.8;stroke-linecap:round}
+        @keyframes wc-form-notice-in{from{transform:translateY(-4px)}to{transform:none}}
+        @media(prefers-reduced-motion:reduce){.wc-public-notice.is-inline.tone-error{animation:none}}
         .wc-public-notice.is-flush{margin:0}
         .wc-public-notice.is-screen-reader{
           position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;

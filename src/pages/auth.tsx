@@ -373,7 +373,7 @@ const AuthPage: React.FC = () => {
                       </span>
                     </button>
                     { countryOpen && (
-                      <div className="country-panel" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
+                      <div className="country-panel" data-public-form-picker-motion="" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
                         <div className="country-search" data-public-picker-search="">
                           <input
                             ref={ countrySearchRef }
@@ -466,16 +466,16 @@ const AuthPage: React.FC = () => {
 
             { !startupError && (
               <div className="auth-actions">
-                <button className="auth-action auth-primary" type="submit" disabled={ busy || !step }>
-                  { step && step.phase !== 'phone' ? 'Verify' : 'Sign in' }
+                <button className="auth-action auth-primary" type="submit" disabled={ busy || !step } aria-busy={ busy || undefined }>
+                  { step && step.phase !== 'phone' ? 'Verify' : 'Send code' }
                 </button>
                 { step && step.phase !== 'phone' && (
                   <>
                     <button className="auth-action" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
-                      Resend
+                      Resend code
                     </button>
                     <button className="auth-action" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'edit_phone', code: '' } ) }>
-                      Edit
+                      Change number
                     </button>
                   </>
                 ) }

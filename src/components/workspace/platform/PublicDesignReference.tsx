@@ -96,10 +96,10 @@ export default function PublicDesignReference() {
         <section className="reference-section" aria-labelledby="ref-actions-title">
           <h3 id="ref-actions-title">Submit Request actions and icon controls</h3>
           <div className="reference-actions">
-            <button type="button" className="shop-card-action" onClick={ () => setFeedback( 'Sample action completed.' ) }>Continue (sample)</button>
+            <button type="button" className="shop-card-action" data-public-action-kind="primary" onClick={ () => setFeedback( 'Sample action completed.' ) }>Continue (sample)</button>
             <VayuLokCompactPill onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</VayuLokCompactPill>
-            <button type="button" className="shop-card-action" disabled>Disabled action</button>
-            <button type="button" className="shop-card-action" disabled aria-busy="true">Processing…</button>
+            <button type="button" className="shop-card-action" data-public-action-kind="primary" disabled>Disabled action</button>
+            <button type="button" className="shop-card-action" data-public-action-kind="primary" disabled aria-busy="true">Processing…</button>
             <VayuLokIconAction aria-label="Refresh sample" onClick={ () => setFeedback( 'Sample refreshed.' ) }>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" /></svg>
             </VayuLokIconAction>

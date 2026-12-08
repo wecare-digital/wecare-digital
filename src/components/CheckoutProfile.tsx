@@ -239,7 +239,7 @@ const CheckoutProfile: React.FC<Props> = ( {
         >
           { saving && actionsTarget === undefined ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
         </button>
-        { onCancel && <button className="checkout-profile-action" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
+        { onCancel && <button className="checkout-profile-action" data-public-action-kind="quiet" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
       </div>
   );
   return (

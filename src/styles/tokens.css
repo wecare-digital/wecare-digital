@@ -212,9 +212,9 @@
   --public-menu-description-size: 14px;
   --public-nav-hover: var(--public-hover-surface);
   --public-focus-ring: 3px;
-  --public-cta-height: 52px;
-  --public-cta-radius: 50px;
-  --public-cta-border: 2px;
+  --public-cta-height: 54px;
+  --public-cta-radius: 13px;
+  --public-cta-border: 0px;
   --public-cta-font-size: 17px;
   --public-cta-font-weight: 600;
   /* Public interaction roles: shared by search, cards, pagination and actions. */
@@ -256,12 +256,16 @@
   --public-button-hover: var(--lime-hover);
   /* Public Phase 2 roles. Keep navigation, pills, workspace and severity tokens separate. */
   --public-control-radius: var(--public-picker-option-radius);
-  --public-form-control-height: 52px; /* labelled actions and specialized controls */
-  --public-outlined-field-height: 56px;
-  --public-outlined-radius: 4px;
-  --public-outlined-padding: 16px;
-  --public-outlined-label-size: 12px;
-  --public-outlined-border: var(--text-secondary);
+  --public-form-control-height: 54px; /* labelled actions and specialized controls */
+  --public-outlined-field-height: 54px;
+  --public-outlined-radius: 13px;
+  --public-outlined-padding: 12px;
+  --public-outlined-label-size: 15px;
+  --public-outlined-border: transparent;
+  --public-form-rest-surface: var(--public-search-field-surface);
+  --public-form-active-surface: var(--public-search-active-surface);
+  --public-form-disabled-surface: var(--public-task-field-surface);
+  --public-form-motion: 220ms var(--ease-out);
   --public-form-textarea-height: 116px;
   --public-form-focus-width: 2px;
   --public-form-focus-color: var(--public-brand-lime);

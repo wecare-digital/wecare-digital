@@ -191,7 +191,7 @@ export default function SubmitRequestForm ( {
         />
         </div>
         <div className="sr-count" id={ id + '-count' }>{ note.length } / { noteLimit }</div>
-        { invalid && <p className="sr-error" id={ id + '-error' } role="alert">{ isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
+        { invalid && <p className="sr-error" id={ id + '-error' } role="alert"><span className="sr-error-icon" aria-hidden="true">!</span>{ isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">
@@ -220,15 +220,15 @@ export default function SubmitRequestForm ( {
           <button type="button" className="sr-action auth-action" onClick={ onDone }>Done</button>
           { canSubmitAnother && <button type="button" className="sr-action auth-action" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
         </>
-          : starting ? <button type="button" className="sr-action auth-action" disabled>Preparing payment…</button>
+          : starting ? <button type="button" className="sr-action auth-action" data-public-action-kind="primary" aria-busy="true" disabled>Preparing payment…</button>
             : waiting ? <>
                 { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
                 { onCheckPayment && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
-                <button type="button" className="sr-action auth-action" onClick={ onDone }>Back to orders</button>
+                <button type="button" className="sr-action auth-action" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</button>
               </>
               : <>
                 { quoteUnavailable ? <button type="button" className="sr-action auth-action" onClick={ onReview }>Try again</button>
-                  : <button type="button" className="sr-action auth-action" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
+                  : <button type="button" className="sr-action auth-action" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
               </> }
       </div>
       <style jsx>{`
@@ -251,7 +251,10 @@ export default function SubmitRequestForm ( {
         @media(forced-colors:active){textarea:focus,input:focus,select:focus{outline:2px solid Highlight}}
         .sr-count{text-align:right;color:var(--public-muted);font-size:var(--public-meta-size);margin:8px 0 0;font-variant-numeric:tabular-nums}
         .sr-count-next{margin-bottom:18px}
-        .sr-error{color:var(--public-brand-green);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0}
+        .sr-error{color:var(--public-forest-ink);font-weight:600;font-size:var(--public-supporting-size);margin:8px 0 0;animation:sr-notice-in var(--public-form-motion) both}
+        .sr-error-icon{display:inline-grid;place-items:center;width:20px;height:20px;border:1.8px solid var(--public-status-neutral-ink);color:var(--public-status-neutral-ink);border-radius:50%;margin-inline-end:6px;font-size:14px;line-height:1}
+        @keyframes sr-notice-in{from{transform:translateY(-4px)}to{transform:none}}
+        @media(prefers-reduced-motion:reduce){.sr-error{animation:none}}
         .sr-pricing{margin-top:22px;padding:0;border:0;border-radius:0;min-width:0}
         .sr-recovery{font-size:var(--public-supporting-size);color:var(--public-text);overflow-wrap:anywhere}
         .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery a{margin-inline-start:5px}

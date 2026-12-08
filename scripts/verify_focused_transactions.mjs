@@ -563,7 +563,7 @@ try{
          for(const field of await inputs.all()){
            if(await field.isVisible()) {
              const skin=await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth];});
-             assert.deepEqual(skin,['rgba(0, 0, 0, 0)','1px','1px','1px','1px'],item+' shared outlined field surface');
+             assert.deepEqual(skin,['rgb(243, 249, 224)','2px','2px','2px','2px'],item+' shared tonal field surface');
            }
          }
        });
@@ -583,12 +583,12 @@ try{
       assert.equal(await page.locator('.ord-table').count(),0);
       assert.equal(await page.locator('.osf-frame').count(),1);
     });
-    await check('Referral uses the same checkout panel and transparent field surface',async()=>{
+    await check('Referral uses the same checkout panel and tonal field surface',async()=>{
       assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px']);
       await frame.getByLabel('Their name',{exact:true}).waitFor();
       const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
       assert.equal(await fields.count(),3);
-      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgba(0, 0, 0, 0)'));
+      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(243, 249, 224)'));
     });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
@@ -700,11 +700,11 @@ try{
         await checkPanel('.auth-card.public-auth-task-container');
         const phone=page.getByLabel('WhatsApp number',{exact:true});
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Auth idle field uses approved transparent surface');
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Auth idle field uses approved tonal surface');
         assert.equal(await phone.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Phone input does not paint over the wrapper tint');
         // Public request fields share the same continuous surface. No submit, provider call or record.
         await phone.focus();
-        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(26, 58, 42)');
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
         assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['2px','2px','2px','2px','none']);
         await phone.blur();
         const ordinaryTint=await page.evaluate(()=>{
@@ -715,13 +715,13 @@ try{
           fixture.append(field); document.body.append(fixture);
           try{return getComputedStyle(field).backgroundColor;}finally{fixture.remove();}
         });
-        assert.equal(ordinaryTint,'rgba(0, 0, 0, 0)','Ordinary public request fields match checkout');
+        assert.equal(ordinaryTint,'rgb(243, 249, 224)','Ordinary public request fields match checkout');
         await phone.fill('9000000000');
         await phone.blur();
-        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Auth filled field uses approved transparent surface');
+        assert.equal(await page.locator('.phone-control').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Auth filled field uses approved tonal surface');
         await phone.fill('');
         await phone.blur();
-        const button=page.locator('.auth-card').getByRole('button',{name:'Sign in',exact:true});
+        const button=page.locator('.auth-card').getByRole('button',{name:'Send code',exact:true});
         assert.ok(await button.isVisible());
         assert.ok(await button.evaluate(el=>el.getBoundingClientRect().height>=44));
         if(hinge){
@@ -745,13 +745,13 @@ try{
         assert.equal(await page.getByLabel('WhatsApp username',{exact:true}).count(),1);
         assert.equal(await page.getByLabel('Organization',{exact:true}).count(),1);
         assert.equal(await page.getByLabel('Job title',{exact:true}).count(),1);
-        assert.ok(idle.every(f=>f.color==='rgba(0, 0, 0, 0)'),JSON.stringify(idle));
+        assert.ok(idle.every(f=>f.color==='rgb(243, 249, 224)'),JSON.stringify(idle));
         assert.equal(await page.locator('[data-checkout-required] [aria-required="true"]').count(),11,'All eleven customer fields except username are required');
         assert.notEqual(await page.getByLabel('WhatsApp username',{exact:true}).getAttribute('aria-required'),'true');
         const first=page.getByLabel('First name',{exact:true});
         await first.fill('Synthetic');
         await first.blur();
-        assert.ok((await idleColors()).every(f=>f.color==='rgba(0, 0, 0, 0)'),'Filled fields retain the continuous surface');
+        assert.ok((await idleColors()).every(f=>f.color==='rgb(243, 249, 224)'),'Filled fields retain the continuous surface');
         await first.fill('');
         await first.blur();
         assert.equal(await page.locator('.cart-row').count(),1);
@@ -785,8 +785,8 @@ try{
           const field=form.getByRole('textbox',{name:note,exact:true});
           assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
-          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await field.elementHandle());
-          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','2px','2px','2px','2px','none']);
+          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
+          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgb(235, 245, 210)','2px','2px','2px','2px','none']);
           assert.equal(await form.getByText(sku,{exact:true}).count(),1);
           assert.equal(await form.locator('.receipt-items li > span').count(),0);
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);

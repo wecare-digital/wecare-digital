@@ -538,7 +538,7 @@ try {
               return { background: s.backgroundColor, radius: s.borderTopLeftRadius, decoration: s.textDecorationLine };
             });
             assert.equal(homeActionStyle.background, 'rgb(209, 244, 112)', name + ': protected Home action fill');
-            assert.equal(homeActionStyle.radius, '50px', name + ': protected Home action radius');
+            assert.equal(homeActionStyle.radius, '13px', name + ': protected Home action radius');
             assert.equal(homeActionStyle.decoration, 'none', name + ': protected Home action decoration');
           }
 
@@ -577,9 +577,9 @@ try {
             const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
             assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
-            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||c.actionFill===actionPaint[i%5])),name+': shared Header mark with transparent base and matching card/action/heading colour');
+            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||c.actionFill==='rgb(209, 244, 112)')),name+': shared Header mark with transparent base and matching card/heading colour and shared lime action');
             assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, price or Checkout controls');
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='6px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
+            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             // Read the actual Header menu, including its collapsed family rows.
