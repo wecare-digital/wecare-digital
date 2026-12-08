@@ -264,11 +264,13 @@ export function addBackendResources ( stack: Stack ) {
   );
   const amplifyBuildFailedRule = new events.Rule( stack, 'AmplifyBuildFailedRule', {
     ruleName: 'wecare-amplify-build-failed',
-    description: 'Notify on failed Amplify Hosting deployments',
+    // Production branch only: feature/preview branch builds (auto branch
+    // creation) fail on in-between commits and must not email the owner.
+    description: 'Emails on failed Amplify production builds (branch wecare.digital) for app d22dm4b0jn71jw',
     eventPattern: {
       source: [ 'aws.amplify' ],
       detailType: [ 'Amplify Deployment Status Change' ],
-      detail: { appId: [ 'd22dm4b0jn71jw' ], jobStatus: [ 'FAILED' ] },
+      detail: { appId: [ 'd22dm4b0jn71jw' ], branchName: [ 'wecare.digital' ], jobStatus: [ 'FAILED' ] },
     },
   } );
   // Preserve the live target ID and message transformer when adopting the rule.
