@@ -457,7 +457,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-contents-dialog .lgd-toc-list{max-height:max(80px,calc(100dvh - 250px));overflow-y:auto;overscroll-behavior:contain}
         .lgd-close-panel{align-self:flex-end;display:grid;place-items:center;width:44px;height:44px;min-height:44px;flex:none;margin-bottom:4px;padding:0;border:0;border-radius:13px;background:var(--public-brand-lime);color:#484c50;cursor:pointer}
         .lgd-close-panel svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-        .lgd-close-panel:focus-visible{outline:2px solid #484c50;outline-offset:2px}
+        .lgd-close-panel:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px}
         @keyframes lgd-panel-in{from{transform:translateY(14px)}to{transform:translateY(0)}}
         @media(max-width:767px){
           .lgd-contents-dialog[open]{inset:auto 0 0;width:100%;max-width:100%;max-height:75vh;max-height:75dvh;padding:8px max(10px,var(--safe-right)) max(10px,var(--safe-bottom)) max(10px,var(--safe-left));border-radius:13px 13px 0 0}
@@ -586,7 +586,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-p{margin:0 0 12px;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-body)}
         .lgd-p:last-child{margin-bottom:0}
         .lgd-intro,.lgd-p{overflow-wrap:anywhere;text-wrap:pretty}
-        .lgd-h2:focus-visible,.lgd-h3:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:4px;border-radius:4px}
+        .lgd-h2:focus-visible,.lgd-h3:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:4px;border-radius:4px}
 
         .lgd-inline-link{color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
         .lgd-inline-link:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}

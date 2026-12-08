@@ -336,7 +336,7 @@ const Footer: React.FC = () => {
          already looking for it and to nobody else. Opaque on white is 12.48:1.
          The alpha was presumably there to soften the ring; outline-offset already does that
          job by holding it off the lockup, and it does it without spending contrast. */
-      .ft-home:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .ft-home:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
 
       /* THE TAGLINE'S COLOUR WAS OFF-PALETTE. It was #9ca3af, a legacy Tailwind grey, which
          rendered the one brand statement on the page as the lightest text in the footer -

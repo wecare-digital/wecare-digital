@@ -1042,7 +1042,7 @@ const Header: React.FC = () => {
         .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:center}
         .nav-products-more-glyph{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--public-brand-lime)}
         @media(hover:hover) and (pointer:fine){.nav-products-more:hover{background:var(--public-brand-lime)}}
-        .nav-products-more:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .nav-products-more:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:-2px}
         .nav-products-more-icon{fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
         @media(forced-colors:active){.nav-products-more{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}.nav-products-more-glyph{background:ButtonFace}.nav-products-more-icon{fill:ButtonText}.nav-products-more:focus-visible{outline-color:Highlight}}
         /* The Customer service heading is a link, so it needs an affordance the plain
@@ -1054,7 +1054,7 @@ const Header: React.FC = () => {
            a pointer affordance on hover; focus needs a ring that measures 3:1, and opaque
            #1a3a2a on the panel is 12.48:1. */
         .nav-group-link:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
-        .nav-group-link:focus-visible{background:var(--public-lime-tint);outline:3px solid var(--public-brand-green);outline-offset:1px}
+        .nav-group-link:focus-visible{background:var(--public-lime-tint);outline:3px solid var(--public-control-focus);outline-offset:1px}
         .nav-empty{margin:0;padding:10px 12px 12px;font-size:14px;color:var(--public-muted)}
         .nav-search-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
@@ -1086,7 +1086,7 @@ const Header: React.FC = () => {
            reaches rgb(238,251,201) over white - darker than nothing, nowhere near 3:1, and
            outline:none removed the fallback. Tint on hover, opaque ring on focus. */
         .nav-item:not(.active):hover{background:var(--public-nav-hover)}
-        .nav-item:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}.nav-item:not(.active):focus-visible{background:var(--public-nav-hover)}
+        .nav-item:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}.nav-item:not(.active):focus-visible{background:var(--public-nav-hover)}
         .nav-item.active{font-weight:800;background:var(--public-brand-lime);color:var(--public-nav-active-ink)}
         /* DIVIDER LINE AFTER EACH ROW + a lime SWEEP on hover.
            ::after is the faint resting hairline (#f1f3ec - deliberately very light, so it
@@ -1118,7 +1118,7 @@ const Header: React.FC = () => {
         .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
         .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere}
         .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)}
-        .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:1px}
+        .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}
         .nav-results .nav-result-description{display:block;font-size:14px;font-weight:400;color:inherit;opacity:.8;line-height:1.35;margin-top:2px}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
         .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}

@@ -47,7 +47,7 @@ export default function OrderServiceFrame ( { title, heading, description, order
       .osf-frame .osf-field :disabled{color:var(--public-muted);opacity:.65;cursor:not-allowed}
       .osf-frame .osf-actions{display:grid;gap:10px;margin-top:26px}
       .osf-frame .osf-action{width:100%}
-      .osf-frame .osf-field :focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      .osf-frame .osf-field :focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
       .osf-frame .osf-notice{font-size:14px;line-height:1.5;color:var(--public-text);margin:16px 0 0}
       .osf-frame .osf-price{display:flex;justify-content:space-between;gap:12px;border:0;padding-top:14px}
       @media(max-width:767px){.osf-frame{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.osf-frame .osf-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.osf-frame .osf-title{font-size:var(--public-mobile-section-size)}.osf-frame>h2{font-size:var(--public-mobile-card-size)}.osf-frame .osf-field input,.osf-frame .osf-field textarea{font-size:var(--public-mobile-form-font-size)}}

@@ -412,7 +412,7 @@ const CheckoutProfile: React.FC<Props> = ( {
         }
         .checkout-profile-grid input::placeholder{color:var(--public-muted)}
         .checkout-profile-grid input:focus{
-          border-bottom-color:var(--public-brand-green);
+          border-bottom-color:var(--public-control-focus);
           box-shadow:0 1px 0 0 var(--public-brand-lime);
         }
         .checkout-profile-grid input:focus-visible{outline:var(--public-form-focus-width) solid var(--public-form-focus-color);outline-offset:var(--public-form-focus-offset)}
