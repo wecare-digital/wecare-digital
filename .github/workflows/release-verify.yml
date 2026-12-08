@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       export_ready: ${{ steps.exact-export.outputs.ready }}
+      full_acceptance: ${{ steps.acceptance-scope.outputs.required }}
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       # Match the currently enabled public read-only invoice surface in the
@@ -34,6 +35,19 @@ jobs:
         run: |
           test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
           test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+      - name: Determine mandatory public browser acceptance
+        id: acceptance-scope
+        env:
+          REQUESTED_FULL_ACCEPTANCE: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') }}
+        run: |
+          set -euo pipefail
+          # Derive scope from the verified merge candidate, never from a removable label alone.
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/public-changed-paths.txt"
+          if [ "$REQUESTED_FULL_ACCEPTANCE" = true ] || grep -Eq '^(src/(styles/|pages/|components/|hooks/|lib/(navigationSearch|dialCodes|public[^/]*|customer(Auth|Profile|MenuDestination))\.[cm]?tsx?$)|scripts/(audit_public_acceptance|verify_public_[^/]+|verify_focused_transactions|verify_checkout_fixture|verify_final_responsive_interactions|check_public_[^/]+|check_unified_search_skin)\.[cm]?js$|\.github/workflows/release-verify\.yml$|package(-lock)?\.json$)' "$RUNNER_TEMP/public-changed-paths.txt"; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -52,9 +66,9 @@ jobs:
         run: npm run build
       - name: Verify exported customer routes and Vault CSS
         run: python3 scripts/checkout_release_check.py --export-dir out
-      # Exhaustive browser evidence is explicitly requested, not a routine merge gate.
+      # Frontend and shared-control changes require browser evidence even without a label.
       - name: Package exact browser acceptance export
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') }}
+        if: ${{ steps.acceptance-scope.outputs.required == 'true' }}
         id: exact-export
         run: |
           set -euo pipefail
@@ -82,7 +96,7 @@ jobs:
             echo "required=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Verify approved eyebrow and contribution label in desktop and mobile browsers
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') && steps.motion-scope.outputs.required == 'true' }}
+        if: ${{ steps.acceptance-scope.outputs.required == 'true' && steps.motion-scope.outputs.required == 'true' }}
         run: |
           set -euo pipefail
           QA_DEPS="$RUNNER_TEMP/approved-motion-qa"
@@ -108,7 +122,7 @@ jobs:
             echo "required=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Build exact baseline for comparison
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') && steps.approved-perf-scope.outputs.required == 'true' }}
+        if: ${{ steps.acceptance-scope.outputs.required == 'true' && steps.approved-perf-scope.outputs.required == 'true' }}
         run: |
           set -euo pipefail
           baseline="$RUNNER_TEMP/approved-performance-baseline"
@@ -117,7 +131,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
       - name: Compare actual desktop and mobile performance and verify approved effects
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') && steps.approved-perf-scope.outputs.required == 'true' }}
+        if: ${{ steps.acceptance-scope.outputs.required == 'true' && steps.approved-perf-scope.outputs.required == 'true' }}
         run: |
           set -euo pipefail
           QA_DEPS="$RUNNER_TEMP/approved-motion-qa"
@@ -165,7 +179,7 @@ jobs:
           node scripts/verify_approved_motion_performance.mjs compare "$RUNNER_TEMP/approved-baseline.json" "$RUNNER_TEMP/approved-candidate.json" "$RUNNER_TEMP/approved-performance-comparison.json"
           cat "$RUNNER_TEMP/approved-performance-comparison.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload actual approved performance evidence
-        if: ${{ always() && contains(github.event.pull_request.labels.*.name, 'full-acceptance') && steps.approved-perf-scope.outputs.required == 'true' }}
+        if: ${{ always() && steps.acceptance-scope.outputs.required == 'true' && steps.approved-perf-scope.outputs.required == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: approved-performance-evidence
@@ -179,7 +193,7 @@ jobs:
     name: Public acceptance (${{ matrix.engine }}, ${{ matrix.profile }})
     runs-on: ubuntu-latest
     needs: verify
-    if: ${{ !cancelled() && contains(github.event.pull_request.labels.*.name, 'full-acceptance') && needs.verify.outputs.export_ready == 'true' }}
+    if: ${{ !cancelled() && needs.verify.outputs.full_acceptance == 'true' && needs.verify.outputs.export_ready == 'true' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -250,7 +264,7 @@ jobs:
     name: Synthetic checkout and responsive interactions (${{ matrix.engine }})
     runs-on: ubuntu-latest
     needs: verify
-    if: ${{ !cancelled() && contains(github.event.pull_request.labels.*.name, 'full-acceptance') && needs.verify.outputs.export_ready == 'true' }}
+    if: ${{ !cancelled() && needs.verify.outputs.full_acceptance == 'true' && needs.verify.outputs.export_ready == 'true' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -327,18 +341,17 @@ jobs:
           retention-days: 7
 
   release-gate:
-    # Preserve the required check name. Routine PRs (including ones labelled
-    # accessibility) require preparation only. The full browser matrix runs
-    # and must pass only when a PR carries the opt-in full-acceptance label.
+    # Preserve the required check name. Shared UI and frontend changes require
+    # the full browser matrix. Non-UI changes may still opt in by label.
     name: Public release regression checks
     if: always()
     needs: [verify, browser-acceptance, browser-interactions]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail closed on all explicitly required checks
+      - name: Fail closed on all required accessibility and regression checks
         env:
-          FULL_ACCEPTANCE: ${{ contains(github.event.pull_request.labels.*.name, 'full-acceptance') }}
+          FULL_ACCEPTANCE: ${{ needs.verify.outputs.full_acceptance }}
           PREPARATION: ${{ needs.verify.result }}
           ACCEPTANCE: ${{ needs.browser-acceptance.result }}
           INTERACTIONS: ${{ needs.browser-interactions.result }}
