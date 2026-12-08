@@ -1,6 +1,6 @@
 /* Shared Material-inspired tonal search. Keep the reference pale-lime surface,
  * a slightly stronger active tint, and stable lime border geometry.
- * A contrasting resting boundary and focused shell supplement the inner indicator. */
+ * Keep the contrasting resting boundary and lime active edge; keyboard focus uses the inner mark. */
 :is([data-public-search-field],[data-public-picker-search],[data-public-picker-panel]) {
   --public-brand-green: var(--public-forest-ink);
   --public-text: var(--public-forest-ink);
@@ -24,7 +24,7 @@
 /* Reserve the same border width in both states to avoid layout shift. */
 [data-public-search-field]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:2px solid var(--public-control-focus); outline-offset:1px;
+  outline:0 none;
 }
 [data-public-search-field] > input[type="search"]:focus::placeholder,
 [data-public-picker-search] > input:focus::placeholder {
@@ -126,7 +126,7 @@
 }
 [data-public-picker-search]:focus-within {
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
-  outline:2px solid var(--public-control-focus); outline-offset:1px;
+  outline:0 none;
 }
 /* Use the homepage's shared Inter body typography without changing compact
  * menu/picker dimensions or ordinary form fields. */

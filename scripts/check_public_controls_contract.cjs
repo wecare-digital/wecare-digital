@@ -38,11 +38,11 @@ assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Surrounding pick
 assert.match(tokens,/--public-search-field-radius:\s*10px\s*;/,'Shared search corners');
 assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Surrounding picker panel top edge unchanged');
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-visible,\s*\[data-public-picker-search\] > input:focus-visible\s*\{[^}]*outline:0 none!important;[^}]*box-shadow:none!important;[^}]*background-size:var\(--public-search-focus-length\) 2px/,'Short contrasting inner keyboard focus');
-// Preserve the short inner mark, but require a high-contrast shell boundary
-// and focus outline. Transparent edges alone are not adequate on white.
+// Keep the existing idle perimeter, active lime and contrasting inner focus.
+// Do not add a second dark ring around the active shell.
 for(const selector of [/\[data-public-search-field\]:focus-within\s*\{([^{}]*)\}/,/\[data-public-picker-search\]:focus-within\s*\{([^{}]*)\}/]){
  const block=css.match(selector)?.[1];
- assert.ok(block&&/outline:2px solid var\(--public-control-focus\)/.test(block),'Visible contrasting focus perimeter');
+ assert.ok(block&&/outline:0 none/.test(block)&&/border-color:var\(--public-brand-lime\)/.test(block),'Lime active perimeter without dark outer ring');
 }
 assert.match(tokens,/--public-control-boundary:\s*#6f8440\s*;/);
 assert.match(tokens,/--public-control-focus:\s*#637b39\s*;/);

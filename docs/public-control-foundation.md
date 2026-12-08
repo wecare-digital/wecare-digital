@@ -22,3 +22,7 @@ Following #3032, preserve the stationary menu search, divider, original SVGs and
 ## Public control boundary refinement — 8 December 2026
 
 Use the existing pale lime resting (#F3F9E0) and active (#EBF5D2) surfaces with mid-tone olive boundaries (#6F8440) and focus/invalid accent (#637B39). Both meet 3:1 against white, resting and active fields, and brand lime. Preserve the 24 × 2px forest focus mark, keyboard label emphasis, dashed invalid geometry, explicit error wording and forced-colour system indicators. Keep labelled actions borderless, with visible focus. Do not apply the public theme to staff or provider UI.
+
+## Focus-only refinement — 8 December 2026
+
+Preserve the existing search and form dimensions, resting paint, typography, labels, placeholders and lime active surfaces/perimeters. Remove only the redundant dark outer focus outline. Text fields keep the short contrasting inner mark; native select/date and country triggers use a contrasting inset bottom indicator. Invalid focused fields use a solid lime perimeter without a second dark dashed ring; explicit errors, invalid semantics and the resting dashed cue remain. System outlines are retained in forced colours. The Stay Connected circular icons remain borderless in all ordinary-colour states, with a short inner keyboard focus mark. The compact heading-to-icon gap is restored; one pale-lime label appears below the icons and is suppressed while either action menu is open. Motion is finite and reduced-motion aware.
