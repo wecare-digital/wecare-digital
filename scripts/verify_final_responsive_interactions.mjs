@@ -65,7 +65,7 @@ try{
     assert.ok(await trigger.evaluate(el=>el===document.activeElement),'Menu restores keyboard focus');
     await trigger.click();await search.fill('Visa');await result.click();
     await page.waitForURL(u=>u.pathname==='/auth/'&&u.searchParams.get('return')==='/'&&u.searchParams.get('menu')==='/elsewhere/visa/');
-    const phone=page.locator('#auth-phone'),signIn=page.getByRole('button',{name:'Sign in',exact:true});
+    const phone=page.locator('#auth-phone'),signIn=page.getByRole('button',{name:'Send code',exact:true});
     await phone.waitFor({state:'visible'});assert.ok(await signIn.isDisabled());
     await phone.fill('9000000000');await phone.press('Enter');
     assert.equal(evidence.mutationAttempts,0,'Pending challenge cannot send OTP');
@@ -74,7 +74,7 @@ try{
     await retry.waitFor({state:'visible'});
     assert.equal(await phone.inputValue(),'9000000000');
     await retry.click();
-    await page.waitForFunction(()=>[...document.querySelectorAll('button[type=submit]')].some(el=>el.textContent.trim()==='Sign in'&&!el.disabled));
+    await page.waitForFunction(()=>[...document.querySelectorAll('button[type=submit]')].some(el=>el.textContent.trim()==='Send code'&&!el.disabled));
     assert.equal(await phone.inputValue(),'9000000000','Interrupted connection retains input');
     assert.equal(evidence.authReads,2,'Retry is explicit and single');
     assert.equal(evidence.mutationAttempts,0,'No OTP or customer mutation');
