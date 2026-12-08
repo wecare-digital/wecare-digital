@@ -2180,7 +2180,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       disabled={ busy || modalOpen || !quoteReady || Boolean( pendingAttempt ) }
                       aria-busy={ busy || modalOpen || checkingSavedDetails ? 'true' : undefined }
                     >
-                      { pendingAttempt ? 'Confirming payment' : paymentBlocked ? 'Try again' : 'Checkout' }
+                      { pendingAttempt ? 'Confirming payment' : checkingSavedDetails ? 'Checking details…' : modalOpen ? 'Payment window open' : busy ? 'Checking payment…' : paymentBlocked ? 'Try again' : 'Checkout' }
                     </button>
                   </> }
               </div> }

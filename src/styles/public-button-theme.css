@@ -222,16 +222,17 @@
 /* Native disclosures retain summary/details behavior and the approved legal
  * reading-position colors. Do not add a button role or JS toggle. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure] { border-radius: var(--public-control-radius); }
-:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="action"] { justify-content: space-between; gap: var(--space-2); }
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="action"] { justify-content: space-between; gap: var(--space-2); border-radius: var(--public-action-radius); }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure="navigation"]:focus-visible { outline: 2px solid var(--public-brand-green); outline-offset: -2px; }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure-chevron]::after {
   content: ''; inline-size: 8px; block-size: 8px; flex: none;
   border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
-  transform: rotate(45deg); margin-inline-end: 4px;
+  transform: rotate(45deg); margin-inline-end: 4px; transition: transform var(--public-form-motion);
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) details[open] > [data-public-disclosure-chevron]::after { transform: rotate(225deg); }
 @media (prefers-reduced-motion: reduce) {
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action] { transition: none; }
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action],
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure-chevron]::after { transition: none; }
 }
 @media (forced-colors: active) {
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-icon-action], :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-disclosure] { border: 1px solid ButtonText; }
