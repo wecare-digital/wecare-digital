@@ -117,12 +117,14 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
           padding:8px clamp(8px,6vw,28px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
           background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-          transition:opacity .5s ease,transform .5s ease,background-color .2s,box-shadow .2s;
+          transition:transform var(--public-form-motion);
         }
-        .cb.is-armed .cb-cta{opacity:0;transform:translateY(8px);pointer-events:none}
-        .cb.is-armed.is-in .cb-cta{opacity:1;transform:none;pointer-events:auto;transition-delay:.62s}
-        .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none}
-        .cb-cta:hover{background:var(--public-button-hover);transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
+        .cb.is-armed .cb-cta{transform:none;pointer-events:auto}
+        @media(prefers-reduced-motion:no-preference){.cb.is-armed.is-in .cb-cta{animation:cb-action-rise .24s var(--ease-out) .62s backwards}}
+        @keyframes cb-action-rise{from{translate:0 6px}to{translate:0 0}}
+        .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none;animation:none}
+        @media(hover:hover) and (pointer:fine){.cb-cta:hover{background:var(--public-button-hover);box-shadow:none}}
+        .cb-cta:active{transform:scale(.98)}
         .cb-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(prefers-reduced-motion:reduce){
           .cb-rule,.cb-points li,.cb-cta{transition:none}
@@ -130,7 +132,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           .cb.is-armed .cb-points li,
           .cb.is-armed .cb-cta{opacity:1;transform:none}
           .cb.is-armed .cb-cta{pointer-events:auto}
-          .cb-cta:hover{transform:none}
+          .cb-cta:active{transform:none}
         }
         @media(max-width:767px){
           .cb-title{max-width:none;font-size:var(--public-mobile-section-size)}

@@ -239,7 +239,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           }
           .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:44px;max-width:100%;flex:none;background:transparent}
           .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain;background:transparent}
-          .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
+          .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--public-brand-lime)}
           .shop-card-name{margin:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
@@ -247,14 +247,14 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
           .shop-card .shop-card-actions :global(.shop-card-action){
             display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:56px;min-width:0;max-width:100%;width:100%;
-            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:6px;
-            background:var(--shop-card-accent,var(--public-brand-lime));color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
+            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:var(--public-cta-radius);
+            background:var(--public-brand-lime);color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
           }
           @media(hover:hover) and (pointer:fine){
-            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--shop-card-accent,var(--public-brand-lime));transform:none;box-shadow:inset 0 0 0 1px var(--public-brand-green)}
+            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--public-button-hover);box-shadow:none}
           }
-          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--shop-card-accent,var(--public-brand-lime));box-shadow:inset 0 0 0 2px var(--public-brand-green)}
-          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--shop-card-accent,var(--public-brand-lime))}
+          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--public-button-hover);transform:scale(.98);box-shadow:none}
+          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--public-brand-lime)}
           @media(max-width:279px){.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
             .shop-card{border:1px solid CanvasText}
@@ -262,7 +262,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             .shop-grid:focus-visible,.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}
             .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}
           }
-          @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}}
+          @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}.shop-in :global(.shop-card-action:active){transform:none}}
         `}</style>
       </div>
     </RotatingHero>

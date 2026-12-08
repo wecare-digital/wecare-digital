@@ -1,4 +1,4 @@
-/* Public action and search presentation, NEVER Home.
+/* Public action and search presentation. Home's CTA shares the public action tokens.
  *
  * Explicit component contracts, not a generic button reset. A radius is
  * not permission to replace a component's resting/hover/selected colours,
@@ -9,7 +9,7 @@
  * badges, data cards, pills, switches, and non-action decoration.
  */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) {
-  --public-action-radius: var(--public-control-radius);
+  --public-action-radius: var(--public-cta-radius);
   --public-search-radius: var(--public-search-field-radius);
   --public-option-radius: var(--public-picker-option-radius);
   --public-popover-radius: var(--public-picker-radius);
@@ -18,8 +18,8 @@
 /* Submit Request is the labelled-action reference outside Home.
  * Functional icon controls, chips and provider chrome retain their own roles. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.sr-details, .orm-more, .ord-account-action, .ord-copy, .ord-inv, .cart-qty button) {
-  --public-hover-radius: var(--public-action-radius);
-  border-radius: var(--public-action-radius);
+  --public-hover-radius: var(--public-control-radius);
+  border-radius: var(--public-control-radius);
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
@@ -36,13 +36,12 @@
   --public-hover-radius: var(--public-action-radius);
   border-radius: var(--public-action-radius);
   background: var(--public-action-fill); color: var(--public-brand-green);
-  font: 700 var(--public-responsive-cta-size)/1.35 var(--font-sans);
-  letter-spacing: normal; text-align: center; text-decoration: underline;
-  text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+  font: 600 var(--public-responsive-cta-size)/1.35 var(--font-sans);
+  letter-spacing: normal; text-align: center; text-decoration: none;
   white-space: normal; overflow-wrap: anywhere; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   box-shadow: none; transform: none;
-  transition: background-color .18s, color .18s, text-decoration-color .18s;
+  transition: transform var(--public-form-motion);
 }
 @media (hover: hover) and (pointer: fine) {
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
@@ -81,7 +80,7 @@
   .osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button,
   .wc-policy summary
 ):active:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--public-button-hover); transform: none; box-shadow: none;
+  background: var(--public-button-hover); transform: scale(.98); box-shadow: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
@@ -92,7 +91,7 @@
   .osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button,
   .wc-policy summary
 ):is(:disabled, [aria-disabled="true"]) {
-  opacity: .6; cursor: not-allowed; transform: none; box-shadow: none;
+  opacity: 1; background:var(--public-form-disabled-surface);color:var(--public-muted);cursor: not-allowed; transform: none; box-shadow: none;
 }
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
@@ -102,7 +101,7 @@
   .cart-quantity-repair, .blog-search-status button, .ps-send-error button,
   .osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button,
   .wc-policy summary
-)[aria-busy="true"] { cursor: wait; }
+)[aria-busy="true"] { cursor: wait; background:var(--public-action-fill);color:var(--public-brand-green);opacity:1; }
 @media (max-width: 767px) {
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
@@ -268,3 +267,19 @@
 @media (forced-colors: active) {
   [data-public-overlay-panel] { border: 1px solid CanvasText; box-shadow: none; }
 }
+
+/* Labelled primary actions get a direction indicator; special icon controls do not. */
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]){position:relative;min-height:var(--public-form-control-height);padding-inline:42px;inline-size:100%;font-weight:600;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])::after{content:"";position:absolute;inset-inline-end:16px;top:calc(50% - 11px);inline-size:22px;block-size:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h15m-6-6 6 6-6 6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:translate var(--public-form-motion);pointer-events:none;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]):active:not(:disabled)::after{translate:3px 0}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]):disabled:not([aria-busy="true"])::after{visibility:hidden}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])[aria-busy="true"]::after{mask:none;background:transparent;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;box-sizing:border-box;animation:public-form-spin .8s linear infinite;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-action-kind="quiet"],.auth-actions > .auth-action:not(.auth-primary),.checkout-profile-actions > .checkout-profile-action:not(.checkout-profile-primary)){background:transparent;border:0;min-height:var(--tap-min);font-weight:500;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-action-kind="secondary"]{background:var(--public-bg);border:2px solid var(--public-brand-lime);font-weight:600;}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-action-kind="quiet"],.auth-actions > .auth-action:not(.auth-primary),.checkout-profile-actions > .checkout-profile-action:not(.checkout-profile-primary)):is(:hover,:active):not(:disabled){background:var(--public-form-rest-surface)}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-action-kind="secondary"]:is(:hover,:active):not(:disabled){background:var(--public-form-active-surface)}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-action-kind="quiet"],.auth-actions > .auth-action:not(.auth-primary),.checkout-profile-actions > .checkout-profile-action:not(.checkout-profile-primary)):disabled,:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-action-kind="secondary"]:disabled{opacity:1;color:var(--public-muted);background:var(--public-form-disabled-surface)}
+:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"]):dir(rtl)::after{scale:-1 1}
+@keyframes public-form-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])::after{transition:none;animation:none;translate:0 0}:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-action,.cart-auth-action,.co-auth-action,.checkout-profile-action,.public-auth-action,.sr-action,.osf-action,.gl-btn,.eta-action,.cb-cta,.pdp-cta,.cl-cta,.shop-card-action,[data-public-action]):active{transform:none}}
+@media(forced-colors:active){:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.auth-primary,.checkout-profile-primary,.cart-auth-primary,[data-public-action-kind="primary"])::after{display:none}:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-action-kind="secondary"]{border-color:ButtonText}:is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is([data-public-action-kind="quiet"],.auth-actions > .auth-action:not(.auth-primary),.checkout-profile-actions > .checkout-profile-action:not(.checkout-profile-primary)):focus-visible{outline:2px solid Highlight}}
