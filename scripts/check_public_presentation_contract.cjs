@@ -60,7 +60,7 @@ const required = [
   ],
   [
     "src/styles/public-button-theme.css",
-    "--public-action-radius: var(--public-control-radius);"
+    "--public-action-radius: var(--public-cta-radius);"
   ],
   [
     "src/components/BlogIndexView.tsx",

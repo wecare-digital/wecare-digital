@@ -8,7 +8,7 @@ const scope = ':is(:root:has([data-public-auth-button-theme="active"]), [data-pu
 const required = [
   [theme, scope],
   [theme, 'background: var(--public-action-fill); color: var(--public-brand-green);'],
-  [theme, 'text-decoration: underline;'],
+  [theme, 'text-decoration: none;'],
   [theme, 'min-height: var(--public-form-control-height)'],
   [theme, '.osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button'],
   [theme, 'box-shadow: none; transform: none;'],
@@ -18,7 +18,7 @@ const required = [
   [forms, 'textarea[data-public-form-field]'],
   [forms, 'var(--public-form-textarea-height)'],
   [forms, 'var(--public-form-focus-width)'],
-  [read('src/styles/tokens.css'), '--public-form-control-height: 52px;'],
+  [read('src/styles/tokens.css'), '--public-form-control-height: 54px;'],
   [read('src/styles/tokens.css'), '--public-form-textarea-height: 116px;'],
   [read('src/styles/tokens.css'), '--public-form-focus-width: 2px;'],
   [read('src/styles/tokens.css'), '--public-form-focus-color: var(--public-brand-lime);'],
@@ -30,15 +30,15 @@ const required = [
   [read('src/components/orders/SubmitRequestForm.tsx'), 'border-bottom:2px solid var(--public-hairline)'],
   [forms, 'border:var(--public-outlined-stroke) solid var(--public-outlined-border);'],
   [forms, '--public-outlined-stroke:2px;'],
-  [forms, ':placeholder-shown:not(:focus)'],
-  [forms, 'background:var(--public-brand-lime);color:var(--public-text);'],
-  [read('src/styles/tokens.css'), '--public-outlined-field-height: 56px;'],
-  [read('src/styles/tokens.css'), '--public-outlined-radius: 4px;'],
+  [forms, 'background-size:24px 2px;'],
+  [forms, 'border-color:var(--public-brand-lime);background-color:var(--public-form-active-surface);'],
+  [read('src/styles/tokens.css'), '--public-outlined-field-height: 54px;'],
+  [read('src/styles/tokens.css'), '--public-outlined-radius: 13px;'],
   [read('src/pages/auth.tsx'), 'className="public-outlined-field"'],
   [theme, '.wc-policy summary'],
   [read('src/components/CheckoutProfile.tsx'), 'placeholder="John"'],
   [read('src/components/CheckoutProfile.tsx'), 'placeholder="Doe"'],
-  [forms, 'background-color:transparent;'],
+  [forms, 'background-color:var(--public-form-rest-surface);'],
   [forms, '--control-border-w:var(--public-outlined-stroke);'],
   [read('src/components/orders/SubmitRequestForm.tsx'), 'unified-checkout-container public-auth-task-container'],
   [read('src/components/orders/OrderServiceFrame.tsx'), 'unified-checkout-container public-auth-task-container'],
@@ -116,7 +116,7 @@ assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 3 && shared
 assert.ok(sharedPill.includes('animation:rp-shutter-enter .78s cubic-bezier(.16,1,.3,1) .18s backwards') && sharedPill.includes('animation:rp-dot-enter .5s cubic-bezier(.34,1.56,.64,1) .72s backwards') && sharedPill.includes('createHeroRotationClock'), 'Original shutter and dot timings; continuous rotation preserved');
 assert.ok(sharedPill.includes('@media(prefers-reduced-motion:no-preference)') && !sharedPill.includes('setPhase'), 'Finite entrance respects reduced motion and has no hydration reset');
 const closing = read('src/components/public/ClosingBand.tsx');
-assert.ok(closing.includes('IntersectionObserver') && closing.includes('transition-delay:.34s') && closing.includes('transition-delay:.43s') && closing.includes('transition-delay:.52s') && closing.includes('transition-delay:.62s') && closing.includes('transition:transform .62s'), 'Restore scroll divider, three points and CTA stagger');
+assert.ok(closing.includes('IntersectionObserver') && closing.includes('transition-delay:.34s') && closing.includes('transition-delay:.43s') && closing.includes('transition-delay:.52s') && closing.includes('.62s backwards') && closing.includes('transition:transform .62s'), 'Restore scroll divider, three points and CTA stagger');
 assert.ok(closing.includes('prefers-reduced-motion:reduce') && closing.includes("addEventListener( 'focusin', finish )") && closing.includes('rect.top < window.innerHeight'), 'Closing content accessible on reduced motion, focus and restored scroll');
 assert.ok(authPage.includes('window.setTimeout( () => controller.abort(), 15000 )') && authPage.includes('window.clearTimeout( deadline )'), 'A stalled challenge bootstrap returns to the same retryable phone form');
 
@@ -144,3 +144,7 @@ const optimizedProfile = read('src/lib/customerProfile.ts');
 assert.ok(optimizedProfile.includes('profileReads.get( accessToken )') && optimizedProfile.includes('profileReads.delete( accessToken )') && optimizedProfile.includes("cache: 'no-store'") && optimizedProfile.includes("if ( signal || typeof window === 'undefined'"), 'Only in-flight same-token read sharing; independently cancellable calls unchanged');
 const optimizedHeaders = read('customHttp.yml');
 assert.ok(optimizedHeaders.includes('pattern: "/fonts/InterVariable-4.1.woff2"') && optimizedHeaders.includes('pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');
+
+assert.ok(forms.includes('background-size:24px 2px;')&&forms.includes('border-style:dashed;background-color:var(--public-form-active-surface)'),'Stable focus and non-colour validation');
+assert.ok(theme.includes('public-form-spin')&&theme.includes('transform: scale(.98)')&&theme.includes('background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
+assert.ok(read('src/pages/auth.tsx').includes("'Verify' : 'Send code'")&&read('src/pages/auth.tsx').includes('aria-busy={ busy || undefined }'),'Clear auth action and genuine busy indication');

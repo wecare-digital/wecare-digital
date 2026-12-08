@@ -56,7 +56,7 @@ const required = [
   ],
   [
     "src/components/public/PublicNotice.tsx",
-    "tone-error:not(.is-toast){font-weight:700;border-inline-start-color:var(--danger)"
+    "tone-error:not(.is-toast){font-weight:600;border-inline-start-color:var(--public-brand-lime)"
   ],
   [
     "src/components/VayuLokUiPrimitives.tsx",
