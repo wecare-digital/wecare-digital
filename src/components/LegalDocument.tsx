@@ -213,22 +213,19 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       { /* gridRow is inline because it depends on the document's length, which CSS cannot
            count. Harmless below 1100px, where .lgd is not a grid and the property is
            ignored. */ }
-      <nav ref={ navRef } id={ indexId } className="lgd-toc" aria-label="Legal sections" style={ { gridRow: `1 / span ${columnOneRows}` } }>
-        <div className="lgd-index-heading">
-          <h2>Index</h2><span>{ sections.length } clauses</span>
-        </div>
+      <nav ref={ navRef } id={ indexId } className="lgd-toc" aria-label="Page contents" style={ { gridRow: `1 / span ${columnOneRows}` } }>
         {/* Keep the search and bounded, always-available clause index together. */}
         <div className="lgd-toc-search">
           <div className="lgd-search-field" data-public-search-field="compact">
-            <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Find a legal clause"
+            <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Search this page"
               onChange={ event => applySectionQuery( event.target.value ) }
               onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && sectionQuery ) { event.preventDefault(); applySectionQuery( '' ); } } } />
             <PublicSearchAccessories query={ sectionQuery } onClear={ () => applySectionQuery( '' ) } onTranscript={ applySectionQuery } />
           </div>
         </div>
         <div className="lgd-contents">
-          { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'clause' : 'clauses' } found</p> }
-          { searchTerm ? <ol className="lgd-toc-list" aria-label="Matching clauses">
+          { searchTerm && <p className="lgd-toc-status" role="status">{ matches.length } { matches.length === 1 ? 'result' : 'results' } found</p> }
+          { searchTerm ? <ol className="lgd-toc-list" aria-label="Search results">
             { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
               { section.number.includes( '.' ) ? <>
                 <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
@@ -237,8 +234,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
                 <span className="lgd-toc-num">{ section.number }</span><span className="lgd-toc-label">{ section.heading }</span>
               </> }
             </a></li> ) }
-            { !matches.length && <li className="lgd-toc-empty">No matching clauses. Try a related word, such as payment or privacy, or a clause number.</li> }
-          </ol> : <ol className="lgd-toc-list" aria-label="Legal clause index">
+            { !matches.length && <li className="lgd-toc-empty">No results. Try another word or a section number.</li> }
+          </ol> : <ol className="lgd-toc-list" aria-label="Contents">
             { topLevel.map( section => {
               const children = sections.filter( child => child.number.startsWith( `${section.number}.` ) );
               return (
@@ -250,7 +247,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
                         <span className="lgd-toc-label">{ section.heading }</span>
                         <svg className="lgd-group-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ ROW_CHEVRON_PATH } /></svg>
                       </summary>
-                      <ol className="lgd-toc-children" aria-label={ `Section ${section.number} subsections` }>
+                      <ol className="lgd-toc-children" aria-label={ `Section ${section.number}` }>
                         <li><a href={ `#${section.id}` } className="lgd-toc-link lgd-child-link" aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
                           <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
                           <span className="lgd-toc-label">Section { section.number } overview</span>
@@ -278,7 +275,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         </div>
       </nav>
 
-      { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open legal section search" title="Open legal section search" aria-controls={ indexId } onClick={ openIndex }>
+      { showContentsShortcut && <button type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } onClick={ openIndex }>
         <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </button> }
 
@@ -348,8 +345,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
             /* Only the clause list scrolls. Search stays visible. */
           }
           .lgd-toc-list{
-            max-height:max(80px,calc(100vh - 365px));
-            max-height:max(80px,calc(100dvh - 365px));
+            max-height:max(80px,calc(100vh - 325px));
+            max-height:max(80px,calc(100dvh - 325px));
             overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
           }
         }
@@ -375,9 +372,6 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           position:relative;margin:0 0 48px;padding:var(--lgd-toc-pad-block) var(--lgd-toc-pad-inline);
           border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);min-width:0;scroll-margin-top:128px;
         }
-        .lgd-index-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-inline:2px;color:var(--public-forest-ink)}
-        .lgd-index-heading h2{margin:0;font:600 var(--public-supporting-size)/1.35 var(--font-sans);color:inherit}
-        .lgd-index-heading span{font:400 var(--public-meta-size)/1.35 var(--font-sans);color:inherit;white-space:nowrap}
         .lgd-contents{min-width:0}
         .lgd-toc-search{
           display:flex;align-items:center;min-height:var(--tap-min);margin:0;
@@ -410,7 +404,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
           inline-size:48px;block-size:48px;min-width:var(--tap-min);min-height:var(--tap-min);padding:8px;
           box-sizing:border-box;border:0;border-radius:13px;
-          background:var(--public-forest-ink);color:var(--public-brand-lime);cursor:pointer;
+          background:var(--public-brand-lime);color:#484c50;cursor:pointer;
           transition:transform .18s ease;
         }
         .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
@@ -460,7 +454,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
         @media (hover:hover) and (pointer:fine){.lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-brand-lime)}}
-        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-forest-ink);outline-offset:3px}
+        .lgd-return-to-contents:focus-visible{outline:2px solid #484c50;outline-offset:3px}
         .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-brand-green);outline-offset:-2px;
         }
