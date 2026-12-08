@@ -1148,7 +1148,7 @@ const SupportWidget: React.FC = () => {
             aria-busy={ busy || undefined }
             aria-expanded={ open }
             aria-controls={ open ? 'wc-lang-panel' : undefined }
-            aria-label={ busy ? `Translating to ${langs.find( lang => lang.code === current )?.name || chipLabel}` : `${chipLabel} — Language: ${langs.find( lang => lang.code === current )?.name || 'English'}. Choose another.` }
+            aria-label={ busy ? `Translation in progress — ${langs.find( lang => lang.code === current )?.name || chipLabel}` : `${chipLabel} — Language: ${langs.find( lang => lang.code === current )?.name || 'English'}. Choose another.` }
             title={ busy ? 'Translating…' : undefined }
             onClick={ () => {
               // The refusal that `disabled` used to do for us, minus the focus loss.
