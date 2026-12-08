@@ -194,7 +194,7 @@ try{
         await search.fill('Visa');
         await visaResult.waitFor({state:'visible'});
         assert.equal(await best.locator('mark.public-search-match').first().textContent(),'Visa','Literal search highlighting');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No dark selection perimeter');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Visible contrasting selection perimeter');
         assert.match(await search.evaluate(el=>getComputedStyle(el).fontFamily),/Inter/,'Homepage font family');
         await search.fill('how do I track my order');
         await nav.getByRole('group',{name:'Best match',exact:true}).locator('a[href="/orders/"]').waitFor({state:'visible'});

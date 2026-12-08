@@ -705,7 +705,7 @@ try{
         // Public request fields share the same continuous surface. No submit, provider call or record.
         await phone.focus();
         await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
-        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['2px','2px','2px','2px','none']);
+        assert.deepEqual(await page.locator('.phone-control').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle];}),['2px','2px','2px','2px','solid']);
         await phone.blur();
         const ordinaryTint=await page.evaluate(()=>{
           const fixture=document.createElement('div');
@@ -786,7 +786,7 @@ try{
           assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
           await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
-          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgb(235, 245, 210)','2px','2px','2px','2px','none']);
+          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgb(235, 245, 210)','2px','2px','2px','2px','solid']);
           assert.equal(await form.getByText(sku,{exact:true}).count(),1);
           assert.equal(await form.locator('.receipt-items li > span').count(),0);
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);

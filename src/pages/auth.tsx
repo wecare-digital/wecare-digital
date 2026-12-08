@@ -310,8 +310,8 @@ const AuthPage: React.FC = () => {
       }
       setStep( next );
       setCode( '' );
-      if ( next.phase === 'phone' ) setPhone( '' );
       const notice = authStepFeedback( next.message, next.outcome );
+      if ( next.phase === 'phone' && ( step.phase !== 'phone' || notice?.tone !== 'error' ) ) setPhone( '' );
       if ( notice?.tone === 'error' ) { focusError.current = true; setError( notice.message ); }
       else if ( notice ) setFeedback( notice.message );
     } catch {

@@ -24,6 +24,7 @@ export default function CustomerVaultChrome ( { children }: { children: React.Re
     <>
       <PublicPageFoundation />
       <Header />
+      <span id="public-content-start" tabIndex={ -1 } />
       { children }
       <PublicPolicyDetails />
       <div className="vault-public-action-tail" data-public-auth-button-theme="active">

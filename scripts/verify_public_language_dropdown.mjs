@@ -58,7 +58,7 @@ try{
         assert.ok(layout.panel.inside,tag+' panel bounds');
         const {outlineStyle,outline,focusVisible,inputShadow,focusSize,focusImage,...searchSkin}=layout.search;
         assert.deepEqual(searchSkin,{radius:'10px',bg:'rgb(235, 245, 210)',bottom:'2px',shadow:'none',top:'2px',left:'2px',right:'2px',color:'rgb(209, 244, 112)'},tag+' tonal active search with lime perimeter');
-        assert.equal(outlineStyle,'none');
+        assert.equal(outlineStyle,'solid');assert.equal(outline,'2px');
         if(focusVisible){assert.equal(focusSize,'24px 2px');assert.match(focusImage,/linear-gradient/);}assert.equal(inputShadow,'none');
         assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',tag+' focused language hint hidden');
         assert.equal(layout.row.radius,'6px');

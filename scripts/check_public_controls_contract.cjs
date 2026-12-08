@@ -37,38 +37,14 @@ require('./check_unified_search_skin.cjs');
 assert.match(tokens,/--public-search-shell-radius:\s*13px\s*;/,'Surrounding picker panel geometry unchanged');
 assert.match(tokens,/--public-search-field-radius:\s*10px\s*;/,'Shared search corners');
 assert.match(tokens,/--public-search-shell-top:\s*3px\s*;/,'Surrounding picker panel top edge unchanged');
-assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-visible,\s*\[data-public-picker-search\] > input:focus-visible\s*\{[^}]*outline:0 none!important;[^}]*box-shadow:none!important;[^}]*background-size:var\(--public-search-focus-length\) 2px/,'Short contrasting inner keyboard focus without dark perimeter');
-// Both approved declarations reset style and width. Keep this source contract
-// strict about zero width and no visible outline, not one CSS spelling.
-const zeroOutline=block=>{
- const declarations=block.replace(/\/\*[\s\S]*?\*\//g,'').split(';').map(s=>s.trim()).filter(Boolean);
- let style=null,width=null;
- for(const declaration of declarations){
-  const m=declaration.match(/^(outline|outline-style|outline-width)\s*:\s*(.*)$/);
-  if(!m)continue;
-  const [,property,value]=m;
-  if(property==='outline'){
-   const tokens=value.split(/\s+/);
-   style=tokens.includes('none')?'none':null;
-   width=tokens.some(t=>/^(?:0|0px)$/.test(t))?'0':null;
-  }else if(property==='outline-style')style=value==='none'?'none':null;
-  else width=/^(?:0|0px)$/.test(value)?'0':null;
- }
- return style==='none'&&width==='0';
-};
-for(const [selector,label] of [
- [/\[data-public-search-field\]:focus-within\s*\{([^{}]*)\}/,'No dark perimeter while typing'],
- [/\[data-public-picker-search\]:focus-within\s*\{([^{}]*)\}/,'No dark picker perimeter while typing'],
-]){
+assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus-visible,\s*\[data-public-picker-search\] > input:focus-visible\s*\{[^}]*outline:0 none!important;[^}]*box-shadow:none!important;[^}]*background-size:var\(--public-search-focus-length\) 2px/,'Short contrasting inner keyboard focus');
+// Preserve the short inner mark, but require a high-contrast shell boundary
+// and focus outline. Transparent edges alone are not adequate on white.
+for(const selector of [/\[data-public-search-field\]:focus-within\s*\{([^{}]*)\}/,/\[data-public-picker-search\]:focus-within\s*\{([^{}]*)\}/]){
  const block=css.match(selector)?.[1];
- assert.ok(block&&zeroOutline(block),label+' (explicit zero width and no outline style)');
+ assert.ok(block&&/outline:2px solid var\(--public-forest-ink\)/.test(block),'Visible contrasting focus perimeter');
 }
-for(const valid of ['outline:none; outline-width:0;', 'outline:0 none;', 'outline: none 0px;', 'outline-style: none; outline-width:0px;']){
- assert.ok(zeroOutline(valid),'Accept equivalent explicit zero outline: '+valid);
-}
-for(const invalid of ['outline:none;', 'outline-width:0;', 'outline:2px solid Highlight;', 'outline:0 none; outline-width:3px;', 'outline:0 none; outline-style:solid;']){
- assert.ok(!zeroOutline(invalid),'Reject an incomplete or nonzero reset: '+invalid);
-}
+assert.match(tokens,/--public-control-boundary:\s*var\(--text-secondary\)/);
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
 assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
 assert.match(css,/@media\s*\(forced-colors:active\)\s*\{[\s\S]*?\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight\s*!important;\s*outline-offset:-2px\s*!important/,'System focus wins competing zero-outline resets in forced colours');

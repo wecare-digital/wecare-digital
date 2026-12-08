@@ -139,11 +139,12 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgba(0, 0, 0, 0)',name+': brand lime active border');
+    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgb(82, 99, 90)',name+': brand lime active border');
     assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(235, 245, 210)':'rgb(243, 249, 224)',name+': idle and active surfaces');
     assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
-    assert.equal(geometry.shellOutlineStyle,'none',name+': no dark shell perimeter');
+    assert.equal(geometry.shellOutlineStyle,geometry.shellFocused?'solid':'none',name+': contrasting focused shell');
+    if(geometry.shellFocused){assert.equal(geometry.shellOutline,'2px');assert.equal(geometry.shellOutlineColor,'rgb(26, 58, 42)');}
     if(geometry.focusVisible){
       assert.equal(geometry.focusShadow,'none',name+': no long input underline');assert.match(geometry.focusImage,/linear-gradient/);assert.equal(geometry.focusSize,'24px 2px',name+': short contrasting focus indicator');
     }
@@ -407,7 +408,7 @@ async function verifySupport(page, name, width, height) {
     };
   });
   if (!underline.forced) {
-    assert.equal(underline.outlineStyle,'none');
+    assert.equal(underline.outlineStyle,'solid');assert.equal(underline.outline,'2px');assert.equal(underline.color,'rgb(26, 58, 42)');
     if(underline.focusVisible){assert.equal(underline.inputShadow,'none');assert.equal(underline.focusSize,'24px 2px');assert.match(underline.focusImage,/linear-gradient/);}
     assert.equal(underline.bg,'rgb(235, 245, 210)');
     assert.equal(underline.borderColor,'rgb(209, 244, 112)');

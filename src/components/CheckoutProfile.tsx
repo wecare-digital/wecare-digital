@@ -117,9 +117,11 @@ const CheckoutProfile: React.FC<Props> = ( {
   const [ nameRejected, setNameRejected ] = useState( false );
   useEffect( () => {
     if ( saving || !message ) return;
-    const target = sectionRef.current?.querySelector<HTMLElement>( addressField ? '[aria-invalid="true"]' : nameRejected ? 'input[autocomplete="name"],input[autocomplete="given-name"]' : '[data-profile-save-error]' );
-    target?.focus();
-  }, [ saving, message, addressField, nameRejected ] );
+    const field = ( addressField || nameRejected ) ? sectionRef.current?.querySelector<HTMLElement>( '[aria-invalid="true"]' ) : null;
+    const notice = document.getElementById( noticeId );
+    if ( !field && notice ) notice.setAttribute( 'tabindex', '-1' );
+    ( field || notice )?.focus();
+  }, [ saving, message, addressField, nameRejected, noticeId ] );
 
   const showProfile = requireAllDetails || mode === 'create' || mode === 'profile' || mode === 'name';
   const requireAddress = requireAllDetails || mode === 'create' || mode === 'address';
@@ -195,7 +197,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           else setMessage( 'Your sign-in has expired. Return to checkout and sign in again.' );
         } else if ( reply.error === 'INVALID_ADDRESS' ) {
           setAddressField( String( reply.field || '' ) );
-          setMessage( 'Check the highlighted address details and try again.' );
+          setMessage( 'Check your address details and try again.' );
         } else if ( reply.error === 'NAME_REQUIRED' ) {
           setNameRejected( true );
           setMessage( 'Check your name and try again.' );
