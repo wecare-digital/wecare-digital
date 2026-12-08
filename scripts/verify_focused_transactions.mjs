@@ -583,12 +583,12 @@ try{
       assert.equal(await page.locator('.ord-table').count(),0);
       assert.equal(await page.locator('.osf-frame').count(),1);
     });
-    await check('Referral uses the same checkout panel and transparent field surface',async()=>{
+    await check('Referral uses the same checkout panel and tonal field surface',async()=>{
       assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px']);
       await frame.getByLabel('Their name',{exact:true}).waitFor();
       const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
       assert.equal(await fields.count(),3);
-      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgba(0, 0, 0, 0)'));
+      assert.ok((await fields.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).every(bg=>bg==='rgb(243, 249, 224)'));
     });
     const submit=frame.getByRole('button',{name:'Submit referral',exact:true});
     await submit.waitFor();
@@ -785,8 +785,8 @@ try{
           const field=form.getByRole('textbox',{name:note,exact:true});
           assert.ok(await field.evaluate(el=>el.getBoundingClientRect().height>=116),'Request multiline control retains its minimum');
           await field.fill('Synthetic request details');
-          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(26, 58, 42)',await field.elementHandle());
-          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgba(0, 0, 0, 0)','2px','2px','2px','2px','none']);
+          await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await field.elementHandle());
+          assert.deepEqual(await field.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.outlineStyle]}),['rgb(235, 245, 210)','2px','2px','2px','2px','none']);
           assert.equal(await form.getByText(sku,{exact:true}).count(),1);
           assert.equal(await form.locator('.receipt-items li > span').count(),0);
           assert.deepEqual(await form.locator('.receipt-charges dt').allTextContents(),['Items Subtotal','Delight','Express','Convenience Fee','GST','Amount payable']);

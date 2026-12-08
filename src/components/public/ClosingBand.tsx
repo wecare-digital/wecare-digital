@@ -114,8 +114,8 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         .cb.is-armed.is-in .cb-points li:nth-child(3){transition-delay:.52s}
         .cb-cta{
           display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-top:32px;
-          max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
-          padding:8px clamp(8px,6vw,28px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
+          position:relative;max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
+          padding:12px clamp(12px,4vw,28px);padding-inline-end:44px;border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
           background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
           transition:transform var(--public-form-motion);
         }
@@ -124,7 +124,10 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         @keyframes cb-action-rise{from{translate:0 6px}to{translate:0 0}}
         .cb.is-armed .cb-cta:focus{opacity:1;transform:none;pointer-events:auto;transition:none;animation:none}
         @media(hover:hover) and (pointer:fine){.cb-cta:hover{background:var(--public-button-hover);box-shadow:none}}
+        .cb-cta::after{content:"";position:absolute;inset-inline-end:18px;top:calc(50% - 7px);width:12px;height:12px;border-block-start:2px solid currentColor;border-inline-end:2px solid currentColor;transform:rotate(45deg);transition:translate var(--public-form-motion);pointer-events:none}
+        .cb-cta:dir(rtl)::after{transform:rotate(-45deg)}
         .cb-cta:active{transform:scale(.98)}
+        .cb-cta:active::after{translate:3px 0}
         .cb-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(prefers-reduced-motion:reduce){
           .cb-rule,.cb-points li,.cb-cta{transition:none}
@@ -133,6 +136,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           .cb.is-armed .cb-cta{opacity:1;transform:none}
           .cb.is-armed .cb-cta{pointer-events:auto}
           .cb-cta:active{transform:none}
+          .cb-cta::after{transition:none;translate:none}
         }
         @media(max-width:767px){
           .cb-title{max-width:none;font-size:var(--public-mobile-section-size)}
@@ -146,6 +150,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           .cb-title{font-size:26px}
           .cb-panel{padding:clamp(10px,5vw,28px)}
           .cb-cta{padding:8px clamp(6px,4vw,14px)}
+          .cb-cta::after{display:none}
         }`}</style>
   </section>;
 }

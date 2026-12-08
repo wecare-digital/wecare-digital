@@ -300,7 +300,16 @@ try {
       await primary.click();
       await gallery.getByText('Sample action completed.', { exact: true }).waitFor();
       assert.ok(await gallery.getByRole('button', { name: 'Disabled action' }).isDisabled());
-      assert.ok(await gallery.getByRole('button', { name: 'Processing…' }).isDisabled());
+      const processing = gallery.getByRole('button', { name: 'Processing…' });
+      assert.ok(await processing.isDisabled());
+      if (!scenario.forcedColors) {
+        const disabledSkin=await gallery.getByRole('button',{name:'Disabled action'}).evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,opacity:s.opacity};});
+        assert.deepEqual(disabledSkin,{background:'rgb(232, 238, 215)',opacity:'1'});
+        const loadingSkin=await processing.evaluate(el=>{const s=getComputedStyle(el),indicator=getComputedStyle(el,'::after');return {background:s.backgroundColor,radius:s.borderTopLeftRadius,indicator:indicator.animationName,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};});
+        assert.equal(loadingSkin.background,'rgb(209, 244, 112)');
+        assert.equal(loadingSkin.radius,'13px');
+        assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'public-form-spin');
+      }
       const sampleName = gallery.getByRole('textbox', { name: 'Sample name' });
       const sampleNote = gallery.getByRole('textbox', { name: 'Sample note' });
       const sampleSubmit = gallery.getByRole('button', { name: 'Submit sample' });
@@ -349,6 +358,11 @@ try {
         await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await sampleNote.elementHandle());
         await page.waitForFunction(el=>!el.matches(':focus') && !el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgba(0, 0, 0, 0)',await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to resting outline on blur');
+      }
+      if (!scenario.forcedColors) {
+        await sampleNote.evaluate(el=>el.setAttribute('aria-invalid','true'));
+        await page.waitForFunction(el=>getComputedStyle(el).borderTopStyle==='dashed'&&getComputedStyle(el).borderTopColor==='rgb(26, 58, 42)',await sampleNote.elementHandle());
+        await sampleNote.evaluate(el=>el.removeAttribute('aria-invalid'));
       }
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();

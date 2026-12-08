@@ -770,7 +770,7 @@
     --control-bg:var(--public-form-rest-surface);--focus-ring:none;
   }
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control{padding-block:0;padding-inline:7px;}
-  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input {border:0;background-color:transparent;box-shadow:none;outline:0;min-block-size:50px;}
+  :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control>input {border:0;background-color:transparent;box-shadow:none;outline:0;min-block-size:50px;min-height:50px;}
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .phone-control .country-trigger {min-block-size:50px;min-height:50px;border-inline-end:1px solid var(--public-brand-lime);border-end-end-radius:0;border-start-end-radius:0;}
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) .public-form-select .ui-select-trigger {padding-inline-end:12px;}
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(.checkout-profile-grid label,.address-grid label,label.osf-field,.public-outlined-field,.public-form-select):has(> :is(input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),textarea,select,.phone-control,.ui-select-trigger)){display:flex;flex-direction:column;gap:7px;min-inline-size:0;}
