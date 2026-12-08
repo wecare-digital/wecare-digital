@@ -19,7 +19,7 @@ for (const action of ['subscribe','customer-information']) {
 }
 const share=read('src/components/PublicShare.tsx');
 assert.ok(share.includes("href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
-assert.ok(share.includes('border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-forest-ink)')&&share.includes('className="ps-tip-slot"')&&share.includes(".ps-tip[data-visible='true']{visibility:visible}")&&share.includes('hoveredAction || openMenu || focusedAction'),'Lime tooltip visible when open');
+assert.ok(share.includes('border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink)')&&share.includes('className="ps-tip-slot"')&&share.includes(".ps-tip[data-visible='true']{visibility:visible}")&&share.includes('openMenu ? null : hoveredAction || focusedAction')&&share.includes('hidden={ Boolean( openMenu ) }'),'Pale lime bottom tooltip suppressed when a menu opens');
 const actions=read('src/components/orders/CustomerAccountActions.tsx');
 assert.ok(actions.includes("requestHref( { action: 'subscribe' } )")&&actions.includes("requestHref( { action: 'customer-information' } )")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');
 assert.ok(actions.includes('min-height:44px')&&actions.includes('outline:2px solid var(--public-control-focus)')&&actions.includes('forced-colors:active'),'Accessible account navigation');

@@ -301,11 +301,19 @@
   border: 0; box-shadow: none; background: var(--public-brand-lime); color: var(--public-forest-ink);
 }
 .public-share .ps-row [data-public-dock-action]:focus:not(:focus-visible) { outline: none; }
-.public-share .ps-row [data-public-dock-action]:focus-visible {
-  outline: 2px solid var(--public-control-focus); outline-offset: 3px; border: 0; box-shadow: none;
+@media (forced-colors: none) {
+  /* Legacy global button/anchor styles must not paint a circle around these icons. */
+  .public-share .ps-row [data-public-dock-action],
+  .public-share .ps-row [data-public-dock-action]:is(:hover,:active,:focus,[aria-expanded="true"]) {
+    border: 0 !important; outline: 0 none !important; box-shadow: none !important;
+  }
+  .public-share .ps-row [data-public-dock-action]:focus-visible::after {
+    content: ""; position: absolute; inset-inline: 25%; inset-block-end: 5px;
+    block-size: 3px; border-radius: 2px; background: var(--public-control-focus); pointer-events: none;
+  }
 }
 @media (forced-colors: active) {
   .public-share .ps-row [data-public-dock-action] { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
   .public-share .ps-row [data-public-dock-action]:is(:hover,:active,[aria-expanded="true"]) { border: 1px solid Highlight; background: Highlight; color: HighlightText; }
-  .public-share .ps-row [data-public-dock-action]:focus-visible { outline-color: Highlight; border: 1px solid ButtonText; }
+  .public-share .ps-row [data-public-dock-action]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; border: 1px solid ButtonText; }
 }

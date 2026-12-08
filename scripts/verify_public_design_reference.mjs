@@ -200,7 +200,7 @@ try {
         assert.equal(focused.image,'none');
         assert.equal(idle.underlineColor,'rgb(111, 132, 64)','Contrasting olive idle border');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Active lime perimeter');
-        assert.equal(focused.outlineStyle,'solid');assert.equal(focused.outlineWidth,'2px');assert.equal(focused.outlineColor,'rgb(99, 123, 57)');
+        assert.equal(focused.outlineStyle,'none');assert.equal(focused.outlineWidth,'0px');
         if(focused.focusVisible){assert.equal(focused.inputShadow,'none');assert.equal(focused.focusSize,'24px 2px');assert.match(focused.focusImage,/linear-gradient/);}
         assert.equal(focused.caretColor,'rgb(26, 58, 42)','Visible forest caret');
         assert.equal(focused.underline,idle.underline,'Focus does not change underline thickness');
@@ -213,7 +213,7 @@ try {
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
       const typed=await sharedSurface();
-      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'solid');if(typed.focusVisible){assert.equal(typed.inputShadow,'none');assert.equal(typed.focusSize,'24px 2px');assert.match(typed.focusImage,/linear-gradient/);}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
+      if (!scenario.forcedColors) {assert.equal(typed.outlineStyle,'none');if(typed.focusVisible){assert.equal(typed.inputShadow,'none');assert.equal(typed.focusSize,'24px 2px');assert.match(typed.focusImage,/linear-gradient/);}assert.equal(typed.underlineColor,'rgb(209, 244, 112)','Typing retains lime accent');assert.equal(typed.caretColor,'rgb(26, 58, 42)','Caret remains visible while typing');}
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
@@ -243,6 +243,7 @@ try {
       if (!scenario.forcedColors) {
         await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderTopColor==='rgb(209, 244, 112)',await combo.elementHandle());
         assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)','Compact picker shares active search surface');
+         assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'none','No redundant picker focus ring');
       } else {
         assert.ok(await combo.evaluate(el=>{const s=getComputedStyle(el.parentElement);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;}),'Forced-colours picker retains system focus');
       }
@@ -335,7 +336,7 @@ try {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
       } else {
         assert.equal(fieldStyle.background, 'rgb(235, 245, 210)');
-        assert.equal(fieldStyle.outlineStyle, 'solid');assert.equal(fieldStyle.outline,'2px');assert.equal(fieldStyle.outlineColor,'rgb(99, 123, 57)');
+        assert.equal(fieldStyle.outlineStyle, 'none');
         await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await sampleNote.elementHandle());
         assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline','Keyboard focus also emphasizes existing label');
         assert.equal(fieldStyle.shadow, 'none');
@@ -362,7 +363,9 @@ try {
       if (!scenario.forcedColors) {
         await sampleNote.evaluate(el=>el.setAttribute('aria-invalid','true'));
         await page.waitForFunction(el=>getComputedStyle(el).borderTopStyle==='dashed'&&getComputedStyle(el).borderTopColor==='rgb(99, 123, 57)',await sampleNote.elementHandle());
-        await sampleNote.evaluate(el=>el.removeAttribute('aria-invalid'));
+        await sampleNote.focus();
+         await page.waitForFunction(el=>{const s=getComputedStyle(el);return s.borderTopStyle==='solid'&&s.borderTopColor==='rgb(209, 244, 112)'&&s.outlineStyle==='none';},await sampleNote.elementHandle());
+         await sampleNote.evaluate(el=>el.removeAttribute('aria-invalid'));
       }
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();

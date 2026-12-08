@@ -20,7 +20,7 @@ for (const selector of ['[data-public-search-field]', '[data-public-picker-searc
   const active = block(selector + ':focus-within');
   assert.match(active, /border-color:\s*var\(--public-brand-lime\)/, selector + ' active lime border');
   assert.match(active, /background:\s*var\(--public-search-active-surface\)/, selector + ' active tonal surface');
-  assert.match(active, /outline:2px solid var\(--public-control-focus\)/, selector + ' contrasting focus outline');
+  assert.match(active, /outline:0 none/, selector + ' no redundant outer focus outline');
 }
 assert.match(tokens, /--public-search-active-surface:\s*#ebf5d2\s*;/i, 'Active tonal search surface');
 const mic = block('[data-public-search-field] > button.voice-search-mic');

@@ -45,7 +45,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ openMenu, setOpenMenu ] = useState<OpenMenu>( null );
   const [ hoveredAction, setHoveredAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
   const [ focusedAction, setFocusedAction ] = useState<'contribute' | 'subscribe' | 'share' | null>( null );
-  const tipAction = hoveredAction || openMenu || focusedAction;
+  const tipAction = openMenu ? null : hoveredAction || focusedAction;
   const tipLabel = tipAction === 'contribute' ? 'Contribute' : tipAction === 'subscribe' ? 'Subscribe' : tipAction === 'share' ? label : '';
   const [ canNativeShare, setCanNativeShare ] = useState( false );
   const [ canCopy, setCanCopy ] = useState( false );
@@ -132,11 +132,11 @@ const PublicShare: React.FC<PublicShareProps> = ( {
       className="public-share has-contribute"
       aria-label="Contribute, subscribe and share"
       ref={ rootRef }
+      data-dock-menu-open={ openMenu ? 'true' : 'false' }
     >
       {/* "Stay connected" eyebrow kept on top of the dock (owner request). Carried over from the
           retired PublicFooterBand so the app-owned dock keeps the same visible label on every public route. */}
       <span className="ps-kicker">Stay connected</span>
-      <div className="ps-tip-slot" aria-hidden="true"><span className="ps-tip" data-visible={ tipAction ? 'true' : 'false' }>{ tipLabel || '\u00a0' }</span></div>
       <div className="ps-row"
         onPointerOver={ event => { if ( event.pointerType !== 'mouse' && event.pointerType !== 'pen' ) return; const action = ( event.target as HTMLElement ).closest<HTMLElement>( '[data-public-dock-action]' )?.dataset.publicDockAction; if ( action === 'contribute' || action === 'subscribe' || action === 'share' ) setHoveredAction( action ); } }
         onPointerLeave={ () => setHoveredAction( null ) }
@@ -176,6 +176,9 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M8 12l8-5m-8 5 8 5M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14-7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
+      </div>
+      <div className="ps-tip-slot" aria-hidden="true" hidden={ Boolean( openMenu ) } data-tip-action={ tipAction || undefined }>
+        <span className="ps-tip" data-visible={ tipAction ? 'true' : 'false' }>{ tipLabel || '\u00a0' }</span>
       </div>
 
       <div
@@ -274,11 +277,12 @@ const PublicShare: React.FC<PublicShareProps> = ( {
 
       <style jsx>{`
         .public-share{
-          position:relative;width:100%;margin-top:32px;padding:12px 0 28px;
+          position:relative;width:100%;margin-top:32px;padding:12px 0 0;
           box-sizing:border-box;
           font-family:var(--font-sans);
         }
         .public-share.has-contribute{margin-top:32px}
+        .public-share[data-dock-menu-open='true']{padding-block-end:28px}
         /* "Stay connected" eyebrow, on top of the dock. Same green lime pill the retired
            PublicFooterBand used. 17px/700 so the label matches the prominence of the eyebrows on
            Home / Grahak OS / the closing band, rather than reading smaller than them. */
@@ -287,7 +291,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
              text while forcing it onto its own line, so the margin below reliably opens a gap
              between the eyebrow and the Contribute/Subscribe/Share icon row. */
           display:flex;width:max-content;max-width:100%;align-items:center;
-          min-height:32px;padding:0 14px;margin:0 0 8px;
+          min-height:32px;padding:0 14px;margin:0 0 18px;
           border-radius:999px;background:var(--public-brand-lime);color:var(--public-brand-green);
           font-size:17px;font-weight:700;line-height:1;
         }
@@ -306,11 +310,11 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         /* Keep the existing icon entrance sequence. */
         @media(prefers-reduced-motion:no-preference){
           .public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
-          .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .2s backwards}
-          .public-share[data-public-motion-in] .ps-subscribe{animation-delay:.32s}
-          .public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.44s}
-          @keyframes ps-eyebrow-enter{from{transform:translateY(10px) scale(.97)}to{transform:none}}
-          @keyframes ps-icon-enter{from{transform:translateY(10px) scale(.94)}to{transform:none}}
+          .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
+          .public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s}
+          @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+          @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
         }
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
         .ps-action:active{transform:translateY(0);translate:none}
@@ -320,15 +324,19 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         /* Decorative vectors never expose ligature words when webfonts are blocked
            or delayed. Keep the icon's box stable, including on the smallest layout. */
         .ps-vector{display:block;flex:0 0 auto;max-width:100%;pointer-events:none}
-        /* Reserved line avoids heading/icon/menu overlap and transformed stacking contexts. */
-        .ps-tip-slot{display:flex;align-items:center;min-block-size:44px;min-inline-size:0;max-inline-size:100%;padding-block:3px;box-sizing:border-box}
+        /* Bottom labels consume the existing dock tail, never the heading-to-icon gap. */
+        .ps-tip-slot{display:flex;align-items:flex-start;inline-size:min(168px,100%);min-block-size:32px;min-inline-size:0;max-inline-size:100%;padding-block-start:5px;box-sizing:border-box}
+        .ps-tip-slot[hidden]{display:none}
+        .ps-tip-slot[data-tip-action='subscribe']{justify-content:center}
+        .ps-tip-slot[data-tip-action='share']{justify-content:flex-end}
         .ps-tip{
           display:block;max-inline-size:100%;min-inline-size:0;box-sizing:border-box;
-          padding:6px 9px;border:0;border-radius:8px;background:var(--public-brand-lime);color:var(--public-forest-ink);
-          overflow-wrap:anywhere;font-size:14px;font-weight:650;line-height:1.2;
+          padding:5px 9px;border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink);
+          overflow-wrap:anywhere;font-size:12px;font-weight:650;line-height:1.2;
           visibility:hidden;pointer-events:none;
         }
         .ps-tip[data-visible='true']{visibility:visible}
+        @media(prefers-reduced-motion:no-preference){.ps-tip[data-visible='true']{animation:ps-tip-in .18s ease-out both}@keyframes ps-tip-in{from{opacity:0;translate:0 -3px}to{opacity:1;translate:0 0}}}
 
         /* ANCHORED TO THE BOTTOM OF THE BUTTON ROW, not a fixed offset. top was 82px (78px on
            phones), set before #761 put the "Stay connected" eyebrow above the row and pushed the
@@ -383,13 +391,15 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         }
 
         @media(max-width:767px){
-          .public-share{padding:10px 0 24px}
+          .public-share{padding:10px 0 0}
+          .public-share[data-dock-menu-open='true']{padding-block-end:24px}
           /* In-flow on phones: long copy cannot overlap the footer. */
           .ps-menu{position:relative;top:auto;inset-inline-start:auto;width:min(330px,100%);margin-top:10px}
           .ps-menu::before{display:none}
         }
         @media(max-width:390px){
           .ps-row{gap:8px}
+          .ps-tip-slot{inline-size:min(160px,100%)}
           .ps-menu{width:100%}
         }
         @media(max-width:279px){
