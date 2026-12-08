@@ -18,6 +18,7 @@ interface PolicyDetailsProps extends PolicyDetailsCopy {
  *
  * Three labelled policy rows; retain the existing disclaimer as unlabelled copy.
  * A route-specific fourth heading (for example Privacy rights) remains explicit.
+ * The final note is deliberately neutral, not another highlighted category.
  */
 const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   shipping,
@@ -36,7 +37,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
           <tr><th scope="row">{ labels[1] }</th><td>{ returns }</td></tr>
           <tr><th scope="row">{ labels[2] }</th><td>{ refunds }</td></tr>
           { labels[3] !== 'Important information' && (
-            <tr><th scope="row">{ labels[3] }</th><td>{ disclaimer.split( /\n{2,}/ ).map( ( paragraph, index ) => <p key={ index }>{ paragraph.trim() }</p> ) }</td></tr>
+            <tr className="wc-policy-note"><th scope="row">{ labels[3] }</th><td>{ disclaimer.split( /\n{2,}/ ).map( ( paragraph, index ) => <p key={ index }>{ paragraph.trim() }</p> ) }</td></tr>
           ) }
         </tbody>
         { labels[3] === 'Important information' && (
@@ -76,8 +77,8 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       .wc-policy-table tbody tr:nth-child(1){--policy-accent:var(--public-accent-green);--policy-tint:var(--public-accent-green-tint)}
       .wc-policy-table tbody tr:nth-child(2){--policy-accent:var(--public-accent-blue);--policy-tint:var(--public-accent-blue-tint)}
       .wc-policy-table tbody tr:nth-child(3){--policy-accent:var(--public-accent-purple);--policy-tint:var(--public-accent-purple-tint)}
-      .wc-policy-table tbody tr:nth-child(4){--policy-accent:var(--public-accent-amber);--policy-tint:var(--public-accent-amber-tint)}
-      .wc-policy-table tfoot td{background:var(--public-form-rest-surface);border-block-end:0}
+      .wc-policy-table .wc-policy-note{--policy-accent:var(--public-policy-note-edge);--policy-tint:var(--public-policy-note-surface)}
+      .wc-policy-table .wc-policy-note td,.wc-policy-table tfoot td{background:var(--public-policy-note-surface);border-block-end:0}
       .wc-policy-table p{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
       .wc-policy-table p+p{margin-block-start:10px}
       @keyframes wc-policy-open{from{transform:translateY(4px)}to{transform:translateY(0)}}

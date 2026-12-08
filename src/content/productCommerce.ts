@@ -60,7 +60,7 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
   'grahak-os': {
     shipping: 'The consultation is delivered digitally. Any separately agreed implementation or physical items follow their own fulfilment arrangements.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
-    disclaimer: 'The purchase covers one Relay OS consultation. Deployment, integrations and third-party platform or messaging charges are separate unless included in writing. Channel availability and approvals depend on the relevant providers.',
+    disclaimer: 'This purchase covers one Relay OS consultation. Setup, connections to other services and provider charges are separate unless included in writing. Availability and approvals depend on the relevant providers.',
   },
   'sehat': {
     shipping: 'Arogya Yatra arranges appointments with qualified professionals under the confirmed booking conditions. Any separate travel or physical items follow their own terms.',

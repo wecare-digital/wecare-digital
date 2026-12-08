@@ -113,7 +113,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'Authorised Vault files are supplied digitally, subject to the applicable access conditions.',
     returns: 'If a file is incorrect or incomplete, contact customer care. Change-of-mind restrictions do not affect statutory remedies for deficient services.',
     refunds: 'Any paid Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law.',
-    disclaimer: 'Access requires the applicable identity and access verification. Protect file links and verification codes; retention is governed by our Privacy Policy.',
+    disclaimer: 'File access requires verification. Keep links and verification codes private. Our Privacy Policy explains how long we retain information.',
   },
   '/auth': {
     shipping: 'Delivery and service arrangements apply to your confirmed orders and bookings.',
@@ -125,7 +125,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'Delivery, collection or service fulfilment follows the arrangements confirmed for your request or order.',
     returns: 'Contact customer care about damaged, incorrect or deficient goods or services and any available return or replacement remedy.',
     refunds: 'Contact us to request a cancellation or refund. Eligibility follows the confirmed transaction and applicable law.',
-    disclaimer: 'A general enquiry does not confirm acceptance, price, scope or timing. For a complaint, contact one@wecare.digital.',
+    disclaimer: 'An enquiry is not a confirmed booking or order. Price, scope and timing are confirmed separately. For complaints, email one@wecare.digital.',
   },
   '/atmos/nano-climate': {
     shipping: 'Nano Climate provides free air-quality and weather information online. Any separately purchased service follows its confirmed scope and fulfilment terms.',
@@ -149,13 +149,13 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'We share delivery details, including your name, address and phone number, with couriers, sellers and fulfilment partners as needed to complete delivery.',
     returns: 'We use relevant order and contact information to handle return and replacement requests and share information with the relevant providers as needed.',
     refunds: 'Payment providers may receive information needed to process refunds or resolve payment disputes. Transaction records may be retained for accounting, tax, fraud prevention and legal obligations.',
-    disclaimer: 'Independent providers may handle personal data under their own privacy policies. If you use voice search, your browser may process audio through its speech recognition service. You can use typed search instead or manage microphone permissions. For access, correction, erasure, withdrawal of consent or a privacy grievance, contact one@wecare.digital. Your statutory rights remain unaffected.',
+    disclaimer: 'Other providers may handle your data under their own privacy policies. Voice search may use your browser’s speech service; you can type instead or manage microphone access. To access, correct or delete your data, withdraw consent or raise a privacy concern, email one@wecare.digital. Your statutory rights remain unaffected.',
   },
   '/terms': {
     shipping: 'Delivery availability, charges and timelines depend on the product or service, destination and provider. Estimated dates do not affect your statutory rights for late or failed delivery.',
     returns: 'Eligibility depends on the product or service, reason for the request, fulfilment progress and disclosed conditions. Statutory remedies for defective or misdescribed goods, deficient services or late deliveries remain available in accordance with law.',
     refunds: 'Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days, subject to applicable law. Monetary refunds are provided where required by law.',
-    disclaimer: 'Services are subject to availability and applicable service-specific terms. Search results help you find information but do not replace the full Terms of Service or Privacy Policy. General information does not constitute personalised professional advice. Your mandatory consumer and other statutory rights and remedies remain unaffected.',
+    disclaimer: 'Availability and service-specific terms apply. Search results do not replace our Terms of Service or Privacy Policy, and general information is not personalised professional advice. Your statutory consumer rights and remedies remain unaffected.',
   },
   '/shop': {
     shipping: 'Delivery or digital fulfilment depends on the selected product, confirmed destination and disclosed delivery charges or service arrangements.',
@@ -167,7 +167,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     shipping: 'Delivery or service fulfilment follows the confirmed order, payment requirements and disclosed charges or schedule.',
     returns: 'Return and replacement eligibility depends on the purchased product or service and disclosed conditions. Statutory remedies remain available.',
     refunds: 'Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
-    disclaimer: 'Review the item subtotal, applicable taxes, any Delight reduction, Express charge, convenience fee, applicable tax on that fee and total before confirming. If payment status is unclear, check your order or contact customer care before trying again.',
+    disclaimer: 'Review the item subtotal, discounts, service charges, convenience fees, applicable taxes and total before paying. If payment status is unclear, check your order or contact customer care before trying again.',
   },
   '/checkout/status': {
     shipping: 'Delivery or service arrangements follow your confirmed order and its applicable payment conditions.',

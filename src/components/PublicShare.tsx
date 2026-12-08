@@ -138,7 +138,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
             <button
               ref={ contributeTriggerRef }
               type="button"
-              className="ps-action ps-contribute"
+              className="ps-action ps-contribute" data-public-dock-action="contribute" data-public-ui=""
               aria-label="Contribute"
               aria-expanded={ openMenu === 'contribute' }
               aria-controls="ps-contribute-menu"
@@ -150,7 +150,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         </section>
 
         <a
-          className="ps-action ps-subscribe"
+          className="ps-action ps-subscribe" data-public-dock-action="subscribe" data-public-ui=""
           href={ requestHref( { action: 'subscribe' } ) }
           aria-label="Subscribe"
         >
@@ -161,7 +161,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         <button
           ref={ shareTriggerRef }
           type="button"
-          className="ps-action ps-share-trigger"
+          className="ps-action ps-share-trigger" data-public-dock-action="share" data-public-ui=""
           aria-label={ label === 'Share' ? 'Share this page' : label }
           aria-expanded={ openMenu === 'share' }
           aria-controls="ps-share-menu"
@@ -291,21 +291,13 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         .contribute{margin:0;padding:0;border:0;position:static}
         .ps-action{
           position:relative;width:48px;height:48px;box-sizing:border-box;border-radius:50%;
-          border:2px solid transparent;background:var(--public-form-rest-surface);color:var(--public-brand-green);
+          color:var(--public-brand-green);
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
           transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
         }
-        .ps-action:hover{
-          border-color:transparent;background:var(--public-hover-surface);transform:none;
-          box-shadow:none;
-        }
-        /* Keep the round rupee icon consistent with Subscribe and Share. The dropdown
-           intentionally makes no price or checkout promise while fulfillment is pending. */
-        .ps-contribute{background:var(--public-form-rest-surface);border-color:transparent}
-        .ps-subscribe{background:var(--public-brand-lime);border-color:transparent}
-        .ps-subscribe:hover{background:var(--public-hover-surface)}
-        /* Existing artwork and surfaces stay intact; motion only. */
+        /* The shared dock action role owns surface, border and focus in every state. */
+        /* Keep the existing icon entrance sequence. */
         @media(prefers-reduced-motion:no-preference){
           .public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
           .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .2s backwards}
@@ -316,7 +308,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         }
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
         .ps-action:active{transform:translateY(0);translate:none}
-        .ps-action:focus-visible,.ps-menu-item:focus-visible{
+        .ps-menu-item:focus-visible{
           outline:3px solid var(--public-control-focus);outline-offset:3px;
         }
         /* Decorative vectors never expose ligature words when webfonts are blocked
@@ -416,7 +408,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(max-width:191.98px){
           .ps-menu::before{display:none}
         }
-        @media(forced-colors:active){.ps-action{border-color:ButtonText}.ps-action:focus-visible,.ps-menu-item:focus-visible{outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
+        @media(forced-colors:active){.ps-menu-item:focus-visible{outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
         @media(prefers-reduced-motion:reduce){
           .ps-action,.ps-tip{transition:none}
           .ps-action:hover{transform:none;box-shadow:none}

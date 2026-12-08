@@ -59,7 +59,7 @@ async function install(page){
     window.__approvedMotion=[];window.__lab={lcp:null,cls:0,windowScore:0,last:0,first:0};
     document.addEventListener('animationstart',e=>{
       const n=e.animationName,el=e.target;
-      if(!/home-readable-rise|cb-eyebrow-enter|ps-eyebrow-enter|ps-icon-enter|rp-dot-enter|rp-shutter-enter/.test(n)||!(el instanceof HTMLElement))return;
+      if(!/home-readable-rise|cb-eyebrow-enter|cb-rule-enter|cb-point-enter|cb-action-rise|ps-eyebrow-enter|ps-icon-enter|rp-dot-enter|rp-shutter-enter/.test(n)||!(el instanceof HTMLElement))return;
       const s=getComputedStyle(el,e.pseudoElement||null);
       window.__approvedMotion.push({name:n,classes:el.className,delay:s.animationDelay,duration:s.animationDuration});
     },true);
@@ -153,20 +153,33 @@ async function verifyMotion(d,reduce){
     await points.scrollIntoViewIfNeeded();
     if(reduce!=='reduce'&&!alreadyVisible)await page.waitForFunction(()=>document.querySelector('.home-flow-list')?.hasAttribute('data-public-motion-in'));
     for(let i=1;i<=3;i++)await testAnim('.home-flow-list li:nth-child('+i+')','home-readable-rise','0.48s',['0s','0.12s','0.24s'][i-1],!alreadyVisible||await points.evaluate(el=>el.hasAttribute('data-public-motion-in')));
-    await page.locator('.home-close .cb-eyebrow').scrollIntoViewIfNeeded();
-    if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.home-close')?.classList.contains('is-in'));
-    await testAnim('.home-close .cb-eyebrow','cb-eyebrow-enter','0.48s','0s');
-    await testAnim('.home-close .cb-title','cb-eyebrow-enter','0.48s','0.08s');
-    await testAnim('.home-close .cb-lead','cb-eyebrow-enter','0.48s','0.16s');
+    for(const [selector,name,duration,delay] of [
+      ['.home-close .cb-eyebrow','cb-eyebrow-enter','0.58s','0s'],
+      ['.home-close .cb-title','cb-eyebrow-enter','0.58s','0.1s'],
+      ['.home-close .cb-lead','cb-eyebrow-enter','0.58s','0.18s'],
+      ['.home-close .cb-rule','cb-rule-enter','0.62s','0s'],
+      ...[1,2,3].map((i)=>['.home-close .cb-points li:nth-child('+i+')','cb-point-enter','0.54s',['0s','0.08s','0.16s'][i-1]]),
+      ['.home-close .cb-cta','cb-action-rise','0.48s','0.12s'],
+    ]){
+      await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      if(reduce!=='reduce')await page.waitForFunction(sel=>document.querySelector(sel)?.hasAttribute('data-closing-motion'),selector);
+      await testAnim(selector,name,duration,delay);
+    }
     await page.locator('.ps-kicker').scrollIntoViewIfNeeded();
     if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.public-share')?.hasAttribute('data-public-motion-in'));
     await testAnim('.ps-kicker','ps-eyebrow-enter','0.48s','0s');
     for(const [selector,delay] of [['.ps-contribute','0.2s'],['.ps-subscribe','0.32s'],['.ps-share-trigger','0.44s']])await testAnim(selector,'ps-icon-enter','0.45s',delay);
+    const dock=page.locator('[data-public-dock-action]');
+    assert.equal(await dock.count(),3);
+    const borderless=async()=>assert.ok((await dock.evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.boxShadow];}))).every(v=>v.slice(0,4).every(w=>w==='0px')&&v[4]==='none'),'Dock icons have no visible borders or shadow rings');
+    await borderless();
     const action=page.getByRole('button',{name:'Contribute',exact:true});
     await action.hover();await page.waitForTimeout(250);
     const lift=await action.evaluate(el=>getComputedStyle(el).translate);
     assert.equal(lift,reduce==='reduce'||d.hasTouch?'none':'0px -2px','Fine-pointer-only hover');
+    await borderless();
     await action.click();
+    await borderless();
     const dropdown=page.locator('#ps-contribute-menu');await dropdown.waitFor({state:'visible'});
     const tooltip=await action.locator('.ps-tip').evaluate(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopWidth,visible:s.visibility};});
     assert.equal(tooltip.background,'rgb(209, 244, 112)','Lime tooltip');
@@ -179,8 +192,12 @@ async function verifyMotion(d,reduce){
     const events=await page.evaluate(()=>window.__approvedMotion);
     if(reduce==='reduce')assert.equal(events.length,0,'All approved motion disabled');
     else{
-      for(const name of ['home-readable-rise','cb-eyebrow-enter','ps-eyebrow-enter','ps-icon-enter','rp-shutter-enter','rp-dot-enter'])assert.ok(events.some(e=>e.name.includes(name)),name+' actual animation start');
+      for(const name of ['home-readable-rise','cb-eyebrow-enter','cb-rule-enter','cb-point-enter','cb-action-rise','ps-eyebrow-enter','ps-icon-enter','rp-shutter-enter','rp-dot-enter'])assert.ok(events.some(e=>e.name.includes(name)),name+' actual animation start');
       assert.equal(events.filter(e=>e.name.includes('ps-icon-enter')).length,3,'Three icon starts once');
+      assert.equal(events.filter(e=>e.name.includes('cb-eyebrow-enter')).length,3,'Three closing headings start once');
+      assert.equal(events.filter(e=>e.name.includes('cb-point-enter')).length,3,'All three closing points start once');
+      assert.equal(events.filter(e=>e.name.includes('cb-rule-enter')).length,1,'Divider starts once');
+      assert.equal(events.filter(e=>e.name.includes('cb-action-rise')).length,1,'CTA starts once');
     }
     motion.push({device:d.name,width:d.width,height:d.height,reduce,events:events.map(e=>({name:e.name,duration:e.duration,delay:e.delay})),hover:lift,flowInitiallyVisible:alreadyVisible});
     console.log('APPROVED_MOTION '+JSON.stringify(motion.at(-1)));

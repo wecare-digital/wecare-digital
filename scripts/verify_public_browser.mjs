@@ -831,9 +831,11 @@ try {
                 if(route.path!=='/privacy/') assert.ok((await policyBody.locator('tfoot td').textContent())?.trim(),name+': retained disclaimer copy');
                 const policyRows=await policyBody.locator('tbody th[scope="row"]').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,accent:s.borderInlineStartColor,font:s.fontFamily};}));
                 if(!bodySkin.forced){
-                  assert.deepEqual(policyRows.map(row=>row.bg),['rgb(224, 247, 200)','rgb(219, 234, 254)','rgb(237, 233, 254)',...(route.path==='/privacy/'?['rgb(254, 243, 199)']:[])]);
-                  assert.deepEqual(policyRows.map(row=>row.accent),['rgb(61, 163, 90)','rgb(37, 99, 235)','rgb(152, 73, 232)',...(route.path==='/privacy/'?['rgb(240, 168, 24)']:[])]);
+                  assert.deepEqual(policyRows.map(row=>row.bg),['rgb(224, 247, 200)','rgb(219, 234, 254)','rgb(237, 233, 254)',...(route.path==='/privacy/'?['rgb(243, 245, 240)']:[])]);
+                  assert.deepEqual(policyRows.map(row=>row.accent),['rgb(61, 163, 90)','rgb(37, 99, 235)','rgb(152, 73, 232)',...(route.path==='/privacy/'?['rgb(229, 232, 221)']:[])]);
                   assert.ok(policyRows.every(row=>row.font.includes('Inter')),name+': shared Home typography');
+                   const lastNote=policyBody.locator(route.path==='/privacy/'?'.wc-policy-note td':'tfoot td');
+                   assert.equal(await lastNote.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 245, 240)',name+': neutral final policy note');
                 }
                 await policySummary.press('Enter');
                 await policyBody.waitFor({state:'hidden'});
