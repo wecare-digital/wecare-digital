@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import * as api from '../../../api/client';
+import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
 
 const TEMPLATE_NAMES = new Set( [ 'service_details', 'wecare_leave_review', 'wecare_referal_update' ] );
@@ -94,46 +95,31 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
         </p>
       ) }
       { ordered.length > 0 && (
-        <div className="sl-scroll" tabIndex={ 0 } aria-label="WhatsApp service log table">
-          <table>
-            <thead><tr>
-              <th scope="col">Time</th>
-              <th scope="col">Action</th>
-              <th scope="col">Record</th>
-              <th scope="col">Status</th>
-              <th scope="col">Details</th>
-            </tr></thead>
-            <tbody>
-              { ordered.map( message => {
-                const isResponse = kind( message ) === 'response';
-                return (
-                  <tr key={ message.id || message.messageId }>
-                    <td>{ new Date( message.timestamp ).toLocaleString() }</td>
-                    <td>{ title( message ) }</td>
-                    <td>{ isResponse ? 'Flow response' : 'Template send' }</td>
-                    <td>{ isResponse ? 'Submitted' : ( message.status || 'pending' ) }</td>
-                    <td>
-                      { isResponse ? (
-                        <details>
-                          <summary>View answers</summary>
-                          <FlowResponseDetails flowAnswers={ message.flowAnswers }
-                            flowAttachments={ message.flowAttachments } />
-                        </details>
-                      ) : (
-                        <details>
-                          <summary>Message details</summary>
-                          <p>Template: { message.templateName }</p>
-                          <p>Provider message ID: <code>{ message.whatsappMessageId || 'Not available' }</code></p>
-                          { message.errorCode && <p>Delivery error code: { message.errorCode }</p> }
-                        </details>
-                      ) }
-                    </td>
-                  </tr>
-                );
-              } ) }
-            </tbody>
-          </table>
-        </div>
+        <Table
+          ariaLabel="WhatsApp service log table"
+          keyField="rowKey"
+          data={ ordered.map( message => ( { ...message, rowKey: String( message.id || message.messageId ) } ) ) }
+          columns={ [
+            { key: 'time', header: 'Time', render: message => new Date( message.timestamp ).toLocaleString() },
+            { key: 'action', header: 'Action', render: message => title( message ) },
+            { key: 'record', header: 'Record', render: message => kind( message ) === 'response' ? 'Flow response' : 'Template send' },
+            { key: 'status', header: 'Status', render: message => kind( message ) === 'response' ? 'Submitted' : ( message.status || 'pending' ) },
+            { key: 'details', header: 'Details', render: message => kind( message ) === 'response' ? (
+              <details>
+                <summary>View answers</summary>
+                <FlowResponseDetails flowAnswers={ message.flowAnswers }
+                  flowAttachments={ message.flowAttachments } />
+              </details>
+            ) : (
+              <details>
+                <summary>Message details</summary>
+                <p>Template: { message.templateName }</p>
+                <p>Provider message ID: <code>{ message.whatsappMessageId || 'Not available' }</code></p>
+                { message.errorCode && <p>Delivery error code: { message.errorCode }</p> }
+              </details>
+            ) },
+          ] }
+        />
       ) }
       <p className="sl-foot">
         Pending means accepted by Meta, not delivered. Delivery statuses come from the WhatsApp

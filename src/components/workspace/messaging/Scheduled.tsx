@@ -7,7 +7,7 @@ import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
+import Table from '../../ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
@@ -85,29 +85,28 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <button className="sc-refresh" data-wc-action="secondary" data-wc-action-size="sm" onClick={ load }>Refresh</button>
                 </div>
                 <div className="sc-table-wrap">
-                    <WorkspaceDataRegion label="Scheduled messages">
-                    <table className="sc-table">
-                        <thead><tr><th scope="col">Scheduled for</th><th scope="col">Template</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col" aria-label="Actions"></th></tr></thead>
-                        <tbody>
-                            { loading ? <tr><td colSpan={ 5 } className="sc-empty">Loading…</td></tr> :
-                                rows.length === 0 ? <tr><td colSpan={ 5 } className="sc-empty">{ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' }</td></tr> :
-                                    rows.map( s => {
-                                        const sc = STATUS_COLOR[ ( s.status || '' ).toLowerCase() ] || { fg: colors.textMuted, bg: colors.bgSecondary };
-                                        const pending = ( s.status || '' ).toLowerCase() === 'pending';
-                                        return (
-                                            <tr key={ s.scheduledId }>
-                                                <td className="sc-when">{ fmt( s.scheduledAt ) }</td>
-                                                <td className="sc-tpl">{ s.templateName || '—' }</td>
-                                                <td className="sc-contact">{ s.contactId || '—' }</td>
-                                                <td><span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
-                                                    { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }</td>
-                                                <td>{ pending ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
-                                            </tr>
-                                        );
-                                    } ) }
-                        </tbody>
-                    </table>
-                    </WorkspaceDataRegion>
+                    <Table
+                        ariaLabel="Scheduled messages"
+                        tableClassName="sc-table"
+                        keyField="scheduledId"
+                        loading={ loading }
+                        emptyMessage={ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' }
+                        data={ rows }
+                        columns={ [
+                            { key: 'when', header: 'Scheduled for', cellClassName: 'sc-when', render: s => fmt( s.scheduledAt ) },
+                            { key: 'tpl', header: 'Template', cellClassName: 'sc-tpl', render: s => s.templateName || '—' },
+                            { key: 'contact', header: 'Contact', cellClassName: 'sc-contact', render: s => s.contactId || '—' },
+                            { key: 'status', header: 'Status', render: s => {
+                                const sc = STATUS_COLOR[ ( s.status || '' ).toLowerCase() ] || { fg: colors.textMuted, bg: colors.bgSecondary };
+                                return <>
+                                    <span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
+                                    { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }
+                                </>;
+                            } },
+                            { key: 'actions', header: 'Actions', render: s => ( s.status || '' ).toLowerCase() === 'pending'
+                                ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' },
+                        ] }
+                    />
                 </div>
             </div>
 

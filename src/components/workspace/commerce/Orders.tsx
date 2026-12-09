@@ -11,6 +11,7 @@ import { CopyAnnouncer } from '../../ui/ContextualFeedback';
 import SEO, { PAGE_SEO } from '../../../components/SEO';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import EmptyState from '../../../components/ui/EmptyState';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -576,49 +577,28 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
           <EmptyState icon="order" title="No orders found" description="Create a manual order to get started." action={ { label: 'New Order', onClick: () => setShowCreate( true ) } } />
         ) : (
           <>
-          <div className="orders-desktop-table" style={ { background: '#fff', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' } }>
-            <div style={ { overflowX: 'auto' } }>
-              <table style={ { width: '100%', borderCollapse: 'collapse', minWidth: 900 } }>
-                <thead>
-                  <tr style={ { background: 'var(--bg-secondary)' } }>
-                    <th style={ thStyle }>Order ID</th>
-                    <th style={ thStyle }>Date</th>
-                    <th style={ thStyle }>Customer</th>
-                    <th style={ thStyle }>Storefront</th>
-                    <th style={ thStyle }>Source</th>
-                    <th style={ thStyle }>Items</th>
-                    <th style={ thStyle }>Status</th>
-                    <th style={ thStyle }>Payment</th>
-                    <th style={ thStyle }>Requests</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  { loading ? (
-                    <tr><td colSpan={ 9 } style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>Loading orders...</td></tr>
-                  ) : paged.map( order => {
-                    const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
-                    return (
-                      <tr key={ order.orderId } style={ { borderBottom: '1px solid #f3f4f6', cursor: 'pointer' } } onClick={ () => openDetail( order ) }>
-                        <td style={ tdStyle }>
-                          <CopyableId id={ order.orderId } short={ short } />
-                        </td>
-                        <td style={ { ...tdStyle, fontSize: 'var(--text-sm)', whiteSpace: 'nowrap' } }>{ formatDate( order.createdAt ) }</td>
-                        <td style={ tdStyle }>
-                          <div style={ { fontWeight: 500, fontSize: 'var(--text-md)' } }>{ order.customerName || '—' }</div>
-                          <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' } }>{ order.customerPhone || '' }</div>
-                        </td>
-                        <td style={ tdStyle }>{ storeChannelLabel( order.channel ) }</td>
-                        <td style={ tdStyle }><Badge status={ order.source } /></td>
-                        <td style={ { ...tdStyle, fontSize: 'var(--text-sm)' } }>{ order.itemCount ?? order.items?.length ?? '—' }</td>
-                        <td style={ tdStyle }><Badge status={ orderFulfilment( order ) } /></td>
-                        <td style={ tdStyle }><Badge status={ order.paymentStatus } /></td>
-                        <td style={ { ...tdStyle, fontSize: 'var(--text-sm)', textAlign: 'center' } }>{ order.requestCount ?? '—' }</td>
-                      </tr>
-                    );
-                  } ) }
-                </tbody>
-              </table>
-            </div>
+          <div className="orders-desktop-table">
+            <Table<api.Order>
+              ariaLabel="Orders"
+              keyField="orderId"
+              loading={ loading }
+              data={ paged }
+              onRowClick={ openDetail }
+              columns={ [
+                { key: 'orderId', header: 'Order ID', render: order => <CopyableId id={ order.orderId } short={ order.orderNumber || order.shortId || extractShortId( order.orderId ) } /> },
+                { key: 'createdAt', header: 'Date', render: order => <span style={ { whiteSpace: 'nowrap' } }>{ formatDate( order.createdAt ) }</span> },
+                { key: 'customer', header: 'Customer', render: order => <>
+                  <div style={ { fontWeight: 500, fontSize: 'var(--text-md)' } }>{ order.customerName || '—' }</div>
+                  <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' } }>{ order.customerPhone || '' }</div>
+                </> },
+                { key: 'channel', header: 'Storefront', render: order => storeChannelLabel( order.channel ) },
+                { key: 'source', header: 'Source', render: order => <Badge status={ order.source } /> },
+                { key: 'items', header: 'Items', render: order => order.itemCount ?? order.items?.length ?? '—' },
+                { key: 'status', header: 'Status', render: order => <Badge status={ orderFulfilment( order ) } /> },
+                { key: 'payment', header: 'Payment', render: order => <Badge status={ order.paymentStatus } /> },
+                { key: 'requests', header: 'Requests', render: order => order.requestCount ?? '—' },
+              ] }
+            />
           </div>
           <div className="orders-mobile-list">
             { loading ? (
@@ -1099,12 +1079,6 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
 
 // ── Styles ──
 
-const thStyle: React.CSSProperties = {
-  padding: '12px 14px', textAlign: 'left', borderBottom: '1px solid var(--border)',
-  fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
-  whiteSpace: 'nowrap',
-};
-const tdStyle: React.CSSProperties = { padding: '12px 14px', fontSize: 'var(--text-md)' };
 /* `selectStyle` went with the last native select in this file - it only ever skinned one. */
 const inputStyle: React.CSSProperties = { display: 'block', width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--text-md)', marginTop: 4 };
 const labelStyle: React.CSSProperties = { fontSize: 'var(--text-md)', display: 'block' };

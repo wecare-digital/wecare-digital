@@ -11,6 +11,7 @@ CHECKS = (
     "check_gitignore_safety.cjs",
     "check_action_ui_contracts.cjs",
     "check_contextual_feedback.cjs",
+    "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
     "check_workspace_data_presentation.mjs",
