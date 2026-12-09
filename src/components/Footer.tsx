@@ -25,7 +25,7 @@ import BrandLockup from './BrandLockup';
  *    copy of the name already set in the lockup on the left, and, on this site, a
  *    link to the page you were already on. Removed rather than replaced.
  */
-const Footer: React.FC = () => {
+const Footer: React.FC<{ managedMotion?: boolean }> = ( { managedMotion = false } ) => {
   const dashRef = useRef<HTMLElement | null>( null );
   const taglineRef = useRef<HTMLParagraphElement | null>( null );
 
@@ -48,7 +48,7 @@ const Footer: React.FC = () => {
    */
   useEffect( () => {
     const el = dashRef.current;
-    if ( !el ) return undefined;
+    if ( !el || managedMotion ) return undefined;
     if ( typeof IntersectionObserver === 'undefined' ) return undefined;
     if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) return undefined;
 
@@ -147,8 +147,13 @@ const Footer: React.FC = () => {
      * sentence is on screen. Classes still go on both nodes - see above - so the two move
      * together; only the trigger moved. */
     io.observe( tag || el );
-    return () => io.disconnect();
-  }, [] );
+    return () => {
+      io.disconnect();
+      el.classList.remove( 'is-armed', 'is-in' );
+      tag?.classList.remove( 'is-armed', 'is-in' );
+      if ( tag ) tag.style.animationDelay = '';
+    };
+  }, [ managedMotion ] );
 
   /**
    * REPLAY THE COLOUR SWEEP ON POINTER, on top of the scroll trigger.
@@ -495,6 +500,9 @@ const Footer: React.FC = () => {
       }
       .ft-dash.is-armed{transform:scaleX(0)}
       .ft-dash.is-armed.is-in{transform:scaleX(1)}
+
+      /* Rearm the original entrance offscreen without a reverse transition. */
+      .ft-footer[data-home-footer-wait] .ft-tagline,.ft-footer[data-home-footer-wait] .ft-dash{transition:none}
 
       @media(prefers-reduced-motion:reduce){
         /* The tagline's entrance, neutralised. Scoped to .is-armed so it can actually win:

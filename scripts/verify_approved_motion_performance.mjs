@@ -148,13 +148,14 @@ async function verifyMotion(d,reduce){
     assert.equal(await page.locator('.rh-eyebrow').count(),0);
     await testAnim('.home-head-line','home-readable-rise','0.48s','0s');
     await testAnim('.home-sub','home-readable-rise','0.45s','0.12s');
-    const points=page.locator('.home-flow-list');
-    const alreadyVisible=await points.evaluate(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;});
-    await points.scrollIntoViewIfNeeded();
-    if(reduce!=='reduce'&&!alreadyVisible)await page.waitForFunction(()=>document.querySelector('.home-flow-list')?.hasAttribute('data-public-motion-in'));
-    for(let i=1;i<=3;i++)await testAnim('.home-flow-list li:nth-child('+i+')','home-readable-rise','0.48s',['0s','0.12s','0.24s'][i-1],!alreadyVisible||await points.evaluate(el=>el.hasAttribute('data-public-motion-in')));
-    await page.locator('.home-close .cb-eyebrow').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-    if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.home-close')?.hasAttribute('data-closing-motion'));
+    const alreadyVisible=await page.locator('.home-flow-list').evaluate(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;});
+    const arrive=async(selector,name,duration,delay)=>{
+      const el=page.locator(selector);
+      await el.evaluate(e=>window.scrollTo({top:Math.max(scrollY,Math.min(document.documentElement.scrollHeight-innerHeight,e.getBoundingClientRect().top+scrollY-innerHeight*.25)),behavior:'instant'}));
+      if(reduce!=='reduce')await el.evaluate(e=>new Promise((resolve,reject)=>{if(e.hasAttribute('data-home-motion-in'))return resolve();const observer=new MutationObserver(()=>{if(e.hasAttribute('data-home-motion-in')){observer.disconnect();clearTimeout(timer);resolve();}});const timer=setTimeout(()=>{observer.disconnect();reject(new Error('Missing viewport entrance'));},5000);observer.observe(e,{attributes:true});}));
+      await testAnim(selector,name,duration,delay);
+    };
+    for(let i=1;i<=3;i++)await arrive('.home-flow-list li:nth-child('+i+')','home-readable-rise','0.48s',['0s','0.12s','0.24s'][i-1]);
     await testAnim('.home-close .cb-title','','','',false);
     await testAnim('.home-close .cb-lead','','','',false);
     for(const [selector,name,duration,delay] of [
@@ -162,11 +163,9 @@ async function verifyMotion(d,reduce){
       ['.home-close .cb-rule','cb-home-rule-enter','0.62s','0s'],
       ...[1,2,3].map((i)=>['.home-close .cb-points li:nth-child('+i+')','cb-home-point-enter','0.5s',['0.34s','0.43s','0.52s'][i-1]]),
       ['.home-close .cb-cta','cb-home-action-rise','0.24s','0.62s'],
-    ])await testAnim(selector,name,duration,delay);
-    await page.locator('.ps-kicker').scrollIntoViewIfNeeded();
-    if(reduce!=='reduce')await page.waitForFunction(()=>document.querySelector('.public-share')?.hasAttribute('data-public-motion-in'));
-    await testAnim('.ps-kicker','ps-eyebrow-enter','0.48s','0s');
-    for(const [selector,delay] of [['.ps-contribute','0.12s'],['.ps-subscribe','0.24s'],['.ps-share-trigger','0.36s']])await testAnim(selector,'ps-icon-enter','0.45s',delay);
+    ])await arrive(selector,name,duration,delay);
+    await arrive('.ps-kicker','ps-eyebrow-enter','0.48s','0s');
+    for(const [selector,delay] of [['.ps-contribute','0.12s'],['.ps-subscribe','0.24s'],['.ps-share-trigger','0.36s']])await arrive(selector,'ps-icon-enter','0.45s',delay);
     const dock=page.locator('[data-public-dock-action]');
     assert.equal(await dock.count(),3);
     const approvedBorder=async()=>assert.ok((await dock.evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.boxShadow,s.outlineStyle,s.borderTopColor,s.borderTopStyle];}))).every(v=>v.slice(0,4).every(w=>w==='2px')&&v[4]==='none'&&v[5]==='none'&&v[6]==='rgb(26, 58, 42)'&&v[7]==='solid'),'Only dock circles have the approved forest border, without a shadow or second ring');

@@ -1037,9 +1037,9 @@ export default function App ( { Component, pageProps }: AppProps ) {
         { !focusedCheckout && <>
         <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
-          <ErrorBoundary fallback={ null }><PublicShare /></ErrorBoundary>
+          <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
         </div>
-        <Footer />
+        <Footer managedMotion={ router.pathname === '/' } />
         </> }
         {/* WhatsApp contact + page translation. This comment used to read "translation +
             read-aloud, public pages only, and deliberately not on the authenticated

@@ -26,8 +26,8 @@ const server=createServer(async(req,res)=>{
 await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r);});
 const origin='http://127.0.0.1:'+server.address().port;
 const profiles=[{name:'desktop',width:1440,height:900,touch:false,body:20,code:16},{name:'mobile',width:390,height:844,touch:true,body:22,code:18},{name:'fold',width:280,height:653,touch:true,body:22,code:18},{name:'desktop-short',width:1440,height:420,touch:false,body:20,code:16}];
-const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta'];
-const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,340],[500,430],[500,520],[240,620]];
+const roles=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
+const timings=[[480,0],[450,120],[480,0],[450,120],[480,0],[480,120],[480,240],[480,0],[620,0],[500,340],[500,430],[500,520],[240,620],[480,0],[450,120],[450,240],[450,360],[1150,420]];
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.HOME_QA_CHROME,args:['--disable-background-networking']});
@@ -38,16 +38,17 @@ try{
   };
   const install=page=>page.addInitScript(()=>{
     window.__homeMotionEvents=[];
-    const selectors=['.home-head-line','.home-sub','.home-flow-title','.home-flow-lead','.home-flow-list > li:nth-child(1)','.home-flow-list > li:nth-child(2)','.home-flow-list > li:nth-child(3)','.home-close .cb-eyebrow','.home-close .cb-rule','.home-close .cb-points > li:nth-child(1)','.home-close .cb-points > li:nth-child(2)','.home-close .cb-points > li:nth-child(3)','.home-close .cb-cta'];
-    const names=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta'];
+    const selectors=['.home-head-line','.home-sub','.home-flow-title','.home-flow-lead','.home-flow-list > li:nth-child(1)','.home-flow-list > li:nth-child(2)','.home-flow-list > li:nth-child(3)','.home-close .cb-eyebrow','.home-close .cb-rule','.home-close .cb-points > li:nth-child(1)','.home-close .cb-points > li:nth-child(2)','.home-close .cb-points > li:nth-child(3)','.home-close .cb-cta','.ps-kicker','.ps-contribute','.ps-subscribe','.ps-share-trigger','.ft-tagline'];
+    const names=['headline','description','flow-title','flow-lead','feature1','feature2','feature3','closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta','dock-label','dock1','dock2','dock3','footer-sweep'];
     document.addEventListener('animationstart',e=>{
-      if(!(e.target instanceof HTMLElement)||!(/home-readable-rise|cb-eyebrow-enter|cb-home-rule-enter|cb-home-point-enter|cb-home-action-rise/.test(e.animationName)))return;
+      if(!(e.target instanceof HTMLElement)||!(/home-readable-rise|cb-eyebrow-enter|cb-home-rule-enter|cb-home-point-enter|cb-home-action-rise|ps-eyebrow-enter|ps-icon-enter|ft-run/.test(e.animationName)))return;
       const i=selectors.findIndex(s=>e.target.matches(s));
       if(i<0)return;
       const anim=e.target.getAnimations().find(a=>a.animationName===e.animationName);
       const frames=anim?.effect?.getKeyframes()||[];
       const timing=anim?.effect?.getTiming();
-      window.__homeMotionEvents.push({role:names[i],name:e.animationName,duration:timing?.duration,delay:timing?.delay,from:frames[0],to:frames.at(-1)});
+      const rect=e.target.getBoundingClientRect();
+      window.__homeMotionEvents.push({role:names[i],name:e.animationName,duration:timing?.duration,delay:timing?.delay,from:frames[0],to:frames.at(-1),visible:rect.bottom>0&&rect.top<innerHeight});
     },true);
   });
   const count=async page=>page.evaluate(()=>window.__homeMotionEvents.length);
@@ -55,14 +56,26 @@ try{
     await page.waitForFunction(({expected,subset})=>subset.every(role=>window.__homeMotionEvents.filter(x=>x.role===role).length>=expected),{expected,subset},{timeout:15000});
   };
   const scroll=async(page,selector)=>page.locator(selector).evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+  const arrivals=[
+    ['.home-flow-title','flow-title'],['.home-flow-lead','flow-lead'],
+    ...[1,2,3].map(i=>['.home-flow-list > li:nth-child('+i+')','feature'+i]),
+    ['.home-close .cb-eyebrow','closing-eyebrow'],['.home-close .cb-rule','closing-rule'],
+    ...[1,2,3].map(i=>['.home-close .cb-points > li:nth-child('+i+')','closing'+i]),
+    ['.home-close .cb-cta','closing-cta'],['.ps-kicker','dock-label'],['.ps-contribute','dock1'],['.ps-subscribe','dock2'],['.ps-share-trigger','dock3'],['.ft-tagline','footer-sweep']
+  ];
   const pass=async(page,n)=>{
-    await scroll(page,'.home-flow-title');
-    await waitRoles(page,n,['flow-title','flow-lead']);
-    await scroll(page,'.home-flow-list > li:first-child');
-    await waitRoles(page,n,['feature1','feature2','feature3']);
-    await scroll(page,'.home-close .cb-eyebrow');
-    await waitRoles(page,n,['closing-eyebrow','closing-rule','closing1','closing2','closing3','closing-cta']);
-    await page.waitForTimeout(1100);
+    for(const [selector,role] of arrivals){
+      const seen=await page.evaluate(({role,n})=>window.__homeMotionEvents.filter(e=>e.role===role).length>=n,{role,n});
+      if(!seen){
+        await page.locator(selector).evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          const max=document.documentElement.scrollHeight-innerHeight;
+          window.scrollTo({top:Math.max(scrollY,Math.min(max,r.top+scrollY-innerHeight*.25)),behavior:'instant'});
+        });
+        await waitRoles(page,n,[role]);
+      }
+    }
+    await page.waitForTimeout(1300);
   };
   const inspect=async(page,d)=>{
     const m=await page.evaluate(()=>{
@@ -103,6 +116,7 @@ try{
         for(const event of matching){
           assert.equal(event.duration,timings[i][0],role+' duration');
           assert.equal(event.delay,timings[i][1],role+' delay');
+          if(i>=2)assert.equal(event.visible,true,role+' must start in viewport');
           if(i<7){assert.equal(Number(event.from.opacity),.75,role+' starts at 75%');assert.equal(Number(event.to.opacity),1,role+' settles at 100%');assert.match(event.from.transform,/translateY\(10px\)/,role+' rises 10px');}
         }
       }
@@ -113,18 +127,48 @@ try{
       await scroll(page,'.home-close');
       await page.waitForTimeout(1100);
       assert.equal(await count(page),roles.length*3,'Reduced motion stops future entrances');
-      assert.equal(await page.locator('.home-shell [data-public-motion-in], .home-shell [data-closing-motion]').count(),0);
+      assert.equal(await page.locator('[data-home-motion-in], footer[data-home-footer-wait]').count(),0);
       console.log('HOME_MOTION_PASS '+JSON.stringify({device:d.name,width:d.width,height:d.height,passes:3,events:events.length,layout}));
     }finally{await context.close();}
   }
   for(const d of profiles.slice(0,2)){
+    const fast=await contextFor(d);
+    try{
+      const page=await fast.newPage();await install(page);await page.goto(origin+'/',{waitUntil:'load'});
+      await waitRoles(page,1,['headline','description']);
+      await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+      await waitRoles(page,1,['footer-sweep']);
+      await page.waitForTimeout(1400);
+      const before=await count(page);
+      // Reverse through skipped sections, without returning to the top.
+      for(const [selector] of [...arrivals].reverse()){
+        await page.locator(selector).evaluate(el=>{
+          const top=el.getBoundingClientRect().top+scrollY-innerHeight*.25;
+          window.scrollTo({top:Math.max(8,Math.min(scrollY,top)),behavior:'instant'});
+        });
+        await page.waitForTimeout(90);
+      }
+      await page.waitForTimeout(1100);
+      assert.equal(await count(page),before,'Upward travel must not animate skipped sections');
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      await waitRoles(page,2,['headline','description']);
+      await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+      await waitRoles(page,2,['footer-sweep']);
+      await page.waitForTimeout(1400);
+      const sweepCount=await page.evaluate(()=>window.__homeMotionEvents.filter(e=>e.role==='footer-sweep').length);
+      await page.locator('.ft-tagline').click();
+      await waitRoles(page,sweepCount+1,['footer-sweep']);
+      const pointer=await page.evaluate(()=>window.__homeMotionEvents.filter(e=>e.role==='footer-sweep').at(-1));
+      assert.equal(pointer.duration,1150);assert.equal(pointer.delay,0,'Explicit footer gesture retains zero delay');
+      console.log('HOME_MOTION_FAST_UPWARD_POINTER_PASS '+d.name);
+    }finally{await fast.close();}
     const context=await contextFor(d,'reduce');
     try{
       const page=await context.newPage();await install(page);await page.goto(origin+'/',{waitUntil:'load'});
       await scroll(page,'.home-close');await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await scroll(page,'.home-close');
       await page.waitForTimeout(1100);
       assert.equal(await count(page),0,'Reduced-motion visit is static');
-      assert.equal(await page.locator('.home-shell [data-public-motion-in], .home-shell [data-closing-motion]').count(),0);
+      assert.equal(await page.locator('[data-home-motion-in], footer[data-home-footer-wait]').count(),0);
       console.log('HOME_MOTION_REDUCED_PASS '+d.name);
     }finally{await context.close();}
     const noJS=await contextFor(d,'reduce',false);
@@ -134,6 +178,6 @@ try{
       console.log('HOME_MOTION_NO_JS_PASS '+d.name);
     }finally{await noJS.close();}
   }
-  console.log('PASS: Home animation timing, gentle fade, controlled replay, reduced motion and desktop/mobile typography and control regression.');
+  console.log('PASS: Full Home viewport-aware motion, footer and dock replay, fast/upward scroll, reduced motion, typography and controls.');
   await verifyAuthLegalControls(contextFor, origin);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
