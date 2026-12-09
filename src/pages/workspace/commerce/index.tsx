@@ -59,10 +59,10 @@ const CommercePage: React.FC<PageProps> = ( { signOut, user } ) => {
         </header>
 
         <nav className="commerce-tabs" aria-label="Commerce">
-          <Button variant={ view === 'orders' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'orders' ? 'active' : '' }
+          <Button data-wcs="pages-workspace-commerce-index" variant={ view === 'orders' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'orders' ? 'active' : '' }
             aria-current={ view === 'orders' ? 'page' : undefined }
             onClick={ () => go( 'orders' ) }>Orders</Button>
-          <Button variant={ view === 'catalog' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'catalog' ? 'active' : '' }
+          <Button data-wcs="pages-workspace-commerce-index" variant={ view === 'catalog' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'catalog' ? 'active' : '' }
             aria-current={ view === 'catalog' ? 'page' : undefined }
             onClick={ () => go( 'catalog' ) }>Catalog</Button>
         </nav>
@@ -81,13 +81,13 @@ const CommercePage: React.FC<PageProps> = ( { signOut, user } ) => {
         .commerce-head h1{margin:0;color:var(--text);font-size:clamp(28px,5vw,48px);line-height:1.05;letter-spacing:-.035em}
         .commerce-head>div>p:last-child{margin:8px 0 0;color:var(--text-muted);font-size:var(--text-md)}
         .commerce-tabs{display:flex;gap:6px;padding:4px;width:max-content;max-width:100%;background:var(--bg-secondary);border:1px solid var(--border);border-radius:14px;margin-bottom:18px}
-        .commerce-tabs button{min-height:44px;min-width:120px;padding:8px 18px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer}
-        .commerce-tabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+        .commerce-tabs button{min-height:44px;min-width:120px;padding:8px 18px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer} .commerce-tabs :global(button[data-wcs="pages-workspace-commerce-index"]){min-height:44px;min-width:120px;padding:8px 18px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer}
+        .commerce-tabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)} .commerce-tabs :global(button[data-wcs="pages-workspace-commerce-index"].active){background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
         .commerce-loading{padding:48px;text-align:center;color:var(--text-muted)}
         @media(max-width:760px){
           .commerce-page{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(24px,env(safe-area-inset-bottom))}
           .commerce-tabs{width:100%}
-          .commerce-tabs button{flex:1;min-width:0}
+          .commerce-tabs button{flex:1;min-width:0} .commerce-tabs :global(button[data-wcs="pages-workspace-commerce-index"]){flex:1;min-width:0}
         }
         @media(forced-colors:active){.commerce-tabs{border-color:CanvasText}}
       `}</style>

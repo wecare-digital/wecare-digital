@@ -257,7 +257,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
 
   return (
     <>
-      <IconButton variant="ghost" appearance="public"
+      <IconButton data-wcs="components-orders-orderactionsmenu" variant="ghost" appearance="public"
         ref={ triggerRef }
         className="orm-more"
         ariaLabel={ 'More actions for ' + ( invoiceTarget || orderNumber || 'this order' ) }
@@ -341,14 +341,14 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               </div>
             ) }
             { other.map( action => action.localAction ? (
-              <Button variant="bare" key={ action.label } className="orm-item orm-local-action"
+              <Button data-wcs="components-orders-orderactionsmenu" variant="bare" key={ action.label } className="orm-item orm-local-action"
                 aria-label={ action.label } onClick={ () => { setOpen( false ); setSearch( '' ); action.localAction?.(); } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox } aria-hidden="true"><path d={ ICONS[ action.icon ].path } /></svg>
                 <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
               </Button>
             ) : action.label === 'View Response' ? (
-              <Button variant="bare" key={ action.label } className="orm-item orm-local-action"
+              <Button data-wcs="components-orders-orderactionsmenu" variant="bare" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
                   setSearch( '' );
@@ -384,7 +384,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               <div className="orm-family-title"><OrderActionIcon name="download" /><span>Invoice</span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
               </div>
-              { invoices.map( action => <Button variant="bare" key={ action.id } className="orm-item orm-child orm-local-action"
+              { invoices.map( action => <Button data-wcs="components-orders-orderactionsmenu" variant="bare" key={ action.id } className="orm-item orm-child orm-local-action"
                 aria-label={ action.label + ( action.id !== 'original' && action.id !== 'all' ? ' ' + action.subtitle : '' ) }
                 disabled={ action.disabled }
                 onClick={ () => {
@@ -421,12 +421,21 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           border:0;border-radius:var(--public-hover-radius);background:transparent;
           color:var(--public-brand-green);cursor:pointer;
           transition:background-color .18s ease;
+        } :global([data-wcs="components-orders-orderactionsmenu"].orm-more){
+          box-sizing:border-box;inline-size:44px;min-inline-size:44px;
+          block-size:44px;min-block-size:44px;display:inline-flex;
+          align-items:center;justify-content:center;padding:0;
+          border:0;border-radius:var(--public-hover-radius);background:transparent;
+          color:var(--public-brand-green);cursor:pointer;
+          transition:background-color .18s ease;
         }
-        .orm-more svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
+        .orm-more svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor} :global([data-wcs="components-orders-orderactionsmenu"].orm-more) svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
         @media (hover:hover) and (pointer:fine){.orm-more:hover:not(:disabled){background:var(--public-brand-lime)}}
-        .orm-more[aria-expanded='true']{background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)}
-        .orm-more:disabled{opacity:.6;cursor:not-allowed}
+        .orm-more[aria-expanded='true']{background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)} :global([data-wcs="components-orders-orderactionsmenu"].orm-more[aria-expanded='true']){background:var(--public-lime-tint);box-shadow:inset 0 -2px 0 var(--public-brand-green)}
+        .orm-more:disabled{opacity:.6;cursor:not-allowed} :global([data-wcs="components-orders-orderactionsmenu"].orm-more:disabled){opacity:.6;cursor:not-allowed}
         .orm-more:focus-visible{
+          outline:2px solid var(--public-brand-green);outline-offset:2px;
+        } :global([data-wcs="components-orders-orderactionsmenu"].orm-more:focus-visible){
           outline:2px solid var(--public-brand-green);outline-offset:2px;
         }
         .orm-menu{
@@ -467,14 +476,18 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         }
         .orm-section .orm-section-icon-fill{fill:currentColor;stroke:none}
         .orm-entries{padding:0 6px 6px}
-        .orm-entries[data-searching=true] .orm-item{min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)}
+        .orm-entries[data-searching=true] .orm-item{min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item){min-height:var(--public-picker-option-height);padding:10px 8px;background:var(--public-bg)}
         .orm-entries[data-searching=true] .orm-title{font-size:16px;font-weight:600}
-        .orm-entries[data-searching=true] .orm-item::after{display:none}
-        .orm-entries[data-searching=true] .orm-item:not(:disabled):is(:hover,:focus-visible){background:var(--public-brand-lime)}
-        .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
-        .orm-local-action:disabled{opacity:.55;cursor:not-allowed}
-        .orm-family-title> :global(svg:first-child),.orm-local-action> :global(svg:first-child){flex:none}
+        .orm-entries[data-searching=true] .orm-item::after{display:none} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item)::after{display:none}
+        .orm-entries[data-searching=true] .orm-item:not(:disabled):is(:hover,:focus-visible){background:var(--public-brand-lime)} .orm-entries[data-searching=true] :global([data-wcs="components-orders-orderactionsmenu"].orm-item:not(:disabled):is(:hover,:focus-visible)){background:var(--public-brand-lime)}
+        .orm-local-action{width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-orders-orderactionsmenu"].orm-local-action){width:100%;box-sizing:border-box;appearance:none;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
+        .orm-local-action:disabled{opacity:.55;cursor:not-allowed} :global([data-wcs="components-orders-orderactionsmenu"].orm-local-action:disabled){opacity:.55;cursor:not-allowed}
+        .orm-family-title> :global(svg:first-child),.orm-local-action> :global(svg:first-child){flex:none} :global([data-wcs="components-orders-orderactionsmenu"].orm-local-action)> :global(svg:first-child){flex:none}
         .orm-item,.orm-family-title{
+          position:relative;display:flex;align-items:center;gap:10px;
+          min-block-size:var(--public-menu-row-height);box-sizing:border-box;padding:7px 10px;border-radius:var(--public-picker-option-radius);
+          color:var(--public-brand-green);text-decoration:none;
+        } :global([data-wcs="components-orders-orderactionsmenu"].orm-item){
           position:relative;display:flex;align-items:center;gap:10px;
           min-block-size:var(--public-menu-row-height);box-sizing:border-box;padding:7px 10px;border-radius:var(--public-picker-option-radius);
           color:var(--public-brand-green);text-decoration:none;
@@ -483,8 +496,14 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         .orm-item:focus-visible{
           background:var(--public-nav-hover);outline:var(--public-focus-ring) solid var(--public-brand-green);
           outline-offset:0;
+        } :global([data-wcs="components-orders-orderactionsmenu"].orm-item:focus-visible){
+          background:var(--public-nav-hover);outline:var(--public-focus-ring) solid var(--public-brand-green);
+          outline-offset:0;
         }
         .orm-item::after,.orm-family-title::after{
+          content:'';position:absolute;inset-inline:12px;bottom:0;
+          height:1px;background:linear-gradient(90deg,transparent,#e5eadc 12%,#e5eadc 88%,transparent);
+        } :global([data-wcs="components-orders-orderactionsmenu"].orm-item)::after{
           content:'';position:absolute;inset-inline:12px;bottom:0;
           height:1px;background:linear-gradient(90deg,transparent,#e5eadc 12%,#e5eadc 88%,transparent);
         }
@@ -507,7 +526,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         :global([dir='rtl']) .orm-next{transform:scaleX(-1)}
         .orm-family-title{font-size:var(--public-menu-row-size);line-height:1.25;font-weight:600;text-transform:none;cursor:default}
         .orm-family-title span{flex:1;min-width:0;overflow-wrap:anywhere}
-        .orm-child{padding-inline-start:26px}
+        .orm-child{padding-inline-start:26px} :global([data-wcs="components-orders-orderactionsmenu"].orm-child){padding-inline-start:26px}
         .orm-empty{margin:0;padding:16px;font-size:var(--public-menu-description-size);color:var(--public-muted)}
         .orm-footer{display:flex;justify-content:space-between;gap:12px;
           padding:12px 18px;background:var(--public-lime-tint);
@@ -531,7 +550,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         }
         @media(max-width:279px){
           .orm-item,.orm-family-title{gap:6px;padding-inline:6px}
-          .orm-child{padding-inline-start:14px}
+          .orm-child{padding-inline-start:14px} :global([data-wcs="components-orders-orderactionsmenu"].orm-child){padding-inline-start:14px}
           .orm-section{padding-inline:10px}
           .orm-footer{flex-wrap:wrap;padding-inline:10px}
         }

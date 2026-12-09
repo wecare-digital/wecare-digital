@@ -92,7 +92,7 @@ export default function VaultLogs () {
               placeholder="8100640044"
               inputMode="tel"
             />
-            <Button variant="secondary" size="sm" onClick={ () => { void load( mobile ); } }>Apply</Button>
+            <Button data-wcs="components-workspace-service-vaultlogs" variant="secondary" size="sm" onClick={ () => { void load( mobile ); } }>Apply</Button>
           </div>
         </div>
       </div>
@@ -179,7 +179,7 @@ export default function VaultLogs () {
         .vl-filter label{display:block;margin:0 0 7px;font-size:13px;font-weight:700;color:var(--accent)}
         .vl-filter>div{display:flex;gap:8px}
         .vl-filter input{min-width:0;flex:1;min-height:44px;padding:0 12px;border:2px solid var(--border);border-radius:11px;font:inherit}
-        .vl-filter button{min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer}
+        .vl-filter button{min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer} .vl-filter :global(button[data-wcs="components-workspace-service-vaultlogs"]){min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer}
         .vl-alert,.vl-empty,.vl-loading,.vl-note{padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text-muted)}
         .vl-loading{display:flex;align-items:center;gap:8px}
         :global(.vl-table){min-width:1340px}
@@ -199,7 +199,7 @@ export default function VaultLogs () {
           .vl-filter{min-width:0}
           .vl-filter>div{min-width:0;align-items:stretch}
           .vl-filter input{font-size:16px;min-width:0}
-          .vl-filter button{flex:0 0 auto}
+          .vl-filter button{flex:0 0 auto} .vl-filter :global(button[data-wcs="components-workspace-service-vaultlogs"]){flex:0 0 auto}
           :global(.vl-table),:global(.vl-table tbody){display:block;min-width:0;width:100%}
           :global(.vl-table thead){display:none}
           :global(.vl-table tbody){display:grid;gap:12px}
@@ -209,7 +209,7 @@ export default function VaultLogs () {
         }
         @media(max-width:399px){
           .vl-filter>div{flex-direction:column}
-          .vl-filter button{width:100%}
+          .vl-filter button{width:100%} .vl-filter :global(button[data-wcs="components-workspace-service-vaultlogs"]){width:100%}
           :global(.vl-table td){grid-template-columns:1fr;gap:5px;overflow-wrap:anywhere}
         }
       `}</style>

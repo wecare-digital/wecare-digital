@@ -173,7 +173,7 @@ const TasksPage: React.FC<PageProps> = () => {
 
           <div className="tk-cards">
             { STATUSES.map( ( s ) => (
-              <Button variant="bare"
+              <Button data-wcs="pages-workspace-task-index" variant="bare"
                 key={ s.id }
                 className={ statusFilter === s.id ? 'tk-card tk-card-on' : 'tk-card' }
                 onClick={ () => setStatusFilter( statusFilter === s.id ? 'all' : s.id ) }
@@ -323,12 +323,16 @@ const TasksPage: React.FC<PageProps> = () => {
             display:flex;flex-direction:column;gap:2px;text-align:left;
             font-family:inherit;background:#fff;border:2px solid var(--border);
             border-radius:13px;padding:16px 18px;cursor:pointer;transition:all .2s ease;
+          } :global([data-wcs="pages-workspace-task-index"].tk-card){
+            display:flex;flex-direction:column;gap:2px;text-align:left;
+            font-family:inherit;background:#fff;border:2px solid var(--border);
+            border-radius:13px;padding:16px 18px;cursor:pointer;transition:all .2s ease;
           }
-          .tk-card:hover{border-color:var(--lime)}
+          .tk-card:hover{border-color:var(--lime)} :global([data-wcs="pages-workspace-task-index"].tk-card:hover){border-color:var(--lime)}
           /* Selected is one of our own states: lime fill, dark-green type. */
-          .tk-card-on{background:var(--lime);border-color:var(--lime)}
-          .tk-card-on .tk-card-l,.tk-card-on .tk-card-n{color:var(--accent)}
-          .tk-card-on .tk-card-h{color:var(--accent)}
+          .tk-card-on{background:var(--lime);border-color:var(--lime)} :global([data-wcs="pages-workspace-task-index"].tk-card-on){background:var(--lime);border-color:var(--lime)}
+          .tk-card-on .tk-card-l,.tk-card-on .tk-card-n{color:var(--accent)} :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-l, :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-n{color:var(--accent)}
+          .tk-card-on .tk-card-h{color:var(--accent)} :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-h{color:var(--accent)}
           .tk-card-n{font-size:var(--text-3xl);font-weight:700;color:#000;line-height:1.2}
           .tk-card-l{font-size:var(--h4);font-weight:600;color:rgba(0,0,0,.898)}
           .tk-card-h{font-size:var(--text-md);color:rgba(0,0,0,.54)}

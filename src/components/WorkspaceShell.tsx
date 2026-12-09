@@ -104,7 +104,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               aria-current={ currentPath === '/workspace' ? 'page' : undefined } aria-label="Workspace home">
               <HomeGlyph /><span>Workspace</span>
             </Link>
-            <Button variant="ghost" glyph={ false } className="workspace-action workspace-search"
+            <Button data-wcs="components-workspaceshell" variant="ghost" glyph={ false } className="workspace-action workspace-search"
               onClick={ openSearch } aria-label="Search workspace">
               <SearchGlyph /><span>Search</span><kbd>⌘K</kbd>
             </Button>
@@ -113,14 +113,14 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               <TasksGlyph /><span>Tasks</span>
             </Link>
             <div className="workspace-profile-wrap">
-              <Button variant={ profileOpen ? 'primary' : 'ghost' } glyph={ false } ref={ profileTrigger } className={ `workspace-action ${profileOpen ? 'active' : ''}` }
+              <Button data-wcs="components-workspaceshell" variant={ profileOpen ? 'primary' : 'ghost' } glyph={ false } ref={ profileTrigger } className={ `workspace-action ${profileOpen ? 'active' : ''}` }
                 aria-label="Profile" aria-expanded={ profileOpen } aria-controls={ profileOpen ? 'workspace-profile-panel' : undefined }
                 onClick={ () => setProfileOpen( value => !value ) }>
                 <PersonGlyph /><span>Profile</span>
               </Button>
               { profileOpen && (
                 <>
-                  <Button variant="bare" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
+                  <Button data-wcs="components-workspaceshell" variant="bare" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
                     onClick={ closeProfile } />
                   <section id="workspace-profile-panel" className="profile-menu" aria-label="Profile menu">
                     <div className="profile-identity" data-wc-no-translate="true">
@@ -129,7 +129,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                     </div>
                     <PushOptIn />
                     { onSignOut && (
-                      <Button variant="ghost" size="sm" className="profile-signout" onClick={ onSignOut }>
+                      <Button data-wcs="components-workspaceshell" variant="ghost" size="sm" className="profile-signout" onClick={ onSignOut }>
                         Sign out
                       </Button>
                     ) }
@@ -201,18 +201,50 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             font:600 var(--public-menu-row-size)/1.2 var(--font-sans,Inter,system-ui,sans-serif);
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
+          } :global([data-wcs="components-workspaceshell"].workspace-action){
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            min-width:0;
+            min-height:44px;
+            box-sizing:border-box;
+            text-decoration:none;
+            padding:9px 14px;
+            border:1px solid var(--public-hairline,#e5e7eb);
+            border-radius:12px;
+            background:#fff;
+            color:var(--public-brand-green,#1a1a1a);
+            font:600 var(--public-menu-row-size)/1.2 var(--font-sans,Inter,system-ui,sans-serif);
+            cursor:pointer;
+            -webkit-tap-highlight-color:transparent;
           }
-          .workspace-action[aria-current=page]{background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a1a1a)}
+          .workspace-action[aria-current=page]{background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a1a1a)} :global([data-wcs="components-workspaceshell"].workspace-action[aria-current=page]){background:var(--public-brand-lime,#d1f470);border-color:var(--public-brand-green,#1a1a1a)}
           .workspace-action:hover,.workspace-action.active{
+            border-color:var(--public-brand-lime,#d1f470);
+            background:#f8faf3;
+          } :global([data-wcs="components-workspaceshell"].workspace-action:hover), :global([data-wcs="components-workspaceshell"].workspace-action.active){
             border-color:var(--public-brand-lime,#d1f470);
             background:#f8faf3;
           }
           .workspace-action:focus-visible,.profile-signout:focus-visible{
             outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:2px;
+          } :global([data-wcs="components-workspaceshell"].workspace-action:focus-visible), :global([data-wcs="components-workspaceshell"].profile-signout:focus-visible){
+            outline:2px solid var(--public-brand-green,#1a1a1a);
+            outline-offset:2px;
           }
-          .workspace-search{min-width:min(280px,32vw);justify-content:flex-start}
+          .workspace-search{min-width:min(280px,32vw);justify-content:flex-start} :global([data-wcs="components-workspaceshell"].workspace-search){min-width:min(280px,32vw);justify-content:flex-start}
           .workspace-search kbd{
+            margin-inline-start:auto;
+            padding:2px 6px;
+            border:1px solid var(--public-hairline,#e5e7eb);
+            border-radius:6px;
+            background:#f8faf9;
+            color:var(--public-muted,#667085);
+            font:inherit;
+            font-size:11px;
+          } :global([data-wcs="components-workspaceshell"].workspace-search) kbd{
             margin-inline-start:auto;
             padding:2px 6px;
             border:1px solid var(--public-hairline,#e5e7eb);
@@ -223,7 +255,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             font-size:11px;
           }
           .workspace-profile-wrap{position:relative;display:inline-flex;min-width:0}
-          .profile-scrim{position:fixed;inset:0;z-index:1190;border:0;background:transparent;cursor:default}
+          .profile-scrim{position:fixed;inset:0;z-index:1190;border:0;background:transparent;cursor:default} :global([data-wcs="components-workspaceshell"].profile-scrim){position:fixed;inset:0;z-index:1190;border:0;background:transparent;cursor:default}
           .profile-menu{
             position:absolute;
             z-index:1200;
@@ -252,8 +284,18 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             font:600 var(--public-menu-row-size)/1.3 var(--font-sans,Inter,system-ui,sans-serif);
             text-align:start;
             cursor:pointer;
+          } :global([data-wcs="components-workspaceshell"].profile-signout){
+            width:100%;
+            padding:12px 16px;
+            border:0;
+            border-top:1px solid var(--public-hairline,#e5e7eb);
+            background:#fff;
+            color:var(--public-text,#111);
+            font:600 var(--public-menu-row-size)/1.3 var(--font-sans,Inter,system-ui,sans-serif);
+            text-align:start;
+            cursor:pointer;
           }
-          .profile-signout:hover{background:#f8faf3}
+          .profile-signout:hover{background:#f8faf3} :global([data-wcs="components-workspaceshell"].profile-signout:hover){background:#f8faf3}
 
           .workspace-main{
             width:100%;
@@ -336,9 +378,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               -webkit-overflow-scrolling:touch;
             }
             .workspace-action-inner::-webkit-scrollbar{display:none}
-            .workspace-action{flex:0 0 auto}
-            .workspace-search{min-width:0}
-            .workspace-search kbd{display:none}
+            .workspace-action{flex:0 0 auto} :global([data-wcs="components-workspaceshell"].workspace-action){flex:0 0 auto}
+            .workspace-search{min-width:0} :global([data-wcs="components-workspaceshell"].workspace-search){min-width:0}
+            .workspace-search kbd{display:none} :global([data-wcs="components-workspaceshell"].workspace-search) kbd{display:none}
             .workspace-content-frame{
               padding:
                 var(--public-mobile-hero-top,48px)
@@ -374,11 +416,11 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
           }
           @media(max-width:399px){
             .workspace-action-inner{gap:6px}
-            .workspace-action{padding:8px 10px}
+            .workspace-action{padding:8px 10px} :global([data-wcs="components-workspaceshell"].workspace-action){padding:8px 10px}
           }
           @media(max-width:279px){
             .workspace-action-inner{flex-wrap:wrap;overflow-x:visible}
-            .workspace-action{max-width:100%;white-space:normal}
+            .workspace-action{max-width:100%;white-space:normal} :global([data-wcs="components-workspaceshell"].workspace-action){max-width:100%;white-space:normal}
             .workspace-content-frame{
               padding-inline:
                 max(8px,env(safe-area-inset-left,0px))

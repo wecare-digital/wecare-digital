@@ -44,7 +44,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
   return (
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
       { ( !compact || !locked ) && <div className="identity-head">
-        <Button variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button>
+        <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button>
       </div> }
 
       <dl className="identity-rows">
@@ -100,7 +100,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }
             </span>
           </dd>
-          { !compact && <Button variant="secondary" className="public-auth-action" onClick={ onEditAddress } disabled={ locked }>Edit address</Button> }
+          { !compact && <Button data-wcs="components-checkoutidentitycard" variant="secondary" className="public-auth-action" onClick={ onEditAddress } disabled={ locked }>Edit address</Button> }
         </div> }
       </dl>
 
@@ -123,11 +123,11 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
         }
         @media(max-width:767px){
           .identity-row,.identity-address-row{grid-template-columns:1fr;gap:4px;padding:14px 0}
-          .identity-address-row button{justify-self:start;margin-top:6px}
+          .identity-address-row button{justify-self:start;margin-top:6px} .identity-address-row :global(button[data-wcs="components-checkoutidentitycard"]){justify-self:start;margin-top:6px}
         }
         .identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:minmax(75px,.4fr) minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:0}
-        .identity-compact .identity-address-row button{grid-column:2;justify-self:start;margin-top:4px}
-        @media(max-width:400px){.identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:1fr}.identity-compact .identity-address-row button{grid-column:1}}
+        .identity-compact .identity-address-row button{grid-column:2;justify-self:start;margin-top:4px} .identity-compact .identity-address-row :global(button[data-wcs="components-checkoutidentitycard"]){grid-column:2;justify-self:start;margin-top:4px}
+        @media(max-width:400px){.identity-compact .identity-row,.identity-compact .identity-address-row{grid-template-columns:1fr}.identity-compact .identity-address-row button{grid-column:1} .identity-compact .identity-address-row :global(button[data-wcs="components-checkoutidentitycard"]){grid-column:1}}
       `}</style>
     </section>
   );

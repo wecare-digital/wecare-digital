@@ -61,7 +61,7 @@ const PushOptIn: React.FC = () => {
             Get the notifications your team sends from Workspace on this device. Your device asks
             you to confirm, and you can turn them off in its settings at any time.
           </p>
-          <Button variant="secondary" onClick={ () => void turnOn() } disabled={ state === 'asking' }>
+          <Button data-wcs="components-pushoptin" variant="secondary" onClick={ () => void turnOn() } disabled={ state === 'asking' }>
             { state === 'asking' ? 'Waiting for your device…' : 'Turn on notifications' }
           </Button>
         </>
@@ -81,10 +81,14 @@ const PushOptIn: React.FC = () => {
           min-height:var(--tap-min);border:1px solid var(--border);border-radius:10px;
           background:var(--bg-secondary);color:var(--text);font:inherit;font-weight:650;
           padding:10px 14px;cursor:pointer;
+        } .push-optin :global(button[data-wcs="components-pushoptin"]){
+          min-height:var(--tap-min);border:1px solid var(--border);border-radius:10px;
+          background:var(--bg-secondary);color:var(--text);font:inherit;font-weight:650;
+          padding:10px 14px;cursor:pointer;
         }
-        .push-optin button:hover{border-color:var(--lime)}
-        .push-optin button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-        .push-optin button:disabled{cursor:progress;opacity:.7}
+        .push-optin button:hover{border-color:var(--lime)} .push-optin :global(button[data-wcs="components-pushoptin"]:hover){border-color:var(--lime)}
+        .push-optin button:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .push-optin :global(button[data-wcs="components-pushoptin"]:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+        .push-optin button:disabled{cursor:progress;opacity:.7} .push-optin :global(button[data-wcs="components-pushoptin"]:disabled){cursor:progress;opacity:.7}
       `}</style>
     </div>
   );

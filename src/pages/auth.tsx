@@ -374,7 +374,7 @@ const AuthPage: React.FC = () => {
                     onBlur={ event => {
                       if ( countryOpen && event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) closeCountryPicker();
                     } }>
-                    <Button variant="bare"
+                    <Button data-wcs="pages-auth" variant="bare"
                       ref={ countryTriggerRef }
                       className="country-trigger"
                       aria-haspopup="listbox"
@@ -414,7 +414,7 @@ const AuthPage: React.FC = () => {
                         ) }
                         <div id="auth-country-list" className="country-list" role="listbox" aria-label="Country code">
                           { countries.map( item => (
-                            <Button variant="bare"
+                            <Button data-wcs="pages-auth" variant="bare"
                               key={ item.code }
                               className="country-row"
                               role="option"
@@ -525,17 +525,17 @@ const AuthPage: React.FC = () => {
         .phone-control{position:relative;display:flex;align-items:stretch;width:100%;min-width:0;min-height:56px;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;background:transparent;box-shadow:none;transition:border-color .2s,box-shadow .2s}
         .phone-control:focus-within{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
         .country-picker{--public-hover-radius:6px;position:relative;display:flex;flex:0 0 auto;min-width:0}
-        .country-trigger{min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer}
-        .country-trigger[aria-expanded='true']{background:var(--public-lime-tint)}
+        .country-trigger{min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer} :global([data-wcs="pages-auth"].country-trigger){min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer}
+        .country-trigger[aria-expanded='true']{background:var(--public-lime-tint)} :global([data-wcs="pages-auth"].country-trigger[aria-expanded='true']){background:var(--public-lime-tint)}
         @media(hover:hover) and (pointer:fine){.country-trigger:not(:disabled):hover{background:var(--public-hover-surface)}}
         .country-arrow{display:grid;place-items:center;inline-size:30px;block-size:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink);flex:none}
         .country-arrow svg{display:block;flex:none}
-        .country-trigger[aria-expanded='true'] .country-arrow{transform:rotate(180deg)}
-        .country-trigger:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px;z-index:2}
+        .country-trigger[aria-expanded='true'] .country-arrow{transform:rotate(180deg)} :global([data-wcs="pages-auth"].country-trigger[aria-expanded='true']) .country-arrow{transform:rotate(180deg)}
+        .country-trigger:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px;z-index:2} :global([data-wcs="pages-auth"].country-trigger:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px;z-index:2}
         .phone-control>input,.code-control{min-width:0;width:100%;min-height:54px;padding:0 2px 0 14px;border:0;border-radius:0;background-color:transparent;color:var(--public-text);font:var(--public-body-weight) var(--public-body-size)/1.2 var(--font-sans);letter-spacing:var(--public-body-tracking);text-overflow:ellipsis;box-shadow:none;outline:0;-webkit-appearance:none;appearance:none}
         .phone-control>input::placeholder,.code-control::placeholder{color:var(--public-muted)}
         .phone-control>input:focus-visible,.code-control:focus-visible{outline:0}
-        .country-row:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .country-row:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} :global([data-wcs="pages-auth"].country-row:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .code-control{border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;box-shadow:none;transition:border-color .2s,box-shadow .2s}
         .code-control:focus{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
         .country-panel{position:fixed;z-index:1200;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;overflow:hidden;border:1px solid var(--public-hairline);border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);border-radius:var(--public-search-shell-radius);background:var(--public-bg);box-shadow:var(--public-picker-panel-shadow);overscroll-behavior:contain;padding:4px}
@@ -547,14 +547,14 @@ const AuthPage: React.FC = () => {
         .country-search input:focus::placeholder{opacity:0}
         @media (forced-colors: active){.country-search:focus-within{border-bottom-color:Highlight;outline:2px solid Highlight;outline-offset:-2px}}
         .country-list{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding:2px}
-        .country-row{width:100%;box-sizing:border-box;min-height:48px;padding:10px 10px;border:0;border-inline-start:2px solid transparent;border-radius:var(--public-hover-radius);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.3 var(--font-sans);touch-action:manipulation;cursor:pointer}
-        .country-row>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
-        .country-row>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
+        .country-row{width:100%;box-sizing:border-box;min-height:48px;padding:10px 10px;border:0;border-inline-start:2px solid transparent;border-radius:var(--public-hover-radius);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.3 var(--font-sans);touch-action:manipulation;cursor:pointer} :global([data-wcs="pages-auth"].country-row){width:100%;box-sizing:border-box;min-height:48px;padding:10px 10px;border:0;border-inline-start:2px solid transparent;border-radius:var(--public-hover-radius);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.3 var(--font-sans);touch-action:manipulation;cursor:pointer}
+        .country-row>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal} :global([data-wcs="pages-auth"].country-row)>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
+        .country-row>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums} :global([data-wcs="pages-auth"].country-row)>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
         .auth-code-help{position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         .auth-country-count{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .country-empty{margin:0;padding:18px 14px;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
         @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)}}
-        .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}
+        .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700} :global([data-wcs="pages-auth"].country-row[aria-selected='true']){background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}
         @media(forced-colors:active){.country-row[aria-selected='true']{border-inline-start-color:Highlight}}
         /* Shared action treatment for Sign in, Verify, Resend and Edit on all viewports. */
         .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:22px;width:100%}
@@ -562,11 +562,11 @@ const AuthPage: React.FC = () => {
          @media(max-width:767px){
           .auth-label{font-size:var(--public-mobile-card-size)}
           .phone-control{min-height:54px}
-          .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)}
+          .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)} :global([data-wcs="pages-auth"].country-trigger){min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)}
           .phone-control>input{min-height:52px;padding:0 2px 0 12px;font-size:var(--public-mobile-form-font-size)}
           .code-control{min-height:52px;padding:0 2px;border-radius:0;font-size:var(--public-mobile-form-font-size)}
           .country-search input{min-height:48px;font-size:var(--public-mobile-form-font-size)}
-          .country-row{min-height:48px;padding:10px;font-size:var(--public-mobile-form-font-size)}
+          .country-row{min-height:48px;padding:10px;font-size:var(--public-mobile-form-font-size)} :global([data-wcs="pages-auth"].country-row){min-height:48px;padding:10px;font-size:var(--public-mobile-form-font-size)}
         }
         @media(max-width:480px){
           .auth-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
@@ -577,7 +577,7 @@ const AuthPage: React.FC = () => {
           .country-trigger{min-width:74px;padding-inline-end:8px;gap:6px}
           .auth-actions{grid-template-columns:minmax(0,1fr)}
           .phone-control>input{padding-inline-start:10px}
-          .country-row{gap:6px;padding-inline:6px}
+          .country-row{gap:6px;padding-inline:6px} :global([data-wcs="pages-auth"].country-row){gap:6px;padding-inline:6px}
           .country-search input{padding-inline:4px}
         }
         @media(max-width:279px){

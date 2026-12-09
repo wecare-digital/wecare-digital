@@ -151,7 +151,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
-          { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <Button variant="bare" className="nc-compare-action" onClick={ () => { void compare( target ); } }>Try again</Button> }
+          { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <Button data-wcs="components-vayulokcompare" variant="bare" className="nc-compare-action" onClick={ () => { void compare( target ); } }>Try again</Button> }
           </div>
           { result && <div className="nc-compare-result" role="group" aria-label={ result.place.name + ' comparison readings' }><h3 className="nc-compare-result-name">{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', result.reading.weather?.condition ].filter( Boolean ).join( ' · ' ) }</p></div> }
         </section>
@@ -170,10 +170,10 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-search{position:relative;min-width:0}
         input{width:100%;min-width:0;min-height:48px;padding:8px 0;border:0;border-bottom:2px solid var(--public-search-underline);background:transparent;color:var(--public-body);font:inherit;box-sizing:border-box}
         .nc-compare-options{position:absolute;z-index:5;top:100%;left:0;right:0;max-height:260px;overflow:auto;background:var(--public-bg);box-shadow:0 8px 24px #173c1920;list-style:none;margin:0;padding:6px}
-        .nc-compare-options button{width:100%;text-align:left;min-height:44px;background:transparent;border:0;color:var(--public-body);font:inherit;cursor:pointer;padding:8px 12px}
-        .nc-compare-options button:hover,.nc-compare-options button:focus-visible{background:var(--public-brand-lime)}
-        .nc-compare-action{min-height:44px;margin:14px 0;border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer}
-        .nc-compare-action:disabled{opacity:.5;cursor:default}
+        .nc-compare-options button{width:100%;text-align:left;min-height:44px;background:transparent;border:0;color:var(--public-body);font:inherit;cursor:pointer;padding:8px 12px} .nc-compare-options :global(button[data-wcs="components-vayulokcompare"]){width:100%;text-align:left;min-height:44px;background:transparent;border:0;color:var(--public-body);font:inherit;cursor:pointer;padding:8px 12px}
+        .nc-compare-options button:hover,.nc-compare-options button:focus-visible{background:var(--public-brand-lime)} .nc-compare-options :global(button[data-wcs="components-vayulokcompare"]:hover), .nc-compare-options :global(button[data-wcs="components-vayulokcompare"]:focus-visible){background:var(--public-brand-lime)}
+        .nc-compare-action{min-height:44px;margin:14px 0;border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer} :global([data-wcs="components-vayulokcompare"].nc-compare-action){min-height:44px;margin:14px 0;border:0;border-radius:var(--public-control-radius);background:var(--public-brand-lime);color:var(--public-brand-green);padding:8px 20px;font:inherit;font-weight:600;cursor:pointer}
+        .nc-compare-action:disabled{opacity:.5;cursor:default} :global([data-wcs="components-vayulokcompare"].nc-compare-action:disabled){opacity:.5;cursor:default}
         :is(button,input):focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
         dl,dd{margin:0}dl>div{padding:10px 0;border-bottom:1px solid var(--public-hairline)}
         dl>div:first-child dd{font-size:32px;line-height:1.2;font-weight:700;color:var(--public-brand-green)}
@@ -206,7 +206,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         .nc-compare-credit{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px;font-size:12px;color:var(--public-muted)}
         .nc-compare-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         @media(forced-colors:active){.nc-compare-search-field input[type=search]:focus{outline:2px solid Highlight}.nc-compare-options li[aria-selected=true]{outline:2px solid Highlight}}
-        .nc-compare-action{font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}.nc-compare-attribution:empty{display:none}.nc-compare-credit>span{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap}
+        .nc-compare-action{font-size:15px;margin:10px 0 0} :global([data-wcs="components-vayulokcompare"].nc-compare-action){font-size:15px;margin:10px 0 0}.nc-compare-status{margin:8px 0 0}.nc-compare-attribution{grid-column:1/-1;min-width:0;margin-top:-6px}.nc-compare-attribution:empty{display:none}.nc-compare-credit>span{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap}
         .nc-compare-pair dl{margin-top:12px}.nc-compare-pair>section h3.nc-compare-result-name{margin:0 0 12px}
         .nc-compare>p{grid-column:1/-1;color:#536259}
         @media(max-width:900px){.nc-compare{grid-template-columns:minmax(0,1fr);gap:13px}}

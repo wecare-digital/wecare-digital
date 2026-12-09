@@ -97,7 +97,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         ) ) }
       </span>
       { words.length > 1 && (
-        <Button variant="bare"
+        <Button data-wcs="components-rotatingpill" variant="bare"
           className="rp-toggle"
           aria-label="Pause headline animation"
           aria-pressed={ paused }
@@ -121,8 +121,8 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         }
         /* The existing pill is the hit area. No separate text, icon or row. */
         .rp-mark.is-interactive{min-height:44px;min-width:min(44px,100%)}
-        .rp-toggle{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
-        .rp-toggle:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+        .rp-toggle{position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation} :global([data-wcs="components-rotatingpill"].rp-toggle){position:absolute;inset:0;z-index:2;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
+        .rp-toggle:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px} :global([data-wcs="components-rotatingpill"].rp-toggle:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px}
         @media(forced-colors:active){.rp-toggle:focus-visible{outline-color:Highlight}}
         .rp-mark::before{
           content:'';position:absolute;inset:0;background:#fff;border-radius:inherit;

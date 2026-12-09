@@ -191,9 +191,9 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
                 <div className="controls-row">
                   <div className="filter-tabs">
-                    <Button variant={ directionFilter === 'all' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ calls.length })</Button>
-                    <Button variant={ directionFilter === 'inbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>In ({ inboundCount })</Button>
-                    <Button variant={ directionFilter === 'outbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>Out ({ outboundCount })</Button>
+                    <Button data-wcs="components-workspace-channels-voice" variant={ directionFilter === 'all' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ calls.length })</Button>
+                    <Button data-wcs="components-workspace-channels-voice" variant={ directionFilter === 'inbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>In ({ inboundCount })</Button>
+                    <Button data-wcs="components-workspace-channels-voice" variant={ directionFilter === 'outbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>Out ({ outboundCount })</Button>
                   </div>
                   <WorkspaceSearchField label="Search calls" value={ searchQuery } onChange={ setSearchQuery } className="v-search" />
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
@@ -237,7 +237,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             {/* ===== MODALS ===== */ }
             <Modal isOpen={ !!( showCallModal ) } onClose={ () => setShowCallModal( false ) } title="Make Voice Call (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowCallModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleMakeCall } loading={ calling } disabled={ !callPhone }>Call</Button></> }>
               { feedback }
-              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" /><Button size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
+              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" /><Button data-wcs="components-workspace-channels-voice" size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
               <div className="form-group"><label>Message (TTS)</label><textarea value={ callMessage } onChange={ e => setCallMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>
             </Modal>
 
@@ -245,8 +245,8 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               { feedback }
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Voice Message (TTS) *</label><textarea value={ campaignMessage } onChange={ e => setCampaignMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>
-              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button size="sm" variant="secondary" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
-                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <Button variant="bare" onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</Button></span> : null; } ) }</div> ) }
+              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button data-wcs="components-workspace-channels-voice" size="sm" variant="secondary" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
+                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <Button data-wcs="components-workspace-channels-voice" variant="bare" onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</Button></span> : null; } ) }</div> ) }
               </div>
             </Modal>
 
@@ -269,8 +269,8 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .region-badge { background: #f3f4f6; color: var(--text-muted); padding: 3px 8px; border-radius: 4px; font-size: var(--text-xs); }
         .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
         .filter-tabs { display: flex; gap: 4px; }
-        .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
-        .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); }
+        .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; } .filter-tabs :global(button[data-wcs="components-workspace-channels-voice"]){ padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
+        .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); } .filter-tabs :global(button[data-wcs="components-workspace-channels-voice"].active){ background: var(--lime); color: var(--accent); border-color: var(--accent); }
         .v-search { width: min(100%, 320px); }
 
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
@@ -295,12 +295,12 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); }
         .input-row { display: flex; gap: 6px; }
         .input-row input { flex: 1; }
-        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
-        .pick-btn:hover { background: var(--bg-secondary); }
-        .pick-btn.full-w { width: 100%; }
+        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; } :global([data-wcs="components-workspace-channels-voice"].pick-btn){ padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
+        .pick-btn:hover { background: var(--bg-secondary); } :global([data-wcs="components-workspace-channels-voice"].pick-btn:hover){ background: var(--bg-secondary); }
+        .pick-btn.full-w { width: 100%; } :global([data-wcs="components-workspace-channels-voice"].pick-btn.full-w){ width: 100%; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
-        .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
+        .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; } .tag :global(button[data-wcs="components-workspace-channels-voice"]){ background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
         .contact-picker { max-width: 360px; }
         .contact-search { width:100%; margin-bottom:10px; }
         .contact-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
@@ -323,9 +323,9 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         }
         @media (max-width: 480px) {
           .tab-header-actions { width: 100%; }
-          .tab-header-actions button { flex: 1; }
+          .tab-header-actions button { flex: 1; } .tab-header-actions :global(button[data-wcs="components-workspace-channels-voice"]){ flex: 1; }
           .filter-tabs { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
-          .filter-tabs button { flex-shrink: 0; }
+          .filter-tabs button { flex-shrink: 0; } .filter-tabs :global(button[data-wcs="components-workspace-channels-voice"]){ flex-shrink: 0; }
         }
       `}</style>
     </>

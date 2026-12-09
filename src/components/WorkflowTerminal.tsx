@@ -663,7 +663,7 @@ const WorkflowTerminal: React.FC = () => {
           and no layout shifts when it arrives: .wt-bar already reserves 64px of right padding
           for its footprint. */}
       { run && (
-        <IconButton size="sm"
+        <IconButton data-wcs="components-workflowterminal" size="sm"
           className={ `wt-play ${paused ? 'is-paused' : ''}`.trim() }
           onClick={ togglePlay }
           ariaLabel={ paused ? 'Play the illustration of a customer request' : 'Pause the illustration of a customer request' }
@@ -844,6 +844,15 @@ const WorkflowTerminal: React.FC = () => {
           border-top-right-radius:14px;
           box-shadow:inset 0 -2px 0 transparent;
           transition:background .2s cubic-bezier(.33,0,.24,1),color .2s cubic-bezier(.33,0,.24,1),box-shadow .2s cubic-bezier(.33,0,.24,1);
+        } :global([data-wcs="components-workflowterminal"].wt-play){
+          position:absolute;top:0;right:0;z-index:3;height:47px;width:52px;box-sizing:border-box;
+          display:inline-flex;align-items:center;justify-content:center;
+          padding:0;margin:0;border:0;background:transparent;
+          color:#f0a818;font-size:15px;
+          cursor:pointer;
+          border-top-right-radius:14px;
+          box-shadow:inset 0 -2px 0 transparent;
+          transition:background .2s cubic-bezier(.33,0,.24,1),color .2s cubic-bezier(.33,0,.24,1),box-shadow .2s cubic-bezier(.33,0,.24,1);
         }
         /* Same interaction language on desktop and mobile: the control gets a lime rail
            underneath instead of relying only on a tinted rectangle. Desktop keeps the compact
@@ -853,12 +862,16 @@ const WorkflowTerminal: React.FC = () => {
           background:rgba(209,244,112,.08);
           color:#d1f470;
           box-shadow:inset 0 -2px 0 #d1f470;
+        } :global([data-wcs="components-workflowterminal"].wt-play:hover), :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
+          background:rgba(209,244,112,.08);
+          color:#d1f470;
+          box-shadow:inset 0 -2px 0 #d1f470;
         }
-        .wt-play.is-paused{color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
-        .wt-play.is-paused:hover,.wt-play.is-paused:focus-visible{color:#d1f470}
+        .wt-play.is-paused{color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)} :global([data-wcs="components-workflowterminal"].wt-play.is-paused){color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
+        .wt-play.is-paused:hover,.wt-play.is-paused:focus-visible{color:#d1f470} :global([data-wcs="components-workflowterminal"].wt-play.is-paused:hover), :global([data-wcs="components-workflowterminal"].wt-play.is-paused:focus-visible){color:#d1f470}
         /* A real focus ring. The bar is dark, so the lime the rest of the site uses for focus
            reads clearly against it. */
-        .wt-play:focus-visible{outline:2px solid #d1f470;outline-offset:-2px}
+        .wt-play:focus-visible{outline:2px solid #d1f470;outline-offset:-2px} :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){outline:2px solid #d1f470;outline-offset:-2px}
         /* The cropped 680-unit viewBox contains 560 units of artwork in height.
            At 1.2em the visible glyph is approximately the adjacent text size. */
         .wt-play-icon{display:block;width:1.2em;height:1.2em;flex:0 0 1.2em;fill:currentColor}
@@ -1173,8 +1186,21 @@ const WorkflowTerminal: React.FC = () => {
             background:transparent;
             border-left:0;
             box-shadow:inset 0 -2px 0 transparent;
+          } :global([data-wcs="components-workflowterminal"].wt-play){
+            top:0;left:auto;right:0;
+            width:52px;height:47px;font-size:clamp(15px,4.5vw,17px);
+            justify-content:center;
+            padding:0;
+            border-radius:0 12px 0 0;
+            background:transparent;
+            border-left:0;
+            box-shadow:inset 0 -2px 0 transparent;
           }
           .wt-play:hover{
+            background:rgba(209,244,112,.08);
+            color:#d1f470;
+            box-shadow:inset 0 -2px 0 #d1f470;
+          } :global([data-wcs="components-workflowterminal"].wt-play:hover){
             background:rgba(209,244,112,.08);
             color:#d1f470;
             box-shadow:inset 0 -2px 0 #d1f470;
@@ -1185,8 +1211,14 @@ const WorkflowTerminal: React.FC = () => {
             outline:2px solid #d1f470;
             outline-offset:-2px;
             box-shadow:inset 0 -2px 0 #d1f470;
+          } :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
+            background:rgba(209,244,112,.08);
+            color:#d1f470;
+            outline:2px solid #d1f470;
+            outline-offset:-2px;
+            box-shadow:inset 0 -2px 0 #d1f470;
           }
-          .wt-play.is-paused{box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
+          .wt-play.is-paused{box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)} :global([data-wcs="components-workflowterminal"].wt-play.is-paused){box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
 
           /* Keep phone typography at the high readable side. Long machine syntax already owns
              horizontal scrolling inside the request/code blocks, so it does not need to be
@@ -1239,7 +1271,7 @@ const WorkflowTerminal: React.FC = () => {
           .wt-state-dot{display:none}
           .wt-foot-progress{flex-basis:100%;order:3}
           .wt-bar-title{font-size:14px}
-          .wt-play{width:52px;padding-inline:0;font-size:14px}
+          .wt-play{width:52px;padding-inline:0;font-size:14px} :global([data-wcs="components-workflowterminal"].wt-play){width:52px;padding-inline:0;font-size:14px}
         }
 
         /* Reduced motion starts on the finished state with the loop paused, so by default this

@@ -948,9 +948,9 @@ const SupportWidget: React.FC = () => {
            same tint marks the ACTIVE ROW inside the panel, so using it on the trigger as well
            meant one colour saying two different things a few pixels apart. The chip now
            signals only real state - focus, and busy. */
-        .wc-chip{position:relative;display:inline-flex;align-items:center;flex:1 1 auto;box-sizing:border-box;height:auto;min-height:44px;min-width:56px;max-inline-size:100%;justify-content:center;padding:5px 9px 5px 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
+        .wc-chip{position:relative;display:inline-flex;align-items:center;flex:1 1 auto;box-sizing:border-box;height:auto;min-height:44px;min-width:56px;max-inline-size:100%;justify-content:center;padding:5px 9px 5px 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s} :global([data-wcs="components-supportwidget"].wc-chip){position:relative;display:inline-flex;align-items:center;flex:1 1 auto;box-sizing:border-box;height:auto;min-height:44px;min-width:56px;max-inline-size:100%;justify-content:center;padding:5px 9px 5px 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
         .wc-chip-label{flex:0 0 auto;white-space:nowrap;line-height:1.25;text-align:center}
-        .wc-chip[aria-disabled='true']{cursor:progress}
+        .wc-chip[aria-disabled='true']{cursor:progress} :global([data-wcs="components-supportwidget"].wc-chip[aria-disabled='true']){cursor:progress}
         /* FOCUS IS A RING, NEVER A FILL, and that is a cross-browser correctness fix rather
            than a preference.
            This rule used to add background:rgba(209,244,112,.38) as well. On Windows Chrome
@@ -966,13 +966,13 @@ const SupportWidget: React.FC = () => {
            Two changes make it robust rather than dependent on that resolution: the fill is
            gone, so the worst case is a legible focus ring instead of a state that reads as
            "selected", and focus is only returned when the panel was closed by keyboard. */
-        .wc-chip:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:2px}
+        .wc-chip:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:2px} :global([data-wcs="components-supportwidget"].wc-chip:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:2px}
         /* margin-inline-start, so the chevron sits after the label in either direction. The
            two borders are NOT logical on purpose: rotated 45deg they form a chevron pointing
            DOWN, which is an orientation rather than a side, and mirroring it would point it
            down-left for no reason. */
         .wc-arw{flex:0 0 6px;width:6px;height:6px;box-sizing:border-box;border-right:2px solid var(--public-nav-arrow);border-bottom:2px solid var(--public-nav-arrow);transform:translateY(-2px) rotate(45deg);margin-inline-start:7px;transition:transform .2s}
-        .wc-chip[aria-expanded='true'] .wc-arw{transform:translateY(1px) rotate(225deg)}
+        .wc-chip[aria-expanded='true'] .wc-arw{transform:translateY(1px) rotate(225deg)} :global([data-wcs="components-supportwidget"].wc-chip[aria-expanded='true']) .wc-arw{transform:translateY(1px) rotate(225deg)}
 
         /* ===== THE SEARCH PANEL =====
            210px, and the width is the point: it is narrow enough to sit inside a 280px folded
@@ -1037,23 +1037,23 @@ const SupportWidget: React.FC = () => {
            which also makes the panel's height predictable at 5 rows plus the search field. */
         /* text-align:start, not left: a language row holds a native name, and in Arabic or
            Urdu that name has to begin at the reader's starting edge. */
-        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a);text-align:start;cursor:pointer;transition:background-color .12s}
+        .wc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a);text-align:start;cursor:pointer;transition:background-color .12s} :global([data-wcs="components-supportwidget"].wc-row){display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;width:100%;min-height:var(--public-picker-option-height);padding:10px 8px;border:0;border-radius:var(--public-picker-option-radius);background:transparent;font-family:inherit;font-size:16px;font-weight:600;color:var(--public-text,#1a1a1a);text-align:start;cursor:pointer;transition:background-color .12s}
         /* is-active is the keyboard/pointer highlight; is-on is the language currently
            showing. Solid lime for the current one, tint for the highlight - the same pairing
            as the header menu, where active==hover was itself a defect that had to be fixed. */
-        .wc-row.is-active{background:var(--public-brand-lime);outline:1px solid var(--public-control-focus);outline-offset:-2px}
-        .wc-row.is-on{background:var(--public-brand-lime)}
-        .wc-row:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:-3px}
+        .wc-row.is-active{background:var(--public-brand-lime);outline:1px solid var(--public-control-focus);outline-offset:-2px} :global([data-wcs="components-supportwidget"].wc-row.is-active){background:var(--public-brand-lime);outline:1px solid var(--public-control-focus);outline-offset:-2px}
+        .wc-row.is-on{background:var(--public-brand-lime)} :global([data-wcs="components-supportwidget"].wc-row.is-on){background:var(--public-brand-lime)}
+        .wc-row:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:-3px} :global([data-wcs="components-supportwidget"].wc-row:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:-3px}
         .wc-row-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .wc-row-code{flex:0 0 auto;font-size:var(--public-meta-size);font-weight:700;letter-spacing:.03em;color:var(--public-brand-green);opacity:.8}
-        .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1}
+        .wc-row.is-on .wc-row-code{color:var(--public-brand-green);opacity:1} :global([data-wcs="components-supportwidget"].wc-row.is-on) .wc-row-code{color:var(--public-brand-green);opacity:1}
 
         .wc-empty,.wc-more{margin:0;padding:8px 12px;font-size:var(--public-meta-size);font-weight:600;color:var(--public-muted);background:var(--public-bg);overflow-wrap:anywhere}
         .wc-more{flex-shrink:0;border-top:1px solid var(--public-hairline)}
 
         /* Keep the busy control focusable, and distinguish real translation
            from completion. No opacity pulse, shadow animation, or fake percentage. */
-        .wc-chip.is-busy{background:var(--public-form-active-surface);cursor:progress}
+        .wc-chip.is-busy{background:var(--public-form-active-surface);cursor:progress} :global([data-wcs="components-supportwidget"].wc-chip.is-busy){background:var(--public-form-active-surface);cursor:progress}
         .wc-sweep{position:absolute;bottom:2px;left:calc(50% - 12px);width:24px;height:2px;background:var(--public-forest-ink);transform-origin:center;pointer-events:none;animation:wc-sweep 1.1s ease-in-out infinite}
         @keyframes wc-sweep{0%,100%{transform:scaleX(.35)}50%{transform:scaleX(1)}}
         @media(prefers-reduced-motion:no-preference){.wc-panel{animation:wc-panel-in var(--public-form-motion) both}}
@@ -1085,7 +1085,7 @@ const SupportWidget: React.FC = () => {
           .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
           .wc-pill{padding:3px;gap:0}
           /* Keep the compact code and the 44px touch target. */
-          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px}
+          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px} :global([data-wcs="components-supportwidget"].wc-chip){min-width:44px;padding:5px 8px;font-size:16px}
           .wc-arw{display:none}
           .wc-sep{height:22px}
         }
@@ -1132,7 +1132,7 @@ const SupportWidget: React.FC = () => {
             a JSX comment placed inside `cond && ( ... )` is a second expression where only
             one is allowed, and Turbopack reports it as a parse error on the line after it. */}
         { canTranslate && (
-          <Button variant="bare"
+          <Button data-wcs="components-supportwidget" variant="bare"
             ref={ chipRef }
             className={ `wc-chip ${busy ? 'is-busy' : ''}`.trim() }
             aria-disabled={ busy }
@@ -1213,7 +1213,7 @@ const SupportWidget: React.FC = () => {
           <div className="wc-sr" role="status" aria-live="polite" aria-atomic="true">{ hits.length } { hits.length === 1 ? 'language' : 'languages' } found</div>
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
             { hits.slice( 0, MAX_ROWS ).map( ( lang, index ) => (
-              <Button variant="bare"
+              <Button data-wcs="components-supportwidget" variant="bare"
                 key={ lang.code }
                 id={ `wc-lang-${lang.code}` }
                 role="option" data-public-picker-option=""

@@ -159,7 +159,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         onBlur={ () => setFocusedAction( null ) }>
         <section className="contribute" aria-labelledby="ps-contribute-heading">
             <h2 className="ps-sr-only" id="ps-contribute-heading">Contribute</h2>
-            <Button variant="bare"
+            <Button data-wcs="components-publicshare" variant="bare"
               ref={ contributeTriggerRef }
               className="ps-action ps-contribute" data-public-dock-action="contribute" data-public-ui=""
               aria-label="Contribute"
@@ -179,7 +179,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
 
-        <Button variant="bare"
+        <Button data-wcs="components-publicshare" variant="bare"
           ref={ shareTriggerRef }
           className="ps-action ps-share-trigger" data-public-dock-action="share" data-public-ui=""
           aria-label={ label === 'Share' ? 'Share this page' : label }
@@ -253,7 +253,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           </a>
 
           { canNativeShare && (
-            <Button variant="bare"
+            <Button data-wcs="components-publicshare" variant="bare"
               className="ps-menu-item"
               onClick={ onNativeShare }
             >
@@ -269,7 +269,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           ) }
 
           { canCopy && (
-            <Button variant="bare"
+            <Button data-wcs="components-publicshare" variant="bare"
               className="ps-menu-item"
               onClick={ onCopy }
             >
@@ -319,20 +319,28 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
           cursor:pointer;text-decoration:none;
           transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
+        } :global([data-wcs="components-publicshare"].ps-action){
+          position:relative;width:48px;height:48px;box-sizing:border-box;border-radius:50%;
+          color:var(--public-brand-green);
+          display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;
+          cursor:pointer;text-decoration:none;
+          transition:background-color .18s,border-color .18s,transform .18s,translate .18s,box-shadow .18s;
         }
         /* The shared dock action role owns surface, border and focus in every state. */
         /* Keep the existing icon entrance sequence. */
         @media(prefers-reduced-motion:no-preference){
           .public-share .ps-kicker[data-home-motion-in],.public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
-          .public-share .ps-action[data-home-motion-in],.public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .public-share .ps-action[data-home-motion-in],.public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards} .public-share :global([data-wcs="components-publicshare"].ps-action[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-action){animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
           .public-share .ps-subscribe[data-home-motion-in],.public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
-          .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s}
+          .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s} .public-share :global([data-wcs="components-publicshare"].ps-share-trigger[data-home-motion-in]), .public-share[data-public-motion-in] :global([data-wcs="components-publicshare"].ps-share-trigger){animation-delay:.36s}
           @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
           @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
         }
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.ps-action:hover{translate:0 -2px}}
-        .ps-action:active{transform:translateY(0);translate:none}
+        .ps-action:active{transform:translateY(0);translate:none} :global([data-wcs="components-publicshare"].ps-action:active){transform:translateY(0);translate:none}
         .ps-menu-item:focus-visible{
+          outline:3px solid var(--public-control-focus);outline-offset:3px;
+        } :global([data-wcs="components-publicshare"].ps-menu-item:focus-visible){
           outline:3px solid var(--public-control-focus);outline-offset:3px;
         }
         /* Decorative vectors never expose ligature words when webfonts are blocked
@@ -383,9 +391,15 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           padding:7px 10px;border:0;border-radius:12px;background:#fff;color:var(--public-brand-green);
           text-decoration:none;cursor:pointer;text-align:start;box-sizing:border-box;
           font:inherit;
+        } :global([data-wcs="components-publicshare"].ps-menu-item){
+          width:100%;min-height:56px;display:grid;
+          grid-template-columns:38px minmax(0,1fr) 20px;gap:10px;align-items:center;
+          padding:7px 10px;border:0;border-radius:12px;background:#fff;color:var(--public-brand-green);
+          text-decoration:none;cursor:pointer;text-align:start;box-sizing:border-box;
+          font:inherit;
         }
-        .ps-menu-item:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
-        .ps-menu-item:disabled{opacity:.55;cursor:default}
+        .ps-menu-item:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)} :global([data-wcs="components-publicshare"].ps-menu-item:hover){background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
+        .ps-menu-item:disabled{opacity:.55;cursor:default} :global([data-wcs="components-publicshare"].ps-menu-item:disabled){opacity:.55;cursor:default}
         /* The Contribute Checkout action retains the approved dock layout.
            Authentication and any future payment request belong to Orders. */
         .ps-menu-icon{
@@ -432,7 +446,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         @media(forced-colors:active){.ps-menu-item:focus-visible{outline-color:Highlight}.ps-tip{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
         @media(prefers-reduced-motion:reduce){
           .ps-action,.ps-tip{transition:none}
-          .ps-action:hover{transform:none;box-shadow:none}
+          .ps-action:hover{transform:none;box-shadow:none} :global([data-wcs="components-publicshare"].ps-action:hover){transform:none;box-shadow:none}
         }
       `}</style>
       <style jsx global>{`

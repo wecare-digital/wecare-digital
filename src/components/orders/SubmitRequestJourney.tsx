@@ -509,8 +509,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
-        { unavailable && <Button variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }
-        <Button variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</Button>
+        { unavailable && <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }
+        <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</Button>
       </section> }
       <style jsx>{ `
         .sr-journey{width:100%;max-width:var(--public-task-measure);min-width:0;margin:0}
@@ -518,7 +518,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
         .sr-journey-loading h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);margin:0 0 12px}
         .sr-journey-loading p{color:var(--public-body);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
         .sr-journey-alert{margin:0 0 12px;padding-block:10px;padding-inline:12px;border-inline-start:4px solid #b42318;border-radius:8px;background:#fef3f2;color:#7a271a;font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
-        .sr-journey-action{width:100%;margin-top:10px}
+        .sr-journey-action{width:100%;margin-top:10px} :global([data-wcs="components-orders-submitrequestjourney"].sr-journey-action){width:100%;margin-top:10px}
         @media(max-width:767px){.sr-journey-loading h2{font-size:var(--public-mobile-section-size)}}
       ` }</style>
     </div>

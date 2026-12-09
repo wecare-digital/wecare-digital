@@ -252,13 +252,13 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         </label>
         { local && <p className="vc-help">{ local.name } · { ( local.size / 1024 ).toFixed( 1 ) } KB · local preview</p> }
         <div className="vc-actions">
-          <Button variant="secondary" size="md" glyph={ false } className="vc-btn vc-primary" disabled={ !customer || !local || busy || uploadBlocked } onClick={ () => void upload() }>{ busy ? 'Checking…' : 'Upload & verify private file' }</Button>
-          <Button variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Reload saved files</Button>
+          <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn vc-primary" disabled={ !customer || !local || busy || uploadBlocked } onClick={ () => void upload() }>{ busy ? 'Checking…' : 'Upload & verify private file' }</Button>
+          <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Reload saved files</Button>
         </div>
         { uploadBlocked && (
           <div className="vc-recovery">
             <p>Previous upload requires verification{ pending ? ` · ${ pending }` : '. Registration result is unknown; inspect Log before another upload.' }</p>
-            { pending && <Button variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void recoverUpload() }>Confirm existing upload</Button> }
+            { pending && <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void recoverUpload() }>Confirm existing upload</Button> }
           </div>
         ) }
         { customer && (
@@ -270,7 +270,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
                 <strong>{ file.originalFilename || file.displayName }</strong>
                 <span className="vc-meta">{ file.accessState || 'Unverified' } · { file.status } · { when( file.createdAt ) }</span>
                 <code>{ file.fileId }</code>
-                <Button variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void chooseFile( file ) }>{ selected?.fileId === file.fileId ? 'Refresh file preview' : 'Select & preview file' }</Button>
+                <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void chooseFile( file ) }>{ selected?.fileId === file.fileId ? 'Refresh file preview' : 'Select & preview file' }</Button>
               </article>
             ) ) }
           </div>
@@ -289,8 +289,8 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
           </div>
         ) }
         <div className="vc-actions">
-          <Button variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void loadQuote().catch( e => setNotice( e.message ) ) }>Refresh live quote</Button>
-          <Button variant="secondary" size="md" glyph={ false } className="vc-btn vc-primary" disabled={ busy || !canPay || !quote } onClick={ () => void payment() }>Review &amp; send payment template</Button>
+          <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn" disabled={ busy } onClick={ () => void loadQuote().catch( e => setNotice( e.message ) ) }>Refresh live quote</Button>
+          <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="md" glyph={ false } className="vc-btn vc-primary" disabled={ busy || !canPay || !quote } onClick={ () => void payment() }>Review &amp; send payment template</Button>
         </div>
         { selected && !canPay && (
           <p className="vc-help">{ !payable ? vaultPaymentBlockMessage( vaultPaymentBlock( selected, payBlocked ) ) : 'Waiting for the selected file preview. If it fails, refresh the file preview before reviewing payment.' }</p>
@@ -309,9 +309,9 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         .vc-field input{ width:100%; min-width:0; box-sizing:border-box; min-height:var(--tap-min,44px); padding:10px 12px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; }
         .vc-help{ font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); margin:0; }
         .vc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-        .vc-btn{ min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
-        .vc-btn:disabled{ opacity:.45; cursor:default; }
-        .vc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
+        .vc-btn{ min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; cursor:pointer; } :global([data-wcs="components-ws-collect-vaultpanel"].vc-btn){ min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+        .vc-btn:disabled{ opacity:.45; cursor:default; } :global([data-wcs="components-ws-collect-vaultpanel"].vc-btn:disabled){ opacity:.45; cursor:default; }
+        .vc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; } :global([data-wcs="components-ws-collect-vaultpanel"].vc-primary){ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
         .vc-recovery{ margin-top:12px; padding:12px; border:1px solid var(--border-dark); background:var(--warning-bg,#f3f5f0); border-radius:var(--radius-md,8px); display:grid; gap:8px; }
         .vc-recovery p{ margin:0; font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); overflow-wrap:anywhere; }
         .vc-files{ margin-top:14px; display:grid; gap:10px; }
@@ -320,7 +320,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         .vc-file strong{ font-size:14px; overflow-wrap:anywhere; }
         .vc-file .vc-meta{ font-size:12px; color:var(--text-muted,#6b7280); }
         .vc-file code{ font-family:var(--font-mono,monospace); font-size:11px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
-        .vc-file .vc-btn{ justify-self:start; margin-top:4px; }
+        .vc-file .vc-btn{ justify-self:start; margin-top:4px; } .vc-file :global([data-wcs="components-ws-collect-vaultpanel"].vc-btn){ justify-self:start; margin-top:4px; }
         .vc-breakdown{ margin:12px 0; display:grid; gap:0; }
         .vc-breakdown > div{ display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border-light,#f0f0f0); }
         .vc-breakdown dt{ color:var(--text-muted,#6b7280); }
@@ -447,7 +447,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
       <section className="vl-card">
         <div className="vl-head">
           <h2 className="vl-h2">File, payment &amp; access Log</h2>
-          <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Refresh Log</Button>
+          <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Refresh Log</Button>
           <label className="vl-check"><Checkbox checked={ history } disabled={ busy } onChange={ e => setHistory( e.target.checked ) } />Include retained history</label>
         </div>
         <p className="vl-help">{ rows.length } loaded records. Payment, template delivery and customer access are separate states.</p>
@@ -458,7 +458,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
               <p>{ file.ownerName } · { file.ownerPhoneMasked } · { file.status }</p>
               <code>{ file.fileId }</code>
               <p>Access: { file.accessState || 'Unverified' } · Downloads: { file.downloadCount } · Created: { when( file.createdAt ) }</p>
-              <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void inspect( file ) }>Inspect file &amp; payment</Button>
+              <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void inspect( file ) }>Inspect file &amp; payment</Button>
             </article>
           ) ) }
         </div>
@@ -470,14 +470,14 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
           <p className="vl-help">Payment: { invoice ? invoice.paymentStatus : selected.vaultPaymentStatus || 'Not verified' } · Access: { selected.accessState || 'Not verified' }</p>
           <p className="vl-help">Window ends: { when( selected.accessWindowEndsAt ) }. A paid file with missing receipt or delivery evidence must be reconciled; never request payment again.</p>
           <div className="vl-actions">
-            <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void filePreview() }>Preview saved private file</Button>
+            <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void filePreview() }>Preview saved private file</Button>
             { invoice && <>
-              <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt() }>View saved invoice</Button>
-              <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt( true ) }>Download invoice PNG</Button>
+              <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt() }>View saved invoice</Button>
+              <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt( true ) }>Download invoice PNG</Button>
             </> }
             { order && <Link className="vl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber || '' ) }>Open order { order.orderNumber } ↗</Link> }
             { !history && [ 'READY', 'OPEN' ].includes( selected.accessState || '' ) && (
-              <Button variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy || !!( selected.accessResendRequestId && selected.accessResendState !== 'ACCEPTED' ) } onClick={ () => void resend() }>Resend approved access link</Button>
+              <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy || !!( selected.accessResendRequestId && selected.accessResendState !== 'ACCEPTED' ) } onClick={ () => void resend() }>Resend approved access link</Button>
             ) }
           </div>
 
@@ -514,15 +514,15 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
         .vl-check{ display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted,#6b7280); }
         .vl-check input{ width:18px; height:18px; }
         .vl-help{ font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); margin:8px 0 0; overflow-wrap:anywhere; }
-        .vl-btn,.vl-link{ display:inline-flex; align-items:center; justify-content:center; min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
-        .vl-btn:disabled{ opacity:.45; cursor:default; }
+        .vl-btn,.vl-link{ display:inline-flex; align-items:center; justify-content:center; min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; } :global([data-wcs="components-ws-collect-vaultpanel"].vl-btn){ display:inline-flex; align-items:center; justify-content:center; min-height:var(--tap-min,44px); padding:10px 14px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
+        .vl-btn:disabled{ opacity:.45; cursor:default; } :global([data-wcs="components-ws-collect-vaultpanel"].vl-btn:disabled){ opacity:.45; cursor:default; }
         .vl-files{ margin-top:12px; display:grid; gap:10px; }
         .vl-file{ display:grid; gap:4px; padding:12px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px); min-width:0; }
         .vl-file.sel{ border-color:var(--accent,#1a1a1a); box-shadow:inset 0 0 0 1px var(--accent,#1a1a1a); }
         .vl-file strong{ font-size:14px; overflow-wrap:anywhere; }
         .vl-file p{ margin:0; font-size:12px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
         .vl-file code{ font-family:var(--font-mono,monospace); font-size:11px; color:var(--text-muted,#6b7280); overflow-wrap:anywhere; }
-        .vl-file .vl-btn{ justify-self:start; margin-top:4px; }
+        .vl-file .vl-btn{ justify-self:start; margin-top:4px; } .vl-file :global([data-wcs="components-ws-collect-vaultpanel"].vl-btn){ justify-self:start; margin-top:4px; }
         .vl-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
         .vl-table{ min-width:0; max-width:100%; margin-top:8px; }
         .vl-table table{ width:100%; border-collapse:collapse; font-size:12px; min-width:420px; }

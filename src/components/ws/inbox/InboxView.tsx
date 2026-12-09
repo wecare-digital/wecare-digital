@@ -256,14 +256,14 @@ const InboxView: React.FC = () => {
         { overview.legacy && <p className="ib-note">Showing recent messages. Older history requires the updated inbox API.</p> }
         { overview.sampled && <p className="ib-note" role="status">Showing a limited sample while ordered Inbox indexes are unavailable. Some messages may be missing.</p> }
         { ( contactFailure || ( failure && messages.length > 0 ) ) && (
-          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <Button variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void load() }>Retry</Button></p>
+          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void load() }>Retry</Button></p>
         ) }
         { loading ? (
           <p className="ib-note">Loading conversations…</p>
         ) : failure && messages.length === 0 ? (
           <div className="ib-error" role="alert">
             <p>{ failure.message || 'The inbox could not be loaded.' }</p>
-            <Button variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void load() }>Retry</Button>
+            <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void load() }>Retry</Button>
           </div>
         ) : filtered.length === 0 ? (
           <p className="ib-note">{ query ? 'No conversations match your search.' : 'No conversations yet.' }</p>
@@ -271,7 +271,7 @@ const InboxView: React.FC = () => {
           <ul className="ib-list" data-wc-no-translate="true">
             { filtered.map( c => (
               <li key={ c.key }>
-                <Button variant="bare"
+                <Button data-wcs="components-ws-inbox-inboxview" variant="bare"
                   className={ `ib-row ${ c.key === selected ? 'active' : '' }` }
                   onClick={ () => setChosen( c ) }
                   aria-current={ c.key === selected ? 'true' : undefined }
@@ -293,10 +293,10 @@ const InboxView: React.FC = () => {
           </ul>
         ) }
         { overview.historyNeedsReload && (
-          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <Button variant="ghost" size="sm" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</Button></p>
+          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</Button></p>
         ) }
         { overview.hasOlder && (
-          <Button variant="ghost" size="sm" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
+          <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
             { overview.loadingOlder ? 'Loading…' : 'Load more conversations' }
           </Button>
         ) }
@@ -311,7 +311,7 @@ const InboxView: React.FC = () => {
         ) : (
           <>
             <header className="ib-thead">
-              <IconButton variant="ghost" size="sm" className="ib-back" onClick={ () => setChosen( null ) } ariaLabel="Back to conversations">
+              <IconButton data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-back" onClick={ () => setChosen( null ) } ariaLabel="Back to conversations">
                 <BackGlyph />
               </IconButton>
               <span className="ib-thead-avatar" aria-hidden="true">{ initialsOf( selectedConv.title ) }</span>
@@ -327,12 +327,12 @@ const InboxView: React.FC = () => {
             <div className="ib-bubbles" data-wc-no-translate="true">
               { history.loading && <p className="ib-note">Loading conversation…</p> }
               { history.sampled && <p className="ib-note" role="status">Showing a limited sample of this thread. Older history is unavailable until ordered indexes are ready.</p> }
-              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <Button variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void history.refresh() }>Retry</Button></p> }
+              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" glyph={ false } className="ib-ghost" onClick={ () => void history.refresh() }>Retry</Button></p> }
               { history.historyNeedsReload && (
-                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <Button variant="ghost" size="sm" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</Button></p>
+                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</Button></p>
               ) }
               { history.hasOlder && (
-                <Button variant="ghost" size="sm" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
+                <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
                   { history.loadingOlder ? 'Loading…' : 'Load older messages' }
                 </Button>
               ) }
@@ -356,7 +356,7 @@ const InboxView: React.FC = () => {
                         { m.channel !== selectedConv.channel ? ` · ${ CHANNEL_LABEL[ m.channel ] }` : '' }
                       </span>
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
-                        <Button variant="danger" size="sm" className="ib-ghost" disabled={ !!deletingMessageId }
+                        <Button data-wcs="components-ws-inbox-inboxview" variant="danger" size="sm" className="ib-ghost" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
                           onClick={ () => void deleteStoredMessage( m ) }>
                           { deletingMessageId === m.id ? 'Deleting…' : 'Delete message' }
@@ -384,7 +384,7 @@ const InboxView: React.FC = () => {
                   disabled={ sending }
                   aria-label="Message"
                 />
-                <IconButton type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } ariaLabel="Send">
+                <IconButton data-wcs="components-ws-inbox-inboxview" type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } ariaLabel="Send">
                   <SendGlyph />
                 </IconButton>
               </form>
@@ -414,9 +414,14 @@ const InboxView: React.FC = () => {
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
           background:var(--surface,#fff); color:var(--text,#1a1a1a);
           font:inherit; font-weight:600; font-size:14px; cursor:pointer;
+        } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost){
+          min-height:var(--tap-min,44px); padding:8px 14px; box-sizing:border-box;
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
+          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          font:inherit; font-weight:600; font-size:14px; cursor:pointer;
         }
-        .ib-ghost:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-ghost:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .ib-ghost:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost:hover){ background:var(--bg-hover,#f5f5f5); }
+        .ib-ghost:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         .ib-note{ margin:0; font-size:14px; color:var(--text-muted,#6b7280); }
         .ib-error{
@@ -450,10 +455,15 @@ const InboxView: React.FC = () => {
           padding:10px 12px; min-height:var(--tap-min,44px); box-sizing:border-box;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-xl,14px);
           background:var(--surface,#fff); text-align:left; cursor:pointer; font:inherit;
+        } :global([data-wcs="components-ws-inbox-inboxview"].ib-row){
+          width:100%; min-width:0; display:flex; align-items:center; gap:12px;
+          padding:10px 12px; min-height:var(--tap-min,44px); box-sizing:border-box;
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-xl,14px);
+          background:var(--surface,#fff); text-align:left; cursor:pointer; font:inherit;
         }
-        .ib-row:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-row.active{ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); }
-        .ib-row:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
+        .ib-row:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-row:hover){ background:var(--bg-hover,#f5f5f5); }
+        .ib-row.active{ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); } :global([data-wcs="components-ws-inbox-inboxview"].ib-row.active){ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); }
+        .ib-row:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-row:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
         .ib-avatar{
           flex:0 0 auto; width:40px; height:40px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
@@ -494,9 +504,14 @@ const InboxView: React.FC = () => {
           display:inline-flex; align-items:center; justify-content:center;
           border:0; background:transparent; color:var(--text,#1a1a1a); cursor:pointer;
           border-radius:var(--radius-lg,12px);
+        } :global([data-wcs="components-ws-inbox-inboxview"].ib-back){
+          flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
+          display:inline-flex; align-items:center; justify-content:center;
+          border:0; background:transparent; color:var(--text,#1a1a1a); cursor:pointer;
+          border-radius:var(--radius-lg,12px);
         }
-        .ib-back:hover{ background:var(--bg-hover,#f5f5f5); }
-        .ib-back:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
+        .ib-back:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-back:hover){ background:var(--bg-hover,#f5f5f5); }
+        .ib-back:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-back:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
         .ib-thead-avatar{
           flex:0 0 auto; width:38px; height:38px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
@@ -559,9 +574,14 @@ const InboxView: React.FC = () => {
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
           background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+        } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){
+          flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
+          display:inline-flex; align-items:center; justify-content:center;
+          border:0; border-radius:var(--radius-full,9999px);
+          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
         }
-        .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; }
-        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ opacity:0.5; cursor:not-allowed; }
+        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         /* ======================================================================
          * MOBILE master/detail swap: show the list OR the thread, full-screen.
@@ -582,7 +602,7 @@ const InboxView: React.FC = () => {
           }
           .ib-title{ font-size:26px; }
           .ib-thread-pane{ display:block; }
-          .ib-back{ display:none; }
+          .ib-back{ display:none; } :global([data-wcs="components-ws-inbox-inboxview"].ib-back){ display:none; }
           .ib-thead{ padding-top:0; }
         }
 

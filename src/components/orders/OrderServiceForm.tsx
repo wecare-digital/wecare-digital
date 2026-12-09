@@ -139,8 +139,8 @@ function DropDocsPreviewFields (): React.ReactElement {
     <small>{ ids.length } / 50 document slots · Max 250 MB total</small>
     <style jsx>{`
       .drop-docs-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      .drop-docs-remove{border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer}
-      .drop-docs-remove:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
+      .drop-docs-remove{border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer} :global([data-wcs="components-orders-orderserviceform"].drop-docs-remove){border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer}
+      .drop-docs-remove:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} :global([data-wcs="components-orders-orderserviceform"].drop-docs-remove:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
     `}</style>
   </div>;
 }

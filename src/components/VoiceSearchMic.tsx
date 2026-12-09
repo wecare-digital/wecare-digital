@@ -181,7 +181,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
 
   return (
     <>
-      <IconButton variant="ghost" size="sm"
+      <IconButton data-wcs="components-voicesearchmic" variant="ghost" size="sm"
         className={ `voice-search-mic ${listening || starting ? 'is-listening' : ''} ${unavailable ? 'is-unavailable' : ''}${feedback ? ' has-feedback' : ''}`.trim() }
         ariaLabel={ controlLabel }
         title={ previewOnly ? controlLabel : unavailable ? 'Voice search unavailable. Type your search instead.' : controlLabel }
@@ -208,23 +208,29 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
           border:0;border-radius:var(--public-search-mic-radius);background:var(--public-brand-lime);background-clip:content-box;color:var(--public-forest-ink);
           transform:none;cursor:pointer;
           transition:border-radius .22s var(--ease-out),transform .22s var(--ease-out);
+        } :global([data-wcs="components-voicesearchmic"].voice-search-mic){
+          position:absolute;inset-inline-end:-2px;bottom:0;top:auto;z-index:2;
+          display:inline-grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:3px;
+          border:0;border-radius:var(--public-search-mic-radius);background:var(--public-brand-lime);background-clip:content-box;color:var(--public-forest-ink);
+          transform:none;cursor:pointer;
+          transition:border-radius .22s var(--ease-out),transform .22s var(--ease-out);
         }
         /* The shared search field uses normal-flow controls; legacy fields
            retain their existing positioning. Only actual failures occupy a row. */
-        .voice-search-mic.has-feedback{top:0;bottom:auto}
+        .voice-search-mic.has-feedback{top:0;bottom:auto} :global([data-wcs="components-voicesearchmic"].voice-search-mic.has-feedback){top:0;bottom:auto}
         .voice-search-status{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .voice-search-status.is-visible{position:static;display:block;flex:0 0 100%;inline-size:100%;block-size:auto;margin:4px 0 0;padding:6px 2px;clip:auto;overflow:visible;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.4 var(--font-sans)}
         .voice-search-waves{display:none}
-        .voice-search-mic svg{width:24px;height:24px;display:block;overflow:visible}
+        .voice-search-mic svg{width:24px;height:24px;display:block;overflow:visible} :global([data-wcs="components-voicesearchmic"].voice-search-mic) svg{width:24px;height:24px;display:block;overflow:visible}
         .voice-search-mic-glyph{fill:currentColor}
         rect.voice-search-mic-glyph{fill:none;stroke:currentColor;stroke-width:80}
         @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-brand-lime);color:var(--public-forest-ink)}}
-        .voice-search-mic:not(:disabled):active svg{transform:scale(.94)}
-        .voice-search-mic:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px}
-        .voice-search-mic.is-unavailable{color:#8a9288;opacity:.72;cursor:not-allowed}
-        .voice-search-mic.is-listening{color:var(--public-forest-ink);animation:voice-search-shape 1.6s ease-in-out infinite}
+        .voice-search-mic:not(:disabled):active svg{transform:scale(.94)} :global([data-wcs="components-voicesearchmic"].voice-search-mic:not(:disabled):active) svg{transform:scale(.94)}
+        .voice-search-mic:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px} :global([data-wcs="components-voicesearchmic"].voice-search-mic:focus-visible){outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px}
+        .voice-search-mic.is-unavailable{color:#8a9288;opacity:.72;cursor:not-allowed} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-unavailable){color:#8a9288;opacity:.72;cursor:not-allowed}
+        .voice-search-mic.is-listening{color:var(--public-forest-ink);animation:voice-search-shape 1.6s ease-in-out infinite} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-listening){color:var(--public-forest-ink);animation:voice-search-shape 1.6s ease-in-out infinite}
         @keyframes voice-search-shape{0%,100%{border-radius:var(--public-search-mic-radius)}50%{border-radius:18px}}
-        @media(prefers-reduced-motion:reduce){.voice-search-mic{transition:none}.voice-search-mic.is-listening{animation:none}}
+        @media(prefers-reduced-motion:reduce){.voice-search-mic{transition:none}.voice-search-mic.is-listening{animation:none} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-listening){animation:none}}
       `}</style>
     </>
   );

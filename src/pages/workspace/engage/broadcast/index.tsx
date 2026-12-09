@@ -180,7 +180,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                 <div className="bc-step-label">1 · Channel</div>
                 <div className="bc-channels">
                     { ( Object.keys( CH_META ) as Channel[] ).map( ch => (
-                        <Button variant={ channel === ch ? 'primary' : 'secondary' } glyph={ false } key={ ch } className={ `bc-ch ${channel === ch ? 'active' : ''}` }
+                        <Button data-wcs="pages-workspace-engage-broadcast-index" variant={ channel === ch ? 'primary' : 'secondary' } glyph={ false } key={ ch } className={ `bc-ch ${channel === ch ? 'active' : ''}` }
                             style={ channel === ch ? { color: CH_META[ ch ].fg, background: CH_META[ ch ].bg, borderColor: CH_META[ ch ].fg } : {} }
                             onClick={ () => setChannel( ch ) }>{ CH_META[ ch ].label }</Button>
                     ) ) }
@@ -253,8 +253,8 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                 .bc-wrap { padding: 20px; max-width: 1100px; margin: 0 auto; }
                 .bc-step-label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: ${colors.textMuted}; margin: 16px 0 8px; }
                 .bc-channels { display: flex; gap: 10px; flex-wrap: wrap; }
-                .bc-ch { padding: 9px 18px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-md); font-weight: 600; cursor: pointer; color: ${colors.textSecondary}; }
-                .bc-ch.active { border-width: 1.5px; }
+                .bc-ch { padding: 9px 18px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-md); font-weight: 600; cursor: pointer; color: ${colors.textSecondary}; } :global([data-wcs="pages-workspace-engage-broadcast-index"].bc-ch){ padding: 9px 18px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-md); font-weight: 600; cursor: pointer; color: ${colors.textSecondary}; }
+                .bc-ch.active { border-width: 1.5px; } :global([data-wcs="pages-workspace-engage-broadcast-index"].bc-ch.active){ border-width: 1.5px; }
                 .bc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 6px; }
                 .bc-aud-toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
                 .bc-search { flex: 1; padding: 8px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-sm); }

@@ -103,7 +103,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
 
   return (
     <div className="sg-wrap">
-      <IconButton variant="ghost" size="sm"
+      <IconButton data-wcs="components-settingsgear" variant="ghost" size="sm"
         ref={ buttonRef }
         className={ open ? 'sg-btn sg-btn-open' : 'sg-btn' }
         aria-expanded={ open }
@@ -129,7 +129,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
             // into this in-panel view.
             <div className="sg-mfa">
               <div className="sg-panel-head">
-                <Button variant="ghost" glyph={ false } className="sg-back" onClick={ () => setView( null ) }
+                <Button data-wcs="components-settingsgear" variant="ghost" glyph={ false } className="sg-back" onClick={ () => setView( null ) }
                   aria-label="Back to settings">← Settings</Button>
               </div>
               <div className="sg-mfa-body">
@@ -175,13 +175,13 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
                            navigating, because TotpSetup needs the signed-in user's own token. */ }
                       { g.mfaPanel && !filter.trim() && (
                         <li key={ g.mfaPanel.id }>
-                          <Button variant="bare" className="sg-link"
+                          <Button data-wcs="components-settingsgear" variant="bare" className="sg-link"
                             onClick={ () => setView( 'mfa' ) }>{ g.mfaPanel.label }</Button>
                         </li>
                       ) }
                       { g.items.map( ( i ) => (
                         <li key={ i.path }>
-                          <Button variant="bare" className="sg-link"
+                          <Button data-wcs="components-settingsgear" variant="bare" className="sg-link"
                             onClick={ () => go( i.path ) }>{ i.label }</Button>
                         </li>
                       ) ) }
@@ -205,12 +205,18 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           color:rgba(0,0,0,.898);background:#fff;
           border:2px solid #e5e7eb;border-radius:13px;padding:10px 14px;
           cursor:pointer;transition:all .2s ease;
+        } :global([data-wcs="components-settingsgear"].sg-btn){
+          display:flex;align-items:center;gap:10px;width:100%;
+          font-family:inherit;font-size:15px;font-weight:500;
+          color:rgba(0,0,0,.898);background:#fff;
+          border:2px solid #e5e7eb;border-radius:13px;padding:10px 14px;
+          cursor:pointer;transition:all .2s ease;
         }
-        .sg-btn:hover{border-color:#d1f470;background:#fafafa}
-        .sg-btn:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
+        .sg-btn:hover{border-color:#d1f470;background:#fafafa} :global([data-wcs="components-settingsgear"].sg-btn:hover){border-color:#d1f470;background:#fafafa}
+        .sg-btn:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--public-text,#1a1a1a)} :global([data-wcs="components-settingsgear"].sg-btn:focus-visible){outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         /* Open is one of our own states, so it takes the lime fill with dark-green
            type — contract treatment 1, the same pair as an active tab. */
-        .sg-btn-open{background:#d1f470;border-color:#d1f470;color:var(--public-text,#1a1a1a)}
+        .sg-btn-open{background:#d1f470;border-color:#d1f470;color:var(--public-text,#1a1a1a)} :global([data-wcs="components-settingsgear"].sg-btn-open){background:#d1f470;border-color:#d1f470;color:var(--public-text,#1a1a1a)}
         .sg-btn-label{white-space:nowrap}
 
         .sg-panel{
@@ -248,15 +254,20 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           font-size:15px;color:rgba(0,0,0,.898);background:transparent;
           border:none;border-radius:8px;padding:7px 10px;cursor:pointer;
           transition:background .15s ease;
+        } :global([data-wcs="components-settingsgear"].sg-link){
+          display:block;width:100%;text-align:left;font-family:inherit;
+          font-size:15px;color:rgba(0,0,0,.898);background:transparent;
+          border:none;border-radius:8px;padding:7px 10px;cursor:pointer;
+          transition:background .15s ease;
         }
         /* The .22 lime tint: the palette's TRANSIENT-state value, which is right
            for a hover. Full-strength lime here would read as identity. */
-        .sg-link:hover{background:rgba(209,244,112,.22)}
+        .sg-link:hover{background:rgba(209,244,112,.22)} :global([data-wcs="components-settingsgear"].sg-link:hover){background:rgba(209,244,112,.22)}
         /* The ring was lime on a white panel, which is about 1.4:1 - lime is a LIGHT colour
            and cannot serve as a ring against white, the same finding BrandLockup records for
            the brand dot. Dark green instead, which is the pair this design language already
            uses for type on lime. The tint stays as the state fill. */
-        .sg-link:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
+        .sg-link:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)} :global([data-wcs="components-settingsgear"].sg-link:focus-visible){outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         .sg-empty{font-size:15px;color:rgba(0,0,0,.54);margin:14px 0}
 
         /* FEAT-003: the in-panel Sign-in & MFA view. Back control uses the same lime-tint
@@ -266,9 +277,13 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           font-family:inherit;font-size:14px;font-weight:600;color:rgba(0,0,0,.898);
           background:transparent;border:none;border-radius:8px;padding:7px 10px;cursor:pointer;
           transition:background .15s ease;
+        } :global([data-wcs="components-settingsgear"].sg-back){
+          font-family:inherit;font-size:14px;font-weight:600;color:rgba(0,0,0,.898);
+          background:transparent;border:none;border-radius:8px;padding:7px 10px;cursor:pointer;
+          transition:background .15s ease;
         }
-        .sg-back:hover{background:rgba(209,244,112,.22)}
-        .sg-back:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
+        .sg-back:hover{background:rgba(209,244,112,.22)} :global([data-wcs="components-settingsgear"].sg-back:hover){background:rgba(209,244,112,.22)}
+        .sg-back:focus-visible{outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)} :global([data-wcs="components-settingsgear"].sg-back:focus-visible){outline:none;background:rgba(209,244,112,.22);box-shadow:0 0 0 3px var(--public-text,#1a1a1a)}
         .sg-mfa-body{padding:6px 18px 18px}
         .sg-mfa-head{margin:8px 0 18px}
         .sg-mfa-h1{font-size:22px;font-weight:600;line-height:1.27;letter-spacing:-.25px;color:#000;margin:0 0 8px}

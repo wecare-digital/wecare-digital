@@ -83,14 +83,14 @@ const ContentPage: React.FC<PageProps> = ( { signOut, user } ) => {
             { active === 'seo' && (
               <section className="content-mode">
                 <nav className="content-subtabs" aria-label="SEO">
-                  <Button variant={ seoArea === 'tools' ? 'primary' : 'secondary' } glyph={ false }
+                  <Button data-wcs="pages-workspace-content-index" variant={ seoArea === 'tools' ? 'primary' : 'secondary' } glyph={ false }
                     className={ seoArea === 'tools' ? 'active' : '' }
                     aria-current={ seoArea === 'tools' ? 'page' : undefined }
                     onClick={ () => go( 'seo', 'tools' ) }
                   >
                     Tools
                   </Button>
-                  <Button variant={ seoArea === 'pages' ? 'primary' : 'secondary' } glyph={ false }
+                  <Button data-wcs="pages-workspace-content-index" variant={ seoArea === 'pages' ? 'primary' : 'secondary' } glyph={ false }
                     className={ seoArea === 'pages' ? 'active' : '' }
                     aria-current={ seoArea === 'pages' ? 'page' : undefined }
                     onClick={ () => go( 'seo', 'pages' ) }
@@ -137,13 +137,16 @@ const ContentPage: React.FC<PageProps> = ( { signOut, user } ) => {
         .content-subtabs button{
           min-height:44px;min-width:100px;padding:8px 14px;border:0;border-radius:9px;
           background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer
+        } .content-subtabs :global(button[data-wcs="pages-workspace-content-index"]){
+          min-height:44px;min-width:100px;padding:8px 14px;border:0;border-radius:9px;
+          background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer
         }
-        .content-subtabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+        .content-subtabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)} .content-subtabs :global(button[data-wcs="pages-workspace-content-index"].active){background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
         @media(max-width:640px){
           .content-context{align-items:stretch;flex-direction:column}
           .content-context :global(a){align-self:flex-start}
           .content-subtabs{width:100%}
-          .content-subtabs button{flex:1;min-width:0}
+          .content-subtabs button{flex:1;min-width:0} .content-subtabs :global(button[data-wcs="pages-workspace-content-index"]){flex:1;min-width:0}
         }
         @media(forced-colors:active){.content-context,.content-subtabs{border-color:CanvasText}}
       `}</style>

@@ -172,14 +172,14 @@ const VaultDeliveryTiming: React.FC = () => {
         { error && (
           <div className="vdt-read-error" role="alert">
             <p className="vdt-error">{ error }</p>
-            <Button variant="secondary" size="sm" glyph={ false } className="vdt-retry" disabled={ loading || saving }
+            <Button data-wcs="components-workspace-pay-vaultdeliverytiming" variant="secondary" size="sm" glyph={ false } className="vdt-retry" disabled={ loading || saving }
               onClick={ () => { setError( '' ); setRetryRead( n => n + 1 ); } }>
               Retry settings read
             </Button>
           </div>
         ) }
         { message && <p className="vdt-success" role="status">{ message }</p> }
-        <Button variant="secondary" size="sm" glyph={ false } className="vdt-save" disabled={ loading || saving || !canSave }
+        <Button data-wcs="components-workspace-pay-vaultdeliverytiming" variant="secondary" size="sm" glyph={ false } className="vdt-save" disabled={ loading || saving || !canSave }
           onClick={ () => { void save(); } }>
           { loading ? 'Loading setting…' : saving ? 'Saving…' : 'Save delivery timing' }
         </Button>
@@ -244,10 +244,10 @@ const VaultDeliveryTiming: React.FC = () => {
         .vdt-editor p{margin:0;max-width:700px;font-size:12px;line-height:1.55;color:#506957}
         .vdt-editor .vdt-error{color:#9c3327;font-weight:700}
         .vdt-read-error{display:grid;gap:9px;justify-items:start}
-        .vdt-retry{min-height:44px;padding:8px 14px;border:1px solid #bcad8d;border-radius:9px;background:#fff;color:#7d5024;font:700 12px var(--font-sans);cursor:pointer}
+        .vdt-retry{min-height:44px;padding:8px 14px;border:1px solid #bcad8d;border-radius:9px;background:#fff;color:#7d5024;font:700 12px var(--font-sans);cursor:pointer} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-retry){min-height:44px;padding:8px 14px;border:1px solid #bcad8d;border-radius:9px;background:#fff;color:#7d5024;font:700 12px var(--font-sans);cursor:pointer}
         .vdt-editor .vdt-success{color:#256036;font-weight:700}
-        .vdt-save{min-height:48px;border:1px solid #a9d17d;border-radius:10px;background:var(--lime,#d2f476);color:#21452b;font:750 13px var(--font-sans);padding:10px 20px;cursor:pointer}
-        .vdt-save:disabled{opacity:.55;cursor:default}
+        .vdt-save{min-height:48px;border:1px solid #a9d17d;border-radius:10px;background:var(--lime,#d2f476);color:#21452b;font:750 13px var(--font-sans);padding:10px 20px;cursor:pointer} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save){min-height:48px;border:1px solid #a9d17d;border-radius:10px;background:var(--lime,#d2f476);color:#21452b;font:750 13px var(--font-sans);padding:10px 20px;cursor:pointer}
+        .vdt-save:disabled{opacity:.55;cursor:default} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save:disabled){opacity:.55;cursor:default}
         .vdt-template-section{min-width:0;display:grid;gap:13px;padding:18px;border:1px solid #dce7d8;border-radius:14px;background:#fff}
         .vdt-template-head h3{margin:0 0 5px;font-size:17px;color:#1c4228}
         .vdt-template-head p{margin:0;font-size:12px;line-height:1.5;color:#66776b}
@@ -265,14 +265,14 @@ const VaultDeliveryTiming: React.FC = () => {
         .vdt-media{border:1px solid #dbe8d5;border-radius:12px;background:#fff;padding:13px}
         .vdt-media summary{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:750;color:#31563a;cursor:pointer}
         .vdt-media p{font-size:12px;color:#5c7460;line-height:1.5}
-        .vdt-back:focus-visible,.vdt-save:focus-visible,.vdt-retry:focus-visible,.vdt-media summary:focus-visible{outline:3px solid #2d6b36;outline-offset:2px}
+        .vdt-back:focus-visible,.vdt-save:focus-visible,.vdt-retry:focus-visible,.vdt-media summary:focus-visible{outline:3px solid #2d6b36;outline-offset:2px} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save:focus-visible), :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-retry:focus-visible){outline:3px solid #2d6b36;outline-offset:2px}
         .vdt-input-row input:focus-visible{outline:3px solid #2d6b36;outline-offset:2px}
         @media(max-width:660px){
           .vdt-shell{padding:12px 0 24px;gap:13px}
           .vdt-back{width:100%;box-sizing:border-box;justify-content:center}
           .vdt-summary,.vdt-template-grid{grid-template-columns:1fr}
           .vdt-editor,.vdt-template-section{padding:13px}
-          .vdt-save,.vdt-retry{width:100%}
+          .vdt-save,.vdt-retry{width:100%} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save), :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-retry){width:100%}
           .vdt-input-row input{font-size:18px}
         }
       `}</style>

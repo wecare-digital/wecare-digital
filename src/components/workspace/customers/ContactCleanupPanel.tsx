@@ -151,7 +151,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
       <textarea id="cleanup-keep" className="cleanup-text" rows={ 3 } value={ keepText }
         onChange={ e => setKeepText( e.target.value ) } disabled={ scanning || archiving } />
       <div className="cleanup-actions">
-        <Button variant="secondary" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
+        <Button data-wcs="components-workspace-customers-contactcleanuppanel" variant="secondary" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
           { scanning ? 'Scanning…' : 'Scan contacts' }
         </Button>
       </div>
@@ -190,7 +190,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 onChange={ e => setReason( e.target.value ) } disabled={ archiving } />
               { canArchive ? (
                 <div className="cleanup-actions">
-                  <Button variant="danger" className="action" onClick={ () => void runArchive() }
+                  <Button data-wcs="components-workspace-customers-contactcleanuppanel" variant="danger" className="action" onClick={ () => void runArchive() }
                     disabled={ archiving || !reason.trim() || !scan.confirmationToken || selected.size !== candidates.length }>
                     { archiving ? 'Archiving…' : `Archive ${selected.size} contacts` }
                   </Button>
@@ -228,9 +228,9 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
         .cleanup-label{display:block;margin-top:12px;font-size:var(--text-xs);color:var(--text-muted)}
         .cleanup-text{width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:var(--text-sm)}
         .cleanup-actions{margin-top:10px;display:flex;gap:8px}
-        .action{min-height:44px;padding:7px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:var(--text-xs);font-weight:700;cursor:pointer}
-        .action:disabled{opacity:.55;cursor:default}
-        .action:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+        .action{min-height:44px;padding:7px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:var(--text-xs);font-weight:700;cursor:pointer} :global([data-wcs="components-workspace-customers-contactcleanuppanel"].action){min-height:44px;padding:7px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:var(--text-xs);font-weight:700;cursor:pointer}
+        .action:disabled{opacity:.55;cursor:default} :global([data-wcs="components-workspace-customers-contactcleanuppanel"].action:disabled){opacity:.55;cursor:default}
+        .action:focus-visible{outline:2px solid var(--accent);outline-offset:-2px} :global([data-wcs="components-workspace-customers-contactcleanuppanel"].action:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
         .cleanup-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
         .cleanup-counts div{border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column}
         .cleanup-counts strong{font-size:22px}.cleanup-counts small{color:var(--text-muted);font-size:var(--text-xs)}
