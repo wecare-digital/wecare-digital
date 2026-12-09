@@ -868,3 +868,45 @@
   [data-public-integrated-field]:not([data-field-feedback-frame] > *):has(> [aria-invalid="true"],>.phone-control>input[aria-invalid="true"]) > :is(label,span:first-child)::after{content:"!";display:inline-grid;place-items:center;inline-size:18px;block-size:18px;margin-inline-start:6px;border-radius:50%;background:var(--public-brand-lime);font-weight:800;color:var(--public-forest-ink)}
 }
 @media(prefers-reduced-motion:reduce){[data-public-integrated-field],[data-public-integrated-field]>:is(label,span:first-child){transition:none!important}}
+
+/* V4 shared picker foundation */
+@media(forced-colors:none){
+  [data-shared-field][data-shared-label="true"]{display:flex;flex-direction:column;gap:0!important;min-inline-size:0;background:var(--public-form-rest-surface);border-radius:var(--public-outlined-radius);transition:background-color var(--public-form-motion)}
+  [data-shared-field][data-shared-label="true"]:is(:focus-within,:has(>[aria-expanded="true"])){background:var(--public-form-active-surface)}
+  [data-shared-field][data-shared-label="true"] > .ui-field-label{align-self:flex-start;max-inline-size:100%;box-sizing:border-box;margin:0!important;padding:4px 12px!important;background:#e3efc6!important;color:var(--public-forest-ink)!important;border-start-start-radius:var(--public-outlined-radius);border-end-end-radius:7px;text-decoration:none!important;overflow-wrap:anywhere;transition:background-color var(--public-form-motion)}
+  [data-shared-field][data-shared-label="true"]:is(:focus-within,:has(>[aria-expanded="true"])) > .ui-field-label{background:var(--public-brand-lime)!important}
+  [data-shared-field] .shared-date-format{font-size:.8em;font-weight:400;white-space:normal}
+  [data-shared-field] .ui-time-parts,[data-shared-field] .ui-datetime-parts{min-inline-size:0}
+  [data-shared-field][data-shared-field] > :is(.ui-select-trigger,.ui-color-trigger),[data-shared-field][data-shared-field] > .ui-date-control > :is(.ui-date-input,.ui-date-trigger){border:0!important;border-radius:var(--public-outlined-radius)!important;box-shadow:none!important;outline:0!important;min-inline-size:0;min-block-size:44px;background-color:var(--public-form-rest-surface)!important;color:var(--public-forest-ink);transition:background-color var(--public-form-motion)!important}
+  [data-shared-field][data-shared-field][data-shared-label="true"] > :is(.ui-select-trigger,.ui-color-trigger),[data-shared-field][data-shared-field][data-shared-label="true"] > .ui-date-control > :is(.ui-date-input,.ui-date-trigger){background-color:transparent!important}
+  [data-shared-field][data-shared-field] > .ui-select-trigger{justify-content:space-between;gap:6px;padding-inline:12px 7px!important;background-image:none!important}
+  [data-shared-field] .ui-select-trigger > :is(.ui-select-value,.ui-select-placeholder){flex:1;min-width:0;text-align:start}
+  [data-shared-field][data-shared-label="true"] .ui-select-placeholder{color:transparent}
+  [data-shared-field][data-shared-field] > .ui-date-control{gap:0;min-width:0}
+  [data-shared-field][data-shared-field] > .ui-date-control > .ui-date-input{padding-inline-start:12px!important}
+  [data-shared-field][data-shared-field] > .ui-date-control > .ui-date-trigger{flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:7px!important;border-radius:50%!important;background:var(--public-brand-lime)!important;background-clip:content-box!important}
+  [data-shared-field][data-shared-field] > .ui-color-trigger{inline-size:100%;justify-content:flex-start;gap:6px;padding-inline:12px 7px!important}
+  [data-shared-field] .ui-color-value{flex:1;min-width:0;overflow-wrap:anywhere;text-align:start}
+  [data-shared-field] .shared-color-arrow{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
+  [data-shared-field] .shared-color-arrow svg{width:18px;height:18px}
+  [data-shared-field][data-shared-field] > :is(.ui-select-trigger,.ui-color-trigger):is(:focus-visible,[aria-expanded="true"]),[data-shared-field][data-shared-field] > .ui-date-control > :is(.ui-date-input,.ui-date-trigger):focus-visible{background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;background-size:24px 2px!important;background-position:12px calc(100% - 4px)!important;background-repeat:no-repeat!important}
+  [data-shared-field][data-shared-field]:dir(rtl) > :is(.ui-select-trigger,.ui-color-trigger):is(:focus-visible,[aria-expanded="true"]),[data-shared-field][data-shared-field]:dir(rtl) > .ui-date-control > .ui-date-input:focus-visible{background-position:calc(100% - 12px) calc(100% - 4px)!important}
+  [data-shared-field] .ui-date-trigger:focus-visible{background-position:center calc(100% - 8px)!important;background-size:16px 2px!important}
+  [data-shared-field] .ui-select-trigger:disabled,[data-shared-field] .ui-date-control[data-disabled],[data-shared-field] .ui-color-trigger:disabled{opacity:.65}
+  .ui-select-option:has(>.shared-option-label){display:flex;align-items:center;justify-content:space-between;gap:8px;min-block-size:48px;white-space:normal;overflow-wrap:anywhere}
+  .ui-select-option>.shared-option-label{flex:1;min-width:0}
+}
+@media(forced-colors:active){[data-shared-field] :is(.ui-select-trigger,.ui-date-input,.ui-date-trigger,.ui-color-trigger):focus-visible{outline:2px solid Highlight!important;outline-offset:-2px!important}}
+@media(prefers-reduced-motion:reduce){[data-shared-field],[data-shared-field]>.ui-field-label,[data-shared-field] :is(.ui-select-trigger,.ui-date-input,.ui-date-trigger,.ui-color-trigger){transition:none!important}}
+
+@media(forced-colors:none){
+  [data-shared-field] .ui-select-trigger:focus-visible{box-shadow:none!important}
+  [data-shared-field][data-shared-label="true"] > .ui-field-label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+  [data-field-feedback-frame]:has(>[data-field-feedback-icon])>[data-shared-field] :is(.ui-select-trigger,.ui-date-control,.ui-color-trigger)>[data-field-feedback-glyph="invalid"]{display:none}
+  [data-shared-field][data-shared-label="true"] :is(.ui-time-parts,.ui-datetime-parts) [data-field-feedback-glyph="invalid"]{display:none}
+  [data-shared-field][data-shared-field] > :is(.ui-select-trigger,.ui-color-trigger):is(:focus-visible,[aria-expanded="true"]){box-shadow:none!important}
+  .ui-popover[data-workspace-popover] .ui-select-option:has(>.shared-option-label)[data-active="true"]:not([aria-disabled="true"]){outline:none;background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
+  .ui-popover[data-workspace-popover] .ui-select-option:has(>.shared-option-label):dir(rtl)[data-active="true"]{background-position:calc(100% - 10px) calc(100% - 3px)}
+}
+
+[data-shared-field] > .shared-date-format{font-size:12px;line-height:1.3;color:var(--public-muted);padding:3px 12px 0}

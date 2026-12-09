@@ -12,6 +12,11 @@ import React, { useState } from 'react';
 import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
 import Table from '../../ui/Table';
+import FieldFeedbackFrame from '../../ui/FieldFeedback';
+import Select from '../../ui/Select';
+import DateField from '../../ui/DateField';
+import TimeField from '../../ui/TimeField';
+import ColorField from '../../ui/ColorField';
 import Pagination from '../../ui/Pagination';
 import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Layout from '../../../components/Layout';
@@ -28,6 +33,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     const [ examplePage, setExamplePage ] = useState( 1 );
     const [ exampleSelection, setExampleSelection ] = useState<Set<string>>( new Set() );
     const [ microPage, setMicroPage ] = useState( 1 );
+    const [ sampleChannel, setSampleChannel ] = useState( 'whatsapp' );
+    const [ sampleDate, setSampleDate ] = useState( '' );
+    const [ sampleTime, setSampleTime ] = useState( '09:00' );
+    const [ sampleColor, setSampleColor ] = useState<string>( C.lime );
     // Clearly synthetic examples: never query or act on staff/customer records.
     const exampleRows = [
         { id: 'SAMPLE-01', name: 'Example A', status: 'Recorded', amount: '₹12,345.00' },
@@ -251,44 +260,22 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>5. Form Inputs</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>44px height, lime border, black ink focus. 16px font on mobile.</p>
-
-                        <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 } }>
-                            <div className="form-group">
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Text Input (Default)</label>
-                                <input className="search-input" type="text" placeholder="Enter value..." style={ { width: '100%', maxWidth: 'none' } } readOnly />
-                            </div>
-                            <div className="form-group">
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Search Input</label>
-                                <input className="search-input" type="search" placeholder="🔍 Search contacts..." style={ { width: '100%', maxWidth: 'none' } } readOnly />
-                            </div>
-                            <div className="form-group">
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Select Dropdown</label>
-                                { /* NOT MIGRATED, on purpose - design section 5.2: a specimen on the
-                                     design-reference page is not a surface a custom listbox improves,
-                                     and it keeps its Layer-1-skinned native box so the closed state is
-                                     already fully ours, which is the whole visible win. */ }
-                                <select style={ { width: '100%' } }>
-                                    <option>Choose channel...</option>
-                                    <option>WhatsApp</option>
-                                    <option>SMS</option>
-                                    <option>Email</option>
-                                    <option>RCS</option>
-                                </select>
-                            </div>
-                            <div className="form-group">
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Error State</label>
-                                <input type="text" defaultValue="Invalid phone" className="error" style={ { width: '100%', borderColor: '#374151' } } readOnly />
-                                <span style={ { fontSize: 12, color: '#374151', marginTop: 4, display: 'block' } }>Phone number must start with +91</span>
-                            </div>
-                            <div className="form-group" style={ { gridColumn: '1 / -1' } }>
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Textarea</label>
-                                <textarea placeholder="Type your WhatsApp message here..." style={ { width: '100%', minHeight: 100 } } readOnly />
-                            </div>
-                            <div className="form-group">
-                                <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Disabled Input</label>
-                                <input type="text" value="Cannot edit" disabled style={ { width: '100%', opacity: 0.5 } } readOnly />
-                            </div>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>V4 integrated tonal labels, circular field feedback and shared pickers. Synthetic values only.</p>
+                        <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap: 20 } }>
+                            <div className="form-group"><label htmlFor="staff-ref-name">Full name</label><input id="staff-ref-name" type="text" autoComplete="off" /></div>
+                            <Select label="Channel" value={ sampleChannel } onChange={ setSampleChannel } options={ [{value:'whatsapp',label:'WhatsApp'},{value:'sms',label:'SMS'},{value:'email',label:'Email'}] } />
+                            <DateField label="Date" value={ sampleDate } onChange={ setSampleDate } />
+                            <TimeField label="Time" value={ sampleTime } onChange={ setSampleTime } />
+                            <ColorField label="Colour" value={ sampleColor } onChange={ setSampleColor } />
+                            <FieldFeedbackFrame state="invalid" message="Enter a complete phone number." id="staff-ref-phone-error">
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-phone">Mobile number</label><input id="staff-ref-phone" type="tel" defaultValue="+91 987" aria-invalid="true" aria-describedby="staff-ref-phone-error" /></div>
+                            </FieldFeedbackFrame>
+                            <FieldFeedbackFrame state="checking">
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-check">Checking (sample)</label><input id="staff-ref-check" type="text" value="Sample reference" readOnly /></div>
+                            </FieldFeedbackFrame>
+                            <FieldFeedbackFrame state="unavailable" message="Try again when the service is available.">
+                                <div data-public-integrated-field=""><label htmlFor="staff-ref-unavailable">Unavailable (sample)</label><input id="staff-ref-unavailable" type="text" value="Sample reference" readOnly /></div>
+                            </FieldFeedbackFrame>
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>
                                 <div style={ { display: 'flex', gap: 16, alignItems: 'center' } }>

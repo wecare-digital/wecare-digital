@@ -2,6 +2,7 @@
 // Actual browser regression against the built static export. No remote requests.
 import assert from 'node:assert/strict';
 import { verifyAuthLegalControls } from './verify_auth_legal_controls.mjs';
+import { verifySharedV4Fields } from './verify_shared_v4_fields.mjs';
 import {createServer} from 'node:http';
 import {readFile,stat,realpath} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -270,4 +271,5 @@ try{
   }
   console.log('PASS: Full Home viewport-aware motion, footer and dock replay, fast/upward scroll, reduced motion, typography and controls.');
   await verifyAuthLegalControls(contextFor, origin);
+  await verifySharedV4Fields(browser);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

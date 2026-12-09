@@ -9,6 +9,8 @@ import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import { useToastContext } from '../../../contexts/ToastContext';
 import * as api from '../../../api/client';
+import { PublicSearchAccessories, PublicSearchLabel } from '../../PublicSearchControls';
+import { PublicLimeArrow } from '../../PublicSearchDropdown';
 import { colors } from '../../../lib/design-tokens';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -40,7 +42,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         <>
             <div className="se-wrap">
                 <PageHeader title="Search" subtitle="Find messages & contacts across every channel" icon="message" />
-                <input className="se-input" autoFocus placeholder="Search messages and contacts…" value={ q } onChange={ e => setQ( e.target.value ) } />
+                <div className="se-search" data-public-search-field="standard"><PublicSearchLabel>Search messages and contacts</PublicSearchLabel><input className="se-input" type="search" aria-label="Search messages and contacts" autoFocus value={ q } onChange={ e => setQ( e.target.value ) } /><PublicSearchAccessories query={ q } onClear={ () => setQ( '' ) } inline /></div>
                 { loading && <div className="se-empty">Building index…</div> }
                 { !loading && query && (
                     <>
@@ -48,7 +50,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                         { contactHits.map( c => (
                             <Link key={ c.contactId } href={ `/workspace/customers?contact=${encodeURIComponent( c.contactId )}` } className="se-row">
                                 <span className="se-row-title">{ c.name || c.phone }</span>
-                                <span className="se-row-sub">{ c.phone || c.email }</span>
+                                <span className="se-row-sub">{ c.phone || c.email }</span><PublicLimeArrow direction="right" />
                             </Link>
                         ) ) }
                         <div className="se-section">Messages ({ msgHits.length })</div>
@@ -59,7 +61,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                 <Link key={ m.messageId } href="/workspace/engage/inbox" className="se-row">
                                     <span className="se-badge" style={ { color: cm.fg, background: cm.bg } }>{ ch }</span>
                                     <span className="se-row-title">{ ( m.content || '' ).slice( 0, 100 ) }</span>
-                                    <span className="se-row-sub">{ ( m.direction || '' ).toLowerCase() }</span>
+                                    <span className="se-row-sub">{ ( m.direction || '' ).toLowerCase() }</span><PublicLimeArrow direction="right" />
                                 </Link>
                             );
                         } ) }
@@ -69,6 +71,9 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </div>
             <style jsx>{ `
                 .se-wrap { padding: 20px; max-width: 800px; margin: 0 auto; }
+                .se-search{margin:12px 0}
+                .se-search > input.se-input { flex:1;min-width:0;width:0;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important }
+                .se-row :global(.public-lime-arrow){flex:none}
                 .se-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px; border: 2px solid transparent; border-radius: var(--public-search-field-radius,10px); background: var(--public-search-field-surface,#f3f9e0); font-size: var(--text-base); margin: 12px 0; }
                 .se-input:focus { background: var(--public-search-active-surface,#ebf5d2); border-color: var(--public-brand-lime,#d1f470); outline: 0; }
                 .se-input:focus-visible { outline:0 none;box-shadow:inset 0 -2px 0 var(--public-brand-green); }
@@ -77,7 +82,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .se-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid ${colors.borderLight}; border-radius: 10px; margin-bottom: 6px; text-decoration: none; }
                 .se-row:hover { background: ${colors.bgHover}; }
                 .se-badge { font-size: var(--text-xs); font-weight: 700; padding: 2px 8px; border-radius: 9999px; text-transform: capitalize; }
-                .se-row-title { font-size: var(--text-md); color: ${colors.text}; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .se-row-title { font-size: var(--text-md); color: ${colors.text}; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: normal; overflow-wrap:anywhere; min-width:0; }
                 .se-row-sub { font-size: var(--text-xs); color: ${colors.textMuted}; text-transform: capitalize; }
                 .se-empty { text-align: center; padding: 30px; color: ${colors.textMuted}; }
             ` }</style>

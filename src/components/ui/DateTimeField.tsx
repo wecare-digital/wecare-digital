@@ -18,6 +18,7 @@
 import React, { useCallback, useId } from 'react';
 
 import DateField from './DateField';
+import { FieldGlyph } from './FieldFeedback';
 import TimeField from './TimeField';
 import { type PopoverLayer } from './Popover';
 import { useSyncedDraft } from './useSyncedDraft';
@@ -101,6 +102,7 @@ const DateTimeField: React.FC<DateTimeFieldProps> = ( {
         <div
             className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) }
             style={ style }
+            data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }
             role="group"
             id={ id }
             aria-label={ ariaLabel }
@@ -110,7 +112,7 @@ const DateTimeField: React.FC<DateTimeFieldProps> = ( {
             { /* NO aria-invalid AND NO aria-required ON THE GROUP - `role="group"` supports
                  neither. Both props are passed to the two halves, which do. */ }
             { label !== undefined && (
-                <span className="ui-field-label" id={ ariaLabel ? undefined : labelId }>{ label }</span>
+                <span className="ui-field-label" id={ ariaLabel ? undefined : labelId }>{ label }{ invalid && <FieldGlyph state="invalid" /> }</span>
             ) }
 
             <div className="ui-datetime-parts">

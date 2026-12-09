@@ -10,6 +10,7 @@
  * server's own decision from /wa-business/flow-launch-status rather than recomputing it.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import * as api from '../../../api/client';
 import { useToastContext } from '../../../contexts/ToastContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -117,6 +118,7 @@ export default function SubscribeSettings () {
   const [ messagesReady, setMessagesReady ] = useState( false );
   const [ messagesError, setMessagesError ] = useState( '' );
   const [ messagesSaving, setMessagesSaving ] = useState( false );
+  const [ messageFieldError, setMessageFieldError ] = useState<{ key: string; message: string } | null>( null );
   const [ history, setHistory ] = useState<HistoryRow[]>( [] );
   const [ customerQuery, setCustomerQuery ] = useState( '' );
   const [ customerMatches, setCustomerMatches ] = useState<api.Contact[]>( [] );
@@ -216,6 +218,7 @@ export default function SubscribeSettings () {
   const saveMessages = async ( event: React.FormEvent ) => {
     event.preventDefault();
     if ( !messagesReady ) return;
+    setMessageFieldError( null );
     const next: Messages = { newCustomer: { ...messages.newCustomer }, returningCustomer: { ...messages.returningCustomer } };
     for ( const scenario of SCENARIOS ) for ( const field of FIELDS )
     {
@@ -223,7 +226,7 @@ export default function SubscribeSettings () {
       const limit = field === 'flowCta' ? 20 : 1024;
       if ( !next[ scenario ][ field ] || next[ scenario ][ field ].length > limit )
       {
-        toast.error( 'Each message is required. Button labels allow 20 characters; messages allow 1024.' ); return;
+        setMessageFieldError( { key: scenario + '-' + field, message: !next[ scenario ][ field ] ? 'Enter a message.' : 'Use at most ' + limit + ' characters.' } ); return;
       }
     }
     setMessagesSaving( true );
@@ -232,7 +235,7 @@ export default function SubscribeSettings () {
       if ( !await api.updateSystemConfig( CONFIG_KEY, next ) ) throw new Error( 'Save could not be confirmed. Your edits are still here.' );
       setMessages( next );
       toast.success( 'Subscribe messages saved.' );
-    } catch ( err ) { toast.error( err instanceof Error ? err.message : 'Could not save Subscribe messages.' ); }
+    } catch { toast.error( 'Save could not be confirmed. Your edits are still here; retry.' ); }
     finally { setMessagesSaving( false ); }
   };
 
@@ -341,13 +344,18 @@ export default function SubscribeSettings () {
       <fieldset disabled={ !messagesReady || messagesSaving } style={ { border: 0, padding: 0, margin: 0 } }>
         { SCENARIOS.map( scenario => <fieldset key={ scenario } style={ { margin: '12px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 12 } }>
           <legend>{ scenario === 'newCustomer' ? 'New customer' : 'Returning customer' }</legend>
-          { FIELDS.map( field => <label key={ field } style={ { display: 'block', marginBottom: 12 } }>
-            { field === 'body' ? 'Opening message' : field === 'flowCta' ? 'Button text' : 'Confirmation inside Flow' }
-            <textarea aria-label={ `${scenario} ${field}` } required maxLength={ field === 'flowCta' ? 20 : 1024 }
-              rows={ field === 'flowCta' ? 1 : 3 } value={ messages[ scenario ][ field ] }
-              onChange={ event => setMessages( previous => ( { ...previous, [ scenario ]: { ...previous[ scenario ], [ field ]: event.target.value } } ) ) }
-              style={ input } />
-          </label> ) }
+          { FIELDS.map( field => {
+            const key = scenario + '-' + field;
+            const correction = messageFieldError?.key === key ? messageFieldError.message : undefined;
+            return <div key={ field } style={ { marginBottom: 12 } }><FieldFeedbackFrame state={ correction ? 'invalid' : undefined } message={ correction } id={ key + '-error' }>
+              <label data-public-integrated-field=""><span>{ field === 'body' ? 'Opening message' : field === 'flowCta' ? 'Button text' : 'Confirmation inside Flow' }</span>
+                <textarea aria-label={ `${scenario} ${field}` } required maxLength={ field === 'flowCta' ? 20 : 1024 } aria-invalid={ !!correction || undefined } aria-describedby={ correction ? key + '-error' : undefined }
+                  rows={ field === 'flowCta' ? 1 : 3 } value={ messages[ scenario ][ field ] }
+                  onChange={ event => { if ( correction ) setMessageFieldError( null ); setMessages( previous => ( { ...previous, [ scenario ]: { ...previous[ scenario ], [ field ]: event.target.value } } ) ); } }
+                  style={ input } />
+              </label>
+            </FieldFeedbackFrame></div>;
+          } ) }
         </fieldset> ) }
         <button type="submit" style={ button }>{ messagesSaving ? 'Saving…' : 'Save Subscribe messages' }</button>
       </fieldset>

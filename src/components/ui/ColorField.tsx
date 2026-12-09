@@ -34,6 +34,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
+import { FieldGlyph } from './FieldFeedback';
 import { useSyncedDraft } from './useSyncedDraft';
 import { colors } from '../../lib/design-tokens';
 
@@ -220,7 +221,7 @@ const ColorField: React.FC<ColorFieldProps> = ( {
     }, [ activeIndex, commit ] );
 
     return (
-        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style }>
+        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style } data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }>
             { label !== undefined && (
                 <span
                     className="ui-field-label"
@@ -257,7 +258,7 @@ const ColorField: React.FC<ColorFieldProps> = ( {
                 { /* The preview is the ONE place a raw colour is written from TSX, and it has to
                      be: the value is runtime data, not a token. */ }
                 <span className="ui-color-preview" aria-hidden="true" style={ { backgroundColor: normalised || 'transparent' } } />
-                <span className="ui-color-value">{ normalised || value }</span>
+                <span className="ui-color-value">{ normalised || value }</span>{ invalid && <FieldGlyph state="invalid" /> }<span className="shared-color-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
             </button>
 
             { name !== undefined && <input type="hidden" name={ name } value={ value } /> }

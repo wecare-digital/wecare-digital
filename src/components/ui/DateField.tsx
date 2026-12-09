@@ -46,6 +46,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
+import { FieldGlyph } from './FieldFeedback';
 import { useSyncedDraft } from './useSyncedDraft';
 
 type DateFieldBaseProps = {
@@ -374,7 +375,7 @@ const DateField: React.FC<DateFieldProps> = ( {
     const monthLabel = `${ MONTHS[ view.month - 1 ] } ${ view.year }`;
 
     return (
-        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style }>
+        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style } data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }>
             { label !== undefined && (
                 <label
                     className="ui-field-label"
@@ -388,6 +389,7 @@ const DateField: React.FC<DateFieldProps> = ( {
             { /* The border, radius and fill live on this WRAPPER rather than on the input, so the
                  input and the trigger button read as one control and a workspace stylesheet's
                  element-level `input` rule cannot repaint half of it. */ }
+            { label !== undefined && <span className="shared-date-format" id={ labelId + '-format' }>DD/MM/YYYY</span> }
             <div className="ui-date-control" data-invalid={ invalid || undefined } data-disabled={ disabled || undefined }>
                 <input
                     type="text"
@@ -396,20 +398,21 @@ const DateField: React.FC<DateFieldProps> = ( {
                     value={ text }
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder="DD/MM/YYYY"
+                    placeholder={ label !== undefined ? undefined : "DD/MM/YYYY" }
                     disabled={ disabled }
                     required={ required || undefined }
                     aria-label={ ariaLabel }
                     aria-labelledby={ ariaLabelledBy }
                     aria-invalid={ invalid || undefined }
                     aria-required={ required || undefined }
-                    aria-describedby={ describedBy }
+                    aria-describedby={ [ describedBy, label !== undefined ? labelId + '-format' : undefined ].filter( Boolean ).join( ' ' ) || undefined }
                     onChange={ e => setText( e.target.value ) }
                     onBlur={ commitText }
                     onKeyDown={ e => {
                         if ( e.key === 'Enter' ) { e.preventDefault(); commitText(); }
                     } }
                 />
+                { invalid && <FieldGlyph state="invalid" /> }
                 <button
                     ref={ triggerRef }
                     type="button"

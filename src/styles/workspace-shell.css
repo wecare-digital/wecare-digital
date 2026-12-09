@@ -221,11 +221,11 @@
    bottom hairline, no pill/card box. This lives in the canonical shell so every current and
    future /workspace/** form inherits it without page-by-page overrides. Rich/native controls
    whose geometry is intrinsic are excluded deliberately. */
-.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input),
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control),
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   min-height:54px!important;
   box-sizing:border-box!important;
   border-width:0 0 1px!important;
@@ -246,21 +246,21 @@
   color:var(--public-muted,#6e7782)!important;
   opacity:.72;
 }
-.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus,
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):focus,
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):focus,
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):focus,
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):focus{
+.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   border-bottom-color:var(--public-brand-green,var(--accent))!important;
   box-shadow:0 1px 0 0 var(--public-brand-lime,#b7ef5a)!important;
   outline:0!important;
 }
 
-.workspace-shell .workspace-main input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]),
-.workspace-shell .workspace-main textarea[aria-invalid="true"],
-.workspace-shell .workspace-main select[aria-invalid="true"],
-.workspace-shell .workspace-main .ui-select-trigger[aria-invalid="true"],
-.workspace-shell .workspace-main button[role="combobox"][aria-invalid="true"]{
+.workspace-shell .workspace-main input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"][aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   border-bottom-color:var(--danger,#374151)!important;
   box-shadow:0 1px 0 0 var(--danger,#374151)!important;
 }
@@ -281,14 +281,14 @@
   font-family:var(--font-sans)!important;
   overflow-wrap:anywhere;
 }
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   min-height:96px!important;
   padding-block:12px!important;
   resize:vertical;
 }
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control),
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   padding-inline-end:32px!important;
 }
 
@@ -335,41 +335,41 @@
    existing DateField input and Select trigger; raw, public, invalid, disabled
    and other legacy staff fields retain their own contracts. */
 @media(forced-colors:none){
-  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]),
-  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]){
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]),
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]){
     border:0!important;
     border-radius:var(--public-control-radius)!important;
     background-color:var(--public-control-surface)!important;
     padding-inline-start:12px!important;
     box-shadow:none!important;
   }
-  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):hover,
-  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):hover{
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):hover,
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):hover{
     background-color:var(--public-hover-surface)!important;
   }
-  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):focus,
-  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):focus,
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
     background-color:var(--public-brand-lime)!important;
     outline:0 none!important;
     box-shadow:none!important;
     transition:none!important;
   }
-  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):focus{
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):focus{
     background-image:linear-gradient(var(--public-text),var(--public-text))!important;
     background-repeat:no-repeat!important;
     background-position:left 4px center!important;
     background-size:3px 16px!important;
   }
-  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):focus{
+  .workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input).ui-date-input:not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):focus{
     background-position:right 4px center!important;
   }
-  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):is(:focus,[aria-expanded="true"]){
     background-image:var(--control-arrow),linear-gradient(var(--public-text),var(--public-text))!important;
     background-repeat:no-repeat,no-repeat!important;
     background-position:right var(--control-arrow-inset) center,left 4px center!important;
     background-size:var(--control-arrow-size) var(--control-arrow-size),3px 16px!important;
   }
-  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):is(:focus,[aria-expanded="true"]){
+  .workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-public-design-scope] *, .public-form-select *, [data-ui-raw] *, [data-public-ui] *, [data-shared-field] *)):not(:disabled):not([aria-invalid="true"]):dir(rtl):is(:focus,[aria-expanded="true"]){
     background-position:left var(--control-arrow-inset) center,right 4px center!important;
   }
 }
@@ -541,3 +541,28 @@
   .workspace-shell .workspace-main [data-workspace-table-region] > table[data-workspace-table] > tbody > tr > :is(th,td){font-size:18px!important}
   .workspace-shell [data-workspace-dialog] .ui-modal-title{font-size:var(--public-enlarged-feature-size)!important}
 }
+
+/* V4 labelled staff forms */
+@media(forced-colors:none){
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)){background:var(--public-form-rest-surface);border-radius:var(--public-outlined-radius);min-inline-size:0;transition:background-color var(--public-form-motion)}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)):focus-within{background:var(--public-form-active-surface)}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>label:first-child{display:table!important;max-inline-size:100%;box-sizing:border-box;margin:0!important;padding:4px 12px!important;background:#e3efc6!important;border-start-start-radius:var(--public-outlined-radius);border-end-end-radius:7px;color:var(--public-forest-ink)!important;overflow-wrap:anywhere;transition:background-color var(--public-form-motion)}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)):focus-within>label:first-child{background:var(--public-brand-lime)!important}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>:is(input,textarea,select):last-child{background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:0!important;padding-inline-start:12px!important;min-inline-size:0;max-inline-size:100%}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>:is(input,textarea):last-child::placeholder{opacity:0!important}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>:is(input,textarea):last-child:focus-visible{background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;background-size:24px 2px!important;background-position:12px calc(100% - 4px)!important;background-repeat:no-repeat!important}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)):has(>:is(input,textarea,select)[aria-invalid="true"])>label:first-child::after{content:"";display:inline-block;vertical-align:middle;margin-inline-start:6px;width:20px;height:20px;border-radius:50%;background:var(--public-brand-lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a3a2a' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 7v6m0 3v1'/%3E%3C/svg%3E") center/16px 16px no-repeat}
+  .workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>select:focus-visible{box-shadow:inset 0 -2px 0 var(--public-forest-ink)!important}
+}
+@media(forced-colors:active){.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>:is(input,textarea,select):focus-visible{outline:2px solid Highlight!important;outline-offset:-2px!important}}
+@media(prefers-reduced-motion:reduce){.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)),.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>label:first-child{transition:none!important}}
+
+/* Explicit staff field wrapper, including real field feedback frames. */
+@media(forced-colors:none){
+  .workspace-shell .workspace-main [data-public-integrated-field]{display:flex;flex-direction:column;min-width:0}
+  .workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea,select){width:100%;box-sizing:border-box;min-height:54px;border:0!important;outline:0!important;box-shadow:none!important;padding:10px 12px!important}
+  .workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea):focus-visible{background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;background-size:24px 2px!important;background-position:12px calc(100% - 4px)!important;background-repeat:no-repeat!important}
+  .workspace-shell .workspace-main [data-public-integrated-field]:dir(rtl)>:is(input,textarea):focus-visible{background-position:calc(100% - 12px) calc(100% - 4px)!important}
+  .workspace-shell .workspace-main [data-field-feedback-frame]:has(>[data-field-feedback-icon])>[data-public-integrated-field]>:is(input,textarea){padding-inline-end:52px!important}
+}
+@media(forced-colors:active){.workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea,select):focus-visible{outline:2px solid Highlight!important;outline-offset:-2px!important}}
