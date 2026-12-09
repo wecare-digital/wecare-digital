@@ -19,7 +19,7 @@ import { postContext, type PostLink } from '../../lib/post-neighbours';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
 import RssIcon from '../../components/RssIcon';
-import { PublicSearchAccessories } from '../../components/PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from '../../components/PublicSearchControls';
 import { PublicProgressSlider } from '../../components/PublicProgress';
 import { usePublicShelf } from '../../components/public/usePublicShelf';
 import { cleanReadingText, readingSections, readingContents, type ReadingNode as RicosNode } from '../../lib/blog-reading';
@@ -336,6 +336,7 @@ export default function BlogPostPage ( {
               The GET action also preserves the native Enter-to-search fallback. */}
           <form className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get">
             <label className="post-search-sr" htmlFor="post-q">Search the blog</label>
+            <PublicSearchLabel>{ 'Search posts' }</PublicSearchLabel>
             <input id="post-q" name="q" type="search" maxLength={ 120 } autoComplete="off" placeholder="Search posts" value={ postSearchQuery }
               onFocus={ () => setPostSearchRequested( true ) }
               onChange={ e => applyPostSearchQuery( e.target.value ) }
