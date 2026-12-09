@@ -6,10 +6,12 @@ Status as of the V6/V7 foundation PR. "Done" means shipped in source; it does no
 | --- | --- | --- | --- |
 | V6 actions | `ui/Button`, `ui/IconButton`, `PillButton`, `[data-wc-action]` CSS in `styles/public-button-theme.css` | Partial | Shop product "Open", checkout profile Edit/Cancel, auth retry/recovery, legacy Workspace native buttons |
 | V6 sizes | `data-wc-action-size` sm/md/lg (36/54/52 px) | Done in CSS, set by Button and IconButton | Use `size="sm"` in dense tables |
+| V6 icon set | `IconButton`: refresh, add, copy, download, edit, close, settings; `Button` icon: also copy, download, delete | Done | |
 | V6 icon tones | `data-wc-icon-tone` quiet / danger | Done | Adopt in Workspace tables |
 | V6 loading | `ActionGlyph busy` (FieldGlyph "checking") for Button and IconButton | Done | `Spinner` still used outside buttons (V11) |
+| V7 card | Floating notification restyled to the reference card (title, status subtitle, lime glyph) | Done | Removal of the host still pending caller migration |
 | V7 feedback | `hooks/useActionStatus` + `Button status/statusLabels` | Primitive done; `CorsSettings` migrated | About 110 `useToastContext` call sites and public copy/quick-send hooks. Keep errors readable; remove the host only after all callers migrate |
-| V8 | Tabs, switches, checkbox/radio | Not started | Shared dimensions, glyphs, focus |
+| V8 | `ui/Tabs` (`data-wc-tabs`), `.public-switch` (56x32), `.wc-check` native checkbox/radio | Styles done to the 9 Dec reference; Tabs and public switch adopted | Move Workspace native checkboxes/radios and switches to `.wc-check`/shared switch (27 files) |
 | V9 | Modal, Popover, InfoTooltip | Not started | Confirmation layout, panel surface |
 | V10 | Table, Pagination | Not started | Orders table onto `Table.tsx`; replace text arrows |
 | V11 | Spinner, FieldGlyph, EmptyState | Not started | Common progress vocabulary |

@@ -303,6 +303,7 @@ const notifications = loadTypeScript('src/contexts/ActionNotificationProvider.ts
   if (name === 'next/router') return { useRouter: () => ({}) };
   if (name === 'react/jsx-runtime') return { jsx() {}, jsxs() {} };
   if (name === '../lib/publicActionNotices') return publicNotices;
+  if (name === '../components/ui/FieldFeedback') return { FieldGlyph() {} };
   throw Error('Unexpected action notification import: ' + name);
 });
 const normalize = notifications.normalizeActionNotification;
