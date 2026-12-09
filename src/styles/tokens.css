@@ -255,6 +255,13 @@
   --public-search-focus-underline: var(--public-forest-ink);
   --public-search-focus-shadow: inset 0 -2px 0 var(--public-search-focus-underline);
   --public-action-fill: var(--public-brand-lime);
+  --public-action-secondary-fill: #f3f9e0;
+  --public-action-primary-glyph-fill: #e8f5bd;
+  --public-action-processing-fill: #ebf5d2;
+  --public-action-disabled-fill: #f1f3ef;
+  --public-action-disabled-glyph-fill: #e3e7df;
+  --public-action-danger-fill: #f3f4f4;
+  --public-action-danger-glyph-fill: #e1e4e5;
   --public-policy-surface: #e3f7a3;
   --public-policy-note-surface: #f3f5f0; /* quiet fourth policy section */
   --public-policy-note-edge: var(--public-card-hairline);

@@ -12,6 +12,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 
 import RotatingHero from '../RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
@@ -1955,7 +1957,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             && !checkoutAuthenticated && !redirectToSignIn && !basketClaimBusy && !quoteLoading && (
               <div>
                 <PublicNotice mode="inline" tone="error" message="Could not verify your checkout session. Try again." />
-                <button className="cart-auth-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ () => window.location.reload() }>Try again</button>
+                <Button className="cart-auth-action" variant="secondary" type="button" onClick={ () => window.location.reload() }>Try again</Button>
               </div>
           ) }
 
@@ -2126,25 +2128,20 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       ) }
                     </div>
                     <div className="cart-row-controls">
-                      { needsSingleItem && <button className="cart-auth-action cart-select-single" data-wc-action="secondary" data-wc-action-arrow="" type="button"
+                      { needsSingleItem && <Button className="cart-auth-action cart-select-single" variant="secondary" type="button"
                         disabled={ busy || modalOpen || railTerminal || Boolean( pendingAttempt ) }
                         aria-label={ `Keep one ${item.name}` } onClick={ () => keepSingleItem( item.ref ) }>
                         { items.length === 1 ? 'Use one' : 'Keep item' }
-                      </button> }
-                      <button
+                      </Button> }
+                      <IconButton
                         className="cart-remove"
-                        type="button"
+                        icon="delete"
+                        variant="danger"
+                        ariaLabel={ `Remove ${item.name}` }
+                        tooltip="Remove"
                         onClick={ () => drop( item.ref ) }
                         disabled={ busy || modalOpen || railTerminal }
-                        aria-label={ `Remove ${item.name}` }
-                        title="Remove"
-                      >
-                        {/* Trash icon replaces the "Remove" text (owner request). aria-label +
-                            title keep the accessible name and a hover tooltip. */}
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" width="20" height="20">
-                          <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7m4 4v6m4-6v6" />
-                        </svg>
-                      </button>
+                      />
                     </div>
                   </li>
                 ) ) }
@@ -2158,7 +2155,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <p className="cart-status" role="status">{ quoteNotice }</p>
                   { !quoteLoading && !busy && !modalOpen && !railTerminal && !contributionNeedsReview && !items.some( needsVariantSelection ) && (
                     <div className="cart-actions">
-                      <button className="cart-auth-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ () => setQuoteRevision( previous => previous + 1 ) }>Try again</button>
+                      <Button className="cart-auth-action" variant="secondary" type="button" onClick={ () => setQuoteRevision( previous => previous + 1 ) }>Try again</Button>
                     </div>
                   ) }
                 </div>
@@ -2189,10 +2186,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   rebuilds the server cart from it. */}
               { cartResetOffered && !railTerminal && (
                 <p className="cart-back">
-                  <button className="cart-auth-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy }
+                  <Button className="cart-auth-action" variant="secondary" type="button" disabled={ busy }
                           onClick={ startNewCart }>
                     New cart
-                  </button>
+                  </Button>
                 </p>
               ) }
 
@@ -2212,20 +2209,20 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 { railTerminal
                   ? <Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href="/orders/">Orders</Link>
                   : <>
-                    <button
-                      className="cart-auth-action cart-auth-primary cart-pay-website" data-wc-action="primary" data-wc-action-arrow=""
+                    <Button
+                      className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"
                       ref={ checkoutButton }
                       type="button"
                       onClick={ () => { void proceed( 'website' ); } }
                       disabled={ busy || modalOpen || !quoteReady || Boolean( pendingAttempt ) }
-                      aria-busy={ busy || modalOpen || checkingSavedDetails ? 'true' : undefined }
+                      loading={ busy || modalOpen || checkingSavedDetails }
                     >
                       { pendingAttempt ? 'Confirming payment' : checkingSavedDetails ? 'Checking details…' : modalOpen ? 'Payment window open' : busy ? 'Checking payment…' : paymentBlocked ? 'Try again' : 'Checkout' }
-                    </button>
+                    </Button>
                   </> }
               </div> }
               { pendingAttempt && !modalOpen && !railTerminal && (
-                <div className="cart-actions"><button className="cart-auth-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
+                <div className="cart-actions"><Button className="cart-auth-action" variant="secondary" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</Button></div>
               ) }
               </div>
               </div>
@@ -2316,15 +2313,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             margin-block-end:0;color:inherit;font-size:inherit;font-weight:inherit;
           }
           .cart-row-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
-          /* Icon-only remove (trash), 44px target. Was an underlined "Remove" text link; now a
-             quiet icon button that darkens on hover. The SVG inherits currentColor. */
-          .cart-remove{
-            display:inline-flex;align-items:center;justify-content:center;
-            width:44px;height:44px;min-height:44px;padding:0;
-            border:0;background:var(--public-lime-tint);color:var(--public-brand-green);cursor:pointer;border-radius:var(--public-hover-radius);
-          }
-          .cart-remove:hover:not(:disabled){background:var(--public-button-hover)}
-          .cart-remove:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px}
           /* NO RED, ON OWNER INSTRUCTION, AND THE PALETTE HAS A BETTER ANSWER ANYWAY.
              This was #fbe9e9 on a #f0c0c0 border with #8a1f1f text - three colours that appear
              nowhere in the home design, on a site whose only red is the single full stop in the
@@ -2346,7 +2334,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-status-firm{border-inline-start-width:4px;font-weight:700}
 
           .cart-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px}
-          .cart-pay-website{flex:1 1 100%;width:100%}
+          :global(.cart-pay-website){flex:1 1 100%;width:100%}
           .cart-profile-amount{margin:0;display:grid;gap:4px;font-size:var(--public-body-size)}
           .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
           .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:var(--public-cta-height)}

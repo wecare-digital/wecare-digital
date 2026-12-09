@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Button from './ui/Button';
 import { createPortal } from 'react-dom';
 import PublicNotice from './public/PublicNotice';
 import FieldFeedbackFrame from './ui/FieldFeedback';
@@ -244,16 +245,16 @@ const CheckoutProfile: React.FC<Props> = ( {
   const actions = (
     <div className="checkout-profile-actions">
         { actionsTarget && message && !mappedFieldError && <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } /> }
-        <button
-          className="checkout-profile-action checkout-profile-primary" data-wc-action="primary" data-wc-action-arrow=""
+        <Button
+          className="checkout-profile-action checkout-profile-primary" variant="primary"
           type="button"
           onClick={ () => { void saveProfile(); } }
           disabled={ saving || !canSave || actionDisabled }
-          aria-busy={ saving ? 'true' : undefined }
+          loading={ saving }
         >
           { saving && actionsTarget === undefined ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
-        </button>
-        { onCancel && <button className="checkout-profile-action" data-public-action-kind="quiet" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
+        </Button>
+        { onCancel && <Button className="checkout-profile-action" data-public-action-kind="quiet" variant="ghost" type="button" disabled={ saving } onClick={ onCancel }>Cancel</Button> }
       </div>
   );
   return (
@@ -432,7 +433,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           .checkout-profile-grid .span-2{grid-column:auto}
           .checkout-profile-grid input{min-height:52px;font-size:16px}
           .checkout-profile-actions{display:grid;grid-template-columns:1fr;width:100%}
-          .checkout-profile-action{width:100%}
+          :global(.checkout-profile-action){width:100%}
         }
       `}</style>
     </section>

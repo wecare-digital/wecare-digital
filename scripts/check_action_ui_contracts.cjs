@@ -598,3 +598,8 @@ for (const file of ["src/components/greenLedger/CbamPack.tsx","src/components/gr
 }
 assert.match(read('src/components/PillButton.tsx'), /<Button variant="primary"/, 'Legacy pill adapter delegates operations');
 assert.match(read('src/components/PillButton.tsx'), /<ActionLink variant="primary"/, 'Legacy pill adapter delegates navigation');
+
+// Checkout retains the native button ref and payment eligibility guards when adopting V6.
+assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButtonElement, ButtonProps>/, 'Shared Button forwards native focus ref');
+assert.match(read('src/components/cart/CartPage.tsx'), /<Button\s+className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"\s+ref=\{ checkoutButton \}/, 'Cart checkout shares Button and preserves focus target');
+assert.match(read('src/components/cart/CartPage.tsx'), /<IconButton\s+className="cart-remove"\s+icon="delete"\s+variant="danger"/, 'Cart remove uses the shared neutral destructive icon');
