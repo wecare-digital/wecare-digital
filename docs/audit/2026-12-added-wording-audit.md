@@ -77,6 +77,13 @@ Docs and contract updated to match: `docs/design/foundation/acceptance/v13-legal
 
 The screenshot is not available and no element on the Contact page or in `ContactLocation.tsx` is named or styled as a shared task container. The only shared elements on that page are the map frame and the Get directions action. No change was made; please re-send the screenshot or the selector to identify it.
 
+## Merge with `wecare.digital` (`dcee5ca2e`)
+
+- #3140 and #3141 removed the standalone privacy notice and outer task panels. This branch's `LegalAcceptanceStep` was kept: it shows only the two checkbox labels and the button. Main's heading "Review Terms and Privacy", the step list and "Read the Terms and Privacy Policy, then confirm to continue." are not present.
+- Main's copy feedback texts "Copied" and "Copy failed" (`ContactCardBubble`, `TotpSetup`, `Orders`, `calling`, `groups`) are not present. This branch's pre-V6 "Done." and "Couldn't complete. Try again." stay, and the Orders ID button always shows the ID.
+- Main's icon-only labels "Dismiss message", "Close invoice detail", "Remove participant", "Remove button", "Close customer details" (Workspace pages), "Cancel reply" and "Remove item" are not present. The minimal "Close" and "Remove" stay. "Close customer details" in `ws/customers/CustomerList.tsx` is the original `0ef924902` label and is kept.
+- Where both sides migrated the same Workspace buttons, this branch's shared `Checkbox`, `Switch` and `ConsentField` usage was kept.
+
 ## Guard
 
-`scripts/check_action_ui_contracts.cjs` now fails if the removed feedback, Orders search and Contact map strings return. `scripts/check_legal_acceptance_contracts.cjs` fails if the legal explanatory text, `PrivacyNotice` or the step list return.
+`scripts/check_action_ui_contracts.cjs` now fails if the removed feedback, Orders search and Contact map strings return. `scripts/check_legal_acceptance_contracts.cjs` fails if the legal explanatory text, `PrivacyNotice` or the step list return. It also covers `WebsiteNonpaymentJourney.tsx` and fails on "Review Terms and Privacy", "then confirm to continue" and the Terms and Privacy labels with a trailing full stop.

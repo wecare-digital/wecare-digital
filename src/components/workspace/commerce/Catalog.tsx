@@ -16,8 +16,8 @@ import SEO from '../../../components/SEO';
 import Spinner from '../../../components/ui/Spinner';
 import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
-import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 

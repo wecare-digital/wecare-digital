@@ -158,7 +158,7 @@ Ten routes at 280, 390, 768 and 1280 px, left-to-right and right-to-left (`dir=r
 
 ## Status after the added-wording and foundation pass
 
-Branch `fix/remove-added-wording-foundation-gaps`, on top of `fix/public-page-compliance` (`6fd6b56ad`).
+Branch `fix/remove-added-wording-foundation-gaps`, on top of `fix/public-page-compliance` (`6fd6b56ad`), merged with `wecare.digital` at `dcee5ca2e` (includes #3128, #3132, #3137, #3138, #3140, #3141).
 
 ### Status table
 
@@ -184,7 +184,7 @@ Branch `fix/remove-added-wording-foundation-gaps`, on top of `fix/public-page-co
 | Metric | Before this pass | Now |
 |---|---|---|
 | rawTableFiles / rawTableTags | 1 / 1 | 0 / 0 |
-| rawButtonTags | 703 | 445 |
+| rawButtonTags | 703 (main: 447 after merge) | 445 |
 | rawCheckboxInputs | 2 | 2 (CSS selector strings, not inputs) |
 | localToggleClasses | 13 | 9 |
 | localSpinnerKeyframes, localOverlayClasses, localEmptyClasses | 0 | 0 |
@@ -199,9 +199,9 @@ Branch `fix/remove-added-wording-foundation-gaps`, on top of `fix/public-page-co
 - `check_layout_overflow` (optional, not in CI): runs with Playwright Chromium. Contact, Privacy, Shop and Home pass at 320 to 1280 px in both directions. Nano Climate reports `.vl-clock` clipped content on the base commit as well: the decorative leaf watermark (`.vl-clock:after`, rotated and offset 20 px past the edge) is clipped by design; no text or control leaves the clock's content box.
 - `check_design_drift.py` (Python): 35 violations, the same count as the base commit; the two this branch would have added were resolved by updating the contract to the moved owners.
 
-### CI on GitHub (read with `gh run list`, REST)
+### CI on GitHub (read with `gh run list -R wecare-digital/wecare-digital -L 5`, REST)
 
-The latest `CI` run for `fix/public-page-compliance` (run 48322383252, 14:19 UTC 9 Dec) completed with success. This branch has not been pushed, so it has no run yet. `wecare.digital` now locks raw buttons at 448; this branch is at 445.
+The five latest runs (9 Dec 15:26 to 15:38 UTC) all completed with success: three `Auto-merge` runs on `wecare.digital`, and `CI` runs for `fix/shared-eyebrow-legal-task-layout` (48337985075) and `fix/remove-standalone-privacy-notices` (48336403044). The branch was merged to `wecare.digital` as #3144 at `eb85c1b0a`; this follow-up has no run until it is pushed. After merging `origin/wecare.digital` at `dcee5ca2e`, local results: `npx tsc --noEmit`, `npm run lint` (0 errors, 249 warnings), `npx next build --webpack`, `scripts/check_release_contracts.py` and `pytest` pass. Raw buttons are 445 here against 447 on `wecare.digital`; the ratchet is locked at 445.
 
 ### Local render check (Playwright Chromium headless shell 1255, `next dev`)
 
