@@ -9,6 +9,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Spinner from '../../../components/ui/Spinner';
+import Table from '../../../components/ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -146,19 +147,11 @@ function SchedulesTab ( { wabaId, toast }: { wabaId: string; toast: any } ) {
         <div style={ card }>
             <h3>Campaign Schedules</h3>
             { loading ? <Spinner /> : (
-                <table style={ { width: '100%', fontSize: 'var(--text-sm)', borderCollapse: 'collapse', marginBottom: 16 } }>
-                    <thead><tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }><th>Name</th><th>Delivery</th><th>Status</th></tr></thead>
-                    <tbody>
-                        { rows.length === 0 && <tr><td colSpan={ 3 } style={ { color: 'var(--text-muted)', padding: 8 } }>No schedules</td></tr> }
-                        { rows.map( r => (
-                            <tr key={ r.id } style={ { borderTop: '1px solid var(--border-light)' } }>
-                                <td style={ { padding: 6 } }>{ r.name }</td>
-                                <td>{ r.delivery_time ? new Date( r.delivery_time * 1000 ).toLocaleString() : '—' }</td>
-                                <td>{ r.status }</td>
-                            </tr>
-                        ) ) }
-                    </tbody>
-                </table>
+                <Table<any> ariaLabel="Schedules" keyField="id" data={ rows } emptyMessage="No schedules" columns={ [
+                        { key: 'name', header: 'Name' },
+                        { key: 'delivery_time', header: 'Delivery', render: ( r: any ) => r.delivery_time ? new Date( r.delivery_time * 1000 ).toLocaleString() : '—' },
+                        { key: 'status', header: 'Status' },
+                    ] } />
             ) }
             <h4>Create schedule</h4>
             <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } }>
@@ -205,10 +198,10 @@ function CommerceTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
             { loading ? <Spinner /> : (
                 <>
                     <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } }>
-                        <input type="checkbox" checked={ !!s.is_cart_enabled } onChange={ e => setS( { ...s, is_cart_enabled: e.target.checked } ) } /> Cart enabled
+                        <input type="checkbox" className="wc-check" checked={ !!s.is_cart_enabled } onChange={ e => setS( { ...s, is_cart_enabled: e.target.checked } ) } /> Cart enabled
                     </label>
                     <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 } }>
-                        <input type="checkbox" checked={ !!s.is_catalog_visible } onChange={ e => setS( { ...s, is_catalog_visible: e.target.checked } ) } /> Catalog visible
+                        <input type="checkbox" className="wc-check" checked={ !!s.is_catalog_visible } onChange={ e => setS( { ...s, is_catalog_visible: e.target.checked } ) } /> Catalog visible
                     </label>
                     <Button variant="primary" onClick={ save } loading={ saving }>Save</Button>
                 </>
@@ -302,7 +295,7 @@ function ConvAutomationTab ( { phoneId, toast }: { phoneId: string; toast: any }
                 Commands appear when a user types <b>/</b> in the chat. Ice-breakers show only in a brand-new chat thread. Names are lower-cased and cannot contain emojis.
             </p>
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, marginTop: 12 } }>
-                <input type="checkbox" checked={ welcome } onChange={ e => setWelcome( e.target.checked ) } /> Enable welcome message
+                <input type="checkbox" className="wc-check" checked={ welcome } onChange={ e => setWelcome( e.target.checked ) } /> Enable welcome message
             </label>
             <label style={ label }>Ice-breaker prompts (one per line, max 4)</label>
             <textarea style={ { ...input, minHeight: 80 } } value={ prompts } onChange={ e => setPrompts( e.target.value ) } />
@@ -343,11 +336,10 @@ function LinkPreviewTab ( { toast }: { toast: any } ) {
             { result && (
                 <div style={ { marginTop: 16 } }>
                     <p style={ { fontWeight: 600, color: result.ok ? '#166534' : 'var(--warning)' } }>{ result.ok ? '✓ Looks good for WhatsApp previews' : '⚠ Issues found' }</p>
-                    <table style={ { fontSize: 'var(--text-sm)', marginTop: 8 } }>
-                        <tbody>{ Object.entries( result.og || {} ).map( ( [ k, v ] ) => (
-                            <tr key={ k }><td style={ { color: 'var(--text-muted)', paddingRight: 12 } }>{ k }</td><td>{ v || <em style={ { color: '#1f2937' } }>missing</em> }</td></tr>
-                        ) ) }</tbody>
-                    </table>
+                    <Table<any> ariaLabel="Open Graph tags" keyField="k" data={ Object.entries( result.og || {} ).map( ( [ k, v ] ) => ( { k, v } ) ) } columns={ [
+                        { key: 'k', header: 'Tag', render: ( r: any ) => <span style={ { color: 'var(--text-muted)' } }>{ r.k }</span> },
+                        { key: 'v', header: 'Value', render: ( r: any ) => r.v || <em style={ { color: '#1f2937' } }>missing</em> },
+                    ] } />
                     { result.warnings?.length > 0 && (
                         <ul style={ { marginTop: 8, color: 'var(--warning)' } }>{ result.warnings.map( ( w, i ) => <li key={ i }>{ w }</li> ) }</ul>
                     ) }
@@ -387,16 +379,17 @@ function ThroughputTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
                 Throughput is Meta-managed and auto-upgrades to 1,000 msg/sec when eligible (unlimited messaging limit, 100K+ unique recipients / 24h, quality YELLOW or higher). It cannot be set manually.
             </p>
             { loading && !info ? <Spinner /> : info && (
-                <table style={ { fontSize: 'var(--text-sm)', marginTop: 12, width: '100%' } }>
-                    <tbody>
-                        <tr><td style={ { color: 'var(--text-muted)', paddingRight: 16, padding: '6px 16px 6px 0' } }>Phone</td><td>{ info.displayPhoneNumber || phoneId } { info.verifiedName ? `· ${info.verifiedName}` : '' }</td></tr>
-                        <tr><td style={ { color: 'var(--text-muted)', padding: '6px 16px 6px 0' } }>Throughput level</td><td style={ { fontWeight: 600 } }>{ levelLabel[ info.throughputLevel ] || info.throughputLevel || 'Unknown' }</td></tr>
-                        <tr><td style={ { color: 'var(--text-muted)', padding: '6px 16px 6px 0' } }>Max messages/sec</td><td>{ info.messagesPerSecond ?? '—' }</td></tr>
-                        <tr><td style={ { color: 'var(--text-muted)', padding: '6px 16px 6px 0' } }>Quality rating</td><td style={ { fontWeight: 600, color: qualityColor[ info.qualityRating ] || 'inherit' } }>{ info.qualityRating || '—' }</td></tr>
-                        <tr><td style={ { color: 'var(--text-muted)', padding: '6px 16px 6px 0' } }>Status</td><td>{ info.status || '—' }</td></tr>
-                        { info.platformType && <tr><td style={ { color: 'var(--text-muted)', padding: '6px 16px 6px 0' } }>Platform</td><td>{ info.platformType }</td></tr> }
-                    </tbody>
-                </table>
+                <Table<any> ariaLabel="Phone number throughput" keyField="label" data={ [
+                        { label: 'Phone', value: <>{ info.displayPhoneNumber || phoneId } { info.verifiedName ? `· ${info.verifiedName}` : '' }</> },
+                        { label: 'Throughput level', value: <span style={ { fontWeight: 600 } }>{ levelLabel[ info.throughputLevel ] || info.throughputLevel || 'Unknown' }</span> },
+                        { label: 'Max messages/sec', value: info.messagesPerSecond ?? '—' },
+                        { label: 'Quality rating', value: <span style={ { fontWeight: 600, color: qualityColor[ info.qualityRating ] || 'inherit' } }>{ info.qualityRating || '—' }</span> },
+                        { label: 'Status', value: info.status || '—' },
+                        ...( info.platformType ? [ { label: 'Platform', value: info.platformType } ] : [] ),
+                    ] } columns={ [
+                        { key: 'label', header: 'Field', render: ( r: any ) => <span style={ { color: 'var(--text-muted)' } }>{ r.label }</span> },
+                        { key: 'value', header: 'Value' },
+                    ] } />
             ) }
         </div>
     );
@@ -492,11 +485,11 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
                     <Button variant="secondary" size="sm" onClick={ loadGen } loading={ genBusy }>Load</Button>
                 </div>
                 { gen.length > 0 ? (
-                    <table style={ { fontSize: 'var(--text-sm)', marginTop: 8, width: '100%' } }>
-                        <tbody>{ gen.map( t => (
-                            <tr key={ t.name }><td style={ { fontFamily: 'var(--font-mono)', paddingRight: 12 } }>{ t.name }</td><td style={ { color: 'var(--text-muted)' } }>{ t.category }</td><td style={ { color: t.status === 'APPROVED' ? '#166534' : 'var(--warning)' } }>{ t.status }</td></tr>
-                        ) ) }</tbody>
-                    </table>
+                    <Table<any> ariaLabel="Generated templates" keyField="name" data={ gen } columns={ [
+                        { key: 'name', header: 'Template', render: ( t: any ) => <span style={ { fontFamily: 'var(--font-mono)' } }>{ t.name }</span> },
+                        { key: 'category', header: 'Category', render: ( t: any ) => <span style={ { color: 'var(--text-muted)' } }>{ t.category }</span> },
+                        { key: 'status', header: 'Status', render: ( t: any ) => <span style={ { color: t.status === 'APPROVED' ? '#166534' : 'var(--warning)' } }>{ t.status }</span> },
+                    ] } />
                 ) : <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 8 } }>No auto-generated templates loaded. (These appear after Direct Send is active and messages are sent.)</p> }
             </div>
 
@@ -558,7 +551,7 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
             <Select ariaLabel="Fallback policy" value={productPolicy} onChange={value=>setProductPolicy(value as 'CLOUD_API_FALLBACK' | 'STRICT')}
                 options={[{value:'CLOUD_API_FALLBACK',label:'Cloud API fallback'},{value:'STRICT',label:'Strict — no Cloud API fallback'}]} />
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 } }>
-                <input type="checkbox" checked={ sharing } onChange={ e => setSharing( e.target.checked ) } /> Share message activity with Meta (optimizes delivery)
+                <input type="checkbox" className="wc-check" checked={ sharing } onChange={ e => setSharing( e.target.checked ) } /> Share message activity with Meta (optimizes delivery)
             </label>
             <div style={ { marginTop: 12 } }>
                 <Button variant="primary" onClick={ send } loading={ sending } disabled={ !onboarded }>Send marketing message</Button>
@@ -645,17 +638,13 @@ function AiPolicyTab ( { toast, confirm }: { toast: any; confirm: any } ) {
                 webhook category <code>{ meta.webhookPricingCategory }</code>. Active markets: <b>{ meta.activeCount }</b>. Rates are imported separately (CSV/PDF), not stored here.
             </p>
             { loading ? <Spinner /> : (
-                <table style={ { width: '100%', fontSize: 'var(--text-sm)', borderCollapse: 'collapse', margin: '12px 0' } }>
-                    <thead><tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }><th>Code</th><th>Country</th><th>Effective</th><th>Active</th><th></th></tr></thead>
-                    <tbody>{ markets.map( m => (
-                        <tr key={ m.countryCode } style={ { borderTop: '1px solid var(--border-light)' } }>
-                            <td style={ { padding: 6, fontFamily: 'var(--font-mono)' } }>{ m.countryCode }</td>
-                            <td>{ m.country }</td><td>{ m.effectiveDate }</td>
-                            <td>{ m.active ? '✅' : '—' }</td>
-                            <td><Button variant="ghost" size="sm" onClick={ () => del( m.countryCode ) }>✕</Button></td>
-                        </tr>
-                    ) ) }</tbody>
-                </table>
+                <Table<any> ariaLabel="Markets" keyField="countryCode" data={ markets } columns={ [
+                        { key: 'countryCode', header: 'Code', render: ( m: any ) => <span style={ { fontFamily: 'var(--font-mono)' } }>{ m.countryCode }</span> },
+                        { key: 'country', header: 'Country' },
+                        { key: 'effectiveDate', header: 'Effective' },
+                        { key: 'active', header: 'Active', render: ( m: any ) => m.active ? '✅' : '—' },
+                        { key: 'del', header: '', headerAriaLabel: 'Remove', render: ( m: any ) => <Button variant="ghost" size="sm" onClick={ () => del( m.countryCode ) }>✕</Button> },
+                    ] } />
             ) }
             <h4>Add / update market</h4>
             <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 } }>
@@ -664,7 +653,7 @@ function AiPolicyTab ( { toast, confirm }: { toast: any; confirm: any } ) {
                 <div><label style={ label }>effectiveDate</label><input style={ input } placeholder="2026-03-11" value={ form.effectiveDate } onChange={ e => setForm( { ...form, effectiveDate: e.target.value } ) } /></div>
             </div>
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' } }>
-                <input type="checkbox" checked={ !!form.active } onChange={ e => setForm( { ...form, active: e.target.checked } ) } /> Active (billable)
+                <input type="checkbox" className="wc-check" checked={ !!form.active } onChange={ e => setForm( { ...form, active: e.target.checked } ) } /> Active (billable)
             </label>
             <Button variant="primary" onClick={ save }>Save Market</Button>
         </div>

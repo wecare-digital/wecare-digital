@@ -77,12 +77,12 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .co-total strong { font-size: var(--text-3xl); color: ${colors.primary}; }
                 .co-total-sub { font-size: var(--text-sm); color: ${colors.textMuted}; }
                 .co-table-wrap { border: 1px solid ${colors.border}; border-radius: 12px; overflow: hidden; background: #fff; }
-                .co-table { width: 100%; border-collapse: collapse; }
-                .co-table th { background: ${colors.bgSecondary}; padding: 10px 14px; text-align: left; font-size: var(--text-xs); font-weight: 700; color: ${colors.textMuted}; text-transform: uppercase; }
-                .co-table td { padding: 11px 14px; border-top: 1px solid ${colors.borderLight}; font-size: var(--text-md); color: ${colors.text}; }
+                .co-table-wrap :global(.co-table) { width: 100%; border-collapse: collapse; }
+                .co-table-wrap :global(.co-table th) { background: ${colors.bgSecondary}; padding: 10px 14px; text-align: left; font-size: var(--text-xs); font-weight: 700; color: ${colors.textMuted}; text-transform: uppercase; }
+                .co-table-wrap :global(.co-table td) { padding: 11px 14px; border-top: 1px solid ${colors.borderLight}; font-size: var(--text-md); color: ${colors.text}; }
                 .co-pill { font-size: var(--text-xs); font-weight: 700; padding: 3px 9px; border-radius: 9999px; }
                 .co-rate { width: 90px; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-sm); }
-                .co-cost { font-weight: 700; }
+                :global(.co-cost) { font-weight: 700; }
                 .co-note { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 12px; }
             ` }</style>
         </>

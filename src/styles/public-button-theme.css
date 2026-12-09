@@ -396,15 +396,17 @@
 
 /* V8 selection foundation (docs/design/foundation/samples/v8-selection-controls.svg).
    Tabs are opt-in through the shared Tabs component; native checkbox/radio through .wc-check. */
-.tabs[data-wc-tabs] { display:flex; gap:4px; padding:4px; background:#f3f9e0!important; border:0!important; border-radius:16px; overflow-x:auto; }
+.tabs[data-wc-tabs] { display:flex; flex-wrap:wrap; gap:4px; padding:4px; min-inline-size:0; max-inline-size:100%; box-sizing:border-box; background:#f3f9e0!important; border:0!important; border-radius:16px; }
+/* Tabs wrap instead of scrolling, so no tab is ever partly hidden at 280 to 390px or in RTL. */
 .tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn {
-  flex:1 1 auto; min-block-size:44px; padding:8px 18px!important; border:0!important; border-radius:12px!important;
+  flex:1 1 auto; min-inline-size:0; min-block-size:44px; padding:8px 18px!important; overflow-wrap:anywhere; border:0!important; border-radius:12px!important;
   background:transparent!important; color:var(--public-forest-ink,#1a3a2a)!important; font:500 17px/1.3 var(--font-sans)!important; box-shadow:none!important;
 }
 .tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover { background:#ebf5d2!important; }
 .tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important;  box-shadow:inset 0 -3px 0 var(--public-control-focus,#637b39)!important; }
 .tabs[data-wc-tabs] > .tab-btn:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; }
 /* Native selection inputs use the canonical form-controls.css rules, including mixed state. */
+label:has(> input:is([type="checkbox"],[type="radio"])) { min-inline-size:0; overflow-wrap:anywhere; }
 
 /* V6 reference: one circular surface for icon actions, no nested contrasting disc. */
 :is(button,a)[data-wc-action="icon"] > [data-wc-action-glyph] {

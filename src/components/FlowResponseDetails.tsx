@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Message } from '../api/client';
+import Table from './ui/Table';
 
 export function flowResponseTitle ( message: Pick<Message, 'flowType' | 'flowCode'> ): string {
   const key = ( message.flowType || message.flowCode || '' ).toLowerCase();
@@ -11,13 +12,10 @@ export function flowResponseTitle ( message: Pick<Message, 'flowType' | 'flowCod
 export default function FlowResponseDetails ( { flowAnswers = [], flowAttachments = [] }: Pick<Message, 'flowAnswers' | 'flowAttachments'> ) {
   return <>
     { flowAnswers.length === 0 && <p>Response details were not included in this message.</p> }
-    { flowAnswers.length > 0 && <table aria-label="Flow response answers" style={ { width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-      <thead><tr><th scope="col" style={ { width: '38%', textAlign: 'left', padding: 8 } }>Question</th><th scope="col" style={ { textAlign: 'left', padding: 8 } }>Answer</th></tr></thead>
-      <tbody>{ flowAnswers.map( ( row, index ) => <tr key={ index }>
-        <th scope="row" style={ { textAlign: 'left', verticalAlign: 'top', padding: 8, borderTop: '1px solid var(--border)', overflowWrap: 'anywhere' } }>{ row.question }</th>
-        <td style={ { verticalAlign: 'top', padding: 8, borderTop: '1px solid var(--border)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }>{ row.answer }</td>
-      </tr> ) }</tbody>
-    </table> }
+    { flowAnswers.length > 0 && <Table<{ _k: number; question: string; answer: string }> ariaLabel="Flow response answers" keyField="_k" data={ flowAnswers.map( ( row, _k ) => ( { _k, question: row.question, answer: row.answer } ) ) } columns={ [
+      { key: 'question', header: 'Question', rowHeader: true, width: '38%', render: row => <span style={ { overflowWrap: 'anywhere' } }>{ row.question }</span> },
+      { key: 'answer', header: 'Answer', render: row => <span style={ { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }>{ row.answer }</span> },
+    ] } /> }
     { flowAttachments.length > 0 && <section aria-label="Flow attachments" style={ { marginTop: 12 } }>
       <strong>Attachments</strong>
       <ul style={ { listStyle: 'none', padding: 0, margin: '8px 0', display: 'flex', flexWrap: 'wrap', gap: 8 } }>

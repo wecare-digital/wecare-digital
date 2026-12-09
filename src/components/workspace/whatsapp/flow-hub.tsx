@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import Spinner from '../../../components/ui/Spinner';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Table from '../../../components/ui/Table';
 import { StatusBadge, MaskedPhone } from '../../../components/wa';
 import MaybeLayout from '../../../components/MaybeLayout';
 import FlowFunnel from './flow-funnel';
@@ -347,7 +348,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 </div>
                 <div>
                   <label style={ { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.2rem' } }>
-                    <input type="checkbox" checked={ regForm.requiresPayment || false }
+                    <input type="checkbox" className="wc-check" checked={ regForm.requiresPayment || false }
                       onChange={ e => setRegForm( { ...regForm, requiresPayment: e.target.checked } ) } />
                     Requires Payment
                   </label>
@@ -378,71 +379,39 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
 
           { !registryLoading && visibleRegistry.length > 0 && (
             <div style={ { overflowX: 'auto' } }>
-              <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' } }>
-                <thead>
-                  <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Code</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Name</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Type</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Version</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Registry</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Meta</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Templates</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Entry</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Payment</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Flow ID</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Last change</th>
-                    <th style={ { padding: '8px 12px', textAlign: 'left' } }>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  { visibleRegistry.map( f => (
-                    <tr key={ f.flowId } style={ { borderBottom: '1px solid var(--border)' } }>
-                      <td style={ { padding: '8px 12px', fontFamily: 'monospace', fontWeight: 600 } }>{ f.flowCode }</td>
-                      <td style={ { padding: '8px 12px' } }>{ f.flowName }</td>
-                      <td style={ { padding: '8px 12px' } }>
-                        <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.7rem' } }>
-                          { f.flowType }
-                        </span>
-                      </td>
-                      <td style={ { padding: '8px 12px', fontFamily: 'monospace' } }>{ f.flowVersion || '—' }</td>
-                      <td style={ { padding: '8px 12px' } }>
-                        <StatusBadge status={ f.status } />
-                      </td>
-                      <td style={ { padding: '8px 12px' } }>
-                        { f.metaStatus ? <StatusBadge status={ f.metaStatus } /> : <span style={ { color: 'var(--text-muted)' } }>Not synced</span> }
-                      </td>
-                      <td style={ { padding: '8px 12px', minWidth: '180px', fontSize: '0.75rem' } }>
-                        { f.templateFlowMappings?.length ? f.templateFlowMappings.map( mapping => (
-                          <div key={ mapping.templateId } style={ { marginBottom: '0.35rem' } }>
-                            <div style={ { fontWeight: 600 } }>{ mapping.templateName }</div>
-                            <div style={ { fontFamily: 'monospace', color: 'var(--text-muted)', fontSize: '0.7rem' } }>
-                              { mapping.templateId }
-                            </div>
-                          </div>
-                        ) ) : <span style={ { color: 'var(--text-muted)' } }>No Flow-button template</span> }
-                      </td>
-                      <td style={ { padding: '8px 12px' } }>
-                        <div style={ { fontWeight: 600 } }>{ f.entryMode === 'none' ? 'Template / service route' : f.entryMode || 'none' }</div>
-                        { f.entryTemplateName && <div style={ { color: 'var(--text-muted)', fontSize: '0.7rem' } }>{ f.entryTemplateName }</div> }
-                      </td>
-                      <td style={ { padding: '8px 12px' } }>
-                        { f.requiresPayment ? ( f.paymentAmount ? formatPaise( f.paymentAmount ) : 'Catalog-priced' ) : '—' }
-                      </td>
-                      <td style={ { padding: '8px 12px', fontFamily: 'monospace', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.flowId }</td>
-                      <td style={ { padding: '8px 12px', fontSize: '0.7rem', color: 'var(--text-muted)' } }>
-                        { f.updatedAt ? formatDate( f.updatedAt ) : '—' }{ f.updatedBy ? ` · ${ f.updatedBy }` : '' }
-                      </td>
-                      <td style={ { padding: '8px 12px' } }>
-                        <button type="button" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }
-                          style={ { padding: '0.3rem 0.7rem', fontSize: '0.75rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ) ) }
-                </tbody>
-              </table>
+              <Table<any> ariaLabel="Flow registry" keyField="flowId" data={ visibleRegistry } columns={ [
+                  { key: 'flowCode', header: 'Code', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontWeight: 600 } }>{ f.flowCode }</span> },
+                  { key: 'flowName', header: 'Name' },
+                  { key: 'flowType', header: 'Type', render: ( f: any ) => <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.7rem' } }>{ f.flowType }</span> },
+                  { key: 'flowVersion', header: 'Version', render: ( f: any ) => <span style={ { fontFamily: 'monospace' } }>{ f.flowVersion || '—' }</span> },
+                  { key: 'status', header: 'Registry', render: ( f: any ) => <StatusBadge status={ f.status } /> },
+                  { key: 'metaStatus', header: 'Meta', render: ( f: any ) => f.metaStatus ? <StatusBadge status={ f.metaStatus } /> : <span style={ { color: 'var(--text-muted)' } }>Not synced</span> },
+                  { key: 'templates', header: 'Templates', render: ( f: any ) => (
+                    <div style={ { minWidth: '180px', fontSize: '0.75rem' } }>
+                      { f.templateFlowMappings?.length ? f.templateFlowMappings.map( ( mapping: any ) => (
+                        <div key={ mapping.templateId } style={ { marginBottom: '0.35rem' } }>
+                          <div style={ { fontWeight: 600 } }>{ mapping.templateName }</div>
+                          <div style={ { fontFamily: 'monospace', color: 'var(--text-muted)', fontSize: '0.7rem' } }>{ mapping.templateId }</div>
+                        </div>
+                      ) ) : <span style={ { color: 'var(--text-muted)' } }>No Flow-button template</span> }
+                    </div>
+                  ) },
+                  { key: 'entry', header: 'Entry', render: ( f: any ) => (
+                    <>
+                      <div style={ { fontWeight: 600 } }>{ f.entryMode === 'none' ? 'Template / service route' : f.entryMode || 'none' }</div>
+                      { f.entryTemplateName && <div style={ { color: 'var(--text-muted)', fontSize: '0.7rem' } }>{ f.entryTemplateName }</div> }
+                    </>
+                  ) },
+                  { key: 'payment', header: 'Payment', render: ( f: any ) => f.requiresPayment ? ( f.paymentAmount ? formatPaise( f.paymentAmount ) : 'Catalog-priced' ) : '—' },
+                  { key: 'flowId', header: 'Flow ID', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.flowId }</span> },
+                  { key: 'updatedAt', header: 'Last change', render: ( f: any ) => <span style={ { fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.updatedAt ? formatDate( f.updatedAt ) : '—' }{ f.updatedBy ? ` · ${ f.updatedBy }` : '' }</span> },
+                  { key: 'actions', header: 'Actions', render: ( f: any ) => (
+                    <button type="button" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }
+                      style={ { padding: '0.3rem 0.7rem', fontSize: '0.75rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+                      Edit
+                    </button>
+                  ) },
+                ] } />
             </div>
           ) }
 
@@ -491,60 +460,18 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
 
           { !subsLoading && submissions.length > 0 && (
             <div style={ { overflowX: 'auto' } }>
-              <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' } }>
-                <thead>
-                  <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Phone</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Flow</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Ref #</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Subject</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Status</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Payment</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Amount</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>WABA</th>
-                    <th style={ { padding: '6px 10px', textAlign: 'left' } }>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  { submissions.map( s => {
-                    // Determine WABA from flowToken
-                    const ft = ( s as any ).flowToken || '';
-                    const wabaLabel = ft.includes( '-waba-2-' ) ? 'Phone 2' : ft.includes( '-waba-1-' ) ? 'Phone 1' : '—';
-                    const wabaColor = ft.includes( '-waba-2-' ) ? '#7c3aed' : ft.includes( '-waba-1-' ) ? '#2563eb' : '#9ca3af';
-                    const d = s as any;
-                    const isOpen = expandedSub === s.submissionId;
-                    const referral = isOpen && internalStaff ? staffReferralResponse( s ) : null;
-                    const websiteRequest = isOpen && internalStaff ? staffWebsiteRequestDetail( s ) : null;
-                    const attachments: any[] = Array.isArray( d.attachments ) ? d.attachments : [];
-                    const addrParts = [ d.shippingAddress || d.addressLine1, d.landmark, d.city, d.state, d.postalCode || d.pin ]
-                      .filter( Boolean );
-                    return (
-                      <React.Fragment key={ s.submissionId }>
-                        <tr onClick={ () => setExpandedSub( isOpen ? null : s.submissionId ) }
-                          style={ { borderBottom: '1px solid #f3f4f6', cursor: 'pointer', background: isOpen ? '#f5f3ff' : 'transparent' } }>
-                          <td style={ { padding: '6px 10px', fontFamily: 'monospace' } }><MaskedPhone value={ s.phone } allowReveal /></td>
-                          <td style={ { padding: '6px 10px' } }>
-                            <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.7rem' } }>
-                              { s.flowCode }
-                            </span>
-                          </td>
-                          <td style={ { padding: '6px 10px', fontFamily: 'monospace', fontSize: '0.7rem' } }>{ ( d.requestId || s.submissionNumber ) || '—' }</td>
-                          <td style={ { padding: '6px 10px' } }>{ s.subject || s.requestType || d.product || '—' }</td>
-                          <td style={ { padding: '6px 10px' } }>
-                            <span style={ { color: statusColor( s.status ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.status }</span>
-                          </td>
-                          <td style={ { padding: '6px 10px' } }>
-                            <span style={ { color: payColor( s.paymentStatus ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.paymentStatus }</span>
-                          </td>
-                          <td style={ { padding: '6px 10px' } }>{ s.paymentAmount ? formatPaise( s.paymentAmount ) : '—' }</td>
-                          <td style={ { padding: '6px 10px' } }>
-                            <span style={ { color: wabaColor, fontWeight: 600, fontSize: '0.7rem' } }>{ wabaLabel }</span>
-                          </td>
-                          <td style={ { padding: '6px 10px', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ formatDate( s.createdAt ) }{ isOpen ? ' ▲' : ' ▼' }</td>
-                        </tr>
-                        { isOpen && (
-                          <tr style={ { background: '#faf5ff' } }>
-                            <td colSpan={ 9 } style={ { padding: '10px 16px', borderBottom: '2px solid var(--border)' } }>
+              <Table<any> ariaLabel="Flow submissions" keyField="submissionId" data={ submissions } onRowClick={ ( s: any ) => setExpandedSub( expandedSub === s.submissionId ? null : s.submissionId ) }
+                renderExpandedRow={ ( s: any ) => {
+                  const isOpen = expandedSub === s.submissionId;
+                  if ( !isOpen ) return null;
+                  const d = s as any;
+                  const referral = isOpen && internalStaff ? staffReferralResponse( s ) : null;
+                  const websiteRequest = isOpen && internalStaff ? staffWebsiteRequestDetail( s ) : null;
+                  const attachments: any[] = Array.isArray( d.attachments ) ? d.attachments : [];
+                  const addrParts = [ d.shippingAddress || d.addressLine1, d.landmark, d.city, d.state, d.postalCode || d.pin ]
+                    .filter( Boolean );
+                  return (
+                    <>
                               <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 24px', fontSize: '0.78rem' } }>
                                 <div><b>Request ID:</b> { d.requestId || s.submissionNumber || '—' }</div>
                                 <div><b>Customer:</b> { d.customerName || '—' }</div>
@@ -577,14 +504,25 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                                   } ) }
                                 </div>
                               </div>
-                            </td>
-                          </tr>
-                        ) }
-                      </React.Fragment>
-                    );
-                  } ) }
-                </tbody>
-              </table>
+                    </>
+                  );
+                } }
+                columns={ [
+                  { key: 'phone', header: 'Phone', render: ( s: any ) => <span style={ { fontFamily: 'monospace' } }><MaskedPhone value={ s.phone } allowReveal /></span> },
+                  { key: 'flowCode', header: 'Flow', render: ( s: any ) => <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.7rem' } }>{ s.flowCode }</span> },
+                  { key: 'ref', header: 'Ref #', render: ( s: any ) => <span style={ { fontFamily: 'monospace', fontSize: '0.7rem' } }>{ ( s.requestId || s.submissionNumber ) || '—' }</span> },
+                  { key: 'subject', header: 'Subject', render: ( s: any ) => s.subject || s.requestType || s.product || '—' },
+                  { key: 'status', header: 'Status', render: ( s: any ) => <span style={ { color: statusColor( s.status ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.status }</span> },
+                  { key: 'paymentStatus', header: 'Payment', render: ( s: any ) => <span style={ { color: payColor( s.paymentStatus ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.paymentStatus }</span> },
+                  { key: 'paymentAmount', header: 'Amount', render: ( s: any ) => s.paymentAmount ? formatPaise( s.paymentAmount ) : '—' },
+                  { key: 'waba', header: 'WABA', render: ( s: any ) => {
+                    const ft = s.flowToken || '';
+                    const wabaLabel = ft.includes( '-waba-2-' ) ? 'Phone 2' : ft.includes( '-waba-1-' ) ? 'Phone 1' : '—';
+                    const wabaColor = ft.includes( '-waba-2-' ) ? '#7c3aed' : ft.includes( '-waba-1-' ) ? '#2563eb' : '#9ca3af';
+                    return <span style={ { color: wabaColor, fontWeight: 600, fontSize: '0.7rem' } }>{ wabaLabel }</span>;
+                  } },
+                  { key: 'createdAt', header: 'Date', render: ( s: any ) => <span style={ { fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ formatDate( s.createdAt ) }{ expandedSub === s.submissionId ? ' ▲' : ' ▼' }</span> },
+                ] } />
             </div>
           ) }
 
@@ -722,26 +660,14 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 <div style={ { marginBottom: '1rem' } }>
                   <div style={ { fontWeight: 600, fontSize: '0.85rem', marginBottom: '0.5rem' } }>Submissions ({ journey.submissions.length })</div>
                   <div style={ { overflowX: 'auto' } }>
-                    <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' } }>
-                      <thead><tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Flow</th>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Ref</th>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Subject</th>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Status</th>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Payment</th>
-                        <th style={ { padding: '6px 8px', textAlign: 'left' } }>Date</th>
-                      </tr></thead>
-                      <tbody>{ journey.submissions.map( s => (
-                        <tr key={ s.submissionId } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                          <td style={ { padding: '4px 8px' } }><span style={ { background: '#e0e7ff', color: '#3730a3', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.7rem' } }>{ s.flowCode }</span></td>
-                          <td style={ { padding: '4px 8px', fontFamily: 'monospace', fontSize: '0.7rem' } }>{ s.submissionNumber || '—' }</td>
-                          <td style={ { padding: '4px 8px' } }>{ s.subject || s.requestType || '—' }</td>
-                          <td style={ { padding: '4px 8px', color: statusColor( s.status ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.status }</td>
-                          <td style={ { padding: '4px 8px', color: payColor( s.paymentStatus ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.paymentStatus }</td>
-                          <td style={ { padding: '4px 8px', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ formatDate( s.createdAt ) }</td>
-                        </tr>
-                      ) ) }</tbody>
-                    </table>
+                    <Table<any> ariaLabel="Journey submissions" keyField="submissionId" data={ journey.submissions } columns={ [
+                        { key: 'flowCode', header: 'Flow', render: ( s: any ) => <span style={ { background: '#e0e7ff', color: '#3730a3', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.7rem' } }>{ s.flowCode }</span> },
+                        { key: 'submissionNumber', header: 'Ref', render: ( s: any ) => <span style={ { fontFamily: 'monospace', fontSize: '0.7rem' } }>{ s.submissionNumber || '—' }</span> },
+                        { key: 'subject', header: 'Subject', render: ( s: any ) => s.subject || s.requestType || '—' },
+                        { key: 'status', header: 'Status', render: ( s: any ) => <span style={ { color: statusColor( s.status ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.status }</span> },
+                        { key: 'paymentStatus', header: 'Payment', render: ( s: any ) => <span style={ { color: payColor( s.paymentStatus ), fontWeight: 600, fontSize: '0.75rem' } }>{ s.paymentStatus }</span> },
+                        { key: 'createdAt', header: 'Date', render: ( s: any ) => <span style={ { fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ formatDate( s.createdAt ) }</span> },
+                      ] } />
                   </div>
                 </div>
               ) }

@@ -143,7 +143,7 @@ export const zIndex = {
      * TWO CALL SITES PASS IT, and both are controls that did not work without it: the Brand
      * Select in pay/flow's invoice-edit modal and the expiry DateField in link's create/edit
      * modal. Both modals are `position: fixed; inset: 0` overlays at `z-index: 9999`
-     * (inner-ux.css `.pf-modal-overlay`, flex-layout.css `.link-modal-overlay`) with no
+     * (inner-ux.css `.pf-modal-overlay`, the former Links modal overlay) with no
      * stacking context between them and the root, so a Popover portalled to document.body at
      * 1500 painted UNDER the veil - clickable-through in the first case, invisible in the
      * second. src/test/OverlayPopoverLayer.test.ts resolves every layered control against

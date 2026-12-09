@@ -21,11 +21,23 @@ HISTORY_ATTRIBUTE = "legalAcceptanceHistory"
 #: Keep the evidence trail bounded: a document changes rarely, so this is generous.
 HISTORY_LIMIT = 20
 
-#: document id -> current version (the published date of the document text, #2413/#2419). Keep in step with src/lib/legalDocuments.ts.
+#: document id -> current version. Keep in step with src/lib/legalDocuments.ts.
 LEGAL_DOCUMENTS: Dict[str, str] = {
-    "terms": "2026-11-26",
-    "privacy": "2026-11-26",
+    "terms": "2026-12-08",
+    "privacy": "2026-12-08",
 }
+
+#: What each stored entry means. Terms are agreed to (consent to the contract). Privacy is
+#: acknowledged (a notice was shown); it is not consent to optional processing. Entries stored
+#: before `basis` existed have none and stay valid: `is_current` checks only version and time.
+BASIS: Dict[str, str] = {
+    "terms": "agreement",
+    "privacy": "acknowledgement",
+}
+
+#: Optional request field naming the two separate customer actions. Older clients omit it.
+CONFIRMATIONS_FIELD = "confirmations"
+CONFIRMATION_KEYS = ("termsAgreed", "privacyAcknowledged")
 
 SOURCE_CHECKOUT = "website_checkout"
 
@@ -46,6 +58,15 @@ def validate_submitted(documents: Any) -> Dict[str, str]:
         if documents.get(doc_id) != version:
             raise StaleOrInvalidVersion("VERSION_STALE")
     return current_versions()
+
+
+def validate_confirmations(confirmations: Any) -> None:
+    """Absent is allowed (older clients). When present, both separate actions must be true."""
+    if confirmations is None:
+        return
+    if (not isinstance(confirmations, Mapping) or set(confirmations) != set(CONFIRMATION_KEYS)
+            or any(confirmations.get(key) is not True for key in CONFIRMATION_KEYS)):
+        raise StaleOrInvalidVersion("CONFIRMATIONS_INVALID")
 
 
 def is_current(row: Optional[Mapping[str, Any]]) -> bool:
@@ -81,7 +102,7 @@ def build_record(*, customer_id: str, now: int, source: str = SOURCE_CHECKOUT) -
         "customerId": customer_id,
         "source": source,
         "acceptedAt": int(now),
-        "documents": {doc_id: {"version": version, "acceptedAt": int(now)}
+        "documents": {doc_id: {"version": version, "acceptedAt": int(now), "basis": BASIS[doc_id]}
                       for doc_id, version in LEGAL_DOCUMENTS.items()},
     }
 

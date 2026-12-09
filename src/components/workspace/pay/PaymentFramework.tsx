@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import OutgoingMessageContent from './OutgoingMessageContent';
+import Table from '../../ui/Table';
 import * as api from '../../../api/client';
 import {FRAMEWORK_TEMPLATES, FRAMEWORK_INPUTS, FRAMEWORK_GAPS, frameworkStages,
   frameworkCounts, type FrameworkSection, type TemplateRole} from '../../../lib/paymentFramework';
@@ -79,20 +80,13 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
 
       <section aria-labelledby="pf-templates">
         <h3 id="pf-templates">1. Templates and variable parameters</h3>
-        <div className="pf-table-wrap">
-          <table>
-            <thead><tr><th>Template / source registry ID</th><th>Outgoing shape</th><th>Variable parameters</th><th>Current lookup</th></tr></thead>
-            <tbody>{roles.map(role => {
-              const template = FRAMEWORK_TEMPLATES[role];
-              return <tr key={role}>
-                <td><code>{template.name}</code><small>{template.id} · source reference</small></td>
-                <td>{template.shape}</td><td>{template.variables}</td>
-                <td>{loading ? 'Checking…' : lookups[role]?.status || 'Not verified'}
-                  {lookups[role]?.verified && <small>Registry approval only; sender validates components/readiness.</small>}</td>
-              </tr>;
-            })}</tbody>
-          </table>
-        </div>
+        <Table<{ role: TemplateRole }> ariaLabel="Templates and variable parameters" keyField="role" data={roles.map(role => ({ role }))} columns={[
+          { key: 'template', header: 'Template / source registry ID', render: ({ role }) => { const template = FRAMEWORK_TEMPLATES[role]; return <><code>{template.name}</code><small>{template.id} · source reference</small></>; } },
+          { key: 'shape', header: 'Outgoing shape', render: ({ role }) => FRAMEWORK_TEMPLATES[role].shape },
+          { key: 'variables', header: 'Variable parameters', render: ({ role }) => FRAMEWORK_TEMPLATES[role].variables },
+          { key: 'lookup', header: 'Current lookup', render: ({ role }) => <>{loading ? 'Checking…' : lookups[role]?.status || 'Not verified'}
+            {lookups[role]?.verified && <small>Registry approval only; sender validates components/readiness.</small>}</> },
+        ]} />
       </section>
 
       <OutgoingMessageContent section={section} definitions={Object.fromEntries(
@@ -115,31 +109,32 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
 
       <section aria-labelledby="pf-inputs">
         <h3 id="pf-inputs">3. Variable input section</h3>
-        <div className="pf-table-wrap"><table>
-          <thead><tr><th>Input</th><th>Where it comes from</th><th>Who controls it</th></tr></thead>
-          <tbody>{FRAMEWORK_INPUTS[section].map(input => <tr key={input.field}>
-            <td>{input.field}</td><td>{input.source}</td><td>{input.control}</td>
-          </tr>)}</tbody>
-        </table></div>
+        <Table<{ field: string; source: string; control: string }> ariaLabel="Variable inputs" keyField="field" data={FRAMEWORK_INPUTS[section]} columns={[
+          { key: 'field', header: 'Input' },
+          { key: 'source', header: 'Where it comes from' },
+          { key: 'control', header: 'Who controls it' },
+        ]} />
         <p>This is an input inventory. Edit values only in the owning Create form or settings screen; this framework cannot send or change a payment.</p>
       </section>
 
       <section aria-labelledby="pf-response-types">
         <h3 id="pf-response-types">4. Interactive messages, incoming replies and events</h3>
-        <div className="pf-table-wrap"><table>
-          <thead><tr><th>Direction / type</th><th>Meaning and handling</th><th>Money or access effect</th></tr></thead>
-          <tbody>
-            <tr><td>Outgoing template · ORDER_DETAILS</td><td>Approved native Review &amp; Pay button opens checkout.</td><td>Requests payment; does not capture money.</td></tr>
-            <tr><td>Outgoing template · ORDER_STATUS</td><td>Processing / Completed use the approved status template. Approved status template only.</td><td>Reflects an already verified money event; not proof of shipment fulfilment.</td></tr>
-            <tr><td>Outgoing template · FLOW button</td><td>Paid invoice contains the review Flow. A Flow button inside a template is still a template send.</td><td>Optional feedback; does not authorize another payment.</td></tr>
-            <tr><td>Incoming interactive.nfm_reply</td><td>Review/Flow completion is checked server-side. Address submissions use name=address_message and route separately when a cart needs an address.</td><td>A form reply is not payment evidence.</td></tr>
-            <tr><td>Incoming interactive.button_reply / list_reply / button</td><td>Recorded as incoming inbox evidence. No standalone button/list navigation sender or automatic menu reply is provided.</td><td>No payment/access authority from a tap alone. Retired Unlock Vault offers must not be reissued.</td></tr>
-            <tr><td>Incoming text / media / order</td><td>Inbox handles conversation/media. A catalog order uses the separate native-cart path; it is not the staff Contribute sender.</td><td>Must pass its own identity, pricing and payment gates.</td></tr>
-            <tr><td>Incoming provider status event</td><td>Sent, delivered, read or failed status updates correlate through message IDs. This is transport evidence, not a customer form response.</td><td>No payment capture or private-file entitlement.</td></tr>
-            <tr><td>Incoming verified payment webhook</td><td>Backend reconciles provider capture, immutable reference, amount and currency.</td><td>Updates money state and triggers eligible post-payment work.</td></tr>
-            {section === 'vault' && <tr><td>Outgoing URL → incoming website/API request</td><td>Access Vault opens the owner-bound website; customer signs in and requests the exact file.</td><td>Verified first download starts the single 24-hour paid window. WhatsApp read/URL click does not start it.</td></tr>}
-          </tbody>
-        </table></div>
+<Table<{ direction: string; meaning: string; effect: string }> ariaLabel="Message direction and handling" keyField="direction" data={[
+          ['Outgoing template · ORDER_DETAILS','Approved native Review & Pay button opens checkout.','Requests payment; does not capture money.'],
+          ['Outgoing template · ORDER_STATUS','Processing / Completed use the approved status template. Approved status template only.','Reflects an already verified money event; not proof of shipment fulfilment.'],
+          ['Outgoing template · FLOW button','Paid invoice contains the review Flow. A Flow button inside a template is still a template send.','Optional feedback; does not authorize another payment.'],
+          ['Incoming interactive.nfm_reply','Review/Flow completion is checked server-side. Address submissions use name=address_message and route separately when a cart needs an address.','A form reply is not payment evidence.'],
+          ['Incoming interactive.button_reply / list_reply / button','Recorded as incoming inbox evidence. No standalone button/list navigation sender or automatic menu reply is provided.','No payment/access authority from a tap alone. Retired Unlock Vault offers must not be reissued.'],
+          ['Incoming text / media / order','Inbox handles conversation/media. A catalog order uses the separate native-cart path; it is not the staff Contribute sender.','Must pass its own identity, pricing and payment gates.'],
+          ['Incoming provider status event','Sent, delivered, read or failed status updates correlate through message IDs. This is transport evidence, not a customer form response.','No payment capture or private-file entitlement.'],
+          ['Incoming verified payment webhook','Backend reconciles provider capture, immutable reference, amount and currency.','Updates money state and triggers eligible post-payment work.'],
+          ['Outgoing URL → incoming website/API request','Access Vault opens the owner-bound website; customer signs in and requests the exact file.','Verified first download starts the single 24-hour paid window. WhatsApp read/URL click does not start it.'],
+          ...(section === 'vault' ? [['Outgoing URL → incoming website/API request','Access Vault opens the owner-bound website; customer signs in and requests the exact file.','Verified first download starts the single 24-hour paid window. WhatsApp read/URL click does not start it.']] : []),
+        ].map(([direction,meaning,effect])=>({direction,meaning,effect}))} columns={[
+          { key: 'direction', header: 'Direction / type' },
+          { key: 'meaning', header: 'Meaning and handling' },
+          { key: 'effect', header: 'Money or access effect' },
+        ]} />
       </section>
 
       <section aria-labelledby="pf-gaps">

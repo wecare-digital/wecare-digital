@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Button from '../../ui/Button';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
+import Table from '../../ui/Table';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -278,15 +279,12 @@ export default function SubscribeSettings () {
           <strong>Profile form settings and submission history</strong>
         </p>
         <div style={ { overflowX: 'auto' } }>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 13 } }>
-            <thead><tr>{ [ 'Control', 'Current state', 'Needed', '' ].map( heading => <th key={ heading } scope="col" style={ cell }>{ heading }</th> ) }</tr></thead>
-            <tbody>{ checks.map( check => <tr key={ check.label }>
-              <th scope="row" style={ { ...cell, fontWeight: 500 } }>{ check.label }</th>
-              <td style={ cell }>{ check.state }</td>
-              <td style={ cell }>{ check.requirement }</td>
-              <td style={ cell } aria-label={ check.ok ? 'Satisfied' : 'Not satisfied' }>{ check.ok ? '✓' : '✗' }</td>
-            </tr> ) }</tbody>
-          </table>
+          <Table<any> ariaLabel="Subscription readiness checks" keyField="label" data={ checks } columns={ [
+            { key: 'label', header: 'Control', rowHeader: true, render: ( check: any ) => <span style={ { fontWeight: 500 } }>{ check.label }</span> },
+            { key: 'state', header: 'Current state' },
+            { key: 'requirement', header: 'Needed' },
+            { key: 'ok', header: '', headerAriaLabel: 'Result', render: ( check: any ) => <span aria-label={ check.ok ? 'Satisfied' : 'Not satisfied' }>{ check.ok ? '✓' : '✗' }</span> },
+          ] } />
         </div>
         <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 } }>
           { !registry && !status.registryError && <button type="button" style={ button } disabled={ registrySaving } onClick={ () => void registerF001() }>Register F001 in FlowRegistry (DRAFT)</button> }
@@ -401,12 +399,7 @@ export default function SubscribeSettings () {
         server-issued Flow link belongs to, never a phone number or Customer ID sent in the form. A save is refused when the profile changed since the Flow opened.
       </p>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 12 } }>
-          <thead><tr>{ [ 'Flow field', 'Backend key', 'Contact field', 'Prefill from', 'Customer edits', 'Validation', 'Owner / trust', 'Approval', 'Staff see it in' ].map( heading => <th key={ heading } scope="col" style={ cell }>{ heading }</th> ) }</tr></thead>
-          <tbody>{ FIELD_CONTRACT.map( row => <tr key={ row[ 0 ] }>{ row.map( ( value, index ) => index === 0
-            ? <th key={ index } scope="row" style={ { ...cell, fontWeight: 500 } }>{ value }</th>
-            : <td key={ index } style={ cell }>{ value }</td> ) }</tr> ) }</tbody>
-        </table>
+        <Table<any> ariaLabel="Flow field contract" keyField="_k" data={ FIELD_CONTRACT.map( row => ( { _k: row[ 0 ], row } ) ) } columns={ [ 'Flow field', 'Backend key', 'Contact field', 'Prefill from', 'Customer edits', 'Validation', 'Owner / trust', 'Approval', 'Staff see it in' ].map( ( heading, index ) => ( { key: String( index ), header: heading, rowHeader: index === 0, render: ( { row }: any ) => index === 0 ? <span style={ { fontWeight: 500 } }>{ row[ index ] }</span> : row[ index ] } ) ) } />
       </div>
     </div>
 

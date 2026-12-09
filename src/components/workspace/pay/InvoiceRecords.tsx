@@ -32,6 +32,7 @@ import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -294,74 +295,20 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           </div>
         </div>
 
-        <div className="ir-table-wrap" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Invoice records" tabIndex={ 0 }>
-          <table className="ir-table" data-workspace-table="" aria-label="Invoice records" aria-busy={ loading }>
-            <thead>
-              <tr>
-                <th scope="col">Invoice</th>
-                <th scope="col">Customer</th>
-                <th scope="col" data-workspace-align="end">Total</th>
-                <th scope="col">Payment</th>
-                <th scope="col">Raised</th>
-                <th scope="col">Paid</th>
-                <th scope="col" aria-label="Delivery" />
-              </tr>
-            </thead>
-            <tbody>
-              { loading ? (
-                <tr><td colSpan={ 7 } className="ir-state">Loading…</td></tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={ 7 } className="ir-state">
-                    { invoices.length === 0
-                      ? 'No invoices have been raised yet.'
-                      : 'Nothing matches these filters.' }
-                  </td>
-                </tr>
-              ) : rows.map( ( inv ) => {
-                const p = paint( inv.paymentStatus );
-                return (
-                  <React.Fragment key={ inv.invoiceId }>
-                    <tr>
-                      <td className="ir-mono">{ inv.invoiceNumber || inv.invoiceId }</td>
-                      <td>
-                        <div className="ir-cust">{ inv.customerName || '—' }</div>
-                        <div className="ir-muted">
-                          { inv.customerPhone
-                            ? `…${String( inv.customerPhone ).slice( -4 )}`
-                            : inv.customerEmail || '' }
-                        </div>
-                        { /* The public customer id, IN FULL, directly beneath a phone masked to
-                             its last four. The asymmetry is the whole value of this cell: the
-                             masked suffix is ambiguous (the owner-nominated QA number and a
-                             business number share `0044`), so a support agent quoting it is
-                             guessing — while the uuid is exact, opaque and safe to read aloud.
-                             Omitted entirely for an invoice that has none, so a blank is a blank
-                             rather than an em dash standing in for an identifier. */ }
-                        { inv.customerUuid && (
-                          <div className="ir-muted ir-mono" data-wc-no-translate
-                            title="Customer ID">{ inv.customerUuid }</div>
-                        ) }
-                      </td>
-                      <td className="ir-total" data-workspace-align="end">{ money( inv.total, inv.currency ) }</td>
-                      <td>
-                        <span className="ir-badge"
-                          style={ { background: p.bg, color: p.fg } }>
-                          { inv.paymentStatus || 'unknown' }
-                        </span>
-                      </td>
-                      <td className="ir-when">{ when( inv.createdAt ) }</td>
-                      <td className="ir-when">{ when( inv.paidAt ) }</td>
-                      <td>
-                        <button type="button" className="ir-pill"
-                          onClick={ () => showLog( inv.invoiceId ) }>
-                          { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
-                        </button>
-                      </td>
-                    </tr>
-                    { openLog === inv.invoiceId && (
-                      <tr className="ir-log-row">
-                        <td colSpan={ 7 }>
+        <Table<api.Invoice>
+          ariaLabel="Invoice records"
+          tableClassName="ir-table"
+          stateClassName="ir-state"
+          loading={ loading }
+          loadingMessage="Loading…"
+          keyField="invoiceId"
+          data={ rows }
+          emptyMessage={ invoices.length === 0
+            ? 'No invoices have been raised yet.'
+            : 'Nothing matches these filters.' }
+          expandedRowClassName="ir-log-row"
+          renderExpandedRow={ ( inv ) => openLog === inv.invoiceId ? (
+            <>
                           { logLoading ? (
                             <span className="ir-muted">Loading invoice-scoped evidence…</span>
                           ) : (
@@ -413,15 +360,48 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
                               ) }
                             </>
                           ) }
-                        </td>
-                      </tr>
-                    ) }
-                  </React.Fragment>
-                );
-              } ) }
-            </tbody>
-          </table>
-        </div>
+            </>
+          ) : null }
+          columns={ [
+            { key: 'invoiceNumber', header: 'Invoice', cellClassName: 'ir-mono', render: ( inv ) => inv.invoiceNumber || inv.invoiceId },
+            { key: 'customerName', header: 'Customer', render: ( inv ) => (
+              <>
+                <div className="ir-cust">{ inv.customerName || '—' }</div>
+                        <div className="ir-muted">
+                          { inv.customerPhone
+                            ? `…${String( inv.customerPhone ).slice( -4 )}`
+                            : inv.customerEmail || '' }
+                        </div>
+                        { /* The public customer id, IN FULL, directly beneath a phone masked to
+                             its last four. The asymmetry is the whole value of this cell: the
+                             masked suffix is ambiguous (the owner-nominated QA number and a
+                             business number share `0044`), so a support agent quoting it is
+                             guessing — while the uuid is exact, opaque and safe to read aloud.
+                             Omitted entirely for an invoice that has none, so a blank is a blank
+                             rather than an em dash standing in for an identifier. */ }
+                { inv.customerUuid && (
+                          <div className="ir-muted ir-mono" data-wc-no-translate
+                            title="Customer ID">{ inv.customerUuid }</div>
+                        ) }
+              </>
+            ) },
+            { key: 'total', header: 'Total', align: 'end', cellClassName: 'ir-total', render: ( inv ) => money( inv.total, inv.currency ) },
+            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => {
+              const p = paint( inv.paymentStatus );
+              return (
+                <span className="ir-badge" style={ { background: p.bg, color: p.fg } }>
+                  { inv.paymentStatus || 'unknown' }
+                </span>
+              );
+            } },
+            { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
+            { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
+            { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
+              <button type="button" className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
+                { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
+              </button>
+            ) },
+          ] } />
 
         { totalPages > 1 && (
           <Pagination currentPage={ page } totalPages={ totalPages }
@@ -476,22 +456,22 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           background:#fff;border:1px solid var(--border);border-radius:13px;
           overflow:hidden;margin:0 0 16px;
         }
-        .ir-table{width:100%;border-collapse:collapse}
-        .ir-table th{
+        .ir-table-wrap :global(.ir-table){width:100%;border-collapse:collapse}
+        .ir-table-wrap :global(.ir-table th){
           background:#fafafa;padding:11px 16px;text-align:left;font-size:var(--text-md);
           font-weight:600;color:rgba(0,0,0,.54);border-bottom:1px solid var(--border);
         }
-        .ir-table td{
+        .ir-table-wrap :global(.ir-table td){
           padding:11px 16px;border-bottom:1px solid var(--border);font-size:var(--text-md);
           color:rgba(0,0,0,.898);
         }
-        .ir-table tr:last-child td{border-bottom:none}
-        .ir-mono{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:var(--text-sm)}
+        .ir-table-wrap :global(.ir-table tr:last-child td){border-bottom:none}
+        .ir-mono,:global(.ir-table .ir-mono){font-family:'SF Mono',Monaco,Consolas,monospace;font-size:var(--text-sm)}
         .ir-cust{font-weight:500}
-        .ir-total{font-weight:600;white-space:nowrap}
+        .ir-total,:global(.ir-table .ir-total){font-weight:600;white-space:nowrap}
         .ir-muted{color:rgba(0,0,0,.54);font-size:var(--text-sm)}
-        .ir-when{color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
-        .ir-state{text-align:center;padding:40px;color:rgba(0,0,0,.54)}
+        .ir-when,:global(.ir-table .ir-when){color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
+        .ir-state,:global(.ir-table .ir-state){text-align:center;padding:40px;color:rgba(0,0,0,.54)}
         .ir-badge{
           display:inline-flex;align-items:center;padding:4px 12px;border-radius:50px;
           font-size:var(--text-sm);font-weight:600;text-transform:capitalize;
@@ -503,6 +483,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         }
         .ir-pill:hover{border-color:var(--lime);color:var(--accent)}
         .ir-log-row td{background:#fafafa}
+        :global(.ir-log-row td){background:#fafafa}
         .ir-evidence{display:grid;gap:10px;min-width:0;margin:0 0 14px}
         .ir-evidence h3{margin:0;font-size:16px}
         .ir-evidence p,.ir-evidence small{font-size:12px;line-height:1.5;color:var(--text-muted);overflow-wrap:anywhere}

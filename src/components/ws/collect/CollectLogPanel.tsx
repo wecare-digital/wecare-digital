@@ -16,6 +16,7 @@
  * live CollectLog does it).
  */
 import EmptyState from '../../ui/EmptyState';
+import Modal from '../../ui/Modal';
 import React from 'react';
 import Link from 'next/link';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -263,19 +264,17 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         </article>
       ) }
 
-      { modal && invoice && image && (
-        <div className="cl-overlay" onClick={ () => setModal( false ) }>
-          <section role="dialog" aria-modal="true" aria-labelledby="ws-resend-title" className="cl-dialog" onClick={ e => e.stopPropagation() }>
-            <h2 id="ws-resend-title" className="cl-h2">Confirm this saved paid receipt</h2>
+      { invoice && image && (
+        <Modal isOpen={ modal } onClose={ () => setModal( false ) } title="Confirm this saved paid receipt" size="md" footer={ <>
+          <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</button>
+          <button type="button" className="cl-btn cl-primary" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</button>
+        </> }>
+          <div className="cl-dialog">
             <p className="cl-meta">From WECARE.DIGITAL · +91 93309 94400<br />To { invoice.customerPhone }<br />Template: wecare_default_invoice_image_template · 1782246473079550</p>
             <img className="cl-img" src={ image.url } alt={ 'Exact saved receipt ' + invoice.invoiceNumber } />
             <p className="cl-meta">One explicit resend request. The server rechecks payment, recipient and this saved image.</p>
-            <div className="cl-actions">
-              <button type="button" className="cl-btn cl-primary" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</button>
-              <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</button>
-            </div>
-          </section>
-        </div>
+          </div>
+        </Modal>
       ) }
 
       <style jsx>{ `
@@ -323,8 +322,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
         .cl-warn{ font-size:12px; line-height:1.6; color:var(--warning,#52635a); margin:12px 0 0; }
         .cl-meta{ font-size:12px; line-height:1.6; color:var(--text-muted,#6b7280); margin:6px 0 0; overflow-wrap:anywhere; }
         .cl-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-        .cl-overlay{ position:fixed; inset:0; z-index:var(--z-modal,1410); background:#0008; display:grid; place-items:center; padding:16px; }
-        .cl-dialog{ background:var(--surface,#fff); border-radius:var(--radius-2xl,16px); padding:20px; width:min(560px,100%); max-height:90vh; overflow:auto; display:grid; gap:12px; }
+        .cl-dialog{ display:grid; gap:12px; }
         .cl-img{ display:block; max-width:100%; height:auto; max-height:40vh; margin:0 auto; }
       ` }</style>
     </section>

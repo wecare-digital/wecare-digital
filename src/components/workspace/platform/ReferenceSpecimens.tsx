@@ -15,10 +15,10 @@ const ICON_ACTIONS = [
 /** Original reference artwork. Files stay in the repository; this table only lists them. */
 export const REFERENCE_SAMPLE_FILES = [
   { file: 'docs/design/foundation/samples/v6-buttons.svg', area: 'V6 buttons (references 1, 3, 4)' },
-  { file: 'docs/design/foundation/samples/v6-more-products.svg', area: 'V6 More products navigation' },
+  { file: 'docs/design/foundation/concepts/v6-more-products.svg', area: 'V6 More products navigation' },
   { file: 'docs/design/foundation/samples/v7-action-feedback.svg', area: 'V7 contextual feedback (reference 2)' },
   { file: 'docs/design/foundation/samples/v8-selection-controls.svg', area: 'V8 selection controls (reference 5)' },
-  { file: 'docs/design/foundation/samples/v13-account-legal-review.svg', area: 'V13 legal review concept' },
+  { file: 'docs/design/foundation/concepts/v13-account-legal-review.svg', area: 'V13 legal review concept' },
 ] as const;
 
 /**

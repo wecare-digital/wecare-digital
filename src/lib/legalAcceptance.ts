@@ -31,4 +31,5 @@ export const readLegalAcceptance = ( accessToken: string ) =>
 
 /** Record acceptance of the current versions. The server derives identity from the token. */
 export const recordLegalAcceptance = ( accessToken: string ) =>
-  post( accessToken, { action: 'recordLegalAcceptance', documents: legalVersions() } );
+  post( accessToken, { action: 'recordLegalAcceptance', documents: legalVersions(),
+    confirmations: { termsAgreed: true, privacyAcknowledged: true } } );

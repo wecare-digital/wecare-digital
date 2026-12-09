@@ -23,6 +23,7 @@ import { SkeletonCard } from '../../../components/Skeleton';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../../components/ui/Button';
+import Modal from '../../../components/ui/Modal';
 import Select from '../../../components/ui/Select';
 import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
@@ -741,409 +742,383 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
         {/* Template Detail Modal */ }
         { selectedTemplate && (
-          <div className="modal-overlay" onClick={ () => setSelectedTemplate( null ) }>
-            <div className="modal" onClick={ ( e ) => e.stopPropagation() }>
-              <div className="modal-header">
-                <h2>{ selectedTemplate.name }</h2>
-                <button className="close-btn" onClick={ () => setSelectedTemplate( null ) }>×</button>
-              </div>
-              <div className="modal-body">
-                { feedback }
-                <div className="detail-row">
-                  <span className="label">Status:</span>
-                  <span
-                    className="status-badge"
-                    style={ { backgroundColor: STATUS_COLORS[ selectedTemplate.status ] } }
-                  >
-                    { selectedTemplate.status }
-                  </span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Category:</span>
-                  <span>{ selectedTemplate.category }</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Language:</span>
-                  <span>{ selectedTemplate.language }</span>
-                </div>
-                { TEMPLATE_OPERATION_PATHS[ selectedTemplate.name.toLowerCase() ] && (
-                  <div className="detail-row">
-                    <span className="label">Workspace path:</span>
-                    <span>{ TEMPLATE_OPERATION_PATHS[ selectedTemplate.name.toLowerCase() ] }</span>
-                  </div>
-                ) }
-                <h3>Components</h3>
-                { selectedTemplate.components?.map( ( comp, idx ) => (
-                  <div key={ idx } className="component-preview">
-                    <strong>{ comp.type }</strong>
-                    { comp.text && <p>{ comp.text }</p> }
-                    { comp.format && <span className="format-badge">{ comp.format }</span> }
-                  </div>
-                ) ) }
-              </div>
+          <Modal isOpen onClose={ () => setSelectedTemplate( null ) } title={ selectedTemplate.name } size="md">
+            { feedback }
+            <div className="detail-row">
+              <span className="label">Status:</span>
+              <span
+                className="status-badge"
+                style={ { backgroundColor: STATUS_COLORS[ selectedTemplate.status ] } }
+              >
+                { selectedTemplate.status }
+              </span>
             </div>
-          </div>
+            <div className="detail-row">
+              <span className="label">Category:</span>
+              <span>{ selectedTemplate.category }</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Language:</span>
+              <span>{ selectedTemplate.language }</span>
+            </div>
+            { TEMPLATE_OPERATION_PATHS[ selectedTemplate.name.toLowerCase() ] && (
+              <div className="detail-row">
+                <span className="label">Workspace path:</span>
+                <span>{ TEMPLATE_OPERATION_PATHS[ selectedTemplate.name.toLowerCase() ] }</span>
+              </div>
+            ) }
+            <h3>Components</h3>
+            { selectedTemplate.components?.map( ( comp, idx ) => (
+              <div key={ idx } className="component-preview">
+                <strong>{ comp.type }</strong>
+                { comp.text && <p>{ comp.text }</p> }
+                { comp.format && <span className="format-badge">{ comp.format }</span> }
+              </div>
+            ) ) }
+          </Modal>
         ) }
 
         {/* Create Template Modal */ }
         { showCreateModal && (
-          <div className="modal-overlay" onClick={ () => setShowCreateModal( false ) }>
-            <div className="modal large" onClick={ ( e ) => e.stopPropagation() }>
-              <div className="modal-header">
-                <h2>Create New Template</h2>
-                <button className="close-btn" onClick={ () => setShowCreateModal( false ) }>×</button>
+          <Modal isOpen onClose={ () => setShowCreateModal( false ) } title="Create New Template" size="lg" footer={ <>
+            <Button variant="secondary" onClick={ () => setShowCreateModal( false ) }>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={ handleCreateTemplate }>
+              Create Template
+            </Button>
+            </> }>
+            { feedback }
+            <div className="form-group">
+              <label>Template Name</label>
+              <input
+                type="text"
+                value={ newTemplate.name }
+                onChange={ ( e ) => setNewTemplate( { ...newTemplate, name: e.target.value } ) }
+                placeholder="my_template_name"
+              />
+              <small>Use lowercase letters, numbers, and underscores only</small>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Category</label>
+                <Select
+                  ariaLabel="Category"
+                  value={ newTemplate.category }
+                  onChange={ ( v ) => setNewTemplate( { ...newTemplate, category: v as any } ) }
+                  options={ TEMPLATE_CATEGORY_OPTIONS }
+                />
               </div>
-              <div className="modal-body">
-                { feedback }
-                <div className="form-group">
-                  <label>Template Name</label>
-                  <input
-                    type="text"
-                    value={ newTemplate.name }
-                    onChange={ ( e ) => setNewTemplate( { ...newTemplate, name: e.target.value } ) }
-                    placeholder="my_template_name"
-                  />
-                  <small>Use lowercase letters, numbers, and underscores only</small>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Category</label>
-                    <Select
-                      ariaLabel="Category"
-                      value={ newTemplate.category }
-                      onChange={ ( v ) => setNewTemplate( { ...newTemplate, category: v as any } ) }
-                      options={ TEMPLATE_CATEGORY_OPTIONS }
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Language</label>
-                    <Select
-                      ariaLabel="Language"
-                      value={ newTemplate.language }
-                      onChange={ ( v ) => setNewTemplate( { ...newTemplate, language: v } ) }
-                      options={ TEMPLATE_LANGUAGE_OPTIONS }
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Header Type</label>
-                  <Select
-                    ariaLabel="Header Type"
-                    value={ newTemplate.headerType }
-                    onChange={ ( v ) => setNewTemplate( { ...newTemplate, headerType: v as any } ) }
-                    options={ HEADER_TYPE_OPTIONS }
-                  />
-                </div>
-
-                { newTemplate.headerType === 'location' && (
-                  <div className="form-group">
-                    <small style={ { color: 'rgba(0, 0, 0, 0.54)' } }>
-                      📍 Location header — no setup needed here. The map pin (latitude, longitude,
-                      name, address) is supplied at send time. Category must be UTILITY or MARKETING.
-                    </small>
-                  </div>
-                ) }
-                { newTemplate.headerType === 'text' && (
-                  <div className="form-group">
-                    <label>Header Text</label>
-                    <input
-                      type="text"
-                      value={ newTemplate.headerText }
-                      onChange={ ( e ) => setNewTemplate( { ...newTemplate, headerText: e.target.value } ) }
-                      placeholder="Header text..."
-                    />
-                  </div>
-                ) }
-
-                <div className="form-group">
-                  <label>Body Text *</label>
-                  <textarea
-                    value={ newTemplate.bodyText }
-                    onChange={ ( e ) => setNewTemplate( { ...newTemplate, bodyText: e.target.value } ) }
-                    placeholder="Hello {{1}}, your order {{2}} is ready!"
-                    rows={ 4 }
-                  />
-                  <small>Use { '{{1}}' }, { '{{2}}' }, etc. for variables</small>
-                </div>
-
-                <div className="form-group">
-                  <label>Footer Text (optional)</label>
-                  <input
-                    type="text"
-                    value={ newTemplate.footerText }
-                    onChange={ ( e ) => setNewTemplate( { ...newTemplate, footerText: e.target.value } ) }
-                    placeholder="Optional footer text"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Buttons ({ newTemplate.buttons.length }/3)</label>
-                  { newTemplate.buttons.map( ( btn, idx ) => (
-                    <div key={ idx } className="button-row">
-                      <Select
-                        ariaLabel={ `Button ${ idx + 1 } type` }
-                        value={ btn.type }
-                        onChange={ ( v ) => updateButton( idx, 'type', v ) }
-                        options={ BUTTON_TYPE_OPTIONS }
-                        style={ BUTTON_TYPE_SELECT_STYLE }
-                      />
-                      <input
-                        type="text"
-                        value={ btn.text }
-                        onChange={ ( e ) => updateButton( idx, 'text', e.target.value ) }
-                        placeholder="Button text"
-                      />
-                      { btn.type === 'URL' && (
-                        <input
-                          type="text"
-                          value={ btn.url || '' }
-                          onChange={ ( e ) => updateButton( idx, 'url', e.target.value ) }
-                          placeholder="https://..."
-                        />
-                      ) }
-                      { btn.type === 'PHONE_NUMBER' && (
-                        <input
-                          type="text"
-                          value={ btn.phone || '' }
-                          onChange={ ( e ) => updateButton( idx, 'phone', e.target.value ) }
-                          placeholder="+1234567890"
-                        />
-                      ) }
-                      <Button variant="ghost" size="sm" onClick={ () => removeButton( idx ) }>×</Button>
-                    </div>
-                  ) ) }
-                  { newTemplate.buttons.length < 3 && (
-                    <Button variant="ghost" size="sm" onClick={ addButton }>+ Add Button</Button>
-                  ) }
-                </div>
-              </div>
-              <div className="modal-footer">
-                <Button variant="secondary" onClick={ () => setShowCreateModal( false ) }>
-                  Cancel
-                </Button>
-                <Button variant="primary" onClick={ handleCreateTemplate }>
-                  Create Template
-                </Button>
+              <div className="form-group">
+                <label>Language</label>
+                <Select
+                  ariaLabel="Language"
+                  value={ newTemplate.language }
+                  onChange={ ( v ) => setNewTemplate( { ...newTemplate, language: v } ) }
+                  options={ TEMPLATE_LANGUAGE_OPTIONS }
+                />
               </div>
             </div>
-          </div>
+
+            <div className="form-group">
+              <label>Header Type</label>
+              <Select
+                ariaLabel="Header Type"
+                value={ newTemplate.headerType }
+                onChange={ ( v ) => setNewTemplate( { ...newTemplate, headerType: v as any } ) }
+                options={ HEADER_TYPE_OPTIONS }
+              />
+            </div>
+
+            { newTemplate.headerType === 'location' && (
+              <div className="form-group">
+                <small style={ { color: 'rgba(0, 0, 0, 0.54)' } }>
+                  📍 Location header — no setup needed here. The map pin (latitude, longitude,
+                  name, address) is supplied at send time. Category must be UTILITY or MARKETING.
+                </small>
+              </div>
+            ) }
+            { newTemplate.headerType === 'text' && (
+              <div className="form-group">
+                <label>Header Text</label>
+                <input
+                  type="text"
+                  value={ newTemplate.headerText }
+                  onChange={ ( e ) => setNewTemplate( { ...newTemplate, headerText: e.target.value } ) }
+                  placeholder="Header text..."
+                />
+              </div>
+            ) }
+
+            <div className="form-group">
+              <label>Body Text *</label>
+              <textarea
+                value={ newTemplate.bodyText }
+                onChange={ ( e ) => setNewTemplate( { ...newTemplate, bodyText: e.target.value } ) }
+                placeholder="Hello {{1}}, your order {{2}} is ready!"
+                rows={ 4 }
+              />
+              <small>Use { '{{1}}' }, { '{{2}}' }, etc. for variables</small>
+            </div>
+
+            <div className="form-group">
+              <label>Footer Text (optional)</label>
+              <input
+                type="text"
+                value={ newTemplate.footerText }
+                onChange={ ( e ) => setNewTemplate( { ...newTemplate, footerText: e.target.value } ) }
+                placeholder="Optional footer text"
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Buttons ({ newTemplate.buttons.length }/3)</label>
+              { newTemplate.buttons.map( ( btn, idx ) => (
+                <div key={ idx } className="button-row">
+                  <Select
+                    ariaLabel={ `Button ${ idx + 1 } type` }
+                    value={ btn.type }
+                    onChange={ ( v ) => updateButton( idx, 'type', v ) }
+                    options={ BUTTON_TYPE_OPTIONS }
+                    style={ BUTTON_TYPE_SELECT_STYLE }
+                  />
+                  <input
+                    type="text"
+                    value={ btn.text }
+                    onChange={ ( e ) => updateButton( idx, 'text', e.target.value ) }
+                    placeholder="Button text"
+                  />
+                  { btn.type === 'URL' && (
+                    <input
+                      type="text"
+                      value={ btn.url || '' }
+                      onChange={ ( e ) => updateButton( idx, 'url', e.target.value ) }
+                      placeholder="https://..."
+                    />
+                  ) }
+                  { btn.type === 'PHONE_NUMBER' && (
+                    <input
+                      type="text"
+                      value={ btn.phone || '' }
+                      onChange={ ( e ) => updateButton( idx, 'phone', e.target.value ) }
+                      placeholder="+1234567890"
+                    />
+                  ) }
+                  <Button variant="ghost" size="sm" onClick={ () => removeButton( idx ) }>×</Button>
+                </div>
+              ) ) }
+              { newTemplate.buttons.length < 3 && (
+                <Button variant="ghost" size="sm" onClick={ addButton }>+ Add Button</Button>
+              ) }
+            </div>
+          </Modal>
         ) }
 
         {/* Carousel Template Modal */ }
         { showCarouselModal && (
-          <div className="modal-overlay" onClick={ () => setShowCarouselModal( false ) }>
-            <div className="modal carousel-modal" onClick={ ( e ) => e.stopPropagation() }>
-              <div className="modal-header">
-                <h2>Create Carousel Template</h2>
-                <button className="close-btn" onClick={ () => setShowCarouselModal( false ) }>×</button>
+          <Modal isOpen onClose={ () => setShowCarouselModal( false ) } title="Create Carousel Template" size="xl" footer={ <>
+            <Button variant="secondary" onClick={ () => setShowCarouselModal( false ) }>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={ handleCreateCarouselTemplate }
+              disabled={ carouselCreating }
+              loading={ carouselCreating }
+            >
+              Create Carousel Template
+            </Button>
+            </> }>
+            { feedback }
+            <div className="carousel-info">
+              <span className="info-icon">Info:</span>
+              <span>Carousel templates display up to 10 scrollable cards with images/videos and buttons.</span>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label>Template Name</label>
+                <input
+                  type="text"
+                  value={ carouselTemplate.name }
+                  onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, name: e.target.value } ) }
+                  placeholder="my_carousel_template"
+                />
               </div>
-              <div className="modal-body">
-                { feedback }
-                <div className="carousel-info">
-                  <span className="info-icon">Info:</span>
-                  <span>Carousel templates display up to 10 scrollable cards with images/videos and buttons.</span>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Template Name</label>
-                    <input
-                      type="text"
-                      value={ carouselTemplate.name }
-                      onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, name: e.target.value } ) }
-                      placeholder="my_carousel_template"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Category</label>
-                    <Select
-                      ariaLabel="Category"
-                      value={ carouselTemplate.category }
-                      onChange={ ( v ) => setCarouselTemplate( { ...carouselTemplate, category: v as any } ) }
-                      options={ CAROUSEL_CATEGORY_OPTIONS }
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label>Language</label>
-                  <Select
-                    ariaLabel="Language"
-                    value={ carouselTemplate.language }
-                    onChange={ ( v ) => setCarouselTemplate( { ...carouselTemplate, language: v } ) }
-                    options={ CAROUSEL_LANGUAGE_OPTIONS }
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Message Body (shown above carousel)</label>
-                  <textarea
-                    value={ carouselTemplate.bodyText }
-                    onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, bodyText: e.target.value } ) }
-                    placeholder="Check out our latest products! Use {{1}} for variables."
-                    rows={ 2 }
-                  />
-                </div>
-
-                <div className="cards-section">
-                  <div className="cards-header">
-                    <label>Cards ({ carouselTemplate.cards.length }/10)</label>
-                    { carouselTemplate.cards.length < 10 && (
-                      <Button variant="ghost" size="sm" onClick={ addCarouselCard }>+ Add Card</Button>
-                    ) }
-                  </div>
-
-                  <div className="cards-list">
-                    { carouselTemplate.cards.map( ( card, cardIdx ) => (
-                      <div key={ cardIdx } className="carousel-card-editor">
-                        <div className="card-header">
-                          <span className="card-number">Card { cardIdx + 1 }</span>
-                          { carouselTemplate.cards.length > 1 && (
-                            <Button variant="ghost" size="sm" onClick={ () => removeCarouselCard( cardIdx ) }>×</Button>
-                          ) }
-                        </div>
-
-                        <div className="card-media">
-                          <div className="media-type-select">
-                            <label>
-                              <input
-                                type="radio"
-                                name={ `media-type-${cardIdx}` }
-                                checked={ card.headerType === 'image' }
-                                onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'image' ) }
-                              />
-                              Image
-                            </label>
-                            <label>
-                              <input
-                                type="radio"
-                                name={ `media-type-${cardIdx}` }
-                                checked={ card.headerType === 'video' }
-                                onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'video' ) }
-                              />
-                              Video
-                            </label>
-                          </div>
-                          <div className="media-upload">
-                            { card.headerHandle ? (
-                              <div className="media-uploaded">
-                                <span className="upload-success">Media uploaded</span>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={ () => updateCarouselCard( cardIdx, 'headerHandle', '' ) }
-                                >
-                                  Change
-                                </Button>
-                              </div>
-                            ) : (
-                              <label className="upload-btn">
-                                { carouselMediaUploading === cardIdx ? 'Uploading...' : `Upload ${card.headerType}` }
-                                <input
-                                  type="file"
-                                  accept={ card.headerType === 'image' ? 'image/jpeg,image/png' : 'video/mp4' }
-                                  onChange={ ( e ) => e.target.files?.[ 0 ] && handleCarouselMediaUpload( cardIdx, e.target.files[ 0 ] ) }
-                                  disabled={ carouselMediaUploading !== null }
-                                  hidden
-                                />
-                              </label>
-                            ) }
-                          </div>
-                        </div>
-
-                        <div className="form-group">
-                          <label>Card Body Text</label>
-                          <textarea
-                            value={ card.bodyText }
-                            onChange={ ( e ) => updateCarouselCard( cardIdx, 'bodyText', e.target.value ) }
-                            placeholder="Product description... Use {{1}} for variables."
-                            rows={ 2 }
-                          />
-                        </div>
-
-                        <div className="card-buttons">
-                          <label>Buttons ({ card.buttons?.length || 0 }/2)</label>
-                          { card.buttons?.map( ( btn, btnIdx ) => (
-                            <div key={ btnIdx } className="button-row">
-                              <Select
-                                ariaLabel={ `Card ${ cardIdx + 1 } button ${ btnIdx + 1 } type` }
-                                value={ btn.type }
-                                onChange={ ( v ) => updateCarouselCardButton( cardIdx, btnIdx, 'type', v ) }
-                                options={ CARD_BUTTON_TYPE_OPTIONS }
-                                style={ BUTTON_TYPE_SELECT_STYLE }
-                              />
-                              <input
-                                type="text"
-                                value={ btn.text }
-                                onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'text', e.target.value ) }
-                                placeholder="Button text"
-                              />
-                              { btn.type === 'URL' && (
-                                <input
-                                  type="text"
-                                  value={ btn.url || '' }
-                                  onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'url', e.target.value ) }
-                                  placeholder="https://..."
-                                />
-                              ) }
-                              { btn.type === 'PHONE_NUMBER' && (
-                                <input
-                                  type="text"
-                                  value={ btn.phoneNumber || '' }
-                                  onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'phoneNumber', e.target.value ) }
-                                  placeholder="+91..."
-                                />
-                              ) }
-                              <button className="btn-remove" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) }>×</button>
-                            </div>
-                          ) ) }
-                          { ( card.buttons?.length || 0 ) < 2 && (
-                            <button className="btn-add" onClick={ () => addCarouselCardButton( cardIdx ) }>+ Add Button</button>
-                          ) }
-                        </div>
-                      </div>
-                    ) ) }
-                  </div>
-                </div>
-
-                {/* Preview */ }
-                <div className="carousel-preview">
-                  <label>Preview</label>
-                  <div className="preview-container">
-                    <div className="preview-body">{ carouselTemplate.bodyText || 'Message body text...' }</div>
-                    <div className="preview-cards">
-                      { carouselTemplate.cards.map( ( card, idx ) => (
-                        <div key={ idx } className="preview-card">
-                          <div className={ `preview-media ${card.headerHandle ? 'has-media' : ''}` }>
-                            { card.headerHandle ? 'OK' : card.headerType === 'image' ? 'IMG' : 'VID' }
-                          </div>
-                          <div className="preview-card-body">{ card.bodyText || `Card ${idx + 1}` }</div>
-                          { card.buttons?.map( ( btn, bIdx ) => (
-                            <div key={ bIdx } className="preview-button">{ btn.text || 'Button' }</div>
-                          ) ) }
-                        </div>
-                      ) ) }
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <Button variant="secondary" onClick={ () => setShowCarouselModal( false ) }>
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={ handleCreateCarouselTemplate }
-                  disabled={ carouselCreating }
-                  loading={ carouselCreating }
-                >
-                  Create Carousel Template
-                </Button>
+              <div className="form-group">
+                <label>Category</label>
+                <Select
+                  ariaLabel="Category"
+                  value={ carouselTemplate.category }
+                  onChange={ ( v ) => setCarouselTemplate( { ...carouselTemplate, category: v as any } ) }
+                  options={ CAROUSEL_CATEGORY_OPTIONS }
+                />
               </div>
             </div>
-          </div>
+
+            <div className="form-group">
+              <label>Language</label>
+              <Select
+                ariaLabel="Language"
+                value={ carouselTemplate.language }
+                onChange={ ( v ) => setCarouselTemplate( { ...carouselTemplate, language: v } ) }
+                options={ CAROUSEL_LANGUAGE_OPTIONS }
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Message Body (shown above carousel)</label>
+              <textarea
+                value={ carouselTemplate.bodyText }
+                onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, bodyText: e.target.value } ) }
+                placeholder="Check out our latest products! Use {{1}} for variables."
+                rows={ 2 }
+              />
+            </div>
+
+            <div className="cards-section">
+              <div className="cards-header">
+                <label>Cards ({ carouselTemplate.cards.length }/10)</label>
+                { carouselTemplate.cards.length < 10 && (
+                  <Button variant="ghost" size="sm" onClick={ addCarouselCard }>+ Add Card</Button>
+                ) }
+              </div>
+
+              <div className="cards-list">
+                { carouselTemplate.cards.map( ( card, cardIdx ) => (
+                  <div key={ cardIdx } className="carousel-card-editor">
+                    <div className="card-header">
+                      <span className="card-number">Card { cardIdx + 1 }</span>
+                      { carouselTemplate.cards.length > 1 && (
+                        <Button variant="ghost" size="sm" onClick={ () => removeCarouselCard( cardIdx ) }>×</Button>
+                      ) }
+                    </div>
+
+                    <div className="card-media">
+                      <div className="media-type-select">
+                        <label>
+                          <input
+                            type="radio"
+                            name={ `media-type-${cardIdx}` }
+                            checked={ card.headerType === 'image' }
+                            onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'image' ) }
+                          />
+                          Image
+                        </label>
+                        <label>
+                          <input
+                            type="radio"
+                            name={ `media-type-${cardIdx}` }
+                            checked={ card.headerType === 'video' }
+                            onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'video' ) }
+                          />
+                          Video
+                        </label>
+                      </div>
+                      <div className="media-upload">
+                        { card.headerHandle ? (
+                          <div className="media-uploaded">
+                            <span className="upload-success">Media uploaded</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={ () => updateCarouselCard( cardIdx, 'headerHandle', '' ) }
+                            >
+                              Change
+                            </Button>
+                          </div>
+                        ) : (
+                          <label className="upload-btn">
+                            { carouselMediaUploading === cardIdx ? 'Uploading...' : `Upload ${card.headerType}` }
+                            <input
+                              type="file"
+                              accept={ card.headerType === 'image' ? 'image/jpeg,image/png' : 'video/mp4' }
+                              onChange={ ( e ) => e.target.files?.[ 0 ] && handleCarouselMediaUpload( cardIdx, e.target.files[ 0 ] ) }
+                              disabled={ carouselMediaUploading !== null }
+                              hidden
+                            />
+                          </label>
+                        ) }
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Card Body Text</label>
+                      <textarea
+                        value={ card.bodyText }
+                        onChange={ ( e ) => updateCarouselCard( cardIdx, 'bodyText', e.target.value ) }
+                        placeholder="Product description... Use {{1}} for variables."
+                        rows={ 2 }
+                      />
+                    </div>
+
+                    <div className="card-buttons">
+                      <label>Buttons ({ card.buttons?.length || 0 }/2)</label>
+                      { card.buttons?.map( ( btn, btnIdx ) => (
+                        <div key={ btnIdx } className="button-row">
+                          <Select
+                            ariaLabel={ `Card ${ cardIdx + 1 } button ${ btnIdx + 1 } type` }
+                            value={ btn.type }
+                            onChange={ ( v ) => updateCarouselCardButton( cardIdx, btnIdx, 'type', v ) }
+                            options={ CARD_BUTTON_TYPE_OPTIONS }
+                            style={ BUTTON_TYPE_SELECT_STYLE }
+                          />
+                          <input
+                            type="text"
+                            value={ btn.text }
+                            onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'text', e.target.value ) }
+                            placeholder="Button text"
+                          />
+                          { btn.type === 'URL' && (
+                            <input
+                              type="text"
+                              value={ btn.url || '' }
+                              onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'url', e.target.value ) }
+                              placeholder="https://..."
+                            />
+                          ) }
+                          { btn.type === 'PHONE_NUMBER' && (
+                            <input
+                              type="text"
+                              value={ btn.phoneNumber || '' }
+                              onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'phoneNumber', e.target.value ) }
+                              placeholder="+91..."
+                            />
+                          ) }
+                          <button className="btn-remove" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) }>×</button>
+                        </div>
+                      ) ) }
+                      { ( card.buttons?.length || 0 ) < 2 && (
+                        <button className="btn-add" onClick={ () => addCarouselCardButton( cardIdx ) }>+ Add Button</button>
+                      ) }
+                    </div>
+                  </div>
+                ) ) }
+              </div>
+            </div>
+
+            {/* Preview */ }
+            <div className="carousel-preview">
+              <label>Preview</label>
+              <div className="preview-container">
+                <div className="preview-body">{ carouselTemplate.bodyText || 'Message body text...' }</div>
+                <div className="preview-cards">
+                  { carouselTemplate.cards.map( ( card, idx ) => (
+                    <div key={ idx } className="preview-card">
+                      <div className={ `preview-media ${card.headerHandle ? 'has-media' : ''}` }>
+                        { card.headerHandle ? 'OK' : card.headerType === 'image' ? 'IMG' : 'VID' }
+                      </div>
+                      <div className="preview-card-body">{ card.bodyText || `Card ${idx + 1}` }</div>
+                      { card.buttons?.map( ( btn, bIdx ) => (
+                        <div key={ bIdx } className="preview-button">{ btn.text || 'Button' }</div>
+                      ) ) }
+                    </div>
+                  ) ) }
+                </div>
+              </div>
+            </div>
+          </Modal>
         ) }
       </div>
       <style jsx>{ `
@@ -1200,25 +1175,6 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
         .search-section {
           margin-bottom: 20px;
-        }
-
-        .search-input {
-          width: 100%;
-          max-width: 400px;
-          padding: 12px 16px;
-          border: 1px solid #000;
-          border-radius: 13px;
-          font-size: var(--text-md);
-        }
-
-        .search-input:hover {
-          background: #f5f5f5;
-        }
-
-        .search-input:focus {
-          outline: none;
-          background: #fff;
-          box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
         }
 
         .templates-grid {
@@ -1322,71 +1278,6 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
           text-align: center;
           padding: 60px 20px;
           color: #666;
-        }
-
-        /* Modal Styles */
-        .modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(0, 0, 0, 0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          padding: 20px;
-        }
-
-        .modal {
-          background: white;
-          border-radius: 12px;
-          width: 100%;
-          max-width: 500px;
-          max-height: 90vh;
-          overflow-y: auto;
-        }
-
-        .modal.large {
-          max-width: 700px;
-        }
-
-        .modal.small {
-          max-width: 400px;
-        }
-
-        .modal-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 16px 20px;
-          border-bottom: 1px solid #eee;
-        }
-
-        .modal-header h2 {
-          margin: 0;
-          font-size: var(--h4);
-        }
-
-        .close-btn {
-          background: none;
-          border: none;
-          font-size: var(--text-3xl);
-          cursor: pointer;
-          color: #666;
-        }
-
-        .modal-body {
-          padding: 20px;
-        }
-
-        .modal-footer {
-          display: flex;
-          justify-content: flex-end;
-          gap: 12px;
-          padding: 16px 20px;
-          border-top: 1px solid #eee;
         }
 
         .btn-secondary {
@@ -1542,11 +1433,6 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         .warning {
           color: #374151;
           font-size: var(--text-md);
-        }
-
-        /* Carousel Modal */
-        .modal.carousel-modal {
-          max-width: 800px;
         }
 
         .carousel-info {
@@ -2088,10 +1974,6 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
           .button-row {
             flex-wrap: wrap;
-          }
-
-          .modal.carousel-modal {
-            max-width: 100%;
           }
 
           .card-media {

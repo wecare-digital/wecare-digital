@@ -25,7 +25,7 @@ Keep editable SVGs and screenshots in [samples/](samples/). Original assets must
 | [V6 buttons](samples/v6-buttons.svg) | User-supplied buuton.svg, geometry retained, chat renderer metadata removed |
 | [V7 feedback](samples/v7-action-feedback.svg) | Reconstructed chat concept |
 | [V8 selection](samples/v8-selection-controls.svg) | Reconstructed chat concept |
-| [V13 account legal review](samples/v13-account-legal-review.svg) | Reconstructed chat concept, not evidence of implementation |
+| [V13 account legal review](concepts/v13-account-legal-review.svg) | Reconstructed chat concept, not evidence of implementation |
 
 V4 forms and V5 search use the live components in DesignReference and PublicDesignReference; original standalone images were not supplied in this conversation. Existing [Nano Climate mockup](../nano-climate-v11-mockup.html) remains in place.
 
@@ -41,11 +41,11 @@ Home ClosingBand and shared PillButton, Button and IconButton use the V6 action 
 
 ## V6 navigation continuation
 
-[More products](samples/v6-more-products.svg) is a reference concept, not a live screenshot. Header uses the shared secondary action and circular glyph; the original double-chevron SVG and scroll behaviour remain. Public, Workspace and compact /ws no longer render standalone skip controls; existing main landmarks and the shared Alt+Shift+M shortcut remain. Release contracts now validate the intended keyboard behaviour rather than the removed links.
+[More products](concepts/v6-more-products.svg) is a reference concept, not a live screenshot. Header uses the shared secondary action and circular glyph; the original double-chevron SVG and scroll behaviour remain. Public, Workspace and compact /ws no longer render standalone skip controls; existing main landmarks and the shared Alt+Shift+M shortcut remain. Release contracts now validate the intended keyboard behaviour rather than the removed links.
 
 ## Tracking
 See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/), [tokens/](tokens/) and [screenshots/](screenshots/). V6 sizes and icon tones, the shared busy glyph and the V7 `useActionStatus` primitive are documented there.
 
 ## Audit 9 Dec 2026 (fix/audit-ui-a11y-feedback)
 Fixed: Workspace legacy hover/active/focus rules no longer override V6 actions; disabled beats icon tones; checked checkbox keeps a 3:1 border and the selected tab has an underline; persistent errors are not replaced by later success/info; urgent feedback scrolls into view (reduced motion respected); shallow route changes keep results; one live region per notice; Tabs no longer point aria-controls at missing panels; Table headers align to start; PayFlow and Orders report failures they used to swallow; legal acceptance counts only for the contact's current owner.
-Open (owner decision): Vault file errors are only in aria-label because the owner removed Vault inline notices (#2294); dues payment and native WhatsApp cart are not legal-gated; post-payment Leave Review/Track/Referral are now legal-gated; Privacy notice only on Cart; Orders search covers loaded pages only.
+Open (owner decision): Vault file errors are only in aria-label because the owner removed Vault inline notices (#2294); dues payment and native WhatsApp cart are not legal-gated; post-payment Leave Review/Track/Referral are now legal-gated; Orders search covers loaded pages only (the orders API accepts only limit and cursor, so the control is labelled "Search loaded orders"; a server-side query needs an API change).

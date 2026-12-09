@@ -9,6 +9,7 @@ import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -351,10 +352,14 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
                 </div>
                 <div className="table-area">{ loading ? <div className="loading-state">Loading...</div> : loadError ? <div style={ { padding: 32, textAlign: 'center' } }><p style={ { color: '#374151', fontSize: 'var(--text-sm)', marginBottom: 8 } }>Failed to load SMS data</p><Button size="sm" variant="secondary" onClick={ () => loadAwsData() }>Retry</Button></div> : (
-                  <table><thead><tr><th>Time</th><th>Dir</th><th>Contact</th><th className="hide-mobile">Phone</th><th>Message</th><th>Status</th></tr></thead><tbody>
-                    { paginatedMessages.map( msg => ( <tr key={ msg.messageId }><td className="time-cell">{ new Date( msg.timestamp ).toLocaleString() }</td><td><span className={ msg.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ msg.direction === 'INBOUND' ? '?' : '?' }</span></td><td>{ msg.contactName || '-' }</td><td className="phone-cell hide-mobile">{ msg.phone }</td><td className="content-cell" title={ msg.content }>{ msg.content?.substring( 0, 40 ) }{ msg.content?.length > 40 ? '...' : '' }</td><td><span className={ `st-badge ${msg.status?.toLowerCase()}` }>{ msg.status }</span></td></tr> ) ) }
-                    { paginatedMessages.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="message" title="No messages" compact /></td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="SMS messages" keyField="messageId" data={ paginatedMessages } emptyMessage="No messages" columns={ [
+                    { key: 'time', header: 'Time', cellClassName: 'time-cell', render: msg => new Date( msg.timestamp ).toLocaleString() },
+                    { key: 'direction', header: 'Dir', render: msg => <span className={ msg.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ msg.direction === 'INBOUND' ? '?' : '?' }</span> },
+                    { key: 'contactName', header: 'Contact', render: msg => msg.contactName || '-' },
+                    { key: 'phone', header: 'Phone', headerClassName: 'hide-mobile', cellClassName: 'phone-cell hide-mobile' },
+                    { key: 'content', header: 'Message', cellClassName: 'content-cell', render: msg => <span title={ msg.content }>{ msg.content?.substring( 0, 40 ) }{ msg.content?.length > 40 ? '...' : '' }</span> },
+                    { key: 'status', header: 'Status', render: msg => <span className={ `st-badge ${msg.status?.toLowerCase()}` }>{ msg.status }</span> },
+                  ] } />
                 ) }</div>
               </div>
             ) }
@@ -368,10 +373,14 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   </div>
                 </div>
                 <div className="table-area">
-                  <table><thead><tr><th>Campaign</th><th>Recipients</th><th>Sent</th><th>Delivered</th><th>Failed</th><th>Date</th></tr></thead><tbody>
-                    { campaigns.map( c => ( <tr key={ c.id }><td className="name-cell">{ c.name }</td><td>{ c.recipients }</td><td className="success-cell">{ c.sent }</td><td>{ c.delivered }</td><td className="failed-cell">{ c.failed }</td><td className="time-cell">{ new Date( c.createdAt ).toLocaleDateString() }</td></tr> ) ) }
-                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="campaign" title="No campaigns yet" compact /></td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="SMS campaigns" keyField="id" data={ campaigns } emptyMessage="No campaigns yet" columns={ [
+                    { key: 'name', header: 'Campaign', cellClassName: 'name-cell' },
+                    { key: 'recipients', header: 'Recipients' },
+                    { key: 'sent', header: 'Sent', cellClassName: 'success-cell' },
+                    { key: 'delivered', header: 'Delivered' },
+                    { key: 'failed', header: 'Failed', cellClassName: 'failed-cell' },
+                    { key: 'createdAt', header: 'Date', cellClassName: 'time-cell', render: c => new Date( c.createdAt ).toLocaleDateString() },
+                  ] } />
                 </div>
               </div>
             ) }
@@ -388,10 +397,14 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   </div>
                 </div>
                 <div className="table-area">{ templatesLoading ? <div className="loading-state">Loading...</div> : (
-                  <table><thead><tr><th>Template ID</th><th>Name</th><th>Content</th><th>Type</th><th>Sender</th><th>Actions</th></tr></thead><tbody>
-                    { dltTemplates.map( tpl => ( <tr key={ tpl.templateId }><td className="phone-cell">{ tpl.templateId }</td><td className="name-cell">{ tpl.name }</td><td className="content-cell" title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</td><td><span className="st-badge">{ tpl.messageType }</span></td><td>{ tpl.senderId }</td><td><button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></td></tr> ) ) }
-                    { dltTemplates.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="message" title="No DLT templates" description={ 'Click "Add Template" to register one, or "Seed Defaults" to add WA-Alert + ivr-default.' } compact /></td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="DLT templates" keyField="templateId" data={ dltTemplates } emptyMessage={ <>No DLT templates. Click &quot;Add Template&quot; to register one, or &quot;Seed Defaults&quot; to add WA-Alert + ivr-default.</> } columns={ [
+                    { key: 'templateId', header: 'Template ID', cellClassName: 'phone-cell' },
+                    { key: 'name', header: 'Name', cellClassName: 'name-cell' },
+                    { key: 'content', header: 'Content', cellClassName: 'content-cell', render: tpl => <span title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</span> },
+                    { key: 'messageType', header: 'Type', render: tpl => <span className="st-badge">{ tpl.messageType }</span> },
+                    { key: 'senderId', header: 'Sender' },
+                    { key: 'actions', header: 'Actions', render: tpl => <><button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></> },
+                  ] } />
                 ) }</div>
                 <div style={ { padding: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid #f3f4f6', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
                   { dltTemplates.length } template(s) registered · PE ID: <code>1701179454998928358</code> · Sender: <code>WCDIGI</code> · Templates are managed in the DLT Templates tab
@@ -453,7 +466,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </Modal>
 
             <Modal isOpen={ !!( showContactPicker ) } onClose={ () => setShowContactPicker( null ) } title={ `Select Contact${ showContactPicker === 'campaign' ? 's' : '' }` } size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></> }>
-              <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
+              <WorkspaceSearchField label="Search contacts" value={ contactSearch } onChange={ setContactSearch } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
@@ -477,16 +490,13 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
         .loading-state { padding: 40px; text-align: center; color: var(--text-muted); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; font-size: var(--text-xs); white-space: nowrap; }
-        th { background: var(--bg-secondary); font-weight: 600; color: #374151; position: sticky; top: 0; z-index: 1; }
         tr:hover { background: var(--bg-secondary); }
-        .time-cell { font-size: var(--text-xs); color: var(--text-muted); }
-        .phone-cell { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
-        .content-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
-        .name-cell { font-weight: 500; color: var(--text); }
-        .success-cell { color: var(--accent); font-weight: 500; }
-        .failed-cell { color: var(--accent); font-weight: 500; }
+        .table-area :global(.time-cell) { font-size: var(--text-xs); color: var(--text-muted); }
+        .table-area :global(.phone-cell) { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
+        .table-area :global(.content-cell) { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+        .table-area :global(.name-cell) { font-weight: 500; color: var(--text); }
+        .table-area :global(.success-cell) { color: var(--accent); font-weight: 500; }
+        .table-area :global(.failed-cell) { color: var(--accent); font-weight: 500; }
         .dir-in { background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .dir-out { background: var(--text-muted); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .st-badge { padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); background: #f1f5f9; color: var(--text-muted); }
@@ -527,7 +537,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           .filter-tabs { flex-wrap: wrap; }
           .contact-picker { max-width: 100%; }
           .hide-mobile { display: none; }
-          th, td { padding: 8px 10px; font-size: var(--text-xs); }
+          .table-area :global(.hide-mobile) { display: none; }
         }
         @media (max-width: 480px) {
           .tab-header-actions { width: 100%; }
