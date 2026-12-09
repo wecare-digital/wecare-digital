@@ -11,7 +11,7 @@ concurrency:
 jobs:
   synthetic-browser:
     name: Isolated production sign-in - ${{ matrix.engine }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 14
     strategy:
       fail-fast: false
@@ -44,7 +44,7 @@ jobs:
           retention-days: 7
   public-acceptance:
     name: Public acceptance - ${{ matrix.engine }} / ${{ matrix.profile }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
       fail-fast: false
