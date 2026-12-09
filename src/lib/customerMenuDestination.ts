@@ -20,9 +20,15 @@ export function menuDestination ( value: string | null ): string | null {
   return value && MENU_DESTINATIONS.has( value ) ? value : null;
 }
 
+/** Public browsing is not a customer registration requirement. */
+export function requiresCustomerMenuAuth ( href: string ): boolean {
+  const path = href.split( /[?#]/ )[0].replace( /\/+$/, '' );
+  return path === '/orders' || path === '/orders/request' || path === '/checkout';
+}
+
 export function menuAuthHref ( href: string ): string | null {
   const destination = menuDestination( href );
-  if ( !destination ) return null;
+  if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;
   const backendReturn = safeLocalReturnPath( destination.split( /[?#]/ )[0] );
   return '/auth/?' + new URLSearchParams( { return: backendReturn, menu: destination } ).toString();
 }

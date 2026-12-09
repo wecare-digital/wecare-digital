@@ -15,6 +15,7 @@ interface Shortcut {
 const SHORTCUTS: Shortcut[] = [
   // Navigation
   { keys: ['Ctrl', 'K'], description: 'Open search', category: 'Navigation' },
+  { keys: ['Alt', 'Shift', 'M'], description: 'Focus page content', category: 'Navigation' },
   { keys: ['/'], description: 'Focus search', category: 'Navigation' },
   { keys: ['Esc'], description: 'Close modal / Clear search', category: 'Navigation' },
   

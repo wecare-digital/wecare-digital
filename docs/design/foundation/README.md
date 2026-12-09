@@ -1,0 +1,22 @@
+# WECARE.DIGITAL shared design foundation
+
+Owner direction, 9 December 2026: public browsing without sign-in, unified V6 actions, no standalone skip control, and contextual V7 feedback instead of floating toasts.
+
+## Sample archive
+
+Keep editable SVGs and screenshots in [samples/](samples/). Original assets must be identified; reconstructed concepts and real screenshots must not be confused. Never include private customer information.
+
+| Reference | Provenance |
+| --- | --- |
+| [V6 buttons](samples/v6-buttons.svg) | User-supplied buuton.svg, geometry retained, chat renderer metadata removed |
+| [V7 feedback](samples/v7-action-feedback.svg) | Reconstructed chat concept |
+| [V8 selection](samples/v8-selection-controls.svg) | Reconstructed chat concept |
+| [V13 account legal review](samples/v13-account-legal-review.svg) | Reconstructed chat concept, not evidence of implementation |
+
+V4 forms and V5 search use the live components in DesignReference and PublicDesignReference; original standalone images were not supplied in this conversation. Existing [Nano Climate mockup](../nano-climate-v11-mockup.html) remains in place.
+
+## Shared foundation
+
+Use tokens.css and design-tokens.ts, existing shared components, and one design gallery. V6: labeled actions 54px/13px, desktop 17px, mobile 18px; icon targets 44px. V7: reuse FieldFeedback shapes, preserving meaningful accessible error text and confirming outcomes before showing success. V8–V12: migrate selection, dialogs, data table, pagination, progress and accessibility components. V13 requires server-side versioned acceptance evidence and privacy notices/consent before applicable processing, not blanket consent or client-only acceptance.
+
+Public URLs, metadata, sitemap, robots directives and native links remain unchanged. Gate only owned transactions, preserving existing API authentication, ownership checks, staff sign-in, and Vault access control. Main landmarks and Alt+Shift+M provide keyboard bypass without a standalone skip control. Validate keyboard accessibility, desktop/mobile/narrow/RTL, and native action semantics in targeted QA. Keep the existing release build job; do not reintroduce the obsolete CI matrix.

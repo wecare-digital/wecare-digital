@@ -9,6 +9,7 @@ import React, { ReactNode, createContext, useEffect, useRef, useState } from 're
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Header from './Header';
+import useMainContentShortcut from '../hooks/useMainContentShortcut';
 import Footer from './Footer';
 import PublicShare from './PublicShare';
 import ErrorBoundary from './ErrorBoundary';
@@ -86,13 +87,13 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
     { key: '/', action: openSearch, description: 'Open search' },
   ] );
 
+  useMainContentShortcut();
   const loginId = user?.signInDetails?.loginId || user?.email || '';
   const role = user?.role || 'Operator';
 
   return (
     <WorkspaceShellContext.Provider value={ true }>
       <div className="layout workspace-shell">
-        <a className="workspace-skip-link" href="#main-content">Skip to workspace content</a>
         <Header />
 
         <div className="workspace-action-band">
@@ -162,8 +163,6 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             color:var(--public-text,#111);
             font-family:var(--font-sans,Inter,system-ui,sans-serif);
           }
-          .workspace-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a1a1a);color:#fff;font-weight:700}
-          .workspace-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
           .workspace-action-band{
             width:100%;
             padding-top:108px;

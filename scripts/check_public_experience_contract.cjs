@@ -101,7 +101,7 @@ assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMN
 assert.ok(read('src/components/cart/CartPage.tsx').includes('profileArrivalChecked') && read('src/components/cart/CartPage.tsx').includes('setShowProfile( true )'), 'Checkout preloads the shared editor');
 
 const menuAccess = read('src/lib/customerMenuDestination.ts');
-assert.ok(menuAccess.includes('if ( !destination ) return null;') && !menuAccess.includes('requiresCustomerMenuAuth'), 'Restore every original allowlisted primary menu gate');
+assert.ok(menuAccess.includes('if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;') && menuAccess.includes("path === '/orders' || path === '/orders/request' || path === '/checkout'"), 'Gate only owned order/request and checkout menu navigation; public pages remain reachable');
 assert.ok(menuAccess.includes("[ '/terms/', '/privacy/' ]") && menuAccess.includes('!link.external'), 'Retain original legal and external exemptions');
 assert.ok(menuAccess.includes("query.getAll( 'menu' ).length !== 1") && menuAccess.includes("query.getAll( 'return' ).length !== 1") && menuAccess.includes("query.get( 'return' ) !== backendReturn"), 'Only the exact canonical menu return is accepted');
 const authPage = read('src/pages/auth.tsx');
