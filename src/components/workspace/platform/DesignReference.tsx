@@ -13,6 +13,7 @@ import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
+import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Select from '../../ui/Select';
@@ -428,32 +429,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
               10. TOASTS & ALERTS
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
-                        <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>10. Toasts & Alerts</h2>
-                        <div style={ { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 420 } }>
-                            <div className="toast toast-success" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">✓</div>
-                                <span className="toast-message">Message sent successfully to +91 98765 43210</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-error" style={ { position: 'static', animation: 'none', borderColor: '#374151' } }>
-                                <div className="toast-icon" style={ { background: C.dangerLight, color: C.danger } }>!</div>
-                                <span className="toast-message">Failed to deliver — recipient blocked</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-warning" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">⚠</div>
-                                <span className="toast-message">Rate limit: 45/50 messages used this minute</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-info" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">ℹ</div>
-                                <span className="toast-message">New template approved by Meta</span>
-                                <button className="toast-close">✕</button>
-                            </div>
+                        <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>10. Action feedback</h2>
+                        <div style={{ display: 'grid', gap: 12, maxWidth: 560 }}>
+                          <ActionFeedbackNotice type="success" message="Changes saved." />
+                          <ActionFeedbackNotice type="error" message="Could not complete. Try again." />
+                          <ActionFeedbackNotice type="warning" message="Review the required information." />
+                          <ActionFeedbackNotice type="info" message="Processing…" />
                         </div>
-                        <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13 } }>
-                            <strong>Rules:</strong> Top-right position. Auto-dismiss: 5s success, 8s error. Max 3 visible. Slide-in from right. Always include close button.
-                        </div>
+                        <p>In-flow icon feedback; errors persist until dismissed. No floating notifications.</p>
                     </section>
 
                     {/* ═══════════════════════════════════════════════════════════════

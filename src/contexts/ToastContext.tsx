@@ -2,7 +2,7 @@
  * Workspace compatibility hooks.
  *
  * The authenticated Workspace and public pages now use exactly the SAME
- * action notification state machine, host and lifecycle implementation.
+ * action notification state machine, in-flow feedback region and lifecycle implementation.
  * Staff-specific wording remains allowed after runtime message validation.
  * Keep this interface stable for existing Workspace consumers.
  */
