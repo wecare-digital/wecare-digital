@@ -2,8 +2,8 @@ import React from 'react';
 import * as api from '../../../api/client';
 import TEMPLATE_LIBRARY from '../../../content/paymentProcessTemplates.json';
 import ProcessTemplatePreview from './ProcessTemplatePreview';
-import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 interface Draft {schemaVersion:1;itemId:string;processId:string;trigger:'payment.captured';enabled:false;processDescription:string;templateName:string;templateId:string;flowId:string;startScreen:string;}
 const DEFAULT_TEMPLATE:Record<string,string>={'fixed-24':'submit_request_flow','fixed-25':'request_amendment_flow','fixed-26':'_dropdoc_flow','fixed-28':'track_ship_flow','fixed-29':'pickup_request_flow'};
