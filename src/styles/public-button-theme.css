@@ -368,7 +368,17 @@
   background-image:none!important; border:2px solid var(--public-forest-ink)!important; border-inline-end-color:transparent!important;
   animation:public-form-spin .8s linear infinite; scale:none;
 }
-@media(max-width:767px) { [data-wc-action] { --wc-action-type:18px; } }
+/* Sizes: md is the V6 default; sm for compact tables, lg for full-width forms. */
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { min-block-size:36px!important; padding:4px 6px 4px 12px!important; --wc-action-type:15px; }
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) [data-wc-action-glyph] { inline-size:26px!important; block-size:26px!important; flex-basis:26px!important; }
+:is(button,a)[data-wc-action][data-wc-action-size="lg"]:not([data-wc-action="icon"]) { min-block-size:52px!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="sm"] { inline-size:36px!important; min-inline-size:36px!important; block-size:36px!important; min-block-size:36px!important; flex-basis:36px; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="lg"] { inline-size:52px!important; min-inline-size:52px!important; block-size:52px!important; min-block-size:52px!important; flex-basis:52px; }
+/* Icon tones: quiet and destructive icon actions must not look like the lime primary. */
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"] { background:#fff!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"] { background:#f3f4f4!important; color:#374151!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"]:hover:not(:disabled), :is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"]:hover:not(:disabled) { background:#e1e4e5!important; }
+@media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:18px; } }
 @media(max-width:320px) { :is(button,a)[data-wc-action]:not([data-wc-action="icon"]) { gap:6px; padding-inline:10px 6px!important; } }
 @media(forced-colors:active) {
   :is(button,a)[data-wc-action] { border:1px solid ButtonText!important; }

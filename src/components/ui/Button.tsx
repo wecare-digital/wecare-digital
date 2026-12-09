@@ -9,6 +9,8 @@
 
 import React from 'react';
 import ActionGlyph from './ActionGlyph';
+import { FieldGlyph } from './FieldFeedback';
+import type { ActionStatus } from '../../hooks/useActionStatus';
 
 // Icon components (Notion-style, stroke-based)
 const Icons: Record<string, React.FC<{ size: number }>> = {
@@ -68,6 +70,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   iconOnly?: boolean;
   ariaLabel?: string;
   loading?: boolean;
+  /** V7 contextual result. Pair with useActionStatus; labels are caller-provided. */
+  status?: ActionStatus;
+  statusLabels?: Partial<Record<Exclude<ActionStatus, 'idle'>, string>>;
   children?: React.ReactNode;
 }
 
@@ -77,14 +82,18 @@ const Button: React.FC<ButtonProps> = ({
   icon,
   iconOnly = false,
   ariaLabel,
-  loading = false,
+  loading: loadingProp = false,
+  status = 'idle',
+  statusLabels,
   disabled = false,
   children,
   className = '',
   type = 'button',
   ...props
 }) => {
+  const loading = loadingProp || status === 'processing';
   const isDisabled = disabled || loading;
+  const statusLabel = status === 'idle' ? undefined : statusLabels?.[status];
   
   // Icon sizes based on button size
   const iconSizes: Record<ButtonSize, number> = {
@@ -112,14 +121,18 @@ const Button: React.FC<ButtonProps> = ({
       className={classes}
       data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
       data-public-ui=""
+      data-wc-action-size={size}
+      data-wc-action-status={status === 'idle' ? undefined : status}
       aria-busy={loading || undefined}
       disabled={isDisabled}
       aria-label={ariaLabel || undefined}
       title={ariaLabel || undefined}
       {...props}
     >
-      {!iconOnly && children && <span>{children}</span>}
-      <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>
+      {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? (status === 'failed' ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
+      {status === 'done' || status === 'failed'
+        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'unavailable'} /></span>
+        : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
     </button>
   );
 };

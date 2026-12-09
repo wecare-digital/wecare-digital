@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import Spinner from './Spinner';
+import ActionGlyph from './ActionGlyph';
 
 export type IconButtonSize = 'sm' | 'md' | 'lg';
 
@@ -70,13 +70,15 @@ const IconButton: React.FC<IconButtonProps> = ({
       disabled={isDisabled}
       aria-label={ariaLabel}
       data-wc-action="icon"
+      data-wc-action-size={size}
+      data-wc-icon-tone={variant === 'ghost' ? 'quiet' : variant === 'danger' ? 'danger' : undefined}
       data-public-ui=""
       aria-busy={loading || undefined}
       data-public-icon-action={appearance === 'public' ? (variant === 'ghost' ? 'quiet' : 'surface') : undefined}
       title={tooltip || ariaLabel}
       {...props}
     >
-      {loading ? <Spinner size={size === 'lg' ? 'md' : 'sm'} /> : <IconComponent />}
+      <ActionGlyph busy={loading}><IconComponent /></ActionGlyph>
     </button>
   );
 };
