@@ -10,6 +10,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES, API_BASE } from '../../../config/constants';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
@@ -252,7 +253,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
             <div className="contacts-grid">
               { filteredContacts.slice( 0, 100 ).map( c => (
                 <label key={ c.contactId } className={ 'contact-item' + ( selectedContacts.includes( c.contactId ) ? ' selected' : '' ) }>
-                  <input type="checkbox" checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
+                  <input type="checkbox" className="wc-check" checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
                   <span className="contact-name">{ c.name || c.phone || c.username || c.bsuid }</span>
                   <span className="contact-phone">{ c.phone || ( c.bsuid ? '🆔 ' + c.bsuid.slice( 0, 16 ) + '...' : '-' ) }</span>
                   { c.username && <span className="contact-username" style={ { fontSize: '0.75rem', color: '#888' } }>@{ c.username }</span> }
@@ -270,37 +271,16 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
 
       { activeTab === 'logs' && (
         <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Campaign</th>
-                <th>Template</th>
-                <th>Recipients</th>
-                <th>Sent</th>
-                <th>Delivered</th>
-                <th>Read</th>
-                <th>Failed</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              { campaigns.map( c => (
-                <tr key={ c.id }>
-                  <td><strong>{ c.name }</strong></td>
-                  <td>{ c.template }</td>
-                  <td>{ c.recipients }</td>
-                  <td className="text-success">{ c.sent }</td>
-                  <td>{ c.delivered }</td>
-                  <td>{ c.read }</td>
-                  <td className="text-error">{ c.failed }</td>
-                  <td>{ new Date( c.createdAt ).toLocaleDateString() }</td>
-                </tr>
-              ) ) }
-              { campaigns.length === 0 && (
-                <tr><td colSpan={ 8 } className="empty-state"><EmptyState icon="campaign" title="No campaigns yet" compact /></td></tr>
-              ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="WhatsApp campaigns" keyField="id" data={ campaigns } emptyMessage="No campaigns yet" columns={ [
+              { key: 'name', header: 'Campaign', render: c => <strong>{ c.name }</strong> },
+              { key: 'template', header: 'Template' },
+              { key: 'recipients', header: 'Recipients' },
+              { key: 'sent', header: 'Sent', cellClassName: 'text-success' },
+              { key: 'delivered', header: 'Delivered' },
+              { key: 'read', header: 'Read' },
+              { key: 'failed', header: 'Failed', cellClassName: 'text-error' },
+              { key: 'createdAt', header: 'Date', render: c => new Date( c.createdAt ).toLocaleDateString() },
+            ] } />
         </div>
       ) }
     </div>

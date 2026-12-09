@@ -27,3 +27,15 @@ Amplify builds 1293, 1294 and 1295 succeeded for #3105, #3104 and #3106.
 | `useToastContext` adapter users | 42 files |
 ## Not verified
 Browser checks (desktop, mobile, foldable, RTL), keyboard and screen-reader checks, forced colours, per-page SEO and canonical checks, real screenshots, and a live V13 payment test.
+
+## Branch tracker: feat/foundation-legacy-migration
+Static changes only. No browser, device or live service was used.
+| Item | State |
+|---|---|
+| Legal acceptance: separate Terms agreement and Privacy acknowledgement, request privacy notices, aligned legal versions | Implemented in source (commit d974babbc), unit and contract checks only |
+| Reference archive: five references documented, concepts moved to `docs/design/foundation/concepts/` | Done. Raster originals are not in the repository |
+| Dead CSS and duplicate icon removal | None proven unused, nothing removed |
+| Device acceptance (desktop, mobile, foldable, RTL) | Pending |
+| Screen-reader acceptance | Pending |
+| SEO acceptance (canonical, metadata per page) | Pending |
+| Search Console acceptance | Pending |

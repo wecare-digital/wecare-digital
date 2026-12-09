@@ -19,6 +19,8 @@ import ContactCardBubble from '../../../../components/ContactCardBubble';
 import LocationSendComposer from '../../../../components/LocationSendComposer';
 import TemplateSender from '../../../../components/TemplateSender';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
+import Modal from '../../../../components/ui/Modal';
+import Button from '../../../../components/ui/Button';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../../hooks/useInboxData';
@@ -29,6 +31,7 @@ import { WHATSAPP_PHONES, PAYMENT_PHONES, DEFAULT_GSTIN, PAYMENT_CONFIG, GST_RAT
 import { searchEmojiCategories } from '../../../../lib/emoji-data';
 import { resolveWaMime, validateWaMediaSize, formatBytes, waMediaCategory, WA_ACCEPT_STRING } from '../../../../lib/wa-media';
 import { waErrorTooltip } from '../../../../lib/wa-errors';
+import Table from '../../../../components/ui/Table';
 import { scrollToEnd } from '../../../../lib/scroll-to-end';
 import { addressFieldsFromContact, contactDeliveryAddress, formatAddress } from '../../../../lib/address-format';
 
@@ -221,6 +224,8 @@ const SMS_TYPE_SELECT_STYLE: React.CSSProperties = { flex: '0 0 160px' };
  * replaced - the GST values stay STRINGS because `payItems[].gstRate` is a string and the
  * panel's own `parseInt` does the only conversion there is. No arithmetic is introduced here.
  */
+const COMPOSER_TITLES = { contact: 'Send contact card', location: 'Send location', pay: 'Request payment', tts: 'Send voice note (text-to-speech)' } as const;
+
 const PAY_PHONE_OPTIONS: SelectOption[] = PAYMENT_PHONES.map( p => ( {
     value: p.id,
     label: `${ p.display } (${ p.name })${ p.paymentProtected ? ' [Protected]' : '' }`,
@@ -1258,22 +1263,17 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <details className="ui-customer-profile" aria-label="Customer profile">
                                         <summary className="ui-customer-profile-heading">WECARE.DIGITAL customer profile</summary>
                                         <div className="ui-customer-profile-scroll">
-                                            <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 12 } }>
+                                            <>
                                                 { profileGroups( selectedContact, replyTarget.phone, whatsAppName ).map( group => (
-                                                    <tbody key={ group.title }>
-                                                        <tr>
-                                                            <th colSpan={ 2 } scope="colgroup" style={ { textAlign: 'left', padding: '8px 10px 4px', borderBottom: '1px solid var(--border)', fontWeight: 700 } }>
-                                                                { group.title }
-                                                                <span style={ { display: 'block', fontWeight: 400, color: 'var(--text-muted)' } }>{ group.note }</span>
-                                                            </th>
-                                                        </tr>
-                                                        { group.rows.map( ( [ label, value ] ) => <tr key={ label }>
-                                                            <th scope="row" style={ { textAlign: 'left', padding: '6px 10px', width: '34%', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontWeight: 600 } }>{ label }</th>
-                                                            <td style={ { padding: '6px 10px', borderBottom: '1px solid var(--border)', wordBreak: 'break-word' } }>{ value }</td>
-                                                        </tr> ) }
-                                                    </tbody>
+                                                    <Table<any> key={ group.title } ariaLabel={ group.title }
+                                                        caption={ <><strong>{ group.title }</strong><span style={ { display: 'block', fontWeight: 400, color: 'var(--text-muted)' } }>{ group.note }</span></> }
+                                                        keyField="label" data={ group.rows.map( ( [ label, value ] ) => ( { label, value } ) ) }
+                                                        columns={ [
+                                                            { key: 'label', header: 'Field', rowHeader: true, width: '34%' },
+                                                            { key: 'value', header: 'Value', render: ( r: any ) => <span style={ { wordBreak: 'break-word' } }>{ r.value }</span> },
+                                                        ] } />
                                                 ) ) }
-                                            </table>
+                                            </>
                                         </div>
                                     </details>
                                 ) }
@@ -1591,8 +1591,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
             </div>
 
             { canReplyWhatsApp && composer && replyTarget.contactId && (
-                <div className="ui-modal-backdrop" onClick={ () => setComposer( null ) }>
-                    <div className="ui-modal" onClick={ e => e.stopPropagation() }>
+                <Modal isOpen onClose={ () => setComposer( null ) } size="md" title={ COMPOSER_TITLES[ composer ] }>
+                    <div className="ui-modal">
                         { feedback }
                         { composer === 'location' && (
                             <LocationSendComposer contactId={ replyTarget.contactId } phoneNumberId={ selectedWaba }
@@ -1614,7 +1614,6 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             const grand = subtotal + gst + ( parseFloat( payDelivery ) || 0 );
                             return (
                                 <div className="ui-pay">
-                                    <div className="ui-pay-title">Request payment</div>
                                     { /* TWO STATEMENTS, IN THIS ORDER, AND THE SECOND ONE IS THE
                                          WHOLE REASON THIS SITE IS NAMED IN THE BATCH. Changing
                                          the sender RE-LOCKS the admin-verification gate: a
@@ -1670,8 +1669,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <div className="ui-pay-total">Subtotal ₹{ subtotal.toFixed( 2 ) } · GST ₹{ gst.toFixed( 2 ) } · <strong>Before checkout adjustments ₹{ grand.toFixed( 2 ) }</strong></div>
                                     <p className="ui-pay-label">The invoice calculates eligible Delight and fees. Physical goods need complete delivery details saved on the contact before payment.</p>
                                     <div className="ui-pay-actions">
-                                        <button className="ui-pay-cancel" onClick={ () => setComposer( null ) }>Cancel</button>
-                                        <button className="ui-pay-send" disabled={ sending || locked } onClick={ handleSendPayment }>{ sending ? 'Sending…' : 'Send payment request' }</button>
+                                        <Button type="button" variant="secondary" size="sm" onClick={ () => setComposer( null ) }>Cancel</Button>
+                                        <Button type="button" variant="primary" size="sm" disabled={ sending || locked } onClick={ handleSendPayment }>{ sending ? 'Sending…' : 'Send payment request' }</Button>
                                     </div>
                                 </div>
                             );
@@ -1696,7 +1695,6 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             );
                             return (
                                 <div className="ui-pay">
-                                    <div className="ui-pay-title">Send voice note (text-to-speech)</div>
                                     <textarea className="ui-pay-in" rows={ 3 } placeholder="Text to speak…" value={ ttsText } onChange={ e => setTtsText( e.target.value ) } />
                                     <div className="ui-pay-row">
                                         <div style={ { flex: 1 } }>
@@ -1719,14 +1717,14 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         </div>
                                     </div>
                                     <div className="ui-pay-actions">
-                                        <button className="ui-pay-cancel" onClick={ () => setComposer( null ) }>Cancel</button>
-                                        <button className="ui-pay-send" disabled={ sending || !ttsText.trim() } onClick={ handleSendTTS }>{ sending ? 'Sending…' : 'Send voice note' }</button>
+                                        <Button type="button" variant="secondary" size="sm" onClick={ () => setComposer( null ) }>Cancel</Button>
+                                        <Button type="button" variant="primary" size="sm" disabled={ sending || !ttsText.trim() } onClick={ handleSendTTS }>{ sending ? 'Sending…' : 'Send voice note' }</Button>
                                     </div>
                                 </div>
                             );
                         } )() }
                     </div>
-                </div>
+                </Modal>
             ) }
 
             { canReplyWhatsApp && showTemplateSender && replyChannel === 'whatsapp' && (
@@ -1874,19 +1872,14 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-quick-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; border: 1px solid ${colors.border}; border-radius: 10px; padding: 4px; }
         .ui-quick-item { text-align: left; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 6px 10px; font-size: var(--text-sm); color: ${colors.text}; cursor: pointer; }
         .ui-quick-item:hover { background: ${colors.bgActive}; }
-        .ui-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1410; padding: 20px; }
-        .ui-modal { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .ui-modal { min-width: 0; }
         .ui-pay { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-        .ui-pay-title { font-size: var(--text-base); font-weight: 700; color: ${colors.text}; }
         .ui-pay-in { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-md); font-family: inherit; }
         .ui-pay-in:focus { outline: none; border-color: ${colors.primary}; box-shadow: ${shadow.focus}; }
         .ui-pay-row { display: flex; gap: 10px; }
         .ui-pay-qty { max-width: 90px; }
         .ui-pay-total { font-size: var(--text-md); font-weight: 600; color: ${colors.primary}; }
         .ui-pay-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
-        .ui-pay-cancel { background: #fff; border: 1px solid ${colors.border}; border-radius: 10px; padding: 8px 16px; font-size: var(--text-sm); cursor: pointer; color: ${colors.textSecondary}; }
-        .ui-pay-send { background: ${colors.primary}; color: #fff; border: none; border-radius: 10px; padding: 8px 18px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-        .ui-pay-send:disabled { opacity: 0.5; cursor: not-allowed; }
         .ui-pay-label { font-size: var(--text-xs); font-weight: 600; color: ${colors.textMuted}; margin-top: 2px; }
         .ui-pay-lock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .ui-pay-lock .ui-pay-in { flex: 1; }

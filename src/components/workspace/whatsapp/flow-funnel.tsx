@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
+import Table from '../../../components/ui/Table';
 
 /** Staff-readable label for every stage lambda_utils.flow_funnel records. */
 const FUNNEL_STAGE_LABELS: Record<string, string> = {
@@ -79,30 +80,11 @@ export default function FlowFunnel ( { flowCode, days = 7, showDays = false }: P
       { report && !anyActivity && <p role="status" style={ { fontSize: 13, color: 'var(--text-muted)' } }>No activity recorded in this window.</p> }
       { report && anyActivity && (
         <div style={ { overflowX: 'auto' } }>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 12 } }>
-            <thead>
-              <tr>
-                <th scope="col" style={ { textAlign: 'left', padding: 6, borderBottom: '1px solid var(--border)' } }>Stage</th>
-                <th scope="col" style={ { textAlign: 'right', padding: 6, borderBottom: '1px solid var(--border)' } }>Total</th>
-                { showDays && report.days.map( day => (
-                  <th key={ day.day } scope="col" style={ { textAlign: 'right', padding: 6, borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' } }>{ day.day.slice( 5 ) }</th>
-                ) ) }
-              </tr>
-            </thead>
-            <tbody>
-              { report.stages.map( stage => (
-                <tr key={ stage }>
-                  <th scope="row" style={ { textAlign: 'left', padding: 6, borderBottom: '1px solid var(--border)', fontWeight: 500 } }>
-                    { FUNNEL_STAGE_LABELS[ stage ] || stage }
-                  </th>
-                  <td style={ { textAlign: 'right', padding: 6, borderBottom: '1px solid var(--border)', fontVariantNumeric: 'tabular-nums' } }>{ totals[ stage ] || 0 }</td>
-                  { showDays && report.days.map( day => (
-                    <td key={ day.day } style={ { textAlign: 'right', padding: 6, borderBottom: '1px solid var(--border)', fontVariantNumeric: 'tabular-nums' } }>{ day.counts[ stage ] || 0 }</td>
-                  ) ) }
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Flow funnel stages" keyField="stage" data={ report.stages.map( ( stage: string ) => ( { stage } ) ) } columns={ [
+              { key: 'stage', header: 'Stage', rowHeader: true, render: ( { stage }: any ) => FUNNEL_STAGE_LABELS[ stage ] || stage },
+              { key: 'total', header: 'Total', align: 'end', render: ( { stage }: any ) => totals[ stage ] || 0 },
+              ...( showDays ? report.days.map( day => ( { key: day.day, header: day.day.slice( 5 ), align: 'end' as const, render: ( { stage }: any ) => day.counts[ stage ] || 0 } ) ) : [] ),
+            ] } />
         </div>
       ) }
     </div>

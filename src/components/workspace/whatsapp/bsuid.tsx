@@ -148,7 +148,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                 <p style={ { fontSize: 'var(--text-xs)', color: '#777' } }>Subscribe this WABA\u2019s app to username/BSUID webhook fields.</p>
                 { WEBHOOK_FIELDS.map( f => (
                     <label key={ f.field } style={ { display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                        <input type="checkbox" checked={ selectedFields.includes( f.field ) } onChange={ () => toggleField( f.field ) } />
+                        <input type="checkbox" className="wc-check" checked={ selectedFields.includes( f.field ) } onChange={ () => toggleField( f.field ) } />
                         <span><code>{ f.field }</code> — <span style={ { color: '#666' } }>{ f.desc }</span></span>
                     </label>
                 ) ) }

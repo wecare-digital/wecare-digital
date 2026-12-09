@@ -772,7 +772,8 @@
   font-weight: 600;
 }
 
-.inner-table .empty-row td {
+.inner-table .empty-row td,
+.inner-table td.empty-row {
   text-align: center;
   padding: var(--space-10);
   color: var(--color-text-muted);
@@ -3666,6 +3667,19 @@ html {
 }
 .contacts-auth-surface .contacts-auth-table th {
   background: #f8faf3 !important;
+}
+/* Customers table lives in ui/Table: the region is the scroll container, so sticky headers and row hover are set here. */
+.contacts-auth-surface .contacts-table-region {
+  max-height: calc(100vh - 240px);
+  overflow: auto !important;
+}
+.contacts-auth-surface .contacts-table-region .contacts-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.contacts-auth-surface .contacts-table-region .contacts-table > tbody > tr:hover > td {
+  background: #f8faf3;
 }
 .contacts-auth-surface .contact-card,
 .contacts-auth-modal {

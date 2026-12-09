@@ -7,6 +7,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
+import Table from '../../../components/ui/Table';
 import { FeatureFlagBadge, RiskBadge, CostWarningBanner, LastSyncIndicator, RawJsonDrawer } from '../../../components/wa';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -72,26 +73,12 @@ const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } 
             <div style={ { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 16 } }>
                 <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Optional paid services (feature-flagged)</h3>
                 { loading && !data ? <div style={ { color: '#888' } }>Loading…</div> : (
-                    <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-                        <thead>
-                            <tr style={ { textAlign: 'left', color: '#888', fontSize: 'var(--text-xs)' } }>
-                                <th style={ { padding: '6px 4px' } }>Flag</th>
-                                <th style={ { padding: '6px 4px' } }>Service</th>
-                                <th style={ { padding: '6px 4px' } }>Cost risk</th>
-                                <th style={ { padding: '6px 4px' } }>State</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            { Object.keys( flags ).map( name => (
-                                <tr key={ name } style={ { borderTop: '1px solid #f0f0f0' } }>
-                                    <td style={ { padding: '8px 4px', fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ name }</td>
-                                    <td style={ { padding: '8px 4px' } }>{ meta[ name ]?.service || '—' }</td>
-                                    <td style={ { padding: '8px 4px' } }><RiskBadge level={ meta[ name ]?.risk || 'medium' } /></td>
-                                    <td style={ { padding: '8px 4px' } }><FeatureFlagBadge name={ name.replace( 'ENABLE_', '' ) } enabled={ !!flags[ name ] } /></td>
-                                </tr>
-                            ) ) }
-                        </tbody>
-                    </table>
+                    <Table<any> ariaLabel="Cost control flags" keyField="name" data={ Object.keys( flags ).map( name => ( { name } ) ) } columns={ [
+                        { key: 'name', header: 'Flag', render: ( { name }: any ) => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ name }</span> },
+                        { key: 'service', header: 'Service', render: ( { name }: any ) => meta[ name ]?.service || '—' },
+                        { key: 'risk', header: 'Cost risk', render: ( { name }: any ) => <RiskBadge level={ meta[ name ]?.risk || 'medium' } /> },
+                        { key: 'state', header: 'State', render: ( { name }: any ) => <FeatureFlagBadge name={ name.replace( 'ENABLE_', '' ) } enabled={ !!flags[ name ] } /> },
+                    ] } />
                 ) }
                 <p style={ { fontSize: 'var(--text-xs)', color: '#888', marginTop: 12 } }>
                     To enable a flag: set its env var (e.g. <code>ENABLE_CLOUDFRONT=true</code>) in the Amplify backend, or the

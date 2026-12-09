@@ -8,6 +8,7 @@ import PageShell, { ShellTab } from '../../../components/PageShell';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Table from '../../../components/ui/Table';
 import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import type { Invoice, InvoiceDeliveryLog, Contact, CreateInvoiceEngineRequest, CreateInvoiceEngineResult, ApiResult, SendPaymentLinkResult } from '../../../api/client';
@@ -1117,23 +1118,22 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                 <div className="stat-card accent"><div className="pf-stat-value">{ customers.length }</div><div className="pf-stat-label">Total Customers</div></div>
               </div>
               <div className="table-container">
-                <table className="inner-table">
-                  <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Email</th><th>Delivery Address</th><th>Updated</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    { filteredCust.length === 0 && <tr className="empty-row"><td colSpan={ 7 }>No customers found</td></tr> }
-                    { filteredCust.map( ( c, i ) => (
-                      <tr key={ c.id }>
-                        <td>{ i + 1 }</td>
-                        <td style={ { fontWeight: 600 } }>{ c.name || '\u2014' }</td>
-                        <td>{ c.phone || '\u2014' }</td>
-                        <td>{ c.email || '\u2014' }</td>
-                        <td className="pf-cell-truncate">{ c.shippingAddress || '\u2014' }</td>
-                        <td>{ fmtDate( new Date( c.updatedAt || c.createdAt || '' ).getTime() ) }</td>
-                        <td><Button variant="ghost" size="sm" onClick={ () => openEditCust( c ) }>Edit</Button></td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                <Table<Contact>
+                  ariaLabel="Customers"
+                  tableClassName="inner-table"
+                  stateClassName="empty-row"
+                  keyField="id"
+                  data={ filteredCust }
+                  emptyMessage="No customers found"
+                  columns={ [
+                    { key: 'n', header: '#', render: ( _c, i ) => i + 1 },
+                    { key: 'name', header: 'Name', render: c => <span style={ { fontWeight: 600 } }>{ c.name || '\u2014' }</span> },
+                    { key: 'phone', header: 'Phone', render: c => c.phone || '\u2014' },
+                    { key: 'email', header: 'Email', render: c => c.email || '\u2014' },
+                    { key: 'shippingAddress', header: 'Delivery Address', cellClassName: 'pf-cell-truncate', render: c => c.shippingAddress || '\u2014' },
+                    { key: 'updatedAt', header: 'Updated', render: c => fmtDate( new Date( c.updatedAt || c.createdAt || '' ).getTime() ) },
+                    { key: 'actions', header: 'Actions', render: c => <Button variant="ghost" size="sm" onClick={ () => openEditCust( c ) }>Edit</Button> },
+                  ] } />
               </div>
             </div>
           ) }
@@ -1192,7 +1192,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       </div>
                     ) ) }
-                    { filteredCust.length === 0 && <EmptyState icon="contact" title="No matching customers" description="Use New customer above, or reload customers." compact /> }
+                    { filteredCust.length === 0 && <EmptyState compact icon="contact" title="No matching customers" description="Use New customer above, or reload customers." /> }
                   </div>
                 </div>
               ) : (
@@ -1430,24 +1430,25 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
               <div className="pf-inv-layout">
                 <div className="pf-inv-list">
                   <div className="table-container">
-                    <table className="inner-table">
-                      <thead><tr><th>#</th><th>Ref</th><th>Customer</th><th>Amount</th><th>Status</th><th>Source</th><th>Date</th><th></th></tr></thead>
-                      <tbody>
-                        { visibleInvoices.length === 0 && <tr className="empty-row"><td colSpan={ 8 }>No matching invoices</td></tr> }
-                        { visibleInvoices.map( ( inv, i ) => (
-                          <tr key={ inv.invoiceId } onClick={ () => selectInvoice( inv ) } style={ { cursor: 'pointer' } } className={ selInvoice?.invoiceId === inv.invoiceId ? 'pf-row-selected' : '' }>
-                            <td>{ i + 1 }</td>
-                            <td style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ inv.referenceId || '\u2014' }</td>
-                            <td style={ { fontWeight: 600 } }>{ inv.customerName || inv.customerPhone || '\u2014' }</td>
-                            <td>{ fmtMoney( inv.total ) }</td>
-                            <td><span className={ `status-badge ${badgeClass( inv )}` }>{ inv.status }</span></td>
-                            <td><span style={ { padding: '2px 8px', borderRadius: 12, fontSize: 'var(--text-xs)', fontWeight: 500, background: 'var(--bg-secondary)', color: 'var(--accent)' } }>{ inv.entryPoint || 'manual' }</span></td>
-                            <td>{ fmtDate( inv.createdAt ) }</td>
-                            <td onClick={ e => e.stopPropagation() }>{ canCancelInvoice( inv ) && <Button variant="danger" size="sm" loading={ actionLoading === 'cancel' } onClick={ () => doCancelInvoice( inv ) }>Void invoice</Button> }</td>
-                          </tr>
-                        ) ) }
-                      </tbody>
-                    </table>
+                    <Table<api.Invoice>
+                      ariaLabel="Invoices"
+                      tableClassName="inner-table"
+                      stateClassName="empty-row"
+                      keyField="invoiceId"
+                      data={ visibleInvoices }
+                      emptyMessage="No matching invoices"
+                      onRowClick={ selectInvoice }
+                      rowClassName={ inv => selInvoice?.invoiceId === inv.invoiceId ? 'pf-row-selected' : '' }
+                      columns={ [
+                        { key: 'n', header: '#', render: ( _inv, i ) => i + 1 },
+                        { key: 'referenceId', header: 'Ref', render: inv => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ inv.referenceId || '\u2014' }</span> },
+                        { key: 'customerName', header: 'Customer', render: inv => <span style={ { fontWeight: 600 } }>{ inv.customerName || inv.customerPhone || '\u2014' }</span> },
+                        { key: 'total', header: 'Amount', render: inv => fmtMoney( inv.total ) },
+                        { key: 'status', header: 'Status', render: inv => <span className={ `status-badge ${badgeClass( inv )}` }>{ inv.status }</span> },
+                        { key: 'entryPoint', header: 'Source', render: inv => <span style={ { padding: '2px 8px', borderRadius: 12, fontSize: 'var(--text-xs)', fontWeight: 500, background: 'var(--bg-secondary)', color: 'var(--accent)' } }>{ inv.entryPoint || 'manual' }</span> },
+                        { key: 'createdAt', header: 'Date', render: inv => fmtDate( inv.createdAt ) },
+                        { key: 'void', header: '', headerAriaLabel: 'Actions', render: inv => <span onClick={ e => e.stopPropagation() }>{ canCancelInvoice( inv ) && <Button variant="danger" size="sm" loading={ actionLoading === 'cancel' } onClick={ () => doCancelInvoice( inv ) }>Void invoice</Button> }</span> },
+                      ] } />
                   </div>
                 </div>
 
@@ -1616,19 +1617,21 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                 <div className="stat-card"><div className="pf-stat-value">{ fmtMoney( invoices.filter( i => i.status === 'pending_payment' ).reduce( ( s, i ) => s + i.total, 0 ) ) }</div><div className="pf-stat-label">Total Dues</div></div>
               </div>
               <div className="table-container">
-                <table className="inner-table">
-                  <thead><tr><th>#</th><th>Ref</th><th>Customer</th><th>Phone</th><th>Amount</th><th>Created</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    { invoices.filter( i => i.status === 'pending_payment' ).length === 0 && <tr className="empty-row"><td colSpan={ 7 }>No pending dues</td></tr> }
-                    { invoices.filter( i => i.status === 'pending_payment' ).map( ( inv, i ) => (
-                      <tr key={ inv.invoiceId }>
-                        <td>{ i + 1 }</td>
-                        <td style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ inv.referenceId || '\u2014' }</td>
-                        <td style={ { fontWeight: 600 } }>{ inv.customerName || '\u2014' }</td>
-                        <td>{ inv.customerPhone || '\u2014' }</td>
-                        <td>{ fmtMoney( inv.total ) }</td>
-                        <td>{ fmtDate( inv.createdAt ) }</td>
-                        <td>
+                <Table<api.Invoice>
+                  ariaLabel="Pending dues"
+                  tableClassName="inner-table"
+                  stateClassName="empty-row"
+                  keyField="invoiceId"
+                  data={ invoices.filter( i => i.status === 'pending_payment' ) }
+                  emptyMessage="No pending dues"
+                  columns={ [
+                    { key: 'n', header: '#', render: ( _inv, i ) => i + 1 },
+                    { key: 'referenceId', header: 'Ref', render: inv => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ inv.referenceId || '\u2014' }</span> },
+                    { key: 'customerName', header: 'Customer', render: inv => <span style={ { fontWeight: 600 } }>{ inv.customerName || '\u2014' }</span> },
+                    { key: 'customerPhone', header: 'Phone', render: inv => inv.customerPhone || '\u2014' },
+                    { key: 'total', header: 'Amount', render: inv => fmtMoney( inv.total ) },
+                    { key: 'createdAt', header: 'Created', render: inv => fmtDate( inv.createdAt ) },
+                    { key: 'actions', header: 'Actions', render: inv => (
                           <div style={ { display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' } }>
                             { /* The two in-table choosers on the Dues row. These were the
                                  smallest controls on the page - 4px/6px padding around 11px
@@ -1641,11 +1644,8 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                               options={ phoneSelectOptions } style={ DUES_PHONE_SELECT_STYLE } />
                             <Button variant="primary" size="sm" loading={ actionLoading === 'send' } onClick={ () => doSendPaymentLink( inv ) }>Send</Button>
                           </div>
-                        </td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                    ) },
+                  ] } />
               </div>
             </div>
           ) }

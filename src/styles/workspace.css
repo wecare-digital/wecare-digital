@@ -1338,20 +1338,6 @@
   min-height: 0 !important;
 }
 @media (max-width: 767px) {
-  .workspace-shell .customer-modal-overlay {
-    align-items: flex-end !important;
-    padding:
-      max(8px, env(safe-area-inset-top, 0px))
-      max(8px, env(safe-area-inset-right, 0px))
-      max(8px, env(safe-area-inset-bottom, 0px))
-      max(8px, env(safe-area-inset-left, 0px)) !important;
-  }
-  .workspace-shell .customer-modal-panel {
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-    border-radius: 18px 18px 0 0 !important;
-  }
   .workspace-shell .contacts-auth-modal .contacts-form-contact,
   .workspace-shell .contacts-auth-modal .contacts-form-grid {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -1761,4 +1747,17 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* Customer add/edit form hosted inside the shared ui/Modal: the dialog owns the frame, title and close. */
+.workspace-shell .contacts-auth-modal.contacts-modal-embedded {
+  width: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+.workspace-shell .contacts-auth-modal.contacts-modal-embedded::before {
+  display: none;
 }

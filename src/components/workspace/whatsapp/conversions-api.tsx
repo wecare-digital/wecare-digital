@@ -18,6 +18,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import {
@@ -171,22 +172,13 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 { ( status?.capturedClicks?.length ?? 0 ) === 0
                     ? <div style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No ad clicks captured yet.</div>
                     : (
-                        <table style={ { width: '100%', fontSize: 'var(--text-sm)', borderCollapse: 'collapse' } }>
-                            <thead><tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }>
-                                <th style={ { padding: 6 } }>Phone</th><th>Source</th><th>Headline</th><th>Click ID</th><th>When</th>
-                            </tr></thead>
-                            <tbody>
-                                { status!.capturedClicks.map( ( c, i ) => (
-                                    <tr key={ i } style={ { borderTop: '1px solid #f0f0f0' } }>
-                                        <td style={ { padding: 6 } }>{ c.phone }</td>
-                                        <td>{ c.sourceType }</td>
-                                        <td>{ c.headline }</td>
-                                        <td><code>{ ( c.ctwaClid || '' ).slice( 0, 14 ) }…</code></td>
-                                        <td>{ c.ts ? new Date( c.ts * 1000 ).toLocaleString() : '' }</td>
-                                    </tr>
-                                ) ) }
-                            </tbody>
-                        </table>
+                        <Table<any> ariaLabel="Captured ad clicks" keyField="_k" data={ status!.capturedClicks.map( ( c, _k ) => ( { ...c, _k } ) ) } columns={ [
+                                { key: 'phone', header: 'Phone' },
+                                { key: 'sourceType', header: 'Source' },
+                                { key: 'headline', header: 'Headline' },
+                                { key: 'ctwaClid', header: 'Click ID', render: c => <code>{ ( c.ctwaClid || '' ).slice( 0, 14 ) }…</code> },
+                                { key: 'ts', header: 'When', render: c => c.ts ? new Date( c.ts * 1000 ).toLocaleString() : '' },
+                            ] } />
                     ) }
             </div>
 
@@ -233,22 +225,13 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 { ( status?.recentEvents?.length ?? 0 ) === 0
                     ? <div style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No events logged yet.</div>
                     : (
-                        <table style={ { width: '100%', fontSize: 'var(--text-sm)', borderCollapse: 'collapse' } }>
-                            <thead><tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }>
-                                <th style={ { padding: 6 } }>When</th><th>Event</th><th>Value</th><th>Phone</th><th>Status</th>
-                            </tr></thead>
-                            <tbody>
-                                { status!.recentEvents.map( ( e, i ) => (
-                                    <tr key={ i } style={ { borderTop: '1px solid #f0f0f0' } }>
-                                        <td style={ { padding: 6 } }>{ e.ts ? new Date( e.ts * 1000 ).toLocaleString() : '' }</td>
-                                        <td>{ e.event }</td>
-                                        <td>{ e.value != null ? `${e.currency || ''} ${e.value}` : '—' }</td>
-                                        <td>{ e.phone || '—' }</td>
-                                        <td style={ { color: e.ok ? '#065f46' : '#1f2937', fontWeight: 600 } }>{ e.ok ? 'OK' : 'FAILED' }</td>
-                                    </tr>
-                                ) ) }
-                            </tbody>
-                        </table>
+                        <Table<any> ariaLabel="Recent conversion events" keyField="_k" data={ status!.recentEvents.map( ( e, _k ) => ( { ...e, _k } ) ) } columns={ [
+                                { key: 'ts', header: 'When', render: e => e.ts ? new Date( e.ts * 1000 ).toLocaleString() : '' },
+                                { key: 'event', header: 'Event' },
+                                { key: 'value', header: 'Value', render: e => e.value != null ? `${e.currency || ''} ${e.value}` : '—' },
+                                { key: 'phone', header: 'Phone', render: e => e.phone || '—' },
+                                { key: 'ok', header: 'Status', render: e => <span style={ { color: e.ok ? '#065f46' : '#1f2937', fontWeight: 600 } }>{ e.ok ? 'OK' : 'FAILED' }</span> },
+                            ] } />
                     ) }
             </div>
         </div>

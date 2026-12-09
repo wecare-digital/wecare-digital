@@ -8,6 +8,7 @@ import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
+import Table from '../../../components/ui/Table';
 import { seoToolsFetch } from '../../../api/seo';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -72,35 +73,23 @@ const BlogManager: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
       { !loading && !error && (
         <div style={ { marginTop: 18, overflowX: 'auto' } }>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-            <thead>
-              <tr style={ { borderBottom: '2px solid var(--border)' } }>
-                <th style={ { padding: 10, textAlign: 'left' } }>Title</th>
-                <th style={ { padding: 10, textAlign: 'left' } }>Category</th>
-                <th style={ { padding: 10, textAlign: 'left' } }>Modified</th>
-                <th style={ { padding: 10, textAlign: 'left' } }></th>
-              </tr>
-            </thead>
-            <tbody>
-              { filtered.map( post => (
-                <tr key={ post.id || post.slug } style={ { borderBottom: '1px solid var(--border)' } }>
-                  <td style={ { padding: 10 } }>
-                    <strong>{ post.title }</strong>
-                    <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)', overflowWrap: 'anywhere' } }>
-                      { post.slug }
-                    </div>
-                  </td>
-                  <td style={ { padding: 10 } }>{ post.category }</td>
-                  <td style={ { padding: 10 } }>{ post.modifiedDate || post.publishedDate || '—' }</td>
-                  <td style={ { padding: 10 } }>
-                    <a href={ post.url || `/post/${ post.slug }/` } target="_blank" rel="noopener noreferrer">
-                      Open
-                    </a>
-                  </td>
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Blog posts" keyField="_k" data={ filtered.map( ( post: any, _k: number ) => ( { ...post, _k: post.id || post.slug || _k } ) ) } columns={ [
+              { key: 'title', header: 'Title', render: ( post: any ) => (
+                <>
+                  <strong>{ post.title }</strong>
+                  <div style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)', overflowWrap: 'anywhere' } }>
+                    { post.slug }
+                  </div>
+                </>
+              ) },
+              { key: 'category', header: 'Category' },
+              { key: 'modified', header: 'Modified', render: ( post: any ) => post.modifiedDate || post.publishedDate || '—' },
+              { key: 'open', header: '', headerAriaLabel: 'Open', render: ( post: any ) => (
+                <a href={ post.url || `/post/${ post.slug }/` } target="_blank" rel="noopener noreferrer">
+                  Open
+                </a>
+              ) },
+            ] } />
           <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-xs)' } }>
             Showing { filtered.length } of { posts.length } posts.
           </p>

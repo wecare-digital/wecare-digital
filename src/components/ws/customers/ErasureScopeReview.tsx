@@ -111,7 +111,7 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
             return (
               <li key={id || 'missing-id-' + index}>
                 <label className={styles.contact}>
-                  <input type="checkbox" checked={Boolean(id) && protectedIds.has(id)}
+                  <input type="checkbox" className="wc-check" checked={Boolean(id) && protectedIds.has(id)}
                     disabled={!id} onChange={() => toggle(id)}
                     aria-label={'Keep ' + (contact.name || 'Unnamed contact') + ' ' + (contact.phone || id)} />
                   <span>

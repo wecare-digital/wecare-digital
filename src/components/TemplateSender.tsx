@@ -11,8 +11,8 @@ import { WHATSAPP_PHONES } from '../config/constants';
 import { useConfirm } from '../contexts/ConfirmContext';
 import Select, { type SelectOption } from './ui/Select';
 import DateField from './ui/DateField';
-import TimeField from './ui/TimeField';
 import WorkspaceSearchField from './ui/WorkspaceSearchField';
+import TimeField from './ui/TimeField';
 import Button from './ui/Button';
 import DataLoading from './ui/DataLoading';
 import EmptyState from './ui/EmptyState';
@@ -1235,7 +1235,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
             <div className="schedule-section">
               <label className="schedule-toggle">
                 <input
-                  type="checkbox"
+                  type="checkbox" className="wc-check"
                   checked={ scheduleMode }
                   onChange={ ( e ) => setScheduleMode( e.target.checked ) }
                 />

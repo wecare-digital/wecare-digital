@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
+import Table from '../../../components/ui/Table';
 // Moved out of src/pages/. It is a content COMPONENT, but sitting under pages/
 // meant Next routed it as [retired public path]/InstructionsContent - a 292-line chrome-less page
 // nobody intended to publish.
@@ -39,9 +40,10 @@ type Tab = 'site' | 'system' | 'products' | 'new' | 'audit' | 'create' | 'logs' 
 type Filter = 'all' | string;
 type StatusFilter = 'all' | 'pending' | 'audited' | 'approved' | 'applied';
 
-const th: React.CSSProperties = { padding: '8px 10px', textAlign: 'left', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' };
-const td: React.CSSProperties = { padding: '6px 10px' };
 const btn: React.CSSProperties = { padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 'var(--text-xs)', fontFamily: 'inherit' };
+function AuditScore({ a }: { a: any }) {
+  return a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : <>-</>;
+}
 const BASE = 'https://wecare.digital';
 
 const productAuditPath = ( product: ProductPage ): string => {
@@ -247,30 +249,21 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
     </div>
 
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
-        <thead><tr style={{ background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' }}>
-          <th style={{ ...th, width: 30 }}><input type="checkbox" checked={selected.size === filtered.length && filtered.length > 0} onChange={() => selected.size === filtered.length ? selNone() : selAll()} /></th>
-          <th style={th}>#</th><th style={th}>Page</th><th style={th}>Type</th><th style={th}>SEO Title</th><th style={th}>Meta Desc</th>
-          <th style={{ ...th, textAlign: 'center' }}>JSON-LD</th><th style={{ ...th, textAlign: 'center' }}>Keywords</th><th style={{ ...th, textAlign: 'center' }}>Score</th><th style={{ ...th, textAlign: 'center' }}>Status</th><th style={{ ...th, textAlign: 'center' }}>Actions</th>
-        </tr></thead>
-        <tbody>{filtered.map((p: SitePage, i: number) => { const a = getAudit(p.path); return (
-          <tr key={p.path} style={{ borderBottom: '1px solid #f3f4f6', background: selected.has(p.path) ? '#f0fdf4' : undefined }}>
-            <td style={td}><input type="checkbox" checked={selected.has(p.path)} onChange={() => toggleSel(p.path)} /></td>
-            <td style={td}>{i + 1}</td>
-            <td style={{ ...td, maxWidth: 180 }}><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontSize: 'var(--text-xs)' }}>{p.name}</a><div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>{p.path}</div></td>
-            <td style={td}><span style={{ padding: '2px 8px', background: '#f0fdf4', color: '#166534', borderRadius: 6, fontSize: 'var(--text-xs)' }}>{p.type}</span></td>
-            <td style={{ ...td, maxWidth: 200 }}><div style={{ fontSize: 'var(--text-xs)' }}>{p.title || '-'}</div>{p.title && <div style={{ fontSize: 'var(--text-xs)', color: p.title.length > 60 ? '#52635a' : '#22c55e' }}>{p.title.length}ch</div>}</td>
-            <td style={{ ...td, maxWidth: 180, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{p.metaDescription ? p.metaDescription.substring(0, 60) + '...' : <span style={{ color: '#52635a' }}>missing</span>}{p.metaDescription && <div style={{ fontSize: 'var(--text-xs)', color: p.metaDescription.length > 160 ? '#52635a' : '#22c55e' }}>{p.metaDescription.length}ch</div>}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{p.hasJsonLd ? <span style={{ color: '#22c55e', fontSize: 'var(--text-xs)' }}>{p.jsonLdTypes.join(', ')}</span> : <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>missing</span>}</td>
-            <td style={{ ...td, textAlign: 'center', fontSize: 'var(--text-xs)' }}>{p.keywords?.length || <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>0</span>}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
-            <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
+      <Table<SitePage> ariaLabel="Site pages" keyField="path" data={filtered} emptyMessage="No pages match filter." selectable selectedIds={selected} onSelect={toggleSel} onSelectAll={sel => sel ? selAll() : selNone()} columns={[
+          { key: 'n', header: '#', render: (_p, i) => i + 1 },
+          { key: 'name', header: 'Page', render: p => <div style={{ maxWidth: 180 }}><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontSize: 'var(--text-xs)' }}>{p.name}</a><div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>{p.path}</div></div> },
+          { key: 'type', header: 'Type', render: p => <span style={{ padding: '2px 8px', background: '#f0fdf4', color: '#166534', borderRadius: 6, fontSize: 'var(--text-xs)' }}>{p.type}</span> },
+          { key: 'title', header: 'SEO Title', render: p => <div style={{ maxWidth: 200 }}><div style={{ fontSize: 'var(--text-xs)' }}>{p.title || '-'}</div>{p.title && <div style={{ fontSize: 'var(--text-xs)', color: p.title.length > 60 ? '#52635a' : '#22c55e' }}>{p.title.length}ch</div>}</div> },
+          { key: 'metaDescription', header: 'Meta Desc', render: p => <div style={{ maxWidth: 180, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{p.metaDescription ? p.metaDescription.substring(0, 60) + '...' : <span style={{ color: '#52635a' }}>missing</span>}{p.metaDescription && <div style={{ fontSize: 'var(--text-xs)', color: p.metaDescription.length > 160 ? '#52635a' : '#22c55e' }}>{p.metaDescription.length}ch</div>}</div> },
+          { key: 'jsonld', header: 'JSON-LD', render: p => p.hasJsonLd ? <span style={{ color: '#22c55e', fontSize: 'var(--text-xs)' }}>{p.jsonLdTypes.join(', ')}</span> : <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>missing</span> },
+          { key: 'keywords', header: 'Keywords', render: p => <span style={{ fontSize: 'var(--text-xs)' }}>{p.keywords?.length || <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>0</span>}</span> },
+          { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(p.path)} /> },
+          { key: 'status', header: 'Status', render: p => { const a = getAudit(p.path); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
+          { key: 'actions', header: 'Actions', render: p => { const a = getAudit(p.path); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
               <button onClick={() => onCleanAudit(p.path, p.name, p.type)} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
-            </div></td>
-          </tr>); })}{filtered.length === 0 && <tr><td colSpan={11} style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No pages match filter.</td></tr>}</tbody>
-      </table>
+            </div>; } },
+        ]} />
     </div>
     <div style={{ marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{filtered.length} pages</div>
   </>);
@@ -292,26 +285,19 @@ function SystemPagesTab({ pages, bulkRunning, onCleanAudit, onViewAudit, getAudi
       <input value={search} onChange={(e: any) => setSearch(e.target.value)} placeholder="🔍 Search system pages..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
     </div>
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
-        <thead><tr style={{ background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' }}>
-          <th style={th}>#</th><th style={th}>Page</th><th style={th}>Path</th><th style={{ ...th, textAlign: 'center' }}>Robots</th>
-          <th style={{ ...th, textAlign: 'center' }}>Score</th><th style={{ ...th, textAlign: 'center' }}>Status</th><th style={{ ...th, textAlign: 'center' }}>Actions</th>
-        </tr></thead>
-        <tbody>{filtered.map((p: SitePage, i: number) => { const a = getAudit(p.path); return (
-          <tr key={p.path} style={{ borderBottom: '1px solid #f3f4f6' }}>
-            <td style={td}>{i + 1}</td>
-            <td style={{ ...td, fontWeight: 600 }}>{p.name}</td>
-            <td style={{ ...td, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</td>
-            <td style={{ ...td, textAlign: 'center' }}><span style={{ padding: '2px 8px', background: 'var(--warning-bg)', color: 'var(--warning)', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600 }}>noindex</span></td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
-            <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
+      <Table<SitePage> ariaLabel="System pages" keyField="path" data={filtered} columns={[
+          { key: 'n', header: '#', render: (_p, i) => i + 1 },
+          { key: 'name', header: 'Page', render: p => <span style={{ fontWeight: 600 }}>{p.name}</span> },
+          { key: 'path', header: 'Path', render: p => <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</span> },
+          { key: 'robots', header: 'Robots', render: () => <span style={{ padding: '2px 8px', background: 'var(--warning-bg)', color: 'var(--warning)', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600 }}>noindex</span> },
+          { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(p.path)} /> },
+          { key: 'status', header: 'Status', render: p => { const a = getAudit(p.path); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
+          { key: 'actions', header: 'Actions', render: p => { const a = getAudit(p.path); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
               <button onClick={() => onCleanAudit(p.path, p.name, 'system')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
               <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ ...btn, background: '#f3f4f6', textDecoration: 'none', color: '#374151', display: 'inline-flex', alignItems: 'center' }}>Open</a>
-            </div></td>
-          </tr>); })}</tbody>
-      </table>
+            </div>; } },
+        ]} />
     </div>
     <div style={{ marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{filtered.length} system pages</div>
     <div className="card" style={{ padding: 16, marginTop: 16 }}>
@@ -352,29 +338,22 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
       <button onClick={() => setShowNoSeo(true)} style={{ ...btn, background: showNoSeo ? '#e5e7eb' : '#f3f4f6', color: showNoSeo ? '#374151' : 'var(--text-muted)', fontWeight: showNoSeo ? 600 : 400 }}>No SEO ({noSeoCount})</button>
     </div>
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
-        <thead><tr style={{ background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' }}>
-          <th style={th}>#</th><th style={th}>Product</th><th style={th}>Price</th><th style={th}>Stock</th>
-          <th style={{ ...th, textAlign: 'center' }}>JSON-LD</th><th style={{ ...th, textAlign: 'center' }}>Score</th><th style={{ ...th, textAlign: 'center' }}>Status</th><th style={{ ...th, textAlign: 'center' }}>Actions</th>
-        </tr></thead>
-        <tbody>{filtered.map((p: ProductPage, i: number) => { const slug = p.slug || p.id; const productPath = productAuditPath( p ); const a = getAudit(productPath); return (
-          <tr key={p.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
-            <td style={td}>{i + 1}</td>
-            <td style={{ ...td, maxWidth: 220 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <Table<ProductPage> ariaLabel="Product pages" keyField="id" data={filtered} emptyMessage="No products match filter." columns={[
+          { key: 'n', header: '#', render: (_p, i) => i + 1 },
+          { key: 'name', header: 'Product', render: p => <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 220 }}>
               {p.image && <img src={p.image} alt="" style={{ width: 32, height: 32, borderRadius: 6, objectFit: 'cover' }} />}
               <div><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontSize: 'var(--text-xs)' }}>{p.name}</a><div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>/{p.slug}</div></div>
-            </div></td>
-            <td style={{ ...td, fontWeight: 600 }}>{p.price || `${p.currency} ${p.priceAmount}`}</td>
-            <td style={td}><span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600, background: p.inStock ? '#dcfce7' : '#e5e7eb', color: p.inStock ? '#166534' : '#374151' }}>{p.inStock ? 'In Stock' : 'Out'}</span></td>
-            <td style={{ ...td, textAlign: 'center' }}>{p.hasJsonLd ? <span style={{ color: '#22c55e', fontSize: 'var(--text-xs)' }}>{p.jsonLdType || 'Product'}</span> : <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>missing</span>}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <><span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>{a.seoScoreBefore}</span><span style={{ color: '#9ca3af' }}>{' > '}</span><span style={{ color: '#22c55e', fontWeight: 700, fontSize: 'var(--text-xs)' }}>{a.seoScoreAfter}</span></> : '-'}</td>
-            <td style={{ ...td, textAlign: 'center' }}>{a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>}</td>
-            <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
+            </div> },
+          { key: 'price', header: 'Price', render: p => <span style={{ fontWeight: 600 }}>{p.price || `${p.currency} ${p.priceAmount}`}</span> },
+          { key: 'stock', header: 'Stock', render: p => <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600, background: p.inStock ? '#dcfce7' : '#e5e7eb', color: p.inStock ? '#166534' : '#374151' }}>{p.inStock ? 'In Stock' : 'Out'}</span> },
+          { key: 'jsonld', header: 'JSON-LD', render: p => p.hasJsonLd ? <span style={{ color: '#22c55e', fontSize: 'var(--text-xs)' }}>{p.jsonLdType || 'Product'}</span> : <span style={{ color: '#52635a', fontSize: 'var(--text-xs)' }}>missing</span> },
+          { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(productAuditPath(p))} /> },
+          { key: 'status', header: 'Status', render: p => { const a = getAudit(productAuditPath(p)); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
+          { key: 'actions', header: 'Actions', render: p => { const productPath = productAuditPath(p); const a = getAudit(productPath); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
               <button onClick={() => onCleanAudit(productPath, p.name, 'product')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
               {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
-            </div></td>
-          </tr>); })}{filtered.length === 0 && <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No products match filter.</td></tr>}</tbody>
-      </table>
+            </div>; } },
+        ]} />
     </div>
     <div style={{ marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{filtered.length} products</div>
     {filtered.length > 0 && <div style={{ marginTop: 12 }}>
@@ -418,21 +397,15 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
         <input value={search} onChange={(e: any) => setSearch(e.target.value)} placeholder="🔍 Search custom pages..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
       </div>
       <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
-        <thead><tr style={{ background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' }}>
-          <th style={th}>#</th><th style={th}>Page</th><th style={th}>Path</th><th style={{ ...th, textAlign: 'center' }}>Actions</th>
-        </tr></thead>
-        <tbody>{filtered.map((p: SitePage, i: number) => { return (
-          <tr key={p.path} style={{ borderBottom: '1px solid #f3f4f6' }}>
-            <td style={td}>{i + 1}</td>
-            <td style={{ ...td, fontWeight: 600 }}><a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{p.name}</a></td>
-            <td style={{ ...td, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</td>
-            <td style={{ ...td, textAlign: 'center' }}><div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
-              <button onClick={() => onRemove(p.path)} style={{ ...btn, background: '#e5e7eb', color: '#374151' }}>Remove</button>
-            </div></td>
-          </tr>); })}</tbody>
-      </table>
+      <Table<SitePage> ariaLabel="Custom pages" keyField="path" data={filtered} columns={[
+          { key: 'n', header: '#', render: (_p, i) => i + 1 },
+          { key: 'name', header: 'Page', render: p => <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontWeight: 600 }}>{p.name}</a> },
+          { key: 'path', header: 'Path', render: p => <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</span> },
+          { key: 'actions', header: 'Actions', render: p => <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
+            <button onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
+            <button onClick={() => onRemove(p.path)} style={{ ...btn, background: '#e5e7eb', color: '#374151' }}>Remove</button>
+          </div> },
+        ]} />
     </div></>) : <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No custom pages added yet.</div>}
   </>);
 }
@@ -676,23 +649,15 @@ A new slug becomes public after the next Amplify static build.`}</pre>
 function LogsView({ logs }: { logs: any[] }) {
   if (!logs.length) return <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No logs yet.</div>;
   return (<div style={{ overflowX: 'auto' }}>
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' }}>
-      <thead><tr style={{ background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' }}>
-        <th style={th}>Time</th><th style={th}>Page</th><th style={th}>Type</th><th style={th}>Model</th>
-        <th style={{ ...th, textAlign: 'center' }}>Tokens</th><th style={{ ...th, textAlign: 'center' }}>Cost</th><th style={{ ...th, textAlign: 'center' }}>Status</th>
-      </tr></thead>
-      <tbody>{logs.slice().reverse().map((l, i) => (
-        <tr key={i} style={{ borderBottom: '1px solid #f3f4f6' }}>
-          <td style={td}>{new Date(l.createdAt).toLocaleString()}</td>
-          <td style={td}>{l.blogSlug}</td>
-          <td style={td}><span style={{ padding: '2px 6px', background: '#f0fdf4', borderRadius: 4, fontSize: 'var(--text-xs)' }}>{l.pageType || 'blog'}</span></td>
-          <td style={{ ...td, fontSize: 'var(--text-xs)' }}>{l.model?.split('.').pop()?.substring(0, 25)}</td>
-          <td style={{ ...td, textAlign: 'center' }}>{l.inputTokens}+{l.outputTokens}</td>
-          <td style={{ ...td, textAlign: 'center', fontWeight: 600 }}>${l.costEstimate}</td>
-          <td style={{ ...td, textAlign: 'center', color: l.status === 'success' ? '#22c55e' : '#52635a' }}>{l.status}{l.errorMessage && <div style={{ fontSize: 'var(--text-xs)' }}>{l.errorMessage}</div>}</td>
-        </tr>
-      ))}</tbody>
-    </table>
+    <Table<any> ariaLabel="AI generation logs" keyField="_k" data={logs.slice().reverse().map((l, _k) => ({ ...l, _k }))} columns={[
+        { key: 'createdAt', header: 'Time', render: (l: any) => new Date(l.createdAt).toLocaleString() },
+        { key: 'blogSlug', header: 'Page' },
+        { key: 'pageType', header: 'Type', render: (l: any) => <span style={{ padding: '2px 6px', background: '#f0fdf4', borderRadius: 4, fontSize: 'var(--text-xs)' }}>{l.pageType || 'blog'}</span> },
+        { key: 'model', header: 'Model', render: (l: any) => <span style={{ fontSize: 'var(--text-xs)' }}>{l.model?.split('.').pop()?.substring(0, 25)}</span> },
+        { key: 'tokens', header: 'Tokens', render: (l: any) => <>{l.inputTokens}+{l.outputTokens}</> },
+        { key: 'cost', header: 'Cost', render: (l: any) => <span style={{ fontWeight: 600 }}>${l.costEstimate}</span> },
+        { key: 'status', header: 'Status', render: (l: any) => <span style={{ color: l.status === 'success' ? '#22c55e' : '#52635a' }}>{l.status}{l.errorMessage && <div style={{ fontSize: 'var(--text-xs)' }}>{l.errorMessage}</div>}</span> },
+      ]} />
   </div>);
 }
 

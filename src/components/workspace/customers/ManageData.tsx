@@ -5,6 +5,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import ContactCleanupPanel from './ContactCleanupPanel';
 import EmptyState from '../../../components/ui/EmptyState';
+import Modal from '../../../components/ui/Modal';
 
 import Button from '../../ui/Button';
 type ReviewContact = Pick<Contact,
@@ -256,15 +257,13 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
   };
 
   return (
-    <div className="md-backdrop" role="dialog" aria-modal="true" aria-labelledby="manage-data-title" onClick={ onClose }>
-      <section className="md-panel" onClick={ event => event.stopPropagation() }>
+    <Modal isOpen onClose={ onClose } title="Manage data" size="xl">
+      <section className="md-panel">
         <header className="md-head">
           <div>
             <p className="eyebrow">Customers</p>
-            <h2 id="manage-data-title">Manage data</h2>
             <p>Review identity and data-quality exceptions, then merge a duplicate group through a preview-first, reviewed merge. Duplicate groups use exact normalized phone/email only; display names never trigger a merge, and nothing is ever bulk-deleted.</p>
           </div>
-          <Button variant="ghost" iconOnly icon="close" ariaLabel="Close Manage data" onClick={ onClose } />
         </header>
         { feedback }
 
@@ -386,13 +385,10 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
       </section>
 
       <style jsx>{`
-        .md-backdrop{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.42);display:flex;justify-content:flex-end}
-        .md-panel{width:min(760px,100%);height:100dvh;overflow:auto;background:#fff;padding:clamp(18px,3vw,28px);box-sizing:border-box;box-shadow:-14px 0 44px rgba(0,0,0,.14)}
+        .md-panel{min-width:0}
         .md-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
         .eyebrow{margin:0 0 4px;color:var(--text-muted);font-size:var(--text-xs);font-weight:750;text-transform:uppercase;letter-spacing:.08em}
-        h2{margin:0;color:var(--text);font-size:clamp(28px,5vw,40px);letter-spacing:-.035em}
         .md-head p:last-child{max-width:650px;margin:8px 0 0;color:var(--text-muted);font-size:var(--text-sm);line-height:1.5}
-        .close{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text);font-size:26px;cursor:pointer}
         .summary{margin:22px 0 14px;padding:16px;border:1px solid var(--border);border-radius:14px;display:flex;align-items:baseline;gap:9px}
         .summary strong{font-size:28px}.summary span{color:var(--text-muted);font-size:var(--text-sm)}
         .issue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -411,11 +407,11 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
         .preserved strong{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}.preserved ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.preserved li{font-size:var(--text-xs);background:var(--bg-secondary);border:1px solid var(--border);border-radius:9999px;padding:3px 10px}
         .merge-actions{display:flex;gap:10px;margin-top:16px}.merge-actions button{min-height:44px;border-radius:10px;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer}.merge-actions .ghost{border:1px solid var(--border);background:#fff;color:var(--text)}.merge-actions .primary{border:1px solid var(--accent);background:var(--accent);color:#06240f}.merge-actions .primary:disabled{opacity:.5;cursor:not-allowed}
         .exception>strong{display:block;padding:11px 14px;background:var(--bg-secondary);font-size:var(--text-sm)}.more{display:block;padding:8px 14px;color:var(--text-muted)}.empty{padding:16px;border:1px dashed var(--border);border-radius:12px}
-        @media(max-width:640px){.issue-grid{grid-template-columns:1fr 1fr}.md-panel{padding:16px}.summary{align-items:flex-start;flex-direction:column;gap:2px}}
+        @media(max-width:640px){.issue-grid{grid-template-columns:1fr 1fr}.summary{align-items:flex-start;flex-direction:column;gap:2px}}
         @media(max-width:390px){.issue-grid{grid-template-columns:1fr}}
-        @media(forced-colors:active){.md-panel,.issue-card,.duplicate,.exception,.summary,.close,.merge-preview{border-color:CanvasText}}
+        @media(forced-colors:active){.md-panel,.issue-card,.duplicate,.exception,.summary,.merge-preview{border-color:CanvasText}}
       `}</style>
-    </div>
+    </Modal>
   );
 };
 

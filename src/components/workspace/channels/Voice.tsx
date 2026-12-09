@@ -10,6 +10,7 @@ import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -198,10 +199,15 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
                 </div>
                 <div className="table-area">{ loading ? <div className="loading-state">Loading...</div> : (
-                  <table><thead><tr><th>Time</th><th>Dir</th><th>Contact</th><th className="hide-mobile">Phone</th><th>Duration</th><th>Type</th><th>Status</th></tr></thead><tbody>
-                    { paginatedCalls.map( call => ( <tr key={ call.callId }><td className="time-cell">{ new Date( call.createdAt ).toLocaleString() }</td><td><span className={ call.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ call.direction === 'INBOUND' ? '?' : '?' }</span></td><td>{ call.contactName || '-' }</td><td className="phone-cell hide-mobile">{ call.phoneNumber }</td><td>{ formatDuration( call.duration ) }</td><td><span className="type-badge">{ call.callType }</span></td><td><span className={ `st-badge ${call.status?.toLowerCase()}` }>{ call.status }</span></td></tr> ) ) }
-                    { paginatedCalls.length === 0 && <tr><td colSpan={ 7 } className="empty-row"><EmptyState icon="call" title="No calls" compact /></td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="Call log" keyField="callId" data={ paginatedCalls } emptyMessage="No calls" columns={ [
+                    { key: 'time', header: 'Time', cellClassName: 'time-cell', render: call => new Date( call.createdAt ).toLocaleString() },
+                    { key: 'direction', header: 'Dir', render: call => <span className={ call.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ call.direction === 'INBOUND' ? '?' : '?' }</span> },
+                    { key: 'contactName', header: 'Contact', render: call => call.contactName || '-' },
+                    { key: 'phoneNumber', header: 'Phone', headerClassName: 'hide-mobile', cellClassName: 'phone-cell hide-mobile' },
+                    { key: 'duration', header: 'Duration', render: call => formatDuration( call.duration ) },
+                    { key: 'callType', header: 'Type', render: call => <span className="type-badge">{ call.callType }</span> },
+                    { key: 'status', header: 'Status', render: call => <span className={ `st-badge ${call.status?.toLowerCase()}` }>{ call.status }</span> },
+                  ] } />
                 ) }</div>
               </div>
             ) }
@@ -216,10 +222,14 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   </div>
                 </div>
                 <div className="table-area">
-                  <table><thead><tr><th>Campaign</th><th>Recipients</th><th>Connected</th><th>Completed</th><th>Failed</th><th>Date</th></tr></thead><tbody>
-                    { campaigns.map( c => ( <tr key={ c.id }><td className="name-cell">{ c.name }</td><td>{ c.recipients }</td><td className="success-cell">{ c.connected }</td><td>{ c.completed }</td><td className="failed-cell">{ c.failed }</td><td className="time-cell">{ new Date( c.createdAt ).toLocaleDateString() }</td></tr> ) ) }
-                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="campaign" title="No campaigns yet" compact /></td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="Voice campaigns" keyField="id" data={ campaigns } emptyMessage="No campaigns yet" columns={ [
+                    { key: 'name', header: 'Campaign', cellClassName: 'name-cell' },
+                    { key: 'recipients', header: 'Recipients' },
+                    { key: 'connected', header: 'Connected', cellClassName: 'success-cell' },
+                    { key: 'completed', header: 'Completed' },
+                    { key: 'failed', header: 'Failed', cellClassName: 'failed-cell' },
+                    { key: 'createdAt', header: 'Date', cellClassName: 'time-cell', render: c => new Date( c.createdAt ).toLocaleDateString() },
+                  ] } />
                 </div>
               </div>
             ) }
@@ -241,7 +251,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </Modal>
 
             <Modal isOpen={ !!( showContactPicker ) } onClose={ () => setShowContactPicker( null ) } title={ `Select Contact${ showContactPicker === 'campaign' ? 's' : '' }` } size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></> }>
-              <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
+              <WorkspaceSearchField label="Search contacts" value={ contactSearch } onChange={ setContactSearch } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
@@ -265,15 +275,12 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
         .loading-state { padding: 40px; text-align: center; color: var(--text-muted); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; font-size: var(--text-xs); white-space: nowrap; }
-        th { background: var(--bg-secondary); font-weight: 600; color: #374151; position: sticky; top: 0; z-index: 1; }
         tr:hover { background: var(--bg-secondary); }
-        .time-cell { font-size: var(--text-xs); color: var(--text-muted); }
-        .phone-cell { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
-        .name-cell { font-weight: 500; color: var(--text); }
-        .success-cell { color: var(--accent); font-weight: 500; }
-        .failed-cell { color: var(--accent); font-weight: 500; }
+        .table-area :global(.time-cell) { font-size: var(--text-xs); color: var(--text-muted); }
+        .table-area :global(.phone-cell) { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
+        .table-area :global(.name-cell) { font-weight: 500; color: var(--text); }
+        .table-area :global(.success-cell) { color: var(--accent); font-weight: 500; }
+        .table-area :global(.failed-cell) { color: var(--accent); font-weight: 500; }
         .dir-in { background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .dir-out { background: var(--text-muted); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .type-badge { padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); background: #f3f4f6; color: #374151; }
@@ -312,7 +319,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           .filter-tabs { flex-wrap: wrap; }
           .contact-picker { max-width: 100%; }
           .hide-mobile { display: none; }
-          th, td { padding: 8px 10px; font-size: var(--text-xs); }
+          .table-area :global(.hide-mobile) { display: none; }
         }
         @media (max-width: 480px) {
           .tab-header-actions { width: 100%; }

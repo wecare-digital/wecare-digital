@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { CSV_TABLES, PERMIT_LIMITS_TEXT, PERMIT_SCHEMA_VERSION, RENEWAL_STATE_TEXT } from '../../lib/greenLedger/permits';
+import GlTable from './GlTable';
 import type { CsvTable, PermitRegister } from '../../lib/greenLedger/permits';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
 
@@ -42,16 +43,6 @@ interface Props {
   onNotify?: () => void;
   notifyText?: string;
 }
-
-const Table: React.FC<{ label: string; head: string[]; children: React.ReactNode }> = ( { label, head, children } ) => (
-  <div className="gl-table-wrap" role="region" aria-label={ label } tabIndex={ 0 }>
-    <table className="gl-table">
-      <caption className="gl-sr">{ label }</caption>
-      <thead><tr>{ head.map( ( h ) => <th scope="col" key={ h }>{ h }</th> ) }</tr></thead>
-      <tbody>{ children }</tbody>
-    </table>
-  </div>
-);
 
 const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDownloadCsv, onDownloadIcs, onPrint, onEdit, onNotify, notifyText } ) => {
   const { inputs } = reg;
@@ -97,57 +88,42 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
       <section aria-labelledby="gl-permit-renewals">
         <h3 id="gl-permit-renewals">Permits and renewal dates</h3>
         { reg.permits.length === 0 ? <p>No permits entered.</p> : (
-          <Table label="Permits and renewal dates" head={ [ 'Permit', 'Valid to', 'Days to end date', 'Renewal window starts', 'State', 'Permit document' ] }>
-            { reg.permits.map( ( { row, renewal } ) => (
-              <tr key={ row.id }>
-                <th scope="row">{ row.id }: <Val text={ row.reference || row.permit_type } />{ row.authority ? ` (${ row.authority })` : '' }</th>
-                <td><Val text={ row.valid_to } /></td>
-                <td><Val text={ renewal.days_to_expiry === null ? null : String( renewal.days_to_expiry ) } /></td>
-                <td><Val text={ renewal.renewal_start } /></td>
-                <td>{ renewal.state === 'UNKNOWN' ? <Unknown /> : RENEWAL_STATE_TEXT[ renewal.state ] }</td>
-                <td><Val text={ EVIDENCE_TEXT[ row.evidence_status ] } /></td>
-              </tr>
-            ) ) }
-          </Table>
+          <GlTable label="Permits and renewal dates" data={ reg.permits } columns={ [
+            { header: 'Permit', rowHeader: true, render: ( { row } ) => <>{ row.id }: <Val text={ row.reference || row.permit_type } />{ row.authority ? ` (${ row.authority })` : '' }</> },
+            { header: 'Valid to', render: ( { row } ) => <Val text={ row.valid_to } /> },
+            { header: 'Days to end date', render: ( { renewal } ) => <Val text={ renewal.days_to_expiry === null ? null : String( renewal.days_to_expiry ) } /> },
+            { header: 'Renewal window starts', render: ( { renewal } ) => <Val text={ renewal.renewal_start } /> },
+            { header: 'State', render: ( { renewal } ) => renewal.state === 'UNKNOWN' ? <Unknown /> : RENEWAL_STATE_TEXT[ renewal.state ] },
+            { header: 'Permit document', render: ( { row } ) => <Val text={ EVIDENCE_TEXT[ row.evidence_status ] } /> },
+          ] } />
         ) }
       </section>
 
       <section aria-labelledby="gl-permit-measurements">
         <h3 id="gl-permit-measurements">Measurements against your limits</h3>
         { reg.measurements.length === 0 ? <p>No measurements entered.</p> : (
-          <Table label="Measurements against your limits" head={ [ 'Measurement', 'Date', 'Value', 'Your limit', 'Result', 'Why', 'Actions' ] }>
-            { reg.measurements.map( ( { row, parameter_name, limit, action_ids } ) => {
-              const p = inputs.parameters.find( ( x ) => x.id === row.parameter_id );
-              return (
-                <tr key={ row.id }>
-                  <th scope="row">{ row.id }: { parameter_name }</th>
-                  <td><Val text={ row.date } /></td>
-                  <td>{ row.value ? `${ row.value } ${ row.unit }` : <Unknown /> }</td>
-                  <td>{ p && p.limit ? `${ p.limit_type || 'kind not stated' } ${ p.limit } ${ p.unit }` : <Unknown /> }</td>
-                  <td>{ limit.result === 'UNKNOWN' ? <Unknown /> : LIMIT_TEXT[ limit.result ] }</td>
-                  <td>{ limit.reason }</td>
-                  <td>{ action_ids.length > 0 ? action_ids.join( ', ' ) : limit.result === 'EXCEEDS' ? 'None recorded' : '' }</td>
-                </tr>
-              );
-            } ) }
-          </Table>
+          <GlTable label="Measurements against your limits" data={ reg.measurements } columns={ [
+            { header: 'Measurement', rowHeader: true, render: ( { row, parameter_name } ) => <>{ row.id }: { parameter_name }</> },
+            { header: 'Date', render: ( { row } ) => <Val text={ row.date } /> },
+            { header: 'Value', render: ( { row } ) => row.value ? `${ row.value } ${ row.unit }` : <Unknown /> },
+            { header: 'Your limit', render: ( { row } ) => { const p = inputs.parameters.find( ( x ) => x.id === row.parameter_id ); return p && p.limit ? `${ p.limit_type || 'kind not stated' } ${ p.limit } ${ p.unit }` : <Unknown />; } },
+            { header: 'Result', render: ( { limit } ) => limit.result === 'UNKNOWN' ? <Unknown /> : LIMIT_TEXT[ limit.result ] },
+            { header: 'Why', render: ( { limit } ) => limit.reason },
+            { header: 'Actions', render: ( { limit, action_ids } ) => action_ids.length > 0 ? action_ids.join( ', ' ) : limit.result === 'EXCEEDS' ? 'None recorded' : '' },
+          ] } />
         ) }
       </section>
 
       <section aria-labelledby="gl-permit-monitoring">
         <h3 id="gl-permit-monitoring">Monitoring dates</h3>
         { reg.parameters.length === 0 ? <p>No parameters entered.</p> : (
-          <Table label="Monitoring dates" head={ [ 'Parameter', 'Interval (days)', 'Last measurement', 'Next measurement', 'State' ] }>
-            { reg.parameters.map( ( { row, monitoring } ) => (
-              <tr key={ row.id }>
-                <th scope="row">{ row.id }: <Val text={ row.name } /> ({ permitName( row.permit_id ) })</th>
-                <td><Val text={ row.monitoring_days } /></td>
-                <td><Val text={ monitoring.last_date } /></td>
-                <td><Val text={ monitoring.next_due } /></td>
-                <td>{ monitoring.state === 'UNKNOWN' ? <Unknown /> : MONITOR_TEXT[ monitoring.state ] }</td>
-              </tr>
-            ) ) }
-          </Table>
+          <GlTable label="Monitoring dates" data={ reg.parameters } columns={ [
+            { header: 'Parameter', rowHeader: true, render: ( { row } ) => <>{ row.id }: <Val text={ row.name } /> ({ permitName( row.permit_id ) })</> },
+            { header: 'Interval (days)', render: ( { row } ) => <Val text={ row.monitoring_days } /> },
+            { header: 'Last measurement', render: ( { monitoring } ) => <Val text={ monitoring.last_date } /> },
+            { header: 'Next measurement', render: ( { monitoring } ) => <Val text={ monitoring.next_due } /> },
+            { header: 'State', render: ( { monitoring } ) => monitoring.state === 'UNKNOWN' ? <Unknown /> : MONITOR_TEXT[ monitoring.state ] },
+          ] } />
         ) }
       </section>
 
@@ -157,18 +133,14 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
           <p className="gl-banner">{ reg.summary.exceedances_without_action } measurement{ reg.summary.exceedances_without_action === 1 ? '' : 's' } over a limit you entered ha{ reg.summary.exceedances_without_action === 1 ? 's' : 've' } no action recorded.</p>
         ) : null }
         { reg.actions.length === 0 ? <p>No actions entered.</p> : (
-          <Table label="Corrective actions" head={ [ 'Action', 'For measurement', 'Owner', 'Due', 'Status', 'Past due' ] }>
-            { reg.actions.map( ( { row, status_text, overdue } ) => (
-              <tr key={ row.id }>
-                <th scope="row">{ row.id }: <Val text={ row.description } /></th>
-                <td>{ row.measurement_id }</td>
-                <td><Val text={ row.owner } /></td>
-                <td><Val text={ row.due_date } /></td>
-                <td>{ status_text === 'UNKNOWN' ? <Unknown /> : status_text }</td>
-                <td>{ overdue === null ? <Unknown /> : overdue ? 'Yes' : 'No' }</td>
-              </tr>
-            ) ) }
-          </Table>
+          <GlTable label="Corrective actions" data={ reg.actions } columns={ [
+            { header: 'Action', rowHeader: true, render: ( { row } ) => <>{ row.id }: <Val text={ row.description } /></> },
+            { header: 'For measurement', render: ( { row } ) => row.measurement_id },
+            { header: 'Owner', render: ( { row } ) => <Val text={ row.owner } /> },
+            { header: 'Due', render: ( { row } ) => <Val text={ row.due_date } /> },
+            { header: 'Status', render: ( { status_text } ) => status_text === 'UNKNOWN' ? <Unknown /> : status_text },
+            { header: 'Past due', render: ( { overdue } ) => overdue === null ? <Unknown /> : overdue ? 'Yes' : 'No' },
+          ] } />
         ) }
       </section>
 

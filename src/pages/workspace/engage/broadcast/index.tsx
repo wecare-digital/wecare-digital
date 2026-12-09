@@ -12,6 +12,7 @@ import SEO from '../../../../components/SEO';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import * as api from '../../../../api/client';
 import { colors } from '../../../../lib/design-tokens';
+import Button from '../../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
 
 /* The SMS classification rows, hoisted - this is the India TRANSACTIONAL/PROMOTIONAL DLT
@@ -203,7 +204,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                             }</div> :
                                 audience.map( c => (
                                     <label key={ c.contactId } className="bc-aud-row">
-                                        <input type="checkbox" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
+                                        <input type="checkbox" className="wc-check" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
                                         <span className="bc-aud-name">{ c.name || c.phone || c.email }</span>
                                         <span className="bc-aud-sub">{ channel === 'email' ? c.email : c.phone }</span>
                                     </label>
@@ -237,9 +238,9 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                             </>
                         ) }
 
-                        <button className="bc-send" disabled={ !canSend } onClick={ send }>
+                        <Button type="button" variant="primary" style={ { width: '100%' } } disabled={ !canSend } onClick={ send }>
                             { sending ? `Sending… ${progress?.sent || 0}/${progress?.total || 0}` : `Send to ${selected.size} via ${CH_META[ channel ].label}` }
-                        </button>
+                        </Button>
                         { progress && !sending && (
                             <div className="bc-result">✓ { progress.sent } sent{ progress.failed ? ` · ${progress.failed} failed` : '' }</div>
                         ) }
@@ -266,8 +267,6 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                 .bc-input, .bc-textarea { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-md); font-family: inherit; margin-bottom: 10px; }
                 .bc-textarea { resize: vertical; }
                 .bc-hint { font-size: var(--text-xs); color: ${colors.textMuted}; margin: 0 0 8px; }
-                .bc-send { width: 100%; background: ${colors.primary}; color: #fff; padding: 12px; border: none; border-radius: 11px; font-size: var(--text-md); font-weight: 700; cursor: pointer; margin-top: 4px; }
-                .bc-send:disabled { opacity: 0.5; cursor: not-allowed; }
                 .bc-result { margin-top: 10px; font-size: var(--text-sm); color: ${colors.text}; font-weight: 600; }
                 @media (max-width: 800px) { .bc-cols { grid-template-columns: 1fr; } }
             ` }</style>

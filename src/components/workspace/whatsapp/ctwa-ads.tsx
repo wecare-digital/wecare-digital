@@ -18,6 +18,7 @@ import Button from '../../../components/ui/Button';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirmDanger } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Table from '../../../components/ui/Table';
 import {
     marketingAdsApi,
     type AdAccount, type FbPage, type AdEntity, type MarketingAdInput, type WabaKey,
@@ -249,25 +250,14 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                 { ads.length === 0
                     ? <div style={ { fontSize: 'var(--text-sm)', color: '#9ca3af' } }>No ads yet.</div>
                     : (
-                        <table style={ { width: '100%', fontSize: 'var(--text-sm)', borderCollapse: 'collapse' } }>
-                            <thead><tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }>
-                                <th style={ { padding: 6 } }>Name</th><th>Status</th><th>Effective</th><th></th>
-                            </tr></thead>
-                            <tbody>
-                                { ads.map( a => (
-                                    <tr key={ a.id } style={ { borderTop: '1px solid #f0f0f0' } }>
-                                        <td style={ { padding: 6 } }>{ a.name }</td>
-                                        <td>{ a.status }</td>
-                                        <td>{ a.effective_status }</td>
-                                        <td style={ { textAlign: 'right' } }>
-                                            { a.status === 'ACTIVE'
-                                                ? <button onClick={ () => doPause( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' } }>Pause</button>
-                                                : <button onClick={ () => doPublish( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: 'none', background: '#059669', color: '#fff', cursor: 'pointer' } }>Publish</button> }
-                                        </td>
-                                    </tr>
-                                ) ) }
-                            </tbody>
-                        </table>
+                        <Table<any> ariaLabel="Click-to-WhatsApp ads" keyField="id" data={ ads } columns={ [
+                            { key: 'name', header: 'Name' },
+                            { key: 'status', header: 'Status' },
+                            { key: 'effective_status', header: 'Effective' },
+                            { key: 'actions', header: '', headerAriaLabel: 'Actions', render: ( a: any ) => a.status === 'ACTIVE'
+                                ? <button onClick={ () => doPause( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' } }>Pause</button>
+                                : <button onClick={ () => doPublish( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: 'none', background: '#059669', color: '#fff', cursor: 'pointer' } }>Publish</button> },
+                        ] } />
                     ) }
             </div>
         </div>

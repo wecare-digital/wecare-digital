@@ -6,10 +6,12 @@ import Checkbox from './ui/Checkbox';
 import ContextualFeedback from './ui/ContextualFeedback';
 
 /** Short notice shown before profile data is collected. Links stay public and unchanged. */
-export function PrivacyNotice ( { purpose = 'order' }: { purpose?: 'order' | 'account' } = {} ): React.ReactElement {
+export function PrivacyNotice ( { purpose = 'order' }: { purpose?: 'order' | 'account' | 'request' } = {} ): React.ReactElement {
   return (
     <p data-legal-privacy-notice="" style={ { margin: '0 0 12px', fontSize: 'var(--public-meta-size)', color: 'var(--public-muted)' } }>
-      { purpose === 'account' ? 'We use these details to verify your identity, manage your account and provide services.' : 'We use these details to process your order and support you.' } Read our{ ' ' }
+      { purpose === 'account' ? 'We use these details to verify your identity, manage your account and provide services.'
+        : purpose === 'request' ? 'We use these details only to handle this request and contact you about it.'
+          : 'We use these details to process your order and support you.' } Read our{ ' ' }
       <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>.
     </p>
   );
@@ -76,7 +78,7 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
         <Checkbox id={ `${checkId}-privacy` } checked={ privacyAcknowledged } disabled={ busy } onChange={ event => setPrivacyAcknowledged( event.target.checked ) } />
         <span>I acknowledge the Privacy Policy.</span>
       </label>
-      <small>Privacy acknowledgement is not consent to optional processing.</small>
+      <small>Agreeing to the Terms is your consent to the contract. Acknowledging the Privacy Policy confirms you have read the notice; it is not consent to optional processing.</small>
       { error && <ContextualFeedback kind="retry" type="error" title={ error } /> }
       <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap' } }>
         <Button variant="primary" loading={ busy } disabled={ !checked || busy } onClick={ submit }>Accept and continue</Button>

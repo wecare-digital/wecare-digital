@@ -8,8 +8,10 @@ import EmptyState from './EmptyState';
 
 interface Column<T> {
   key: string;
-  header: string;
-  render?: (item: T) => React.ReactNode;
+  header: React.ReactNode;
+  /** Accessible name for the header cell, for columns with an empty or icon-only header. */
+  headerAriaLabel?: string;
+  render?: (item: T, index: number) => React.ReactNode;
   width?: string;
   /** Staff data columns opt in to logical-end alignment and tabular digits. */
   align?: 'start' | 'end';
@@ -20,6 +22,13 @@ interface Column<T> {
   rowHeader?: boolean;
   /** Optional accessible name for a row-header cell. */
   cellAriaLabel?: (item: T) => string | undefined;
+  /** Adds data-label (the header text) to body cells, for stacked mobile layouts. */
+  dataLabel?: boolean;
+  /** Makes the header a sort button. Pair with sortDirection so the header exposes aria-sort. */
+  onSort?: () => void;
+  sortDirection?: 'asc' | 'desc' | null;
+  /** Extra attributes for this column's body cells (title, onDoubleClick, onClick, style). */
+  cellProps?: (item: T) => React.TdHTMLAttributes<HTMLTableCellElement>;
 }
 
 interface TableProps<T> {
@@ -30,7 +39,7 @@ interface TableProps<T> {
   selectedIds?: Set<string>;
   onSelect?: (id: string) => void;
   onSelectAll?: (selected: boolean) => void;
-  emptyMessage?: string;
+  emptyMessage?: React.ReactNode;
   loading?: boolean;
   appearance?: 'workspace' | 'public';
   ariaLabel?: string;
@@ -40,6 +49,22 @@ interface TableProps<T> {
   rowClassName?: (item: T) => string | undefined;
   /** Optional pointer shortcut for opening a row. Keep a keyboard path inside the row too. */
   onRowClick?: (item: T) => void;
+  /** Optional detail row rendered directly below a data row. Return null/false for rows that are collapsed. */
+  renderExpandedRow?: (item: T) => React.ReactNode;
+  /** Optional class name for the detail row. */
+  expandedRowClassName?: string;
+  /** Optional class name for the empty and loading state cell. */
+  stateClassName?: string;
+  /** Optional text for the loading state. Defaults to "Loading...". */
+  loadingMessage?: string;
+  /** Optional visible table caption. */
+  caption?: React.ReactNode;
+  captionClassName?: string;
+  /** Keeps the header row for assistive technology but hides it visually (key/value tables). */
+  hideHeader?: boolean;
+  /** Optional footer cell content rendered in a tfoot row spanning every column. */
+  footer?: React.ReactNode;
+  footerClassName?: string;
 }
 
 function Table<T extends Record<string, any>>({
@@ -58,6 +83,15 @@ function Table<T extends Record<string, any>>({
   tableClassName,
   rowClassName,
   onRowClick,
+  renderExpandedRow,
+  expandedRowClassName,
+  stateClassName,
+  loadingMessage = 'Loading...',
+  caption,
+  captionClassName,
+  hideHeader = false,
+  footer,
+  footerClassName,
 }: TableProps<T>) {
   const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
@@ -69,7 +103,8 @@ function Table<T extends Record<string, any>>({
     <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
       <div data-workspace-table-region={publicAppearance ? undefined : ''} data-public-table-region={publicAppearance ? '' : undefined} role="region" className={regionClassName} aria-label={ariaLabel} tabIndex={0} style={{ overflowX: 'auto' }}>
         <table className={tableClassName} data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={publicAppearance ? undefined : loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
-          <thead>
+          {caption ? <caption className={captionClassName}>{caption}</caption> : null}
+          <thead style={hideHeader ? visuallyHidden : undefined}>
             <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
               {selectable && (
                 <th scope="col" style={publicAppearance ? undefined : thStyle}>
@@ -80,33 +115,41 @@ function Table<T extends Record<string, any>>({
                 </th>
               )}
               {columns.map(col => (
-                <th scope="col" key={col.key} className={col.headerClassName} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.header}</th>
+                <th scope="col" key={col.key} className={col.headerClassName} aria-label={col.headerAriaLabel} aria-sort={col.onSort ? (col.sortDirection === 'asc' ? 'ascending' : col.sortDirection === 'desc' ? 'descending' : 'none') : undefined} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.onSort ? <button type="button" onClick={col.onSort} style={sortButtonStyle}>{col.header}</button> : col.header}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><DataLoading /></td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} className={stateClassName} style={stateClassName ? undefined : emptyStyle}><DataLoading label={loadingMessage} /></td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><EmptyState title={emptyMessage} compact /></td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} className={stateClassName} style={stateClassName ? undefined : emptyStyle}>{typeof emptyMessage === 'string' && !stateClassName ? <EmptyState title={emptyMessage} compact /> : emptyMessage}</td></tr>
             ) : (
-              data.map(item => (
-                <tr key={String(item[keyField])} className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
+              data.map((item, rowIndex) => {
+                const expanded = renderExpandedRow?.(item);
+                return (
+                <React.Fragment key={String(item[keyField])}>
+                <tr className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
-                    <td style={publicAppearance ? undefined : tdStyle}>
+                    <td style={publicAppearance ? undefined : tdStyle} onClick={onRowClick ? e => e.stopPropagation() : undefined}>
                       <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} className="wc-check" />
                     </td>
                   )}
                   {columns.map(col => {
-                    const content = col.render ? col.render(item) : item[col.key];
+                    const content = col.render ? col.render(item, rowIndex) : item[col.key];
+                    const extra = col.cellProps?.(item);
                     return col.rowHeader
-                      ? <th scope="row" key={col.key} className={col.cellClassName} aria-label={col.cellAriaLabel?.(item)} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</th>
-                      : <td key={col.key} className={col.cellClassName} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</td>;
+                      ? <th scope="row" key={col.key} {...extra} className={col.cellClassName} aria-label={col.cellAriaLabel?.(item)} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</th>
+                      : <td key={col.key} {...extra} className={col.cellClassName} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</td>;
                   })}
                 </tr>
-              ))
+                {expanded ? <tr className={expandedRowClassName}><td colSpan={columns.length + (selectable ? 1 : 0)} style={publicAppearance ? undefined : tdStyle}>{expanded}</td></tr> : null}
+                </React.Fragment>
+                );
+              })
             )}
           </tbody>
+          {footer ? <tfoot className={footerClassName}><tr><td colSpan={columns.length + (selectable ? 1 : 0)}>{footer}</td></tr></tfoot> : null}
         </table>
       </div>
     </div>
@@ -120,6 +163,14 @@ const thStyle: React.CSSProperties = {
 
 const tdStyle: React.CSSProperties = {
   padding: '12px 16px', fontSize: '14px',
+};
+
+const visuallyHidden: React.CSSProperties = {
+  position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0,
+};
+
+const sortButtonStyle: React.CSSProperties = {
+  font: 'inherit', color: 'inherit', textTransform: 'inherit', fontWeight: 'inherit', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'inherit',
 };
 
 const emptyStyle: React.CSSProperties = {

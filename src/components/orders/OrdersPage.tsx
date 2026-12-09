@@ -586,8 +586,8 @@ export default function OrdersPage (): React.ReactElement {
               </div>
 
               <div className="ord-search">
-                <WorkspaceSearchField id="ord-search-input" label="Search orders" value={ query }
-                  placeholder="Order number or status" autoComplete="off" style={ { maxInlineSize: 360 } }
+                <WorkspaceSearchField id="ord-search-input" label="Search loaded orders" value={ query }
+                  placeholder="Order number or status (loaded orders)" autoComplete="off" style={ { maxInlineSize: 360 } }
                   onChange={ value => { setQuery( value ); setPage( 1 ); } } />
               </div>
 
@@ -602,7 +602,7 @@ export default function OrdersPage (): React.ReactElement {
                 regionClassName="ord-tablewrap"
                 tableClassName="ord-table"
                 rowClassName={ row => row.kind === 'service' ? 'ord-tr ord-service-row' : row.kind === 'due' ? 'ord-tr ord-due-row' : 'ord-tr' }
-                emptyMessage={ query.trim() ? 'No orders match your search.' : 'No orders yet.' }
+                emptyMessage={ query.trim() ? 'No loaded orders match your search. Load more orders to search older ones.' : 'No orders yet.' }
                 data={ pageRows }
                 columns={ [
                   { key: 'order', header: 'Order #', rowHeader: true, headerClassName: 'ord-th', cellClassName: 'ord-td',
