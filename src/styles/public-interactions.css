@@ -331,6 +331,9 @@
 [data-public-field-label] {display:inline-block;max-width:100%;box-sizing:border-box;padding:4px 10px;border-end-end-radius:7px;background:#e3efc6;color:var(--public-forest-ink);font:600 var(--public-outlined-label-size)/1.3 var(--font-sans);overflow-wrap:anywhere;transition:background-color var(--public-form-motion)}
 :is([data-public-search-field],[data-public-picker-search]):focus-within > [data-public-field-label-row] > [data-public-field-label] {background:var(--public-brand-lime)}
 :is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]) > input::placeholder {opacity:0!important}
+/* A committed picker selection is not a duplicate search prompt. Keep it
+ * visible while idle; an empty focused input remains ready for a new query. */
+[data-public-search-field] > input[data-public-selected-placeholder]:not(:focus)::placeholder {opacity:1!important;color:var(--public-forest-ink);font-weight:var(--public-body-weight)}
 :is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic) {box-sizing:border-box;border:0!important;border-radius:50%!important;background:var(--public-brand-lime)!important;background-clip:content-box!important;padding:7px!important;color:var(--public-forest-ink);box-shadow:none!important}
 :is([data-public-search-field],[data-public-picker-search]) > button.voice-search-mic.is-unavailable {opacity:.55}
 :is([data-public-search-field],[data-public-picker-search]) > button.voice-search-mic.is-listening {animation:none}

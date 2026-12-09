@@ -58,3 +58,13 @@ assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-
 
 assert.match(read('src/components/orders/OrdersPage.tsx'), /<WorkspaceSearchField id="ord-search-input"/, 'Orders uses shared search');
 assert.ok((read('src/components/TemplateSender.tsx').match(/<WorkspaceSearchField\b/g) || []).length >= 3, 'Template sender filters, media and place use shared search');
+
+const climateWorld = read('src/components/VayuLokLive.tsx');
+for (const [side, label] of [['from', 'From'], ['to', 'To']]) {
+  const field = climateWorld.match(new RegExp('className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">\\s*<PublicSearchLabel>' + label + '</PublicSearchLabel>\\s*<input[\\s\\S]*?id="vl-live-world-' + side + '"[\\s\\S]*?/>'));
+  assert.ok(field, 'World time ' + side + ' uses the permanent integrated ' + label + ' label');
+  assert.ok(field[0].includes('data-public-selected-placeholder=""'), 'Selected city remains visible at rest');
+  assert.ok(field[0].includes("placeholder={ world" + label + ".name || '' }"), 'Display the actual selected city, not a duplicate search prompt');
+  assert.ok(field[0].includes("value={ utilityQueries[ '" + 'world-' + side + "' ] }"), 'Editable query remains separate from the selected city');
+}
+assert.match(css, /input\[data-public-selected-placeholder\]:not\(:focus\)::placeholder\s*\{opacity:1!important/, 'Only idle selected-location hints override the integrated-label placeholder rule');
