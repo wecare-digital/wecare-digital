@@ -8,6 +8,7 @@ import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -196,10 +197,15 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
                 </div>
                 <div className="table-area">{ loading ? <div className="loading-state">Loading...</div> : (
-                  <table><thead><tr><th>Time</th><th>Dir</th><th>Contact</th><th className="hide-mobile">Phone</th><th>Duration</th><th>Type</th><th>Status</th></tr></thead><tbody>
-                    { paginatedCalls.map( call => ( <tr key={ call.callId }><td className="time-cell">{ new Date( call.createdAt ).toLocaleString() }</td><td><span className={ call.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ call.direction === 'INBOUND' ? '?' : '?' }</span></td><td>{ call.contactName || '-' }</td><td className="phone-cell hide-mobile">{ call.phoneNumber }</td><td>{ formatDuration( call.duration ) }</td><td><span className="type-badge">{ call.callType }</span></td><td><span className={ `st-badge ${call.status?.toLowerCase()}` }>{ call.status }</span></td></tr> ) ) }
-                    { paginatedCalls.length === 0 && <tr><td colSpan={ 7 } className="empty-row">No calls</td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="Call log" keyField="callId" data={ paginatedCalls } emptyMessage="No calls" columns={ [
+                    { key: 'time', header: 'Time', cellClassName: 'time-cell', render: call => new Date( call.createdAt ).toLocaleString() },
+                    { key: 'direction', header: 'Dir', render: call => <span className={ call.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ call.direction === 'INBOUND' ? '?' : '?' }</span> },
+                    { key: 'contactName', header: 'Contact', render: call => call.contactName || '-' },
+                    { key: 'phoneNumber', header: 'Phone', headerClassName: 'hide-mobile', cellClassName: 'phone-cell hide-mobile' },
+                    { key: 'duration', header: 'Duration', render: call => formatDuration( call.duration ) },
+                    { key: 'callType', header: 'Type', render: call => <span className="type-badge">{ call.callType }</span> },
+                    { key: 'status', header: 'Status', render: call => <span className={ `st-badge ${call.status?.toLowerCase()}` }>{ call.status }</span> },
+                  ] } />
                 ) }</div>
               </div>
             ) }
@@ -214,10 +220,14 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   </div>
                 </div>
                 <div className="table-area">
-                  <table><thead><tr><th>Campaign</th><th>Recipients</th><th>Connected</th><th>Completed</th><th>Failed</th><th>Date</th></tr></thead><tbody>
-                    { campaigns.map( c => ( <tr key={ c.id }><td className="name-cell">{ c.name }</td><td>{ c.recipients }</td><td className="success-cell">{ c.connected }</td><td>{ c.completed }</td><td className="failed-cell">{ c.failed }</td><td className="time-cell">{ new Date( c.createdAt ).toLocaleDateString() }</td></tr> ) ) }
-                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No campaigns yet</td></tr> }
-                  </tbody></table>
+                  <Table<any> ariaLabel="Voice campaigns" keyField="id" data={ campaigns } emptyMessage="No campaigns yet" columns={ [
+                    { key: 'name', header: 'Campaign', cellClassName: 'name-cell' },
+                    { key: 'recipients', header: 'Recipients' },
+                    { key: 'connected', header: 'Connected', cellClassName: 'success-cell' },
+                    { key: 'completed', header: 'Completed' },
+                    { key: 'failed', header: 'Failed', cellClassName: 'failed-cell' },
+                    { key: 'createdAt', header: 'Date', cellClassName: 'time-cell', render: c => new Date( c.createdAt ).toLocaleDateString() },
+                  ] } />
                 </div>
               </div>
             ) }
