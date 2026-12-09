@@ -5,14 +5,14 @@ import { publicActionText } from '../../lib/publicActionNotices';
 export type ActionFeedbackTone = 'success' | 'error' | 'warning' | 'info';
 
 /** Shared visual feedback. A caller must supply the real operation outcome. */
-export default function ActionFeedbackNotice({ type, message, onDismiss }: {
-  type: ActionFeedbackTone; message: string; onDismiss?: () => void;
+export default function ActionFeedbackNotice({ type, message, subtitle: subtitleOverride, onDismiss }: {
+  type: ActionFeedbackTone; message: string; subtitle?: string; onDismiss?: () => void;
 }) {
   const state = type === 'success' ? 'valid'
     : type === 'error' || type === 'warning' ? 'invalid'
       : message === publicActionText('processing') ? 'checking' : undefined;
-  const subtitle = type === 'success' ? 'Success' : type === 'error' || type === 'warning'
-    ? 'Action required' : state === 'checking' ? 'In progress' : 'Information';
+  const subtitle = subtitleOverride || (type === 'success' ? 'Success' : type === 'error' || type === 'warning'
+    ? 'Action required' : state === 'checking' ? 'In progress' : 'Information');
   return <div data-wc-action-feedback="" data-notice-tone={type}>
     <span role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
       aria-live={type === 'error' || type === 'warning' ? 'assertive' : 'polite'}

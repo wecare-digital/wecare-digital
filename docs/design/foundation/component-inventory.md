@@ -55,3 +55,6 @@ Plan:
 
 ## Follow-up
 V7 shared in-flow notice now uses a two-line message/status and trailing glyph. Design gallery native selection samples and legal acceptance checkbox use the shared selection foundation. Remaining operation-specific migrations and browser acceptance are not marked complete.
+
+## Gallery consolidation (this PR)
+`DesignReference` is now one master page: Reference specimens, Public components, Workspace catalog. The view toggle was removed.
