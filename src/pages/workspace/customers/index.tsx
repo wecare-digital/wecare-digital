@@ -18,6 +18,7 @@ import { DIAL_CODES } from '../../../lib/dialCodes';
 import { contactPhoneE164, contactPhoneMatchKey } from '../../../lib/contactPhone';
 import { SETUP_INCOMPLETE_MESSAGE, completeCustomerSetup, ensureCustomerSetup, partialCreateContactId, type CustomerSetupOutcome } from '../../../lib/customer-setup';
 import Button from '../../../components/ui/Button';
+import IconButton from '../../../components/ui/IconButton';
 import Modal from '../../../components/ui/Modal';
 import Table from '../../../components/ui/Table';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
@@ -29,12 +30,8 @@ import {
 // SVG Icons — lime + dark green theme (var(--accent)) — Fix #17: added aria-hidden for decorative icons
 const AddUserIcon = () => (<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 5v14m-7-7h14"/></svg>);
 const UploadIcon = () => (<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path fill="none" stroke="var(--accent)" strokeMiterlimit="10" strokeWidth="1.5" d="M12 2.5v17.14m7.62-9.52L12 2.5l-7.62 7.62m15.24 8.57v3.81H4.38v-3.81"/></svg>);
-const RefreshIcon = () => (<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path fill="var(--accent)" d="m13.146 11.05-.174-1.992 2.374-.208a5 5 0 1 0 .82 6.173l2.002.5a7 7 0 1 1-1.315-7.996l-.245-2.803L18.6 4.55l.523 5.977z"/></svg>);
 const ExportIcon = () => (<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>);
-const EditIcon = ({ size = 18 }: { size?: number }) => (<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H6.8c-1.68 0-2.52 0-3.162.327a3 3 0 0 0-1.311 1.311C2 6.28 2 7.12 2 8.8v8.4c0 1.68 0 2.52.327 3.162a3 3 0 0 0 1.311 1.311C4.28 22 5.12 22 6.8 22h8.4c1.68 0 2.52 0 3.162-.327a3 3 0 0 0 1.311-1.311C20 19.72 20 18.88 20 17.2V13M8 16h1.675c.489 0 .733 0 .963-.055.204-.05.4-.13.579-.24.201-.123.374-.296.72-.642L21.5 5.5a2.121 2.121 0 0 0-3-3l-9.563 9.563c-.346.346-.519.519-.642.72a2 2 0 0 0-.24.579c-.055.23-.055.474-.055.963z"/></svg>);
-const DeleteIcon = ({ size = 18 }: { size?: number }) => (<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3h6M3 6h18m-2 0-.701 10.52c-.106 1.583-.158 2.374-.499 2.98a3 3 0 0 1-1.298 1.215C16.56 21 15.767 21 14.182 21H9.818c-1.585 0-2.378 0-2.82-.285a3 3 0 0 1-1.298-1.215c-.341-.606-.393-1.397-.499-2.98L5 6m5 4.5v5m4-5v5"/></svg>);
 const SortIcon = ({ dir }: { dir: 'asc' | 'desc' | null }) => (<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ marginLeft: 4, opacity: dir ? 1 : 0.3 }}><path d="M6 1l3 4H3z" fill={dir === 'asc' ? 'var(--accent)' : '#d1d5db'} /><path d="M6 11l3-4H3z" fill={dir === 'desc' ? 'var(--accent)' : '#d1d5db'} /></svg>);
-const CloseIcon = () => (<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>);
 
 type SortKey = 'name' | 'phone' | 'email' | 'updatedAt';
 type SortDir = 'asc' | 'desc';
@@ -1400,12 +1397,8 @@ const Customers: React.FC<PageProps> = () => {
           <button onClick={() => setShowImport(!showImport)} title="Import customers" aria-label="Import customers" className="contacts-icon-action">
             <UploadIcon />
           </button>
-          <button onClick={handleExport} title="Export all contacts" aria-label="Export all contacts" className="contacts-icon-action">
-            <ExportIcon />
-          </button>
-          <button onClick={() => loadContacts()} title="Refresh" aria-label="Refresh customers" className="contacts-icon-action">
-            <RefreshIcon />
-          </button>
+          <IconButton icon="download" onClick={handleExport} tooltip="Export all contacts" ariaLabel="Export all contacts" />
+          <IconButton icon="refresh" onClick={() => loadContacts()} tooltip="Refresh" ariaLabel="Refresh customers" />
           <Button variant="secondary" onClick={() => setShowManageData(true)} title="Review customer data quality">
             Manage data
           </Button>
@@ -1437,13 +1430,9 @@ const Customers: React.FC<PageProps> = () => {
                 Select all {filteredSorted.length} contacts
               </Button>
             )}
-            <button onClick={handleBulkExport} title="Export selected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px', background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, cursor: 'pointer' }}>
-              <ExportIcon />
-            </button>
-            <button onClick={handleBulkArchive} title="Archive selected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px', background: '#fff', border: '2px solid var(--accent)', borderRadius: 13, cursor: 'pointer' }}>
-              <DeleteIcon size={14} />
-            </button>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())} style={ { marginLeft: 'auto' } }>Clear selection</Button>
+            <IconButton icon="download" size="sm" onClick={handleBulkExport} tooltip="Export selected" ariaLabel="Export selected" />
+            <IconButton icon="delete" variant="danger" size="sm" onClick={handleBulkArchive} tooltip="Archive selected" ariaLabel="Archive selected" />
+            <Button variant="ghost" size="sm" style={{ marginLeft: 'auto' }} onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
           </div>
         )}
 
@@ -1508,7 +1497,7 @@ const Customers: React.FC<PageProps> = () => {
                 {searchQuery ? (
                   <div>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No results for &quot;{searchQuery}&quot;</p>
-                    <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} style={ { marginTop: 8 } }>Clear search</Button>
+                    <Button variant="ghost" size="sm" style={{ marginTop: 8 }} onClick={() => setSearchQuery('')}>Clear search</Button>
                   </div>
                 ) : (
                   <div>
@@ -1627,9 +1616,9 @@ const Customers: React.FC<PageProps> = () => {
                       cellProps: () => ({ onClick: e => e.stopPropagation() }),
                       render: c => (
                           <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-                            <button type="button" onClick={() => handleEdit(c)} title="Edit customer" aria-label={`Edit ${c.name || 'customer'}`} style={{ padding: 6, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 6 }}><EditIcon size={18} /></button>
-                            <button type="button" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)" className="contacts-row-action">Archive</button>
-                            <button type="button" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow" className="contacts-row-action contacts-danger-action">Erase — unavailable</button>
+                            <IconButton icon="edit" size="sm" onClick={() => handleEdit(c)} tooltip="Edit customer" ariaLabel={`Edit ${c.name || 'customer'}`} />
+                            <Button variant="secondary" size="sm" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)">Archive</Button>
+                            <Button variant="danger" size="sm" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow">Erase — unavailable</Button>
                           </div>
                       ) },
                   ]} />
@@ -1651,7 +1640,7 @@ const Customers: React.FC<PageProps> = () => {
                 {searchQuery ? (
                   <div>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No results for &quot;{searchQuery}&quot;</p>
-                    <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} style={ { marginTop: 8 } }>Clear search</Button>
+                    <Button variant="ghost" size="sm" style={{ marginTop: 8 }} onClick={() => setSearchQuery('')}>Clear search</Button>
                   </div>
                 ) : (
                   <div>
@@ -1675,9 +1664,9 @@ const Customers: React.FC<PageProps> = () => {
                         {c.email && <div className="contact-card-email">{c.email}</div>}
                       </div>
                       <div className="contact-card-actions" onClick={e => e.stopPropagation()}>
-                        <button type="button" onClick={() => handleEdit(c)} title="Edit customer" aria-label={`Edit ${c.name || 'customer'}`} style={{ padding: 8, background: 'none', border: 'none', cursor: 'pointer' }}><EditIcon size={20} /></button>
-                        <button type="button" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)" className="contacts-row-action">Archive</button>
-                        <button type="button" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow" className="contacts-row-action contacts-danger-action">Erase — unavailable</button>
+                        <IconButton icon="edit" size="sm" onClick={() => handleEdit(c)} tooltip="Edit customer" ariaLabel={`Edit ${c.name || 'customer'}`} />
+                        <Button variant="secondary" size="sm" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)">Archive</Button>
+                        <Button variant="danger" size="sm" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow">Erase — unavailable</Button>
                       </div>
                     </div>
                     {((contactTags[c.contactId] || []).length > 0 || c.phoneVerifiedAt || c.emailVerifiedAt) && (
@@ -1704,7 +1693,7 @@ const Customers: React.FC<PageProps> = () => {
             <aside className="customer-detail-panel" style={{ width: 340, flexShrink: 0, borderLeft: '2px solid #f3f4f6', background: '#fff', overflow: 'auto', marginLeft: -2, borderRadius: '0 13px 13px 0', maxHeight: 'calc(100dvh - 180px)' }}>
               <div style={{ padding: '16px 20px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #f3f4f6' }}>
                 <h3 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 600, color: '#374151' }}>Customer</h3>
-                <button onClick={() => setDetailContact(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
+                <IconButton icon="close" size="sm" onClick={() => setDetailContact(null)} ariaLabel="Close customer details" />
               </div>
               <div style={{ padding: 20 }}>
                 <div style={{ textAlign: 'center', marginBottom: 20 }}>
