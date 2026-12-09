@@ -17,6 +17,7 @@ CHECKS = (
     "check_public_progress_contract.cjs",
     "check_public_shelf.mjs",
     "check_blog_reading.mjs",
+    "check_public_blog_request_gate.mjs",
     "check_public_site_foundation.mjs",
     "check_public_catalogue_order.mjs",
     "check_product_catalogue_price.mjs",
