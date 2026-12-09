@@ -215,7 +215,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
                 <p className="shop-card-sku" data-wc-no-translate="true">{ listing.sku ? 'SKU: ' : 'SKU (reference): ' }<strong>{ catalogueDisplaySku(listing) }</strong></p>
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
-                  <Link className="shop-card-action" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
+                  <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
                 </div> }
               </article>
             ) ) }
