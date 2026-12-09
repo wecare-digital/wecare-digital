@@ -35,7 +35,7 @@ export default function CheckoutRequest ( { orderNumber, service = 'submit-reque
       { token ? <SubmitRequestJourney key={ token + ':' + orderNumber + ':' + service } orderNumber={ orderNumber } service={ service }
         accessToken={ token } onDone={ () => { void Router.push( '/orders/' ); } }
         onExpired={ () => { clearSession(); signIn( orderNumber, service ); } } />
-        : <section className="unified-checkout-container public-auth-task-container request-loading"><p role="status">Loading…</p><Link href="/orders/" className="auth-action">Back to orders</Link></section> }
+        : <section className="unified-checkout-container public-auth-task-container request-loading"><p role="status">Loading…</p><Link href="/orders/" className="auth-action" data-wc-action="secondary" data-wc-action-arrow="">Back to orders</Link></section> }
     </RotatingHero>
     <style jsx>{`
       .request-loading :global(.auth-action){width:100%}

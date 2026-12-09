@@ -432,8 +432,8 @@ export default function BlogPostPage ( {
               {/* Back to the listing this post is actually on - /blog/ for the default category,
                   /blog/topic/<slug>/ for the others. The same branch BlogIndexView uses for its
                   pills, so the link cannot point at a listing that does not contain this post. */}
-              <Link className="post-related-all" href={ streamHref }>
-                All { streamLabel } posts<i className="post-nav-mark" aria-hidden="true" />
+              <Link className="post-related-all" data-wc-action="secondary" data-wc-action-arrow="" href={ streamHref }>
+                All { streamLabel } posts
               </Link>
             </section>
 

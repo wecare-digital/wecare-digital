@@ -13,7 +13,7 @@ import { FieldGlyph } from './FieldFeedback';
 import type { ActionStatus } from '../../hooks/useActionStatus';
 
 // Icon components (Notion-style, stroke-based)
-const Icons: Record<string, React.FC<{ size: number }>> = {
+export const Icons: Record<string, React.FC<{ size: number }>> = {
   refresh: ({ size }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M19 9a8 8 0 1 0 1 8M19 3v6h-6" />

@@ -26,7 +26,7 @@ const required = [
   ['src/components/orders/OrderActionsMenu.tsx', 'data-public-overlay-panel="popover"'],
   ['src/components/orders/OrderActionsMenu.tsx', 'authCountryPanelGeometry('],
   ['src/components/orders/OrderActionsMenu.tsx', 'window.visualViewport'],
-  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action" data-public-disclosure-chevron="">Policy details</summary>'],
+  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary">Policy details</summary>'],
   ['src/components/greenLedger/FormFields.tsx', 'data-public-disclosure-chevron=""'],
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
   ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],

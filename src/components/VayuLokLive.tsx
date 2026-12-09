@@ -3452,6 +3452,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       <span className="nc-v10-field-label">From</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>{ 'Search city or PIN code' }</PublicSearchLabel>
                         <input
                           id="vl-live-world-from"
                           type="search"
@@ -3506,6 +3507,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       <span className="nc-v10-field-label">To</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>{ 'Search city or PIN code' }</PublicSearchLabel>
                         <input
                           id="vl-live-world-to"
                           type="search"
