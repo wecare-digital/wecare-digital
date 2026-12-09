@@ -74,6 +74,8 @@ interface EmptyStateProps {
   tone?: 'default' | 'error';
   /** Tighter spacing for use inside cards and panels. */
   compact?: boolean;
+  /** Set false for blocks present at first render so they are not extra live regions. */
+  announce?: boolean;
 }
 
 const EmptyState: React.FC<EmptyStateProps> = ({
@@ -84,11 +86,12 @@ const EmptyState: React.FC<EmptyStateProps> = ({
   className = '',
   tone = 'default',
   compact = false,
+  announce = true,
 }) => {
   const IconComponent = EmptyIcons[icon] || EmptyIcons.default;
 
   return (
-    <div className={`empty-state ${className}`} role={tone === 'error' ? 'alert' : 'status'} data-empty-tone={tone === 'error' ? 'error' : undefined} data-empty-compact={compact ? '' : undefined}>
+    <div className={`empty-state ${className}`} role={announce ? ( tone === 'error' ? 'alert' : 'status' ) : undefined} data-empty-tone={tone === 'error' ? 'error' : undefined} data-empty-compact={compact ? '' : undefined}>
       <div className="empty-state-icon" aria-hidden="true">
         <IconComponent size={48} />
       </div>

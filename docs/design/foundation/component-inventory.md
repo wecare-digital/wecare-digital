@@ -39,7 +39,7 @@ Not yet migrated to the shared EmptyState (stage these; do not bulk delete):
 
 Other known legacy items: remaining toast call sites and older local buttons (staged by V6 and V7 PRs), and local modal markup that predates the shared Modal.
 
-Known baseline failures, not caused by this work: lint error at `src/components/LegalDocument.tsx:276`; `scripts/check_workspace_controls.mjs` fails on `.tabs:not(.tabs-sub)`; `scripts/check_release_contracts.py` needs boto3.
+Known baseline failures, not caused by this work: lint error at `src/components/LegalDocument.tsx:276`; `scripts/check_release_contracts.py` needs boto3.
 
 ## Gallery consolidation
 

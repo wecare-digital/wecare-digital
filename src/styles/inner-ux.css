@@ -4512,3 +4512,8 @@ html {
 .wc-action-toast[data-notice-tone="error"], .wc-action-toast.tone-error {
   --wc-toast-stripe: var(--danger);
 }
+
+/* Modal variant and description hooks (Modal.tsx data-dialog-variant, .ui-modal-description) */
+.ui-modal-description{color:var(--text-secondary,#4b5563);font-size:.9rem;line-height:1.5}
+[data-dialog-variant="danger"]{border-top:3px solid var(--error,#dc2626)}
+[data-dialog-variant="confirm"]{border-top:3px solid var(--primary,#84cc16)}
