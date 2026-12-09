@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { customerMenuNotice } from '../lib/customerMenuNotices';
+import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
+import { useOptionalToastContext } from '../contexts/ToastContext';
 import { sendCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { requestHref, requestSignInHref } from '../lib/orderActionRoute';
 import type { CustomerMenuAction } from '../lib/customerMenuActions';
@@ -18,6 +20,8 @@ import type { CustomerMenuAction } from '../lib/customerMenuActions';
 let quickSendInFlight = false;
 
 export function useCustomerMenuQuickSend () {
+  const publicNotice = useOptionalPublicToast();
+  const workspaceNotice = useOptionalToastContext();
   const [ error, setError ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
   const mounted = useRef( false );
@@ -72,7 +76,9 @@ export function useCustomerMenuQuickSend () {
         }
         if ( outcome.kind === 'accepted' ) {
           // Accepted by Meta is not delivered, read, or Flow completed.
-          // No inline confirmation is rendered until a trigger consumes it.
+          // Keep confirmed outcomes visible through the existing in-flow region.
+          if ( publicNotice ) publicNotice.showToast( 'whatsappAccepted' );
+          else workspaceNotice?.success( customerMenuNotice( 'accepted' ).message );
           return;
         }
         // Ambiguous and blocked results remain visible until dismissal;
@@ -88,7 +94,7 @@ export function useCustomerMenuQuickSend () {
       }
     } )();
     return true;
-  }, [] );
+  }, [ publicNotice, workspaceNotice ] );
 
   return { start, error, busy, dismissError };
 }

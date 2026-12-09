@@ -5,20 +5,20 @@
  */
 import React from 'react';
 import { useActionCopy } from '../../hooks/useActionCopy';
+import { CopyAnnouncer } from '../ui/ContextualFeedback';
+import Button from '../ui/Button';
 
 export const CopyToClipboardButton: React.FC<{
   text: string; label?: string; size?: 'sm' | 'md';
 }> = ({ text, label = 'Copy', size = 'sm' }) => {
   const copy = useActionCopy();
   return (
-    <button type="button" onClick={() => { void copy(text); }} style={{
-      border: '1px solid #d0d0d0', background: '#fff', color: '#333',
-      borderRadius: 6, cursor: 'pointer', fontWeight: 600,
-      fontSize: size === 'sm' ? 11 : 13,
-      padding: size === 'sm' ? '2px 8px' : '6px 12px',
-    }}>
-      {copy.isCopied(text) ? 'Copied' : copy.isFailed(text) ? 'Copy failed' : label}
-    </button>
+    <span style={{display:'inline-flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+      <Button size={size} icon="copy" variant="secondary" onClick={() => { void copy(text); }}
+        status={copy.isCopied(text) ? 'done' : copy.isFailed(text) ? 'failed' : 'idle'}
+        statusLabels={{done:'Copied',failed:'Copy failed'}}>{label}</Button>
+      <CopyAnnouncer copied={copy.isCopied(text)} failed={copy.isFailed(text)} />
+    </span>
   );
 };
 

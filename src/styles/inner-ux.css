@@ -770,22 +770,19 @@
    CONTEXTUAL FEEDBACK (inline, on the triggering control)
    ======================================== */
 .wc-contextual-feedback {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-inline-size: 100%;
-  padding-block: 8px;
-  padding-inline: 12px;
-  border-radius: 12px;
-  border-inline-start: 4px solid var(--public-brand-lime, #d1f470);
-  background: var(--public-forest-ink);
-  color: #fff;
-  text-align: start;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
+  min-block-size:54px; padding:8px 10px 8px 12px; margin-block:8px;
+  background:#f3f9e0; border:0; border-radius:var(--public-cta-radius);
+  color:var(--public-forest-ink); overflow-wrap:anywhere;
 }
-.wc-contextual-feedback[data-contextual-feedback="retry"] { border-inline-start-color: #f59e0b; }
-.wc-contextual-feedback__text { display: flex; flex-direction: column; min-inline-size: 0; }
-.wc-contextual-feedback__text strong { font-size: 14px; font-weight: 700; line-height: 1.3; }
-.wc-contextual-feedback__text small { font-size: 12px; opacity: 0.8; line-height: 1.3; }
+.wc-contextual-feedback__text { display:flex; flex:1; flex-direction:column; gap:3px; min-inline-size:0; }
+.wc-contextual-feedback__text strong { font:600 17px/1.3 var(--font-sans); }
+.wc-contextual-feedback__text small { font:400 14px/1.35 var(--font-sans); color:var(--warning); }
+.wc-contextual-feedback__glyph { display:inline-grid; place-items:center; flex:0 0 32px; inline-size:32px; block-size:32px; border-radius:50%; background:var(--public-brand-lime); color:var(--public-forest-ink); }
+.wc-contextual-feedback__glyph > svg { inline-size:19px; block-size:19px; }
+@media(max-width:1024px), (pointer:coarse) { .wc-contextual-feedback__text strong { font-size:18px; } }
+@media(forced-colors:active) { .wc-contextual-feedback { background:Canvas;color:CanvasText;border:1px solid CanvasText; } .wc-contextual-feedback__text small { color:CanvasText; } .wc-contextual-feedback__glyph { background:ButtonFace;color:ButtonText;border:1px solid ButtonText; } }
 .wc-contextual-inline:not(:empty) {
   display: inline-block;
   margin-inline-start: 8px;
@@ -793,7 +790,7 @@
   font-weight: 600;
   vertical-align: middle;
 }
-.wc-contextual-inline[data-contextual-status="error"] { color: #b42318; }
+.wc-contextual-inline[data-contextual-status="error"] { color: var(--danger); }
 
 /* V7: action results stay within the registered page or dialog flow. */
 [data-wc-action-feedback-slot]:empty { display:none; }
