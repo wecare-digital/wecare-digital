@@ -501,9 +501,7 @@ const Header: React.FC = () => {
               {/* Rank real destinations first, then group the matches by their source family. */}
               { searching && (
                 <>
-                  <p className="nav-search-status" data-public-search-results="" role="status" aria-live="polite" aria-atomic="true">
-                    { filtered.length } menu { filtered.length === 1 ? 'result' : 'results' }.
-                  </p>
+                  
                   <div className="nav-results" data-public-search-results="" data-compact={ compactSearchResults ? 'true' : undefined }>
                   { resultGroups.map( group => <div key={ group.key } className="nav-result-group" role="group" aria-label={ group.heading }>
                     <p className="nav-result-group-heading">{ group.heading }</p>
@@ -527,8 +525,9 @@ const Header: React.FC = () => {
                       { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>{ link.description }</span> }
                     </a>
                   ); } ) }</div> ) }
-                  { !filtered.length && <div className="nav-empty" role="status"><p>No matching page.</p></div> }
+                  { !filtered.length && <div className="nav-empty"><p>No matching page.</p></div> }
                   </div>
+                  <p className="nav-search-status" role="status" aria-live="polite" aria-atomic="true">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' }</p>
                 </>
               ) }
 
@@ -954,7 +953,7 @@ const Header: React.FC = () => {
         .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
         .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
         .nav-results .nav-item:not(.active){background:var(--public-bg)}
-        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-brand-lime)}
+        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-active-surface)}
         .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600}
         .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none}
         .nav-results .nav-item.nav-result-best:not(.active){background:var(--public-search-active-surface)}
@@ -1060,7 +1059,7 @@ const Header: React.FC = () => {
         .nav-group-link:hover{background:var(--public-hover-surface);border-radius:var(--public-hover-radius)}
         .nav-group-link:focus-visible{background:var(--public-lime-tint);outline:3px solid var(--public-control-focus);outline-offset:1px}
         .nav-empty{margin:0;padding:10px 12px 12px;font-size:14px;color:var(--public-muted)}
-        .nav-search-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+        .nav-search-status{margin:4px 8px 0;padding:6px 0;font-size:var(--public-meta-size);color:var(--public-muted);border-block-start:1px solid var(--public-hairline)}
 
         /* 15px/46px was undersized against a 108px header and a 24px brand lockup,
            and it sat below the 16-17px the global .nav-item rules use for the same

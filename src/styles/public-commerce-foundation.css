@@ -865,6 +865,6 @@
   [data-public-integrated-field] .auth-code-help{padding:0 12px 8px}
   [data-public-integrated-field] .phone-control .country-trigger{border-inline-end-color:transparent!important}
   /* Existing server-rejected/invalid fields keep a persistent non-colour cue. */
-  [data-public-integrated-field]:has(> [aria-invalid="true"],>.phone-control>input[aria-invalid="true"]) > :is(label,span:first-child)::after{content:" !";font-weight:800;color:var(--public-forest-ink)}
+  [data-public-integrated-field]:has(> [aria-invalid="true"],>.phone-control>input[aria-invalid="true"]) > :is(label,span:first-child)::after{content:"!";display:inline-grid;place-items:center;inline-size:18px;block-size:18px;margin-inline-start:6px;border-radius:50%;background:var(--public-brand-lime);font-weight:800;color:var(--public-forest-ink)}
 }
 @media(prefers-reduced-motion:reduce){[data-public-integrated-field],[data-public-integrated-field]>:is(label,span:first-child){transition:none!important}}
