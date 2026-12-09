@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import LegalAcceptanceStep from '../LegalAcceptanceStep';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
@@ -22,7 +23,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   const [ referredName, setReferredName ] = useState( '' );
   const [ referredNumber, setReferredNumber ] = useState( '' );
   const [ permission, setPermission ] = useState( false );
-  const [ phase, setPhase ] = useState<'edit' | 'pending' | 'retry' | 'saved'>( 'edit' );
+  const [ phase, setPhase ] = useState<'edit' | 'pending' | 'retry' | 'legal' | 'saved'>( 'edit' );
   const [ notice, setNotice ] = useState( '' );
   const [ reference, setReference ] = useState( '' );
   const key = useRef( '' );
@@ -77,6 +78,11 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         && typeof data.reference === 'string' && referencePattern.test( data.reference ) ) {
         setReference( data.reference ); setPhase( 'saved' ); return;
       }
+      // The gate precedes every write, so nothing was recorded. Show the acceptance step and
+      // let the customer resubmit the same details afterwards.
+      if ( response.status === 409 && data?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
+        setPhase( 'legal' ); setNotice( 'Review and accept the Terms and Privacy Policy to continue.' ); return;
+      }
       // A definite validation refusal precedes every write. Other failures can
       // be ambiguous: retain the click key and immutable input for a safe retry.
       if ( response.status === 400 && data?.error === 'INVALID_FIELDS' ) {
@@ -96,6 +102,13 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
     <div className="osf-linked"><span>{ track ? 'Linked to' : 'Reference' }</span><strong>{ track ? orderNumber : reference }</strong></div>
     <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="secondary" onClick={ onClose }>Done</button></div>
+  </div>;
+  if ( phase === 'legal' ) return <div className="osf-fields">
+    { notice && <p className="osf-notice" role="status">{ notice }</p> }
+    <LegalAcceptanceStep accessToken={ token }
+      onAccepted={ () => { setPhase( 'edit' ); setNotice( 'Terms and Privacy accepted. Submit again to continue.' ); } }
+      onSessionExpired={ () => { setPhase( 'edit' ); expired.current(); } }
+      onCancel={ () => { setPhase( 'edit' ); setNotice( '' ); } } />
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
   return <form className="osf-fields" onSubmit={ submit }>
