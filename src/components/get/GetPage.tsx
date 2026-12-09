@@ -611,7 +611,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
                                                 <Button type="button" variant="secondary" className="sf-file-action-button sf-download-button"
-                                                    disabled ariaLabel="Payment recorded. Confirming access. No additional payment is needed.">
+                                                    disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
                                                     { fileStatusLabel( state ) }
                                                 </Button>
                                             </div>
