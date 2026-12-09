@@ -106,6 +106,7 @@ from lambda_utils.ecommerce import (
 # prices there is no customer-proposed amount to validate.
 from lambda_utils.ecommerce.blog_contribution import (
     CONTRIBUTION_CHOICES_PAISE, CONTRIBUTION_PRODUCT_IDS, ContributionRejected)
+from lambda_utils import legal_acceptance
 # Phase O-1 services (Submit Request / Request Amendment): the server allow-list and its
 # per-line price assertion. All logic lives in the module; this file only calls it.
 from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_customer_view, service_requests, request_service_contracts, website_submit_request
@@ -1267,6 +1268,7 @@ def _profile_status(identity: customer_auth.CustomerIdentity, origin: str) -> Di
         "profileComplete": _website_profile_complete(row),
         "addressComplete": _website_address_complete(address),
         "address": address,             # null when absent
+        **legal_acceptance.status_payload(row),
     }, origin))
 
 
@@ -2496,6 +2498,14 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         return cors_response(409, {
             "error": "PROFILE_REQUIRED",
             "message": "Complete your customer details to continue checkout.",
+        }, origin)
+    # Terms and Privacy at their current versions must be recorded server-side before any
+    # transaction is prepared. Checked after profile completeness and before pricing or writes.
+    if not legal_acceptance.is_current(profile):
+        return cors_response(409, {
+            "error": "LEGAL_ACCEPTANCE_REQUIRED",
+            "legalVersions": legal_acceptance.current_versions(),
+            "message": "Review and accept the Terms and Privacy Policy to continue checkout.",
         }, origin)
 
     # Actual shipping retains the independent channel-specific delivery gate.

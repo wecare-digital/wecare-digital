@@ -1,0 +1,204 @@
+"""Versioned legal acceptance: pure rules, the profile handler action and version parity.
+
+No AWS or provider calls. boto3 is stubbed only when it is not installed.
+"""
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+SHARED = ROOT / "amplify" / "functions" / "shared"
+if str(SHARED) not in sys.path:
+    sys.path.insert(0, str(SHARED))
+
+
+def _stub_boto3_if_missing():
+    """The lambda_utils package imports boto3 at import time. Stub it only when absent."""
+    if importlib.util.find_spec("boto3") is not None:
+        return
+    boto3 = ModuleType("boto3")
+    boto3.resource = MagicMock()
+    boto3.client = MagicMock()
+    boto3.session = MagicMock()
+    dynamodb = ModuleType("boto3.dynamodb")
+    conditions = ModuleType("boto3.dynamodb.conditions")
+    conditions.Key = MagicMock()
+    conditions.Attr = MagicMock()
+    boto3.dynamodb = dynamodb
+    dynamodb.conditions = conditions
+    botocore = ModuleType("botocore")
+    exceptions = ModuleType("botocore.exceptions")
+    exceptions.ClientError = type("ClientError", (Exception,), {})
+    config = ModuleType("botocore.config")
+    config.Config = MagicMock()
+    botocore.exceptions = exceptions
+    botocore.config = config
+    sys.modules.update({"botocore": botocore, "botocore.exceptions": exceptions,
+                        "botocore.config": config})
+    sys.modules.update({"boto3": boto3, "boto3.dynamodb": dynamodb,
+                        "boto3.dynamodb.conditions": conditions})
+
+
+_stub_boto3_if_missing()
+from lambda_utils import legal_acceptance as la  # noqa: E402
+
+VERSIONS = la.current_versions()
+OWNER = "synthetic-owner"
+
+
+def test_ts_and_python_versions_match():
+    source = (ROOT / "src" / "lib" / "legalDocuments.ts").read_text()
+    for doc_id, version in la.LEGAL_DOCUMENTS.items():
+        match = re.search(doc_id + r": \{ version: '([^']+)'", source)
+        assert match and match.group(1) == version, doc_id
+
+
+def test_validate_submitted_requires_exact_current_versions():
+    assert la.validate_submitted(dict(VERSIONS)) == VERSIONS
+    with pytest.raises(la.StaleOrInvalidVersion):
+        la.validate_submitted({"terms": "1999-01", "privacy": VERSIONS["privacy"]})
+    with pytest.raises(la.StaleOrInvalidVersion):
+        la.validate_submitted({"terms": VERSIONS["terms"]})
+    with pytest.raises(la.StaleOrInvalidVersion):
+        la.validate_submitted({**VERSIONS, "extra": "x"})
+    with pytest.raises(la.StaleOrInvalidVersion):
+        la.validate_submitted("terms")
+
+
+def test_record_has_version_timestamp_and_identity():
+    record = la.build_record(customer_id=OWNER, now=1700000000)
+    assert record["customerId"] == OWNER
+    for doc_id, version in VERSIONS.items():
+        assert record["documents"][doc_id] == {"version": version, "acceptedAt": 1700000000}
+    assert la.is_current({la.ATTRIBUTE: record})
+    with pytest.raises(ValueError):
+        la.build_record(customer_id="", now=1)
+
+
+def test_is_current_rejects_missing_old_or_malformed():
+    assert not la.is_current(None)
+    assert not la.is_current({})
+    old = la.build_record(customer_id=OWNER, now=5)
+    old["documents"]["terms"]["version"] = "1999-01"
+    assert not la.is_current({la.ATTRIBUTE: old})
+    no_time = la.build_record(customer_id=OWNER, now=5)
+    no_time["documents"]["privacy"]["acceptedAt"] = 0
+    assert not la.is_current({la.ATTRIBUTE: no_time})
+    anonymous = la.build_record(customer_id=OWNER, now=5)
+    anonymous["customerId"] = ""
+    assert not la.is_current({la.ATTRIBUTE: anonymous})
+
+
+def test_status_payload_never_echoes_identity():
+    row = {la.ATTRIBUTE: la.build_record(customer_id=OWNER, now=9)}
+    payload = la.status_payload(row)
+    assert payload["legalAccepted"] is True and payload["legalAcceptedAt"] == 9
+    assert OWNER not in json.dumps(payload)
+    assert la.status_payload({})["legalAccepted"] is False
+
+
+# ---- profile handler action -------------------------------------------------------------
+
+@pytest.fixture
+def handler(monkeypatch):
+    path = ROOT / "amplify" / "functions" / "auth" / "customer-profile" / "handler.py"
+    spec = importlib.util.spec_from_file_location("customer_profile_handler_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except ImportError as exc:  # pragma: no cover - dependency missing in a bare environment
+        pytest.skip("handler dependencies unavailable: " + str(exc))
+    return module
+
+
+class FakeTable:
+    def __init__(self):
+        self.updates = []
+
+    def update_item(self, **kwargs):
+        self.updates.append(kwargs)
+
+
+def _setup(handler, monkeypatch, owned):
+    table = FakeTable()
+    audits = []
+    session = SimpleNamespace(customer_id=OWNER, phone="+919999999999")
+    monkeypatch.setattr(handler.customer_auth, "require_customer", lambda event: (session, None))
+    monkeypatch.setattr(handler.identity, "normalize_phone_preserving_country", lambda phone: phone)
+    monkeypatch.setattr(handler, "_owned_contact", lambda phone, cid: owned)
+    monkeypatch.setattr(handler, "_table", lambda name: table)
+    monkeypatch.setattr(handler, "record_audit", lambda **kw: audits.append(kw) or "audit-1")
+    return table, audits
+
+
+def _call(handler, body):
+    event = {"requestContext": {"http": {"method": "POST"}}, "body": json.dumps(body),
+             "headers": {"origin": "https://wecare.digital"}}
+    response = handler.handler(event, None)
+    return response["statusCode"], json.loads(response["body"])
+
+
+def test_record_uses_session_identity_and_writes_once(handler, monkeypatch):
+    owned = {"id": "contact-1", "checkoutCustomerId": OWNER}
+    table, audits = _setup(handler, monkeypatch, owned)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 200 and body["legalAccepted"] is True
+    assert len(table.updates) == 1 and len(audits) == 1
+    update = table.updates[0]
+    record = update["ExpressionAttributeValues"][":record"]
+    assert record["customerId"] == OWNER
+    assert update["ExpressionAttributeValues"][":owner"] == OWNER
+    assert record["documents"]["terms"]["version"] == VERSIONS["terms"]
+    assert record["acceptedAt"] > 0
+
+
+def test_record_is_idempotent_when_current(handler, monkeypatch):
+    owned = {"id": "contact-1", "checkoutCustomerId": OWNER,
+             la.ATTRIBUTE: la.build_record(customer_id=OWNER, now=100)}
+    table, audits = _setup(handler, monkeypatch, owned)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 200 and body["legalAccepted"] is True
+    assert table.updates == [] and audits == []
+
+
+def test_stale_version_is_refused_without_write(handler, monkeypatch):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "recordLegalAcceptance",
+                                   "documents": {"terms": "1999-01", "privacy": VERSIONS["privacy"]}})
+    assert status == 409 and body["error"] == "LEGAL_VERSION_STALE"
+    assert table.updates == [] and audits == []
+
+
+def test_identity_fields_in_body_are_refused(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                   "customerId": "someone-else"})
+    assert status == 400 and body["error"] == "UNEXPECTED_FIELD"
+    assert table.updates == []
+
+
+def test_requires_owned_profile_row(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, None)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 409 and body["error"] == "PROFILE_REQUIRED"
+    assert table.updates == []
+
+
+def test_status_read_does_not_write(handler, monkeypatch):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "legalAcceptanceStatus"})
+    assert status == 200 and body["legalAccepted"] is False
+    assert table.updates == [] and audits == []
+
+
+def test_audit_unavailable_blocks_write(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    monkeypatch.setattr(handler, "record_audit", lambda **kw: None)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 503 and table.updates == []

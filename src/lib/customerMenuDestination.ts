@@ -48,6 +48,16 @@ export function canonicalMenuDestination ( destination: string ): string {
   return selection ? requestHref( selection ) : destination;
 }
 
+/**
+ * Viewing existing orders needs a verified identity and ownership only. Address and customer
+ * information completeness belongs to checkout and to request actions. A destination that
+ * selects a request action (appointment, Vault and so on) is not view-only.
+ */
+export function ordersViewOnly ( destination: string ): boolean {
+  const url = new URL( destination, 'https://wecare.digital' );
+  return url.pathname.replace( /\/+$/, '' ) === '/orders' && !parseRequestSelection( url.hash );
+}
+
 /** Resolve on the current page before navigating. No public page or auth form
  * is opened while an existing customer session is being checked. */
 export async function resolveMenuNavigation ( href: string, signIn: string ): Promise<string> {
@@ -69,6 +79,9 @@ export async function resolveMenuNavigation ( href: string, signIn: string ): Pr
           result = await readCustomerProfile( session.accessToken, controller.signal );
         }
         if ( controller.signal.aborted || result.kind !== 'ok' || getSession()?.accessToken !== session.accessToken ) return signIn;
+        // Orders viewing: the server just verified this session by answering the profile read,
+        // and the Orders page lists only the signed-in customer's own orders.
+        if ( ordersViewOnly( destination ) ) return canonicalMenuDestination( destination );
         const profile = profileFrom( result.reply );
         const { checkoutDetailsComplete } = await import( '../components/CheckoutProfile' );
         if ( controller.signal.aborted || getSession()?.accessToken !== session.accessToken ) return signIn;

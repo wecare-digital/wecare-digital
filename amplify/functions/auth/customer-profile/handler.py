@@ -22,6 +22,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 from lambda_utils import contact_key, customer_auth, customer_session, shared_tables, identity_claims
+from lambda_utils import legal_acceptance
 from lambda_utils.audit import record_audit
 from lambda_utils.ecommerce import contact_address
 from lambda_utils.identity import customer as identity
@@ -916,6 +917,76 @@ def _upsert_contact(*, customer_id: str, phone: str, email: Optional[str] = None
         return {"contactId": contact_id, "created": False}
 
 
+def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) -> Dict[str, Any]:
+    """Read or record Terms and Privacy acceptance for the verified customer.
+
+    The identity, phone and owned contact row come only from the verified session. The body
+    names the versions the customer reviewed and nothing else; any other field is refused.
+    Recording is idempotent: when the current versions are already accepted nothing is written.
+    """
+    action = body.get("action")
+    allowed = {"action"} if action == "legalAcceptanceStatus" else {"action", "documents"}
+    if set(body) - allowed:
+        return _no_store(cors_response(400, {"error": "UNEXPECTED_FIELD"}, origin))
+    try:
+        phone = identity.normalize_phone_preserving_country(identity_session.phone)
+    except identity.InvalidPhoneNumber:
+        return _no_store(cors_response(400, {"error": "INVALID_SESSION_PHONE"}, origin))
+    try:
+        owned = _owned_contact(phone, identity_session.customer_id)
+    except Exception as exc:  # noqa: BLE001
+        _log_profile_error(exc, "legal_acceptance_read")
+        return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+    if owned is None:
+        # Required customer information comes first; there is no row to attach acceptance to.
+        return _no_store(cors_response(409, {"error": "PROFILE_REQUIRED"}, origin))
+    if action == "legalAcceptanceStatus":
+        return _no_store(cors_response(200, legal_acceptance.status_payload(owned), origin))
+
+    try:
+        legal_acceptance.validate_submitted(body.get("documents"))
+    except legal_acceptance.StaleOrInvalidVersion as stale:
+        return _no_store(cors_response(
+            409, {"error": "LEGAL_VERSION_STALE", "legalVersions": legal_acceptance.current_versions(),
+                  "reason": str(stale)}, origin))
+    if legal_acceptance.is_current(owned):
+        return _no_store(cors_response(200, legal_acceptance.status_payload(owned), origin))
+
+    now = int(time.time())
+    record = legal_acceptance.build_record(customer_id=identity_session.customer_id, now=now)
+    # Mandatory audit BEFORE the write, as with other customer-initiated records here.
+    audit_id = record_audit(
+        action="customer.legal_acceptance.recorded",
+        actor=identity_session.customer_id,
+        resource_type="legal_documents",
+        resource_id=",".join(f"{k}:{v}" for k, v in sorted(legal_acceptance.current_versions().items())),
+        details={"source": record["source"], "documents": legal_acceptance.current_versions()},
+    )
+    if not audit_id:
+        return _no_store(cors_response(503, {"error": "AUDIT_UNAVAILABLE"}, origin))
+    previous = owned.get(legal_acceptance.ATTRIBUTE)
+    history = list(owned.get(legal_acceptance.HISTORY_ATTRIBUTE) or [])
+    if isinstance(previous, dict):
+        history.append(previous)
+    history = history[-legal_acceptance.HISTORY_LIMIT:]
+    try:
+        _table(CONTACTS_TABLE).update_item(
+            Key={"id": contact_key.resolve(owned)},
+            UpdateExpression="SET #a = :record, #h = :history, updatedAt = :now",
+            ConditionExpression="checkoutCustomerId = :owner",
+            ExpressionAttributeNames={"#a": legal_acceptance.ATTRIBUTE,
+                                      "#h": legal_acceptance.HISTORY_ATTRIBUTE},
+            ExpressionAttributeValues={":record": record, ":history": history, ":now": now,
+                                       ":owner": identity_session.customer_id},
+        )
+    except Exception as exc:  # noqa: BLE001
+        _log_profile_error(exc, "legal_acceptance_write")
+        return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+    merged = dict(owned)
+    merged[legal_acceptance.ATTRIBUTE] = record
+    return _no_store(cors_response(200, legal_acceptance.status_payload(merged), origin))
+
+
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     origin = extract_origin(event)
     rc = event.get("requestContext", {}) or {}
@@ -932,6 +1003,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     # (1) Shape of the request. An action is the whole body; never accept a
     # caller-supplied phone, contact ID, template name or destination.
     body = _body(event)
+    if body.get("action") in ("legalAcceptanceStatus", "recordLegalAcceptance"):
+        return _legal_acceptance(identity_session, body, origin)
     if "action" in body:
         action = str(body.get("action") or "")
         if len(body) != 1 or action not in ("sendProfileUpdate", "sendLeaveReview", "sendReferral", "sendContribute"):
