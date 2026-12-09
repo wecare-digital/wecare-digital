@@ -14,6 +14,7 @@ import * as api from '../../../../api/client';
 import { colors } from '../../../../lib/design-tokens';
 import Button from '../../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
+import Checkbox from '../../../../components/ui/Checkbox';
 
 /* The SMS classification rows, hoisted - this is the India TRANSACTIONAL/PROMOTIONAL DLT
    class on an outbound broadcast, so the two values are exactly as they were. */
@@ -204,7 +205,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                             }</div> :
                                 audience.map( c => (
                                     <label key={ c.contactId } className="bc-aud-row">
-                                        <input type="checkbox" className="wc-check" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
+                                        <Checkbox checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
                                         <span className="bc-aud-name">{ c.name || c.phone || c.email }</span>
                                         <span className="bc-aud-sub">{ channel === 'email' ? c.email : c.phone }</span>
                                     </label>

@@ -8,8 +8,9 @@ import bookingConfig from '../../content/arogyaBookingConfig.json';
 import PublicNotice from './PublicNotice';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
 import Select from '../ui/Select';
-import Checkbox from '../ui/Checkbox';
+import ConsentField from '../ui/ConsentField';
 import styles from './AppointmentPlanner.module.css';
+import ActionLink from '../ui/ActionLink';
 
 const EMPTY: HospitalAssistanceRequest = {
   hospitalChoice: 'Help me choose', hospitalName: '', city: '', appointmentType: 'Consultation',
@@ -213,9 +214,9 @@ export default function AppointmentPlanner (): React.ReactElement {
           <label className="public-outlined-field" data-public-integrated-field="" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
             <textarea id="ay-notes" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
           </label>
-          <label className={ styles.consent } htmlFor="ay-consent"><Checkbox id="ay-consent" required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) } />
+          <ConsentField id="ay-consent" labelClassName={ styles.consent } required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) }>
             I am the patient or have their permission to share these details with WECARE for hospital appointment coordination.
-          </label>
+          </ConsentField>
         </div>
       </fieldset>
       { error && !preferredDateError && <PublicNotice mode="inline" tone="error" message={ error } /> }
@@ -227,7 +228,7 @@ export default function AppointmentPlanner (): React.ReactElement {
     { needsSignIn && <section className={ styles.panel } aria-labelledby="ay-signin-title">
       <h3 id="ay-signin-title" ref={ signInHeading } tabIndex={ -1 }>Sign in to submit your request</h3>
       <p>If sign-in did not open, use the link below. Your form stays open here. Return after signing in to submit your request or view history.</p>
-      <div className={ styles.actions }><a data-public-action="" data-wc-action="primary" data-wc-action-arrow="" className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer">Sign in with WhatsApp (new tab)</a></div>
+      <div className={ styles.actions }><ActionLink data-public-action="" variant="primary" className={ styles.signInLink } href={ AUTH_URL } target="_blank">Sign in with WhatsApp (new tab)</ActionLink></div>
     </section> }
     <section className={ styles.panel } aria-labelledby="ay-history">
       <h3 id="ay-history">Your submitted requests</h3>

@@ -6,6 +6,7 @@ import Checkbox from '../../ui/Checkbox';
 import ContextualFeedback from '../../ui/ContextualFeedback';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import { PublicSwitch } from '../../PublicSelectionControls';
+import Radio from '../../ui/Radio';
 
 const ICON_ACTIONS = [
   { icon: 'refresh', label: 'Refresh' }, { icon: 'add', label: 'Add' }, { icon: 'copy', label: 'Copy' },
@@ -79,8 +80,8 @@ export default function ReferenceSpecimens() {
         <div className="ref-row">
           <label><Checkbox checked={ checkedExample } onChange={ event => setCheckedExample( event.target.checked ) } /> Selected</label>
           <label><Checkbox checked={ uncheckedExample } onChange={ event => setUncheckedExample( event.target.checked ) } /> Unselected</label>
-          <label><input type="radio" name="ref-radio" checked={ radio === 'a' } onChange={ () => setRadio( 'a' ) } /> Selected</label>
-          <label><input type="radio" name="ref-radio" checked={ radio === 'b' } onChange={ () => setRadio( 'b' ) } /> Unselected</label>
+          <label><Radio name="ref-radio" checked={ radio === 'a' } onChange={ () => setRadio( 'a' ) } /> Selected</label>
+          <label><Radio name="ref-radio" checked={ radio === 'b' } onChange={ () => setRadio( 'b' ) } /> Unselected</label>
         </div>
       </div>
 

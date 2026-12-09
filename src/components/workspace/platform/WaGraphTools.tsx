@@ -16,6 +16,7 @@ import Select, { type SelectOption } from '../../../components/ui/Select';
 import DateTimeField from '../../../components/ui/DateTimeField';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -198,10 +199,10 @@ function CommerceTab ( { phoneId, toast }: { phoneId: string; toast: any } ) {
             { loading ? <Spinner /> : (
                 <>
                     <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } }>
-                        <input type="checkbox" className="wc-check" checked={ !!s.is_cart_enabled } onChange={ e => setS( { ...s, is_cart_enabled: e.target.checked } ) } /> Cart enabled
+                        <Checkbox checked={ !!s.is_cart_enabled } onChange={ e => setS( { ...s, is_cart_enabled: e.target.checked } ) } /> Cart enabled
                     </label>
                     <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 } }>
-                        <input type="checkbox" className="wc-check" checked={ !!s.is_catalog_visible } onChange={ e => setS( { ...s, is_catalog_visible: e.target.checked } ) } /> Catalog visible
+                        <Checkbox checked={ !!s.is_catalog_visible } onChange={ e => setS( { ...s, is_catalog_visible: e.target.checked } ) } /> Catalog visible
                     </label>
                     <Button variant="primary" onClick={ save } loading={ saving }>Save</Button>
                 </>
@@ -295,7 +296,7 @@ function ConvAutomationTab ( { phoneId, toast }: { phoneId: string; toast: any }
                 Commands appear when a user types <b>/</b> in the chat. Ice-breakers show only in a brand-new chat thread. Names are lower-cased and cannot contain emojis.
             </p>
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, marginTop: 12 } }>
-                <input type="checkbox" className="wc-check" checked={ welcome } onChange={ e => setWelcome( e.target.checked ) } /> Enable welcome message
+                <Checkbox checked={ welcome } onChange={ e => setWelcome( e.target.checked ) } /> Enable welcome message
             </label>
             <label style={ label }>Ice-breaker prompts (one per line, max 4)</label>
             <textarea style={ { ...input, minHeight: 80 } } value={ prompts } onChange={ e => setPrompts( e.target.value ) } />
@@ -551,7 +552,7 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
             <Select ariaLabel="Fallback policy" value={productPolicy} onChange={value=>setProductPolicy(value as 'CLOUD_API_FALLBACK' | 'STRICT')}
                 options={[{value:'CLOUD_API_FALLBACK',label:'Cloud API fallback'},{value:'STRICT',label:'Strict — no Cloud API fallback'}]} />
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 } }>
-                <input type="checkbox" className="wc-check" checked={ sharing } onChange={ e => setSharing( e.target.checked ) } /> Share message activity with Meta (optimizes delivery)
+                <Checkbox checked={ sharing } onChange={ e => setSharing( e.target.checked ) } /> Share message activity with Meta (optimizes delivery)
             </label>
             <div style={ { marginTop: 12 } }>
                 <Button variant="primary" onClick={ send } loading={ sending } disabled={ !onboarded }>Send marketing message</Button>
@@ -653,7 +654,7 @@ function AiPolicyTab ( { toast, confirm }: { toast: any; confirm: any } ) {
                 <div><label style={ label }>effectiveDate</label><input style={ input } placeholder="2026-03-11" value={ form.effectiveDate } onChange={ e => setForm( { ...form, effectiveDate: e.target.value } ) } /></div>
             </div>
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' } }>
-                <input type="checkbox" className="wc-check" checked={ !!form.active } onChange={ e => setForm( { ...form, active: e.target.checked } ) } /> Active (billable)
+                <Checkbox checked={ !!form.active } onChange={ e => setForm( { ...form, active: e.target.checked } ) } /> Active (billable)
             </label>
             <Button variant="primary" onClick={ save }>Save Market</Button>
         </div>

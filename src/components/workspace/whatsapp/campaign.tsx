@@ -14,6 +14,7 @@ import Table from '../../../components/ui/Table';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 type TabType = 'create' | 'logs';
@@ -253,7 +254,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
             <div className="contacts-grid">
               { filteredContacts.slice( 0, 100 ).map( c => (
                 <label key={ c.contactId } className={ 'contact-item' + ( selectedContacts.includes( c.contactId ) ? ' selected' : '' ) }>
-                  <input type="checkbox" className="wc-check" checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
+                  <Checkbox checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
                   <span className="contact-name">{ c.name || c.phone || c.username || c.bsuid }</span>
                   <span className="contact-phone">{ c.phone || ( c.bsuid ? '🆔 ' + c.bsuid.slice( 0, 16 ) + '...' : '-' ) }</span>
                   { c.username && <span className="contact-username" style={ { fontSize: '0.75rem', color: '#888' } }>@{ c.username }</span> }

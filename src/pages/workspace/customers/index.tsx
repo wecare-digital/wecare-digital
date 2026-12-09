@@ -25,6 +25,7 @@ import {
   ADDRESS_FIELDS, EMPTY_ADDRESS_FIELDS, addressComplete, addressPayload, formatAddress,
   type AddressFormFields,
 } from '../../../lib/address-format';
+import Checkbox from '../../../components/ui/Checkbox';
 
 // SVG Icons — lime + dark green theme (var(--accent)) — Fix #17: added aria-hidden for decorative icons
 const AddUserIcon = () => (<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 5v14m-7-7h14"/></svg>);
@@ -1419,7 +1420,7 @@ const Customers: React.FC<PageProps> = () => {
               <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, padding: 8, zIndex: 50, minWidth: 160, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
                 {ALL_COLUMNS.map(col => (
                   <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', fontSize: 'var(--text-sm)', cursor: 'pointer', borderRadius: 8 }}>
-                    <input type="checkbox" className="wc-check" checked={colVisible(col.key)} onChange={() => toggleCol(col.key)} />
+                    <Checkbox checked={colVisible(col.key)} onChange={() => toggleCol(col.key)} />
                     {col.label}
                   </label>
                 ))}
@@ -1667,7 +1668,7 @@ const Customers: React.FC<PageProps> = () => {
                   <div key={c.contactId} className="contact-card" onClick={() => setDetailContact(c)}>
                     <div className="contact-card-header">
                       <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', marginRight: 8 }}>
-                        <input type="checkbox" className="wc-check" checked={selectedIds.has(c.contactId)} onChange={() => toggleSelect(c.contactId)} />
+                        <Checkbox checked={selectedIds.has(c.contactId)} onChange={() => toggleSelect(c.contactId)} />
                       </div>
                       <div style={{ flex: 1 }}>
                         <div className="contact-card-name">{c.name || 'Unnamed'}</div>

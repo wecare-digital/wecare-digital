@@ -1,5 +1,6 @@
 import React from 'react';
 import { PRODUCT_REFUNDS } from '../../content/productCommerce';
+import ActionDisclosure from '../ui/ActionDisclosure';
 
 interface PolicyDetailsCopy {
   shipping: string;
@@ -28,8 +29,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   refunds = PRODUCT_REFUNDS,
   labels = ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations', 'Important information'],
 } ) => (
-  <details className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) }>
-    <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary">Policy details</summary>
+  <ActionDisclosure className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) } summary="Policy details">
     <div className="wc-policy-body">
       <table className="wc-policy-table" aria-label="Policy details">
         <tbody>
@@ -46,7 +46,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       </table>
     </div>
 
-    <style jsx>{`
+    <style jsx global>{`
       /* Native disclosure with shared Home typography and semantic policy rows. */
       .wc-policy{
         margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
@@ -87,7 +87,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       @media(forced-colors:active){.wc-policy-table :is(th,td){background:Canvas;color:CanvasText;border-block-end-color:CanvasText}.wc-policy-table th{border-inline-start-color:CanvasText}}
       @media(prefers-reduced-motion:reduce){.wc-policy[open] .wc-policy-body{animation:none}}
     `}</style>
-  </details>
+  </ActionDisclosure>
 );
 
 export default PolicyDetails;

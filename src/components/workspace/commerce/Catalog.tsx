@@ -16,6 +16,7 @@ import SEO from '../../../components/SEO';
 import Spinner from '../../../components/ui/Spinner';
 import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -373,12 +374,12 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       options={[{value:'draft',label:'Draft'},{value:'active',label:'Active'},{value:'archived',label:'Archived'}]} />
                   </label>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
-                    <input type="checkbox" className="wc-check" checked={editWebsiteEnabled}
+                    <Checkbox checked={editWebsiteEnabled}
                       onChange={e => setEditWebsiteEnabled(e.target.checked)} />
                     Publish on website after catalog snapshot/build
                   </label>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
-                    <input type="checkbox" className="wc-check" checked={editMetaEnabled}
+                    <Checkbox checked={editMetaEnabled}
                       onChange={e => setEditMetaEnabled(e.target.checked)} />
                     Enable WhatsApp publication intent
                   </label>

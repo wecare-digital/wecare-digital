@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Checkbox from '../ui/Checkbox';
+import ConsentField from '../ui/ConsentField';
 import LegalAcceptanceStep from '../LegalAcceptanceStep';
+import Radio from '../ui/Radio';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
@@ -124,7 +125,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         <fieldset className="osf-fields" disabled={ locked }>
           <legend>What&apos;s on your mind? (optional)</legend>
           { topics.map( ( [ value, label ] ) => <label key={ value }>
-            <input type="radio" name="topic" value={ value } checked={ topic === value } onChange={ () => setTopic( value ) } /> { label }
+            <Radio name="topic" value={ value } checked={ topic === value } onChange={ () => setTopic( value ) } /> { label }
           </label> ) }
         </fieldset>
       </> }
@@ -134,9 +135,9 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         onChange={ event => setIdea( event.target.value ) } />
       <small>{ idea.length } / { limit }</small>
     </label>
-    { referral && <label className="osf-field">
-      <span><Checkbox checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.</span>
-    </label> }
+    { referral && <ConsentField labelClassName="osf-field" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) }>
+      I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.
+    </ConsentField> }
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">

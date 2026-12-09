@@ -29,6 +29,8 @@ import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { C, status as STATUS } from '../../../lib/design-tokens';
+import Radio from '../../ui/Radio';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -282,10 +284,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>
                                 <div style={ { display: 'flex', gap: 16, alignItems: 'center' } }>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" defaultChecked /> WhatsApp</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" /> SMS</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" defaultChecked /> Active</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" /> Inactive</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox defaultChecked /> WhatsApp</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox /> SMS</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" defaultChecked /> Active</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" /> Inactive</label>
                                 </div>
                             </div>
                         </div>

@@ -8,6 +8,7 @@ import type { ProductDef } from '../content/products';
 import type { BlogCard } from '../lib/public-blog';
 import PolicyDetails from './public/PolicyDetails';
 import ProductBuyBox from './ProductBuyBox';
+import ActionLink from './ui/ActionLink';
 import { productCheckoutLine } from '../config/productCheckout';
 import { PRODUCT_SKU_BY_SLUG, productDisplaySku, productPolicyCopy } from '../content/productCommerce';
 
@@ -176,11 +177,11 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             A second non-commerce CTA remains supported for the few routes that explicitly define it. */}
         { !checkoutOwnedByBuyBox && (
           <div className="pdp-ctas">
-            <a className="pdp-cta" data-wc-action="primary" data-wc-action-arrow="" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
+            <ActionLink className="pdp-cta" variant="primary" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
               { product.ctaLabel }
-            </a>
+            </ActionLink>
             { product.ctaHref2 && product.ctaLabel2 && (
-              <a className="pdp-cta" data-wc-action="secondary" data-wc-action-arrow="" href={ product.ctaHref2 }>{ product.ctaLabel2 }</a>
+              <ActionLink className="pdp-cta" variant="secondary" href={ product.ctaHref2 }>{ product.ctaLabel2 }</ActionLink>
             ) }
           </div>
         ) }
@@ -262,12 +263,9 @@ const ProductPage: React.FC<ProductPageProps> = ( {
              pages (RequestNotes.test.ts pins this). gap:12px separates a two-CTA pair. */
           .pdp-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:30px}
           /* Product CTAs are shared V6 actions (data-wc-action); only layout is local. */
-          .pdp-cta{max-width:100%}
           @media(max-width:767px){
             .pdp.uses-mobile-foundation .pdp-h2{font-size:var(--public-mobile-section-size)}
             .pdp.uses-mobile-foundation .pdp-point-t{font-size:var(--public-feature-heading-size)}
-            .pdp.uses-mobile-foundation .pdp-cta{font-size:var(--public-mobile-cta-font-size)}
-            .pdp.uses-mobile-foundation :global(.checkout-action){font-size:var(--public-mobile-cta-font-size)}
           }
           /* MICROCOPY under the CTA row now uses the shared global .wc-sweep-note class
              (src/styles/inner-ux.css) - the footer-tagline lime sweep on hover - so there is no

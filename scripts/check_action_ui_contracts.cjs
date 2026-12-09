@@ -541,9 +541,9 @@ const contact = read('src/components/ContactLocation.tsx');
 assert.match(contact, /<ContextualFeedback kind="processing" title="Loading map…" \/>/, 'Map loading uses shared feedback');
 assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
 const greenFields = read('src/components/greenLedger/FormFields.tsx');
-assert.equal((greenFields.match(/<summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm"/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
+assert.equal((greenFields.match(/<ActionDisclosure className="gl-help" summary="Why do we need this\?" size="sm">/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
 for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
-  assert.match(read(path), /<Checkbox\b/, 'Shared native checkbox: '+path);
+  assert.match(read(path), /<(Checkbox|ConsentField)\b/, 'Shared native checkbox: '+path);
 }
 const actionTypeCss = read('src/styles/public-button-theme.css');
 assert.match(actionTypeCss, /--wc-action-type:var\(--public-cta-font-size\)/, 'Default action typography inherits the public role token');

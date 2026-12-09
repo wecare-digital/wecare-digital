@@ -16,6 +16,7 @@ import TimeField from './ui/TimeField';
 import Button from './ui/Button';
 import DataLoading from './ui/DataLoading';
 import EmptyState from './ui/EmptyState';
+import Checkbox from './ui/Checkbox';
 
 /* The template category filter's rows, hoisted. 'all' is the filter's own sentinel and was
    its first <option>, so it stays first and keeps its value and its text. */
@@ -1234,8 +1235,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
             {/* Schedule Option */ }
             <div className="schedule-section">
               <label className="schedule-toggle">
-                <input
-                  type="checkbox" className="wc-check"
+                <Checkbox
                   checked={ scheduleMode }
                   onChange={ ( e ) => setScheduleMode( e.target.checked ) }
                 />

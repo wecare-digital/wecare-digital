@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { mapScriptAction } from './VayuLokMapLifecycle';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import Button from './ui/Button';
+import ActionLink from './ui/ActionLink';
 import ContextualFeedback from './ui/ContextualFeedback';
 
 /**
@@ -622,9 +623,9 @@ const ContactLocation: React.FC = () => {
           <p className="cl-label">Email</p>
           <p className="cl-value"><a className="cl-link" href={ `mailto:${EMAIL}` }>{ EMAIL }</a></p>
 
-          <a className="cl-cta" data-wc-action="primary" data-wc-action-arrow="" href={ DIRECTIONS_URL } target="_blank" rel="noopener noreferrer">
+          <ActionLink className="cl-cta" variant="primary" href={ DIRECTIONS_URL } target="_blank">
             Get directions
-          </a>
+          </ActionLink>
         </div>
       </div>
 
@@ -808,7 +809,7 @@ const ContactLocation: React.FC = () => {
         .cl-link:hover{background:var(--public-lime-tint)}
 
         /* Get directions is the shared V6 primary action (data-wc-action); only its placement is local. */
-        .cl-cta{margin-top:28px}
+        :global(.cl-cta){margin-top:28px}
         @media(max-width:899px){
           /* One column below 900px. Keep the existing 16:9 tablet treatment;
              portrait phones receive their own taller map viewport below. */

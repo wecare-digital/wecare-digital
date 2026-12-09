@@ -12,6 +12,7 @@ import { WHATSAPP_PHONES } from '../../../config/constants';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { staffReferralResponse } from '../../../lib/staffReferralResponse';
 import { staffWebsiteRequestDetail } from '../../../lib/staffWebsiteRequest';
+import Checkbox from '../../ui/Checkbox';
 
 interface FlowHubProps {
   signOut?: () => void;
@@ -348,7 +349,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 </div>
                 <div>
                   <label style={ { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.2rem' } }>
-                    <input type="checkbox" className="wc-check" checked={ regForm.requiresPayment || false }
+                    <Checkbox checked={ regForm.requiresPayment || false }
                       onChange={ e => setRegForm( { ...regForm, requiresPayment: e.target.checked } ) } />
                     Requires Payment
                   </label>

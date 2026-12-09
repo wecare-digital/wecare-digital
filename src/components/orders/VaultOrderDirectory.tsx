@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { parseFiles, accessLabel, type FileRow } from '../../lib/vaultOrderDirectory';
+import ActionLink from '../ui/ActionLink';
 
 const URL = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/secure-files/mine';
 type Props = { token: string; onExpired: () => void; onClose: () => void };
@@ -43,7 +44,7 @@ export default function VaultOrderDirectory ( { token, onExpired, onClose }: Pro
       return <div className="osf-linked" key={ row.fileId }>
         <strong>{ row.displayName }</strong>
         <span>{ status }</span>
-        { status !== 'Access expired' && <a className="osf-action" data-wc-action="secondary" href={ '/vault/?file=' + encodeURIComponent( row.fileId ) }>Open file</a> }
+        { status !== 'Access expired' && <ActionLink className="osf-action" arrow={ false } href={ '/vault/?file=' + encodeURIComponent( row.fileId ) }>Open file</ActionLink> }
       </div>;
     } ) }
     { state === 'ready' && <p className="osf-copy">This list contains up to 100 recent files. Previously issued exact-file links continue to work independently when access is valid.</p> }

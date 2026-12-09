@@ -60,5 +60,21 @@ export { default as DataLoading } from './DataLoading';
 export { ContextualFeedback, InlineFeedbackStatus, CopyAnnouncer } from './ContextualFeedback';
 
 export { default as Checkbox } from './Checkbox';
+export type { CheckboxProps } from './Checkbox';
+
+export { default as ConsentField } from './ConsentField';
+export type { ConsentFieldProps } from './ConsentField';
+
+export { default as Radio } from './Radio';
+export type { RadioProps } from './Radio';
+
+export { default as ActionLink } from './ActionLink';
+export type { ActionLinkProps, ActionLinkVariant } from './ActionLink';
+
+export { default as ActionDisclosure } from './ActionDisclosure';
+export type { ActionDisclosureProps } from './ActionDisclosure';
 
 export { PublicSwitch as Switch } from '../PublicSelectionControls';
+
+export { useAsyncAction } from '../../hooks/useAsyncAction';
+export type { AsyncActionOptions } from '../../hooks/useAsyncAction';

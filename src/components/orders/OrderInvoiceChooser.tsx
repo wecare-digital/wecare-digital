@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { parsePayments, servicePaymentLabel, type ServicePayment } from './CustomerOrderRequests';
 import { formatPaiseINR } from '../../lib/money';
 import { collectOrderInvoiceArchive, downloadInvoiceArchive } from '../../lib/orderInvoiceArchive';
+import Radio from '../ui/Radio';
 
 type Props = {
   orderNumber: string; originalRef: string; originalDate: number | null; originalAmount: number | null;
@@ -77,11 +78,11 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
     <p>Linked to <strong data-wc-no-translate>{ orderNumber }</strong></p>
     <fieldset disabled={ bulkBusy }>
       <legend>Select the invoice you want to download</legend>
-      { originalAvailable && <label><input type="radio" name={ id } checked={ !chosen } onChange={ () => setChosen( '' ) } />
+      { originalAvailable && <label><Radio name={ id } checked={ !chosen } onChange={ () => setChosen( '' ) } />
         <span><strong>Order invoice</strong><small>{ originalDate ? date( originalDate ) : '' }</small></span>
         <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) || 'Amount unavailable' }</span></label> }
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
-        <input type="radio" name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
+        <Radio name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
         <span><strong>{ servicePaymentLabel( payment.sku ) } invoice { payments.slice( index ).filter( item => item.sku === payment.sku ).length }</strong>
           <small>{ date( payment.paidAt ) }</small>
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }

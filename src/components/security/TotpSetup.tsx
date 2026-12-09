@@ -73,6 +73,7 @@ import {
   fetchMFAPreference,
   getCurrentUser,
 } from 'aws-amplify/auth';
+import Checkbox from '../ui/Checkbox';
 
 type Stage = 'loading' | 'idle' | 'enrolling' | 'verifying' | 'done' | 'error';
 
@@ -366,8 +367,7 @@ const TotpSetup: React.FC = () => {
           />
 
           <label className="ts-choice">
-            <input
-              type="checkbox"
+            <Checkbox
               data-public-ui
               checked={ makePreferred }
               onChange={ ( e ) => setMakePreferred( e.target.checked ) }
