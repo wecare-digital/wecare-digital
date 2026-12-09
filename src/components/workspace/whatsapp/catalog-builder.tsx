@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -64,7 +64,7 @@ const S = {
 };
 
 export default function CatalogBuilderPage ( { signOut, user, embedded }: PageProps ) {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirm = useConfirm();
     const [ tab, setTab ] = useState<'product' | 'flow'>( 'product' );
     const [ acctIdx, setAcctIdx ] = useState( 0 );
@@ -93,6 +93,8 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
                     <button style={ S.tab( tab === 'product' ) } onClick={ () => setTab( 'product' ) }>Add Product</button>
                     <button style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</button>
                 </div>
+
+                { feedback }
 
                 { tab === 'product' && (acct.catalogId ? <ProductTab key={ acct.key } acct={ acct } toast={ toast } confirm={ confirm } /> : <p>No verified catalogue is configured for this separate business. No changes can be made here.</p>) }
                 { tab === 'flow' && <FlowTab acct={ acct } toast={ toast } /> }

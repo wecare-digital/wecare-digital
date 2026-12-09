@@ -14,7 +14,7 @@ import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
 import EmptyState from '../../../components/ui/EmptyState';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
@@ -214,7 +214,7 @@ function CustomerRequestUpdate ( { submissionId }: { submissionId: string } ) {
   const [ sending, setSending ] = useState( false );
   const requestId = useRef( '' );
   const inFlight = useRef( false );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
 
   const post = async () => {
     const update = text.trim();
@@ -239,6 +239,7 @@ function CustomerRequestUpdate ( { submissionId }: { submissionId: string } ) {
   };
 
   return <div style={ { display: 'grid', gap: 6 } }>
+    { feedback }
     <label>
       Update visible to the customer
       <textarea rows={ 3 } maxLength={ 500 } value={ text } disabled={ sending }
@@ -297,7 +298,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const router = useRouter();
 
@@ -531,6 +532,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
     <MaybeLayout embedded={ embedded } user={ user } onSignOut={ signOut }>
       <SEO { ...PAGE_SEO.orders } />
       <div className="orders-workspace" style={ { padding: '24px 32px', maxWidth: 1440 } }>
+        { !selectedOrder && !showCreate && feedback }
 
         {/* ── Header ── */ }
         <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 } }>
@@ -658,6 +660,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
         {/* ── Order Detail Panel ── */ }
         <Modal isOpen={ !!selectedOrder } onClose={ () => setSelectedOrder( null ) } title="Order Details" size="xl">
+          { selectedOrder && feedback }
           { selectedOrder && <OrderDetailPanel order={ selectedOrder } submissions={ submissions } subsLoading={ subsLoading } documents={ detailDocs } statusHistory={ detailHistory } onStatusUpdate={ handleOrderStatusUpdate } onTrackingUpdate={ handleTrackingUpdate } onSubmissionStatusUpdate={ handleSubmissionStatusUpdate } onOrderCancel={ handleOrderCancel } onReturnStageUpdate={ handleReturnStageUpdate } onRefundInitiation={ handleRefundInitiation } /> }
         </Modal>
 
@@ -666,6 +669,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
           <><Button variant="secondary" onClick={ () => setShowCreate( false ) }>Cancel</Button><Button variant="primary" loading={ creating } onClick={ handleCreate }>Create Order</Button></>
         }>
           <div style={ { display: 'flex', flexDirection: 'column', gap: 14 } }>
+            { feedback }
             <label style={ labelStyle }>Customer Name<input type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) } style={ inputStyle } /></label>
             <label style={ labelStyle }>Phone *<input type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..." style={ inputStyle } /></label>
             { /* SHAPE (a), design 5.2: the wrapping <label> is gone and Select owns the pair.

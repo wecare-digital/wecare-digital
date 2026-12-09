@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Contact } from '../../../api/client';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import ContactCleanupPanel from './ContactCleanupPanel';
 import EmptyState from '../../../components/ui/EmptyState';
@@ -173,7 +173,7 @@ const CLASS_COLOR: Record<MergeClassification, string> = {
 
 const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustomer, onChanged } ) => {
   const review = useMemo( () => buildCustomerDataReview( contacts ), [ contacts ] );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ preview, setPreview ] = useState<MergePreview | null>( null );
   const [ merging, setMerging ] = useState( false );
@@ -265,6 +265,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
           </div>
           <button type="button" className="close" onClick={ onClose } aria-label="Close Manage data">×</button>
         </header>
+        { feedback }
 
         <div className="summary" aria-label="Data quality summary">
           <strong>{ issueCount }</strong>

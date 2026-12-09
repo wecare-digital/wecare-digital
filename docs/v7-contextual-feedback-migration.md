@@ -51,30 +51,16 @@
 | `src/pages/workspace/task/index.tsx` | 4 |
 | `src/components/workspace/platform/CodeRepo.tsx` | 0 |
 
-## Remaining (still using useToastContext / useOptionalToastContext, floating host kept)
+## Second batch (modal, sheet and large screens)
 
-| File | matching lines |
-|---|---|
-| `src/components/workspace/channels/Sms.tsx` | 2 |
-| `src/components/workspace/commerce/Orders.tsx` | 3 |
-| `src/components/workspace/customers/ManageData.tsx` | 2 |
-| `src/components/workspace/platform/WaGraphTools.tsx` | 2 |
-| `src/components/workspace/service/WebsiteDropDocsOrders.tsx` | 2 |
-| `src/components/workspace/whatsapp/calling.tsx` | 2 |
-| `src/components/workspace/whatsapp/catalog-builder.tsx` | 2 |
-| `src/components/workspace/whatsapp/migration.tsx` | 2 |
-| `src/components/workspace/whatsapp/templates.tsx` | 2 |
-| `src/components/workspace/whatsapp/waba-dashboard.tsx` | 2 |
-| `src/components/ws/customers/CustomerActionsSheet.tsx` | 3 |
-| `src/components/ws/customers/CustomerList.tsx` | 2 |
-| `src/components/ws/inbox/InboxView.tsx` | 2 |
-| `src/contexts/ToastContext.tsx` | 3 |
-| `src/hooks/useInlineNotice.tsx` | 1 |
-| `src/pages/workspace/customers/index.tsx` | 2 |
-| `src/pages/workspace/engage/inbox/index.tsx` | 2 |
+All remaining workspace consumers now use `useInlineNotice`: Sms, templates, ManageData, workspace Orders (both components), CustomerActionsSheet, WebsiteDropDocsOrders, calling, inbox/index, WaGraphTools, migration, catalog-builder, customers/index, waba-dashboard, InboxView and CustomerList.
 
-Voice and Links render the notice inside their create/edit modals while those are open, so it is never behind an overlay. CodeRepo imported the context without using it; the import was removed.
+- Modal and sheet screens (Sms, templates, ManageData, Orders detail and create, CustomerActionsSheet, customers/index add and edit, inbox composer modal) render `{ feedback }` inside the open modal body. The page-level notice is hidden while a modal is open, so a notice never sits behind an overlay.
+- Tabbed screens (WaGraphTools, catalog-builder) keep one notice above the tab content and pass `toast` to the tab components as a plain prop.
+- InboxView renders the notice directly above the composer, next to the send and delete actions.
+- `useCustomerMenuQuickSend` no longer reads the workspace toast. It returns a `notice` string (confirmed outcome, polite status) alongside `error`; `dismissError` clears both. The hook currently has no callers.
+- Errors and warnings stay persistent (role=alert); success and info auto-clear with a polite status.
 
-Deferred by design: files whose messages originate inside modals or sheets (Sms, templates, ManageData, Orders, CustomerActionsSheet) and large screens (calling, inbox, WaGraphTools, migration, catalog-builder, customers/index). An inline notice behind a modal overlay would be hidden.
+`ToastContext.tsx` and `PublicToastProvider.tsx` are untouched (removed in the next feature).
 
-Regenerate with: `grep -rcE 'useToastContext|useOptionalToastContext' src | grep -v ':0'`
+Regenerate the check with: `grep -rlE 'useToastContext|useOptionalToastContext|usePublicToast' src` (expect only ToastContext, PublicToastProvider and a comment in useInlineNotice).

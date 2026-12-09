@@ -8,7 +8,7 @@ import PageShell, { ShellTab } from '../../../components/PageShell';
 import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 
@@ -114,7 +114,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
   const [ seeding, setSeeding ] = useState( false );
 
 
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
 
   const loadContacts = useCallback( async () => {
@@ -319,8 +319,11 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
   const inboundCount = messages.filter( m => m.direction === 'INBOUND' ).length;
   const outboundCount = messages.filter( m => m.direction === 'OUTBOUND' ).length;
 
+  const anySmsModalOpen = showSendModal || showCampaignModal || showTemplateModal || ( showEditTemplateModal && !!editingTemplate ) || !!showContactPicker;
+
   const shellContent = (
     <>
+      { !anySmsModalOpen && feedback }
       <PageShell title="SMS" subtitle="AWS End User Messaging \u00b7 send, campaigns, DLT registry" tabs={ TABS } defaultTab="aws">
         { ( activeTab ) => (
           <>
@@ -395,6 +398,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             {/* ===== MODALS ===== */ }
             { showSendModal && ( <div className="modal-overlay" onClick={ () => setShowSendModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Send SMS (AWS)</h3>
               <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
               <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
@@ -422,6 +426,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </div></div> ) }
 
             { showCampaignModal && ( <div className="modal-overlay" onClick={ () => setShowCampaignModal( false ) }><div className="modal-content campaign-modal" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Create SMS Campaign</h3>
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
@@ -432,6 +437,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </div></div> ) }
 
             { showTemplateModal && ( <div className="modal-overlay" onClick={ () => setShowTemplateModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Add DLT Template</h3>
               <div className="form-group"><label>Template ID (DLT) *</label><input type="text" value={ tplId } onChange={ e => setTplId( e.target.value ) } placeholder="DLT Template ID from portal" /></div>
               <div className="form-group"><label>Name</label><input type="text" value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="e.g. Customer-Service IVR" /></div>
@@ -442,6 +448,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             {/* Edit DLT Template Modal */ }
             { showEditTemplateModal && editingTemplate && ( <div className="modal-overlay" onClick={ () => setShowEditTemplateModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Edit DLT Template</h3>
               <div className="form-group"><label>Template ID</label><input type="text" value={ editingTemplate.templateId } disabled style={ { background: '#f3f4f6' } } /></div>
               <div className="form-group"><label>Name</label><input type="text" value={ editTplName } onChange={ e => setEditTplName( e.target.value ) } /></div>

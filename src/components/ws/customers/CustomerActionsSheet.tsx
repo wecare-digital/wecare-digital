@@ -11,7 +11,7 @@
  *     A legacy soft-delete would leave identity claims, media and dependent history behind.
  *
  * Every destructive action is useConfirm()-gated and styled with --danger. On an ApiResult !ok
- * the server's own failure.message / failure.code is shown via useToastContext and the parent is
+ * the server's own failure.message / failure.code is shown via the inline notice and the parent is
  * NOT told the row was removed. On success the parent is notified so it can drop/refresh the row.
  *
  * React 19 removed the global JSX namespace, so icon helpers are typed React.JSX.Element.
@@ -20,7 +20,7 @@ import React from 'react';
 import { useRouter } from 'next/router';
 import type { Contact } from '../../../api/client';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Modal from '../../ui/Modal';
 
@@ -47,7 +47,7 @@ const CLEARABLE_FIELDS: { key: keyof Contact; label: string }[] = [
 const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
   contact, onClose, onArchived, onChanged,
 } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const router = useRouter();
   const [ busy, setBusy ] = React.useState( false );
@@ -203,6 +203,7 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
     // ui/Modal moves focus in, traps Tab, closes on Escape and restores focus (audit WEB-11).
     <Modal isOpen onClose={ onClose } title={ contact.name || 'Unnamed customer' }>
       <div className="cas-sheet">
+        { feedback }
         <p className="cas-phone" data-wc-no-translate="true">{ contact.phone || 'No phone' }{ contact.email ? ` · ${ contact.email }` : '' }</p>
 
         { locked && (

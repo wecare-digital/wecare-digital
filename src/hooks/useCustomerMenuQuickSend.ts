@@ -10,7 +10,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { customerMenuNotice } from '../lib/customerMenuNotices';
 import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
-import { useOptionalToastContext } from '../contexts/ToastContext';
 import { sendCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { requestHref, requestSignInHref } from '../lib/orderActionRoute';
 import type { CustomerMenuAction } from '../lib/customerMenuActions';
@@ -21,7 +20,9 @@ let quickSendInFlight = false;
 
 export function useCustomerMenuQuickSend () {
   const publicNotice = useOptionalPublicToast();
-  const workspaceNotice = useOptionalToastContext();
+  // Confirmed outcome shown by the caller beside the triggering control when
+  // no public notice region is mounted (polite status, never role=alert).
+  const [ notice, setNotice ] = useState( '' );
   const [ error, setError ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
   const mounted = useRef( false );
@@ -31,7 +32,7 @@ export function useCustomerMenuQuickSend () {
     return () => { mounted.current = false; };
   }, [] );
 
-  const dismissError = useCallback( () => setError( '' ), [] );
+  const dismissError = useCallback( () => { setError( '' ); setNotice( '' ); }, [] );
 
   const start = useCallback( ( action: CustomerMenuAction ): boolean => {
     // Contribute initiates payment and must remain on the exact Orders/Commerce
@@ -41,6 +42,7 @@ export function useCustomerMenuQuickSend () {
     quickSendInFlight = true;
     setBusy( true );
     setError( '' );
+    setNotice( '' );
 
     void ( async () => {
       try {
@@ -78,7 +80,7 @@ export function useCustomerMenuQuickSend () {
           // Accepted by Meta is not delivered, read, or Flow completed.
           // Keep confirmed outcomes visible through the existing in-flow region.
           if ( publicNotice ) publicNotice.showToast( 'whatsappAccepted' );
-          else workspaceNotice?.success( customerMenuNotice( 'accepted' ).message );
+          else setNotice( customerMenuNotice( 'accepted' ).message );
           return;
         }
         // Ambiguous and blocked results remain visible until dismissal;
@@ -94,7 +96,7 @@ export function useCustomerMenuQuickSend () {
       }
     } )();
     return true;
-  }, [ publicNotice, workspaceNotice ] );
+  }, [ publicNotice ] );
 
-  return { start, error, busy, dismissError };
+  return { start, error, notice, busy, dismissError };
 }

@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
 import { CopyAnnouncer } from '../../ui/ContextualFeedback';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
 import * as api from '../../../api/client';
 import { acquireAudioStream } from '../../../lib/pstn/mediaCapability';
@@ -194,7 +194,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
   const [ activeCalls, setActiveCalls ] = useState<any[]>( [] );
   const [ callLogs, setCallLogs ] = useState<any[]>( [] );
   const [ loadingCalls, setLoadingCalls ] = useState( false );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const copy = useActionCopy();
 
   const API_BASE = 'https://wecare.digital/api';
@@ -1091,6 +1091,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
           </div>
           <span style={ badge( 'active' ) }>Webhook Deployed</span>
         </div>
+        { feedback }
 
         {/* Tabs */ }
         <div style={ s.tabs }>

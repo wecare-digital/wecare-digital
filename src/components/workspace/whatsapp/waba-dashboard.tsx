@@ -14,7 +14,7 @@ import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import { SkeletonCard } from '../../../components/Skeleton';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -46,7 +46,7 @@ const WABA_SELECT_STYLE: React.CSSProperties = { minWidth: 300 };
 
 const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false }) => {
   const router = useRouter();
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [loading, setLoading] = useState(true);
   const [wabas, setWabas] = useState<api.WABAAccount[]>([]);
   const [selectedWaba, setSelectedWaba] = useState<api.WABAAccount | null>(null);
@@ -232,6 +232,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
         />
         )}
 
+        {feedback}
         {loading && wabas.length === 0 ? (
           <div className="loading-state">Loading WABA data...</div>
         ) : loadError && wabas.length === 0 ? (
