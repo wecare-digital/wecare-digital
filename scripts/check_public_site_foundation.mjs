@@ -55,7 +55,7 @@ test('public product, legal, travel, appointment knowledge and receipt presentat
   assert.ok(product.includes('max-width:min(var(--public-reading-max),100%)'));
   assert.ok(product.includes('.pdp-detail-tools{margin-top:var(--public-hero-section-gap)'));
   assert.ok(legal.includes('.lgd-h3{margin:0 0 10px;font-size:var(--public-feature-heading-size)'));
-  assert.ok(travel.includes('.eta-panel{min-width:0;padding:var(--public-card-padding)}'));
+  assert.ok(travel.includes('.eta-panel{min-width:0;padding:0;margin-block-start:var(--public-card-padding)}'));
   assert.ok(knowledge.includes('.knowledge h2{font-size:var(--public-feature-heading-size)'));
   assert.ok(receipt.includes('.receipt-items strong{font-size:var(--public-supporting-size)'));
   assert.ok(policy.includes('padding:0 var(--public-responsive-gutter) var(--public-page-bottom)'));

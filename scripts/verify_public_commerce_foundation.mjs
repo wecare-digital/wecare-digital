@@ -62,9 +62,10 @@ try {
           assert.ok(rows);
         }
         if (path === '/checkout/status/') {
-          const card = await page.locator('.co-card').evaluate(el => ({shadow:getComputedStyle(el).boxShadow,radius:getComputedStyle(el).borderRadius}));
-          assert.equal(card.shadow,'none');
-          assert.equal(card.radius,'14px');
+          const card = await page.locator('.co-card').evaluate(el => {const s=getComputedStyle(el),p=el.parentElement,ps=getComputedStyle(p);return {shadow:s.boxShadow,radius:s.borderRadius,background:s.backgroundColor,border:s.borderTopWidth,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],width:el.getBoundingClientRect().width,available:p.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight)};});
+          assert.deepEqual([card.shadow,card.radius,card.background,card.border],['none','0px','rgba(0, 0, 0, 0)','0px']);
+          assert.deepEqual(card.padding,['0px','0px','0px','0px']);
+          assert.ok(Math.abs(card.width-Math.min(720,card.available))<2);
         }
         console.log('PASS',width,path);
       } catch (error) {

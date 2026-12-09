@@ -385,7 +385,7 @@ export default function CheckoutStatus (): React.ReactElement {
         </section>
 
         <style jsx>{`
-          .co-card{width:min(100%,560px);max-width:100%;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:var(--public-card-radius);background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
+          .co-card{color:var(--public-text);font-family:var(--font-sans)}
           .co-receipt{margin-top:24px}.co-receipt h2{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
           .co-facts{margin:0;display:flex;flex-wrap:wrap;gap:24px 48px}
           .co-fact{display:flex;flex-direction:column;gap:6px}
@@ -393,7 +393,7 @@ export default function CheckoutStatus (): React.ReactElement {
           .co-facts dd{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
           .co-note{margin:0 0 18px;font-size:var(--public-supporting-size);line-height:1.55;color:var(--public-brand-green);overflow-wrap:anywhere}
           .co-actions{margin-block-start:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
-          @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
+          @media(max-width:767px){.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
         `}</style>
       </RotatingHero>
     </>

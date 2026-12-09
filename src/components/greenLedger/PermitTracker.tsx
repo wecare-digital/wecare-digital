@@ -289,7 +289,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
+      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
         <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Your permits</h2>
         <p className="gl-hint">Every field is optional. A blank field is listed as UNKNOWN. Use plain digits and a point for decimals, for example 100 or 0.5. Dates are written YYYY-MM-DD.</p>
 

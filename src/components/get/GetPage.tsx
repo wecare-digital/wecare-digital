@@ -602,18 +602,18 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                             </>
                                         ) : state === 'EXPIRED' ? (
                                             <div className="sf-file-action">
-                                                <button type="button"
-                                                    className="sf-file-action-button sf-download-button sf-expired-button" data-wc-action="secondary" data-wc-action-arrow=""
+                                                <Button type="button" variant="secondary"
+                                                    className="sf-file-action-button sf-download-button sf-expired-button"
                                                     disabled>
                                                     { fileStatusLabel( state ) }
-                                                </button>
+                                                </Button>
                                             </div>
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
-                                                <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary" data-wc-action-arrow=""
-                                                    disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
+                                                <Button type="button" variant="secondary" className="sf-file-action-button sf-download-button"
+                                                    disabled ariaLabel="Payment recorded. Confirming access. No additional payment is needed.">
                                                     { fileStatusLabel( state ) }
-                                                </button>
+                                                </Button>
                                             </div>
                                         ) : state === 'UNPAID' ? (
                                             <>

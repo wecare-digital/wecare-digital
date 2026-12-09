@@ -8,10 +8,11 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | --- | --- | --- |
 | Shell, skip-free landmarks, scroll padding | `PublicPageFoundation` (mounted in `_app.tsx` and `CustomerVaultChrome`) | `scripts/check_public_site_foundation.mjs` |
 | Phone and coarse-pointer type roles: body 22px, form controls 18px, CTA 18px (desktop CTA 17px) | `src/styles/tokens.css` (Typography role contract) | `scripts/check_unify_hero.mjs`, `scripts/check_public_site_foundation.mjs`, `scripts/check_design_drift.py` |
-| Actions (button and link), 54px / 13px | `ui/Button`, `ui/ActionLink`, `data-wc-action` | `scripts/check_action_ui_contracts.cjs` |
+| Ordinary labelled actions (button and link), 54px / 13px | `ui/Button`, `ui/ActionLink`, `data-wc-action` | `scripts/check_action_ui_contracts.cjs` |
 | Disclosures | `ui/ActionDisclosure` | `scripts/check_public_components_contract.cjs` |
 | Checkbox, radio, switch, consent | `ui/Checkbox`, `ui/Radio`, `ui/Switch`, `ui/ConsentField` | `scripts/check_foundation_legacy_ratchet.cjs` |
 | Policy details on commerce routes | `PublicPolicyDetails` tail or embedded `PolicyDetails` | `publicPolicyDetailsForRoute` in `src/content/publicPolicyDetails.ts` |
+| Customer task layout | `--public-task-measure`, `public-auth-task-container`, `public-unboxed-layout` | `scripts/check_public_experience_contract.cjs`, `scripts/verify_public_task_containers.mjs` |
 | No added wording | `docs/audit/2026-12-added-wording-audit.md` | `check_action_ui_contracts.cjs`, `check_legal_acceptance_contracts.cjs` |
 
 ## Routes
@@ -29,13 +30,13 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/hunar/kaushal`, `/hunar/prastuti` | Embedded | None |
 | `/niji-setu/khata`, `/niji-setu/parichay` | Shared tail | None |
 | `/udyam-bids`, `/get-kosh` | Shared tail | None |
-| `/elsewhere/arogya-yatra`, `/elsewhere/visa`, `/elsewhere/trip` | Embedded | Appointment form uses `ConsentField`; map and time widgets are third-party |
+| `/elsewhere/arogya-yatra`, `/elsewhere/visa`, `/elsewhere/trip` | Embedded | Appointment form and policy column share the 720px measure, including the parent grid; existing knowledge rail remains. Travel conversation uses the wider shared unboxed surface. Map/time widgets retain their roles |
 | `/elsewhere/activities`, `/elsewhere/air`, `/elsewhere/cruise`, `/elsewhere/rail` | Shared tail | None |
-| `/atmos/mattercount`, `/atmos/mattercount/*` (four Green Ledger tools) | Shared tail | Green Ledger forms use `ActionDisclosure` for help |
+| `/atmos/mattercount`, `/atmos/mattercount/*` (four Green Ledger tools) | Shared tail | Green Ledger forms use `ActionDisclosure` for help and the shared unboxed outer surface at their existing full-content measure |
 | `/atmos/nano-climate` | Shared tail | Inputs follow the form role (18px phones); data-dense measure typography is local. Approved: the first two V6 actions are icon-only Swap buttons (`data-wc-action="icon"`) that inherit the 22px body size (20px at 1280px) but render no text, so the CTA role does not apply; the first text action (Policy details) measures 18px at 390px and 17px at 1280px |
 | `/blog`, `/blog/page/[page]`, `/blog/topic/[topic]`, `/blog/topic/[topic]/page/[page]`, `/post/[slug]` | Shared tail (blog policy copy) | Search field uses public search skin |
 | `/orders`, `/orders/request` | `/orders` embedded once; `/orders/request` uses the checkout copy | Authenticated surface: pending authenticated review |
-| `/checkout`, `/checkout/status`, `/checkout/success` | `/checkout` shared tail | Payment widget and legal gate are not changed by the foundation |
+| `/checkout`, `/checkout/status`, `/checkout/success` | `/checkout` shared tail | Status, recovery, invoice and ordinary checkout share the unboxed task measure. Payment widget and legal gate are retained |
 | `/vault` | Shared tail inside `CustomerVaultChrome` | Authenticated file view: pending authenticated review |
 | `/auth` | Shared tail | Auth form sizes use `--public-mobile-form-font-size`; Amplify controls keep their own markup |
 
@@ -46,3 +47,19 @@ The CTA role applies to actions with visible text. When measuring the first acti
 ## Workspace
 
 `/ws/*` and `/workspace/*` use `WorkspaceShell` and `workspace-shell.css`, which reads the same enlarged roles on phones. Each kept raw `<button>`, checkbox and toggle is recorded with its reason in [component-inventory.md](component-inventory.md).
+
+## Container coverage
+
+| Role | Existing consumers | Measure and skin |
+| --- | --- | --- |
+| Reading reference | Terms, Privacy | 720px document column; independent contents rail |
+| Customer identity | Auth, OTP, registration, customer details, address | 720px, unboxed; nested profile/address inherit |
+| Vault | Owner-verified file access, loading/error and download, checkout selection | 720px, unboxed outer layout; functional payment option retained |
+| Checkout | Cart, pending route, recovery, status, invoice, request | 720px, unboxed |
+| Requests | OrderServiceFrame, invoice chooser, Submit Request/Amendment/Pickup, request loading, nonpayment forms | 720px, unboxed; inherited forms retain semantics |
+| Appointment | Planner, parent grid, policy content | 720px where available; knowledge rail stays separate |
+| Legal acceptance | Existing checkout/request acceptance step | 720px available, unboxed |
+| Specialist | Elsewhere Travel Assistant; four Green Ledger input tools | Shared unboxed surface; existing 940px travel and full-content tool measures |
+| Functional exceptions | Orders history, Vault payment options, maps, policy contents, product/result cards, dialogs, menus, Workspace dashboards | Preserve approved role-specific surfaces and widths |
+
+Current source coverage is not a substitute for a rendered consumer census. The loopback export test checks the public task surface, width, reflow and no standalone privacy text; authenticated states and device acceptance still require their own tests.

@@ -4,7 +4,7 @@ name: CI
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
 # One required job: pinned install, lightweight provider-free release contracts,
 # and type-checked production build. Amplify retains export and credential gates.
-# Browser regressions remain available on demand.
+# Focused provider-free layout smoke runs on the built export; full browser suites remain available on demand.
 on:
   pull_request:
     branches: [wecare.digital]
@@ -60,3 +60,23 @@ jobs:
         run: python3 -m pytest
       - name: Build site
         run: npm run build
+      - name: Verify public task containers on the built export
+        run: |
+          QA_DIR="$RUNNER_TEMP/wc-public-qa"
+          mkdir -p "$QA_DIR"
+          npm install --prefix "$QA_DIR" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          node "$QA_DIR/node_modules/playwright/cli.js" install --with-deps chromium
+          export PUBLIC_MOTION_QA_DEPS="$QA_DIR"
+          export PUBLIC_QA_REVISION="$(git rev-parse HEAD)"
+          export PUBLIC_QA_TLS_KEY="$QA_DIR/key.pem"
+          export PUBLIC_QA_TLS_CERT="$QA_DIR/cert.pem"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$PUBLIC_QA_TLS_KEY" -out "$PUBLIC_QA_TLS_CERT" -days 1 -subj '/CN=localhost'
+          printf '%s\n' "$PUBLIC_QA_REVISION" > out/revision.txt
+          node scripts/serve_public_qa.mjs out > "$QA_DIR/server.log" 2>&1 &
+          QA_PID=$!
+          trap 'kill "$QA_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --insecure https://127.0.0.1:4173/revision.txt > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify_public_task_containers.mjs

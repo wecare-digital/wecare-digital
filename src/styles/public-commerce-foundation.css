@@ -249,16 +249,22 @@
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .cart-review-grid {grid-template-columns:minmax(0,1fr)}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.sr-pricing,.sr-linked) {border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt-total {background:transparent;border-radius:0;border-top:1px solid var(--public-hairline);padding-inline:4px}
-:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:52px}
-/* Terms/Privacy reading-column geometry for public task forms and Vault.
- * Page shells own gutters; fields, cards with a real function, and actions own their skins. */
+:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:var(--public-cta-height)}
+/* Public task surfaces: one unboxed skin, with independent width roles.
+ * The Terms/Privacy measure applies to ordinary customer tasks only.
+ * Specialist tools retain their existing wider layouts; page shells own gutters.
+ * Keep functional cards, tables, overlays and controls independent. */
 .public-auth-task-container,
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
   width:min(100%,var(--public-task-measure)); max-width:100%; min-width:0; margin:0;
+  align-self:flex-start;
+}
+:is(.public-auth-task-container,.public-unboxed-layout),
+:root:has([data-public-auth-button-theme="active"]) :is(.public-auth-task-container,.public-unboxed-layout) {
   padding:0;
   border:0; border-radius:0;
   background:transparent; box-shadow:none;
-  box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
+  box-sizing:border-box; overflow-wrap:anywhere;
 }
 :root:has([data-public-auth-button-theme="active"]) .rh-shell:not(.uses-home-rhythm) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
@@ -285,7 +291,7 @@
 :root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.sr-form,.osf-frame).public-auth-task-container .receipt-charges>div:not(.receipt-total){padding:9px 0;border-block-end:0}
 :root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.sr-form,.osf-frame).public-auth-task-container .receipt-charges .receipt-total{margin-top:8px;padding:16px 0 0;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-total dd{font-weight:700}
-:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-pay-website,.cart-profile-payment-actions .checkout-profile-primary){inline-size:100%;min-block-size:52px;flex:1 1 100%}
+:root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-pay-website,.cart-profile-payment-actions .checkout-profile-primary){inline-size:100%;min-block-size:var(--public-cta-height);flex:1 1 100%}
 @media(max-width:767px){
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:20px}
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{padding-top:16px}

@@ -1985,6 +1985,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   accessToken={ checkoutAccessToken }
                   onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'none' } ); } }
                   onSessionExpired={ () => { setShowLegal( false ); try { clearSession(); } catch { /* sign-in remains available */ } window.location.assign( SIGN_IN_PATH ); } }
+                  onProfileRequired={ () => {
+                    setShowLegal( false ); setProfileMode( 'create' ); setProfileStatus( 'required' );
+                    setShowProfile( true ); setNotice( { kind: 'quiet', message: publicActionText( 'blocked' ) } );
+                  } }
                   onCancel={ () => setShowLegal( false ) }
                 />
               ) }
@@ -2345,7 +2349,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-pay-website{flex:1 1 100%;width:100%}
           .cart-profile-amount{margin:0;display:grid;gap:4px;font-size:var(--public-body-size)}
           .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
-          .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:52px}
+          .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:var(--public-cta-height)}
           .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px;width:100%}
           .cart-payment-panel .cart-actions{margin-top:0}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}

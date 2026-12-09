@@ -176,6 +176,7 @@
   --public-content-max: 1300px;
   --public-reading-max: 700px;
   --public-task-measure: 720px; /* Terms/Privacy reading column and public customer task forms */
+  --public-travel-measure: 940px; /* Existing specialist conversation layout */
   --public-copy-max: 560px;
   --public-section-gap: 96px;
   --public-page-gutter: 24px;
