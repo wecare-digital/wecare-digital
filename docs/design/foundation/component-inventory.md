@@ -36,7 +36,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local spinner keyframes | not measured | 0 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 9 |
-| Raw `<button` tags (ratchet only) | 796 | 434 |
+| Raw `<button` tags (ratchet only) | 796 | 427 |
 | `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
@@ -54,7 +54,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 - `ui/Switch`: one implementation for the public switch (Map layers, design references) and the Workspace Vault history switch.
 - `ui/PolicyTable`: the policy rows of `PolicyDetails` (stacks on phones at the 22px body size). No raw `<table>` remains outside `ui/`.
 - `ui/ActionLink`: the `ClosingBand` CTA and both `CustomerAccountActions` links. Their rules are `:global(...[data-wc-action])` so specificity is unchanged; the Home closing CTA computed style matched before and after.
-- Raw buttons 701 to 445: the Workspace button migrations already merged on `wecare.digital` (#3130, #3133, #3134, #3135, #3136, #3132, #3138) were cherry-picked. Conflicts kept this branch's wording (`Done.`, `Couldn't complete. Try again.`, `Copy order ID`), shared `Checkbox` and `Switch`, and icon-only labels were reduced to `Close` and `Remove`.
+- Raw buttons 701 to 427: the Workspace button migrations already merged on `wecare.digital` (#3130, #3133, #3134, #3135, #3136, #3132, #3138) were cherry-picked. Conflicts kept this branch's wording (`Done.`, `Couldn't complete. Try again.`, `Copy order ID`), shared `Checkbox` and `Switch`, and icon-only labels were reduced to `Close` and `Remove`.
 
 ### Remaining other items
 
@@ -62,7 +62,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 - Local toggle/switch class names (9), none of them a binary switch: `RotatingPill` (`rp-toggle`, pause/play pressed button), `WsShell` (`ws-sidebar-toggle`, sidebar collapse), `Header` (`nav-section-toggle`, menu section disclosure), `TemplateSender` (`recip-mode-toggle`, two-option mode choice; `schedule-toggle`, label around the shared `Checkbox`), `PayFlow` (`pf-advanced-toggle`, disclosure in the payment composer, left unchanged), `VayuLokLive` (`vl-live-air-toggle`, Air/Weather tablist), `BlogIndexView` (`category-switch`, category links), `pages/workspace/service/index.tsx` (`service-switch`, view navigation).
 - Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
 - Typography roles: owned by `tokens.css`. Page-local re-declarations of the enlarged body, form and CTA sizes were removed from `PublicPageFoundation`, `HomeMobilePilotStyles`, `ClosingBand`, `pages/index.tsx` and `ProductPage`. Nano Climate and compare inputs read `--public-mobile-form-font-size`.
-- Raw `<button>`: upper bound 434 after eleven direct migrations, listed per file below with the reason. Several Workspace-only kinds (row actions, chips, composer tools) could still move to `Button`/`IconButton` after an authenticated visual check.
+- Raw `<button>`: 427 kept, listed per file below with the reason. Several Workspace-only kinds (row actions, chips, composer tools) could still move to `Button`/`IconButton` after an authenticated visual check.
 - The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
@@ -89,19 +89,19 @@ Generated from the source by the same pattern as the ratchet (`<button` outside 
 | `src/components/greenLedger/CbamPack.tsx` | 8 | bespoke styled control 8 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `gl-btn`) |
 | `src/components/orders/DropDocsUploadJourney.tsx` | 8 | bespoke styled control 8 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
 | `src/components/orders/SubmitRequestForm.tsx` | 8 | bespoke styled control 8 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `sr-action`) |
-| `src/components/workspace/channels/Sms.tsx` | 8 | bespoke styled control 8 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `pick-btn`) |
+| `src/components/workspace/channels/Sms.tsx` | 4 | pressed toggle or segmented choice 3, icon or glyph control 1 | direction filter chips (All, In, Out) are a segmented choice with their own layout, and the tag remove control is a glyph; the Contacts, Select Contacts, Edit and Delete actions moved to `Button` |
 | `src/components/workspace/platform/SystemArchitecture.tsx` | 8 | inline-styled bespoke control 4, icon or glyph control 3, tab 1 | ARIA tab pattern with its own roving focus; bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration |
 | `src/components/greenLedger/PermitTracker.tsx` | 7 | bespoke styled control 7 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `gl-btn`) |
-| `src/components/workspace/messaging/Links.tsx` | 7 | icon or glyph control 3, bespoke styled control 4 | bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `link-act-btn`, `link-gen-btn`) |
+| `src/components/workspace/messaging/Links.tsx` | 3 | icon or glyph control 3 | Copy, Edit and Analytics are icon-only controls with bespoke glyph geometry (`link-act-btn`); Off, On, Retire and Random moved to `Button` |
 | `src/components/ws/customers/CustomerActionsSheet.tsx` | 7 | bespoke styled control 6, disclosure or menu trigger 1 | opens a panel or menu (aria-expanded/haspopup); bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `cas-field`, `cas-btn`) |
 | `src/components/cart/CheckoutDue.tsx` | 6 | bespoke styled control 6 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `checkout-action`) |
 | `src/components/greenLedger/PermitReport.tsx` | 6 | bespoke styled control 6 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `gl-btn`) |
-| `src/components/workspace/channels/Voice.tsx` | 6 | bespoke styled control 6 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `pick-btn`) |
-| `src/components/workspace/customers/ManageData.tsx` | 6 | bespoke styled control 6 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `preview-btn`, `customer-open`, `action`, `ghost`) |
+| `src/components/workspace/channels/Voice.tsx` | 4 | pressed toggle or segmented choice 3, icon or glyph control 1 | direction filter chips (All, In, Out) are a segmented choice with their own layout, and the tag remove control is a glyph; the Contacts and Select Contacts actions moved to `Button` |
+| `src/components/workspace/customers/ManageData.tsx` | 2 | bespoke styled control 2 | `customer-open` rows are whole-row buttons with a name, id and chevron, not actions; Preview merge, Archive, Cancel and Review & merge moved to `Button` |
 | `src/components/ws/collect/CollectCreatePanel.tsx` | 6 | bespoke styled control 5, icon or glyph control 1 | bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `cc-btn`, `cc-remove`) |
 | `src/pages/auth.tsx` | 6 | disclosure or menu trigger 1, list option or menu item 1, bespoke styled control 4 | listbox or menu items, not actions; opens a panel or menu (aria-expanded/haspopup); bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `country-trigger`, `country-row`, `auth-action`) |
 | `src/components/public/SavedAppointmentDrafts.tsx` | 5 | bespoke styled control 5 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
-| `src/components/ws/customers/CustomerEditor.tsx` | 5 | icon or glyph control 2, bespoke styled control 3 | bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `CSS module`) |
+| `src/components/ws/customers/CustomerEditor.tsx` | 1 | icon or glyph control 1 | close control with a bespoke glyph (`styles.close`); Back, Cancel, Continue/Save and View existing moved to `Button` |
 | `src/pages/orders/request.tsx` | 5 | bespoke styled control 5 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
 | `src/components/greenLedger/AssessmentReport.tsx` | 4 | bespoke styled control 4 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `gl-btn`) |
 | `src/components/greenLedger/CbamReport.tsx` | 4 | bespoke styled control 4 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `gl-btn`) |
@@ -240,7 +240,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 | Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Five original raster references are archived in `samples/originals/` with a checksum manifest |
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
-| Ratchet | Tables 0, toggles 9, raw button upper bound 434, checkboxes 2 (selector strings); eleven directly counted action migrations since the 445 baseline |
+| Ratchet | Recomputed: tables 0, toggles 9, raw buttons 427, checkboxes 2 |
 | Remaining migrations | Raw buttons and local toggles listed above with reasons; no raw table remains |
 | Device acceptance | Pending (cannot be done in this environment) |
 | Screen-reader acceptance | Pending |

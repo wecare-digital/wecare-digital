@@ -1,3 +1,4 @@
+import Button from '../../ui/Button';
 import Select from '../../ui/Select';
 /**
  * A staff-side editor for the canonical F001 Subscribe profile.
@@ -397,22 +398,21 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
             {error && <div className={styles.error} role="alert">{error}</div>}
             {duplicate && (
-              <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className={styles.existing} onClick={() => onExisting(duplicate)}>
+              <Button size="sm" variant="secondary" className={styles.existing} onClick={() => onExisting(duplicate)}>
                 View existing customer: {duplicate.name || duplicate.phone}
-              </button>
+              </Button>
             )}
           </div>
 
           <footer className={styles.footer}>
             {stage > 0 ? (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</button>
+              <Button size="sm" variant="secondary" className={styles.secondary} onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</Button>
             ) : (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={onClose} disabled={saving}>Cancel</button>
+              <Button size="sm" variant="secondary" className={styles.secondary} onClick={onClose} disabled={saving}>Cancel</Button>
             )}
-            <button type="submit" className={styles.primary} data-wc-action="primary" data-wc-action-size="sm" disabled={saving}>
+            <Button type="submit" size="sm" variant="primary" className={styles.primary} disabled={saving}>
               {saving ? 'Saving…' : pendingIdentityContactId ? 'Complete customer setup' : stage === 2 ? (editing ? 'Save changes' : 'Create contact') : 'Continue'}
-              {!saving && <span aria-hidden="true">→</span>}
-            </button>
+            </Button>
           </footer>
         </form>
       </section>
