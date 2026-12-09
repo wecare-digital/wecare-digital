@@ -34,7 +34,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local spinner keyframes | not measured | 1 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 13 |
-| Raw `<button` tags (ratchet only) | 796 | 752 |
+| Raw `<button` tags (ratchet only) | 796 | See current config baseline |
 | `type="checkbox"` inputs (ratchet only) | 44 | 39 |
 
 ### Migrated
@@ -112,3 +112,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 | Screen-reader acceptance | Pending |
 | SEO acceptance | Pending |
 | Search Console acceptance | Pending |
+
+### Public action follow-up
+
+Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue identity is unchanged. Orders embeds one canonical policy. Checkout, Blog, map, legal contents and travel actions use the V6/V7 contracts. The original PNGs are in samples/originals. Live authenticated and device acceptance remains distinct from implementation.

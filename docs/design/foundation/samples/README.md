@@ -1,10 +1,10 @@
 # Reference image archive
 
-This folder holds the five approved reference images, as editable SVG. None is a live screenshot. Do not delete or overwrite an original; add a new file instead.
+This folder holds the five approved original PNGs and related editable SVG references. None is a live screenshot. Do not delete or overwrite an original; add a new file instead.
 
 ## Raster originals
 
-The original raster images supplied in chat are not in this repository, and none has been recreated or converted here. The SVG files are the only archived equivalents. Their provenance is below. Real renders come from the design gallery and are kept in [../screenshots/](../screenshots/).
+All five originals are archived in [originals/](originals/), with [SHA256SUMS](originals/SHA256SUMS) and provenance. SVG equivalents remain separately identified below. Verified renders belong in [../screenshots/](../screenshots/).
 
 ## The five references
 

@@ -13,6 +13,8 @@ import RssIcon from './RssIcon';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
+import Button from './ui/Button';
+import ContextualFeedback from './ui/ContextualFeedback';
 
 interface BlogIndexViewProps {
   posts: BlogCard[];
@@ -142,10 +144,12 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
               </nav>
             ) }
             { ( searching && indexState === 'loading' || indexState === 'failed' ) &&
-              <p className="blog-search-status" data-public-state={ indexState === 'loading' ? 'loading' : 'error' } data-public-state-density="compact" role="status">
-                { indexState === 'loading' ? 'Searching available posts while the archive loads…' : 'The full archive is unavailable. You can still browse the available posts.' }
-                { indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }
-              </p> }
+              <div className="blog-search-status">
+                { indexState === 'loading'
+                  ? <ContextualFeedback kind="processing" title="Searching available posts" subtitle="Loading the full archive" />
+                  : <><ContextualFeedback kind="retry" title="The full archive is unavailable" subtitle="You can still browse the available posts." />
+                    <Button variant="secondary" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button></> }
+              </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
             {/* Real links keep the small prerendered slices reachable without

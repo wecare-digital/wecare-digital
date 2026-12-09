@@ -7,6 +7,8 @@ import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
+import ContextualFeedback from '../../components/ui/ContextualFeedback';
+import Button from '../../components/ui/Button';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { featureFlags } from '../../config/featureFlags';
@@ -298,11 +300,8 @@ export default function CheckoutStatus (): React.ReactElement {
         compact
       >
         <section className="co-card unified-checkout-container public-auth-task-container" aria-label="Checkout">
-          <div role="status" aria-live="polite"><span className="co-sr-only">{ copy.title }</span>
-          { copy.note && <p className="co-note">{ copy.note }</p> }</div>
-          { view === 'paid'
-            ? <div className="co-mark co-mark-paid" aria-hidden="true"><i className="co-tick" /></div>
-            : <div className={ `co-mark co-mark-${ view }` } aria-hidden="true" /> }
+          <ContextualFeedback kind={ view === 'paid' ? 'saved' : view === 'failed' || view === 'unavailable' ? 'retry' : 'processing' }
+            title={ copy.title } subtitle={ copy.note || 'Payment verified' } />
 
           { view === 'paid' && (
             <dl className="co-facts">
@@ -322,10 +321,9 @@ export default function CheckoutStatus (): React.ReactElement {
           { ( view === 'confirming' || view === 'failed' ) && receipt && <section aria-label="Review existing payment" className="co-receipt">
             <h2>Price breakdown</h2>
             <CheckoutReceipt quote={ receipt } />
-            { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button"
-              disabled={ resumeBusy } aria-busy={ resumeBusy } onClick={ () => { void resumePayment(); } }>
+            { resumeAvailable && <div className="co-actions"><Button className="co-auth-action co-auth-primary" variant="primary" loading={ resumeBusy } onClick={ () => { void resumePayment(); } }>
               { resumeBusy ? 'Checking payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }
-            </button></div> }
+            </Button></div> }
             { resumeNote && <p role="status" className="co-note">{ resumeNote }</p> }
           </section> }
           { view === 'paid' && receipt && <section aria-label="Order receipt" className="co-receipt">
@@ -336,53 +334,51 @@ export default function CheckoutStatus (): React.ReactElement {
           { view === 'paid' && (
             <div className="co-actions">
               { featureFlags.invoiceDownload && <>
-                <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button"
-                  disabled={ invoiceBusy || !invoiceIdentity } aria-busy={ invoiceBusy }
-                  onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</button>
+                <Button className="co-auth-action co-auth-primary" variant="primary" icon="download" disabled={ !invoiceIdentity } loading={ invoiceBusy } onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</Button>
                 { !invoiceIdentity && <p className="co-note" role="status">Your invoice is not available yet.</p> }
                 { invoiceNote && <p className="co-note" role="status">{ invoiceNote }</p> }
               </> }
-              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <button className="co-auth-action" data-wc-action="secondary" type="button" onClick={ () => window.location.reload() }>Check again</button> }
+              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <Button className="co-auth-action" variant="secondary" icon="refresh" onClick={ () => window.location.reload() }>Check again</Button> }
               { vaultReturnFile && (
                 /* A full page load: /vault is rendered without the analytics tags, which a
                    client-side navigation would carry over from this page. */
-                <a className="co-auth-action co-auth-primary" data-wc-action="primary"
+                <a className="co-auth-action co-auth-primary" data-wc-action="primary" data-wc-action-arrow=""
                   href={ `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` }
                   onClick={ forgetVaultCheckoutReturn }>
                   Return to Vault
                 </a>
               ) }
-              <Link className="co-auth-action" data-wc-action="secondary" href={ orderPagePath( orderNumber ) }>View orders</Link>
+              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href={ orderPagePath( orderNumber ) }>View orders</Link>
             </div>
           ) }
 
           { view === 'finalizing' && !stalled && (
             <div className="co-actions">
-              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
+              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
             </div>
           ) }
 
           { stalled && ( view === 'confirming' || view === 'finalizing' || view === 'unavailable' ) && (
             <div className="co-actions">
-              <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
-              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
+              <Button className="co-auth-action co-auth-primary" variant="primary" icon="refresh" onClick={ () => window.location.reload() }>Check payment status</Button>
+              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
             </div>
           ) }
 
           { view === 'confirming' && !stalled && <div className="co-actions">
-            <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
+            <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
           </div> }
 
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" data-wc-action="primary" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
+              <Link className="co-auth-action co-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
             </div>
           ) }
 
           { view === 'unavailable' && !stalled && (
             <div className="co-actions">
-              <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
-              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">Orders</Link>
+              <Button className="co-auth-action co-auth-primary" variant="primary" icon="refresh" onClick={ () => window.location.reload() }>Check payment status</Button>
+              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">Orders</Link>
             </div>
           ) }
         </section>
@@ -390,21 +386,13 @@ export default function CheckoutStatus (): React.ReactElement {
         <style jsx>{`
           .co-card{width:min(100%,560px);max-width:100%;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:var(--public-card-radius);background:var(--public-bg);box-sizing:border-box;color:var(--public-text);font-family:var(--font-sans)}
           .co-receipt{margin-top:24px}.co-receipt h2{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
-          .co-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-          .co-mark{inline-size:56px;block-size:56px;margin-block-end:24px;border-radius:50%}
-          .co-mark-confirming,.co-mark-finalizing{border:3px solid rgba(0,0,0,.12);border-block-start-color:#3da35a;animation:co-spin 900ms linear infinite}
-          .co-mark-paid{background:#3da35a;display:flex;align-items:center;justify-content:center}
-          .co-tick{inline-size:10px;block-size:20px;box-sizing:border-box;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(45deg) translateY(-2px)}
-          .co-mark-failed,.co-mark-unavailable{background:rgba(0,0,0,.06)}
           .co-facts{margin:0;display:flex;flex-wrap:wrap;gap:24px 48px}
           .co-fact{display:flex;flex-direction:column;gap:6px}
           .co-facts dt{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--public-muted)}
           .co-facts dd{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
           .co-note{margin:0 0 18px;font-size:var(--public-supporting-size);line-height:1.55;color:var(--public-brand-green);overflow-wrap:anywhere}
           .co-actions{margin-block-start:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
-          @keyframes co-spin{to{transform:rotate(360deg)}}
-          @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-mark{inline-size:48px;block-size:48px;margin-block-end:18px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
-          @media(prefers-reduced-motion:reduce){.co-mark-confirming,.co-mark-finalizing{animation:none}}
+          @media(max-width:767px){.co-card{width:100%;padding:24px 18px max(24px,env(safe-area-inset-bottom));border-radius:20px}.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
         `}</style>
       </RotatingHero>
     </>
