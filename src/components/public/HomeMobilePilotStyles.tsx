@@ -1,6 +1,16 @@
 /** Home-specific presentation uses the same shared approved mobile type tokens. */
 export default function HomeMobilePilotStyles() {
   return <style jsx global>{`
+/* Fix 4: Home only. Keep the in-flow tooltip and the original open-menu clearance. */
+/* Use explicit positive open-state override rather than a nested :not(:has()).
+   Both rules write the physical property used by the shared action rail. */
+/* No transition: the global reduced-motion 0.01ms duration would otherwise animate the swap. */
+body:has(main.home-shell) .public-action-tail{padding-bottom:calc(var(--public-page-bottom) - 24px);transition:none}
+body:has(main.home-shell) .public-action-tail:has(> .public-share[data-dock-menu-open='true']){padding-bottom:var(--public-page-bottom)}
+@media(max-width:767px){
+  body:has(main.home-shell) .public-action-tail .public-share.has-contribute{margin-top:14px}
+  body:has(main.home-shell) footer.ft-footer .brand-lockup.public-footer.compact img{height:52px}
+}
 /* Home-specific runtime and closing-panel presentation; shared type roles are promoted in the public shell. */
 @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
   main.home-shell{--public-body-size:var(--public-enlarged-body-size);--public-feature-heading-size:var(--public-enlarged-feature-size);--home-pilot-section-size:var(--public-enlarged-section-size)}
@@ -16,6 +26,7 @@ export default function HomeMobilePilotStyles() {
   main.home-shell .wt-wrap .wt-bar-title{font-size:clamp(16px,4.5vw,18px)}
   .public-action-tail .public-share .ps-kicker{font-size:19px;line-height:1.25;white-space:normal}
   footer.ft-footer .ft-tagline{font-size:20px;line-height:1.5}
+  body:has(main.home-shell) footer.ft-footer .ft-tagline{max-width:100%}
   .wc-langbar{--public-mobile-form-font-size:18px}
   /* Outrank component-local styled-jsx rules regardless of mount order. */
   .wc-langbar[data-wc-no-translate="true"] .wc-pill .wc-chip,

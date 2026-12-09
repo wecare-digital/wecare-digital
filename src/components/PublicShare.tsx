@@ -21,6 +21,8 @@ export interface PublicShareProps {
   title?: string;
   /** Share dropdown title / tooltip. Defaults to Share. */
   label?: string;
+  /** Home coordinates the dock with the full scroll pass. */
+  managedMotion?: boolean;
 }
 
 type OpenMenu = 'contribute' | 'share' | null;
@@ -38,6 +40,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   url,
   title,
   label = 'Share',
+  managedMotion = false,
 } ) => {
   const copyAction = useActionCopy();
   const [ resolvedUrl, setResolvedUrl ] = useState( url || '' );
@@ -51,7 +54,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   const [ canCopy, setCanCopy ] = useState( false );
 
   const rootRef = useRef<HTMLElement | null>( null );
-  usePublicMotionReveal( rootRef, true );
+  usePublicMotionReveal( rootRef, true, !managedMotion );
   const contributeTriggerRef = useRef<HTMLButtonElement | null>( null );
   const shareTriggerRef = useRef<HTMLButtonElement | null>( null );
 
@@ -81,9 +84,16 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   useEffect( () => {
     if ( !openMenu || typeof document === 'undefined' ) return undefined;
 
-    const onPointerDown = ( event: PointerEvent ) => {
-      const root = rootRef.current;
-      if ( root && !root.contains( event.target as Node ) ) setOpenMenu( null );
+    const onOutsideClick = ( event: MouseEvent ) => {
+      const target = event.target;
+      if ( !( target instanceof Node ) ) return;
+      const panel = rootRef.current?.querySelector<HTMLElement>(
+        openMenu === 'contribute' ? '#ps-contribute-menu' : '#ps-share-menu'
+      );
+      // Exclude only the active panel and the two menu triggers, not the
+      // entire dock. Trigger clicks retain their own toggle/switch behaviour.
+      if ( panel?.contains( target ) || contributeTriggerRef.current?.contains( target ) || shareTriggerRef.current?.contains( target ) ) return;
+      setOpenMenu( null );
     };
 
     const onKeyDown = ( event: KeyboardEvent ) => {
@@ -94,10 +104,12 @@ const PublicShare: React.FC<PublicShareProps> = ( {
       if ( closing === 'share' ) shareTriggerRef.current?.focus();
     };
 
-    document.addEventListener( 'pointerdown', onPointerDown );
+    // Click (including a tap) is handled after the pointer gesture completes.
+    // Avoid shifting the in-flow phone menu before the outside target activates.
+    document.addEventListener( 'click', onOutsideClick, true );
     document.addEventListener( 'keydown', onKeyDown );
     return () => {
-      document.removeEventListener( 'pointerdown', onPointerDown );
+      document.removeEventListener( 'click', onOutsideClick, true );
       document.removeEventListener( 'keydown', onKeyDown );
     };
   }, [ openMenu ] );
@@ -309,10 +321,10 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         /* The shared dock action role owns surface, border and focus in every state. */
         /* Keep the existing icon entrance sequence. */
         @media(prefers-reduced-motion:no-preference){
-          .public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
-          .public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
-          .public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
-          .public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s}
+          .public-share .ps-kicker[data-home-motion-in],.public-share[data-public-motion-in] .ps-kicker{animation:ps-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards;transform-origin:left center}
+          .public-share .ps-action[data-home-motion-in],.public-share[data-public-motion-in] .ps-action{animation:ps-icon-enter .45s cubic-bezier(.16,1,.3,1) .12s backwards}
+          .public-share .ps-subscribe[data-home-motion-in],.public-share[data-public-motion-in] .ps-subscribe{animation-delay:.24s}
+          .public-share .ps-share-trigger[data-home-motion-in],.public-share[data-public-motion-in] .ps-share-trigger{animation-delay:.36s}
           @keyframes ps-eyebrow-enter{from{opacity:.75;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
           @keyframes ps-icon-enter{from{opacity:.75;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
         }
