@@ -102,10 +102,11 @@ export default function PublicDesignReference() {
           <h3 id="ref-actions-title">Submit Request actions and icon controls</h3>
           <div className="reference-actions">
             <Button variant="primary" className="shop-card-action" data-public-action-kind="primary" onClick={ () => setFeedback( 'Sample action completed.' ) }>Continue (sample)</Button>
-            <VayuLokCompactPill onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</VayuLokCompactPill>
+            <Button variant="secondary" icon="refresh" onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</Button>
+            <VayuLokCompactPill onClick={ () => setFeedback( 'Climate sample action completed.' ) }>Climate pill (sample)</VayuLokCompactPill>
             <Button variant="primary" className="shop-card-action" disabled>Disabled action</Button>
             <Button variant="primary" className="shop-card-action" loading>Processing…</Button>
-            <Button variant="ghost">Cancel (quiet)</Button>
+            <Button variant="ghost" icon="close">Cancel (quiet)</Button>
             <Button variant="danger" icon="delete">Delete (sample)</Button>
             <Button size="sm">Compact</Button>
             <Button size="lg">Large</Button>
@@ -142,7 +143,7 @@ export default function PublicDesignReference() {
           <div className="reference-actions">
             <IconButton appearance="public" icon="refresh" ariaLabel="Refresh public example" onClick={ () => setFeedback( 'Public icon action completed.' ) } />
             <IconButton appearance="public" variant="ghost" icon="settings" ariaLabel="Disabled public settings" disabled />
-            <IconButton appearance="public" variant="danger" icon="close" ariaLabel="Delete public example" />
+            <IconButton appearance="public" variant="danger" icon="delete" ariaLabel="Delete public example" />
             <IconButton appearance="public" icon="copy" ariaLabel="Copy public example" />
             <IconButton appearance="public" icon="refresh" ariaLabel="Refreshing public example" loading />
             <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />

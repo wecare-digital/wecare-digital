@@ -13,6 +13,10 @@ import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
+import Tabs from '../../ui/Tabs';
+import Modal from '../../ui/Modal';
+import { FieldGlyph } from '../../ui/FieldFeedback';
+import { PublicSwitch } from '../../PublicSelectionControls';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
@@ -37,6 +41,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     const [ exampleSelection, setExampleSelection ] = useState<Set<string>>( new Set() );
     const [ microPage, setMicroPage ] = useState( 1 );
     const [ sampleChannel, setSampleChannel ] = useState( 'whatsapp' );
+    const [ sampleTab, setSampleTab ] = useState('overview');
+    const [ sampleSubTab, setSampleSubTab ] = useState('all');
+    const [ sampleSwitch, setSampleSwitch ] = useState(true);
+    const [ sampleModal, setSampleModal ] = useState(false);
     const [ sampleDate, setSampleDate ] = useState( '' );
     const [ sampleTime, setSampleTime ] = useState( '09:00' );
     const [ sampleColor, setSampleColor ] = useState<string>( C.lime );
@@ -216,19 +224,19 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.1 Variants</h3>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 } }>
-                            <Button variant="primary">Primary CTA</Button>
-                            <Button variant="secondary">Secondary</Button>
-                            <Button variant="ghost">Ghost</Button>
-                            <Button variant="danger">Danger</Button>
+                            <Button variant="primary">Save &amp; continue</Button>
+                            <Button variant="secondary" icon="refresh">Refresh</Button>
+                            <Button variant="ghost" icon="close">Cancel</Button>
+                            <Button variant="danger" icon="delete">Delete</Button>
                             <Button variant="primary" disabled>Disabled</Button>
                             <Button variant="primary" loading>Processing</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.2 Sizes</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
-                            <Button size="sm">Small 40px</Button>
+                            <Button size="sm">Small 44px</Button>
                             <Button size="md">Medium 54px</Button>
-                            <Button size="lg">Large 62px</Button>
+                            <Button size="lg">Large 58px</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.3 Icon Buttons</h3>
@@ -238,8 +246,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <IconButton icon="copy" ariaLabel="Copy" />
                             <IconButton icon="download" ariaLabel="Download" />
                             <IconButton icon="edit" ariaLabel="Edit" />
-                            <IconButton icon="close" ariaLabel="Close" variant="ghost" />
-                            <IconButton icon="close" ariaLabel="Delete" variant="danger" />
+                            <IconButton icon="close" ariaLabel="Close" />
+                            <IconButton icon="delete" ariaLabel="Delete" variant="danger" />
                             <IconButton icon="refresh" ariaLabel="Refreshing" loading />
                         </div>
 
@@ -363,23 +371,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>8. Tabs & Navigation</h2>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '16px 0 12px' } }>8.1 Main Tabs (Lime Container)</h3>
-                        <div className="tabs">
-                            <button className="tab-btn active">Overview</button>
-                            <button className="tab-btn">Messages</button>
-                            <button className="tab-btn">Pay</button>
-                            <button className="tab-btn">Billing</button>
-                            <button className="tab-btn">Health</button>
-                            <button className="tab-btn">AI</button>
-                        </div>
+                        <Tabs items={[{id:'overview',label:'Overview'},{id:'orders',label:'Orders'},{id:'activity',label:'Activity'}]} activeTab={sampleTab} onChange={setSampleTab} />
+                        <div role="tabpanel" id={'tabpanel-'+sampleTab}>Selected: {sampleTab}</div>
+                        <PublicSwitch checked={sampleSwitch} onChange={setSampleSwitch}>Enabled</PublicSwitch>
+                        <PublicSwitch checked={false} onChange={()=>{}}>Off (sample)</PublicSwitch>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.2 Sub-Tabs</h3>
-                        <div className="tabs tabs-sub">
-                            <button className="tab-btn active">All</button>
-                            <button className="tab-btn">Sent</button>
-                            <button className="tab-btn">Received</button>
-                            <button className="tab-btn">Failed</button>
-                            <button className="tab-btn">Queued</button>
-                        </div>
+                        <Tabs variant="sub" items={[{id:'all',label:'All'},{id:'sent',label:'Sent'},{id:'received',label:'Received'}]} activeTab={sampleSubTab} onChange={setSampleSubTab} />
+                        <div role="tabpanel" id={'tabpanel-'+sampleSubTab}>Selected: {sampleSubTab}</div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.3 Sidebar Navigation (Dark)</h3>
                         <div style={ { background: C.primary, borderRadius: 16, padding: 16, maxWidth: 260 } }>
@@ -485,16 +484,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Spinner */ }
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 140 } }>
                                 <h4 style={ { fontSize: 14, fontWeight: 600, marginBottom: 12 } }>Spinner</h4>
-                                <div className="spinner" style={ { width: 32, height: 32, border: '3px solid #f3f4f6', borderTop: `3px solid ${C.primary}`, borderRadius: '50%' } } />
+                                <FieldGlyph state="checking" />
                                 <span style={ { marginTop: 8, fontSize: 13, color: C.text2 } }>Loading data...</span>
                             </div>
                             {/* Button Loading */ }
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 140 } }>
                                 <h4 style={ { fontSize: 14, fontWeight: 600, marginBottom: 12 } }>Button Loading</h4>
-                                <button className="btn btn-primary btn-md btn-loading" data-wc-action="primary" data-wc-action-size="sm" disabled>
-                                    <span className="spinner" style={ { width: 16, height: 16, border: '2px solid rgba(26,26,26,0.3)', borderTop: `2px solid ${C.primary}`, borderRadius: '50%', display: 'inline-block' } } />
-                                    <span className="btn-text-loading">Sending...</span>
-                                </button>
+                                <Button variant="primary" loading>Sending...</Button>
                             </div>
                         </div>
                     </section>
@@ -504,21 +500,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>13. Modals & Dialogs</h2>
-                        <div style={ { background: 'rgba(0,0,0,0.25)', borderRadius: 16, padding: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' } }>
-                            <div style={ { background: '#fff', borderRadius: 16, padding: 24, maxWidth: 420, width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' } }>
-                                <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>
-                                    <h3 style={ { margin: 0, fontSize: 18, fontWeight: 600 } }>Delete Contact?</h3>
-                                    <button className="icon-btn icon-btn-sm icon-btn-ghost" aria-label="Close">✕</button>
-                                </div>
-                                <p style={ { fontSize: 14, color: C.text2, margin: '0 0 24px' } }>
-                                    Are you sure you want to delete <strong>Rahul Sharma</strong>? This will remove all message history and cannot be undone.
-                                </p>
-                                <div style={ { display: 'flex', gap: 12, justifyContent: 'flex-end' } }>
-                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Cancel</button>
-                                    <button className="btn btn-danger btn-md">Delete Contact</button>
-                                </div>
-                            </div>
-                        </div>
+                        <Button variant="secondary" onClick={()=>setSampleModal(true)}>Open sample dialog</Button>
+                        <Modal isOpen={sampleModal} onClose={()=>setSampleModal(false)} title="Synthetic confirmation" footer={<><Button variant="ghost" icon="close" onClick={()=>setSampleModal(false)}>Cancel</Button><Button variant="danger" icon="delete" onClick={()=>setSampleModal(false)}>Delete sample</Button></>}>
+                          <p>Local design example only. No customer record is changed.</p>
+                        </Modal>
                         <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13 } }>
                             <strong>Modal Rules:</strong> Max-width 480px. Radius 16px. Overlay rgba(0,0,0,0.5). Focus trap. ESC to close. Animate: fade + slide-up (250ms). Always include close button.
                         </div>

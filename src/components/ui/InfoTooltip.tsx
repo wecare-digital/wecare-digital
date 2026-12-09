@@ -57,25 +57,20 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
             Math.max( margin, r.left + r.width / 2 - panelWidth / 2 ),
             Math.max( margin, window.innerWidth - panelWidth - margin )
         );
-        if ( publicAppearance ) {
-            const vh = window.innerHeight;
-            const height = Math.min( popRef.current?.getBoundingClientRect().height || 120, Math.max( 0, vh - margin * 2 ) );
-            const above = r.top - margin;
-            const below = vh - r.bottom - margin;
-            const placement = height + margin > below && above > below ? 'top' : 'bottom';
-            const rawTop = placement === 'top' ? r.top - height - margin : r.bottom + margin;
-            const top = Math.max( margin, Math.min( rawTop, vh - height - margin ) );
-            setPos( { top, left, placement } );
-            return;
-        }
-        const placement: 'top' | 'bottom' = r.top > 150 ? 'top' : 'bottom';
-        setPos( { top: placement === 'top' ? r.top : r.bottom, left, placement } );
-    }, [ width, publicAppearance ] );
+        const vh = window.innerHeight;
+        const height = Math.min( popRef.current?.getBoundingClientRect().height || 120, Math.max( 0, vh - margin * 2 ) );
+        const above = r.top - margin;
+        const below = vh - r.bottom - margin;
+        const placement = height + margin > below && above > below ? 'top' : 'bottom';
+        const rawTop = placement === 'top' ? r.top - height - margin : r.bottom + margin;
+        const top = Math.max( margin, Math.min( rawTop, vh - height - margin ) );
+        setPos( { top, left, placement } );
+    }, [ width ] );
 
     useEffect( () => {
         if ( !open ) return;
         reposition();
-        const frame = publicAppearance ? window.requestAnimationFrame( reposition ) : null;
+        const frame = window.requestAnimationFrame( reposition );
         const onScroll = () => reposition();
         const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) {
             cancelClose(); setOpen( false );
@@ -112,11 +107,12 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
                 aria-expanded={ publicAppearance ? undefined : open }
                 aria-describedby={ open && mounted ? tooltipId : undefined }
                 data-public-icon-action={ publicAppearance ? 'quiet' : undefined }
-                onClick={ ( e ) => { e.stopPropagation(); if ( publicAppearance ) setOpen( true ); else setOpen( o => !o ); } }
+                onClick={ ( e ) => { e.stopPropagation(); cancelClose(); setOpen( true ); } }
+                onKeyDown={ e => { if ( e.key === 'Escape' && open ) { e.preventDefault(); e.stopPropagation(); cancelClose(); setOpen( false ); } } }
                 onMouseEnter={ () => { cancelClose(); setOpen( true ); } }
-                onMouseLeave={ () => { if ( publicAppearance ) scheduleClose(); else setOpen( false ); } }
+                onMouseLeave={ scheduleClose }
                 onFocus={ () => { cancelClose(); setOpen( true ); } }
-                onBlur={ () => { if ( publicAppearance ) scheduleClose(); else setOpen( false ); } }
+                onBlur={ scheduleClose }
                 style={ publicAppearance ? undefined : {
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     background: 'none', border: 'none', padding: 0, margin: 0,
@@ -133,25 +129,25 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
                     role="tooltip"
                     data-public-overlay-panel={ publicAppearance ? "tooltip" : undefined }
                     onClick={ ( e ) => e.stopPropagation() }
-                    onMouseEnter={ publicAppearance ? cancelClose : undefined }
-                    onMouseLeave={ publicAppearance ? scheduleClose : undefined }
+                    onMouseEnter={ cancelClose }
+                    onMouseLeave={ scheduleClose }
                     style={ {
                         position: 'fixed',
                         top: pos.top,
                         left: pos.left,
                         width,
                         maxWidth: 'calc(100vw - 16px)',
-                        transform: publicAppearance ? undefined : ( pos.placement === 'top' ? 'translateY(-100%) translateY(-8px)' : 'translateY(8px)' ),
+                        maxHeight: 'calc(100dvh - 16px)', overflowY: 'auto',
                         ...( publicAppearance ? {} : {
                             background: colors.white, color: colors.text,
                             border: `1.5px solid ${colors.lime}`, borderRadius: radius.lg,
                             boxShadow: shadow.xl, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.5,
                         } ),
-                        boxSizing: publicAppearance ? 'border-box' : undefined,
+                        boxSizing: 'border-box',
                         whiteSpace: 'normal',
                         wordBreak: 'break-word',
                         zIndex: zIndex.tooltip,
-                        textAlign: publicAppearance ? undefined : 'left',
+                        textAlign: 'start',
                     } }
                 >
                     { content }

@@ -136,7 +136,7 @@ const Modal: React.FC<ModalProps> = ({
       >
         <div data-workspace-dialog-header={publicAppearance ? undefined : ''} style={headerStyle}>
           <h2 id={titleId} className="ui-modal-title" style={publicAppearance ? undefined : { margin: 0, fontSize: '18px', fontWeight: 600 }}>{title}</h2>
-          {showCloseButton && (publicAppearance ? <IconButton appearance="public" variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} /> : <button type="button" className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>)}
+          {showCloseButton && <IconButton appearance={appearance} variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} />}
         </div>
         <div data-workspace-dialog-body={publicAppearance ? undefined : ''} style={bodyStyle}>
           {description && <p id={descriptionId} className="ui-modal-description" style={{ margin: '0 0 12px' }}>{description}</p>}
@@ -195,14 +195,6 @@ const modalStyle: React.CSSProperties = {
 const headerStyle: React.CSSProperties = {
   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
   padding: '16px 20px', borderBottom: '1px solid #e5e7eb',
-};
-
-const closeButtonStyle: React.CSSProperties = {
-  background: 'none', border: 'none', fontSize: '24px',
-  cursor: 'pointer', color: '#6b7280', padding: 0,
-  width: '44px', height: '44px', minWidth: '44px', minHeight: '44px',
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  lineHeight: 1,
 };
 
 const footerJustify = { end: 'flex-end', start: 'flex-start', between: 'space-between', stretch: 'stretch' } as const;

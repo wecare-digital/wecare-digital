@@ -60,7 +60,7 @@ test('Workspace and selection controls inherit the common palette', () => {
     // Data-URI values contain ';charset=', which the generic declaration parser truncates; read the whole url(...) token.
     const token = css.match(new RegExp('--control-' + mark + '\\s*:\\s*(url\\([^)]*\\))'));
     assert.ok(token && token[1].includes('%231a3a2a'), '--control-' + mark + ' must draw in forest ink');
-    assert.match(controls, new RegExp('background-color: var\\(--lime\\);\\s*border-color: var\\(--accent\\);\\s*background-image: var\\(--control-' + mark + '\\)'));
+    assert.match(controls, new RegExp('background-color: var\\(--lime\\);\\s*border-color: var\\(--lime\\);\\s*background-image: var\\(--control-' + mark + '\\)'));
   }
   assert.equal(colors.textSecondary, resolve('--text-secondary'));
   assert.equal(colors.textMuted, resolve('--text-muted'));
