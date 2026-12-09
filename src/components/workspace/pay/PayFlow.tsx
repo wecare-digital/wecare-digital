@@ -1291,7 +1291,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       ) ) }
                     </div>
-                    <Button variant="bare" className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
+                    <Button variant="ghost" glyph={ false } className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
                       { showAdvancedTax ? 'Hide advanced tax details' : 'Advanced tax details' }
                     </Button>
                   </div>

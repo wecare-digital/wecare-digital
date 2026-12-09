@@ -21,7 +21,7 @@ import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
 import SearchClearButton from '../SearchClearButton';
-import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 
 type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
 
@@ -176,16 +176,16 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           >
             <BrandLockup compact iconOnly={ collapsed } />
           </Link>
-          <Button variant="bare"
+          <IconButton variant="ghost" size="sm"
             className="ws-sidebar-toggle"
             onClick={ toggleSidebar }
-            aria-label={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
+            ariaLabel={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
             aria-expanded={ !collapsed }
             aria-controls="ws-sidebar"
             title={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
           >
             <SidebarToggleGlyph />
-          </Button>
+          </IconButton>
         </div>
 
         {/* Text-only, borderless, editable sidebar filter. No search glyph. */}
@@ -245,15 +245,15 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
               </span>
             </span>
           </div>
-          <Button variant="bare"
+          <IconButton variant="ghost" size="sm"
             className="ws-signout"
             onClick={ () => signOut?.() }
             disabled={ !signOut }
-            aria-label="Sign out"
+            ariaLabel="Sign out"
             title="Sign out"
           >
             <SignOutGlyph />
-          </Button>
+          </IconButton>
         </div>
       </aside>
 

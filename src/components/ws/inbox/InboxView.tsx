@@ -311,9 +311,9 @@ const InboxView: React.FC = () => {
         ) : (
           <>
             <header className="ib-thead">
-              <Button variant="bare" className="ib-back" onClick={ () => setChosen( null ) } aria-label="Back to conversations">
+              <IconButton variant="ghost" size="sm" className="ib-back" onClick={ () => setChosen( null ) } ariaLabel="Back to conversations">
                 <BackGlyph />
-              </Button>
+              </IconButton>
               <span className="ib-thead-avatar" aria-hidden="true">{ initialsOf( selectedConv.title ) }</span>
               <span className="ib-thead-meta">
                 <span className="ib-thead-name">{ selectedConv.title }</span>

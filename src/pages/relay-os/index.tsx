@@ -491,7 +491,7 @@ response = requests.post(
               <div className="api-demo">
                 <div className="code-tabs">
                   {codeExamples.map((c, i) => (
-                    <Button variant="bare" key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
+                    <Button variant={ activeCode === i ? 'primary' : 'secondary' } glyph={ false } key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
                   ))}
                 </div>
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>

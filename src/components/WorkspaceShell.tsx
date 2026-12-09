@@ -104,7 +104,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               aria-current={ currentPath === '/workspace' ? 'page' : undefined } aria-label="Workspace home">
               <HomeGlyph /><span>Workspace</span>
             </Link>
-            <Button variant="bare" className="workspace-action workspace-search"
+            <Button variant="ghost" glyph={ false } className="workspace-action workspace-search"
               onClick={ openSearch } aria-label="Search workspace">
               <SearchGlyph /><span>Search</span><kbd>⌘K</kbd>
             </Button>
@@ -113,7 +113,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               <TasksGlyph /><span>Tasks</span>
             </Link>
             <div className="workspace-profile-wrap">
-              <Button variant="bare" ref={ profileTrigger } className={ `workspace-action ${profileOpen ? 'active' : ''}` }
+              <Button variant={ profileOpen ? 'primary' : 'ghost' } glyph={ false } ref={ profileTrigger } className={ `workspace-action ${profileOpen ? 'active' : ''}` }
                 aria-label="Profile" aria-expanded={ profileOpen } aria-controls={ profileOpen ? 'workspace-profile-panel' : undefined }
                 onClick={ () => setProfileOpen( value => !value ) }>
                 <PersonGlyph /><span>Profile</span>

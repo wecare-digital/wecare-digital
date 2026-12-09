@@ -1225,7 +1225,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         ) : (
                             <>
                                 <div className="ui-thread-head">
-                                    <Button variant="bare" className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations">←</Button>
+                                    <IconButton variant="ghost" size="sm" className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations" ariaLabel="Back to conversations">←</IconButton>
                                     <span className="ui-avatar">{ ( selectedConv?.name || contactNames[ selected ] || '?' ).trim().slice( 0, 2 ).toUpperCase() }</span>
                                     <div className="ui-thread-id">
                                         <span className="ui-thread-name">{ selectedConv?.name || contactNames[ selected ] || selected }</span>

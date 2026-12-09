@@ -26,6 +26,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { settingsConfig } from '../config/navigation';
 import Button from './ui/Button';
+import IconButton from './ui/IconButton';
 
 // FEAT-003: Sign-in & MFA is no longer a route. TotpSetup renders INSIDE this panel, lazily, so
 // it only mounts (and only touches aws-amplify/auth) when the operator actually opens it — not on
@@ -102,12 +103,12 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
 
   return (
     <div className="sg-wrap">
-      <Button variant="bare"
+      <IconButton variant="ghost" size="sm"
         ref={ buttonRef }
         className={ open ? 'sg-btn sg-btn-open' : 'sg-btn' }
         aria-expanded={ open }
         aria-haspopup="true"
-        aria-label={ `Settings — ${total} pages` }
+        ariaLabel={ `Settings — ${total} pages` }
         onClick={ toggle }
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -116,7 +117,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
         { !collapsed && <span className="sg-btn-label">Settings</span> }
-      </Button>
+      </IconButton>
 
       { open && (
         <div className="sg-panel" ref={ panelRef } role="dialog"
@@ -128,7 +129,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
             // into this in-panel view.
             <div className="sg-mfa">
               <div className="sg-panel-head">
-                <Button variant="bare" className="sg-back" onClick={ () => setView( null ) }
+                <Button variant="ghost" glyph={ false } className="sg-back" onClick={ () => setView( null ) }
                   aria-label="Back to settings">← Settings</Button>
               </div>
               <div className="sg-mfa-body">
