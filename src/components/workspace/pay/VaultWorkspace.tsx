@@ -16,8 +16,8 @@ import VaultDeliveryTiming from './VaultDeliveryTiming';
 import Table from '../../ui/Table';
 import VaultPdfPreview from './VaultPdfPreview';
 import s from './VaultWorkspace.module.css';
-import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 type Preview={src:string;label:string;type:string;onReady?:()=>void};
 const money=(value:number)=>'₹'+rupeesFromPaise(value);
