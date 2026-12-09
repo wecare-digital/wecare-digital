@@ -378,12 +378,12 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd{font-family:var(--font-sans)}
         /* Single column below the grid breakpoint. */
         @media(max-width:1099px){
-          .lgd{max-width:720px}
+          .lgd{max-width:var(--public-task-measure)}
         }
         @media(min-width:1100px){
           .lgd{
             display:grid;
-            grid-template-columns:minmax(0,720px) minmax(320px,1fr);
+            grid-template-columns:minmax(0,var(--public-task-measure)) minmax(320px,1fr);
             column-gap:56px;
             align-items:start;
           }

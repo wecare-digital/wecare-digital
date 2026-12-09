@@ -15,8 +15,8 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import {fetchServicePrices, rupeesFromPaise} from '../../../lib/servicePricing';
 import { useConfirm } from '../../../contexts/ConfirmContext';
-import Switch from '../../ui/Switch';
 import Button from '../../ui/Button';
+import Switch from '../../ui/Switch';
 
 interface Props {
   customer?: api.Contact|null; unified?: boolean;

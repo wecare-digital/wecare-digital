@@ -75,7 +75,7 @@ export default function CheckoutPage (): React.ReactElement {
           mobileFoundation
           compact
         >
-          <div className="unified-checkout-container checkout-route-loading-panel">
+          <div className="unified-checkout-container public-auth-task-container checkout-route-loading-panel">
             <span className="checkout-route-sr-status" role="status">Preparing your checkout</span>
           </div>
         </RotatingHero>

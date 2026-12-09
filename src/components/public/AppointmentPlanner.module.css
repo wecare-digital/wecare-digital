@@ -1,4 +1,4 @@
-.planner{margin:0 0 40px;max-width:560px;min-width:0;color:var(--public-text);font-family:var(--font-sans)}
+.planner{color:var(--public-text);font-family:var(--font-sans)}
 .planner h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading);margin:8px 0 12px}
 .planner>p{font-size:var(--public-body-size);line-height:var(--public-body-leading);margin:0 0 14px}
 .planner .eyebrow{font-size:var(--public-supporting-size);font-weight:700;color:var(--public-brand-green)}

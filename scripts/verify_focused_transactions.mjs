@@ -209,7 +209,7 @@ try{
       }
       const geometry=await container.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],columns:getComputedStyle(el.querySelector('.cart-review-grid')).gridTemplateColumns.split(' ').length}});
       assert.equal(geometry.columns,1);
-      assert.ok(geometry.width<=680&&geometry.width<=width);
+      assert.ok(geometry.width<=720&&geometry.width<=width);
       const auth=await page.context().newPage();
       try{
         await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
@@ -551,7 +551,7 @@ try{
            const controls=[...el.querySelectorAll('input:not([type="hidden"]),textarea,select,button,a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
            const fields=controls.filter(n=>n.matches('textarea,input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),select,.public-form-select .ui-select-trigger')&&!n.matches(':focus'));
            return {surface:[s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius],
-             separate:!table&&location.pathname==='/orders/request/',fit:r.width<=680&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
+             separate:!table&&location.pathname==='/orders/request/',fit:r.width<=720&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
              controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;}),
              fields:fields.map(n=>getComputedStyle(n).backgroundColor),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
          });
@@ -681,7 +681,7 @@ try{
         assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
         assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
         assert.deepEqual(geometry.padding,['0px','0px','0px','0px'],'No outer card padding');
-        assert.ok(geometry.width<=680&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
+        assert.ok(geometry.width<=720&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
         if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');

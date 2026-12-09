@@ -42,8 +42,8 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
   };
 
   return (
-    <section data-legal-acceptance="" aria-label={ LEGAL_DOCUMENTS.terms.label }
-      style={ { display: 'flex', flexDirection: 'column', gap: 12, padding: 16, border: '1px solid var(--public-hairline)', borderRadius: 'var(--public-card-radius)' } }>
+    <section className="public-auth-task-container" data-legal-acceptance="" aria-label={ LEGAL_DOCUMENTS.terms.label }
+      style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <ConsentField id={ `${checkId}-terms` } checked={ termsAccepted } disabled={ busy } onChange={ event => setTermsAccepted( event.target.checked ) }>
         I agree to the <a href={ LEGAL_DOCUMENTS.terms.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.terms.label }</a>
       </ConsentField>
