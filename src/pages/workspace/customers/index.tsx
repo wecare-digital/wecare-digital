@@ -1349,14 +1349,13 @@ const Customers: React.FC<PageProps> = () => {
         </small>
       </div>
       <div className="contacts-duplicate-actions">
-        <button type="button" onClick={openExistingDuplicate} className="contacts-secondary-action">Open existing customer</button>
+        <Button variant="secondary" onClick={openExistingDuplicate}>Open existing customer</Button>
         {duplicateContact.archivedAt ? (
-          <button type="button" onClick={restoreExistingDuplicate} disabled={restoringDuplicate}
-            className="contacts-primary-action">
+          <Button variant="primary" onClick={restoreExistingDuplicate} disabled={restoringDuplicate}>
             {restoringDuplicate ? 'Restoring...' : 'Restore customer'}
-          </button>
+          </Button>
         ) : (
-          <button type="button" onClick={useExistingForPayment} className="contacts-primary-action">Use for payment</button>
+          <Button variant="primary" onClick={useExistingForPayment}>Use for payment</Button>
         )}
       </div>
     </div>
@@ -1401,10 +1400,10 @@ const Customers: React.FC<PageProps> = () => {
           </div>
 
           {/* Action buttons */}
-          <button onClick={() => { resetForm(); setShowModal(true); }} title="Add customer (N)" aria-label="Add customer" className="contacts-primary-action">
+          <Button variant="primary" onClick={() => { resetForm(); setShowModal(true); }} title="Add customer (N)" aria-label="Add customer">
             <AddUserIcon />
             <span>Add customer</span>
-          </button>
+          </Button>
           <button onClick={() => setShowImport(!showImport)} title="Import customers" aria-label="Import customers" className="contacts-icon-action">
             <UploadIcon />
           </button>
@@ -1414,9 +1413,9 @@ const Customers: React.FC<PageProps> = () => {
           <button onClick={() => loadContacts()} title="Refresh" aria-label="Refresh customers" className="contacts-icon-action">
             <RefreshIcon />
           </button>
-          <button type="button" onClick={() => setShowManageData(true)} title="Review customer data quality" className="contacts-secondary-action">
+          <Button variant="secondary" onClick={() => setShowManageData(true)} title="Review customer data quality">
             Manage data
-          </button>
+          </Button>
 
           {/* Column visibility */}
           <div style={{ position: 'relative' }}>
@@ -1771,10 +1770,10 @@ const Customers: React.FC<PageProps> = () => {
                 )}
                 {/* Actions */}
                 <div className="contacts-detail-actions">
-                  <button type="button" onClick={() => { handleEdit(detailContact); setDetailContact(null); }} className="contacts-primary-action">Edit</button>
-                  <button type="button" onClick={() => void handleArchive(detailContact.contactId, detailContact.name)} disabled={detailContact.locked || deleting} className="contacts-secondary-action">Archive</button>
-                  <button type="button" disabled className="contacts-danger-action"
-                    title="Complete contact erasure is not yet available">Delete all data — unavailable</button>
+                  <Button variant="primary" onClick={() => { handleEdit(detailContact); setDetailContact(null); }}>Edit</Button>
+                  <Button variant="secondary" onClick={() => void handleArchive(detailContact.contactId, detailContact.name)} disabled={detailContact.locked || deleting}>Archive</Button>
+                  <Button variant="danger" disabled
+                    title="Complete contact erasure is not yet available">Delete all data — unavailable</Button>
                 </div>
                 <p className="contacts-retention-note">Archive is reversible. Complete deletion must include linked DynamoDB, identity claims, S3 versions and authentication records; it is unavailable until a verified erasure workflow is approved. Financial/legal retention may prohibit deletion.</p>
 
@@ -1808,15 +1807,15 @@ const Customers: React.FC<PageProps> = () => {
           <div className="customer-modal-panel contacts-auth-modal contacts-workspace-form-v2" style={{ width: 760, maxWidth: 'calc(100vw - 32px)', maxHeight: '88dvh', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
             <div className="contacts-modal-head">
               <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Add Customer</h2>
-              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
+              <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={() => setShowModal(false)} />
             </div>
             {renderContactForm(false)}
             {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
             {duplicateContactCard}
             {identityReconciliationCard}
             <div className="contacts-modal-actions">
-              <button onClick={() => setShowModal(false)} className="contacts-secondary-action">Cancel</button>
-              <button onClick={handleCreate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</button>
+              <Button variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
+              <Button variant="primary" onClick={handleCreate} disabled={saving}>{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</Button>
             </div>
           </div>
         </div>
@@ -1828,15 +1827,15 @@ const Customers: React.FC<PageProps> = () => {
           <div className="customer-modal-panel contacts-auth-modal contacts-workspace-form-v2" style={{ width: 760, maxWidth: 'calc(100vw - 32px)', maxHeight: '88dvh', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
             <div className="contacts-modal-head">
               <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Edit Customer</h2>
-              <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
+              <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={() => { setShowEditModal(false); setEditingContact(null); }} />
             </div>
             {renderContactForm(true)}
             {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
             {duplicateContactCard}
             {identityReconciliationCard}
             <div className="contacts-modal-actions">
-              <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} className="contacts-secondary-action">Cancel</button>
-              <button onClick={handleUpdate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</button>
+              <Button variant="secondary" onClick={() => { setShowEditModal(false); setEditingContact(null); }}>Cancel</Button>
+              <Button variant="primary" onClick={handleUpdate} disabled={saving}>{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</Button>
             </div>
           </div>
         </div>
