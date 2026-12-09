@@ -69,7 +69,7 @@ export async function listFlowSubmissions(){return [];}
       await opener.click();
       const dialog=page.getByRole('dialog',{name:'Search workspace',exact:true});
       const search=dialog.getByRole('combobox',{name:'Search workspace records and pages'});
-      const close=dialog.getByRole('button',{name:'Close search'});
+      const close=dialog.getByRole('button',{name:'Close modal'});
       await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Search workspace records and pages');
       const focused=async(el)=>assert.equal(await el.evaluate(n=>n===document.activeElement),true);
       await search.press('Shift+Tab');await focused(close);

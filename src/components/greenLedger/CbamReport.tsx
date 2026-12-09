@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { CBAM_LIMITS_TEXT, CBAM_SCHEMA_VERSION, O3CI_GUIDE, O3CI_PAGE_URL, TEMPLATE_REFERENCE } from '../../lib/greenLedger/cbam';
+import GlTable from './GlTable';
 import type { CbamPack, ChecklistItem } from '../../lib/greenLedger/cbam';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
 
@@ -52,17 +53,11 @@ const CbamReport: React.FC<Props> = ( { pack, headingRef, onDownloadJson, onDown
       <section aria-labelledby="gl-cbam-checklist">
         <h3 id="gl-cbam-checklist">Completeness checklist</h3>
         { groups.map( ( g ) => (
-          <div className="gl-table-wrap" role="region" aria-label={ `${ g } entries` } tabIndex={ 0 } key={ g }>
-            <table className="gl-table">
-              <caption className="gl-sr">{ g }</caption>
-              <thead><tr><th scope="col">{ g }</th><th scope="col">Entry</th><th scope="col">Status</th></tr></thead>
-              <tbody>
-                { pack.items.filter( ( i ) => i.group === g ).map( ( i ) => (
-                  <tr key={ i.id }><th scope="row">{ i.label }</th><td><ValueView item={ i } /></td><td>{ i.status === 'ENTERED' ? 'Entered' : 'UNKNOWN' }</td></tr>
-                ) ) }
-              </tbody>
-            </table>
-          </div>
+          <GlTable key={ g } label={ g } data={ pack.items.filter( ( i ) => i.group === g ) } columns={ [
+            { header: g, rowHeader: true, render: ( i ) => i.label },
+            { header: 'Entry', render: ( i ) => <ValueView item={ i } /> },
+            { header: 'Status', render: ( i ) => i.status === 'ENTERED' ? 'Entered' : 'UNKNOWN' },
+          ] } />
         ) ) }
       </section>
 

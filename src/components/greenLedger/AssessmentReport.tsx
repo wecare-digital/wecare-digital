@@ -5,6 +5,7 @@
  * The same markup is the print view: see the @media print rules in EnergyCalculator.tsx.
  */
 import React from 'react';
+import GlTable from './GlTable';
 import type { Cell, ReportModel, TextRow } from '../../lib/greenLedger/report';
 
 const CellView: React.FC<{ cell: Cell }> = ( { cell } ) => {
@@ -18,16 +19,10 @@ const CellView: React.FC<{ cell: Cell }> = ( { cell } ) => {
 };
 
 const TextTable: React.FC<{ caption: string; rows: TextRow[] }> = ( { caption, rows } ) => (
-  <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label={ caption } tabIndex={ 0 }>
-    <table className="gl-table">
-      <caption className="gl-sr">{ caption }</caption>
-      <tbody>
-        { rows.map( ( r, i ) => (
-          <tr key={ `${ r.label }-${ i }` }><th scope="row">{ r.label }</th><td>{ r.value }</td></tr>
-        ) ) }
-      </tbody>
-    </table>
-  </div>
+  <GlTable label={ caption } hideHeader data={ rows } columns={ [
+    { header: 'Item', rowHeader: true, render: ( r ) => r.label },
+    { header: 'Value', render: ( r ) => r.value },
+  ] } />
 );
 
 interface Props {
@@ -77,16 +72,10 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       <section aria-labelledby="gl-r-summary">
         <h3 id="gl-r-summary">Result summary</h3>
         <p className="gl-headline">{ model.headline }</p>
-        <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="Result summary table" tabIndex={ 0 }>
-          <table className="gl-table">
-            <caption className="gl-sr">Result summary</caption>
-            <tbody>
-              { model.summary.map( ( r, i ) => (
-                <tr key={ `${ r.label }-${ i }` }><th scope="row">{ r.label }</th><td><CellView cell={ r.cell } /></td></tr>
-              ) ) }
-            </tbody>
-          </table>
-        </div>
+        <GlTable label="Result summary" hideHeader data={ model.summary } columns={ [
+          { header: 'Item', rowHeader: true, render: ( r ) => r.label },
+          { header: 'Result', render: ( r ) => <CellView cell={ r.cell } /> },
+        ] } />
       </section>
 
       {/* Inputs as entered */}
@@ -102,14 +91,10 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         { model.lineDetail.map( ( l ) => (
           <div key={ l.title } className="gl-line-detail">
             <h4>{ l.title }</h4>
-            <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label={ `${ l.title } detail table` } tabIndex={ 0 }>
-              <table className="gl-table">
-                <caption className="gl-sr">{ l.title }</caption>
-                <tbody>
-                  { l.rows.map( ( r ) => <tr key={ r.label }><th scope="row">{ r.label }</th><td><CellView cell={ r.cell } /></td></tr> ) }
-                </tbody>
-              </table>
-            </div>
+            <GlTable label={ l.title } hideHeader data={ l.rows } columns={ [
+              { header: 'Item', rowHeader: true, render: ( r ) => r.label },
+              { header: 'Value', render: ( r ) => <CellView cell={ r.cell } /> },
+            ] } />
             { l.warnings.length > 0 ? (
               <ul className="gl-warnings">{ l.warnings.map( ( w ) => <li key={ w }><span aria-hidden="true">⚠ </span>{ w }</li> ) }</ul>
             ) : null }
@@ -145,31 +130,13 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
           <h3 id="gl-r-whatif">What-if table</h3>
           { model.sensitivity.notes.map( ( n ) => <p key={ n }>{ n }</p> ) }
           { model.sensitivity.errors.map( ( n ) => <p key={ n } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { n }</p> ) }
-          <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="What-if table" tabIndex={ 0 }>
-            <table className="gl-table gl-grid-table">
-              <caption className="gl-sr">What-if results by percent change in price and operating hours</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Price change (percent)</th>
-                  <th scope="col">Hours change (percent)</th>
-                  <th scope="col">Net annual saving</th>
-                  <th scope="col">Simple payback</th>
-                  <th scope="col">NPV</th>
-                </tr>
-              </thead>
-              <tbody>
-                { model.sensitivity.rows.map( ( r ) => (
-                  <tr key={ `${ r.tariff_pct }|${ r.hours_pct }` }>
-                    <th scope="row">{ r.tariff_pct }</th>
-                    <td>{ r.hours_pct }</td>
-                    <td><CellView cell={ r.net } /></td>
-                    <td><CellView cell={ r.payback } /></td>
-                    <td><CellView cell={ r.npv } /></td>
-                  </tr>
-                ) ) }
-              </tbody>
-            </table>
-          </div>
+          <GlTable label="What-if results by percent change in price and operating hours" tableClassName="gl-table gl-grid-table" data={ model.sensitivity.rows } columns={ [
+            { header: 'Price change (percent)', rowHeader: true, render: ( r ) => r.tariff_pct },
+            { header: 'Hours change (percent)', render: ( r ) => r.hours_pct },
+            { header: 'Net annual saving', render: ( r ) => <CellView cell={ r.net } /> },
+            { header: 'Simple payback', render: ( r ) => <CellView cell={ r.payback } /> },
+            { header: 'NPV', render: ( r ) => <CellView cell={ r.npv } /> },
+          ] } />
         </section>
       ) : null }
 
@@ -186,23 +153,11 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
           <ul>{ model.inputProblems.map( ( p ) => <li key={ p }>{ p }</li> ) }</ul>
         ) : null }
         { model.missing.length === 0 ? <p>None. Every field needed for these results was entered.</p> : (
-          <div className="gl-table-wrap" data-public-table-region="" role="region" aria-label="Missing data table" tabIndex={ 0 }>
-            <table className="gl-table">
-              <caption className="gl-sr">Missing data</caption>
-              <thead>
-                <tr><th scope="col">Field</th><th scope="col">Results it blocks</th><th scope="col">What to collect</th></tr>
-              </thead>
-              <tbody>
-                { model.missing.map( ( m ) => (
-                  <tr key={ m.field }>
-                    <th scope="row">{ m.label }</th>
-                    <td>{ m.blocks.join( '; ' ) }</td>
-                    <td>{ m.collect }</td>
-                  </tr>
-                ) ) }
-              </tbody>
-            </table>
-          </div>
+          <GlTable label="Missing data" data={ model.missing } columns={ [
+            { header: 'Field', rowHeader: true, render: ( m ) => m.label },
+            { header: 'Results it blocks', render: ( m ) => m.blocks.join( '; ' ) },
+            { header: 'What to collect', render: ( m ) => m.collect },
+          ] } />
         ) }
       </section>
 

@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import { API_BASE } from '../../../config/constants';
 import { authFetch } from '../../../api/client';
 
@@ -275,22 +276,13 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <EmptyState title="No devices registered" description="Devices will appear here once users install the mobile app and grant push notification permissions." compact />
               ) : (
                 <div className="push-table-wrap">
-                  <table className="push-table">
-                    <thead>
-                      <tr><th>Platform</th><th>User</th><th>Token</th><th>Registered</th><th>Action</th></tr>
-                    </thead>
-                    <tbody>
-                      { devices.map( ( d, i ) => (
-                        <tr key={ i }>
-                          <td><span className={ `push-badge ${d.platform}` }>{ d.platform === 'ios' ? 'iOS' : 'Android' }</span></td>
-                          <td style={ { fontSize: 'var(--text-sm)' } }>{ d.userId }</td>
-                          <td style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }>{ d.deviceId }</td>
-                          <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ new Date( d.registeredAt ).toLocaleString() }</td>
-                          <td><button className="push-icon-btn" title="Remove"><TrashIcon /></button></td>
-                        </tr>
-                      ) ) }
-                    </tbody>
-                  </table>
+                  <Table<any> ariaLabel="Registered push devices" keyField="deviceId" data={ devices } columns={ [
+                    { key: 'platform', header: 'Platform', render: d => <span className={ `push-badge ${d.platform}` }>{ d.platform === 'ios' ? 'iOS' : 'Android' }</span> },
+                    { key: 'userId', header: 'User', render: d => <span style={ { fontSize: 'var(--text-sm)' } }>{ d.userId }</span> },
+                    { key: 'deviceId', header: 'Token', render: d => <div style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }>{ d.deviceId }</div> },
+                    { key: 'registeredAt', header: 'Registered', render: d => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ new Date( d.registeredAt ).toLocaleString() }</span> },
+                    { key: 'action', header: 'Action', render: () => <button className="push-icon-btn" title="Remove"><TrashIcon /></button> },
+                  ] } />
                 </div>
               ) }
             </div>
@@ -301,26 +293,17 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             <div className="push-logs">
               <h3 className="push-form-heading">Delivery Logs</h3>
               <div className="push-table-wrap">
-                <table className="push-table">
-                  <thead>
-                    <tr><th>Title</th><th>Platform</th><th>Target</th><th>Sent</th><th>Failed</th><th>Date</th></tr>
-                  </thead>
-                  <tbody>
-                    { logs.map( l => (
-                      <tr key={ l.id }>
-                        <td>
-                          <div style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</div>
-                          <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 } }>{ l.body.length > 60 ? l.body.slice( 0, 60 ) + '...' : l.body }</div>
-                        </td>
-                        <td><span className={ `push-badge ${l.platform}` }>{ l.platform === 'all' ? 'All' : l.platform === 'ios' ? 'iOS' : 'Android' }</span></td>
-                        <td style={ { fontSize: 'var(--text-xs)' } }>{ l.targetType }</td>
-                        <td style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.sent }</td>
-                        <td style={ { fontWeight: 600, color: l.failed > 0 ? '#374151' : 'var(--text-muted)' } }>{ l.failed }</td>
-                        <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ new Date( l.sentAt ).toLocaleString() }</td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                <Table<any> ariaLabel="Push delivery logs" keyField="id" data={ logs } columns={ [
+                    { key: 'title', header: 'Title', render: l => (<>
+                      <div style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</div>
+                      <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 } }>{ l.body.length > 60 ? l.body.slice( 0, 60 ) + '...' : l.body }</div>
+                    </>) },
+                    { key: 'platform', header: 'Platform', render: l => <span className={ `push-badge ${l.platform}` }>{ l.platform === 'all' ? 'All' : l.platform === 'ios' ? 'iOS' : 'Android' }</span> },
+                    { key: 'targetType', header: 'Target', render: l => <span style={ { fontSize: 'var(--text-xs)' } }>{ l.targetType }</span> },
+                    { key: 'sent', header: 'Sent', render: l => <span style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.sent }</span> },
+                    { key: 'failed', header: 'Failed', render: l => <span style={ { fontWeight: 600, color: l.failed > 0 ? '#374151' : 'var(--text-muted)' } }>{ l.failed }</span> },
+                    { key: 'sentAt', header: 'Date', render: l => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ new Date( l.sentAt ).toLocaleString() }</span> },
+                  ] } />
               </div>
             </div>
           ) }

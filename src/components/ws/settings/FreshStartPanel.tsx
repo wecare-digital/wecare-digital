@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { previewFreshStart, applyFreshStart } from '../../../api/client';
 import type { FreshStartPreview, FreshStartResult } from '../../../api/client';
 import { useUserRole } from '../../../hooks/useUserRole';
+import Table from '../../ui/Table';
 
 type Phase = 'idle' | 'loading' | 'preview' | 'applying' | 'done';
 
@@ -79,14 +80,11 @@ const FreshStartPanel: React.FC = () => {
             { preview.protectedCustomerCount === 0 && <li className="fs-muted">No paid customers found. Everything listed below will be deleted.</li> }
           </ul>
 
-          <table className="fs-table">
-            <thead><tr><th>Where</th><th>Keep</th><th>Delete</th></tr></thead>
-            <tbody>
-              { rows.map( ( [ name, v ] ) => (
-                <tr key={ name }><td data-wc-no-translate="true">{ name.replace( 'secure/d/public/', 'files: ' ) }</td><td>{ v.keep }</td><td className={ v.delete ? 'fs-del' : '' }>{ v.delete }</td></tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Fresh start scope" keyField="name" data={ rows.map( ( [ name, v ] ) => ( { name, ...v } ) ) } columns={ [
+              { key: 'name', header: 'Where', render: ( r: any ) => <span data-wc-no-translate="true">{ r.name.replace( 'secure/d/public/', 'files: ' ) }</span> },
+              { key: 'keep', header: 'Keep' },
+              { key: 'delete', header: 'Delete', render: ( r: any ) => <span className={ r.delete ? 'fs-del' : '' }>{ r.delete }</span> },
+            ] } />
           <p className="fs-total">Delete { preview.deleteRowTotal } records and { preview.deleteObjectTotal } files.</p>
           { preview.warning && <p className="fs-err">{ preview.warning }</p> }
 

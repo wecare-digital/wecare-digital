@@ -75,7 +75,8 @@ def test_record_has_version_timestamp_and_identity():
     record = la.build_record(customer_id=OWNER, now=1700000000)
     assert record["customerId"] == OWNER
     for doc_id, version in VERSIONS.items():
-        assert record["documents"][doc_id] == {"version": version, "acceptedAt": 1700000000}
+        assert record["documents"][doc_id] == {"version": version, "acceptedAt": 1700000000,
+                                               "basis": la.BASIS[doc_id]}
     assert la.is_current({la.ATTRIBUTE: record})
     with pytest.raises(ValueError):
         la.build_record(customer_id="", now=1)
@@ -274,3 +275,91 @@ def test_is_current_rejects_acceptance_from_previous_owner():
     record = la.build_record(customer_id="cust-old", now=1_700_000_000)
     assert la.is_current({la.ATTRIBUTE: record, "checkoutCustomerId": "cust-old"})
     assert not la.is_current({la.ATTRIBUTE: record, "checkoutCustomerId": "cust-new"})
+
+
+# ---- consent vs acknowledgement, backward compatibility, version parity, token binding --------
+
+def test_record_distinguishes_terms_agreement_from_privacy_acknowledgement():
+    record = la.build_record(customer_id=OWNER, now=7)
+    assert record["documents"]["terms"]["basis"] == "agreement"
+    assert record["documents"]["privacy"]["basis"] == "acknowledgement"
+
+
+def test_legacy_record_without_basis_stays_current():
+    legacy = {"customerId": OWNER, "acceptedAt": 5, "source": "website_checkout",
+              "documents": {d: {"version": v, "acceptedAt": 5} for d, v in VERSIONS.items()}}
+    assert la.is_current({la.ATTRIBUTE: legacy})
+
+
+def test_versions_match_published_document_dates():
+    for doc_id, const in (("terms", "TERMS_UPDATED"), ("privacy", "PRIVACY_UPDATED")):
+        source = (ROOT / "src" / "content" / "legal" / (doc_id + ".ts")).read_text()
+        match = re.search(const + r" = '([^']+)'", source)
+        assert match and match.group(1) == la.LEGAL_DOCUMENTS[doc_id], doc_id
+
+
+def test_confirmations_optional_but_must_be_both_true_when_sent():
+    la.validate_confirmations(None)
+    la.validate_confirmations({"termsAgreed": True, "privacyAcknowledged": True})
+    for bad in ({"termsAgreed": True}, {"termsAgreed": True, "privacyAcknowledged": False},
+                {"termsAgreed": True, "privacyAcknowledged": "yes"}, "x"):
+        with pytest.raises(la.StaleOrInvalidVersion):
+            la.validate_confirmations(bad)
+
+
+def test_handler_records_basis_and_accepts_confirmations(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, _body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                    "confirmations": {"termsAgreed": True, "privacyAcknowledged": True}})
+    assert status == 200
+    record = table.updates[0]["ExpressionAttributeValues"][":record"]
+    assert record["documents"]["terms"]["basis"] == "agreement"
+    assert record["documents"]["privacy"]["basis"] == "acknowledgement"
+
+
+def test_handler_refuses_partial_confirmations_without_write(handler, monkeypatch):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                   "confirmations": {"termsAgreed": True, "privacyAcknowledged": False}})
+    assert status == 400 and body["error"] == "CONFIRMATIONS_INVALID"
+    assert table.updates == [] and audits == []
+
+
+def test_unauthenticated_request_is_refused_before_any_read_or_write(handler, monkeypatch):
+    table = FakeTable()
+    reads = []
+    monkeypatch.setattr(handler, "_table", lambda name: table)
+    monkeypatch.setattr(handler, "_owned_contact", lambda phone, cid: reads.append((phone, cid)))
+
+    def deny(event):
+        raise handler.customer_auth.CustomerNotAuthenticated()
+
+    monkeypatch.setattr(handler.customer_auth, "authenticate", deny)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 401 and reads == [] and table.updates == []
+
+
+def test_identity_comes_only_from_verified_token(handler, monkeypatch):
+    """The verified identity drives the ownership lookup and the stored customerId."""
+    table = FakeTable()
+    lookups = []
+    session = SimpleNamespace(customer_id=OWNER, phone="+919999999999")
+    monkeypatch.setattr(handler.customer_auth, "authenticate", lambda event: session)
+    monkeypatch.setattr(handler.identity, "normalize_phone_preserving_country", lambda phone: phone)
+
+    def owned(phone, customer_id):
+        lookups.append((phone, customer_id))
+        return {"id": "c", "checkoutCustomerId": customer_id}
+
+    monkeypatch.setattr(handler, "_owned_contact", owned)
+    monkeypatch.setattr(handler, "_table", lambda name: table)
+    monkeypatch.setattr(handler, "record_audit", lambda **kw: "a")
+    status, _ = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 200 and lookups == [("+919999999999", OWNER)]
+    assert table.updates[0]["ExpressionAttributeValues"][":record"]["customerId"] == OWNER
+
+
+def test_contact_owned_by_another_customer_cannot_be_accepted(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, None)  # ownership lookup finds no row for this identity
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 409 and body["error"] == "PROFILE_REQUIRED" and table.updates == []

@@ -10,6 +10,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
+import Modal from '../../ui/Modal';
+import Table from '../../ui/Table';
 import DateField from '../../ui/DateField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
@@ -410,32 +412,52 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           ) : links.length === 0 ? (
             <div style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>No links yet. Create your first short link.</div>
           ) : (
-            <table className="link-table" role="table" aria-label="Short links">
-              <thead>
-                <tr><th>Short URL</th><th>Destination</th><th>Title</th><th>Related</th><th>Status</th><th>Clicks</th><th>Deep Link</th><th>Created</th><th>Actions</th></tr>
-              </thead>
-              <tbody>
-                { links.map( l => {
-                  const lifecycle = resolveLifecycle( l );
-                  const paint = LIFECYCLE_PAINT[ lifecycle ];
+            <Table<ShortLink>
+              ariaLabel="Short links"
+              tableClassName="link-table"
+              keyField="shortCode"
+              data={ links }
+              expandedRowClassName="link-analytics-row"
+              renderExpandedRow={ ( l ) => analyticsCode === l.shortCode && analyticsData ? (
+                <div style={ { background: 'var(--bg-secondary)', padding: 12 } }>
+                  <div style={ { fontSize: 'var(--text-xs)', color: '#374151' } }>
+                          <strong>Recent Clicks ({ ( analyticsData.recentClicks || [] ).length })</strong>
+                          { ( analyticsData.recentClicks || [] ).length === 0 ? <p style={ { color: '#9ca3af' } }>No clicks yet</p> : (
+                            <div style={ { display: 'grid', gap: 4, marginTop: 6 } }>
+                              { ( analyticsData.recentClicks || [] ).slice( 0, 10 ).map( ( c: any, i: number ) => (
+                                <div key={ i } style={ { display: 'flex', gap: 12, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
+                                  <span>{ new Date( c.clickedAt ).toLocaleString() }</span>
+                                  <span>{ c.platform }</span>
+                                  <span>{ c.sourceIp }</span>
+                                </div>
+                              ) ) }
+                            </div>
+                          ) }
+                        </div>
+                </div>
+              ) : null }
+              columns={ [
+                { key: 'shortUrl', header: 'Short URL', render: l => <a href={ l.shortUrl } target="_blank" rel="noopener noreferrer" className="link-short-a">{ l.shortUrl.replace( 'https://', '' ) }</a> },
+                { key: 'originalUrl', header: 'Destination', render: l => <div style={ { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.originalUrl }</div> },
+                { key: 'title', header: 'Title', render: l => <span style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</span> },
+                { key: 'related', header: 'Related', render: l => {
                   const related = ( l.relatedType as RelatedType ) || 'general';
                   return (
-                  <React.Fragment key={ l.shortCode }>
-                    <tr>
-                      <td><a href={ l.shortUrl } target="_blank" rel="noopener noreferrer" className="link-short-a">{ l.shortUrl.replace( 'https://', '' ) }</a></td>
-                      <td style={ { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.originalUrl }</td>
-                      <td style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</td>
-                      <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                        { related === 'general'
-                          ? <span style={ { color: '#9ca3af' } }>General</span>
-                          : <span>{ RELATED_LABEL[ related ] }{ l.relatedId ? <span style={ { color: '#9ca3af' } }> · { l.relatedId }</span> : null }</span> }
-                      </td>
-                      <td><span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: paint.color } }>{ paint.label }</span></td>
-                      <td style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.clicks }</td>
-                      <td>{ l.deepLink ? <span className="link-deep-badge">iOS + Android</span> : <span style={ { color: '#9ca3af', fontSize: 'var(--text-xs)' } }>No</span> }</td>
-                      <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</td>
-                      <td>
-                        <div className="link-actions">
+                    <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
+                      { related === 'general'
+                        ? <span style={ { color: '#9ca3af' } }>General</span>
+                        : <span>{ RELATED_LABEL[ related ] }{ l.relatedId ? <span style={ { color: '#9ca3af' } }> · { l.relatedId }</span> : null }</span> }
+                    </span>
+                  );
+                } },
+                { key: 'status', header: 'Status', render: l => { const paint = LIFECYCLE_PAINT[ resolveLifecycle( l ) ]; return <span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: paint.color } }>{ paint.label }</span>; } },
+                { key: 'clicks', header: 'Clicks', render: l => <span style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.clicks }</span> },
+                { key: 'deepLink', header: 'Deep Link', render: l => l.deepLink ? <span className="link-deep-badge">iOS + Android</span> : <span style={ { color: '#9ca3af', fontSize: 'var(--text-xs)' } }>No</span> },
+                { key: 'createdAt', header: 'Created', render: l => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</span> },
+                { key: 'actions', header: 'Actions', render: l => {
+                  const lifecycle = resolveLifecycle( l );
+                  return (
+                    <div className="link-actions">
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Copied' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Link copied' : copyAction.isFailed( l.shortUrl ) ? 'Copy failed' : 'Copy link' } aria-live="polite">
                             { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
                           </button>
@@ -451,131 +473,101 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                             <button className="link-act-btn danger" data-wc-action="danger" data-wc-action-size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</button>
                           ) }
                         </div>
-                      </td>
-                    </tr>
-                    { analyticsCode === l.shortCode && analyticsData && (
-                      <tr><td colSpan={ 9 } style={ { background: 'var(--bg-secondary)', padding: 12 } }>
-                        <div style={ { fontSize: 'var(--text-xs)', color: '#374151' } }>
-                          <strong>Recent Clicks ({ ( analyticsData.recentClicks || [] ).length })</strong>
-                          { ( analyticsData.recentClicks || [] ).length === 0 ? <p style={ { color: '#9ca3af' } }>No clicks yet</p> : (
-                            <div style={ { display: 'grid', gap: 4, marginTop: 6 } }>
-                              { ( analyticsData.recentClicks || [] ).slice( 0, 10 ).map( ( c: any, i: number ) => (
-                                <div key={ i } style={ { display: 'flex', gap: 12, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                                  <span>{ new Date( c.clickedAt ).toLocaleString() }</span>
-                                  <span>{ c.platform }</span>
-                                  <span>{ c.sourceIp }</span>
-                                </div>
-                              ) ) }
-                            </div>
-                          ) }
-                        </div>
-                      </td></tr>
-                    ) }
-                  </React.Fragment>
                   );
-                } ) }
-              </tbody>
-            </table>
+                } },
+              ] } />
           ) }
         </div>
 
         {/* Create / Edit Modal */ }
         { showForm && (
-          <div className="link-modal-overlay" onClick={ () => { setShowForm( false ); resetForm(); } } role="dialog" aria-modal="true" aria-label={ editingCode ? 'Edit short link' : 'Create short link' }>
-            <div className="link-modal" onClick={ e => e.stopPropagation() }>
-              <div className="link-modal-bar" />
-              <div className="link-modal-header">
-                <h2>{ editingCode ? 'Edit Short Link' : 'Create Short Link' }</h2>
-                <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={ () => { setShowForm( false ); resetForm(); } } />
-              </div>
-              <div className="link-modal-body">
-                { feedback }
+          <Modal isOpen onClose={ () => { setShowForm( false ); resetForm(); } } title={ editingCode ? 'Edit Short Link' : 'Create Short Link' } size="md" footer={ <>
+            <Button variant="ghost" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</Button>
+            <Button variant="primary" onClick={ handleSave } disabled={ creating || editingRetired || !formUrl.trim() }>
+              { creating ? ( editingCode ? 'Saving...' : 'Creating...' ) : ( editingCode ? 'Save Changes' : 'Create Link' ) }
+            </Button>
+          </> }>
+            { feedback }
+            <div className="link-modal-body">
+            <label className="link-label">
+              Destination URL <span style={ { color: '#374151' } }>*</span>
+              <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
+            </label>
+            <label className="link-label">
+              Title
+              <input className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
+            </label>
+            <label className="link-label">
+              Purpose
+              <input className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
+            </label>
+            <div className="link-deep-fields">
+              <label className="link-label">
+                Attach to record
+                <Select layer="overlay" ariaLabel="Attach to record" value={formRelatedType} onChange={value=>setFormRelatedType(value as RelatedType)}
+                  options={RELATED_OPTIONS.map(o=>({value:o.value,label:o.label}))} />
+              </label>
+              { formRelatedType !== 'general' && (
                 <label className="link-label">
-                  Destination URL <span style={ { color: '#374151' } }>*</span>
-                  <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
+                  { RELATED_LABEL[ formRelatedType ] } ID
+                  <input className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
                 </label>
-                <label className="link-label">
-                  Title
-                  <input className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
-                </label>
-                <label className="link-label">
-                  Purpose
-                  <input className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
-                </label>
-                <div className="link-deep-fields">
-                  <label className="link-label">
-                    Attach to record
-                    <Select layer="overlay" ariaLabel="Attach to record" value={formRelatedType} onChange={value=>setFormRelatedType(value as RelatedType)}
-                      options={RELATED_OPTIONS.map(o=>({value:o.value,label:o.label}))} />
-                  </label>
-                  { formRelatedType !== 'general' && (
-                    <label className="link-label">
-                      { RELATED_LABEL[ formRelatedType ] } ID
-                      <input className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
-                    </label>
-                  ) }
-                </div>
-                <label className="link-label">
-                  { editingCode ? 'Short Code' : 'Custom Code (optional)' }
-                  <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
-                    <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
-                    <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
-                    { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
-                  </div>
-                  { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
-                </label>
-
-                <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-                  <input type="checkbox" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
-                  <span>Active (link redirects when enabled)</span>
-                </label>
-
-                <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-                  <input type="checkbox" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
-                  <span>Enable Deep Link (iOS / Android)</span>
-                </label>
-
-                { formDeepLink && (
-                  <div className="link-deep-fields">
-                    <label className="link-label">
-                      iOS App URL
-                      <input className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
-                    </label>
-                    <label className="link-label">
-                      Android App URL
-                      <input className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
-                    </label>
-                  </div>
-                ) }
-
-                { /* THE URL SHORTENER's expiry date, and the one date input an earlier revision
-                     of the plan attributed to `pay/link`. There is no date input anywhere under
-                     src/pages/workspace/pay/, and nothing in that directory is edited by this
-                     batch. SHAPE (a): the wrapping <label className="link-label"> is gone, for
-                     the reason DateField's header gives - a <label> around a text box plus a
-                     trigger button names itself by walking both and double-activates the button
-                     on a click. `.link-label` moves to the field wrapper - it is a global class
-                     in flex-layout.css rather than styled-jsx, so it still applies - which keeps
-                     the 13px type and the column layout the other seven fields have. ISO in, ISO
-                     out, so `formExpiry` reaches handleSave unchanged.
-
-                     layer="overlay" IS REQUIRED, not a precaution. This field is only ever
-                     rendered inside `.link-modal-overlay`, which is position:fixed inset:0 at
-                     `z-index: 9999` (flex-layout.css:329-337), and the Popover portals to
-                     document.body - so at its default 1500 the calendar paints BEHIND both the
-                     veil and the opaque `.link-modal`, hidden rather than merely dimmed, in the
-                     one place this control exists. 10001 clears the overlay and still loses to
-                     the 10002 toast band, which is the ordering design 5.1 picked. */ }
-                <DateField className="link-label" label="Expiry Date (optional)" value={ formExpiry } onChange={ setFormExpiry } layer="overlay" />
-              </div>
-              <div className="link-modal-footer">
-                <button className="link-cancel-btn" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</button>
-                <Button variant="primary" onClick={ handleSave } disabled={ creating || editingRetired || !formUrl.trim() }>
-                  { creating ? ( editingCode ? 'Saving...' : 'Creating...' ) : ( editingCode ? 'Save Changes' : 'Create Link' ) }
-                </Button>
-              </div>
+              ) }
             </div>
-          </div>
+            <label className="link-label">
+              { editingCode ? 'Short Code' : 'Custom Code (optional)' }
+              <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
+                <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
+                <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
+                { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
+              </div>
+              { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
+            </label>
+
+            <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
+              <input type="checkbox" className="wc-check" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
+              <span>Active (link redirects when enabled)</span>
+            </label>
+
+            <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
+              <input type="checkbox" className="wc-check" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
+              <span>Enable Deep Link (iOS / Android)</span>
+            </label>
+
+            { formDeepLink && (
+              <div className="link-deep-fields">
+                <label className="link-label">
+                  iOS App URL
+                  <input className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
+                </label>
+                <label className="link-label">
+                  Android App URL
+                  <input className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
+                </label>
+              </div>
+            ) }
+
+            { /* THE URL SHORTENER's expiry date, and the one date input an earlier revision
+                 of the plan attributed to `pay/link`. There is no date input anywhere under
+                 src/pages/workspace/pay/, and nothing in that directory is edited by this
+                 batch. SHAPE (a): the wrapping <label className="link-label"> is gone, for
+                 the reason DateField's header gives - a <label> around a text box plus a
+                 trigger button names itself by walking both and double-activates the button
+                 on a click. `.link-label` moves to the field wrapper - it is a global class
+                 in flex-layout.css rather than styled-jsx, so it still applies - which keeps
+                 the 13px type and the column layout the other seven fields have. ISO in, ISO
+                 out, so `formExpiry` reaches handleSave unchanged.
+
+                 layer="overlay" IS REQUIRED, not a precaution. This field is only ever
+                 rendered inside `.link-modal-overlay`, which is position:fixed inset:0 at
+                 `z-index: 9999` (flex-layout.css:329-337), and the Popover portals to
+                 document.body - so at its default 1500 the calendar paints BEHIND both the
+                 veil and the opaque `.link-modal`, hidden rather than merely dimmed, in the
+                 one place this control exists. 10001 clears the overlay and still loses to
+                 the 10002 toast band, which is the ordering design 5.1 picked. */ }
+            <DateField className="link-label" label="Expiry Date (optional)" value={ formExpiry } onChange={ setFormExpiry } layer="overlay" />
+            </div>
+          </Modal>
         ) }
 
       </div>

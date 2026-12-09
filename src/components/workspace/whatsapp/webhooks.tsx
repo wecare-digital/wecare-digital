@@ -8,6 +8,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
+import Table from '../../../components/ui/Table';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer, LastSyncIndicator, StatusBadge, useConfirmDanger } from '../../../components/wa';
 
@@ -175,22 +176,10 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
         {/* Available Webhook Fields Reference */ }
         <div>
           <h3 style={ { fontSize: 'var(--text-base)', marginBottom: 12 } }>Available Webhook Fields</h3>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-            <thead>
-              <tr style={ { background: 'var(--bg-secondary)' } }>
-                <th style={ { padding: '8px 12px', textAlign: 'left', borderBottom: '1px solid var(--border)' } }>Field</th>
-                <th style={ { padding: '8px 12px', textAlign: 'left', borderBottom: '1px solid var(--border)' } }>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              { WEBHOOK_FIELDS.map( f => (
-                <tr key={ f.field }>
-                  <td style={ { padding: '8px 12px', borderBottom: '1px solid #f3f4f6', fontFamily: 'monospace', fontWeight: 500 } }>{ f.field }</td>
-                  <td style={ { padding: '8px 12px', borderBottom: '1px solid #f3f4f6', color: '#666' } }>{ f.desc }</td>
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Webhook fields" keyField="field" data={ WEBHOOK_FIELDS } columns={ [
+              { key: 'field', header: 'Field', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontWeight: 500 } }>{ f.field }</span> },
+              { key: 'desc', header: 'Description', render: ( f: any ) => <span style={ { color: '#666' } }>{ f.desc }</span> },
+            ] } />
         </div>
       </div>
     </>

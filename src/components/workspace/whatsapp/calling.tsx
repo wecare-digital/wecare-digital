@@ -14,6 +14,7 @@ import * as api from '../../../api/client';
 import { acquireAudioStream } from '../../../lib/pstn/mediaCapability';
 import { safeHttpHref } from '../../../lib/randomToken';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Table from '../../../components/ui/Table';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -1074,8 +1075,6 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
     border: `1px solid ${status === 'active' || status === 'available' ? 'var(--border)' : status === 'planned' ? 'var(--border)' : 'var(--border)'}`,
   } );
 
-  const thStyle: React.CSSProperties = { padding: '8px 12px', textAlign: 'left', fontWeight: 600, color: '#374151', fontSize: 'var(--text-xs)', whiteSpace: 'nowrap' };
-  const tdStyle: React.CSSProperties = { padding: '8px 12px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' };
 
   const content = (
     <>
@@ -1119,7 +1118,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   Refresh
                 </button>
                 <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
-                  <input type="checkbox" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
+                  <input type="checkbox" className="wc-check" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
                     style={ { width: '16px', height: '16px', accentColor: 'var(--accent)' } } />
                   Auto-pickup
                 </label>
@@ -1473,40 +1472,15 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#9ca3af', textAlign: 'center', padding: '16px' } }>No call logs yet</p>
               ) : (
                 <div style={ { overflowX: 'auto' } }>
-                  <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' } }>
-                    <thead>
-                      <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                        <th style={ thStyle }>Time</th>
-                        <th style={ thStyle }>From</th>
-                        <th style={ thStyle }>BSUID</th>
-                        <th style={ thStyle }>Event</th>
-                        <th style={ thStyle }>Status</th>
-                        <th style={ thStyle }>Reason</th>
-                        <th style={ thStyle }>Duration</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      { callLogs.slice( 0, 20 ).map( ( log: any, i: number ) => (
-                        <tr key={ log.id || i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                          <td style={ { ...tdStyle, whiteSpace: 'nowrap' } }>
-                            { log.createdAt ? new Date( parseFloat( log.createdAt ) * 1000 ).toLocaleString() : '-' }
-                          </td>
-                          <td style={ tdStyle }>{ log.callerName || log.fromNumber || '-' }{ log.callerUsername ? ` (${log.callerUsername})` : '' }</td>
-                          <td style={ { ...tdStyle, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis' } } title={ log.fromBsuid || '' }>{ log.fromBsuid || '-' }</td>
-                          <td style={ tdStyle }>{ log.eventType || '-' }</td>
-                          <td style={ tdStyle }>
-                            <span style={ badge( log.status === 'connected' ? 'active' : log.status === 'ringing' ? 'planned' : 'default' ) }>
-                              { log.status || '-' }
-                            </span>
-                          </td>
-                          <td style={ { ...tdStyle, fontSize: 'var(--text-xs)', color: log.errorCode ? '#374151' : 'var(--text-muted)' } } title={ log.errorCode ? `Meta error ${log.errorCode}` : '' }>
-                            { log.terminateReason || log.errorCode || '-' }
-                          </td>
-                          <td style={ tdStyle }>{ log.duration ? `${log.duration}s` : '-' }</td>
-                        </tr>
-                      ) ) }
-                    </tbody>
-                  </table>
+                  <Table<any> ariaLabel="Call logs" keyField="_k" data={ callLogs.slice( 0, 20 ).map( ( log: any, i: number ) => ( { ...log, _k: log.id || i } ) ) } columns={ [
+                    { key: 'createdAt', header: 'Time', render: ( log: any ) => <span style={ { whiteSpace: 'nowrap' } }>{ log.createdAt ? new Date( parseFloat( log.createdAt ) * 1000 ).toLocaleString() : '-' }</span> },
+                    { key: 'from', header: 'From', render: ( log: any ) => <>{ log.callerName || log.fromNumber || '-' }{ log.callerUsername ? ` (${log.callerUsername})` : '' }</> },
+                    { key: 'fromBsuid', header: 'BSUID', render: ( log: any ) => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block' } } title={ log.fromBsuid || '' }>{ log.fromBsuid || '-' }</span> },
+                    { key: 'eventType', header: 'Event', render: ( log: any ) => log.eventType || '-' },
+                    { key: 'status', header: 'Status', render: ( log: any ) => <span style={ badge( log.status === 'connected' ? 'active' : log.status === 'ringing' ? 'planned' : 'default' ) }>{ log.status || '-' }</span> },
+                    { key: 'reason', header: 'Reason', render: ( log: any ) => <span style={ { fontSize: 'var(--text-xs)', color: log.errorCode ? '#374151' : 'var(--text-muted)' } } title={ log.errorCode ? `Meta error ${log.errorCode}` : '' }>{ log.terminateReason || log.errorCode || '-' }</span> },
+                    { key: 'duration', header: 'Duration', render: ( log: any ) => log.duration ? `${log.duration}s` : '-' },
+                  ] } />
                 </div>
               ) }
             </div>
@@ -1530,28 +1504,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '16px' } }>
               <h4 style={ { margin: '0 0 10px', fontSize: 'var(--text-md)', color: 'var(--text)' } }>Signaling & Media Configurations</h4>
               <div style={ { overflowX: 'auto' } }>
-                <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' } }>
-                  <thead>
-                    <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                      <th style={ thStyle }>Configuration</th>
-                      <th style={ thStyle }>Signaling</th>
-                      <th style={ thStyle }>Transport</th>
-                      <th style={ thStyle }>Media</th>
-                      <th style={ thStyle }>Codec</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    { SIGNAL_CONFIGS.map( ( c, i ) => (
-                      <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                        <td style={ { ...tdStyle, fontWeight: 500, color: 'var(--text)' } }>{ c.config }</td>
-                        <td style={ tdStyle }>{ c.signaling }</td>
-                        <td style={ tdStyle }>{ c.transport }</td>
-                        <td style={ { ...tdStyle, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ c.media }</td>
-                        <td style={ tdStyle }>{ c.codec }</td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                <Table<any> ariaLabel="Signaling configurations" keyField="_k" data={ SIGNAL_CONFIGS.map( ( c, _k ) => ( { ...c, _k } ) ) } columns={ [
+                  { key: 'config', header: 'Configuration', render: c => <span style={ { fontWeight: 500, color: 'var(--text)' } }>{ c.config }</span> },
+                  { key: 'signaling', header: 'Signaling' },
+                  { key: 'transport', header: 'Transport' },
+                  { key: 'media', header: 'Media', render: c => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ c.media }</span> },
+                  { key: 'codec', header: 'Codec' },
+                ] } />
               </div>
               <p style={ { margin: '8px 0 0', fontSize: 'var(--text-xs)', color: '#9ca3af' } }>
                 Note: You can use SDES instead of ICE+DTLS with Graph API + Webhook signaling too.
@@ -1582,16 +1541,10 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '16px' } }>
               <h4 style={ { margin: '0 0 10px', fontSize: 'var(--text-md)', color: 'var(--text)' } }>Limits & Configuration</h4>
               <div style={ { overflowX: 'auto' } }>
-                <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-                  <tbody>
-                    { CALL_LIMITS.map( ( l, i ) => (
-                      <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                        <td style={ { padding: '8px 12px', fontWeight: 500, color: '#374151', whiteSpace: 'nowrap' } }>{ l.limit }</td>
-                        <td style={ { padding: '8px 12px', color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ l.value }</td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                <Table<any> ariaLabel="Call limits" keyField="_k" data={ CALL_LIMITS.map( ( l, _k ) => ( { ...l, _k } ) ) } columns={ [
+                  { key: 'limit', header: 'Limit', render: l => <span style={ { fontWeight: 500, color: '#374151', whiteSpace: 'nowrap' } }>{ l.limit }</span> },
+                  { key: 'value', header: 'Value', render: l => <span style={ { color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ l.value }</span> },
+                ] } />
               </div>
             </div>
 
@@ -1637,24 +1590,11 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '16px' } }>
               <h4 style={ { margin: '0 0 10px', fontSize: 'var(--text-md)', color: 'var(--text)' } }>Changelog (Meta)</h4>
               <div style={ { overflowX: 'auto' } }>
-                <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' } }>
-                  <thead>
-                    <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                      <th style={ { ...thStyle, width: '110px' } }>Date</th>
-                      <th style={ thStyle }>Update</th>
-                      <th style={ thStyle }>Details</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    { CHANGELOG.map( ( c, i ) => (
-                      <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                        <td style={ { ...tdStyle, whiteSpace: 'nowrap', fontWeight: 500, color: '#374151' } }>{ c.date }</td>
-                        <td style={ { ...tdStyle, fontWeight: 500, color: 'var(--text)' } }>{ c.title }</td>
-                        <td style={ tdStyle }>{ c.desc }</td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                <Table<any> ariaLabel="Calling changelog" keyField="_k" data={ CHANGELOG.map( ( c, _k ) => ( { ...c, _k } ) ) } columns={ [
+                  { key: 'date', header: 'Date', width: '110px', render: c => <span style={ { whiteSpace: 'nowrap', fontWeight: 500, color: '#374151' } }>{ c.date }</span> },
+                  { key: 'title', header: 'Update', render: c => <span style={ { fontWeight: 500, color: 'var(--text)' } }>{ c.title }</span> },
+                  { key: 'desc', header: 'Details' },
+                ] } />
               </div>
             </div>
 
@@ -1733,23 +1673,17 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '12px' } }>
               <h4 style={ { margin: '0 0 10px', fontSize: 'var(--text-md)', color: 'var(--text)' } }>Meta Access Token</h4>
               <div style={ { overflowX: 'auto' } }>
-                <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-                  <tbody>
-                    { [
+                <Table<any> ariaLabel="Meta token" keyField="_k" data={ [
                       { label: 'App', value: `${META_TOKEN.appId} (${META_TOKEN.appName})` },
                       { label: 'Secrets Manager', value: META_TOKEN.secretName },
                       { label: 'Token Type', value: META_TOKEN.tokenType },
                       { label: 'Status', value: META_TOKEN.status },
                       { label: 'Scopes', value: META_TOKEN.scopes.join( ', ' ) },
                       { label: 'WABA Access', value: META_TOKEN.wabaAccess.join( ', ' ) },
-                    ].map( ( row, i ) => (
-                      <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                        <td style={ { padding: '8px 12px', fontWeight: 500, color: '#374151', whiteSpace: 'nowrap', width: '140px' } }>{ row.label }</td>
-                        <td style={ { padding: '8px 12px', color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ row.value }</td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+                    ].map( ( r, _k ) => ( { ...r, _k } ) ) } columns={ [
+                  { key: 'label', header: 'Field', width: '140px', render: r => <span style={ { fontWeight: 500, color: '#374151', whiteSpace: 'nowrap' } }>{ r.label }</span> },
+                  { key: 'value', header: 'Value', render: r => <span style={ { color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ r.value }</span> },
+                ] } />
               </div>
             </div>
 
@@ -1876,22 +1810,14 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 No 2,000 messaging limit requirement for test numbers.
               </p>
               <div style={ { overflowX: 'auto' } }>
-                <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-xs)' } }>
-                  <tbody>
-                    <tr style={ { borderBottom: '1px solid var(--border)' } }>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Permission requests</td>
-                      <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>25/day, 100/week (vs 1/day, 2/week prod)</td>
-                    </tr>
-                    <tr style={ { borderBottom: '1px solid var(--border)' } }>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Unanswered → warning</td>
-                      <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>5 consecutive (vs 2 prod)</td>
-                    </tr>
-                    <tr>
-                      <td style={ { padding: '6px 10px', fontWeight: 500, color: '#1a1a1a' } }>Unanswered → revoke</td>
-                      <td style={ { padding: '6px 10px', color: 'var(--accent)', fontFamily: 'monospace' } }>10 consecutive (vs 4 prod)</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <Table<any> ariaLabel="Test mode call permission limits" keyField="_k" data={ [
+                  { a: 'Permission requests', b: '25/day, 100/week (vs 1/day, 2/week prod)' },
+                  { a: 'Unanswered → warning', b: '5 consecutive (vs 2 prod)' },
+                  { a: 'Unanswered → revoke', b: '10 consecutive (vs 4 prod)' },
+                ].map( ( r, _k ) => ( { ...r, _k } ) ) } columns={ [
+                  { key: 'a', header: 'Limit', render: r => <span style={ { fontWeight: 500, color: '#1a1a1a' } }>{ r.a }</span> },
+                  { key: 'b', header: 'Value', render: r => <span style={ { color: 'var(--accent)', fontFamily: 'monospace' } }>{ r.b }</span> },
+                ] } />
               </div>
             </div>
           </div>
@@ -1906,26 +1832,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
               </p>
             </div>
             <div style={ { overflowX: 'auto' } }>
-              <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-                <thead>
-                  <tr style={ { background: 'var(--bg-secondary)', borderBottom: '2px solid var(--border)' } }>
-                    <th style={ { padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: '#374151' } }>Service</th>
-                    <th style={ { padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: '#374151' } }>Resource</th>
-                    <th style={ { padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: '#374151' } }>Purpose</th>
-                    <th style={ { padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: '#374151' } }>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  { AWS_RESOURCES.map( ( r, i ) => (
-                    <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                      <td style={ { padding: '10px 14px', fontWeight: 500, color: 'var(--text)' } }>{ r.service }</td>
-                      <td style={ { padding: '10px 14px', color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)', wordBreak: 'break-all' } }>{ r.resource }</td>
-                      <td style={ { padding: '10px 14px', color: 'var(--text-muted)' } }>{ r.purpose }</td>
-                      <td style={ { padding: '10px 14px' } }><span style={ badge( r.status ) }>{ r.status }</span></td>
-                    </tr>
-                  ) ) }
-                </tbody>
-              </table>
+              <Table<any> ariaLabel="AWS resources" keyField="_k" data={ AWS_RESOURCES.map( ( r, _k ) => ( { ...r, _k } ) ) } columns={ [
+                { key: 'service', header: 'Service', render: r => <span style={ { fontWeight: 500, color: 'var(--text)' } }>{ r.service }</span> },
+                { key: 'resource', header: 'Resource', render: r => <span style={ { color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: 'var(--text-xs)', wordBreak: 'break-all' } }>{ r.resource }</span> },
+                { key: 'purpose', header: 'Purpose', render: r => <span style={ { color: 'var(--text-muted)' } }>{ r.purpose }</span> },
+                { key: 'status', header: 'Status', render: r => <span style={ badge( r.status ) }>{ r.status }</span> },
+              ] } />
             </div>
           </div>
         ) }
@@ -2012,7 +1924,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { display: 'flex', gap: 16 } }>
                     { ( [ 'PCMA', 'PCMU' ] as const ).map( codec => (
                       <label key={ codec } style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                        <input type="checkbox" checked={ audioCodecs.includes( codec ) }
+                        <input type="checkbox" className="wc-check" checked={ audioCodecs.includes( codec ) }
                           onChange={ e => setAudioCodecs( prev => e.target.checked ? [ ...prev, codec ] : prev.filter( x => x !== codec ) ) }
                           style={ { accentColor: 'var(--accent)' } } />
                         <span>G.711 { codec }</span>

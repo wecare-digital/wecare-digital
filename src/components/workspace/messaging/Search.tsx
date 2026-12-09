@@ -69,7 +69,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                 </Link>
                             );
                         } ) }
-                        { contactHits.length === 0 && msgHits.length === 0 && <EmptyState icon="search" title="No matches" compact /> }
+                        { contactHits.length === 0 && msgHits.length === 0 && <EmptyState icon="search" compact title="No matches" /> }
                     </>
                 ) }
             </div>

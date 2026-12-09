@@ -31,7 +31,7 @@ const required = [
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
   ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
   ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
-  ['src/components/greenLedger/AssessmentReport.tsx', 'data-public-table-region=""'],
+  ['src/components/greenLedger/GlTable.tsx', 'appearance="public"'],
   ['src/components/ui/IconButton.tsx', "appearance = 'workspace'"],
   ['src/components/ui/Modal.tsx', "appearance = 'workspace'"],
   ['src/components/ui/Modal.tsx', 'aria-labelledby={titleId}'],

@@ -925,9 +925,13 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
     Recording is idempotent: when the current versions are already accepted nothing is written.
     """
     action = body.get("action")
-    allowed = {"action"} if action == "legalAcceptanceStatus" else {"action", "documents"}
+    allowed = {"action"} if action == "legalAcceptanceStatus" else {"action", "documents", legal_acceptance.CONFIRMATIONS_FIELD}
     if set(body) - allowed:
         return _no_store(cors_response(400, {"error": "UNEXPECTED_FIELD"}, origin))
+    try:
+        legal_acceptance.validate_confirmations(body.get(legal_acceptance.CONFIRMATIONS_FIELD))
+    except legal_acceptance.StaleOrInvalidVersion:
+        return _no_store(cors_response(400, {"error": "CONFIRMATIONS_INVALID"}, origin))
     try:
         phone = identity.normalize_phone_preserving_country(identity_session.phone)
     except identity.InvalidPhoneNumber:

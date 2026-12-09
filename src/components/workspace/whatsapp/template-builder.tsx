@@ -173,7 +173,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                             <Select ariaLabel="Category" value={ category } onChange={ v => setCategory( v ) }
                                 options={ CATEGORY_OPTIONS } style={ selectLayout } />
                             <label style={ { ...lbl, display: 'flex', gap: 6, alignItems: 'center', minHeight: 'var(--tap-min, 44px)' } }>
-                                <input type="checkbox" checked={ isOrderDetails } disabled={ !orderDetailsAllowed }
+                                <input type="checkbox" className="wc-check" checked={ isOrderDetails } disabled={ !orderDetailsAllowed }
                                     aria-describedby="order-details-hint"
                                     onChange={ e => setOrderDetailsChosen( e.target.checked ) } /> Order details message (Review and Pay)
                             </label>
@@ -260,13 +260,13 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                                 </div>
                             ) : ( <>
                                 <label style={ { ...lbl, display: 'flex', gap: 6, alignItems: 'center' } }>
-                                    <input type="checkbox" checked={ offerEnabled } onChange={ e => setOfferEnabled( e.target.checked ) } /> Add a limited-time offer
+                                    <input type="checkbox" className="wc-check" checked={ offerEnabled } onChange={ e => setOfferEnabled( e.target.checked ) } /> Add a limited-time offer
                                 </label>
                                 { offerEnabled && ( <div style={ { marginTop: 8 } }>
                                     <label style={ lbl }>Offer text ({ offerText.length }/{ LTO_TEXT_MAX })</label>
                                     <input style={ inp } value={ offerText } onChange={ e => setOfferText( e.target.value ) } placeholder="Expiring offer!" />
                                     <label style={ { ...lbl, display: 'flex', gap: 6, alignItems: 'center' } }>
-                                        <input type="checkbox" checked={ offerHasExpiration } onChange={ e => setOfferHasExpiration( e.target.checked ) } /> Show a countdown (has_expiration)
+                                        <input type="checkbox" className="wc-check" checked={ offerHasExpiration } onChange={ e => setOfferHasExpiration( e.target.checked ) } /> Show a countdown (has_expiration)
                                     </label>
                                     <div style={ { fontSize: 'var(--text-xs)', color: '#888', marginTop: 10, lineHeight: 1.5 } }>
                                         The header must be an IMAGE or VIDEO, and the template needs both a COPY_CODE and a URL button.
@@ -284,7 +284,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                     { step === 6 && !isOrderDetails && (
                         <div>
                             <label style={ { ...lbl, display: 'flex', gap: 6, alignItems: 'center' } }>
-                                <input type="checkbox" checked={ flowEnabled } onChange={ e => setFlowEnabled( e.target.checked ) } /> Add a Flow button
+                                <input type="checkbox" className="wc-check" checked={ flowEnabled } onChange={ e => setFlowEnabled( e.target.checked ) } /> Add a Flow button
                             </label>
                             { flowEnabled && ( <div style={ { marginTop: 8 } }>
                                 <label style={ lbl }>Flow name</label>

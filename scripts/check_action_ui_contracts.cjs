@@ -111,7 +111,7 @@ for (const [name, pattern] of Object.entries({
   'Orders action cell shares row alignment': /cellClassName: 'ord-td ord-invoice-cell'/,
   'Orders table uses shared Table and Pagination': /<Table<TableRow>[\s\S]*appearance="public"[\s\S]*<Pagination currentPage=/,
   'Orders table keeps four columns': /header: 'Order #'[\s\S]*header: 'Amount'[\s\S]*header: 'Status'[\s\S]*header: 'Actions'/,
-  'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search orders")/,
+  'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search (?:loaded )?orders")/,
   'Orders heading': />Your orders<\/h2>/,
   'Orders row contents are vertically centered': /(?::global\(\.ord-td\)|\.ord-td)\s*\{[^}]*\bvertical-align:\s*middle\b/,
   'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
