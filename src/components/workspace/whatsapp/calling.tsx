@@ -1789,7 +1789,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                           padding: '4px 8px', minWidth: '44px', minHeight: '44px', borderRadius: '4px', fontSize: 'var(--text-xs)', cursor: 'pointer',
                         } }
                       >
-                        { copy.isCopied( step.code! ) ? 'Copied' : copy.isFailed( step.code! ) ? 'Copy failed' : 'Copy' }
+                        { copy.isCopied( step.code! ) ? 'Done.' : copy.isFailed( step.code! ) ? "Couldn't complete. Try again." : 'Copy' }
                       </button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>

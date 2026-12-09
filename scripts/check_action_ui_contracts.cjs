@@ -111,7 +111,7 @@ for (const [name, pattern] of Object.entries({
   'Orders action cell shares row alignment': /cellClassName: 'ord-td ord-invoice-cell'/,
   'Orders table uses shared Table and Pagination': /<Table<TableRow>[\s\S]*appearance="public"[\s\S]*<Pagination currentPage=/,
   'Orders table keeps four columns': /header: 'Order #'[\s\S]*header: 'Amount'[\s\S]*header: 'Status'[\s\S]*header: 'Actions'/,
-  'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search (?:loaded )?orders")/,
+  'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search(?: loaded orders| orders)?")/,
   'Orders heading': />Your orders<\/h2>/,
   'Orders row contents are vertically centered': /(?::global\(\.ord-td\)|\.ord-td)\s*\{[^}]*\bvertical-align:\s*middle\b/,
   'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
@@ -166,8 +166,8 @@ assert.doesNotMatch(vaultPage,
   'No floating toast calls or toast-mode notices are allowed on the Vault page');
 assert.doesNotMatch(vaultPage, /\bPublicNotice\b|<[^>]+\brole=["'](?:status|alert)["']|\baria-live\s*=/,
   'Use only the shared V7 feedback or V11 loading primitives; do not restore legacy inline notices or custom live regions');
-assert.match(vaultPage, /<ContextualFeedback kind="retry" type="error" title="Could not check access" subtitle=\{ error \}/, 'A failed lookup exposes the safe retry reason');
-assert.match(vaultPage, /feedback\?\.kind === 'error' && working !== file\.fileId[\s\S]*?<ContextualFeedback kind="retry" type="error"[\s\S]*?subtitle=\{ feedback\.message \}/, 'Owner-verified failed actions expose their existing safe messages visibly');
+assert.match(vaultPage, /<ContextualFeedback kind="retry" type="error" title=\{ error \}/, 'A failed lookup exposes the safe retry reason');
+assert.match(vaultPage, /feedback\?\.kind === 'error' && working !== file\.fileId[\s\S]*?<ContextualFeedback kind="retry" type="error"[\s\S]*?title=\{ feedback\.message \}/, 'Owner-verified failed actions expose their existing safe messages visibly');
 for (const retiredSelector of [
   'sf-state-note', 'sf-confirming-note', 'sf-payment-note', 'sf-file-status-row',
   'sf-status-chip', 'sf-file-error',
@@ -183,7 +183,7 @@ assert.doesNotMatch(vaultPage, /\bhandleVaultPayment\b|\brequestVaultPayment\b|P
   'Vault must not restore the retired website WhatsApp payment action');
 assert.match(vaultPage, /state === 'UNPAID'[\s\S]*?handleWebsiteCheckout/,
   'Only an unpaid file may enter website checkout');
-assert.match(vaultPage, /state === 'PAID_UNVERIFIED' \? \([\s\S]*?<ContextualFeedback kind="processing" title=\{ fileStatusLabel\( state \) \}[\s\S]*?subtitle="Payment recorded\. Confirming access\. No additional payment is needed\." \/>[\s\S]*?state === 'UNPAID'/,
+assert.match(vaultPage, /state === 'PAID_UNVERIFIED' \? \([\s\S]*?disabled aria-label="Payment recorded\. Confirming access\. No additional payment is needed\."[\s\S]*?state === 'UNPAID'/,
   'Pending paid access presents only shared progress, not a payment action');
 assert.match(vaultPage, /fileStatusLabel\( state \)/,
   'Vault must preserve a factual paid/unpaid state in control labels');
@@ -236,7 +236,7 @@ const vaultChrome = read('src/components/public/CustomerVaultChrome.tsx');
 assert.match(vaultPage, /if \( stage === 'loading' && !error \) return null;/,
   'Vault identity restoration, ownership lookup and redirects must remain silent');
 assert.match(vaultPage, /stage !== 'files' \) return;\s*let active = true;\s*void fetchServicePrices/, 'Price lookup follows owner verification');
-assert.match(vaultPage, /pricingLoading \? <DataLoading label="Checking current price…" \/>/, 'Verified unpaid file shows actual price-loading progress');
+assert.doesNotMatch(vaultPage, /Checking current price|Checking price/, 'No added price-loading wording');
 assert.match(vaultPage, /disabled=\{ pricingLoading \|\| vaultLinePrice === null \}/, 'Never offer checkout before verified pricing is available');
 assert.match(vaultPage, /<CustomerVaultChrome>[\s\S]*<RotatingHero/,
   'Vault customer UI must reuse the isolated shared chrome');
@@ -539,7 +539,7 @@ assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/,
 // Shared foundations must own all known public audit surfaces, not just their CSS.
 const contact = read('src/components/ContactLocation.tsx');
 assert.match(contact, /<ContextualFeedback kind="processing" title="Loading map…" \/>/, 'Map loading uses shared feedback');
-assert.match(contact, /<ContextualFeedback kind="info" title="Interactive map unavailable"/, 'Map fallback uses shared feedback');
+assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
 const greenFields = read('src/components/greenLedger/FormFields.tsx');
 assert.equal((greenFields.match(/<summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm"/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
 for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
@@ -548,3 +548,13 @@ for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/
 const actionTypeCss = read('src/styles/public-button-theme.css');
 assert.match(actionTypeCss, /--wc-action-type:var\(--public-cta-font-size\)/, 'Default action typography inherits the public role token');
 assert.match(actionTypeCss, /--wc-action-type:var\(--public-mobile-cta-font-size\)/, 'Mobile actions inherit the responsive role token');
+// Added-wording audit (docs/audit/2026-12-added-wording-audit.md): migrated surfaces keep original
+// messages; shared feedback adds glyph and state only.
+for (const [file, banned] of [
+  ['src/components/ui/ContextualFeedback.tsx', /Saved successfully|Processing request|Retry request|Action required|Copy order number|Dismiss action feedback|'Copy failed'/],
+  ['src/components/orders/OrdersPage.tsx', /Search loaded orders|loaded orders/],
+  ['src/components/ContactLocation.tsx', /Interactive map unavailable|You can retry the interactive map/],
+  ['src/components/BlogIndexView.tsx', /subtitle=/],
+  ['src/hooks/useContextualFeedback.ts', /Request sent|Verification pending|Correction required/],
+  ['src/hooks/useInlineNotice.tsx', /Check and retry|Action required/],
+]) assert.doesNotMatch(read(file), banned, 'Added wording must stay removed: ' + file);

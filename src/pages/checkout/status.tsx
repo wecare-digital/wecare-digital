@@ -302,7 +302,7 @@ export default function CheckoutStatus (): React.ReactElement {
       >
         <section className="co-card unified-checkout-container public-auth-task-container" aria-label="Checkout">
           <ContextualFeedback kind={ view === 'paid' ? 'saved' : view === 'failed' || view === 'unavailable' ? 'retry' : 'processing' }
-            title={ copy.title } subtitle={ copy.note || 'Payment verified' } />
+            title={ copy.title } subtitle={ copy.note } />
 
           { view === 'paid' && (
             <dl className="co-facts">

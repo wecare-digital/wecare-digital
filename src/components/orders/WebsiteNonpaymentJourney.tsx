@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Checkbox from '../ui/Checkbox';
-import LegalAcceptanceStep, { PrivacyNotice } from '../LegalAcceptanceStep';
+import LegalAcceptanceStep from '../LegalAcceptanceStep';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
@@ -82,7 +82,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       // The gate precedes every write, so nothing was recorded. Show the acceptance step and
       // let the customer resubmit the same details afterwards.
       if ( response.status === 409 && data?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
-        setPhase( 'legal' ); setNotice( 'Review and accept the Terms and Privacy Policy to continue.' ); return;
+        setPhase( 'legal' ); setNotice( '' ); return;
       }
       // A definite validation refusal precedes every write. Other failures can
       // be ambiguous: retain the click key and immutable input for a safe retry.
@@ -107,13 +107,12 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( phase === 'legal' ) return <div className="osf-fields">
     { notice && <p className="osf-notice" role="status">{ notice }</p> }
     <LegalAcceptanceStep accessToken={ token }
-      onAccepted={ () => { setPhase( 'edit' ); setNotice( 'Terms and Privacy accepted. Submit again to continue.' ); } }
+      onAccepted={ () => { setPhase( 'edit' ); setNotice( '' ); } }
       onSessionExpired={ () => { setPhase( 'edit' ); expired.current(); } }
       onCancel={ () => { setPhase( 'edit' ); setNotice( '' ); } } />
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
   return <form className="osf-fields" onSubmit={ submit }>
-    <PrivacyNotice purpose="request" />
     { track ? <p className="osf-copy">Add any tracking reference or delivery details you have.</p>
       : referral ? <fieldset className="osf-fields" disabled={ locked }>
         <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>

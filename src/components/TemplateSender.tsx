@@ -881,7 +881,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
     <div className="template-sender">
       <div className="sender-header">
         <h3>Send Template Message</h3>
-        <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close template sender" onClick={ onClose } />
+        <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close" onClick={ onClose } />
       </div>
 
       <div className="sender-body">
@@ -933,7 +933,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   <div className="bulk-count">
                     ✓ { bulkRecipients.length } recipient{ bulkRecipients.length > 1 ? 's' : '' } loaded
                     { bulkHasParams && <span className="bulk-pers"> · per-row variables detected</span> }
-                    <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear recipient list" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } } />
+                    <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } } />
                   </div>
                 ) }
                 { bulkProgress && (
@@ -1095,7 +1095,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                 { headerMedia && (
                   <div className="header-media-status">
                     ✓ { headerMedia.startsWith( 'http' ) ? 'Using link' : `Attached: ${headerFilename || 'file'}` }
-                    { !selectedTemplate.fixedHeaderMedia && <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear header media" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } } /> }
+                    { !selectedTemplate.fixedHeaderMedia && <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } } /> }
                   </div>
                 ) }
               </div>

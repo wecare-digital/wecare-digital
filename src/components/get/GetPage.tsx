@@ -38,7 +38,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Button from '../ui/Button';
 import ContextualFeedback from '../ui/ContextualFeedback';
-import DataLoading from '../ui/DataLoading';
 import Link from 'next/link';
 import SEO from '../SEO';
 import RotatingHero from '../RotatingHero';
@@ -536,7 +535,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                     </div>
                     { stage === 'loading' && error && (
                         <div className="sf-load-error">
-                            <ContextualFeedback kind="retry" type="error" title="Could not check access" subtitle={ error } />
+                            <ContextualFeedback kind="retry" type="error" title={ error } />
                             <Button variant="secondary" icon="refresh" className="sf-file-action-button sf-secondary-btn"
                                 onClick={ () => { window.location.reload(); } }>Try again</Button>
                         </div>
@@ -589,12 +588,11 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                         icon={ feedback?.source === 'download' && feedback.kind === 'error' ? 'refresh' : 'download' }
                                                         onClick={ () => { void handleDownload( file ); } }
                                                         loading={ working === file.fileId }
-                                                        ariaLabel={ working === file.fileId ? 'Preparing download'
-                                                            : feedback?.source === 'download' && feedback.kind === 'error'
-                                                                ? 'Retry download'
-                                                                : state === 'READY'
-                                                                    ? 'Download file. Payment verified. Your 24-hour access begins with your first download.'
-                                                                    : 'Download file' }
+                                                        ariaLabel={ feedback?.source === 'download' && feedback.kind === 'error'
+                                                            ? feedback.message + ' Retry download.'
+                                                            : state === 'READY'
+                                                                ? 'Payment verified. Your 24-hour access begins with your first download. Download file.'
+                                                                : 'Download file' }
                                                     >
                                                         { working === file.fileId ? 'Preparing…'
                                                             : feedback?.source === 'download' && feedback.kind === 'error'
@@ -612,8 +610,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                             </div>
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
-                                                <ContextualFeedback kind="processing" title={ fileStatusLabel( state ) }
-                                                    subtitle="Payment recorded. Confirming access. No additional payment is needed." />
+                                                <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary" data-wc-action-arrow=""
+                                                    disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
+                                                    { fileStatusLabel( state ) }
+                                                </button>
                                             </div>
                                         ) : state === 'UNPAID' ? (
                                             <>
@@ -621,7 +621,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                         <p className="sf-payment-lead">
                                                             Unlock this private file for 24 hours.
                                                         </p>
-                                                        { pricingLoading ? <DataLoading label="Checking current price…" />
+                                                        { pricingLoading ? null
                                                             : <p className="sf-payment-total">
                                                                 { payablePrice !== null
                                                                     ? 'Estimated total: ₹' + rupeesFromPaise( payablePrice )
@@ -639,9 +639,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 loading={ working === file.fileId }
                                                                 disabled={ pricingLoading || vaultLinePrice === null }>
                                                                 { working === file.fileId ? 'Preparing cart…'
-                                                                    : pricingLoading ? 'Checking price…'
-                                                                        : payablePrice === null ? 'Price unavailable'
-                                                                            : 'Continue to checkout' }
+                                                                    : !pricingLoading && payablePrice === null ? 'Price unavailable'
+                                                                        : 'Continue to checkout' }
                                                             </Button>
                                                         </div>
                                                     </div>
@@ -652,8 +651,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                 || ( state === 'UNPAID' && feedback.source === 'website' ) ) && (
                                             <div className="sf-action-feedback">
                                                 <ContextualFeedback kind="retry" type="error"
-                                                    title={ feedback.source === 'download' ? 'Download unavailable' : 'Checkout unavailable' }
-                                                    subtitle={ feedback.message } />
+                                                    title={ feedback.message } />
                                             </div>
                                         ) }
                                     </div>

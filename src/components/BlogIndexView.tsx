@@ -147,8 +147,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
             { ( searching && indexState === 'loading' || indexState === 'failed' ) &&
               <div className="blog-search-status">
                 { indexState === 'loading'
-                  ? <ContextualFeedback kind="processing" title="Searching available posts" subtitle="Loading the full archive" />
-                  : <><ContextualFeedback kind="retry" title="The full archive is unavailable" subtitle="You can still browse the available posts." />
+                  ? <ContextualFeedback kind="processing" title="Searching available posts while the archive loads…" />
+                  : <><ContextualFeedback kind="retry" title="The full archive is unavailable. You can still browse the available posts." />
                     <Button variant="secondary" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button></> }
               </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }

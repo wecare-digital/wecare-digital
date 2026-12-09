@@ -281,7 +281,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
       type="button"
       onClick={ handleCopy }
       aria-label={ `Copy full order ID ${id}` }
-      title={ copy.isFailed( id ) ? `Copy failed. Select the order ID to copy it: ${id}` : `Copy order ID: ${id}` }
+      title={ `Copy order ID: ${id}` }
       style={ {
         fontFamily: 'monospace', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)',
         cursor: 'pointer', border: 0, borderBottom: '1px dashed #9ca3af',
@@ -289,10 +289,10 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
         whiteSpace: 'nowrap',
       } }
     >
-      { copy.isCopied( id ) ? 'Copied' : display }
+      { copy.isCopied( id ) ? 'Done.' : display }
     </button>
     <CopyAnnouncer copied={ copy.isCopied( id ) } failed={ copy.isFailed( id ) } />
-    { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Copy failed</small> }
+    { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Couldn&apos;t complete. Try again.</small> }
     </>
   );
 }
@@ -372,7 +372,6 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
         api.getTrackingData( order.orderId ).catch( () => null ),
       ] );
       setSubmissions( subs );
-      if ( !tracking ) toast.warning( 'Could not load documents and status history for this order. Reopen it to retry.' );
       if ( tracking?.order ) setSelectedOrder( tracking.order );
       setDetailDocs( tracking?.documents || [] );
       setDetailHistory( tracking?.statusHistory || [] );

@@ -598,7 +598,7 @@ const ContactLocation: React.FC = () => {
           <div className="cl-map-actions">
             { mapStatus === 'loading' && <ContextualFeedback kind="processing" title="Loading map…" /> }
             { mapStatus === 'failed' && <>
-              <ContextualFeedback kind="info" title="Interactive map unavailable" subtitle="Trying the basic map. You can retry the interactive map." />
+              <ContextualFeedback kind="info" title="Map could not load. Trying the basic map." />
               <Button variant="secondary" icon="refresh" className="cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</Button>
             </> }
           </div>

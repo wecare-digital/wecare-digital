@@ -494,7 +494,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   return (
     <div className="sr-journey">
       { gatewayFailed && <p ref={ gatewayAlertRef } className="sr-journey-alert" role="alert" aria-live="assertive">
-        Payment could not be started. Check your connection and try again. You have not been charged.
+        Couldn&apos;t complete. Try again.
       </p> }
       { ready ? <>
         <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote } savedPickupAddress={ savedPickup?.token === accessToken ? savedPickup.address : '' }

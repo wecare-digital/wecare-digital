@@ -147,7 +147,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                         </div>
 
                         <div style={ { marginTop: 20, display: 'flex', gap: 10, alignItems: 'center' } }>
-                            <Button variant="primary" size="md" onClick={ apply } loading={ saving } status={ applyStatus.status } statusLabels={ { processing: 'Applying', done: 'Applied', failed: 'Not applied' } }>Apply to APIs</Button>
+                            <Button variant="primary" size="md" onClick={ apply } loading={ saving } status={ applyStatus.status }>Apply to APIs</Button>
                             <Button variant="ghost" size="md" onClick={ load } disabled={ saving }>Reload</Button>
                         </div>
                     </>

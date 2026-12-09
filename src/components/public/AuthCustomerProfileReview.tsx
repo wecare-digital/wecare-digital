@@ -3,7 +3,6 @@ import CheckoutProfile, { checkoutDetailsComplete, type CheckoutProfileValue } f
 import { clearSession, getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import PublicNotice from './PublicNotice';
-import { PrivacyNotice } from '../LegalAcceptanceStep';
 import DataLoading from '../ui/DataLoading';
 import { isOrderHistoryDestination } from '../../lib/customerMenuDestination';
 
@@ -70,7 +69,6 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
     <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
   </>;
   return <>
-    <PrivacyNotice purpose="account" />
     <CheckoutProfile key={ revision } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"
       requireAllDetails patchOptionalDetails regionLabel="Customer details" saveLabel="Save & continue"
       onSessionExpired={ () => setState( { kind: 'expired' } ) }

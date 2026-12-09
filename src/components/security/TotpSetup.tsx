@@ -347,7 +347,7 @@ const TotpSetup: React.FC = () => {
           <button className="ts-pill" type="button" data-public-ui
             aria-live="polite"
             onClick={ () => void copySecret() }>
-            { copyAction.isCopied( secret ) ? 'Copied' : 'Copy key' }
+            { copyAction.isCopied( secret ) ? 'Done.' : 'Copy key' }
           </button>
 
           <label className="ts-label ts-label-field" htmlFor="ts-code">

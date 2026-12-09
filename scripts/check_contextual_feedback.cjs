@@ -70,6 +70,7 @@ function load(file, rt, clock, extra = {}) {
   const req = (n) => {
     if (n === 'react') return rt.react;
     if (extra[n]) return extra[n];
+    if (n === '../lib/publicActionNotices') return load('src/lib/publicActionNotices.ts', rt, clock);
     throw new Error('Unexpected import ' + n + ' in ' + file);
   };
   vm.runInNewContext(code, { module: mod, exports: mod.exports, require: req, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, navigator: extra.navigator, Object, Promise, Error }, { filename: file });

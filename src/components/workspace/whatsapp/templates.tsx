@@ -695,7 +695,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 </div>
               </>
             ) : (
-              <EmptyState icon="message" title={ analyticsError ? 'Template analytics unavailable' : 'No analytics data available' } description={ analyticsError ? 'No statistics are shown until real data is available.' : undefined } tone={ analyticsError ? 'error' : 'default' } compact />
+              <EmptyState icon="message" title={ analyticsError ? 'Template analytics unavailable. No statistics are shown until real data is available.' : 'No analytics data available' } tone={ analyticsError ? 'error' : 'default' } compact />
             ) }
           </div>
         ) }

@@ -458,7 +458,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   const lifecycle = resolveLifecycle( l );
                   return (
                     <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Copied' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Link copied' : copyAction.isFailed( l.shortUrl ) ? 'Copy failed' : 'Copy link' } aria-live="polite">
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : copyAction.isFailed( l.shortUrl ) ? "Couldn't complete. Try again." : 'Copy link' } aria-live="polite">
                             { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
                           </button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>

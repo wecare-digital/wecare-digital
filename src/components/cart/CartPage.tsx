@@ -16,7 +16,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import RotatingHero from '../RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutProfile, { checkoutDetailsComplete } from '../CheckoutProfile';
-import LegalAcceptanceStep, { PrivacyNotice } from '../LegalAcceptanceStep';
+import LegalAcceptanceStep from '../LegalAcceptanceStep';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
@@ -1302,7 +1302,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setCheckoutAccessToken( session.accessToken );
       setShowProfile( false );
       setShowLegal( true );
-      setNotice( { kind: 'quiet', message: 'Review and accept the Terms and Privacy Policy to continue.' } );
+      setNotice( { kind: 'none' } );
       return;
     }
 
@@ -1983,7 +1983,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               { showLegal && checkoutAccessToken && !showProfile && (
                 <LegalAcceptanceStep
                   accessToken={ checkoutAccessToken }
-                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'quiet', message: 'Terms and Privacy accepted. Choose Checkout to continue.' } ); } }
+                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'none' } ); } }
                   onSessionExpired={ () => { setShowLegal( false ); try { clearSession(); } catch { /* sign-in remains available */ } window.location.assign( SIGN_IN_PATH ); } }
                   onCancel={ () => setShowLegal( false ) }
                 />
@@ -1991,7 +1991,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
               { profileArrivalChecked && showProfile && checkoutAccessToken && (
                 <>
-                <PrivacyNotice />
                 <CheckoutProfile
                   /* `initial` is read ONCE at mount, so the editor is keyed on the mode: an
                      affordance that changes the mode gets a FRESH editor prefilled from the

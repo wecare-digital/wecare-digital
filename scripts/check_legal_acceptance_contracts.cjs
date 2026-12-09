@@ -28,13 +28,13 @@ assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the
 
 const cart = read('src/components/cart/CartPage.tsx');
 assert.ok(cart.includes("'LEGAL_ACCEPTANCE_REQUIRED'") && cart.includes('<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
-assert.ok(cart.includes('<PrivacyNotice />'), 'Privacy notice precedes profile data collection');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
 assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');
 assert.match(acceptance, /if \( !checked \|\| busy \) return;/, 'Acceptance request must follow both confirmations');
-assert.match(acceptance, /I agree to the Terms\./, 'Terms agreement is explicit');
-assert.match(acceptance, /I acknowledge the Privacy Policy\./, 'Privacy acknowledgement is distinct from consent');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx']) {
-  assert.ok(read(surface).includes('<PrivacyNotice purpose="account" />'), 'Privacy notice before account collection: ' + surface);
+assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
+assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
+assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');
+for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx']) {
+  assert.ok(!read(surface).includes('PrivacyNotice'), 'No added privacy-notice paragraph: ' + surface);
 }
 console.log('Legal acceptance and Orders view gate contracts passed.');

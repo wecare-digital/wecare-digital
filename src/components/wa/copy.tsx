@@ -16,7 +16,7 @@ export const CopyToClipboardButton: React.FC<{
     <span style={{display:'inline-flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
       <Button size={size} icon="copy" variant="secondary" onClick={() => { void copy(text); }}
         status={copy.isCopied(text) ? 'done' : copy.isFailed(text) ? 'failed' : 'idle'}
-        statusLabels={{done:'Copied',failed:'Copy failed'}}>{label}</Button>
+        >{label}</Button>
       <CopyAnnouncer copied={copy.isCopied(text)} failed={copy.isFailed(text)} />
     </span>
   );
