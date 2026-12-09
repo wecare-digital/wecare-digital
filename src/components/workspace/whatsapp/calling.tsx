@@ -1850,6 +1850,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <button
                         type="button"
                         aria-label="Copy calling example code"
+                        aria-live="polite"
                         onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
                         style={ {
                           position: 'absolute', top: '8px', right: '8px',
@@ -1857,7 +1858,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                           padding: '4px 8px', minWidth: '44px', minHeight: '44px', borderRadius: '4px', fontSize: 'var(--text-xs)', cursor: 'pointer',
                         } }
                       >
-                        Copy
+                        { copy.isCopied( step.code! ) ? 'Copied' : copy.failed ? 'Copy failed' : 'Copy' }
                       </button>
                     </div>
                   </div>

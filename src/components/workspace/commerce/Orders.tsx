@@ -275,6 +275,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
     <button
       type="button"
       onClick={ handleCopy }
+      aria-live="polite"
       aria-label={ `Copy full order ID ${id}` }
       title={ `Copy order ID: ${id}` }
       style={ {
@@ -284,7 +285,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
         whiteSpace: 'nowrap',
       } }
     >
-      { display }
+      { copy.isCopied( id ) ? 'Copied' : copy.failed ? 'Copy failed' : display }
     </button>
   );
 }

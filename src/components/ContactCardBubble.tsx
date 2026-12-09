@@ -74,6 +74,7 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
               <button
                 type="button"
                 onClick={ () => { void copy( p.phone as string ); } }
+                aria-live="polite"
                 title={ `Copy ${p.phone}` }
                 aria-label={ `Copy phone number ${p.phone}` }
                 style={ {
@@ -86,7 +87,7 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
                   cursor: 'pointer',
                 } }
               >
-                Copy
+                { copy.isCopied( p.phone as string ) ? 'Copied' : copy.failed ? 'Copy failed' : 'Copy' }
               </button>
             </div>
           ) ) }

@@ -258,7 +258,8 @@ assert.doesNotMatch(vaultChrome, /(?:targetFileId|router\.query|fileParam|window
   'Shared public actions must not read or publish private file identifiers');
 
 assert.match(workspaceAdapter, /actions\.show\(type, message\)/, 'Workspace must use shared validated host');
-assert.match(copyHook, /await navigator\.clipboard\.writeText\(value\)/, 'Copy success must await the clipboard');
+assert.match(copyHook, /await navigator\.clipboard\.writeText\( ?value ?\)/, 'Copy success must await the clipboard');
+assert.doesNotMatch(copyHook, /useOptionalPublicToast|useOptionalToastContext|showToast/, 'Copy feedback is contextual, never a floating toast');
 assert.match(provider, /const duration = \(type === 'error' \|\| type === 'warning'\) \? 0/, 'Errors and warnings must be persistent');
 
 // Execute the ACTUAL shipped TypeScript policies in isolation. Not a duplicate

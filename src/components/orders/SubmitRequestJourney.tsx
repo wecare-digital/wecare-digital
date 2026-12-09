@@ -1,6 +1,5 @@
 import Router from 'next/router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { usePublicToast } from '../public/PublicToastProvider';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure } from '../../lib/razorpayCheckout';
 import { colors } from '../../lib/design-tokens';
 import { LOGO_URL } from '../../lib/schema';
@@ -109,9 +108,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const verifyingRef = useRef( false );
   const callbackRunning = useRef( false );
   const reconcileQueued = useRef( false );
-  const { showToast } = usePublicToast();
-  const toastRef = useRef( showToast );
-  useEffect( () => { toastRef.current = showToast; }, [ showToast ] );
+  // Persistent inline payment failure (role=alert). Cleared only by a new attempt.
+  const [ gatewayFailed, setGatewayFailed ] = useState( false );
   const mounted = useRef( false );
   const checking = useRef( false );
   const starting = useRef( false );
@@ -185,7 +183,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     setCanSubmitAnother( state.canSubmitAnother );
     setResumeAvailable( state.resumeAvailable );
     if ( state.state === 'received' && confirmsActivePayment ) {
-      toastRef.current( 'success' );
+      setGatewayFailed( false );
       savedCallback.current?.();
     }
     changePhase( state.state );
@@ -304,7 +302,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     const options = parseOptions( value, amount );
     if ( !options || modalRef.current || verifyingRef.current || !mounted.current ) return;
     if ( !await loadRazorpaySdk() || !window.Razorpay || !mounted.current ) {
-      if ( mounted.current ) toastRef.current( 'failure' );
+      if ( mounted.current ) setGatewayFailed( true );
       return;
     }
     if ( phaseRef.current !== 'pending' || modalRef.current || verifyingRef.current ) return;
@@ -364,7 +362,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       gateway.open();
     } catch {
       close();
-      if ( mounted.current ) toastRef.current( 'failure' );
+      if ( mounted.current ) setGatewayFailed( true );
     }
   };
 
@@ -377,6 +375,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       || !requestKey.current || !quote || quote.orderNumber !== orderNumber
       || input.orderNumber !== orderNumber || input.expectedTotalPaise !== quote.totalPayablePaise ) return;
     starting.current = true;
+    setGatewayFailed( false );
     acceptedKey.current = '';
     setFailureReason( '' );
     changePhase( 'starting' );
@@ -487,6 +486,9 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
 
   return (
     <div className="sr-journey">
+      { gatewayFailed && <p className="sr-journey-alert" role="alert" aria-live="assertive">
+        Payment could not be started. Check your connection and try again. You have not been charged.
+      </p> }
       { ready ? <>
         <SubmitRequestForm key={ generation } orderNumber={ orderNumber } service={ service } quote={ quote } savedPickupAddress={ savedPickup?.token === accessToken ? savedPickup.address : '' }
           quoteUnavailable={ quoteUnavailable } paymentState={ paymentState } failureReason={ failureReason }
@@ -507,6 +509,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
         .sr-journey-loading{margin:0 auto;color:var(--public-brand-green)}
         .sr-journey-loading h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);margin:0 0 12px}
         .sr-journey-loading p{color:var(--public-body);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
+        .sr-journey-alert{margin:0 0 12px;padding-block:10px;padding-inline:12px;border-inline-start:4px solid #b42318;border-radius:8px;background:#fef3f2;color:#7a271a;font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
         .sr-journey-action{width:100%;margin-top:10px}
         @media(max-width:767px){.sr-journey-loading h2{font-size:var(--public-mobile-section-size)}}
       ` }</style>
