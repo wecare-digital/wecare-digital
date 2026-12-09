@@ -1,10 +1,10 @@
 {
   "rawTableFiles": 1,
   "rawTableTags": 1,
-  "localSpinnerKeyframes": 1,
+  "localSpinnerKeyframes": 0,
   "localOverlayClasses": 0,
   "localEmptyClasses": 0,
-  "rawButtonTags": 724,
-  "rawCheckboxInputs": 39,
+  "rawButtonTags": 689,
+  "rawCheckboxInputs": 36,
   "localToggleClasses": 13
 }
