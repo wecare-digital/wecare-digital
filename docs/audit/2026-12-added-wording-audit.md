@@ -87,3 +87,5 @@ The screenshot is not available and no element on the Contact page or in `Contac
 ## Guard
 
 `scripts/check_action_ui_contracts.cjs` now fails if the removed feedback, Orders search and Contact map strings return. `scripts/check_legal_acceptance_contracts.cjs` fails if the legal explanatory text, `PrivacyNotice` or the step list return. It also covers `WebsiteNonpaymentJourney.tsx` and fails on "Review Terms and Privacy", "then confirm to continue" and the Terms and Privacy labels with a trailing full stop.
+
+Follow-up: retain the removal of standalone privacy notices, headings and explanatory copy. A stale document response clears both checkboxes and changes the existing primary action to the existing “Try again” label; only a user click reloads the static export. A profile-required response returns checkout to its existing profile editor (or uses the existing “Complete customer details.” validation text when no callback is available). No automatic acceptance, submission or payment retry is introduced. User-triggered reload may discard unsaved input; live recovery acceptance is still required.

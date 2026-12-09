@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
 import IconButton from './ui/IconButton';
-import ActionGlyph from './ui/ActionGlyph';
+import Button from './ui/Button';
 import { publicActionText } from '../lib/publicActionNotices';
 import { symbol, type MaterialSymbol } from '../config/materialSymbols';
 
@@ -331,7 +331,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
   ].filter( Boolean ).join( ' · ' );
 
   return (
-    <section className="eta-shell" aria-label="Elsewhere travel assistant">
+    <section className="eta-shell public-unboxed-layout" aria-label="Elsewhere travel assistant">
       <h2 className="eta-sr-only">Plan travel with Elsewhere</h2>
 
       <nav className="eta-tabs" aria-label="Travel services" role="tablist">
@@ -417,16 +417,14 @@ const ElsewhereTravelAssistant: React.FC = () => {
                         <span>{ hasRupeePrice( result.price ) ? rupeeAmount( result.price ) : result.price }</span>
                       </div>
                       { checkoutAvailable( result ) && (
-                        <button
+                        <Button
                           type="button"
-                          className="eta-action" data-wc-action="secondary" data-wc-action-arrow=""
-                          aria-label={ `Checkout ${result.title} for ${result.price}` }
+                          variant="secondary"
+                          className="eta-action"
+                          ariaLabel={ `Checkout ${result.title} for ${result.price}` }
                           title={ `Checkout · ${result.price}` }
                           onClick={ () => continueWith( result ) }
-                        >
-                          <span className="eta-action-label">Checkout</span>
-                          <ActionGlyph />
-                        </button>
+                        >Checkout</Button>
                       ) }
                     </div>
                   </article>
@@ -493,15 +491,13 @@ const ElsewhereTravelAssistant: React.FC = () => {
 
       <style jsx>{`
         .eta-shell{
-          width:min(940px,100%);margin:0 auto;min-width:0;overflow:hidden;
-          border:1px solid var(--public-hairline);border-radius:24px;
-          background:var(--public-bg);box-shadow:0 18px 54px rgba(0,0,0,.08);
+          width:min(var(--public-travel-measure),100%);margin:0 auto;min-width:0;
           color:var(--public-text);font-family:var(--font-sans);
         }
         .eta-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
         .eta-tabs{
           display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
-          padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);
+          padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0;box-sizing:border-box;
         }
         .eta-tab{
           position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;
@@ -521,7 +517,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;
         }
         .eta-tab.active .eta-tab-icon{background:rgba(17,21,18,.09)}
-        .eta-panel{min-width:0;padding:var(--public-card-padding)}
+        .eta-panel{min-width:0;padding:0;margin-block-start:var(--public-card-padding)}
         .eta-response-view{
           min-height:180px;max-height:460px;max-height:min(48dvh,460px);overflow-y:auto;overflow-x:hidden;
           padding-block:2px 8px;padding-inline:0 4px;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-width:thin;
@@ -635,11 +631,10 @@ const ElsewhereTravelAssistant: React.FC = () => {
           }
         }
         @media(max-width:720px){
-          .eta-shell{border-radius:22px}
           .eta-tabs{
             display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
             -webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;scrollbar-width:none;
-            touch-action:pan-x;padding:6px;
+            touch-action:pan-x;padding:6px;border-radius:22px 22px 0 0;
           }
           .eta-tabs::-webkit-scrollbar{display:none}
           .eta-tab{
@@ -650,7 +645,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
             line-height:1.2;letter-spacing:-.1px;
           }
           .eta-tab-icon{width:28px;height:28px;flex-basis:28px;font-size:19px}
-          .eta-panel{padding-block:var(--public-card-padding-mobile);padding-inline:var(--public-mobile-page-gutter)}
+          .eta-panel{margin-block-start:var(--public-card-padding-mobile)}
           /* Phones use the page itself as the vertical scroller, like Home. A capped
              response pane made result cards disappear under the composer and forced a
              second scroll gesture inside the card. Let the conversation take its
@@ -664,7 +659,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
         @media(max-width:380px){
           .eta-tab{padding-inline:12px}
           .eta-keyhint{display:none}
-          .eta-panel{padding-inline:var(--public-mobile-page-gutter)}
           .eta-result{padding-inline:var(--public-mobile-page-gutter)}
           .eta-actions{gap:6px}
         }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ConsentField from '../ui/ConsentField';
+import Button from '../ui/Button';
 import LegalAcceptanceStep from '../LegalAcceptanceStep';
 import Radio from '../ui/Radio';
 
@@ -103,7 +104,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( phase === 'saved' ) return <div className="osf-fields">
     <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
     <div className="osf-linked"><span>{ track ? 'Linked to' : 'Reference' }</span><strong>{ track ? orderNumber : reference }</strong></div>
-    <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="secondary" onClick={ onClose }>Done</button></div>
+    <div className="osf-actions"><Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>Done</Button></div>
   </div>;
   if ( phase === 'legal' ) return <div className="osf-fields">
     { notice && <p className="osf-notice" role="status">{ notice }</p> }
@@ -141,8 +142,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">
-      <button type="submit" className="osf-action" data-wc-action="secondary" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</button>
-      <button type="button" className="osf-action" data-wc-action="secondary" disabled={ locked } onClick={ onClose }>Cancel</button>
+      <Button type="submit" className="osf-action" variant="secondary" disabled={ !valid || phase === 'pending' } loading={ phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</Button>
+      <Button type="button" className="osf-action" variant="secondary" disabled={ locked } onClick={ onClose }>Cancel</Button>
     </div>
   </form>;
 }

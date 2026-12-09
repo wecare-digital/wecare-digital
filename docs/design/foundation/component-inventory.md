@@ -36,7 +36,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local spinner keyframes | not measured | 0 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 9 |
-| Raw `<button` tags (ratchet only) | 796 | 445 |
+| Raw `<button` tags (ratchet only) | 796 | 434 |
 | `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
@@ -62,7 +62,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 - Local toggle/switch class names (9), none of them a binary switch: `RotatingPill` (`rp-toggle`, pause/play pressed button), `WsShell` (`ws-sidebar-toggle`, sidebar collapse), `Header` (`nav-section-toggle`, menu section disclosure), `TemplateSender` (`recip-mode-toggle`, two-option mode choice; `schedule-toggle`, label around the shared `Checkbox`), `PayFlow` (`pf-advanced-toggle`, disclosure in the payment composer, left unchanged), `VayuLokLive` (`vl-live-air-toggle`, Air/Weather tablist), `BlogIndexView` (`category-switch`, category links), `pages/workspace/service/index.tsx` (`service-switch`, view navigation).
 - Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
 - Typography roles: owned by `tokens.css`. Page-local re-declarations of the enlarged body, form and CTA sizes were removed from `PublicPageFoundation`, `HomeMobilePilotStyles`, `ClosingBand`, `pages/index.tsx` and `ProductPage`. Nano Climate and compare inputs read `--public-mobile-form-font-size`.
-- Raw `<button>`: 445 kept, listed per file below with the reason. Several Workspace-only kinds (row actions, chips, composer tools) could still move to `Button`/`IconButton` after an authenticated visual check.
+- Raw `<button>`: upper bound 434 after eleven direct migrations, listed per file below with the reason. Several Workspace-only kinds (row actions, chips, composer tools) could still move to `Button`/`IconButton` after an authenticated visual check.
 - The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
@@ -100,7 +100,6 @@ Generated from the source by the same pattern as the ratchet (`<button` outside 
 | `src/components/workspace/customers/ManageData.tsx` | 6 | bespoke styled control 6 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `preview-btn`, `customer-open`, `action`, `ghost`) |
 | `src/components/ws/collect/CollectCreatePanel.tsx` | 6 | bespoke styled control 5, icon or glyph control 1 | bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `cc-btn`, `cc-remove`) |
 | `src/pages/auth.tsx` | 6 | disclosure or menu trigger 1, list option or menu item 1, bespoke styled control 4 | listbox or menu items, not actions; opens a panel or menu (aria-expanded/haspopup); bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `country-trigger`, `country-row`, `auth-action`) |
-| `src/components/public/AppointmentPlanner.tsx` | 5 | bespoke styled control 5 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
 | `src/components/public/SavedAppointmentDrafts.tsx` | 5 | bespoke styled control 5 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
 | `src/components/ws/customers/CustomerEditor.tsx` | 5 | icon or glyph control 2, bespoke styled control 3 | bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `CSS module`) |
 | `src/pages/orders/request.tsx` | 5 | bespoke styled control 5 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
@@ -119,9 +118,8 @@ Generated from the source by the same pattern as the ratchet (`<button` outside 
 | `src/components/workspace/seo/PagesManager.tsx` | 4 | inline-styled bespoke control 4 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `btn`) |
 | `src/components/WorkspaceShell.tsx` | 4 | icon or glyph control 1, disclosure or menu trigger 1, bespoke styled control 2 | opens a panel or menu (aria-expanded/haspopup); bespoke icon or glyph geometry; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `workspace-action`, `profile-scrim`, `profile-signout`) |
 | `src/pages/workspace/communications/index.tsx` | 4 | bespoke styled control 4 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration (classes: `manage-row`) |
-| `src/components/ElsewhereTravelAssistant.tsx` | 3 | tab 1, bespoke styled control 1, pressed toggle or segmented choice 1 | ARIA tab pattern with its own roving focus; selection state (aria-pressed), not an action; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `eta-action`) |
+| `src/components/ElsewhereTravelAssistant.tsx` | 2 | tab 1, pressed toggle or segmented choice 1 | Existing roving-focus tabs and preference chips remain native. Checkout uses shared Button. |
 | `src/components/orders/DropDocsOrderHistory.tsx` | 3 | bespoke styled control 3 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
-| `src/components/orders/WebsiteNonpaymentJourney.tsx` | 3 | bespoke styled control 3 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
 | `src/components/PillButton.tsx` | 3 | bespoke styled control 3 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
 | `src/components/TemplateSender.tsx` | 3 | bespoke styled control 3 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `mode-pill`, `place-option`) |
 | `src/components/VayuLokAirTimeline.tsx` | 3 | bespoke styled control 2, pressed toggle or segmented choice 1 | selection state (aria-pressed), not an action; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
@@ -136,7 +134,6 @@ Generated from the source by the same pattern as the ratchet (`<button` outside 
 | `src/components/CheckoutIdentityCard.tsx` | 2 | bespoke styled control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `public-auth-action`) |
 | `src/components/CheckoutProfile.tsx` | 2 | bespoke styled control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `checkout-profile-action`) |
 | `src/components/ErrorBoundary.tsx` | 2 | inline-styled bespoke control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
-| `src/components/get/GetPage.tsx` | 2 | bespoke styled control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design (classes: `sf-file-action-button`) |
 | `src/components/orders/SubmitRequestJourney.tsx` | 2 | bespoke styled control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `sr-journey-action`) |
 | `src/components/orders/VaultOrderDirectory.tsx` | 2 | bespoke styled control 2 | bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design; order, cart, payment, Vault or sign-in flow: left unchanged to avoid touching guarded flows (classes: `osf-action`) |
 | `src/components/ProductBlogPanel.tsx` | 2 | pressed toggle or segmented choice 1, bespoke styled control 1 | selection state (aria-pressed), not an action; bespoke layout (row, chip, card or tool) that the V6 action shape would change; needs a visual check before migration; public surface with an approved local design |
@@ -240,10 +237,10 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 ## Branch tracker: feat/foundation-legacy-migration
 | Item | State |
 |---|---|
-| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Original raster images are not in the repository and were not recreated |
+| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Five original raster references are archived in `samples/originals/` with a checksum manifest |
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
-| Ratchet | Recomputed: tables 0, toggles 9, raw buttons 445, checkboxes 2 |
+| Ratchet | Tables 0, toggles 9, raw button upper bound 434, checkboxes 2 (selector strings); eleven directly counted action migrations since the 445 baseline |
 | Remaining migrations | Raw buttons and local toggles listed above with reasons; no raw table remains |
 | Device acceptance | Pending (cannot be done in this environment) |
 | Screen-reader acceptance | Pending |
@@ -257,3 +254,5 @@ Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue
 ## Public correction closure
 
 #3124–#3126 unified World time labels, Contact, policy disclosure and mobile policy text, product/appointment/checkout actions, Orders policy, map/swap controls, legal contents and travel actions; Nano Climate hero SKU removed. This follow-up covers Contact operation feedback, Vault safe contextual recovery, Green Ledger help and consent checkboxes, and shared CTA role tokens. Do not mark the remaining raw-control census, live browser acceptance, Search Console or payment/ownership end-to-end tests passed without evidence.
+
+The public layout follow-up migrates five AppointmentPlanner actions, three WebsiteNonpaymentJourney actions, two disabled Vault actions and one Travel checkout action to Button. Their native type, handlers, disabled/busy states, labels and provider/ownership boundaries are retained. Remaining native tabs, menus, specialist controls and Workspace rows are not indiscriminately restyled. Authenticated and device acceptance is still required.

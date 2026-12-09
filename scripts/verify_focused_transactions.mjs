@@ -200,16 +200,16 @@ try{
       assert.ok(await page.evaluate(()=>{
         const total=document.querySelector('.receipt-total').getBoundingClientRect();
         const action=document.querySelector('.cart-pay-website').getBoundingClientRect();
-        return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.height>=52;
+        return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.height>=54;
       }),'Total and Checkout share the same content edges');
       const container=page.locator('section.cart-in.public-auth-task-container');
       assert.equal(await container.count(),1);
       for(const part of ['.cart-customer-summary','.cart-order-summary','.cart-payment-panel','.receipt-total','.cart-pay-website']){
         assert.equal(await container.locator(part).count(),1,part+' must be inside the same container');
       }
-      const geometry=await container.evaluate(el=>{const s=getComputedStyle(el);return {width:el.getBoundingClientRect().width,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],columns:getComputedStyle(el.querySelector('.cart-review-grid')).gridTemplateColumns.split(' ').length}});
+      const geometry=await container.evaluate(el=>{const s=getComputedStyle(el);const parent=el.parentElement,ps=getComputedStyle(parent);return {width:el.getBoundingClientRect().width,available:parent.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight),padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],columns:getComputedStyle(el.querySelector('.cart-review-grid')).gridTemplateColumns.split(' ').length}});
       assert.equal(geometry.columns,1);
-      assert.ok(geometry.width<=720&&geometry.width<=width);
+      assert.ok(Math.abs(geometry.width-Math.min(720,geometry.available))<2&&geometry.width<=width,'Task fills the available reading measure');
       const auth=await page.context().newPage();
       try{
         await auth.goto(new URL('/auth?return=/checkout/',origin).href,{waitUntil:'domcontentloaded'});
@@ -322,7 +322,7 @@ try{
         assert.ok(await page.evaluate(()=>{
           const total=document.querySelector('.receipt-total').getBoundingClientRect();
           const action=document.querySelector('.cart-profile-payment-actions .checkout-profile-primary').getBoundingClientRect();
-          return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.top>=total.bottom-1&&action.height>=52;
+          return Math.abs(total.left-action.left)<2&&Math.abs(total.width-action.width)<2&&action.top>=total.bottom-1&&action.height>=54;
         }),'Profile checkout action aligns with the amount');
         assert.equal(await page.locator('.cart-pay-website').count(),0);
         assert.equal(await page.locator('.cart-profile-payment-actions').getByRole('button',{name:'Checkout',exact:true}).count(),1);
@@ -547,17 +547,17 @@ try{
        await check(item+' uses the exact checkout panel',async()=>{
          const geometry=await frame.evaluate(el=>{
            const s=getComputedStyle(el),r=el.getBoundingClientRect();
-           const table=document.querySelector('.ord-list');
+           const table=document.querySelector('.ord-list'),parent=el.parentElement,ps=getComputedStyle(parent),available=parent.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
            const controls=[...el.querySelectorAll('input:not([type="hidden"]),textarea,select,button,a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
            const fields=controls.filter(n=>n.matches('textarea,input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),select,.public-form-select .ui-select-trigger')&&!n.matches(':focus'));
            return {surface:[s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius],
-             separate:!table&&location.pathname==='/orders/request/',fit:r.width<=720&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
+             separate:!table&&location.pathname==='/orders/request/',fit:Math.abs(r.width-Math.min(720,available))<2&&r.left>=-1&&r.right<=document.documentElement.clientWidth+1,
              controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;}),
              fields:fields.map(n=>getComputedStyle(n).backgroundColor),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
          });
          assert.deepEqual(geometry.surface,['rgba(0, 0, 0, 0)','0px','0px']);
          assert.ok(geometry.separate&&geometry.fit&&geometry.controlsFit&&geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
-         assert.ok(await primary.evaluate(el=>el.getBoundingClientRect().height>=52));
+         assert.ok(await primary.evaluate(el=>el.getBoundingClientRect().height>=54));
          // Only ordinary text inputs are asserted: native consent/file/choice controls retain their roles.
          const inputs=frame.locator('.osf-field input[type="text"],.osf-field textarea,.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"])');
          for(const field of await inputs.all()){
@@ -671,17 +671,17 @@ try{
         const panel=page.locator(selector);
         await panel.waitFor();
         const geometry=await panel.evaluate(el=>{
-          const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();
+          const s=getComputedStyle(el),r=el.getBoundingClientRect(),parent=el.parentElement,p=parent.getBoundingClientRect(),ps=getComputedStyle(parent),available=parent.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
           const controls=[...el.querySelectorAll('input:not([type="hidden"]),button,a,select')].filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden' && !n.closest('.country-panel'));
           return {surface:[s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius],width:r.width,left:r.left,right:r.right,
-            parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+            available,parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
             padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
         });
         assert.equal(geometry.surface[0],'rgba(0, 0, 0, 0)','Task layout has no outer background');
         assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
         assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
         assert.deepEqual(geometry.padding,['0px','0px','0px','0px'],'No outer card padding');
-        assert.ok(geometry.width<=720&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
+        assert.ok(Math.abs(geometry.width-Math.min(720,geometry.available))<2&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1,'Task fills available reading width');
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
         if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');
@@ -806,7 +806,7 @@ try{
             assert.match(await picker.innerText(),/Morning/);
           }
           assert.ok(await action.isEnabled());
-          assert.ok(await action.evaluate(el=>el.getBoundingClientRect().height>=52));
+          assert.ok(await action.evaluate(el=>el.getBoundingClientRect().height>=54));
           assert.ok(!calls.some(c=>/request-.*-prepare/.test(c.action)),'No request payment initiated');
         });
       }

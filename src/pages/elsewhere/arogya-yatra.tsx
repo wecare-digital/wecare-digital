@@ -28,9 +28,9 @@ export default function SehatPage (): React.ReactElement {
       <div className="ay-policies"><PolicyDetails shipping={ SEHAT_POLICY.shipping } returns={ SEHAT_POLICY.returns }
         refunds={ SEHAT_POLICY.refunds } disclaimer={ SEHAT_POLICY.disclaimer } /></div>
       <style jsx>{`
-        .ay-layout{display:grid;grid-template-columns:minmax(0,560px) minmax(0,340px);gap:48px;align-items:start;max-width:100%;min-width:0}
+        .ay-layout{display:grid;grid-template-columns:minmax(0,var(--public-task-measure)) minmax(0,340px);gap:48px;align-items:start;max-width:100%;min-width:0}
         .ay-form{min-width:0}
-        .ay-policies{max-width:560px;min-width:0;margin-top:28px}
+        .ay-policies{width:min(100%,var(--public-task-measure));min-width:0;margin-top:28px}
         @media(max-width:899px){.ay-layout{grid-template-columns:minmax(0,1fr);gap:12px}}
       `}</style>
     </RotatingHero>
