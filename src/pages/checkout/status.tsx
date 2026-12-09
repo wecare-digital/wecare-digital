@@ -162,6 +162,7 @@ export default function CheckoutStatus (): React.ReactElement {
     invoiceInFlight.current = true;
     setInvoiceBusy( true );
     setInvoiceNote( '' );
+    const attemptId = attemptIdFromUrl();
     try {
       const session = getSession() || await restoreSession();
       if ( !session ) { redirectStatusAuth( attemptId ); return; }
