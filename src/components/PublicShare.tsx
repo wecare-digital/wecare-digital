@@ -84,9 +84,16 @@ const PublicShare: React.FC<PublicShareProps> = ( {
   useEffect( () => {
     if ( !openMenu || typeof document === 'undefined' ) return undefined;
 
-    const onPointerDown = ( event: PointerEvent ) => {
-      const root = rootRef.current;
-      if ( root && !root.contains( event.target as Node ) ) setOpenMenu( null );
+    const onOutsideClick = ( event: MouseEvent ) => {
+      const target = event.target;
+      if ( !( target instanceof Node ) ) return;
+      const panel = rootRef.current?.querySelector<HTMLElement>(
+        openMenu === 'contribute' ? '#ps-contribute-menu' : '#ps-share-menu'
+      );
+      // Exclude only the active panel and the two menu triggers, not the
+      // entire dock. Trigger clicks retain their own toggle/switch behaviour.
+      if ( panel?.contains( target ) || contributeTriggerRef.current?.contains( target ) || shareTriggerRef.current?.contains( target ) ) return;
+      setOpenMenu( null );
     };
 
     const onKeyDown = ( event: KeyboardEvent ) => {
@@ -97,10 +104,12 @@ const PublicShare: React.FC<PublicShareProps> = ( {
       if ( closing === 'share' ) shareTriggerRef.current?.focus();
     };
 
-    document.addEventListener( 'pointerdown', onPointerDown );
+    // Click (including a tap) is handled after the pointer gesture completes.
+    // Avoid shifting the in-flow phone menu before the outside target activates.
+    document.addEventListener( 'click', onOutsideClick, true );
     document.addEventListener( 'keydown', onKeyDown );
     return () => {
-      document.removeEventListener( 'pointerdown', onPointerDown );
+      document.removeEventListener( 'click', onOutsideClick, true );
       document.removeEventListener( 'keydown', onKeyDown );
     };
   }, [ openMenu ] );
