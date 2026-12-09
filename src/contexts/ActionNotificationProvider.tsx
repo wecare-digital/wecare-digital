@@ -10,8 +10,6 @@ import React, {
 } from 'react';
 import { useRouter } from 'next/router';
 import { publicActionText } from '../lib/publicActionNotices';
-import { FieldGlyph } from '../components/ui/FieldFeedback';
-import type { FieldFeedbackState } from '../components/ui/FieldFeedback';
 
 export type ActionNotificationType = 'success' | 'error' | 'warning' | 'info';
 type ActionNotificationScope = 'public' | 'workspace';
@@ -34,13 +32,6 @@ interface ActionNotificationAPI {
   hide: (ownerId?: number) => void;
 }
 
-// V7 card: title (the message), a short status subtitle and the shared circular glyph.
-const NOTICE_GLYPH: Record<ActionNotificationType, FieldFeedbackState> = {
-  success: 'valid', info: 'checking', warning: 'unavailable', error: 'unavailable',
-};
-const NOTICE_STATUS: Record<ActionNotificationType, string> = {
-  success: 'Success', info: 'In progress', warning: 'Action required', error: 'Action required',
-};
 const ActionContext = createContext<ActionNotificationAPI | null>(null);
 
 const INVALID_MESSAGES = new Set(['undefined', 'null', 'nan', '[object object]']);
@@ -162,11 +153,7 @@ export function ActionNotificationProvider({
             aria-live={active.type === 'error' || active.type === 'warning' ? 'assertive' : 'polite'}
             aria-atomic="true"
           >
-            <span className="wc-action-toast-text">
-              <span className="toast-message">{active.message}</span>
-              <span className="wc-action-toast-status">{NOTICE_STATUS[active.type]}</span>
-            </span>
-            <span className="wc-action-toast-glyph" aria-hidden="true"><FieldGlyph state={NOTICE_GLYPH[active.type]} /></span>
+            <span className="toast-message">{active.message}</span>
             {isWorkspace && (
               <button type="button" className="toast-close"
                 aria-label="Dismiss notification" onClick={() => hide(active.id)}>✕</button>
