@@ -146,3 +146,48 @@ def test_prepare_passes_gate_when_only_consistent_read_shows_acceptance(checkout
     _prepare_setup(checkout, monkeypatch, stale, _accepted_row())
     with pytest.raises(_PastGate):
         checkout._website_prepare(IDENTITY, dict(BODY), "https://wecare.digital")
+
+
+def _submit_event():
+    return {"requestContext": {"http": {"method": "POST", "path": "/api/ecommerce/checkout"}},
+            "rawPath": "/api/ecommerce/checkout", "headers": {"origin": "https://wecare.digital"},
+            "body": json.dumps({"action": "website-nonpayment-submit", "service": "referral"})}
+
+
+def _handler_setup(checkout, monkeypatch, profile):
+    monkeypatch.setattr(checkout.customer_auth, "require_customer", lambda event: (IDENTITY, None))
+    monkeypatch.setattr(checkout, "_checkout_profile", lambda identity: profile)
+    monkeypatch.setattr(checkout, "_table", lambda name: FakeContacts(profile))
+    monkeypatch.setattr(checkout.contact_key, "resolve", lambda row: "c1")
+    from lambda_utils.ecommerce import website_nonpayment
+    calls = []
+
+    def dispatch(*args, **kwargs):
+        calls.append(args)
+        return 200, {"status": "SUBMITTED"}
+    monkeypatch.setattr(website_nonpayment, "dispatch", dispatch)
+    monkeypatch.setattr(checkout, "_verified_dues_owner", lambda identity: "owner")
+    monkeypatch.setattr(checkout, "_keys_table", lambda: None)
+    monkeypatch.setattr(checkout, "_orders_table", lambda: None)
+    return calls
+
+
+def test_nonpayment_submit_returns_409_without_acceptance(checkout, monkeypatch):
+    calls = _handler_setup(checkout, monkeypatch, {"id": "c1", "checkoutCustomerId": OWNER})
+    response = checkout.handler(_submit_event(), None)
+    assert response["statusCode"] == 409
+    assert json.loads(response["body"])["error"] == "LEGAL_ACCEPTANCE_REQUIRED"
+    assert calls == []
+
+
+def test_nonpayment_submit_proceeds_with_acceptance(checkout, monkeypatch):
+    calls = _handler_setup(checkout, monkeypatch, _accepted_row())
+    response = checkout.handler(_submit_event(), None)
+    assert response["statusCode"] == 200 and len(calls) == 1
+
+
+def test_nonpayment_readiness_is_not_gated(checkout, monkeypatch):
+    calls = _handler_setup(checkout, monkeypatch, {"id": "c1", "checkoutCustomerId": OWNER})
+    event = _submit_event()
+    event["body"] = json.dumps({"action": "website-nonpayment-readiness", "service": "referral"})
+    assert checkout.handler(event, None)["statusCode"] == 200 and len(calls) == 1
