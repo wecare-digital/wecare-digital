@@ -5,7 +5,7 @@ export default function HomeMobilePilotStyles() {
 /* Use explicit positive open-state override rather than a nested :not(:has()).
    Both rules write the physical property used by the shared action rail. */
 body:has(main.home-shell) .public-action-tail{padding-bottom:calc(var(--public-page-bottom) - 24px)}
-body:has(main.home-shell) .public-action-tail:has(> .public-share[data-dock-menu-open='true']){padding-bottom:var(--public-page-bottom)}
+body:has(main.home-shell) .public-action-tail:has(.public-share[data-dock-menu-open=true]){padding-bottom:var(--public-page-bottom)}
 @media(max-width:767px){
   body:has(main.home-shell) .public-action-tail .public-share.has-contribute{margin-top:14px}
   body:has(main.home-shell) footer.ft-footer .brand-lockup.public-footer.compact img{height:52px}
