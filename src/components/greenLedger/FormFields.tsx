@@ -1,3 +1,4 @@
+import Select from '../ui/Select';
 /**
  * Form controls for the Green Ledger energy calculator.
  *
@@ -85,9 +86,9 @@ interface SelectProps {
 export const SelectField: React.FC<SelectProps> = ( { idBase, spec, value, options, onChange, error, labelOverride } ) => (
   <Shell idBase={ idBase } spec={ spec } error={ error } labelOverride={ labelOverride }>
     { ( aria ) => (
-      <select { ...aria } className="gl-input" data-public-form-field="" value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
-        { options.map( ( o ) => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
-      </select>
+      <Select id={ aria.id } ariaLabel={ labelOverride ?? spec.label } invalid={ aria['aria-invalid'] }
+        describedBy={ aria['aria-describedby'] } className="gl-input" menuClassName="public-checkout-select"
+        value={ value } onChange={ onChange } options={ options.map( o => ({ value:o.value,label:o.label }) ) } />
     ) }
   </Shell>
 );

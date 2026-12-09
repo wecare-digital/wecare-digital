@@ -1,3 +1,4 @@
+import Select from '../../../components/ui/Select';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -129,11 +130,8 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
 
       <div className="filters">
         <input aria-label="Search call history" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search number, call ID, status..." />
-        <select aria-label="Direction" value={direction} onChange={e => setDirection(e.target.value as 'all' | 'INBOUND' | 'OUTBOUND')}>
-          <option value="all">All directions</option>
-          <option value="INBOUND">Inbound</option>
-          <option value="OUTBOUND">Outbound</option>
-        </select>
+        <Select ariaLabel="Direction" value={direction} onChange={value => setDirection(value as 'all' | 'INBOUND' | 'OUTBOUND')}
+          options={[{value:'all',label:'All directions'},{value:'INBOUND',label:'Inbound'},{value:'OUTBOUND',label:'Outbound'}]} />
         <DateField ariaLabel="Start date" value={startDate} onChange={setStartDate} style={DATE_STYLE} />
         <DateField ariaLabel="End date" value={endDate} onChange={setEndDate} style={DATE_STYLE} />
       </div>

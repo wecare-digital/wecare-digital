@@ -1,3 +1,4 @@
+import Select from '../../../components/ui/Select';
 /**
  * Staff AWS-native product editor.
  *
@@ -368,12 +369,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       onChange={e => setEditCanonicalPath(e.target.value)} />
                   </label>
                   <label>Visibility
-                    <select style={fieldStyle} value={editStatus}
-                      onChange={e => setEditStatus(e.target.value as NativeProduct['status'])}>
-                      <option value="draft">Draft</option>
-                      <option value="active">Active</option>
-                      <option value="archived">Archived</option>
-                    </select>
+                    <Select ariaLabel="Visibility" value={editStatus} onChange={value=>setEditStatus(value as NativeProduct['status'])}
+                      options={[{value:'draft',label:'Draft'},{value:'active',label:'Active'},{value:'archived',label:'Archived'}]} />
                   </label>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
                     <input type="checkbox" checked={editWebsiteEnabled}

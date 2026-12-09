@@ -1,3 +1,4 @@
+import Select from '../../ui/Select';
 /**
  * /ws/customers — a responsive customer directory using the shared /ws design system.
  *
@@ -543,10 +544,8 @@ const CustomerList: React.FC = () => {
           </div>
           <label className={styles.sortControl}>
             <span>Sort</span>
-            <select value={sort} disabled={bulkBusy} onChange={event => setSort(event.target.value as SortOrder)} aria-label="Sort customers">
-              <option value="recent">Recently updated</option>
-              <option value="name">Name A–Z</option>
-            </select>
+            <Select ariaLabel="Sort customers" value={sort} disabled={bulkBusy} onChange={value=>setSort(value as SortOrder)}
+              options={[{value:'recent',label:'Recently updated'},{value:'name',label:'Name A–Z'}]} />
           </label>
         </div>
 

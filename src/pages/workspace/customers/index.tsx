@@ -1,3 +1,4 @@
+import Select from '../../../components/ui/Select';
 /**
  * Customers Management Page
  * Full CRUD with sorting, pagination, tooltips, keyboard shortcuts,
@@ -1241,14 +1242,9 @@ const Customers: React.FC<PageProps> = () => {
               <label htmlFor="contact-phone" style={S.label}>Linked WhatsApp number *</label>
               <div className="contacts-phone-control">
                 <div className="contacts-country-code">
-                  <select id="contact-country-code" aria-label="WhatsApp country calling code"
-                    style={{ ...S.input, cursor: 'pointer' }} value={formCountryCode}
-                    onChange={e => { setFormCountryCode(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
-                    onFocus={focusStyle} onBlur={blurStyle}>
-                    {COUNTRY_CODES.map(cc => (
-                      <option key={cc.code} value={cc.code}>{cc.code} — {cc.country}</option>
-                    ))}
-                  </select>
+                  <Select layer="overlay" id="contact-country-code" ariaLabel="WhatsApp country calling code" value={formCountryCode}
+                    onChange={value=>{setFormCountryCode(value);setFormError('');setDuplicateContact(null);setIdentityReconciliationRequired(false);}}
+                    options={COUNTRY_CODES.map(cc=>({value:cc.code,label:`${cc.code} — ${cc.country}`}))} />
                 </div>
                 <input id="contact-phone" style={S.input} value={formPhone}
                   onChange={e => { setFormPhone(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
@@ -1313,11 +1309,9 @@ const Customers: React.FC<PageProps> = () => {
                 {!spec.required && <span className="contacts-optional">Optional</span>}
               </label>
               {spec.key === 'country' ? (
-                <select id={`contact-${spec.key}`} style={S.input} value={formAddress.country}
-                  onChange={e => setFormAddress({ ...formAddress, country: e.target.value, countryCode: countryCodeForName(e.target.value) })}
-                  onFocus={focusStyle} onBlur={blurStyle}>
-                  {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.name}>{option.name}</option>)}
-                </select>
+                <Select layer="overlay" id={`contact-${spec.key}`} ariaLabel={spec.label} value={formAddress.country}
+                  onChange={country=>setFormAddress({...formAddress,country,countryCode:countryCodeForName(country)})}
+                  options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
               ) : (
                 <input id={`contact-${spec.key}`} style={S.input} value={formAddress[spec.key]}
                   maxLength={spec.maxLength} placeholder={spec.placeholder}
