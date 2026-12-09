@@ -17,7 +17,6 @@ import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
 import { canonicalMenuDestination, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
-import { PrivacyNotice } from '../components/LegalAcceptanceStep';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
 
@@ -363,7 +362,6 @@ const AuthPage: React.FC = () => {
       >
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
           { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
-            <PrivacyNotice purpose="account" />
             { ( !step || step.phase === 'phone' ) && (
               <FieldFeedbackFrame state={ busy ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
               <div className="public-outlined-field" data-public-outline-static="" data-public-integrated-field="">

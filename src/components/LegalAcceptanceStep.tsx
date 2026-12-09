@@ -5,15 +5,6 @@ import Button from './ui/Button';
 import Checkbox from './ui/Checkbox';
 import ContextualFeedback from './ui/ContextualFeedback';
 
-/** Existing policy link before collection; no duplicate explanatory copy. */
-export function PrivacyNotice ( _props: { purpose?: 'order' | 'account' | 'request' } = {} ): React.ReactElement {
-  return (
-    <p data-legal-privacy-notice="" style={ { margin: '0 0 12px', fontSize: 'var(--public-meta-size)', color: 'var(--public-muted)' } }>
-      <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>
-    </p>
-  );
-}
-
 interface Props {
   accessToken: string;
   /** Called once the server has recorded acceptance of the current versions. */

@@ -9,7 +9,6 @@ import PublicNotice from './PublicNotice';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
 import Select from '../ui/Select';
 import Checkbox from '../ui/Checkbox';
-import { PrivacyNotice } from '../LegalAcceptanceStep';
 import styles from './AppointmentPlanner.module.css';
 
 const EMPTY: HospitalAssistanceRequest = {
@@ -195,7 +194,6 @@ export default function AppointmentPlanner (): React.ReactElement {
     </div> : <form method="post" onSubmit={ event => { void submit( event ); } }>
       <fieldset className={ styles.requestFields } disabled={ busy || uncertain }>
         <legend>Hospital and appointment preferences</legend>
-        <PrivacyNotice purpose="request" />
         <p className={ styles.help }>* Indicates mandatory fields. Dates and times are preferences to be checked with the hospital.</p>
         <div className={ styles.fields } data-public-field-group="appointment">
           { select( 'hospitalChoice', 'Hospital preference', HOSPITAL_CHOICES ) }
