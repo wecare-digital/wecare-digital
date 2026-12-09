@@ -131,11 +131,11 @@ export default function FilesPage ( { targetFileId }: FilesPageProps ) {
 function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     const [ stage, setStage ] = useState<Stage>( 'loading' );
     const [ error, setError ] = useState( '' );
-    const [ checkingOwnership, setCheckingOwnership ] = useState( false );
 
     const [ files, setFiles ] = useState<SecureFile[]>( [] );
     // Display-only preview from the ProductsTable-backed pricing endpoint. The native payment
     // backend re-prices independently before it creates any payment attempt.
+    const [ pricingLoading, setPricingLoading ] = useState( true );
     const [ payablePrice, setPayablePrice ] = useState<number | null>( null );
     const [ vaultLinePrice, setVaultLinePrice ] = useState<number | null>( null );
     const [ working, setWorking ] = useState<string>( '' );
@@ -205,6 +205,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                     : null
             );
             setVaultLinePrice( vault?.available && vault.breakdown ? vault.paise : null );
+        } ).finally( () => {
+            if ( active ) setPricingLoading( false );
         } );
         return () => { active = false; };
     }, [ stage ] );
@@ -222,12 +224,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                     redirectToAuth();
                     return null;
                 }
-                setCheckingOwnership( true );
                 return api.getMySecureFile( targetFileId );
             } )
             .then( result => {
                 if ( !active || !result ) return;
-                setCheckingOwnership( false );
                 if ( result.ok )
                 {
                     const ownedFiles = result.data.files || [];
@@ -259,10 +259,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 }
             } )
             .catch( () => {
-                if ( active ) {
-                    setCheckingOwnership( false );
-                    setError( 'Sign-in is temporarily unavailable. Please try again.' );
-                }
+                if ( active ) setError( 'Sign-in is temporarily unavailable. Please try again.' );
             } );
         return () => { active = false; };
     }, [ targetFileId, redirectToAuth ] );
@@ -483,14 +480,9 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     };
 
 
-    // Keep identity restoration and silent redirects blank. While the authenticated
-    // owner-scoped request is actually pending, only generic progress may be shown:
-    // no file identifier, file metadata, price, payment control or public chrome.
-    if ( stage === 'loading' && !error ) return checkingOwnership ? (
-        <div style={ { minBlockSize: '100dvh', display: 'grid', placeItems: 'center', padding: 24, boxSizing: 'border-box' } }>
-            <DataLoading label="Checking access…" />
-        </div>
-    ) : null;
+    // Preserve silent identity restoration, ownership lookup and redirects.
+    // Actual post-verification price loading and action states use shared progress.
+    if ( stage === 'loading' && !error ) return null;
 
     return (
         <CustomerVaultChrome>
@@ -629,12 +621,13 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                         <p className="sf-payment-lead">
                                                             Unlock this private file for 24 hours.
                                                         </p>
-                                                        <p className="sf-payment-total">
-                                                            { payablePrice !== null
-                                                                ? 'Estimated total: ₹' + rupeesFromPaise( payablePrice )
-                                                                    + '. Final total and tax are calculated at checkout.'
-                                                                : 'Price unavailable. Please check again later.' }
-                                                        </p>
+                                                        { pricingLoading ? <DataLoading label="Checking current price…" />
+                                                            : <p className="sf-payment-total">
+                                                                { payablePrice !== null
+                                                                    ? 'Estimated total: ₹' + rupeesFromPaise( payablePrice )
+                                                                        + '. Final total and tax are calculated at checkout.'
+                                                                    : 'Price unavailable. Please check again later.' }
+                                                            </p> }
                                                         <div className="sf-payment-option sf-payment-option-primary">
                                                             <div className="sf-payment-choice-head">
                                                                 <strong>Checkout</strong>
@@ -644,10 +637,11 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                             <Button variant="primary" className="sf-file-action-button"
                                                                 onClick={ () => { void handleWebsiteCheckout( file ); } }
                                                                 loading={ working === file.fileId }
-                                                                disabled={ vaultLinePrice === null }>
+                                                                disabled={ pricingLoading || vaultLinePrice === null }>
                                                                 { working === file.fileId ? 'Preparing cart…'
-                                                                    : payablePrice === null ? 'Price unavailable'
-                                                                        : 'Continue to checkout' }
+                                                                    : pricingLoading ? 'Checking price…'
+                                                                        : payablePrice === null ? 'Price unavailable'
+                                                                            : 'Continue to checkout' }
                                                             </Button>
                                                         </div>
                                                     </div>

@@ -233,11 +233,11 @@ assert.doesNotMatch(wsCollectCreate, /setGstin|cc-gstin|Customer GST number \(GS
 // The exact-file Vault alone renders shared public chrome after the owner-scoped
 // fetch settles. Preserve the silent redirect and no-floating-toast contracts.
 const vaultChrome = read('src/components/public/CustomerVaultChrome.tsx');
-assert.match(vaultPage, /if \( stage === 'loading' && !error \) return checkingOwnership \? \([\s\S]*?<DataLoading label="Checking access…" \/>[\s\S]*?\) : null;/,
-  'Vault restores identity and redirects without chrome; only generic owner-lookup progress is permitted');
-const vaultPending = vaultPage.match(/if \( stage === 'loading' && !error \) return checkingOwnership \? \([\s\S]*?\) : null;/);
-assert.doesNotMatch(vaultPending[0], /targetFileId|displayName|CustomerVaultChrome|RotatingHero|handleWebsiteCheckout|price/i, 'No private file information or actions in the pre-verification state');
-assert.match(vaultPage, /setCheckingOwnership\( true \);\s*return api\.getMySecureFile\( targetFileId \);/, 'Progress starts only after the restored session');
+assert.match(vaultPage, /if \( stage === 'loading' && !error \) return null;/,
+  'Vault identity restoration, ownership lookup and redirects must remain silent');
+assert.match(vaultPage, /stage !== 'files'\) return;\s*let active = true;\s*void fetchServicePrices/, 'Price lookup follows owner verification');
+assert.match(vaultPage, /pricingLoading \? <DataLoading label="Checking current price…" \/>/, 'Verified unpaid file shows actual price-loading progress');
+assert.match(vaultPage, /disabled=\{ pricingLoading \|\| vaultLinePrice === null \}/, 'Never offer checkout before verified pricing is available');
 assert.match(vaultPage, /<CustomerVaultChrome>[\s\S]*<RotatingHero/,
   'Vault customer UI must reuse the isolated shared chrome');
 assert.match(vaultPage, /data-wc-no-translate="true"/,
