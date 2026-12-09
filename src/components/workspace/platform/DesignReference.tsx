@@ -211,7 +211,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>4. Buttons</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>13px radius, 44px min-height, 1.5px border. All interactive.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>V6 action foundation: 13px radius, 54px default height, circular glyph at right. All interactive.</p>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.1 Variants</h3>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 } }>
@@ -220,21 +220,26 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <Button variant="ghost">Ghost</Button>
                             <Button variant="danger">Danger</Button>
                             <Button variant="primary" disabled>Disabled</Button>
+                            <Button variant="primary" loading>Processing</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.2 Sizes</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
-                            <button className="btn btn-secondary btn-sm">Small 36px</button>
-                            <button className="btn btn-secondary btn-md">Medium 44px</button>
-                            <button className="btn btn-secondary btn-lg">Large 52px</button>
+                            <Button size="sm">Small 40px</Button>
+                            <Button size="md">Medium 54px</Button>
+                            <Button size="lg">Large 62px</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.3 Icon Buttons</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
                             <IconButton icon="refresh" ariaLabel="Refresh" />
-                            <Button icon="create" iconOnly ariaLabel="Add" />
-                            <IconButton icon="close" ariaLabel="Close" />
-                            <button className="icon-btn icon-btn-md icon-btn-danger" aria-label="Delete">🗑</button>
+                            <IconButton icon="add" ariaLabel="Add" />
+                            <IconButton icon="copy" ariaLabel="Copy" />
+                            <IconButton icon="download" ariaLabel="Download" />
+                            <IconButton icon="edit" ariaLabel="Edit" />
+                            <IconButton icon="close" ariaLabel="Close" variant="ghost" />
+                            <IconButton icon="delete" ariaLabel="Delete" variant="danger" />
+                            <IconButton icon="refresh" ariaLabel="Refreshing" loading />
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.4 Button States</h3>

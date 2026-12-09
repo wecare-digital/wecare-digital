@@ -105,6 +105,10 @@ export default function PublicDesignReference() {
             <VayuLokCompactPill onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</VayuLokCompactPill>
             <Button variant="primary" className="shop-card-action" disabled>Disabled action</Button>
             <Button variant="primary" className="shop-card-action" loading>Processing…</Button>
+            <Button variant="ghost">Cancel (quiet)</Button>
+            <Button variant="danger" icon="delete">Delete (sample)</Button>
+            <Button size="sm">Compact</Button>
+            <Button size="lg">Large</Button>
             <VayuLokIconAction aria-label="Refresh sample" onClick={ () => setFeedback( 'Sample refreshed.' ) }>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" /></svg>
             </VayuLokIconAction>
@@ -138,6 +142,9 @@ export default function PublicDesignReference() {
           <div className="reference-actions">
             <IconButton appearance="public" icon="refresh" ariaLabel="Refresh public example" onClick={ () => setFeedback( 'Public icon action completed.' ) } />
             <IconButton appearance="public" variant="ghost" icon="settings" ariaLabel="Disabled public settings" disabled />
+            <IconButton appearance="public" variant="danger" icon="delete" ariaLabel="Delete public example" />
+            <IconButton appearance="public" icon="copy" ariaLabel="Copy public example" />
+            <IconButton appearance="public" icon="refresh" ariaLabel="Refreshing public example" loading />
             <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />
             <button type="button" data-public-action="" onClick={ () => setSampleDialog( true ) }>Open sample dialog</button>
           </div>

@@ -1,11 +1,13 @@
 /**
  * IconButton Component - WECARE.DIGITAL
  * Unified icon-only button with tooltip and accessibility
- * Used for: Refresh, Close, Settings, etc.
+ * Used for: Refresh, Add, Copy, Download, Edit, Delete, Close, Settings.
+ * Shares the V6 action foundation (data-wc-action, ActionGlyph busy) with Button.
  */
 
 import React from 'react';
-import Spinner from './Spinner';
+import ActionGlyph from './ActionGlyph';
+import { Icons as ActionIcons } from './Button';
 
 export type IconButtonSize = 'sm' | 'md' | 'lg';
 
@@ -32,14 +34,25 @@ const SettingsIcon = () => (
   </svg>
 );
 
+const shared = ( name: string ): React.FC => {
+  const Shared = ActionIcons[ name ];
+  const Wrapped: React.FC = () => <Shared size={ 18 } />;
+  return Wrapped;
+};
+
 const icons: Record<string, React.FC> = {
   refresh: RefreshIcon,
   close: CloseIcon,
   settings: SettingsIcon,
+  add: shared( 'create' ),
+  copy: shared( 'copy' ),
+  download: shared( 'download' ),
+  edit: shared( 'edit' ),
+  delete: shared( 'delete' ),
 };
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: 'refresh' | 'close' | 'settings';
+  icon: 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
   ariaLabel: string;
   tooltip?: string;
   size?: IconButtonSize;
@@ -70,13 +83,15 @@ const IconButton: React.FC<IconButtonProps> = ({
       disabled={isDisabled}
       aria-label={ariaLabel}
       data-wc-action="icon"
+      data-wc-size={size}
+      data-wc-icon-variant={variant}
       data-public-ui=""
       aria-busy={loading || undefined}
       data-public-icon-action={appearance === 'public' ? (variant === 'ghost' ? 'quiet' : 'surface') : undefined}
       title={tooltip || ariaLabel}
       {...props}
     >
-      {loading ? <Spinner size={size === 'lg' ? 'md' : 'sm'} /> : <IconComponent />}
+      {loading ? <ActionGlyph busy /> : <IconComponent />}
     </button>
   );
 };

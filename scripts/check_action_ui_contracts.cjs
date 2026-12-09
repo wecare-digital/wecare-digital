@@ -518,3 +518,25 @@ assert.match(read('src/components/workspace/channels/RcsSend.tsx'),
   /Select a confirmed RCS template before sending/, 'RCS must refuse an unverified template');
 
 console.log('Action UI gate passed: imports, Orders targets, six public notices, retired copy, payment guardrails.');
+
+// V6 action foundation: Button, IconButton and PillButton share one contract.
+{
+  const buttonSrc = read('src/components/ui/Button.tsx');
+  const iconSrc = read('src/components/ui/IconButton.tsx');
+  const pillSrc = read('src/components/PillButton.tsx');
+  const themeCss = read('src/styles/public-button-theme.css');
+  assert.match(buttonSrc, /data-wc-size=\{size\}/, 'Button must emit data-wc-size');
+  assert.match(buttonSrc, /data-wc-icon-variant=/, 'Button icon-only must emit data-wc-icon-variant');
+  assert.match(iconSrc, /data-wc-size=\{size\}/, 'IconButton must emit data-wc-size');
+  assert.match(iconSrc, /data-wc-icon-variant=\{variant\}/, 'IconButton must emit data-wc-icon-variant');
+  assert.match(iconSrc, /<ActionGlyph busy \/>/, 'IconButton loading must use ActionGlyph busy');
+  assert.doesNotMatch(iconSrc, /\bSpinner\b/, 'IconButton must not use a second Spinner loading implementation');
+  assert.match(pillSrc, /data-wc-action="primary"/, 'PillButton must use the primary V6 action');
+  for (const size of ['sm', 'md', 'lg']) {
+    assert.match(themeCss, new RegExp('\\[data-wc-size="' + size + '"\\]\\s*\\{[^}]*--wc-action-height'), 'Missing V6 height token for size ' + size);
+  }
+  assert.match(themeCss, /min-block-size:var\(--wc-action-height\)!important/, 'Action height must use the size token, not a flat 54px');
+  assert.match(themeCss, /data-wc-icon-variant="ghost"\][^{]*\{[^}]*background:transparent/, 'Quiet icon variant must not be lime at rest');
+  assert.match(themeCss, /data-wc-icon-variant="danger"\][^{]*\{[^}]*background:#f3f4f4/, 'Danger icon variant must be grey');
+  assert.match(themeCss, /@media\s*\(max-width:\s*1199px\),\s*\(horizontal-viewport-segments:\s*2\)/, 'Responsive action font rule must cover tablet and foldable');
+}
