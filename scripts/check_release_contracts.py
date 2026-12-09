@@ -51,6 +51,12 @@ CHECKS = (
     "check_cart_badge.mjs",
     "check_production_data_safety.cjs",
     "check_payflow_release_safety.cjs",
+    "check_legal_acceptance_contracts.cjs",
+    "check_braces_depth_guard.cjs",
+    "check_checkout_routes.mjs",
+    "check_public_native_links.mjs",
+    "check_unified_search_skin.cjs",
+    "check_workspace_css_scope.cjs",
 )
 
 
@@ -125,6 +131,12 @@ def main() -> int:
     print("== check_workspace_settings.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_workspace_settings.py")],
                    cwd=ROOT, check=True)
+    print("== check_payflow_evidence.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_payflow_evidence.py")], cwd=ROOT, check=True)
+    print("== check_item_process_contracts.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_item_process_contracts.py")], cwd=ROOT, check=True)
+    print("== check_f002_leave_review.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_f002_leave_review.py")], cwd=ROOT, check=True)
     print("== checkout_release_check.py --source-only ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "checkout_release_check.py"), "--source-only"],
                    cwd=ROOT, check=True)

@@ -1,3 +1,4 @@
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Staff-only read-only view of authenticated website Subscribe / Leave Review / Referral sends
  * and their Flow replies. Uses the SAME canonical MessagesTable as Unified Inbox.
@@ -9,7 +10,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import * as api from '../../../api/client';
-import EmptyState from '../../ui/EmptyState';
 import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
 
@@ -91,7 +91,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
       </p>
       { error && <p role="alert" className="sl-error">{ error }</p> }
       { !loading && !error && ordered.length === 0 && (
-        <EmptyState compact icon="message" title="No matching sends or responses in the latest 2,000 WhatsApp messages." />
+        <EmptyState icon="message" title="No matching sends or responses" description="In the latest 2,000 WhatsApp messages." compact />
       ) }
       { ordered.length > 0 && (
         <Table

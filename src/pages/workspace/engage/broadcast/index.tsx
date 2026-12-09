@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Broadcast — one composer to send a campaign across any channel.
  *
@@ -188,7 +189,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                     <div className="bc-audience">
                         <div className="bc-step-label">2 · Audience ({ selected.size } selected · { audience.length } eligible)</div>
                         <div className="bc-aud-toolbar">
-                            <input className="bc-search" placeholder="Search contacts…" value={ search } onChange={ e => setSearch( e.target.value ) } />
+                            <WorkspaceSearchField label="Search contacts" value={search} onChange={setSearch} style={{flex:1}} />
                             <button className="bc-mini" onClick={ selectAll }>All</button>
                             <button className="bc-mini" onClick={ clearAll }>None</button>
                         </div>

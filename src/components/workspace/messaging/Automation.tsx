@@ -1,3 +1,5 @@
+import DataLoading from '../../../components/ui/DataLoading';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Automation — cross-channel auto-reply rules.
  * Create rules: when an inbound message matches a trigger (keyword/any) on a channel,
@@ -6,7 +8,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/ui/EmptyState';
 import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -95,8 +96,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="au-list">
-                    { loading ? <Spinner label="Loading…" /> :
-                        rules.length === 0 ? <EmptyState compact title="No rules yet" /> :
+                    { loading ? <DataLoading className="au-empty" /> :
+                        rules.length === 0 ? <EmptyState title="No rules yet" compact /> :
                             rules.map( r => (
                                 <div key={ r.id } className={ `au-rule ${r.enabled ? '' : 'off'}` }>
                                     <div className="au-rule-main">

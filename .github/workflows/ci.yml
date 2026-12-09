@@ -45,7 +45,18 @@ jobs:
           npm install --global "npm@$PINNED_NPM"
           test "$(npm --version)" = "$PINNED_NPM"
           npm ci --no-audit --no-fund
+      # The Python release contracts import boto3 (source-only, no AWS calls or
+      # credentials). Hash-pinned install from the compiled closure.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install Python dependencies
+        run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
       - name: Check release contracts
         run: python3 scripts/check_release_contracts.py
+      - name: Python tests
+        run: python3 -m pytest
       - name: Build site
         run: npm run build

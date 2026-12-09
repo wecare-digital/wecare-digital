@@ -78,7 +78,6 @@ const Tabs: React.FC<TabsProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === item.id}
-          aria-controls={`tabpanel-${item.id}`}
           tabIndex={focusableTab === item.id ? 0 : -1}
           data-tab-id={item.id}
           className={`tab-btn ${activeTab === item.id ? 'active' : ''}`}

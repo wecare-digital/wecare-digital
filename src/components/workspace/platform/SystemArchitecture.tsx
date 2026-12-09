@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import { REVIEW_FLOW_ID, REVIEW_ENTRY_KEYWORDS } from '../../../lib/reviewEntry';
 import { canonicalFlowId } from '../../../lib/canonicalFlows';
 /**
@@ -1152,19 +1153,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
   // ─── Search ───
   const renderSearch = () => (
     <div style={ { display: 'flex', flexDirection: 'column', gap: 16 } }>
-      <div style={ { position: 'relative', maxWidth: 600 } }>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" style={ { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' } }>
-          <path stroke={ C.textDark } strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35M11 6a5 5 0 0 1 5 5m3 0a8 8 0 1 1-16 0 8 8 0 0 1 16 0" />
-        </svg>
-        <input
-          value={ searchQuery }
-          onChange={ e => setSearchQuery( e.target.value ) }
-          placeholder="Search tables, Lambda functions, AWS resources, routes, env vars... (Ctrl+K)"
-          aria-label="Search system architecture"
-          style={ { width: '100%', padding: '12px 16px 12px 40px', border: `2px solid ${C.border}`, borderRadius: C.radius, fontSize: 'var(--text-md)', outline: 'none', boxSizing: 'border-box' } }
-          autoFocus
-        />
-      </div>
+      <WorkspaceSearchField label="Search system architecture" value={searchQuery} onChange={setSearchQuery} style={{maxWidth:600}} autoFocus />
       { searchQuery && (
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>{ searchResults.length } result{ searchResults.length !== 1 ? 's' : '' } for &quot;{ searchQuery }&quot;</p>
       ) }
@@ -1343,7 +1332,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
     <div style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <div style={ { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' } }>
         <div style={ { position: 'relative', flex: 1, maxWidth: 400 } }>
-          <input value={ lambdaDetailSearch } onChange={ e => setLambdaDetailSearch( e.target.value ) } placeholder="Search functions..." aria-label="Search Lambda functions" style={ { width: '100%', padding: '10px 14px', border: `2px solid ${C.border}`, borderRadius: C.radius, fontSize: 'var(--text-md)', outline: 'none', boxSizing: 'border-box' } } />
+          <WorkspaceSearchField label="Search Lambda functions" value={lambdaDetailSearch} onChange={setLambdaDetailSearch} style={{width:'100%'}} />
         </div>
         <div style={ { display: 'flex', gap: 4, flexWrap: 'wrap' } }>
           { LAMBDA_DETAIL_CATEGORIES.map( cat => (
@@ -1405,7 +1394,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
   const renderCodeRepo = () => (
     <div style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <div style={ { display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' } }>
-        <input value={ codeRepoSearch } onChange={ e => setCodeRepoSearch( e.target.value ) } placeholder="Search flows, lambdas, templates..." aria-label="Search code assets" style={ { flex: 1, maxWidth: 400, padding: '10px 14px', border: `2px solid ${C.border}`, borderRadius: C.radius, fontSize: 'var(--text-md)', outline: 'none', boxSizing: 'border-box' } } />
+        <WorkspaceSearchField label="Search code assets" value={codeRepoSearch} onChange={setCodeRepoSearch} style={{flex:1,maxWidth:400}} />
         <div style={ { display: 'flex', gap: 4, flexWrap: 'wrap' } }>
           { CODE_ASSET_CATEGORIES.map( cat => (
             <button key={ cat } onClick={ () => setCodeRepoCategory( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${codeRepoCategory === cat ? C.bgDark : C.border}`, background: codeRepoCategory === cat ? C.bgDark : C.bg, color: codeRepoCategory === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>{ cat }</button>

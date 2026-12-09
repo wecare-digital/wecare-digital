@@ -3,7 +3,8 @@
  */
 
 import React from 'react';
-import { FieldGlyph } from './FieldFeedback';
+import DataLoading from './DataLoading';
+import EmptyState from './EmptyState';
 
 interface Column<T> {
   key: string;
@@ -75,7 +76,7 @@ function Table<T extends Record<string, any>>({
                   <input type="checkbox" aria-label="Select all rows" checked={allSelected}
                     disabled={selectionDisabled || undefined} aria-checked={mixed ? 'mixed' : undefined}
                     ref={element => { if (element) element.indeterminate = mixed; }}
-                    onChange={e => onSelectAll?.(e.target.checked)} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
+                    onChange={e => onSelectAll?.(e.target.checked)} className="wc-check" />
                 </th>
               )}
               {columns.map(col => (
@@ -85,15 +86,15 @@ function Table<T extends Record<string, any>>({
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><span data-wc-data-loading="" role="status"><FieldGlyph state="checking" />Loading...</span></td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><DataLoading /></td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}>{emptyMessage}</td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><EmptyState title={emptyMessage} compact /></td></tr>
             ) : (
               data.map(item => (
                 <tr key={String(item[keyField])} className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle}>
-                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
+                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} className="wc-check" />
                     </td>
                   )}
                   {columns.map(col => {
@@ -113,7 +114,7 @@ function Table<T extends Record<string, any>>({
 }
 
 const thStyle: React.CSSProperties = {
-  padding: '12px 16px', textAlign: 'left', borderBottom: '1px solid #e5e7eb',
+  padding: '12px 16px', textAlign: 'start', borderBottom: '1px solid #e5e7eb',
   fontSize: '12px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase',
 };
 
