@@ -104,7 +104,7 @@ const required = [
   ],
   [
     "src/styles/inner-ux.css",
-    "border-inline-start:3px solid var(--danger);"
+    "Reference 2: every outcome is the same pale green card"
   ],
   [
     "src/styles/public-interactions.css",
