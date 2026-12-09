@@ -91,7 +91,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
       </p>
       { error && <p role="alert" className="sl-error">{ error }</p> }
       { !loading && !error && ordered.length === 0 && (
-        <EmptyState icon="message" title="No matching sends or responses" description="In the latest 2,000 WhatsApp messages." compact />
+        <EmptyState icon="message" title="No matching sends or responses in the latest 2,000 WhatsApp messages." compact />
       ) }
       { ordered.length > 0 && (
         <Table

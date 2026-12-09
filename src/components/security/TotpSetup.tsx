@@ -74,6 +74,7 @@ import {
   fetchMFAPreference,
   getCurrentUser,
 } from 'aws-amplify/auth';
+import Checkbox from '../ui/Checkbox';
 
 type Stage = 'loading' | 'idle' | 'enrolling' | 'verifying' | 'done' | 'error';
 
@@ -347,7 +348,7 @@ const TotpSetup: React.FC = () => {
           <Button variant="secondary" icon="copy"
             aria-live="polite"
             onClick={ () => void copySecret() }>
-            { copyAction.isCopied( secret ) ? 'Copied' : 'Copy key' }
+            { copyAction.isCopied( secret ) ? 'Done.' : 'Copy key' }
           </Button>
 
           <label className="ts-label ts-label-field" htmlFor="ts-code">
@@ -366,8 +367,7 @@ const TotpSetup: React.FC = () => {
           />
 
           <label className="ts-choice">
-            <input
-              type="checkbox"
+            <Checkbox
               data-public-ui
               checked={ makePreferred }
               onChange={ ( e ) => setMakePreferred( e.target.checked ) }

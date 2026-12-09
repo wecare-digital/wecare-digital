@@ -1086,7 +1086,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     >
       { ( activeTab ) => (
         <div className="inner-page pf-auth-surface">
-          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Dismiss message" onClick={ () => setMsg( null ) } style={ { marginLeft: 8 } }></Button></div> }
+          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close" onClick={ () => setMsg( null ) } style={ { marginLeft: 8 } }></Button></div> }
 
               <Modal isOpen={ !!( editCust ) } onClose={ () => closeEditCust() } title={ editCust?.id ? 'Edit Customer' : 'New Customer' } size="md" footer={ <>
                       <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
@@ -1192,7 +1192,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       </div>
                     ) ) }
-                    { filteredCust.length === 0 && <EmptyState compact icon="contact" title="No matching customers" description="Use New customer above, or reload customers." /> }
+                    { filteredCust.length === 0 && <EmptyState compact icon="contact" title="No matching customers. Use New customer above, or reload customers." /> }
                   </div>
                 </div>
               ) : (
@@ -1457,7 +1457,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <div className="pf-side-panel">
                     <div className="pf-side-panel-header">
                       <h3>Invoice Detail</h3>
-                      <Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close invoice detail" onClick={ () => setSelInvoice( null ) } className="pf-close-btn"></Button>
+                      <Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close" onClick={ () => setSelInvoice( null ) } className="pf-close-btn"></Button>
                     </div>
                     <div className={ `status-badge ${badgeClass( selInvoice )}` } style={ { marginBottom: 12 } }>{ selInvoice.status }</div>
                     <div className="pf-detail-row"><span className="label">Source</span><span style={ { padding: '2px 8px', borderRadius: 12, fontSize: 'var(--text-xs)', fontWeight: 500, background: 'var(--bg-secondary)', color: 'var(--accent)' } }>{ selInvoice.entryPoint || 'manual' }</span></div>
@@ -1664,7 +1664,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                    have been an input whose value is discarded on the next load, which is worse
                    than no control at all. The read-only Brand field that replaced it is gone
                    too (owner instruction 2026-10-25). */ }
-              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); let saved = true; try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { saved = false; } setTimeout( () => { setConfigSaving( false ); showMsg( saved ? 'Config saved' : 'Config not saved: browser storage unavailable', saved ? 'success' : 'error' ); }, 300 ); } }>Save Config</Button>
+              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); let saved = true; try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { saved = false; } setTimeout( () => { setConfigSaving( false ); showMsg( saved ? 'Config saved' : "Couldn't complete. Try again.", saved ? 'success' : 'error' ); }, 300 ); } }>Save Config</Button>
             </div>
           ) }
 

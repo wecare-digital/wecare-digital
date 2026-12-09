@@ -16,6 +16,7 @@ import DateField from '../../ui/DateField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Checkbox from '../../ui/Checkbox';
 
 // The link CRUD API. wecare.digital/api is now the ONLY way to reach HTTP API
 // zllr9lrg7j through the canonical apex rewrite; the API is reached through the
@@ -458,7 +459,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   const lifecycle = resolveLifecycle( l );
                   return (
                     <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Copied' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Link copied' : copyAction.isFailed( l.shortUrl ) ? 'Copy failed' : 'Copy link' } aria-live="polite">
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : copyAction.isFailed( l.shortUrl ) ? "Couldn't complete. Try again." : 'Copy link' } aria-live="polite">
                             { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
                           </button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
@@ -525,12 +526,12 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </label>
 
             <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-              <input type="checkbox" className="wc-check" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
+              <Checkbox checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
               <span>Active (link redirects when enabled)</span>
             </label>
 
             <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-              <input type="checkbox" className="wc-check" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
+              <Checkbox checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
               <span>Enable Deep Link (iOS / Android)</span>
             </label>
 

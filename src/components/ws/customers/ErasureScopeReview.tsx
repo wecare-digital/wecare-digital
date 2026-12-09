@@ -11,6 +11,7 @@ import React from 'react';
 import type { Contact } from '../../../api/client';
 import Modal from '../../ui/Modal';
 import styles from './ErasureScopeReview.module.css';
+import Checkbox from '../../ui/Checkbox';
 
 interface Props {
   contacts: Contact[];
@@ -111,7 +112,7 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
             return (
               <li key={id || 'missing-id-' + index}>
                 <label className={styles.contact}>
-                  <input type="checkbox" className="wc-check" checked={Boolean(id) && protectedIds.has(id)}
+                  <Checkbox checked={Boolean(id) && protectedIds.has(id)}
                     disabled={!id} onChange={() => toggle(id)}
                     aria-label={'Keep ' + (contact.name || 'Unnamed contact') + ' ' + (contact.phone || id)} />
                   <span>

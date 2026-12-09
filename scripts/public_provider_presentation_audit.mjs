@@ -40,7 +40,7 @@ export function inspectClimateSourceRemarks(root) {
   const text = root.innerText || '';
   // Only counts/known label names; never return page content or provider URLs.
   return {
-    creditRows: root.querySelectorAll('.vl-credit,.vl-live-place-credit,.nc-compare-attribution').length,
+    creditRows: root.querySelectorAll('.vl-credit,.vl-live-place-credit,.ui-location-credit,.nc-compare-attribution').length,
     remarks: phrases.filter(phrase => text.split(/\r?\n/).some(line => line.trim() === phrase) ||
       (phrase !== 'Google Maps' && text.includes(phrase))),
   };

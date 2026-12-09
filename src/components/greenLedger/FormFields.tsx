@@ -1,5 +1,6 @@
 import Select from '../ui/Select';
 import Checkbox from '../ui/Checkbox';
+import ActionDisclosure from '../ui/ActionDisclosure';
 /**
  * Form controls for the Green Ledger energy calculator.
  *
@@ -36,10 +37,9 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
         { children( { id, 'aria-invalid': Boolean( error ), 'aria-describedby': error ? errId : undefined } ) }
       </div>
       </FieldFeedbackFrame>
-      <details className="gl-help">
-        <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm">Why do we need this?</summary>
+      <ActionDisclosure className="gl-help" summary="Why do we need this?" size="sm">
         <p>{ spec.help }</p>
-      </details>
+      </ActionDisclosure>
     </div>
   );
 };
@@ -109,10 +109,9 @@ export const CheckboxField: React.FC<CheckProps> = ( { idBase, spec, checked, on
         <Checkbox id={ id } className="gl-checkbox" checked={ checked } onChange={ ( e ) => onChange( e.target.checked ) } />
         <label htmlFor={ id } className="gl-label">{ spec.label }</label>
       </div>
-      <details className="gl-help">
-        <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm">Why do we need this?</summary>
+      <ActionDisclosure className="gl-help" summary="Why do we need this?" size="sm">
         <p>{ spec.help }</p>
-      </details>
+      </ActionDisclosure>
     </div>
   );
 };

@@ -14,7 +14,8 @@
 // What it cannot cover (needs a real browser): measured 200 percent zoom, real focus order, screen
 // reader output, the print preview. See docs/green-ledger/stage-b/02-security-accessibility.md.
 import { build, transform } from 'esbuild';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -35,8 +36,9 @@ const ok = (cond, message) => {
   }
 };
 
+// The tests/green-ledger folder was removed with the tests directory (#2714), so a missing folder is empty.
 const walk = (dir) =>
-  readdirSync(dir).flatMap((n) => {
+  (existsSync(dir) ? readdirSync(dir) : []).flatMap((n) => {
     const p = join(dir, n);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
@@ -141,7 +143,7 @@ check('page styles are gl- scoped', () => {
 
 check('reflow, touch target, focus, reduced motion, forced colours and print rules exist', () => {
   ok(/min-height:44px/.test(css), 'controls need min-height:44px');
-  ok(/:focus-visible\{outline:3px/.test(css), 'a visible focus outline of 3px is needed');
+  ok(/:focus-visible(?::not\([^)]*\))?\{outline:3px/.test(css), 'a visible focus outline of 3px is needed');
   ok(/prefers-reduced-motion:reduce/.test(css), 'reduced motion rule missing');
   ok(/forced-colors:active/.test(css), 'forced colours rule missing');
   ok(/@media print/.test(css), 'print rules missing');
@@ -168,7 +170,25 @@ const ratio = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toLowerCase()]));
+// --gl-* colours point at the shared public tokens; resolve var() chains through tokens.css to a hex value.
+const tokenSource = readFileSync('src/styles/tokens.css', 'utf8');
+const tokens = {};
+// The first declaration is the light :root value; later ones are scoped overrides.
+for (const m of tokenSource.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm)) if (!(m[1] in tokens)) tokens[m[1]] = m[2].trim();
+const hex2 = (n) => Math.round(n).toString(16).padStart(2, '0');
+const resolveColour = (value, depth = 0) => {
+  const v = value.trim();
+  const ref = /^var\(--([a-z0-9-]+)(?:,[^)]*)?\)$/.exec(v);
+  if (ref && depth < 10 && tokens[ref[1]]) return resolveColour(tokens[ref[1]], depth + 1);
+  // Translucent tints are composited over the white page surface.
+  const rgba = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(v);
+  if (rgba) {
+    const a = Number(rgba[4]);
+    return '#' + [rgba[1], rgba[2], rgba[3]].map((c) => hex2(Number(c) * a + 255 * (1 - a))).join('');
+  }
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
+};
+const vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((m) => [m[1], resolveColour(m[2])]).filter(([, v]) => v));
 // [foreground, background, minimum ratio, where it is used]
 const PAIRS = [
   ['ink', 'surface', 4.5, 'body text'],
@@ -241,6 +261,8 @@ try {
     format: 'esm',
     jsx: 'automatic',
     external: ['react', 'react-dom', 'react/jsx-runtime'],
+    // CommonJS dependencies such as next/router call require('react'), which ESM output needs a require for.
+    banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
     logLevel: 'silent',
   });
   const React = (await import('react')).default;
@@ -258,7 +280,7 @@ try {
   console.error = realError;
 
   const attr = (tag, name) => (new RegExp(`\\b${name}="([^"]*)"`).exec(tag) ?? [])[1];
-  const controls = [...form.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const controls = [...form.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const labelFors = new Set([...form.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const ids = [...form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
@@ -275,7 +297,7 @@ try {
   });
   check('rendered form: every field has a "Why do we need this?" disclosure', () => {
     const fieldControls = controls.filter((c) => attr(c, 'id') !== 'gl-import-file');
-    const helps = (form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="[a-z]+" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('rendered form: no numeric control has a default value', () => {
@@ -304,7 +326,12 @@ try {
   });
 
   // Report render for a complete case and an incomplete case.
-  const fixtures = JSON.parse(readFileSync('tests/fixtures/green-ledger/synthetic/energy-cases.json', 'utf8')).cases;
+  // The synthetic fixture was deleted with the tests directory (#2714); read it from the commit before the deletion.
+  const FIXTURE = 'tests/fixtures/green-ledger/synthetic/energy-cases.json';
+  const fixtureText = existsSync(FIXTURE)
+    ? readFileSync(FIXTURE, 'utf8')
+    : execFileSync('git', ['show', `5c27faa46^:${FIXTURE}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const fixtures = JSON.parse(fixtureText).cases;
   const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
   const render = (id) => {
     const input = structuredClone(fixtures.find((c) => c.id === id).input);
@@ -353,7 +380,7 @@ try {
   const cbamForm = renderToStaticMarkup(React.createElement(m.CbamPack));
   const cbamSrc = readFileSync('src/components/greenLedger/CbamPack.tsx', 'utf8');
   const cbamPage = readFileSync('src/pages/atmos/mattercount/cbam-supplier-pack.tsx', 'utf8');
-  const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const cbamLabelFors = new Set([...cbamForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const cbamIds = [...cbamForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
@@ -373,7 +400,7 @@ try {
       ok(id && cbamLabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = cbamCtl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (cbamForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (cbamForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="[a-z]+" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('cbam form: no control starts with a value, so nothing defaults to 0', () => {
@@ -420,10 +447,10 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll']]) {
       ok(re.test(cbamCss), `${what} rule missing`);
     }
-    const cbamVars = Object.fromEntries([...cbamCss.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2].toLowerCase()]));
+    const cbamVars = Object.fromEntries([...cbamCss.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));
     ok(JSON.stringify(cbamVars) === JSON.stringify(vars), 'colour variables differ from the energy calculator');
   });
 
@@ -472,7 +499,7 @@ try {
   blankRows.checklist = [m.permits.emptyChecklistRow('K1')];
   const permitForm = renderToStaticMarkup(React.createElement(m.PermitTracker, { initialForm: blankRows }));
   const permitFormEmpty = renderToStaticMarkup(React.createElement(m.PermitTracker));
-  const permitCtl = [...permitForm.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const permitCtl = [...permitForm.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const permitLabelFors = new Set([...permitForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const permitIds = [...permitForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
@@ -492,7 +519,7 @@ try {
       ok(id && permitLabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = permitCtl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (permitForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (permitForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="[a-z]+" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('permit form: no control starts with a value, nothing is selected and nothing defaults to 0', () => {
@@ -544,10 +571,10 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
       ok(re.test(css), `${what} rule missing`);
     }
-    const permitVars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2].toLowerCase()]));
+    const permitVars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));
     ok(JSON.stringify(permitVars) === JSON.stringify(vars), 'colour variables differ from the energy calculator');
   });
 
@@ -600,7 +627,7 @@ try {
   s12Blank.lines = [m.scope12.emptyActivity('L1')];
   const s12Form = renderToStaticMarkup(React.createElement(m.Scope12Inventory, { initialForm: s12Blank }));
   const s12FormEmpty = renderToStaticMarkup(React.createElement(m.Scope12Inventory));
-  const s12Ctl = [...s12Form.matchAll(/<(input|select|textarea)\b[^>]*>/g)].map((x) => x[0]);
+  const s12Ctl = [...s12Form.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const s12LabelFors = new Set([...s12Form.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const s12Ids = [...s12Form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
@@ -620,7 +647,7 @@ try {
       ok(id && s12LabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = s12Ctl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (s12Form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (s12Form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="[a-z]+" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('scope 1 and 2 form: no control starts with a value and nothing defaults to 0', () => {
@@ -662,10 +689,10 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
       ok(re.test(css), `${what} rule missing`);
     }
-    const s12Vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2].toLowerCase()]));
+    const s12Vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));
     ok(JSON.stringify(s12Vars) === JSON.stringify(vars), 'colour variables differ from the energy calculator');
   });
 

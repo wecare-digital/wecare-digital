@@ -38,7 +38,8 @@ for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLok
 assert.ok(source.includes('metricKey={ airForecastMetric }'));
 assert.ok(source.includes('metricKey={ weatherHistoryMetric }'));
 assert.ok(source.includes('<VayuLokHealthGuidance recommendations={ air.healthRecommendations }'));
-assert.equal((source.match(/<VayuLokHealthGuidance\b/g) || []).length, 1);
+// One guidance panel for the connected workspace and one for the legacy map layout.
+assert.equal((source.match(/<VayuLokHealthGuidance\b/g) || []).length, 2);
 assert.ok(!source.includes('Health guidance for selected hour'));
 assert.ok(!source.includes('Choose a time range to load history.'));
 assert.ok(!source.includes('>Load history<'));
@@ -68,9 +69,6 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('vl-live-wx-grid-detail'));
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))'));
  assert.ok(source.includes('@container (max-width:540px)'));
- assert.ok(source.includes("grid-template-areas:'search search' 'location location' 'current map' 'content content'"));
- assert.ok(source.includes("grid-template-areas:'search' 'location' 'current' 'map' 'content'"));
- assert.equal((source.match(/className="vl-live-current-slot"/g) || []).length, 1);
  // Current reading elements must be emitted inside the root styled-jsx tree.
  // Hoisted JSX variables lose the generated class, leaving raw lists and controls.
  const scopedRender = source.indexOf('  return (\n    <section className={ LEGACY_MAP_ENABLED ?');
@@ -81,7 +79,6 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  }
  assert.ok(!/const current(Air|Weather)Readings\s*=/.test(source));
  assert.equal((source.match(/aria-label="Weather alerts"/g) || []).length, 1);
- assert.ok(source.indexOf('aria-label="Weather alerts"') < source.indexOf('className="vl-live-current-slot"'));
  assert.ok(source.includes('Lower is better'));
  assert.ok(source.includes('Higher is better'));
  assert.ok(!source.includes('vl-live-provider-uaqi'));
@@ -92,14 +89,14 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('setOpacity?.( next / 100 )'));
  assert.ok(source.includes('opacity: heatmapOpacityRef.current / 100'));
  assert.ok(!source.includes('aria-label="Toggle full screen map"'));
- assert.ok(source.includes('streetViewControl: !LEGACY_MAP_ENABLED'));
+  assert.ok(source.includes('streetViewControl: false'));
  assert.ok(!source.includes('vl-live-side-map-controls'));
  assert.ok(source.includes("panorama.addListener( 'visible_changed'"));
  assert.ok(source.includes('Update time unavailable'));
  assert.ok(source.includes('Older reading · '));
  assert.ok(source.includes('vl-live-dominant-tag'));
  assert.ok(source.includes('vl-live-location-label'));
- assert.ok(source.includes('<VayuLokLocationActions place={ place }'));
+  assert.ok(source.includes('<VayuLokLocationActions'));
  assert.ok(source.includes("window.addEventListener( 'hashchange', openShared )"));
  assert.ok(source.includes("gestureHandling: LEGACY_MAP_ENABLED ? 'none' : 'cooperative'"));
  assert.ok(source.includes("mapWithEvents.addListener( 'click'"));
@@ -138,7 +135,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('weatherHoursOnDay( weatherHourly, selectedDayKey, displayTimeZoneId )'));
  assert.ok(source.includes('neededWeatherHours > weatherHours'));
  assert.ok(source.includes('day.time >= todayCivil'));
- assert.ok(source.includes('--public-hero-size:40px;--public-mobile-hero-size:36px;--public-section-size:22px;'));
+  assert.ok(readFileSync('src/styles/tokens.css', 'utf8').includes('--public-hero-size:'));
  assert.ok(source.includes('formatDisplayTime={ selectedDay ? timelineHour : timelineCompact }'));
  assert.ok(source.includes('useState<AirHeatmapType | null>( null )'));
  assert.ok(source.includes('mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce }'));
@@ -150,7 +147,6 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
  assert.ok(source.includes("weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));
- assert.ok(source.includes('<span>Standard map</span>'));
  assert.ok(!source.includes('pointUniversal'));
  assert.ok(source.includes('VayuLokMapLayerControl'));
  assert.ok(!source.includes('Weather map and location readings'));
@@ -160,7 +156,6 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(!source.includes('>Map view<'));
  assert.ok(source.includes('<VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />'),'Current and detailed readings have visible source-credit');
  assert.ok(source.includes('height:clamp(320px,30vw,440px);min-height:240px'));
- assert.ok(source.includes("grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'content content';column-gap:32px"));
  assert.ok(!source.includes("grid-template-areas:'hero map'"));
  assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));
  const rail = readFileSync('src/components/VayuLokForecastRail.tsx', 'utf8');

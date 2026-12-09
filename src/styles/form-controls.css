@@ -1281,7 +1281,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 
 /* Switch: the public switch look, opt-in for Workspace markup with the same structure as
-   PublicSwitch (button.ui-switch[role=switch][aria-checked] > .ui-switch-track > i).
+   ui/Switch appearance="workspace" (button.ui-switch[role=switch][aria-checked] > .ui-switch-track > i).
    Enabled-on = lime track with a dark knob at the inline end; disabled = grey. */
 .ui-switch {
   display: flex;
@@ -1354,6 +1354,30 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   .ui-switch:focus-visible { outline-color: Highlight; }
 }
 
+/* Shared consent row (ui/ConsentField): checkbox beside its statement at the form role size. */
+.wc-consent {
+  display: flex; align-items: flex-start; gap: 8px; min-block-size: var(--tap-min, 44px);
+  font-size: var(--public-form-field-size, inherit); line-height: 1.5; font-weight: 400;
+  cursor: pointer; min-inline-size: 0;
+}
+.wc-consent > input { flex: 0 0 auto; margin-block-start: 3px; }
+.wc-consent > span { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* SearchableLocationField (src/components/ui/SearchableLocationField.tsx). Zero-specificity
+ * defaults so an owner's styles (including global styles keyed to the class it passes) win.
+ * The field frame, label and accessories come from the shared [data-public-search-field] rules. */
+:where(.ui-location-field) { position:relative; min-inline-size:0; max-inline-size:100%; }
+:where(.ui-location-panel) { position:absolute; z-index:34; inset-block-start:100%; inset-inline:0; background:var(--public-bg); border:1px solid var(--public-hairline); border-block-start:0; border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius); padding:4px 6px 0; box-shadow:var(--public-picker-panel-shadow); }
+:where(.ui-location-results) { margin:0; padding:0; list-style:none; max-block-size:min(288px,40vh); overflow-y:auto; overscroll-behavior:contain; }
+:where(.ui-location-results li) { display:flex; flex-direction:column; justify-content:center; gap:2px; min-block-size:var(--public-picker-option-height); padding:10px 8px; border-radius:var(--public-picker-option-radius); cursor:pointer; }
+:where(.ui-location-results li[aria-selected=true]) { background:var(--public-brand-lime); }
+:where(.ui-location-results small) { color:var(--public-muted); }
+:where(.ui-location-count) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:9px 6px; font-size:var(--public-meta-size); color:var(--public-muted); }
+:where(.ui-location-credit) { color:#5e5e5e; font:400 12px/1.4 Roboto,Arial,sans-serif; white-space:nowrap; max-inline-size:100%; }
+:where(.ui-location-empty) { display:block; padding:4px 0; color:var(--public-muted); overflow-wrap:anywhere; }
+.ui-location-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+@media(forced-colors:active) { :where(.ui-location-results li[aria-selected=true]) { outline:2px solid Highlight; outline-offset:-2px; } }
+
 /* Protected Workspace portals cannot inherit an ancestor selector after being
    moved to body. The anchor's explicit scope marker is required for every rule. */
 .ui-popover[data-workspace-popover]{max-inline-size:calc(100vw - 16px);max-block-size:min(var(--ui-popover-max-h,320px),calc(100dvh - 16px));overflow-x:auto;border:1px solid var(--public-hairline);border-radius:var(--public-picker-radius);box-shadow:none}
@@ -1390,3 +1414,4 @@ input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-u
 
 /* Shared panel loading state, including full-row placement in data grids. */
 [data-wc-data-loading][data-wc-loading-panel] { grid-column:1 / -1; padding:32px 12px; text-align:center; color:var(--public-muted); }
+

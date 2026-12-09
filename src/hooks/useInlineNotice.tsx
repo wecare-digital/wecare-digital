@@ -56,7 +56,7 @@ export function useInlineNotice() {
   const feedback = notice
     ? <ContextualFeedback key={ notice.id } kind={ notice.type === 'success' ? 'saved' : notice.type === 'info' ? 'info' : 'retry' }
       type={notice.type} onDismiss={dismiss}
-      title={ notice.text } subtitle={ notice.type === 'success' ? 'Success' : notice.type === 'info' ? 'Notice' : notice.type === 'warning' ? 'Check and retry' : 'Action required' } />
+      title={ notice.text } />
     : null;
 
   return { toast, feedback };

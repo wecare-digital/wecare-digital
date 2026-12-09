@@ -1434,7 +1434,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { replyingTo && (
                                                 <div className="ui-replying">
                                                     <span className="ui-replying-text">↩ { ( replyingTo.content || '' ).slice( 0, 60 ) }</span>
-                                                    <IconButton icon="close" variant="ghost" size="sm" onClick={ () => setReplyingTo( null ) } ariaLabel="Cancel reply" />
+                                                    <IconButton icon="close" variant="ghost" size="sm" onClick={ () => setReplyingTo( null ) } ariaLabel="Close" />
                                                 </div>
                                             ) }
                                             { replyChannel === 'whatsapp' && (
@@ -1654,7 +1654,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                 <Select ariaLabel="GST rate" value={ it.gstRate }
                                                     onChange={ v => updatePayItem( i, 'gstRate', v ) }
                                                     options={ PAY_GST_OPTIONS } style={ PAY_GST_SELECT_STYLE } />
-                                                { payItems.length > 1 && <IconButton icon="delete" variant="ghost" size="sm" onClick={ () => removePayItem( i ) } ariaLabel="Remove item" /> }
+                                                { payItems.length > 1 && <IconButton icon="delete" variant="ghost" size="sm" onClick={ () => removePayItem( i ) } ariaLabel="Remove" /> }
                                             </div>
                                         </div>
                                     ) ) }

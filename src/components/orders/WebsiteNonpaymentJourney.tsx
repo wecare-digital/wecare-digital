@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Checkbox from '../ui/Checkbox';
+import ConsentField from '../ui/ConsentField';
 import LegalAcceptanceStep from '../LegalAcceptanceStep';
+import Radio from '../ui/Radio';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
@@ -82,7 +83,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       // The gate precedes every write, so nothing was recorded. Show the acceptance step and
       // let the customer resubmit the same details afterwards.
       if ( response.status === 409 && data?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
-        setPhase( 'legal' ); setNotice( 'Review and accept the Terms and Privacy Policy to continue.' ); return;
+        setPhase( 'legal' ); setNotice( '' ); return;
       }
       // A definite validation refusal precedes every write. Other failures can
       // be ambiguous: retain the click key and immutable input for a safe retry.
@@ -107,7 +108,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( phase === 'legal' ) return <div className="osf-fields">
     { notice && <p className="osf-notice" role="status">{ notice }</p> }
     <LegalAcceptanceStep accessToken={ token }
-      onAccepted={ () => { setPhase( 'edit' ); setNotice( 'Terms and Privacy accepted. Submit again to continue.' ); } }
+      onAccepted={ () => { setPhase( 'edit' ); setNotice( '' ); } }
       onSessionExpired={ () => { setPhase( 'edit' ); expired.current(); } }
       onCancel={ () => { setPhase( 'edit' ); setNotice( '' ); } } />
   </div>;
@@ -124,7 +125,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         <fieldset className="osf-fields" disabled={ locked }>
           <legend>What&apos;s on your mind? (optional)</legend>
           { topics.map( ( [ value, label ] ) => <label key={ value }>
-            <input type="radio" name="topic" value={ value } checked={ topic === value } onChange={ () => setTopic( value ) } /> { label }
+            <Radio name="topic" value={ value } checked={ topic === value } onChange={ () => setTopic( value ) } /> { label }
           </label> ) }
         </fieldset>
       </> }
@@ -134,9 +135,9 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         onChange={ event => setIdea( event.target.value ) } />
       <small>{ idea.length } / { limit }</small>
     </label>
-    { referral && <label className="osf-field">
-      <span><Checkbox checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.</span>
-    </label> }
+    { referral && <ConsentField labelClassName="osf-field" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) }>
+      I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.
+    </ConsentField> }
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">

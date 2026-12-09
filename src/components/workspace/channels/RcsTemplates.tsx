@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
+import Radio from '../../ui/Radio';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 interface RcsTemplate { name: string; type: string; botId: string; textMessageContent?: string; createdViaApi?: boolean; }
@@ -178,8 +179,8 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                                     <label style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Media URL</label>
                                     <input type="url" value={ newMediaUrl } onChange={ e => setNewMediaUrl( e.target.value ) } placeholder="https://..." style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } />
                                     <div style={ { display: 'flex', gap: 8, marginTop: 4 } }>
-                                        <label style={ { fontSize: 'var(--text-xs)' } }><input type="radio" name="mediaType" value="image" checked={ newMediaType === 'image' } onChange={ () => setNewMediaType( 'image' ) } /> Image</label>
-                                        <label style={ { fontSize: 'var(--text-xs)' } }><input type="radio" name="mediaType" value="video" checked={ newMediaType === 'video' } onChange={ () => setNewMediaType( 'video' ) } /> Video</label>
+                                        <label style={ { fontSize: 'var(--text-xs)' } }><Radio name="mediaType" value="image" checked={ newMediaType === 'image' } onChange={ () => setNewMediaType( 'image' ) } /> Image</label>
+                                        <label style={ { fontSize: 'var(--text-xs)' } }><Radio name="mediaType" value="video" checked={ newMediaType === 'video' } onChange={ () => setNewMediaType( 'video' ) } /> Video</label>
                                     </div>
                                 </div>
                             </>

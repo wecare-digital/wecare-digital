@@ -9,7 +9,7 @@ test('ordinary public and owner-verified Vault share route-lifetime typography a
   const vault = read('src/components/public/CustomerVaultChrome.tsx');
   assert.ok(app.includes('<PublicPageFoundation />'));
   assert.ok(vault.includes('<PublicPageFoundation />'));
-  assert.ok(foundation.includes('--public-body-size:var(--public-enlarged-body-size)'));
+  assert.ok(read('src/styles/tokens.css').includes('--public-body-size: var(--public-enlarged-body-size)'));
   assert.ok(foundation.includes(':is(.public-action-tail,.vault-public-action-tail)'));
   assert.ok(vault.includes('url={ SAFE_VAULT_SHARE_URL }'));
   assert.ok(vault.includes('/orders/'));

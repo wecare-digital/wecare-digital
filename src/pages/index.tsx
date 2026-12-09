@@ -796,7 +796,6 @@ const HomePage: React.FC = () => {
           .home-flow-list{grid-auto-rows:auto;gap:28px}
           /* Home closing hierarchy remains the reference. */
           :global(.cb.home-close .home-close-title){font-size:var(--public-mobile-section-size)}
-          :global(.cb.home-close .home-close-cta){font-size:var(--public-mobile-cta-font-size)}
 
         }
 

@@ -77,7 +77,7 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
                 onClick={ () => { void copy( p.phone as string ); } }
                 title={ `Copy ${p.phone}` }
                 aria-label={ `Copy phone number ${p.phone}` }>
-                { copy.isCopied( p.phone as string ) ? 'Copied' : copy.isFailed( p.phone as string ) ? 'Copy failed' : 'Copy' }
+                { copy.isCopied( p.phone as string ) ? 'Done.' : copy.isFailed( p.phone as string ) ? "Couldn't complete. Try again." : 'Copy' }
               </Button>
               <CopyAnnouncer copied={ copy.isCopied( p.phone as string ) } failed={ copy.isFailed( p.phone as string ) } />
             </div>

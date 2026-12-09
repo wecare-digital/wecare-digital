@@ -3,6 +3,7 @@ import { PublicProgressIndicator } from './PublicProgress';
 import Button from './ui/Button';
 import Image from 'next/image';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
+import SearchableLocationField from './ui/SearchableLocationField';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -3445,47 +3446,36 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><IconButton icon="swap" appearance="public" onClick={ swapWorldPlaces } ariaLabel="Swap displayed time zones" /></div>
                   <div className="nc-v10-utility-pair">
                     <div className="nc-v10-utility-pane">
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
-                        <PublicSearchLabel>From</PublicSearchLabel>
-                        <input
-                          id="vl-live-world-from"
-                          data-public-selected-placeholder=""
-                          type="search"
-                          role="combobox"
-                          value={ utilityQueries[ 'world-from' ] }
-                          onChange={ e => onUtilityQueryChange( 'world-from', e.target.value ) }
-                          onFocus={ () => {
-                            void ensurePlacesLibrary();
-                            const value = utilityQueries[ 'world-from' ];
-                            if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-from', value );
-                          } }
-                          onKeyDown={ e => onUtilityKeyDown( 'world-from', e ) }
-                          aria-label={ 'World time from: ' + worldFrom.name + '. Search city or pincode' }
-                          // ARIA 1.2: a combobox needs aria-controls only while its popup is
-                          // shown, and the listbox is rendered only then.
-                          aria-controls={ utilityOpenSlot === 'world-from' && utilityResults.length > 0 ? 'vl-live-world-from-results' : undefined }
-                          aria-autocomplete="list"
-                          aria-expanded={ utilityOpenSlot === 'world-from' && utilityResults.length > 0 }
-                          aria-activedescendant={ utilityOpenSlot === 'world-from' && utilityActive >= 0 ? `vl-live-world-from-option-${utilityActive}` : undefined }
-                          placeholder={ worldFrom.name || '' }
-                          autoComplete="off"
-                          autoCorrect="off"
-                          spellCheck={ false }
-                        />
-                        <PublicSearchAccessories query={ utilityQueries[ 'world-from' ] } onClear={ () => onUtilityQueryChange( 'world-from', '' ) } ariaLabel="Search world time from place by voice" onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) } />
-                        { utilityOpenSlot === 'world-from' && utilityResults.length > 0 && (
-                          <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-from-results" role="listbox" aria-label="World time from places">
-                            { utilityResults.map( ( result, idx ) => (
-                              <li key={ `world-from-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-from-option-${idx}` } role="option" data-public-picker-option="" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-from', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
-                                <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
-                              </li>
-                            ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
-                        ) }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-from' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
-                      </div>
+                      <SearchableLocationField
+                        className="vl-live-search-field vl-live-world-search"
+                        label="From"
+                        id="vl-live-world-from"
+                        selectedPlaceholder
+                        value={ utilityQueries[ 'world-from' ] }
+                        onChange={ value => onUtilityQueryChange( 'world-from', value ) }
+                        onFocus={ () => {
+                          void ensurePlacesLibrary();
+                          const value = utilityQueries[ 'world-from' ];
+                          if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-from', value );
+                        } }
+                        onKeyDown={ e => onUtilityKeyDown( 'world-from', e ) }
+                        ariaLabel={ 'World time from: ' + worldFrom.name + '. Search city or pincode' }
+                        placeholder={ worldFrom.name || '' }
+                        listId="vl-live-world-from-results"
+                        optionIdPrefix="vl-live-world-from-option-"
+                        listLabel="World time from places"
+                        open={ utilityOpenSlot === 'world-from' }
+                        results={ utilityResults }
+                        activeIndex={ utilityActive }
+                        onActiveIndexChange={ setUtilityActive }
+                        onChoose={ result => { void chooseUtilityPlace( 'world-from', result ); } }
+                        status={ utilitySearchStatus }
+                        unavailableText={ publicActionText( 'blocked' ) }
+                        onClear={ () => onUtilityQueryChange( 'world-from', '' ) }
+                        voiceAriaLabel="Search world time from place by voice"
+                        onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) }
+                        hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
+                      />
                       
                       { worldFrom.clock ? (
                         <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
@@ -3499,45 +3489,36 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     
 
                     <div className="nc-v10-utility-pane">
-                      <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
-                        <PublicSearchLabel>To</PublicSearchLabel>
-                        <input
-                          id="vl-live-world-to"
-                          data-public-selected-placeholder=""
-                          type="search"
-                          role="combobox"
-                          value={ utilityQueries[ 'world-to' ] }
-                          onChange={ e => onUtilityQueryChange( 'world-to', e.target.value ) }
-                          onFocus={ () => {
-                            void ensurePlacesLibrary();
-                            const value = utilityQueries[ 'world-to' ];
-                            if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-to', value );
-                          } }
-                          onKeyDown={ e => onUtilityKeyDown( 'world-to', e ) }
-                          aria-label={ 'World time to: ' + worldTo.name + '. Search city or pincode' }
-                          aria-controls={ utilityOpenSlot === 'world-to' && utilityResults.length > 0 ? 'vl-live-world-to-results' : undefined }
-                          aria-autocomplete="list"
-                          aria-expanded={ utilityOpenSlot === 'world-to' && utilityResults.length > 0 }
-                          aria-activedescendant={ utilityOpenSlot === 'world-to' && utilityActive >= 0 ? `vl-live-world-to-option-${utilityActive}` : undefined }
-                          placeholder={ worldTo.name || '' }
-                          autoComplete="off"
-                          autoCorrect="off"
-                          spellCheck={ false }
-                        />
-                        <PublicSearchAccessories query={ utilityQueries[ 'world-to' ] } onClear={ () => onUtilityQueryChange( 'world-to', '' ) } ariaLabel="Search world time to place by voice" onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) } />
-                        { utilityOpenSlot === 'world-to' && utilityResults.length > 0 && (
-                          <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id="vl-live-world-to-results" role="listbox" aria-label="World time to places">
-                            { utilityResults.map( ( result, idx ) => (
-                              <li key={ `world-to-${result.name}-${result.addr}-${idx}` } id={ `vl-live-world-to-option-${idx}` } role="option" data-public-picker-option="" aria-selected={ utilityActive === idx } className={ utilityActive === idx ? 'is-active' : '' } onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( 'world-to', result ); } } onMouseEnter={ () => setUtilityActive( idx ) }>
-                                <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
-                              </li>
-                            ) ) }
-                          </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
-                        ) }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                        { utilityOpenSlot === 'world-to' && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
-                      </div>
+                      <SearchableLocationField
+                        className="vl-live-search-field vl-live-world-search"
+                        label="To"
+                        id="vl-live-world-to"
+                        selectedPlaceholder
+                        value={ utilityQueries[ 'world-to' ] }
+                        onChange={ value => onUtilityQueryChange( 'world-to', value ) }
+                        onFocus={ () => {
+                          void ensurePlacesLibrary();
+                          const value = utilityQueries[ 'world-to' ];
+                          if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-to', value );
+                        } }
+                        onKeyDown={ e => onUtilityKeyDown( 'world-to', e ) }
+                        ariaLabel={ 'World time to: ' + worldTo.name + '. Search city or pincode' }
+                        placeholder={ worldTo.name || '' }
+                        listId="vl-live-world-to-results"
+                        optionIdPrefix="vl-live-world-to-option-"
+                        listLabel="World time to places"
+                        open={ utilityOpenSlot === 'world-to' }
+                        results={ utilityResults }
+                        activeIndex={ utilityActive }
+                        onActiveIndexChange={ setUtilityActive }
+                        onChoose={ result => { void chooseUtilityPlace( 'world-to', result ); } }
+                        status={ utilitySearchStatus }
+                        unavailableText={ publicActionText( 'blocked' ) }
+                        onClear={ () => onUtilityQueryChange( 'world-to', '' ) }
+                        voiceAriaLabel="Search world time to place by voice"
+                        onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) }
+                        hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
+                      />
                       
                       { worldTo.clock ? (
                         <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
@@ -3611,51 +3592,35 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <React.Fragment key={ slot }>
                           <div className="vl-live-route-place">
                           <span>{ label }</span>
-                          <div className="vl-live-utility-search" data-public-search-field="standard">
-              <PublicSearchLabel>{ 'Search city or PIN code' }</PublicSearchLabel>
-                            <input
-                              type="search"
-                              role="combobox"
-                              value={ utilityQueries[ slot ] }
-                              onChange={ e => onUtilityQueryChange( slot, e.target.value ) }
-                              onFocus={ () => {
-                                void ensurePlacesLibrary();
-                                const value = utilityQueries[ slot ];
-                                if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( slot, value );
-                              } }
-                              onKeyDown={ e => onUtilityKeyDown( slot, e ) }
-                              aria-label={ `${label} for route` }
-                              aria-controls={ utilityOpenSlot === slot && utilityResults.length > 0 ? resultId : undefined }
-                              aria-autocomplete="list"
-                              aria-expanded={ utilityOpenSlot === slot && utilityResults.length > 0 }
-                              aria-activedescendant={ utilityOpenSlot === slot && utilityActive >= 0 ? `${resultId}-option-${utilityActive}` : undefined }
-                              placeholder="Search city or pincode"
-                              autoComplete="off"
-                              autoCorrect="off"
-                              spellCheck={ false }
-                            />
-                            <PublicSearchAccessories query={ utilityQueries[ slot ] } onClear={ () => onUtilityQueryChange( slot, '' ) } ariaLabel={ `Search ${label.toLowerCase()} by voice` } onTranscript={ transcript => onUtilityVoice( slot, transcript ) } />
-                            { utilityOpenSlot === slot && utilityResults.length > 0 && (
-                              <div className="vl-live-suggestion-panel" data-public-picker-panel=""><ul className="vl-live-utility-results" id={ resultId } role="listbox" aria-label={ `${label} suggestions` }>
-                                { utilityResults.map( ( result, idx ) => (
-                                  <li
-                                    key={ `${slot}-${result.name}-${result.addr}-${idx}` }
-                                    id={ `${resultId}-option-${idx}` }
-                                    role="option" data-public-picker-option=""
-                                    aria-selected={ utilityActive === idx }
-                                    className={ utilityActive === idx ? 'is-active' : '' }
-                                    onPointerDown={ e => { e.preventDefault(); void chooseUtilityPlace( slot, result ); } }
-                                    onMouseEnter={ () => setUtilityActive( idx ) }
-                                  >
-                                    <strong>{ result.name }</strong>{ result.addr && <small>{ result.addr }</small> }
-                                  </li>
-                                ) ) }
-                              </ul><div className="vl-live-suggestion-count"><span role="status">{ utilityResults.length } { utilityResults.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && utilityResults.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
-                            ) }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'searching' && <span className="vl-live-sr-only" role="status">Searching places…</span> }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'no-results' && <span className="vl-live-utility-empty" role="status">0 results</span> }
-                            { utilityOpenSlot === slot && utilitySearchStatus === 'unavailable' && <span className="vl-live-utility-empty" role="status">{ publicActionText( 'blocked' ) }</span> }
-                          </div>
+                          <SearchableLocationField
+                            className="vl-live-utility-search"
+                            size="standard"
+                            label="Search city or PIN code"
+                            value={ utilityQueries[ slot ] }
+                            onChange={ value => onUtilityQueryChange( slot, value ) }
+                            onFocus={ () => {
+                              void ensurePlacesLibrary();
+                              const value = utilityQueries[ slot ];
+                              if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( slot, value );
+                            } }
+                            onKeyDown={ e => onUtilityKeyDown( slot, e ) }
+                            ariaLabel={ `${label} for route` }
+                            placeholder="Search city or pincode"
+                            listId={ resultId }
+                            optionIdPrefix={ `${resultId}-option-` }
+                            listLabel={ `${label} suggestions` }
+                            open={ utilityOpenSlot === slot }
+                            results={ utilityResults }
+                            activeIndex={ utilityActive }
+                            onActiveIndexChange={ setUtilityActive }
+                            onChoose={ result => { void chooseUtilityPlace( slot, result ); } }
+                            status={ utilitySearchStatus }
+                            unavailableText={ publicActionText( 'blocked' ) }
+                            onClear={ () => onUtilityQueryChange( slot, '' ) }
+                            voiceAriaLabel={ `Search ${label.toLowerCase()} by voice` }
+                            onTranscript={ transcript => onUtilityVoice( slot, transcript ) }
+                            hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
+                          />
                           { selected && (
                             <>
                               <strong>{ selected.name }</strong>
@@ -3768,20 +3733,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-world-pair,.vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr) var(--vl-action-size) minmax(0,1fr);align-items:start;gap:12px;margin-top:var(--vl-heading-gap)}
         .vl-live-world-place{display:flex;min-width:0;flex-direction:column;gap:4px}
         .vl-live-world-place>span{color:var(--muted);font-size:var(--vl-meta-size);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-        .vl-live-utility-search{position:relative;min-width:0;min-height:var(--public-search-height);margin-top:2px}
-        .vl-live-utility-search>input{width:auto;min-height:var(--public-search-height);min-width:0;padding-block:0;padding-inline:10px var(--public-search-end-padding,2px);border:0;border-radius:var(--public-search-field-radius);background:transparent;color:var(--public-text);font-size:16px;font-weight:400;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-        .vl-live-utility-search>input:not(:placeholder-shown){padding-inline-end:var(--public-search-end-padding,2px)}
-        .vl-live-utility-search>input::placeholder{color:var(--public-muted);font-weight:400}
-        .vl-live-utility-search>input::-webkit-search-cancel-button,.vl-live-utility-search>input::-webkit-search-decoration{display:none;-webkit-appearance:none}
-        .vl-live-utility-search>input::-ms-clear{display:none;width:0;height:0}
-        .vl-live-utility-search>input:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
-        @media (forced-colors:active){.vl-live-utility-search>input:focus{outline:2px solid Highlight;outline-offset:-2px}}
-        .vl-live-utility-results{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;margin:0;padding:6px;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);background:#fff;box-shadow:none}
-        .vl-live-utility-results li{display:flex;flex-direction:column;gap:2px;padding:10px 11px;border-radius:var(--radius-md,10px);cursor:pointer}
-        .vl-live-utility-results li.is-active,.vl-live-utility-results li:hover{background:var(--lime-tint)}
-        .vl-live-utility-results strong{color:var(--heading);font-size:var(--vl-data-size);font-weight:700}
-        .vl-live-utility-results small{color:var(--muted);font-size:var(--vl-subtext-size)}
-        .vl-live-utility-empty{position:absolute;top:calc(100% + 7px);inset-inline:0;z-index:33;padding:10px 12px;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);background:#fff;color:var(--muted);font-size:var(--vl-subtext-size);box-shadow:none}
         .vl-live-world-place>strong{overflow:hidden;margin-top:4px;color:var(--heading);font-size:var(--vl-data-size);font-weight:700;line-height:1.25;letter-spacing:-.18px;text-overflow:ellipsis;white-space:nowrap}
         .vl-live-place-selection{overflow:hidden;color:var(--muted);font-size:var(--vl-subtext-size);font-weight:600;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
         .vl-live-world-place>b{margin-top:3px;color:var(--heading);font-size:var(--vl-data-size);font-weight:700;line-height:1.25;letter-spacing:-.2px;white-space:nowrap}
@@ -4144,7 +4095,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
            the same normal-flow clear/microphone controls and narrow-width wrapping.
            The modeless place results remain independent of the Air/Weather tabs. */
         .vl-live-search-field{position:relative;margin:0}
-        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:16px;font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-mobile-form-font-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
         .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .vl-live-search-field input::placeholder{color:var(--public-muted)}
         .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
@@ -4604,7 +4555,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-air-gauge-word{font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
         .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)}
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
-        .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results,.vl-live-suggestion-panel .vl-live-utility-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
+        .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
         .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
@@ -4654,7 +4605,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-utility-heading svg,.vl-live-tool-swap svg{width:23px;height:23px;flex:0 0 23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr) var(--tap-min) minmax(0,1fr);gap:10px;align-items:start}
         .vl-live-integrated-utilities .vl-live-tool-swap{align-self:start;margin:4px 0 0;min-width:var(--tap-min);min-height:var(--tap-min)}
-        .vl-live-integrated-utilities .vl-live-world-place .vl-live-utility-search input::placeholder{color:var(--public-muted);font-weight:600}
         .vl-live-integrated-utilities .vl-live-place-selection{font-size:var(--public-meta-size);font-weight:400;white-space:normal;overflow-wrap:anywhere}
         .vl-live-integrated-utilities .vl-live-world-datetime,.vl-live-integrated-utilities .vl-live-world-place:last-child .vl-live-world-datetime{border:0;padding:0;margin-top:12px;background:transparent;gap:5px}
         .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);overflow-wrap:anywhere}
@@ -4769,8 +4719,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
         /* Legacy utility searches still position their mic inside the field. */
-        .vl-live-utility-search :global(.voice-search-mic){inset-inline-end:0}
-        .vl-live-map-search,.vl-live-search,.vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
+        .vl-live-map-search,.vl-live-search,.vl-live-search-field{max-width:100%;min-width:0}
         /* Currency code ("USD") never splits; the amount input shrinks instead. */
         .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
         .vl-live-amount-line>small{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
@@ -4862,9 +4811,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap{justify-self:center;align-self:center;margin:0;transform:rotate(90deg);background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:50%}
-        .vl-live-clock-layout .vl-live-world-search .vl-live-utility-empty{position:static;flex:1 0 100%;min-width:0;max-width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight)}
-        .vl-live-clock-layout .vl-live-world-search input:focus::placeholder{opacity:0}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place:last-child .vl-live-world-datetime{margin:4px 0 0;gap:4px;padding:0;border:0;background:transparent}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime small,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
@@ -5407,8 +5353,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v10-utility-head h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:700;letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
         .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
         .nc-v10-utility-pane{min-width:0;position:relative}
-        .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
-        .nc-v10-utility-pane .vl-live-world-search input{font-size:18px;font-weight:650;min-width:0;color:var(--public-brand-green)}
         .nc-v10-world-datetime{display:block;margin-top:20px;min-width:0}
         .nc-v10-world-datetime strong{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(25px,2.45vw,36px);font-weight:650;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
         .nc-v10-world-datetime strong span{font-size:15px;font-weight:600;letter-spacing:0;white-space:nowrap}
@@ -5430,7 +5374,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-tools-layout:has(>.nc-v10-utility-grid){display:block;width:100%;min-width:0;margin:0;padding:0}
         @media(max-width:1120px){.nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:64px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-utility-pair{gap:28px}}
         @media(max-width:767px){.nc-v10-utility-head h2{font-size:var(--public-mobile-section-size)}.nc-v10-utility-grid{gap:56px;margin-top:64px}.nc-v10-utility-pair{gap:16px}.nc-v10-world-datetime strong{font-size:32px}}
-        @media(max-width:540px){.nc-v10-utility-pair{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:16px}.nc-v10-utility-pane .vl-live-world-search,.nc-v10-fx-picker :global(.public-picker-trigger){min-height:60px}.nc-v10-world-datetime{margin-top:12px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-amount-field,.nc-v10-fx-result{margin-top:12px}}
+        @media(max-width:540px){.nc-v10-utility-pair{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:16px}.nc-v10-fx-picker :global(.public-picker-trigger){min-height:60px}.nc-v10-world-datetime{margin-top:12px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-amount-field,.nc-v10-fx-result{margin-top:12px}}
         @media(max-width:360px){.nc-v10-world-datetime strong{font-size:32px}}
 
         /* V13 Light Observatory, scoped to the connected Nano Climate route.
@@ -5448,7 +5392,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{align-self:stretch;margin:28px 0 0;width:100%;max-width:none}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:17px 0 0;align-self:stretch;width:100%;min-width:0;max-width:100%;container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{min-height:var(--public-search-compact-height)}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:var(--public-control-surface);width:auto;min-width:0;border:0;border-radius:var(--public-choice-radius)}
@@ -5536,8 +5480,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:16px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head small{font-size:13px;color:#536259;font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>small{font-size:12px;color:#536259}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-field{margin-top:8px}
@@ -5564,7 +5506,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-weather-groups .nc-v10-measure-value,.nc-v13-current .vl-v10-big-number{overflow-wrap:normal;word-break:normal}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))}
         .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:16px;font-weight:400}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
         @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
@@ -5575,7 +5517,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         /* V13.5 approved reference: independent hero, exact utility and responsive dimensions. */
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading h2,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health>h2{font-size:clamp(15px,1.38vw,19px);font-weight:700;line-height:1.35}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-picker :global(.public-picker-trigger){min-height:58px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:58px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-line input{font-size:clamp(23px,2.2vw,30px);line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result{min-height:54px;min-width:0;overflow-wrap:anywhere}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result[aria-busy=true]{background:linear-gradient(90deg,#f2f5eb 20%,#f9faf6 50%,#f2f5eb 80%);border-radius:8px}
@@ -5588,6 +5529,59 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(max-width:360px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{border-inline-start:0;border-top:1px solid #e1e7d3;padding:10px 0 0}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:17px}}
         /* Reserve the mobile current-card footprint while its first live readings arrive. */
         @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current{min-block-size:300px}}
+`}</style>
+      {/* SearchableLocationField renders outside this component's styled-jsx scope, so its
+          Nano Climate paint is global and keyed to the classes passed to the field. */}
+      <style jsx global>{`
+        .vl-live .ui-location-field,.vl-live .ui-location-field *{box-sizing:border-box}
+        .vl-live .ui-location-field input{font:inherit}
+        .vl-live .ui-location-field input:focus-visible{outline:none}
+        .vl-live-utility-search{position:relative;min-width:0;min-height:var(--public-search-height);margin-top:2px}
+        .vl-live-utility-search>input{width:auto;min-height:var(--public-search-height);min-width:0;padding-block:0;padding-inline:10px var(--public-search-end-padding,2px);border:0;border-radius:var(--public-search-field-radius);background:transparent;color:var(--public-text);font-size:var(--public-mobile-form-font-size);font-weight:400;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-utility-search>input:not(:placeholder-shown){padding-inline-end:var(--public-search-end-padding,2px)}
+        .vl-live-utility-search>input::placeholder{color:var(--public-muted);font-weight:400}
+        .vl-live-utility-search>input::-webkit-search-cancel-button,.vl-live-utility-search>input::-webkit-search-decoration{display:none;-webkit-appearance:none}
+        .vl-live-utility-search>input::-ms-clear{display:none;width:0;height:0}
+        .vl-live-utility-search>input:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
+        @media (forced-colors:active){.vl-live-utility-search>input:focus{outline:2px solid Highlight;outline-offset:-2px}}
+        .ui-location-results{position:absolute;z-index:34;top:calc(100% + 7px);inset-inline:0;margin:0;padding:6px;list-style:none;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);background:#fff;box-shadow:none}
+        .ui-location-results li{display:flex;flex-direction:column;gap:2px;padding:10px 11px;border-radius:var(--radius-md,10px);cursor:pointer}
+        .ui-location-results li.is-active,.ui-location-results li:hover{background:var(--lime-tint)}
+        .ui-location-results strong{color:var(--heading);font-size:var(--vl-data-size);font-weight:700}
+        .ui-location-results small{color:var(--muted);font-size:var(--vl-subtext-size)}
+        .ui-location-empty{position:absolute;top:calc(100% + 7px);inset-inline:0;z-index:33;padding:10px 12px;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);background:#fff;color:var(--muted);font-size:var(--vl-subtext-size);box-shadow:none}
+        .vl-live-search-field{position:relative;margin:0}
+        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-mobile-form-font-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
+        .vl-live-search-field input::placeholder{color:var(--public-muted)}
+        .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
+        .vl-live-search-field input::-ms-clear{display:none;width:0;height:0}
+        .ui-location-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
+        .ui-location-panel[hidden]{display:none}
+        .ui-location-panel .ui-location-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
+        .ui-location-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}
+        .ui-location-panel li[aria-selected=true]{background:var(--lime)}
+        .ui-location-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}
+        .ui-location-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
+        .vl-live-clock-layout .ui-location-panel{border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow)}
+        .vl-live-clock-layout .ui-location-count{border:0}
+        .vl-live-utility-search .voice-search-mic{inset-inline-end:0}
+        .vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
+        .vl-live-clock-layout .vl-live-world-search .ui-location-empty{position:static;flex:1 0 100%;min-width:0;max-width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight)}
+        .vl-live-clock-layout .vl-live-world-search input:focus::placeholder{opacity:0}
+        .vl-live-connected-workspace .ui-location-count>span[role=status]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
+        .nc-v10-utility-pane .vl-live-world-search input{font-size:18px;font-weight:650;min-width:0;color:var(--public-brand-green)}
+        @media(max-width:540px){.nc-v10-utility-pane .vl-live-world-search{min-height:60px}}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:var(--public-mobile-form-font-size)}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
+        @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
+        @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:58px}
 `}</style>
     </section>
   );

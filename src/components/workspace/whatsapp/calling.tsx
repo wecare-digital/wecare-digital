@@ -16,6 +16,7 @@ import { safeHttpHref } from '../../../lib/randomToken';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import Table from '../../../components/ui/Table';
 import Tabs from '../../../components/ui/Tabs';
+import Checkbox from '../../ui/Checkbox';
 
 import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -1115,7 +1116,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   Refresh
                 </Button>
                 <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
-                  <input type="checkbox" className="wc-check" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
+                  <Checkbox checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
                     style={ { width: '16px', height: '16px', accentColor: 'var(--accent)' } } />
                   Auto-pickup
                 </label>
@@ -1768,7 +1769,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
                        
                       >
-                        { copy.isCopied( step.code! ) ? 'Copied' : copy.isFailed( step.code! ) ? 'Copy failed' : 'Copy' }
+                        { copy.isCopied( step.code! ) ? 'Done.' : copy.isFailed( step.code! ) ? "Couldn't complete. Try again." : 'Copy' }
                       </Button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>
@@ -1899,7 +1900,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { display: 'flex', gap: 16 } }>
                     { ( [ 'PCMA', 'PCMU' ] as const ).map( codec => (
                       <label key={ codec } style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                        <input type="checkbox" className="wc-check" checked={ audioCodecs.includes( codec ) }
+                        <Checkbox checked={ audioCodecs.includes( codec ) }
                           onChange={ e => setAudioCodecs( prev => e.target.checked ? [ ...prev, codec ] : prev.filter( x => x !== codec ) ) }
                           style={ { accentColor: 'var(--accent)' } } />
                         <span>G.711 { codec }</span>

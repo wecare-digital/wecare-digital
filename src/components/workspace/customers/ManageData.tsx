@@ -289,9 +289,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
               <p>Select a group to preview a reviewed merge. The merge preserves every record (messages, orders, payments, invoices, consent, addresses, service requests, Flow submissions, notes, provenance, activity) and retains the alias; it never deletes. Archive hides a customer from daily queues without deleting identity or financial history.</p>
             </div>
           </div>
-          { review.duplicates.length === 0 ? (
-            <EmptyState icon="contact" title="No duplicate groups" description="No exact phone/email duplicate groups in the loaded active customer set." compact />
-          ) : review.duplicates.map( group => (
+          { review.duplicates.map( group => (
             <article key={ group.key } className="duplicate">
               <div className="duplicate-head">
                 <span>{ group.kind === 'phone' ? 'Phone' : 'Email' }</span>
@@ -379,8 +377,6 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
               </div>
             );
           } ) }
-          { review.missingCustomerId.length + review.missingPhone.length + review.invalidPhone.length + review.missingAddress.length === 0
-            && <EmptyState icon="contact" title="No data exceptions" description="No customer data exceptions in the loaded active set." compact /> }
         </section>
       </section>
 

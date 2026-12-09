@@ -7,11 +7,11 @@ The application records versioned Terms agreement and Privacy acknowledgement be
 - The current versions are mirrored between `src/lib/legalDocuments.ts` and the shared server-side `lambda_utils/legal_acceptance.py`. They are identifiers, not automatically derived dates. A material policy revision must update the appropriate identifiers in both files in a coordinated backend/frontend release.
 - The customer profile Lambda derives customer identity from the verified session; the client supplies the current document versions, not the customer's identity. The record includes document versions, timestamps and current customer ownership.
 - The checkout server checks profile completeness and current acceptance before gated website payment paths. Post-order non-payment services (Leave Review, Track shipment, Referral) are not gated. No client-only acceptance is trusted. Existing order ownership checks remain unchanged.
-- Terms agreement and Privacy acknowledgement are separate UI controls; both must be selected before recording. Privacy acknowledgement is not consent to optional processing.
-- The standalone privacy notice and link added to customer forms have been removed at the owner's direction. Existing site policy navigation, published documents and transaction acceptance controls remain. Review the sufficiency of privacy disclosures at collection separately; any legally required notice or consent must be addressed without treating a visual redesign as approval for new copy.
+- Terms agreement and Privacy acknowledgement are separate UI controls; both must be selected before recording. The step shows only the two checkbox labels ("I agree to the Terms", "I acknowledge the Privacy Policy") and the button label. No explanatory sentences are shown.
+- No privacy-notice paragraph is added to forms; `PrivacyNotice` was removed (see `docs/audit/2026-12-added-wording-audit.md`).
 - Stored entries record `basis`: `agreement` for Terms and `acknowledgement` for Privacy. The request may carry `confirmations` (`termsAgreed`, `privacyAcknowledged`); when present both must be true. The field is a client-intent marker, not evidence: the client sends it only after both boxes are ticked, the server cannot verify it and does not store it, and the stored `basis` comes from the server-side document map. Records stored before `basis` existed stay valid, since currency depends only on version, timestamp and owner.
 - Version identifiers equal the published `updated` dates in `src/content/legal` (`2026-12-08`); a test enforces this. Changing them asks every customer to accept again at their next gated action.
-- A stale version is rejected and prompts the customer to reload and review the current documents.
+- A stale version is rejected by the server and the step shows the generic retry state.
 
 ## Release acceptance (not a claim of live verification)
 

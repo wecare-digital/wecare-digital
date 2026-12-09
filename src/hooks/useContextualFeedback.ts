@@ -8,16 +8,21 @@
  * - a result that arrives after a newer run, reset or unmount is ignored
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { publicActionText } from '../lib/publicActionNotices';
 
 export type ContextualStatus = 'idle' | 'processing' | 'success' | 'error' | 'pending';
 export type ContextualControl = 'save' | 'copy' | 'send' | 'profile' | 'payment';
 
+/** Status labels are the pre-V6 approved action texts for every control; no added wording. */
+const COMMON: Partial<Record<ContextualStatus, string>> = {
+  processing: publicActionText( 'processing' ), success: publicActionText( 'success' ), error: publicActionText( 'failure' ),
+};
 const LABELS: Record<ContextualControl, Partial<Record<ContextualStatus, string>>> = {
-  save: { processing: 'Saving', success: 'Saved', error: 'Retry request' },
-  copy: { success: 'Copied', error: 'Copy failed' },
-  send: { processing: 'Processing', success: 'Request sent', error: 'Retry request' },
-  profile: { processing: 'Updating', success: 'Updated', error: 'Correction required' },
-  payment: { processing: 'Checking payment', success: 'Payment received', error: 'Retry request', pending: 'Verification pending' },
+  save: COMMON,
+  copy: COMMON,
+  send: COMMON,
+  profile: COMMON,
+  payment: { ...COMMON, pending: publicActionText( 'processing' ) },
 };
 
 /** Label for a trigger: the mapped feedback label, or the base label while idle. */

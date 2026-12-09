@@ -5,6 +5,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUserRole } from '../../../hooks/useUserRole';
 import EmptyState from '../../../components/ui/EmptyState';
+import Checkbox from '../../ui/Checkbox';
 
 const CLEANUP_POLICY_NOTE =
   'Identity deletion is not available. Archive is reversible. Permanent erasure requires legal review '
@@ -168,7 +169,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
             <>
               <h4>Junk candidates ({ candidates.length }{ scan.eligibleNextOffset !== null ? ', more after archiving this page' : '' })</h4>
               <label className="cleanup-check">
-                <input type="checkbox" className="wc-check" checked={ allSelected }
+                <Checkbox checked={ allSelected }
                   onChange={ () => setSelected( allSelected ? new Set() : new Set( candidates.map( c => c.contactId ) ) ) } />
                 Select all
               </label>
@@ -176,7 +177,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 { candidates.map( c => (
                   <li key={ c.contactId }>
                     <label className="cleanup-check">
-                      <input type="checkbox" className="wc-check" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
+                      <Checkbox checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
                       <span>{ c.maskedPhone || 'No phone' } · { c.messageTotal } messages</span>
                     </label>
                   </li>

@@ -18,11 +18,3 @@ export function legalVersions (): Record<LegalDocumentId, string> {
   return { terms: LEGAL_DOCUMENTS.terms.version, privacy: LEGAL_DOCUMENTS.privacy.version };
 }
 
-/** Ordered customer journey for a purchase, shown by the acceptance step. */
-export const CHECKOUT_LEGAL_STEPS = [
-  'Sign in',
-  'Complete required customer information',
-  'Review Terms and Privacy',
-  'Record acceptance',
-  'Continue to your service',
-] as const;

@@ -5,7 +5,8 @@ import Tabs from '../../ui/Tabs';
 import Checkbox from '../../ui/Checkbox';
 import ContextualFeedback from '../../ui/ContextualFeedback';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
-import { PublicSwitch } from '../../PublicSelectionControls';
+import Switch from '../../ui/Switch';
+import Radio from '../../ui/Radio';
 
 const ICON_ACTIONS = [
   { icon: 'refresh', label: 'Refresh' }, { icon: 'add', label: 'Add' }, { icon: 'copy', label: 'Copy' },
@@ -24,7 +25,7 @@ export const REFERENCE_SAMPLE_FILES = [
 /**
  * The five approved reference images, rendered with the real shared components
  * (Button, IconButton, ContextualFeedback, ActionFeedbackNotice, Tabs,
- * PublicSwitch and the shared checkbox and radio CSS). Synthetic, provider-free.
+ * ui Switch and the shared checkbox and radio CSS). Synthetic, provider-free.
  */
 export default function ReferenceSpecimens() {
   const [ tab, setTab ] = useState( 'overview' );
@@ -74,13 +75,13 @@ export default function ReferenceSpecimens() {
       <h3 id="ref-5">Reference 5: selection controls</h3>
       <div className="ref-stack" data-reference="selection">
         <Tabs items={ [ { id: 'overview', label: 'Overview' }, { id: 'orders', label: 'Orders' }, { id: 'activity', label: 'Activity' } ] } activeTab={ tab } onChange={ setTab } />
-        <PublicSwitch checked={ on } onChange={ setOn }>Enabled</PublicSwitch>
-        <PublicSwitch checked={ false } onChange={ () => {} } disabled>Disabled</PublicSwitch>
+        <Switch checked={ on } onChange={ setOn }>Enabled</Switch>
+        <Switch checked={ false } onChange={ () => {} } disabled>Disabled</Switch>
         <div className="ref-row">
           <label><Checkbox checked={ checkedExample } onChange={ event => setCheckedExample( event.target.checked ) } /> Selected</label>
           <label><Checkbox checked={ uncheckedExample } onChange={ event => setUncheckedExample( event.target.checked ) } /> Unselected</label>
-          <label><input type="radio" name="ref-radio" checked={ radio === 'a' } onChange={ () => setRadio( 'a' ) } /> Selected</label>
-          <label><input type="radio" name="ref-radio" checked={ radio === 'b' } onChange={ () => setRadio( 'b' ) } /> Unselected</label>
+          <label><Radio name="ref-radio" checked={ radio === 'a' } onChange={ () => setRadio( 'a' ) } /> Selected</label>
+          <label><Radio name="ref-radio" checked={ radio === 'b' } onChange={ () => setRadio( 'b' ) } /> Unselected</label>
         </div>
       </div>
 

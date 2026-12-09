@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import TEMPLATE_LIBRARY from '../../../content/paymentProcessTemplates.json';
 import ProcessTemplatePreview from './ProcessTemplatePreview';
 import Button from '../../ui/Button';
+import Checkbox from '../../ui/Checkbox';
 
 interface Draft {schemaVersion:1;itemId:string;processId:string;trigger:'payment.captured';enabled:false;processDescription:string;templateName:string;templateId:string;flowId:string;startScreen:string;}
 const DEFAULT_TEMPLATE:Record<string,string>={'fixed-24':'submit_request_flow','fixed-25':'request_amendment_flow','fixed-26':'_dropdoc_flow','fixed-28':'track_ship_flow','fixed-29':'pickup_request_flow'};
@@ -19,7 +20,7 @@ export default function ItemPaymentProcess({itemId,itemName}:{itemId:string;item
     <p>Each of the 29 items has its own saved process. Reference library: 15 templates and 8 unique Flows, checked 2 November 2026. Add the approved template and Flow details later. Draft settings do not send messages or activate a Flow.</p>
     <details><summary>Configure this item&apos;s process</summary>{loading?<p role="status">Loading process…</p>:error?<p role="alert">{error}</p>:<div className="process-fields"><label>Process steps<textarea value={draft.processDescription} maxLength={3000} onChange={e=>setDraft({...draft,processDescription:e.target.value})} placeholder="Describe what should happen for this item after payment"/></label>
       <label>Approved WhatsApp template<select value={draft.templateId} onChange={event=>{const template=TEMPLATE_LIBRARY.find(row=>row.id===event.target.value);setDraft({...draft,templateName:template?.name||'',templateId:template?.id||'',flowId:template?.flows[0]?.id||''});}}><option value="">Not assigned · add later</option>{TEMPLATE_LIBRARY.filter(row=>row.flows.length>0).map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-      <label>New template / Flow reference<input type="checkbox" className="wc-check" checked={custom} onChange={event=>setCustom(event.target.checked)}/></label>
+      <label>New template / Flow reference<Checkbox checked={custom} onChange={event=>setCustom(event.target.checked)}/></label>
       {custom&&<label>Template name<input value={draft.templateName} onChange={event=>setDraft({...draft,templateName:event.target.value})} placeholder="Approved name to add later"/></label>}
       <label>Meta template ID<input value={draft.templateId} readOnly={!custom} onChange={event=>setDraft({...draft,templateId:event.target.value})} placeholder="Template ID · separate from Flow ID"/></label>
       <label>Meta Flow ID<input value={draft.flowId} readOnly={!custom} onChange={event=>setDraft({...draft,flowId:event.target.value})} placeholder="Flow ID · separate from template ID"/></label>

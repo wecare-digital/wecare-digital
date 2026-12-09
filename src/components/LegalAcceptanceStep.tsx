@@ -1,8 +1,8 @@
 import React, { useId, useState } from 'react';
-import { CHECKOUT_LEGAL_STEPS, LEGAL_DOCUMENTS } from '../lib/legalDocuments';
+import { LEGAL_DOCUMENTS } from '../lib/legalDocuments';
 import { recordLegalAcceptance } from '../lib/legalAcceptance';
 import Button from './ui/Button';
-import Checkbox from './ui/Checkbox';
+import ConsentField from './ui/ConsentField';
 import ContextualFeedback from './ui/ContextualFeedback';
 
 interface Props {
@@ -35,41 +35,25 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
     if ( result.kind === 'ok' && result.accepted ) { onAccepted(); return; }
     if ( result.kind === 'expired' ) {
       if ( onSessionExpired ) onSessionExpired();
-      else setError( 'Your session has expired. Sign in again to continue.' );
+      else setError( 'Try again' );
       return;
     }
-    setError( result.kind === 'stale'
-      ? 'The Terms or Privacy Policy changed. Reload this page and review them again.'
-      : result.kind === 'profile-required'
-        ? 'Complete your customer details first.'
-        : 'We could not record this. Nothing has been charged. Try again.' );
+    setError( 'Try again' );
   };
 
   return (
-    <section className="public-auth-task-container" data-legal-acceptance="" aria-labelledby={ `${ checkId }-title` }
+    <section className="public-auth-task-container" data-legal-acceptance="" aria-label={ LEGAL_DOCUMENTS.terms.label }
       style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
-      <h2 id={ `${ checkId }-title` } style={ { margin: 0, fontSize: 'var(--public-card-size)' } }>Review Terms and Privacy</h2>
-      <ol data-legal-steps="" style={ { margin: 0, paddingInlineStart: 20, fontSize: 'var(--public-meta-size)' } }>
-        { CHECKOUT_LEGAL_STEPS.map( ( label, index ) => (
-          <li key={ label } aria-current={ index === 2 ? 'step' : undefined }>{ label }</li>
-        ) ) }
-      </ol>
-      <p style={ { margin: 0 } }>
-        Read the <a href={ LEGAL_DOCUMENTS.terms.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.terms.label }</a>{ ' ' }
-        and <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>, then confirm to continue.
-      </p>
-      <label htmlFor={ `${checkId}-terms` } style={ { display: 'flex', gap: 8, alignItems: 'center', minHeight: 44 } }>
-        <Checkbox id={ `${checkId}-terms` } checked={ termsAccepted } disabled={ busy } onChange={ event => setTermsAccepted( event.target.checked ) } />
-        <span>I agree to the Terms.</span>
-      </label>
-      <label htmlFor={ `${checkId}-privacy` } style={ { display: 'flex', gap: 8, alignItems: 'center', minHeight: 44 } }>
-        <Checkbox id={ `${checkId}-privacy` } checked={ privacyAcknowledged } disabled={ busy } onChange={ event => setPrivacyAcknowledged( event.target.checked ) } />
-        <span>I acknowledge the Privacy Policy.</span>
-      </label>
+      <ConsentField id={ `${checkId}-terms` } checked={ termsAccepted } disabled={ busy } onChange={ event => setTermsAccepted( event.target.checked ) }>
+        I agree to the <a href={ LEGAL_DOCUMENTS.terms.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.terms.label }</a>
+      </ConsentField>
+      <ConsentField id={ `${checkId}-privacy` } checked={ privacyAcknowledged } disabled={ busy } onChange={ event => setPrivacyAcknowledged( event.target.checked ) }>
+        I acknowledge the <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>
+      </ConsentField>
       { error && <ContextualFeedback kind="retry" type="error" title={ error } /> }
       <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap' } }>
         <Button variant="primary" loading={ busy } disabled={ !checked || busy } onClick={ submit }>Accept and continue</Button>
-        { onCancel && <Button variant="ghost" icon="close" onClick={ onCancel } disabled={ busy }>Not now</Button> }
+        { onCancel && <Button variant="ghost" icon="close" onClick={ onCancel } disabled={ busy }>Cancel</Button> }
       </div>
     </section>
   );

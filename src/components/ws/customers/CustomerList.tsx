@@ -18,6 +18,7 @@ import CustomerActionsSheet from './CustomerActionsSheet';
 import ErasureScopeReview from './ErasureScopeReview';
 import CustomerEditor from './CustomerEditor';
 import styles from './CustomerList.module.css';
+import Checkbox from '../../ui/Checkbox';
 
 type ViewFilter = 'all' | 'address' | 'incomplete' | 'unnamed' | 'unverified';
 const MAX_BULK = 100; // Bound each deliberately confirmed operation; never fire unbounded writes.
@@ -565,7 +566,7 @@ const CustomerList: React.FC = () => {
 
         {selecting && visible.length > 0 && (
           <div className={styles.selectionBar}>
-            <label><input type="checkbox" className="wc-check" checked={allVisibleSelected} disabled={bulkBusy || batchVisible.length === 0}
+            <label><Checkbox checked={allVisibleSelected} disabled={bulkBusy || batchVisible.length === 0}
               onChange={selectAllVisible} />
               Select all {batchVisible.length} eligible shown{selectableVisible.length > MAX_BULK ? ' (first 100)' : ''}</label>
             <span>{selected.size} selected · {protectedVisible} protected</span>
@@ -600,7 +601,7 @@ const CustomerList: React.FC = () => {
                 className={selected.has(identityId(contact)) ? styles.selectedEntry : styles.entry}>
                 {selecting && (
                   <label className={styles.rowCheckbox}>
-                    <input type="checkbox" className="wc-check" checked={selected.has(identityId(contact))}
+                    <Checkbox checked={selected.has(identityId(contact))}
                       disabled={bulkBusy || !isBulkEligible(contact)}
                       onChange={() => toggleSelected(identityId(contact))}
                       aria-label={'Select ' + displayName(contact)}

@@ -256,7 +256,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
               { inviteLink ? (
                 <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
                   <code style={ { fontSize: 'var(--text-xs)', background: '#f3f4f6', padding: '4px 8px', borderRadius: 4, wordBreak: 'break-all' } }>{ inviteLink }</code>
-                  <Button variant="secondary" size="sm" type="button" onClick={ () => { void copy( inviteLink ); } } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Copied' : copy.isFailed( inviteLink ) ? 'Copy failed' : 'Copy' }</Button>
+                  <Button variant="secondary" size="sm" type="button" onClick={ () => { void copy( inviteLink ); } } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Done.' : copy.isFailed( inviteLink ) ? "Couldn't complete. Try again." : 'Copy' }</Button>
                   <Button variant="secondary" size="sm" onClick={ async () => { if ( await confirm( 'Reset link?' ) ) { const l = await api.resetGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Reset' ); } } } }
                    >Reset</Button>
                 </div>
@@ -305,7 +305,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   { ( detail.participants.data || detail.participants || [] ).map( ( p: any, i: number ) => (
                     <span key={ i } style={ { padding: '4px 10px', background: 'var(--border)', borderRadius: 16, fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: 4 } }>
                       <MaskedWaId value={ p.wa_id || p } allowReveal />
-                      <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove participant" onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }
+                      <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove" onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }
                        />
                     </span>
                   ) ) }

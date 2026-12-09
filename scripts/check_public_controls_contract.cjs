@@ -26,8 +26,10 @@ for(const text of [picker,language,gallery]) {
  assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(text));
 }
 const choice=read('src/components/PublicSelectionControls.tsx');
-assert.ok(choice.includes('role="switch"') && choice.includes('aria-checked={ checked }') && choice.includes('aria-pressed={ option.key === value }'));
-assert.ok(read('src/components/VayuLokMapLayerControl.tsx').includes('<PublicSwitch checked={ active }'));
+const sharedSwitch=read('src/components/ui/Switch.tsx');
+assert.ok(sharedSwitch.includes('role="switch"') && sharedSwitch.includes('aria-checked={ checked }') && choice.includes('aria-pressed={ option.key === value }'));
+assert.ok(!/role="switch"/.test(choice),'One switch implementation, in ui/Switch');
+assert.ok(read('src/components/VayuLokMapLayerControl.tsx').includes('<Switch checked={ active }'));
 assert.ok(read('src/components/VayuLokReferenceTimeline.tsx').includes('<PublicSegmentedControl'));
 const blog=read('src/components/BlogIndexView.tsx');
 assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="pill"') && blog.includes('aria-current="page"'));
@@ -91,7 +93,7 @@ const publicSelect=read('src/components/ui/Select.tsx');
 assert.ok(publicSelect.includes('className="public-select-search" data-public-picker-search=""'),'Checkout selector opts into shared search');
 assert.ok(!/className="public-select-search"[^>]*>\s*<svg/.test(publicSelect),'No leading magnifier in public Select');
 assert.ok(read('src/pages/auth.tsx').includes('className="country-search" data-public-picker-search=""'),'Country search shares picker shell');
-assert.ok(climate.includes('className="vl-live-utility-search" data-public-search-field="standard"'),'Optional route uses shared search');
+assert.ok(/<SearchableLocationField\s*className="vl-live-utility-search"\s*size="standard"/.test(climate) && read('src/components/ui/SearchableLocationField.tsx').includes('data-public-search-field={ size }'),'Optional route uses shared search');
 assert.ok(publicSelect.includes('No matching items') && publicSelect.includes('public-select-count') && publicSelect.includes('aria-activedescendant'),'Preserve real result, empty and keyboard states');
 assert.ok(!climate.includes('.vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight);opacity:1}'),'World time must not override focused placeholder');
 console.log('Shared public controls contract passed.');

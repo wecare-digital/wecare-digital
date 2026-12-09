@@ -1302,7 +1302,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setCheckoutAccessToken( session.accessToken );
       setShowProfile( false );
       setShowLegal( true );
-      setNotice( { kind: 'quiet', message: 'Review and accept the Terms and Privacy Policy to continue.' } );
+      setNotice( { kind: 'none' } );
       return;
     }
 
@@ -1983,7 +1983,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               { showLegal && checkoutAccessToken && !showProfile && (
                 <LegalAcceptanceStep
                   accessToken={ checkoutAccessToken }
-                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'quiet', message: 'Terms and Privacy accepted. Choose Checkout to continue.' } ); } }
+                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'none' } ); } }
                   onSessionExpired={ () => { setShowLegal( false ); try { clearSession(); } catch { /* sign-in remains available */ } window.location.assign( SIGN_IN_PATH ); } }
                   onCancel={ () => setShowLegal( false ) }
                 />

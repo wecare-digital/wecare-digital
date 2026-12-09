@@ -26,6 +26,9 @@ export { default as Pagination } from './Pagination';
 
 export { default as Table } from './Table';
 
+export { default as PolicyTable } from './PolicyTable';
+export type { PolicyTableProps, PolicyTableRow } from './PolicyTable';
+
 /**
  * Layer 2 - our own menus. Popover is the positioning-and-dismissal primitive; Select is the
  * first consumer. Preserve native selection semantics and use the shared primitive
@@ -60,5 +63,25 @@ export { default as DataLoading } from './DataLoading';
 export { ContextualFeedback, InlineFeedbackStatus, CopyAnnouncer } from './ContextualFeedback';
 
 export { default as Checkbox } from './Checkbox';
+export type { CheckboxProps } from './Checkbox';
 
-export { PublicSwitch as Switch } from '../PublicSelectionControls';
+export { default as ConsentField } from './ConsentField';
+export type { ConsentFieldProps } from './ConsentField';
+
+export { default as Radio } from './Radio';
+export type { RadioProps } from './Radio';
+
+export { default as ActionLink } from './ActionLink';
+export type { ActionLinkProps, ActionLinkVariant } from './ActionLink';
+
+export { default as ActionDisclosure } from './ActionDisclosure';
+export type { ActionDisclosureProps } from './ActionDisclosure';
+
+export { default as Switch } from './Switch';
+export type { SwitchProps, SwitchAppearance } from './Switch';
+
+export { default as SearchableLocationField } from './SearchableLocationField';
+export type { SearchableLocationFieldProps, LocationSuggestion, LocationSearchStatus } from './SearchableLocationField';
+
+export { useAsyncAction } from '../../hooks/useAsyncAction';
+export type { AsyncActionOptions } from '../../hooks/useAsyncAction';

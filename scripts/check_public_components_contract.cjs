@@ -26,8 +26,9 @@ const required = [
   ['src/components/orders/OrderActionsMenu.tsx', 'data-public-overlay-panel="popover"'],
   ['src/components/orders/OrderActionsMenu.tsx', 'authCountryPanelGeometry('],
   ['src/components/orders/OrderActionsMenu.tsx', 'window.visualViewport'],
-  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary">Policy details</summary>'],
-  ['src/components/greenLedger/FormFields.tsx', 'data-public-disclosure-chevron=""'],
+  ['src/components/public/PolicyDetails.tsx', 'summary="Policy details"'],
+  ['src/components/ui/ActionDisclosure.tsx', 'data-public-disclosure-chevron=""'],
+  ['src/components/greenLedger/FormFields.tsx', '<ActionDisclosure className="gl-help"'],
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
   ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
   ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
@@ -73,11 +74,12 @@ const forbidden = [
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': retired rule ' + needle);
 console.log('Public components source contract passed (' + (required.length + forbidden.length + 4) + ' assertions).');
 
-const policyDetails = read('src/components/public/PolicyDetails.tsx');
+// PolicyDetails renders the shared responsive ui/PolicyTable; read both as the policy surface.
+const policyDetails = read('src/components/public/PolicyDetails.tsx') + read('src/components/ui/PolicyTable.tsx');
 const policyCopy = read('src/content/publicPolicyDetails.ts');
 assert.ok(policyDetails.includes('border-block-start:2px solid var(--public-brand-lime)') && policyDetails.includes('color:var(--public-forest-ink)') && policyDetails.includes('@media(prefers-reduced-motion:reduce)'), 'Consistent light policy disclosure with reduced motion');
-assert.ok(['green','blue','purple'].every(color=>policyDetails.includes('var(--public-accent-'+color+')')&&policyDetails.includes('var(--public-accent-'+color+'-tint)')) && !policyDetails.includes('var(--public-accent-amber') && policyDetails.includes('className="wc-policy-note"') && policyDetails.includes('.wc-policy-table .wc-policy-note td,.wc-policy-table tfoot td{background:var(--public-policy-note-surface)') && read('src/styles/tokens.css').includes('--public-policy-note-surface: #f3f5f0'), 'Three topic accents plus quiet fourth and last policy sections');
-assert.ok(policyDetails.includes('<table className="wc-policy-table"') && policyDetails.includes('<th scope="row">') && policyDetails.includes('<tfoot>') && policyDetails.includes('disclaimer.split'), 'Semantic policy rows preserve disclosure copy without generic information heading');
+assert.ok(['green','blue','purple'].every(color=>policyDetails.includes('var(--public-accent-'+color+')')&&policyDetails.includes('var(--public-accent-'+color+'-tint)')) && !policyDetails.includes('var(--public-accent-amber') && policyDetails.includes("'wc-policy-note'") && policyDetails.includes('.wc-policy-table .wc-policy-note td,.wc-policy-table tfoot td{background:var(--public-policy-note-surface)') && read('src/styles/tokens.css').includes('--public-policy-note-surface: #f3f5f0'), 'Three topic accents plus quiet fourth and last policy sections');
+assert.ok(policyDetails.includes("<table className={ [ 'wc-policy-table', className ]") && policyDetails.includes('<th scope="row">') && policyDetails.includes('<PolicyTable') && policyDetails.includes('<tfoot>') && policyDetails.includes('disclaimer.split'), 'Semantic policy rows preserve disclosure copy without generic information heading');
 assert.ok(policyDetails.includes('font-size:var(--public-body-size)') && read('src/components/LegalDocument.tsx').includes('font-family:var(--font-sans);font-size:var(--public-body-size);font-weight:var(--public-body-weight);'), 'Policy and legal contents use Home typography');
 assert.doesNotMatch(policyCopy,/pre-launch information page|is a planned digital profile tool|is a planned invoice creation tool/, 'Plain customer-facing availability wording');
 assert.doesNotMatch(read('src/content/legal/terms.ts'),/internally registered price/, 'No internal pricing terminology in Terms');
@@ -88,7 +90,7 @@ assert.ok(languageWidget.includes("const chipLabel = ( current.split( '-' )[ 0 ]
 assert.ok(!languageWidget.includes('wc-busy-mark') && languageWidget.includes('.wc-chip-label{flex:0 0 auto;white-space:nowrap;') && languageWidget.includes('max-inline-size:var(--wc-panel-width'), 'Code stays on one line, with a separate busy indicator and viewport bounds');
 assert.ok(languageWidget.includes('aria-busy={ busy || undefined }') && languageWidget.includes('.wc-panel,.wc-sweep{animation:none;transform:none}') && !languageWidget.includes('@keyframes wc-ring'), 'Translation busy indicator remains visible with zero motion in reduced-motion mode');
 assert.ok(read('src/components/WorkflowTerminal.tsx').includes("motion.addEventListener( 'change', onMotionChange )"), 'System motion preference updates pause the illustration');
-assert.ok(policyDetails.includes('data-public-disclosure-chevron=""') && read('src/styles/public-button-theme.css').includes('transition: transform var(--public-form-motion);'), 'Native policy chevron follows disclosure');
+assert.ok(read('src/components/ui/ActionDisclosure.tsx').includes('data-public-disclosure-chevron=""') && policyDetails.includes('<ActionDisclosure') && read('src/styles/public-button-theme.css').includes('transition: transform var(--public-form-motion);'), 'Native policy chevron follows disclosure');
 const dropDocs = read('src/components/orders/DropDocsUploadJourney.tsx');
 assert.ok(dropDocs.includes('aria-label="Documents submitted for checking"') && dropDocs.includes('aria-label="Documents security verified"') && dropDocs.includes('status?.documents.filter( d => d.verified ).length'), 'Document meters reflect actual upload acknowledgements and server verification');
 assert.ok(!read('src/components/Header.tsx').includes('transition:opacity .2s,transform .2s,visibility 0s'), 'No fading navigation panel');

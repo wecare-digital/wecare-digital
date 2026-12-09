@@ -11,6 +11,7 @@ import { type OrderRequestId } from '../../lib/orderRequestSelection';
 import { type CustomerMenuAction } from '../../lib/customerMenuActions';
 import flowInventory from '../../lib/websiteFlowForms.json';
 import { CONTRIBUTION_AMOUNT_LABEL, CONTRIBUTE_CTA_HREF } from '../../config/contribution';
+import Radio from '../ui/Radio';
 
 export type AttachedService = Exclude<OrderRequestId, 'submit-request'> | CustomerMenuAction | 'view-response' | 'customer-information';
 const PROFILE_URL = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/customer/profile';
@@ -33,7 +34,7 @@ function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.React
       const options = Array.isArray( field.options ) ? field.options : [];
       if ( field.type === 'RadioButtonsGroup' ) return <fieldset key={ field.name } className="osf-fields">
         <legend>{ field.label }{ !field.required && ' (optional)' }</legend>
-        { options.map( option => <label key={ option.id }><input type="radio" name={ field.name } value={ option.id } /> { option.title }</label> ) }
+        { options.map( option => <label key={ option.id }><Radio name={ field.name } value={ option.id } /> { option.title }</label> ) }
       </fieldset>;
       if ( field.type === 'Dropdown' ) return <div key={ field.name } className="osf-field">
         <Select label={ field.label } name={ field.name } value="" disabled required={ field.required } menuClassName="public-checkout-select"

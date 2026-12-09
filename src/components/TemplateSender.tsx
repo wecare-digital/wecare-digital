@@ -16,6 +16,7 @@ import TimeField from './ui/TimeField';
 import Button from './ui/Button';
 import DataLoading from './ui/DataLoading';
 import EmptyState from './ui/EmptyState';
+import Checkbox from './ui/Checkbox';
 
 /* The template category filter's rows, hoisted. 'all' is the filter's own sentinel and was
    its first <option>, so it stays first and keeps its value and its text. */
@@ -881,7 +882,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
     <div className="template-sender">
       <div className="sender-header">
         <h3>Send Template Message</h3>
-        <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close template sender" onClick={ onClose } />
+        <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close" onClick={ onClose } />
       </div>
 
       <div className="sender-body">
@@ -933,7 +934,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   <div className="bulk-count">
                     ✓ { bulkRecipients.length } recipient{ bulkRecipients.length > 1 ? 's' : '' } loaded
                     { bulkHasParams && <span className="bulk-pers"> · per-row variables detected</span> }
-                    <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear recipient list" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } } />
+                    <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } } />
                   </div>
                 ) }
                 { bulkProgress && (
@@ -1095,7 +1096,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                 { headerMedia && (
                   <div className="header-media-status">
                     ✓ { headerMedia.startsWith( 'http' ) ? 'Using link' : `Attached: ${headerFilename || 'file'}` }
-                    { !selectedTemplate.fixedHeaderMedia && <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear header media" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } } /> }
+                    { !selectedTemplate.fixedHeaderMedia && <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } } /> }
                   </div>
                 ) }
               </div>
@@ -1234,8 +1235,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
             {/* Schedule Option */ }
             <div className="schedule-section">
               <label className="schedule-toggle">
-                <input
-                  type="checkbox" className="wc-check"
+                <Checkbox
                   checked={ scheduleMode }
                   onChange={ ( e ) => setScheduleMode( e.target.checked ) }
                 />

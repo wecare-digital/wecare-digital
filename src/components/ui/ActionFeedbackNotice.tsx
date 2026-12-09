@@ -11,5 +11,5 @@ export default function ActionFeedbackNotice({ type, message, subtitle, onDismis
   const kind: ContextualFeedbackKind = type === 'success' ? 'saved'
     : type === 'error' || type === 'warning' ? 'retry'
       : message === publicActionText('processing') ? 'processing' : 'info';
-  return <ContextualFeedback kind={kind} type={type} title={message} subtitle={subtitle || (kind === 'info' ? 'Information' : undefined)} onDismiss={onDismiss} />;
+  return <ContextualFeedback kind={kind} type={type} title={message} subtitle={subtitle} onDismiss={onDismiss} />;
 }

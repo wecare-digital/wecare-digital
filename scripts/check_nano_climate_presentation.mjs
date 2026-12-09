@@ -72,9 +72,9 @@ assert.ok(block03.includes('setLayer( activeAirLayer ? null : chosenAirLayer )')
 assert.ok(source.includes('const mapType = layer;'));
 assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => item.key === layer )'));
 const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8');
-const selectionControls = readFileSync('src/components/PublicSelectionControls.tsx','utf8');
+const selectionControls = readFileSync('src/components/ui/Switch.tsx','utf8');
 const sharedInteractions = readFileSync('src/styles/public-interactions.css','utf8');
-assert.ok(mapLayerControl.includes('<PublicSwitch checked={ active }') && selectionControls.includes('role="switch"') && selectionControls.includes('aria-checked={ checked }'));
+assert.ok(mapLayerControl.includes('<Switch checked={ active }') && selectionControls.includes('role="switch"') && selectionControls.includes('aria-checked={ checked }'));
 assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
 assert.ok(sharedInteractions.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
 assert.ok(sharedInteractions.includes('background:var(--public-switch-off);border:0;box-sizing:border-box'));
@@ -224,7 +224,8 @@ assert.ok(refTimeline.includes('className="nc-v13-forecast-rail-card"'));
 assert.ok(source.indexOf('<section className="vl-live-tools"') < source.indexOf('<VayuLokCompare key='));
 // V13.1 follows the shared white canvas and keeps semantic colours separate.
 assert.ok(page.includes('main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans)'));
-assert.ok(page.includes('font-size:var(--public-hero-size);font-weight:var(--public-hero-weight)'));
+// The hero typography is owned by the shared RotatingHero and tokens.css, not by this page.
+assert.ok(page.includes('RotatingHero') && !page.includes('--public-hero-size'));
 assert.ok(!page.includes('#faf9f4'));
 assert.ok(page.includes('--nc-weather-surface:var(--public-weather-surface)') && page.includes('--nc-weather-soft:#f4f8ff'));
 assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));

@@ -16,7 +16,7 @@ import Button from '../../ui/Button';
 import Tabs from '../../ui/Tabs';
 import Modal from '../../ui/Modal';
 import { FieldGlyph } from '../../ui/FieldFeedback';
-import { PublicSwitch } from '../../PublicSelectionControls';
+import Switch from '../../ui/Switch';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
@@ -29,6 +29,8 @@ import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { C, status as STATUS } from '../../../lib/design-tokens';
+import Radio from '../../ui/Radio';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -282,10 +284,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>
                                 <div style={ { display: 'flex', gap: 16, alignItems: 'center' } }>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" defaultChecked /> WhatsApp</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" /> SMS</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" defaultChecked /> Active</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" /> Inactive</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox defaultChecked /> WhatsApp</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox /> SMS</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" defaultChecked /> Active</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" /> Inactive</label>
                                 </div>
                             </div>
                         </div>
@@ -360,8 +362,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '16px 0 12px' } }>8.1 Main Tabs (Lime Container)</h3>
                         <Tabs items={[{id:'overview',label:'Overview'},{id:'orders',label:'Orders'},{id:'activity',label:'Activity'}]} activeTab={sampleTab} onChange={setSampleTab} />
                         <div role="tabpanel" id={'tabpanel-'+sampleTab}>Selected: {sampleTab}</div>
-                        <PublicSwitch checked={sampleSwitch} onChange={setSampleSwitch}>Enabled</PublicSwitch>
-                        <PublicSwitch checked={false} onChange={()=>{}}>Off (sample)</PublicSwitch>
+                        <Switch checked={sampleSwitch} onChange={setSampleSwitch}>Enabled</Switch>
+                        <Switch checked={false} onChange={()=>{}}>Off (sample)</Switch>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.2 Sub-Tabs</h3>
                         <Tabs variant="sub" items={[{id:'all',label:'All'},{id:'sent',label:'Sent'},{id:'received',label:'Received'}]} activeTab={sampleSubTab} onChange={setSampleSubTab} />

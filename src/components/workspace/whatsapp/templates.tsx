@@ -695,7 +695,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 </div>
               </>
             ) : (
-              <EmptyState icon="message" title={ analyticsError ? 'Template analytics unavailable' : 'No analytics data available' } description={ analyticsError ? 'No statistics are shown until real data is available.' : undefined } tone={ analyticsError ? 'error' : 'default' } compact />
+              <EmptyState icon="message" title={ analyticsError ? 'Template analytics unavailable. No statistics are shown until real data is available.' : 'No analytics data available' } tone={ analyticsError ? 'error' : 'default' } compact />
             ) }
           </div>
         ) }
@@ -1086,7 +1086,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                               placeholder="+91..."
                             />
                           ) }
-                          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove button" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) } />
+                          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) } />
                         </div>
                       ) ) }
                       { ( card.buttons?.length || 0 ) < 2 && (

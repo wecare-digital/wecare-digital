@@ -35,8 +35,9 @@ assert.doesNotMatch(acceptance, /Agreeing to the Terms is your consent to the co
 assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
 assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');
 assert.match(acceptance, /if \( !checked \|\| busy \) return;/, 'Acceptance request must follow both confirmations');
-assert.match(acceptance, /I agree to the Terms\./, 'Terms agreement is explicit');
-assert.match(acceptance, /I acknowledge the Privacy Policy\./, 'Privacy acknowledgement is distinct from consent');
+assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
+assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
+assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');
 for (const surface of [
   'src/pages/auth.tsx',
   'src/components/public/AuthCustomerProfileReview.tsx',

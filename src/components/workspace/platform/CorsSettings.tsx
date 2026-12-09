@@ -11,6 +11,7 @@ import Button from '../../../components/ui/Button';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionStatus } from '../../../hooks/useActionStatus';
 import * as api from '../../../api/client';
+import Checkbox from '../../ui/Checkbox';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -127,7 +128,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                                 const on = selected.includes( o );
                                 return (
                                     <label key={ o } style={ { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: core ? 'default' : 'pointer' } }>
-                                        <input type="checkbox" className="wc-check" checked={ on } disabled={ core } onChange={ () => toggleOrigin( o ) } />
+                                        <Checkbox checked={ on } disabled={ core } onChange={ () => toggleOrigin( o ) } />
                                         <span style={ { fontSize: 'var(--text-sm)', fontFamily: 'monospace', color: '#374151' } }>{ o }</span>
                                         { core && <span style={ { fontSize: 'var(--text-xs)', background: 'var(--accent)', color: '#fff', padding: '1px 6px', borderRadius: 8 } }>core</span> }
                                     </label>
@@ -147,7 +148,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                         </div>
 
                         <div style={ { marginTop: 20, display: 'flex', gap: 10, alignItems: 'center' } }>
-                            <Button variant="primary" size="md" onClick={ apply } loading={ saving } status={ applyStatus.status } statusLabels={ { processing: 'Applying', done: 'Applied', failed: 'Not applied' } }>Apply to APIs</Button>
+                            <Button variant="primary" size="md" onClick={ apply } loading={ saving } status={ applyStatus.status }>Apply to APIs</Button>
                             <Button variant="ghost" size="md" onClick={ load } disabled={ saving }>Reload</Button>
                         </div>
                     </>
