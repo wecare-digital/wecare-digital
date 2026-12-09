@@ -36,7 +36,7 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-:root:has([data-public-auth-button-theme="active"]) input:is([type="checkbox"],[type="radio"]):not(:where([data-ui-raw],[data-public-ui],.amplify-input,.gm-style *)) {
+:root:has([data-public-auth-button-theme="active"]) input:is([type="checkbox"],[type="radio"]):not(:where([data-ui-raw],[data-public-ui],.wc-check,.amplify-input,.gm-style *)) {
   --control-box: 20px;
   --control-border-focus: var(--public-control-focus);
   --focus-ring: 0 0 0 2px var(--public-brand-green);

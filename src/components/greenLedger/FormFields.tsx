@@ -1,4 +1,5 @@
 import Select from '../ui/Select';
+import Checkbox from '../ui/Checkbox';
 /**
  * Form controls for the Green Ledger energy calculator.
  *
@@ -36,7 +37,7 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
       </div>
       </FieldFeedbackFrame>
       <details className="gl-help">
-        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
+        <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm">Why do we need this?</summary>
         <p>{ spec.help }</p>
       </details>
     </div>
@@ -105,11 +106,11 @@ export const CheckboxField: React.FC<CheckProps> = ( { idBase, spec, checked, on
   return (
     <div className="gl-field gl-check">
       <div className="gl-check-row">
-        <input id={ id } className="gl-checkbox" type="checkbox" checked={ checked } onChange={ ( e ) => onChange( e.target.checked ) } />
+        <Checkbox id={ id } className="gl-checkbox" checked={ checked } onChange={ ( e ) => onChange( e.target.checked ) } />
         <label htmlFor={ id } className="gl-label">{ spec.label }</label>
       </div>
       <details className="gl-help">
-        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
+        <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm">Why do we need this?</summary>
         <p>{ spec.help }</p>
       </details>
     </div>

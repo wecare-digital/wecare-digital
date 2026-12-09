@@ -325,7 +325,7 @@
 [data-wc-action] {
   --wc-action-fill:#f3f9e0; --wc-action-glyph-fill:var(--public-brand-lime);
   --wc-action-ink:var(--public-forest-ink); --wc-action-hover:#ebf5d2;
-  --wc-action-type:17px;
+  --wc-action-type:var(--public-cta-font-size);
 }
 [data-wc-action="primary"] { --wc-action-fill:var(--public-brand-lime); --wc-action-glyph-fill:#e8f5bd; --wc-action-hover:var(--public-button-hover); }
 [data-wc-action="quiet"] { --wc-action-fill:#fff; --wc-action-glyph-fill:#f3f9e0; --wc-action-hover:#f3f9e0; }
@@ -397,7 +397,7 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
 /* Workspace legacy focus rules must never remove the V6 ring; forced colours keep it visible. */
 .layout .main-content :is(button,a,summary)[data-wc-action]:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
 @media(forced-colors:active) { .layout .main-content :is(button,a,summary)[data-wc-action]:focus-visible { outline-color:Highlight!important; } }
-@media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:18px; } }
+@media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:var(--public-mobile-cta-font-size); } }
 @media(max-width:320px) { :is(button,a,summary)[data-wc-action]:not([data-wc-action="icon"]) { gap:6px; padding-inline:10px 6px!important; } }
 @media(forced-colors:active) {
   :is(button,a,summary)[data-wc-action] { border:1px solid ButtonText!important; }
@@ -406,7 +406,7 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
 }
 @media(prefers-reduced-motion:reduce) { [data-wc-action], [data-wc-action] *, [data-wc-action]::after { animation:none!important; transition:none!important; } }
 
-:is(button,a,summary)[data-wc-action]:not([data-wc-action-arrow])::after { content:none!important; }
+:is(button,a,summary)[data-wc-action]:not([data-wc-action-arrow]):not([data-public-disclosure-chevron])::after { content:none!important; }
 
 /* V8 selection foundation (docs/design/foundation/samples/v8-selection-controls.svg).
    Tabs are opt-in through the shared Tabs component; native checkbox/radio through .wc-check. */
