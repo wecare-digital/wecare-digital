@@ -982,8 +982,22 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
             ExpressionAttributeValues=values,
         )
     except Exception as exc:  # noqa: BLE001
-        _log_profile_error(exc, "legal_acceptance_write")
-        return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+        code = (getattr(exc, "response", None) or {}).get("Error", {}).get("Code")
+        if code != "ConditionalCheckFailedException":
+            _log_profile_error(exc, "legal_acceptance_write")
+            return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+        # Another call wrote first (double submit, or a stale phone-index read). Answer from a
+        # consistent re-read: accepted means success, anything else is a retryable conflict.
+        try:
+            current = _table(CONTACTS_TABLE).get_item(
+                Key={"id": contact_key.resolve(owned)}, ConsistentRead=True).get("Item") or {}
+        except Exception as read_exc:  # noqa: BLE001
+            _log_profile_error(read_exc, "legal_acceptance_conflict_read")
+            return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+        if (current.get("checkoutCustomerId") == identity_session.customer_id
+                and current.get("deletedAt") is None and legal_acceptance.is_current(current)):
+            return _no_store(cors_response(200, legal_acceptance.status_payload(current), origin))
+        return _no_store(cors_response(409, {"error": "LEGAL_ACCEPTANCE_CONFLICT"}, origin))
     # Audit AFTER the write so the trail never names an acceptance that was not stored. The
     # stored record is itself the evidence, so a failed audit is logged with a marker rather
     # than undoing the acceptance (a retry would write nothing and never audit it again).

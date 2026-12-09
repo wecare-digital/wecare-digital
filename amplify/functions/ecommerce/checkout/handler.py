@@ -958,6 +958,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _hardened(cors_response(400, {"error": "INVALID_FIELDS"}, origin))
             from lambda_utils.ecommerce import website_nonpayment
             try:
+                # Submitting creates a customer request, so it needs current acceptance.
+                # Readiness stays open.
+                if action == "website-nonpayment-submit":
+                    if not _legal_accepted(identity, _checkout_profile(identity)):
+                        return _hardened(cors_response(409, _legal_required_body(), origin))
                 status, result = website_nonpayment.dispatch(
                     body, owner=_verified_dues_owner(identity),
                     keys=_keys_table(), orders=_orders_table(),

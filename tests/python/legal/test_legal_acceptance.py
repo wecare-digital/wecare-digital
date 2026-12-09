@@ -233,3 +233,38 @@ def test_write_condition_covers_owner_soft_delete_and_prior_acceptance(handler, 
     assert "#a.acceptedAt = :prior" in update["ConditionExpression"]
     assert update["ExpressionAttributeValues"][":prior"] == 50
     assert update["ExpressionAttributeValues"][":history"] == [old]
+
+
+class _ConditionalFailure(Exception):
+    response = {"Error": {"Code": "ConditionalCheckFailedException"}}
+
+
+def _conflict_setup(handler, monkeypatch, consistent_row):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    reads = []
+
+    def lose(**kwargs):
+        raise _ConditionalFailure()
+
+    def get_item(**kwargs):
+        reads.append(kwargs)
+        return {"Item": consistent_row}
+
+    table.update_item = lose
+    table.get_item = get_item
+    return reads, audits
+
+
+def test_conditional_failure_after_concurrent_accept_returns_200(handler, monkeypatch):
+    row = {"id": "c", "checkoutCustomerId": OWNER,
+           la.ATTRIBUTE: la.build_record(customer_id=OWNER, now=100)}
+    reads, audits = _conflict_setup(handler, monkeypatch, row)
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 200 and body["legalAccepted"] is True
+    assert reads and reads[0]["ConsistentRead"] is True and audits == []
+
+
+def test_conditional_failure_without_acceptance_returns_409_not_500(handler, monkeypatch):
+    reads, _ = _conflict_setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 409 and body["error"] == "LEGAL_ACCEPTANCE_CONFLICT"
