@@ -11,7 +11,8 @@ const {chromium, devices}=createRequire(import.meta.url)(process.env.QA_PLAYWRIG
 const origin=new URL('https://wecare.digital/');
 const out=process.env.QA_OUTPUT || '/tmp/direct-signin-qa';
 await mkdir(out,{recursive:true});
-const allowedRevisions=new Set(['8dc3ca4a285371d4dc4f284719be389556c0040e','5f3eb0264f42940acabec9ae23635b4666df6b31','f305f45403740b7fa0f6f2832024a98a578b3542']);
+// Pin this QA-only run to the independently verified deployed revision, not branch HEAD.
+const allowedRevisions=new Set(['ec74bcbb2ec31ed4a93443478d719ef0dfe4876a']);
 async function fingerprint(){
   const r=await fetch(new URL('/revision.txt',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
   assert.equal(r.status,200,'Live revision endpoint');
