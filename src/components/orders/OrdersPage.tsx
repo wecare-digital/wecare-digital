@@ -17,6 +17,7 @@ import { fetchOrders, type OrderRow, type OrdersResponse } from '../../lib/custo
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
+import WorkspaceSearchField from '../ui/WorkspaceSearchField';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
@@ -585,10 +586,9 @@ export default function OrdersPage (): React.ReactElement {
               </div>
 
               <div className="ord-search">
-                <label className="ord-search-label" htmlFor="ord-search-input">Search orders</label>
-                <input id="ord-search-input" className="ord-search-input" type="search" value={ query }
-                  placeholder="Order number or status" autoComplete="off"
-                  onChange={ event => { setQuery( event.target.value ); setPage( 1 ); } } />
+                <WorkspaceSearchField id="ord-search-input" label="Search orders" value={ query }
+                  placeholder="Order number or status" autoComplete="off" style={ { maxInlineSize: 360 } }
+                  onChange={ value => { setQuery( value ); setPage( 1 ); } } />
               </div>
 
               { /* The shared Table renders one real table at every width; the scroll region
@@ -874,14 +874,6 @@ export default function OrdersPage (): React.ReactElement {
           .ord-account-action[aria-busy='true']{cursor:progress}
           .ord-list .ord-h2{margin:0}
           .ord-search{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
-          .ord-search-label{font-size:var(--public-meta-size);font-weight:700;color:var(--public-brand-green)}
-          .ord-search-input{
-            box-sizing:border-box;inline-size:100%;max-inline-size:360px;min-block-size:44px;padding:8px 12px;
-            border:1px solid var(--public-hairline);border-radius:var(--public-control-radius);
-            background:var(--public-control-surface);color:var(--public-text);font:inherit;
-            font-size:var(--public-supporting-size);
-          }
-          .ord-search-input:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px}
 
 
           /* The homepage is the source of truth: Inter, white, forest green and lime.
