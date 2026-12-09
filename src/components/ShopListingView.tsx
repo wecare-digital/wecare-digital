@@ -245,6 +245,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong{font-weight:600}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
+          .shop-card-actions :global(.shop-card-action){flex:1 1 100%;inline-size:100%}
           @media(max-width:279px){.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
             .shop-card{border:1px solid CanvasText}

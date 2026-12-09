@@ -330,9 +330,9 @@
   --wc-icon-size:44px;
 }
 /* Distinct size tokens: sm = compact table action, md = 54px form action, lg = hero action. */
-[data-wc-size="sm"] { --wc-action-height:40px; --wc-icon-size:36px; --wc-action-type:15px; }
-[data-wc-size="md"] { --wc-action-height:var(--public-form-control-height); --wc-icon-size:44px; }
-[data-wc-size="lg"] { --wc-action-height:62px; --wc-icon-size:52px; --wc-action-type:18px; }
+[data-wc-size="sm"] { --wc-action-height:40px; --wc-icon-size:36px; --wc-icon-glyph:18px; --wc-action-type:15px; }
+[data-wc-size="md"] { --wc-action-height:var(--public-form-control-height); --wc-icon-size:44px; --wc-icon-glyph:20px; }
+[data-wc-size="lg"] { --wc-action-height:62px; --wc-icon-size:52px; --wc-icon-glyph:22px; --wc-action-type:18px; }
 [data-wc-action="primary"] { --wc-action-fill:var(--public-brand-lime); --wc-action-glyph-fill:#e8f5bd; --wc-action-hover:var(--public-button-hover); }
 [data-wc-action="quiet"] { --wc-action-fill:#fff; --wc-action-glyph-fill:#f3f9e0; --wc-action-hover:#f3f9e0; }
 [data-wc-action="danger"] { --wc-action-fill:#f3f4f4; --wc-action-glyph-fill:#e1e4e5; --wc-action-ink:#374151; --wc-action-hover:#e1e4e5; }
@@ -371,7 +371,7 @@
 :is(button,a)[data-wc-action="icon"][data-wc-icon-variant="ghost"] { --wc-action-hover:var(--public-brand-lime); background:transparent!important; }
 :is(button,a)[data-wc-action="icon"][data-wc-icon-variant="danger"] { --wc-action-hover:#e1e4e5; background:#f3f4f4!important; color:#374151!important; }
 :is(button,a)[data-wc-action="icon"]:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--wc-action-hover)!important; }
-:is(button,a)[data-wc-action="icon"] > [data-field-feedback-glyph] svg { inline-size:20px; block-size:20px; }
+:is(button,a)[data-wc-action="icon"] svg { inline-size:var(--wc-icon-glyph,20px); block-size:var(--wc-icon-glyph,20px); }
 :is(button,a)[data-wc-action]:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--wc-action-hover)!important; box-shadow:none!important; }
 :is(button,a)[data-wc-action]:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
 :is(button,a)[data-wc-action]:is(:disabled,[aria-disabled="true"]) { --wc-action-glyph-fill:#e3e7df; background:#f1f3ef!important; color:#52635a!important; opacity:1!important; cursor:not-allowed!important; }
