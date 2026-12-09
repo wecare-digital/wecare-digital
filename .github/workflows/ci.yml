@@ -43,7 +43,7 @@ jobs:
           test "$(npm --version)" = "$PINNED_NPM"
           npm ci --no-audit --no-fund
       - name: Release contracts
-        run: python3 scripts/check_release_contracts.py
+        run: python3 scripts/check_release_contracts.py --build-follows
       - name: Climate layout
         run: python3 scripts/check_nano_climate_layout.py
       - name: Build site

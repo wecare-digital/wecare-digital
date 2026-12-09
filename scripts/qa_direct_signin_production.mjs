@@ -13,13 +13,14 @@ assert.ok(['chromium','firefox','webkit'].includes(engine),'Unsupported QA engin
 const origin=new URL('https://wecare.digital/');
 const out=process.env.QA_OUTPUT || '/tmp/direct-signin-qa';
 await mkdir(out,{recursive:true});
-// Pin this QA-only run to the independently verified deployed revision, not branch HEAD.
-const allowedRevisions=new Set(['92ff1978d15df8ba739af3e81e6fe13ac08237f1']);
+// Manual QA only: require an explicitly reviewed full deployed revision, not branch HEAD.
+const expectedRevision=process.env.PUBLIC_QA_REVISION;
+assert.match(expectedRevision||'',/^[a-f0-9]{40}$/,'Set PUBLIC_QA_REVISION to the independently verified deployed commit');
 async function fingerprint(){
   const r=await fetch(new URL('/revision.txt',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
   assert.equal(r.status,200,'Live revision endpoint');
   const revision=(await r.text()).trim();
-  assert.ok(allowedRevisions.has(revision),'Unreviewed live revision: '+revision);
+  assert.equal(revision,expectedRevision,'Unreviewed live revision: '+revision);
   const h=await fetch(origin,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
   assert.equal(h.status,200);
   const html=await h.text(), match=html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);

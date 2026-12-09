@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run provider-free release checks shared by GitHub Verify and Amplify."""
 from pathlib import Path
+import argparse
 import json
 import subprocess
 import sys
@@ -53,6 +54,10 @@ CHECKS = (
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-follows", action="store_true",
+                        help="CI only: npm run build and checkout_release_check.py --export-dir out run later in the same required job; avoid repeating their source checks.")
+    args = parser.parse_args()
     files = sorted((ROOT / "amplify/functions").rglob("*.py"))
     if not files:
         raise SystemExit("No Lambda sources were found")
@@ -78,6 +83,9 @@ def main() -> int:
     print("== test_amplify_revision.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
     for name in CHECKS:
+        if args.build_follows and name == "check_gitignore_safety.cjs":
+            print("== check_gitignore_safety.cjs: covered by npm prebuild ==", flush=True)
+            continue
         print(f"== {name} ==", flush=True)
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
     print("== legalcheck.js ==", flush=True)
@@ -121,9 +129,12 @@ def main() -> int:
     print("== check_workspace_settings.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_workspace_settings.py")],
                    cwd=ROOT, check=True)
-    print("== checkout_release_check.py --source-only ==", flush=True)
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "checkout_release_check.py"), "--source-only"],
-                   cwd=ROOT, check=True)
+    if args.build_follows:
+        print("== checkout source guards: covered by checkout_release_check.py --export-dir out ==", flush=True)
+    else:
+        print("== checkout_release_check.py --source-only ==", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "checkout_release_check.py"), "--source-only"],
+                       cwd=ROOT, check=True)
     return 0
 
 
