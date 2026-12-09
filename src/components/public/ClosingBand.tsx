@@ -29,7 +29,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
       <ul className={ `cb-points ${id}-points` }>{ points.map( point => <li key={ point }>{ point }</li> ) }</ul>
       {/* Plain anchor retains styled-jsx's class on the focusable control. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className={ `cb-cta ${id}-cta` } href={ href }>{ action }</a>
+      <a className={ `cb-cta ${id}-cta` } href={ href } data-wc-action="primary" data-wc-action-arrow="">{ action }</a>
     </div>
     <style jsx>{`        .cb-panel{
           padding:clamp(28px,4vw,56px);min-width:0;overflow-wrap:anywhere;

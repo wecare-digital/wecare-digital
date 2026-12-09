@@ -4,11 +4,11 @@ import { requestHref, type RequestAction } from '../../lib/orderActionRoute';
 /** Authenticated account actions select a page, never send or save on activation. */
 export default function CustomerAccountActions ( { active }: { active?: RequestAction } ): React.ReactElement {
   return <nav className="customer-account-actions" aria-label="Customer account actions">
-    <a href={ requestHref( { action: 'subscribe' } ) } aria-label="Subscribe" title="Subscribe" aria-current={ active === 'subscribe' ? 'page' : undefined }>
+    <a data-wc-action="secondary" data-wc-action-arrow="" href={ requestHref( { action: 'subscribe' } ) } aria-label="Subscribe" title="Subscribe" aria-current={ active === 'subscribe' ? 'page' : undefined }>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4" /></svg>
       <span>Subscribe</span>
     </a>
-    <a href={ requestHref( { action: 'customer-information' } ) } aria-label="Edit customer information" title="Edit customer information" aria-current={ active === 'customer-information' ? 'page' : undefined }>
+    <a data-wc-action="secondary" data-wc-action-arrow="" href={ requestHref( { action: 'customer-information' } ) } aria-label="Edit customer information" title="Edit customer information" aria-current={ active === 'customer-information' ? 'page' : undefined }>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z" /></svg>
       <span>Customer information</span>
     </a>

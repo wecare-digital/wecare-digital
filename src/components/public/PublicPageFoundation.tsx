@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
+import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 
 /** Route-lifetime public-only design foundation. Also mounted by the owner-checked Vault. */
 export default function PublicPageFoundation(): React.ReactElement {
+  useMainContentShortcut();
   useEffect( () => {
     // Browser scrolling can otherwise leave keyboard focus behind the fixed
     // header or dock. Do not intervene inside a modal or move pointer focus.
@@ -11,7 +13,7 @@ export default function PublicPageFoundation(): React.ReactElement {
       if ( !( target instanceof HTMLElement ) || !target.matches( ':focus-visible' ) ) return;
       cancelAnimationFrame( frame );
       frame = requestAnimationFrame( () => {
-        if ( document.activeElement !== target || target.closest( 'header.hdr,.wc-langbar,.lgd-return-to-contents,dialog,[role="dialog"],.public-skip-link' ) ) return;
+        if ( document.activeElement !== target || target.closest( 'header.hdr,.wc-langbar,.lgd-return-to-contents,dialog,[role="dialog"]' ) ) return;
         const r = target.getBoundingClientRect();
         const visual = window.visualViewport;
         const top = visual?.offsetTop || 0;
@@ -30,23 +32,11 @@ export default function PublicPageFoundation(): React.ReactElement {
     return () => { cancelAnimationFrame( frame ); document.removeEventListener( 'focusin', reveal ); };
   }, [] );
   return <>
-    <a className="public-skip-link" href="#public-content-start" tabIndex={ 0 } onClick={ event => {
-      const main = document.querySelector<HTMLElement>( 'main:not([aria-hidden="true"])' ) || document.getElementById( 'public-content-start' );
-      if ( !main ) return;
-      event.preventDefault();
-      if ( !main.hasAttribute( 'tabindex' ) ) main.setAttribute( 'tabindex', '-1' );
-      main.focus( { preventScroll: true } );
-      main.scrollIntoView( { block: 'start', behavior: 'instant' } );
-    } }>Skip to main content</a>
     <style jsx global>{`
           :where(main){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;scroll-margin-block-start:0}
       #public-content-start{display:block;block-size:0}
-      .public-skip-link{position:fixed;inset-block-start:max(8px,var(--safe-top,0px));inset-inline-start:8px;z-index:2147483000;max-inline-size:calc(100vw - 16px);padding:10px 12px;min-block-size:44px;box-sizing:border-box;background:var(--public-brand-lime);color:var(--public-forest-ink);border:2px solid var(--public-control-boundary);border-radius:13px;font:600 16px/1.4 var(--font-sans);text-decoration:underline;overflow-wrap:anywhere}
-      .public-skip-link:not(:focus){clip-path:inset(50%);inline-size:1px;block-size:1px;min-block-size:0;padding:0;border:0;overflow:hidden;white-space:nowrap}
-      .public-skip-link:focus{clip-path:none;inline-size:auto;block-size:auto;min-block-size:44px;padding:10px 12px;border:2px solid var(--public-control-boundary);overflow:visible;white-space:normal;outline:2px solid var(--public-control-focus);outline-offset:2px}
-      html:has(.public-skip-link){scroll-padding-block-start:128px;scroll-padding-block-end:calc(92px + var(--safe-bottom,0px))}
-      @media(max-height:360px){html:has(.public-skip-link){scroll-padding-block-start:80px;scroll-padding-block-end:52px}}
-      @media(forced-colors:active){.public-skip-link{background:ButtonFace;color:ButtonText;border-color:ButtonText}.public-skip-link:focus{outline-color:Highlight}}
+      html:has(#public-content-start){scroll-padding-block-start:128px;scroll-padding-block-end:calc(92px + var(--safe-bottom,0px))}
+      @media(max-height:360px){html:has(#public-content-start){scroll-padding-block-start:80px;scroll-padding-block-end:52px}}
           :where(main img,main video){max-inline-size:100%}
           :where(main input,main select,main textarea){min-inline-size:0;max-inline-size:100%}
           @media(max-width:767px){h1,h2,h3{text-wrap:balance}}

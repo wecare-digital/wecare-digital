@@ -380,8 +380,8 @@ const Header: React.FC = () => {
     } );
   }, [] );
 
-  // Owner-approved: primary first-party menu activations use the original
-  // verified session/profile gate. Terms, Privacy and external links are exempt.
+  // Owner-approved: public product, information and shop navigation stays public.
+  // Only owned transaction menu destinations use the verified session/profile gate.
   // Internal destinations stay inside the site/WebView. In a Capacitor shell an external
   // destination is handed to the native browser instead of being trapped inside the WebView.
   const handleNavClick = useCallback( ( event: React.MouseEvent<HTMLAnchorElement>, link: NavLink ) => {
