@@ -345,9 +345,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
         <IconButton icon="close" appearance="public" className="lgd-close-panel" ariaLabel="Close" onClick={ () => closePanel() } />
       </dialog>
-      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-wc-action="icon" data-public-ui="">
+      { ( showContentsShortcut || panelOpen ) && <IconButton ref={ shortcutRef } className="lgd-return-to-contents" ariaLabel="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-public-ui="">
         <ActionGlyph><svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg></ActionGlyph>
-      </button> }
+      </IconButton> }
 
       { sections.map( section => {
         const sub = section.number.includes( '.' );

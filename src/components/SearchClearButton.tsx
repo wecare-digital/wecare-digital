@@ -1,4 +1,5 @@
 import React from 'react';
+import Button from './ui/Button';
 
 interface SearchClearButtonProps {
   query: string;
@@ -13,7 +14,7 @@ export default function SearchClearButton( { query, onClear, placement = 'before
   if ( !query ) return null;
   return (
     <>
-      <button type="button" className={ `public-search-clear is-${placement}` } aria-label="Clear search" title="Clear search"
+      <Button variant="bare" className={ `public-search-clear is-${placement}` } aria-label="Clear search" title="Clear search"
         onPointerDown={ event => { if ( event.button === 0 ) event.preventDefault(); } }
         onClick={ event => {
           const input = event.currentTarget.parentElement?.querySelector<HTMLInputElement>( 'input' );
@@ -23,7 +24,7 @@ export default function SearchClearButton( { query, onClear, placement = 'before
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
-      </button>
+      </Button>
       <style jsx>{`
         .public-search-clear{
           position:absolute;inset-inline-end:44px;top:50%;transform:translateY(-50%);z-index:2;

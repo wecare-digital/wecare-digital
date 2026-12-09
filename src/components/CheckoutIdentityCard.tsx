@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { StoredAddress } from './AddressFields';
+import Button from './ui/Button';
 
 interface CheckoutIdentity {
   name: string;
@@ -43,7 +44,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
   return (
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
       { ( !compact || !locked ) && <div className="identity-head">
-        <button className="public-auth-action" data-public-action-kind="secondary" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</button>
+        <Button variant="secondary" className="public-auth-action" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</Button>
       </div> }
 
       <dl className="identity-rows">
@@ -99,7 +100,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }
             </span>
           </dd>
-          { !compact && <button className="public-auth-action" data-public-action-kind="secondary" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ onEditAddress } disabled={ locked }>Edit address</button> }
+          { !compact && <Button variant="secondary" className="public-auth-action" onClick={ onEditAddress } disabled={ locked }>Edit address</Button> }
         </div> }
       </dl>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
 import SearchMatchText from './SearchMatchText';
 import { rankPickerOptions } from '../lib/navigationSearch';
+import Button from './ui/Button';
 
 export interface PublicSearchOption {
   key: string;
@@ -59,10 +60,10 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
       {/* The accessible name includes the actual visible value, unit and item count
           (WCAG Label in Name), not a separately assembled string that can drift. */}
       <span id={ id + '-context' } hidden>{ label }</span>
-      <button className="public-picker-trigger" ref={ trigger } type="button" title={ compactCurrency ? selected?.label : undefined } aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
+      <Button variant="bare" className="public-picker-trigger" ref={ trigger } title={ compactCurrency ? selected?.label : undefined } aria-labelledby={ id + '-context ' + id + '-value ' + id + '-count' } aria-expanded={ open } aria-haspopup="listbox" aria-controls={ open ? id + '-list' : undefined } disabled={ !options.length }
         onClick={ () => open ? close() : show() } onKeyDown={ event => { if ( event.key === 'ArrowDown' && !open ) { event.preventDefault(); show(); } } }>
         <span id={ id + '-value' } className="public-picker-label">{ compactCurrency && selected ? <><span className="public-picker-currency-code" data-wc-no-translate="true">{ selected.unit || selected.key }</span>{ selected.label !== ( selected.unit || selected.key ) && <>{ ' ' }<span className="public-picker-currency-name">{ selected.label }</span></> }</> : <>{ selected?.label || 'Select' }{ selected?.unit && <small data-wc-no-translate="true"> { selected.unit }</small> }</> }</span>{ ' ' }<span id={ id + '-count' } className="public-picker-count">{ options.length } { options.length === 1 ? 'option' : 'options' }</span><PublicLimeArrow direction={ open ? 'up' : 'down' } />
-      </button>
+      </Button>
       { open && <div className="public-picker-panel" data-public-picker-panel="" data-public-form-picker-motion="" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search" data-public-picker-search="">
                 <PublicSearchLabel>{ searchPlaceholder || 'Search ' + label.toLowerCase() }</PublicSearchLabel>
@@ -76,7 +77,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
           <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
         </div>
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
-          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small><PublicResultCheck selected={ option.key === value } /></button> ) }
+          { hits.map( ( option, i ) => <Button variant="bare" key={ option.key } id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small><PublicResultCheck selected={ option.key === value } /></Button> ) }
         </div>
         { !hits.length && <p className="public-picker-empty">No results</p> }
         <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'option' : 'options' }</div>

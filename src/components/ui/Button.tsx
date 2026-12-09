@@ -2,7 +2,7 @@
  * Button Component - WECARE.DIGITAL
  * Unified button system with variants, sizes, and optional icons
  * 
- * Variants: primary, secondary, ghost, danger
+ * Variants: primary, secondary, ghost, danger, bare (structural controls with their own class layout)
  * Sizes: sm (44px), md (54px), lg (58px)
  * Icons: semantic circular action glyph at logical end
  */
@@ -69,7 +69,9 @@ export const Icons: Record<string, React.FC<{ size: number }>> = {
   ),
 };
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** `bare` keeps the native button behaviour (type default, ref, busy guard) but adds no V6 action look.
+ * Use it only for scrims, nav triggers, list rows, options and positioned glyph controls whose own class owns the layout. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'bare';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 export type ButtonIcon = 'refresh' | 'create' | 'close' | 'search' | 'chevronRight' | 'chevronDown' | 'edit' | 'delete' | 'copy' | 'download';
 
@@ -123,8 +125,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   const iconSize = iconSizes[size];
   const IconComponent = icon ? Icons[icon] : null;
 
+  const bare = variant === 'bare';
   // Build class names
-  const classes = [
+  const classes = bare ? [ loading ? 'btn-loading' : '', className ].filter(Boolean).join(' ') : [
     'btn',
     `btn-${variant}`,
     `btn-${size}`,
@@ -137,10 +140,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     <button
       ref={ref}
       type={type}
-      className={classes}
-      data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
-      data-public-ui=""
-      data-wc-action-size={size}
+      className={classes || undefined}
+      data-wc-action={bare ? undefined : iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
+      data-public-ui={bare ? undefined : ''}
+      data-wc-action-size={bare ? undefined : size}
+      data-wc-action-glyph-less={bare || glyph || iconOnly ? undefined : ''}
       data-wc-icon-tone={iconOnly ? (variant === 'ghost' ? 'quiet' : variant === 'danger' ? 'danger' : undefined) : undefined}
       data-wc-action-status={status === 'idle' ? undefined : status}
       aria-busy={loading || undefined}
@@ -151,10 +155,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       title={ariaLabel || undefined}
       {...props}
     >
+      {bare ? children : <>
       {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? (status === 'failed' ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
-      {status === 'done' || status === 'failed'
+      {(bare || !glyph) && !iconOnly && status === 'idle' && !loading ? null : status === 'done' || status === 'failed'
         ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'invalid'} /></span>
         : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
+      </>}
     </button>
   );
 });

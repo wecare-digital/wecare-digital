@@ -15,6 +15,7 @@ import {
   navIconViewBox, sectionIconViewBox, FALLBACK_NAV_ICON_PATH,
   SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX,
 } from '../lib/publicNavigationIcons';
+import Button from './ui/Button';
 
 /**
  * No props.
@@ -454,9 +455,8 @@ const Header: React.FC = () => {
                 the trigger with container.querySelector('button') to assert the chevron
                 is drawn rather than typed, so the search field below is an input and no
                 control is added ahead of this element. */}
-            <button
+            <Button variant="bare"
               ref={ triggerRef }
-              type="button"
               className="nav-trigger"
               aria-label="Open navigation"
               aria-expanded={ open }
@@ -474,7 +474,7 @@ const Header: React.FC = () => {
               <svg className="nav-trigger-icon" viewBox="5.45 5.75 13.1 13.1" aria-hidden="true" focusable="false">
                 <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
               </svg>
-            </button>
+            </Button>
             <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation" data-public-nav-scale="unified-v1">
               {/* Not autofocused. The language panel autofocuses its search because
                   searching is the only way to use it, but this menu is readable at a
@@ -566,7 +566,7 @@ const Header: React.FC = () => {
                             </a>
                           )
                           : section.collapsible ? (
-                            <button type="button" className="nav-item nav-family-label nav-section-toggle"
+                            <Button variant="bare" className="nav-item nav-family-label nav-section-toggle"
                               aria-expanded={ sectionOpen } aria-controls={ sectionId }
                               onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ sectionId ]: !sectionOpen } ) ) }>
                               { sectionIconPath ? (
@@ -583,7 +583,7 @@ const Header: React.FC = () => {
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
                                 <path d={ ROW_CHEVRON_PATH } />
                               </svg>
-                            </button>
+                            </Button>
                           ) : (
                             <span className="nav-group-label">
                               { sectionIconPath ? (
@@ -642,7 +642,7 @@ const Header: React.FC = () => {
                                 ) : null }
                               </a>
                             ) : (
-                              <button type="button" className="nav-item nav-family-label"
+                              <Button variant="bare" className="nav-item nav-family-label"
                                 aria-expanded={ familyOpen } aria-controls={ familyId }
                                 onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
@@ -661,7 +661,7 @@ const Header: React.FC = () => {
                                     <path d={ ROW_CHEVRON_PATH } />
                                   </svg>
                                 ) : null }
-                              </button>
+                              </Button>
                             ) }
 
                             { link.children?.length ? <div className="nav-family-children" id={ familyId } hidden={ !familyOpen }>
@@ -695,10 +695,8 @@ const Header: React.FC = () => {
                                   <div className="nav-products-scroll">{ items }</div>
                                   { productsOverflowing && (
                                     <div className={ `nav-products-cue-row ${showProductsMore ? '' : 'is-hidden'}`.trim() }>
-                                      <button
-                                        type="button"
+                                      <Button variant="bare" data-wc-action="secondary"
                                         className="nav-products-more"
-                                        data-wc-action="secondary"
                                         aria-label="Scroll to more products"
                                         aria-hidden={ !showProductsMore }
                                         tabIndex={ showProductsMore ? 0 : -1 }
@@ -715,7 +713,7 @@ const Header: React.FC = () => {
                                             <path d={ ROW_CHEVRON_PATH } />
                                           </svg>
                                         </span>
-                                      </button>
+                                      </Button>
                                     </div>
                                   ) }
                                 </>

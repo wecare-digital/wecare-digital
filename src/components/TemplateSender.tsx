@@ -890,16 +890,14 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         { manualMode && (
           <div className="manual-recipient">
             <div className="recip-mode-toggle">
-              <button
-                type="button"
+              <Button variant={ !bulkMode ? 'primary' : 'secondary' } glyph={ false }
                 className={ `mode-pill ${!bulkMode ? 'active' : ''}` }
                 onClick={ () => setBulkMode( false ) }
-              >Single number</button>
-              <button
-                type="button"
+              >Single number</Button>
+              <Button variant={ bulkMode ? 'primary' : 'secondary' } glyph={ false }
                 className={ `mode-pill ${bulkMode ? 'active' : ''}` }
                 onClick={ () => setBulkMode( true ) }
-              >Bulk (CSV)</button>
+              >Bulk (CSV)</Button>
             </div>
 
             { !bulkMode ? (
@@ -1152,12 +1150,11 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   { placePredictions.length > 0 && (
                     <div className="place-dropdown">
                       { placePredictions.map( ( p ) => (
-                        <button
+                        <Button variant="bare"
                           key={ p.placeId }
-                          type="button"
                           className="place-option"
                           onClick={ () => selectPlace( p.placeId, p.description ) }
-                        >{ p.description }</button>
+                        >{ p.description }</Button>
                       ) ) }
                     </div>
                   ) }

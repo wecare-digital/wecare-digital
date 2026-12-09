@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Button from './ui/Button';
 
 /**
  * Animated workflow terminal, from the owner's HTML mock, restyled onto the site.
@@ -662,8 +663,7 @@ const WorkflowTerminal: React.FC = () => {
           and no layout shifts when it arrives: .wt-bar already reserves 64px of right padding
           for its footprint. */}
       { run && (
-        <button
-          type="button"
+        <Button variant="bare"
           className={ `wt-play ${paused ? 'is-paused' : ''}`.trim() }
           onClick={ togglePlay }
           aria-label={ paused ? 'Play the illustration of a customer request' : 'Pause the illustration of a customer request' }
@@ -672,7 +672,7 @@ const WorkflowTerminal: React.FC = () => {
           <svg className="wt-play-icon" viewBox={ paused ? '200 -820 680 680' : '140 -820 680 680' } aria-hidden="true" focusable="false">
             <path d={ paused ? 'M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z' : 'M520-200v-560h240v560H520Zm-320 0v-560h240v560H200Zm400-80h80v-400h-80v400Zm-320 0h80v-400h-80v400Zm0-400v400-400Zm320 0v400-400Z' } />
           </svg>
-        </button>
+        </Button>
       ) }
 
       {/* inert as well as aria-hidden (audit WEB-8): its scrolling rows were keyboard-focusable

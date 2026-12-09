@@ -19,6 +19,7 @@ import PushOptIn from './PushOptIn';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useUserRole, isPartnerAllowed } from '../hooks/useUserRole';
 import { Breadcrumbs, KeyboardShortcuts, useKeyboardShortcutsModal } from './ui';
+import Button from './ui/Button';
 
 export const WorkspaceShellContext = createContext( false );
 
@@ -103,23 +104,23 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
               aria-current={ currentPath === '/workspace' ? 'page' : undefined } aria-label="Workspace home">
               <HomeGlyph /><span>Workspace</span>
             </Link>
-            <button type="button" className="workspace-action workspace-search"
+            <Button variant="bare" className="workspace-action workspace-search"
               onClick={ openSearch } aria-label="Search workspace">
               <SearchGlyph /><span>Search</span><kbd>⌘K</kbd>
-            </button>
+            </Button>
             <Link href="/workspace/task" prefetch={ false } className="workspace-action"
               aria-current={ currentPath === '/workspace/task' ? 'page' : undefined }>
               <TasksGlyph /><span>Tasks</span>
             </Link>
             <div className="workspace-profile-wrap">
-              <button ref={ profileTrigger } type="button" className={ `workspace-action ${profileOpen ? 'active' : ''}` }
+              <Button variant="bare" ref={ profileTrigger } className={ `workspace-action ${profileOpen ? 'active' : ''}` }
                 aria-label="Profile" aria-expanded={ profileOpen } aria-controls={ profileOpen ? 'workspace-profile-panel' : undefined }
                 onClick={ () => setProfileOpen( value => !value ) }>
                 <PersonGlyph /><span>Profile</span>
-              </button>
+              </Button>
               { profileOpen && (
                 <>
-                  <button type="button" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
+                  <Button variant="bare" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
                     onClick={ closeProfile } />
                   <section id="workspace-profile-panel" className="profile-menu" aria-label="Profile menu">
                     <div className="profile-identity" data-wc-no-translate="true">
@@ -128,9 +129,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                     </div>
                     <PushOptIn />
                     { onSignOut && (
-                      <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="profile-signout" onClick={ onSignOut }>
+                      <Button variant="ghost" size="sm" className="profile-signout" onClick={ onSignOut }>
                         Sign out
-                      </button>
+                      </Button>
                     ) }
                   </section>
                 </>

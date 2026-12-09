@@ -6,6 +6,7 @@ import { requestHref } from '../lib/orderActionRoute';
 import { whatsappShareHref } from '../config/share';
 import { CopyAnnouncer } from './ui/ContextualFeedback';
 import { FieldGlyph } from './ui/FieldFeedback';
+import Button from './ui/Button';
 
 /**
  * The compact page-tail action dock.
@@ -158,9 +159,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
         onBlur={ () => setFocusedAction( null ) }>
         <section className="contribute" aria-labelledby="ps-contribute-heading">
             <h2 className="ps-sr-only" id="ps-contribute-heading">Contribute</h2>
-            <button
+            <Button variant="bare"
               ref={ contributeTriggerRef }
-              type="button"
               className="ps-action ps-contribute" data-public-dock-action="contribute" data-public-ui=""
               aria-label="Contribute"
               aria-expanded={ openMenu === 'contribute' }
@@ -168,7 +168,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
               onClick={ () => toggleMenu( 'contribute' ) }
             >
               <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6 4h12M6 8h12M7 4c7 0 7 8 0 8H6l10 8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
+            </Button>
         </section>
 
         <a
@@ -179,9 +179,8 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4M3 9a9 9 0 0 1 2-5m16 5a9 9 0 0 0-2-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
 
-        <button
+        <Button variant="bare"
           ref={ shareTriggerRef }
-          type="button"
           className="ps-action ps-share-trigger" data-public-dock-action="share" data-public-ui=""
           aria-label={ label === 'Share' ? 'Share this page' : label }
           aria-expanded={ openMenu === 'share' }
@@ -189,7 +188,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           onClick={ () => toggleMenu( 'share' ) }
         >
           <svg className="ps-vector" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M8 12l8-5m-8 5 8 5M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14-7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
+        </Button>
       </div>
       <div className="ps-tip-slot" aria-hidden="true" hidden={ Boolean( openMenu ) } data-tip-action={ tipAction || undefined }>
         <span className="ps-tip" data-visible={ tipAction ? 'true' : 'false' }>{ tipLabel || '\u00a0' }</span>
@@ -254,8 +253,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
           </a>
 
           { canNativeShare && (
-            <button
-              type="button"
+            <Button variant="bare"
               className="ps-menu-item"
               onClick={ onNativeShare }
             >
@@ -267,12 +265,11 @@ const PublicShare: React.FC<PublicShareProps> = ( {
                 <span className="ps-menu-note">Choose another app</span>
               </span>
               <svg className="ps-vector ps-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
+            </Button>
           ) }
 
           { canCopy && (
-            <button
-              type="button"
+            <Button variant="bare"
               className="ps-menu-item"
               onClick={ onCopy }
             >
@@ -287,7 +284,7 @@ const PublicShare: React.FC<PublicShareProps> = ( {
                 ? <span className="ps-chevron" aria-hidden="true"><FieldGlyph state={ copyAction.isCopied( resolvedUrl ) ? 'valid' : 'invalid' } size={ 20 } /></span>
                 : <svg className="ps-vector ps-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> }
               <CopyAnnouncer copied={ copyAction.isCopied( resolvedUrl ) } failed={ copyAction.isFailed( resolvedUrl ) } />
-            </button>
+            </Button>
           ) }
         </div>
       </div>

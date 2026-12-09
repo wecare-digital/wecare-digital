@@ -21,6 +21,7 @@
 import React, { useEffect, useState } from 'react';
 import { pushPermissionState, requestPushPermission, type PushPermission } from '../lib/capacitor';
 import { registerPushToken } from '../lib/pushRegistration';
+import Button from './ui/Button';
 
 type ViewState = PushPermission | 'checking' | 'asking';
 
@@ -60,9 +61,9 @@ const PushOptIn: React.FC = () => {
             Get the notifications your team sends from Workspace on this device. Your device asks
             you to confirm, and you can turn them off in its settings at any time.
           </p>
-          <button type="button" onClick={ () => void turnOn() } disabled={ state === 'asking' }>
+          <Button variant="bare" onClick={ () => void turnOn() } disabled={ state === 'asking' }>
             { state === 'asking' ? 'Waiting for your device…' : 'Turn on notifications' }
-          </button>
+          </Button>
         </>
       ) }
       { state === 'denied' && (

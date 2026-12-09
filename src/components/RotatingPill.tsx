@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createHeroRotationClock, heroWordAt } from '../lib/publicHeroRotation';
+import Button from './ui/Button';
 
 /**
  * THE ROTATING LIME PILL, EXTRACTED SO EVERY HERO SHARES ONE IMPLEMENTATION.
@@ -96,8 +97,7 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
         ) ) }
       </span>
       { words.length > 1 && (
-        <button
-          type="button"
+        <Button variant="bare"
           className="rp-toggle"
           aria-label="Pause headline animation"
           aria-pressed={ paused }

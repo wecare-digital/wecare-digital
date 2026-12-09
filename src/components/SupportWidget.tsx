@@ -5,6 +5,7 @@ import { rankNavigation } from '../lib/navigationSearch';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
 import { planTranslationBatches, assembleTranslations } from '../lib/siteLanguageBatches';
+import Button from './ui/Button';
 
 /**
  * The single floating widget on every page: WhatsApp contact, and page translation.
@@ -1131,9 +1132,8 @@ const SupportWidget: React.FC = () => {
             a JSX comment placed inside `cond && ( ... )` is a second expression where only
             one is allowed, and Turbopack reports it as a parse error on the line after it. */}
         { canTranslate && (
-          <button
+          <Button variant="bare"
             ref={ chipRef }
-            type="button"
             className={ `wc-chip ${busy ? 'is-busy' : ''}`.trim() }
             aria-disabled={ busy }
             aria-busy={ busy || undefined }
@@ -1151,7 +1151,7 @@ const SupportWidget: React.FC = () => {
             <span className="wc-chip-label" dir="auto">{ chipLabel }</span>
             <span className="wc-arw" aria-hidden="true" />
             { busy && <span className="wc-sweep" aria-hidden="true" /> }
-          </button>
+          </Button>
         ) }
       </div>
 
@@ -1213,10 +1213,9 @@ const SupportWidget: React.FC = () => {
           <div className="wc-sr" role="status" aria-live="polite" aria-atomic="true">{ hits.length } { hits.length === 1 ? 'language' : 'languages' } found</div>
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
             { hits.slice( 0, MAX_ROWS ).map( ( lang, index ) => (
-              <button
+              <Button variant="bare"
                 key={ lang.code }
                 id={ `wc-lang-${lang.code}` }
-                type="button"
                 role="option" data-public-picker-option=""
                 aria-selected={ lang.code === current }
                 className={ `wc-row ${lang.code === current ? 'is-on' : ''} ${index === Math.min( active, hits.length - 1 ) ? 'is-active' : ''}`.trim() }
@@ -1238,7 +1237,7 @@ const SupportWidget: React.FC = () => {
                     visible saving. */}
                 <span className="wc-row-name">{ lang.name }</span>
                 <span className="wc-row-code">{ lang.code.toUpperCase() }</span><PublicResultCheck selected={ lang.code === current } />
-              </button>
+              </Button>
             ) ) }
             { !hits.length && <p className="wc-empty">No language matches that.</p> }
           </div>
