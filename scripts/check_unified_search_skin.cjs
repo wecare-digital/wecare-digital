@@ -15,7 +15,7 @@ for (const selector of ['[data-public-search-field]', '[data-public-picker-searc
   const idle = block(selector);
   assert.match(idle, /border-radius:\s*var\(--public-search-field-radius\)/, selector + ' radius');
   assert.match(idle, /background:\s*var\(--public-search-field-surface\)/, selector + ' idle color');
-  assert.match(idle, /border:\s*2px solid var\(--public-control-boundary\)/, selector + ' stable border geometry');
+  assert.match(idle, /border:\s*2px solid transparent/, selector + ' stable border geometry');
   assert.match(idle, /box-shadow:\s*none/, selector + ' flat resting state');
   const active = block(selector + ':focus-within');
   assert.match(active, /border-color:\s*var\(--public-brand-lime\)/, selector + ' active lime border');
@@ -32,3 +32,26 @@ assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microp
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
+
+assert.match(read("src/components/PublicSearchDropdown.tsx"), /PublicSearchLabel/, "picker integrated label");
+assert.match(read("src/components/Header.tsx"), /className="nav-result-family"/, "aligned result context");
+assert.match(read("src/components/Header.tsx"), /className="nav-result-arrow"/, "circular navigation glyph");
+assert.match(read("src/styles/public-interactions.css"), /border:2px solid transparent;/, "transparent idle perimeter");
+assert.match(read("src/components/PublicSearchControls.tsx"), /showUnsupportedState/, "visible unavailable microphone");
+
+assert.match(read("src/components/BlogSearch.tsx"), /PublicSearchLabel/, "Blog and Shop search label");
+assert.match(read("src/components/LegalDocument.tsx"), /PublicSearchLabel/, "Legal contents search label");
+assert.match(read("src/pages/auth.tsx"), /data-public-integrated-field/, "Sign-in integrated field");
+assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /data-public-integrated-field/, "Master form specimen");
+assert.match(read("src/styles/public-commerce-foundation.css"), /\[data-public-integrated-field\]\[data-public-integrated-field\]/, "Shared integrated form styling");
+assert.match(read("src/components/ui/Select.tsx"), /PublicSearchLabel/, "Public select search label");
+assert.match(read("src/components/CheckoutProfile.tsx"), /data-public-integrated-field/, "Checkout integrated fields");
+assert.match(read("src/components/AddressFields.tsx"), /data-public-integrated-field/, "Address integrated fields");
+
+assert.match(read("src/pages/auth.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/CheckoutProfile.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/AddressFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/greenLedger/FormFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/orders/SubmitRequestForm.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-frame\]/, 'Shared real field feedback');

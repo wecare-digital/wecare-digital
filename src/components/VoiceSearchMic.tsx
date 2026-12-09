@@ -170,7 +170,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
     }
   }, [ previewOnly ] );
 
-  if ( !supportChecked && !previewOnly ) return null;
+  if ( !supportChecked && !previewOnly && !showUnsupportedState ) return null;
   if ( !supported && !showUnsupportedState && !previewOnly ) return null;
 
   const unavailable = previewOnly || !supported;

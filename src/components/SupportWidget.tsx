@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
 import { planTranslationBatches, assembleTranslations } from '../lib/siteLanguageBatches';
 
@@ -1179,6 +1179,7 @@ const SupportWidget: React.FC = () => {
               That is what aria-activedescendant is for, and it is why a screen reader can
               announce the highlighted row while the user is still typing. */}
           <div className="wc-search" data-public-picker-search="">
+                <PublicSearchLabel>{ 'Search language' }</PublicSearchLabel>
             <input
               ref={ inputRef }
               type="text"
@@ -1246,7 +1247,7 @@ const SupportWidget: React.FC = () => {
                     Dropping the data as well would have removed that route in with no
                     visible saving. */}
                 <span className="wc-row-name">{ lang.name }</span>
-                <span className="wc-row-code">{ lang.code.toUpperCase() }</span>
+                <span className="wc-row-code">{ lang.code.toUpperCase() }</span><PublicResultCheck selected={ lang.code === current } />
               </button>
             ) ) }
             { !hits.length && <p className="wc-empty">No language matches that.</p> }

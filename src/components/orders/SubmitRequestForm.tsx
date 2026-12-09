@@ -4,6 +4,7 @@ import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import Select from '../ui/Select';
+import FieldFeedbackFrame from '../ui/FieldFeedback';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import { requestSignInHref } from '../../lib/orderActionRoute';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
@@ -158,12 +159,12 @@ export default function SubmitRequestForm ( {
       { received && isPickup && <p className="sr-copy">Our team will confirm your pickup. This is not a courier booking.</p> }
       { draft && <>
         { isPickup && <>
-          <div className="public-outlined-field">
+          <div className="public-outlined-field" data-public-integrated-field="">
             <label htmlFor={ id + '-address' }>Pickup address</label>
             <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupEdit( event.target.value ) } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
-          <div className="public-outlined-field">
+          <div className="public-outlined-field" data-public-integrated-field="">
             <label htmlFor={ id + '-date' }>Preferred date</label>
             <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
           </div>
@@ -173,7 +174,7 @@ export default function SubmitRequestForm ( {
               { value: 'evening', label: 'Evening' }, { value: 'flexible', label: 'Flexible' } ] } />
         </> }
         { isAmendment && <>
-          <div className="public-outlined-field">
+          <div className="public-outlined-field" data-public-integrated-field="">
             <label htmlFor={ id + '-existing' }>Existing request</label>
             <input id={ id + '-existing' } placeholder=" " type="text" required maxLength={ 100 } value={ existingRequest }
             aria-describedby={ id + '-existing-count' }
@@ -181,7 +182,8 @@ export default function SubmitRequestForm ( {
           </div>
           <div className="sr-count sr-count-next" id={ id + '-existing-count' }>{ existingRequest.length } / 100</div>
         </> }
-        <div className="public-outlined-field">
+        <FieldFeedbackFrame state={ invalid ? 'invalid' : undefined } message={ invalid ? ( isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' ) : undefined } id={ id + '-error' }>
+        <div className="public-outlined-field" data-public-integrated-field="">
           <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change requested' : 'Note' }</label>
           <textarea
           id={ id + '-note' } placeholder=" " ref={ field } rows={ 3 } maxLength={ noteLimit }
@@ -190,8 +192,8 @@ export default function SubmitRequestForm ( {
           onChange={ event => { setNote( event.target.value ); setInvalid( false ); } }
         />
         </div>
+        </FieldFeedbackFrame>
         <div className="sr-count" id={ id + '-count' }>{ note.length } / { noteLimit }</div>
-        { invalid && <p className="sr-error" id={ id + '-error' } role="alert"><span className="sr-error-icon" aria-hidden="true">!</span>{ isPickup ? 'Describe the items to collect.' : isAmendment ? 'Enter the change requested.' : 'Enter a note.' }</p> }
       </> }
       { !received && !starting && !waiting && <>
         { receipt && !quoteUnavailable ? <section className="sr-pricing" aria-label="Payment summary">

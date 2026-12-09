@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
+import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import IconButton from '../../ui/IconButton';
 import Modal from '../../ui/Modal';
 import InfoTooltip from '../../ui/InfoTooltip';
 import Table from '../../ui/Table';
 import PublicSearchDropdown from '../../PublicSearchDropdown';
-import { PublicSearchAccessories } from '../../PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from '../../PublicSearchControls';
 import { PublicSegmentedControl, PublicSwitch } from '../../PublicSelectionControls';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
@@ -39,6 +40,9 @@ export default function PublicDesignReference() {
   const [ direction, setDirection ] = useState<'ltr' | 'rtl'>( 'ltr' );
   const [ width, setWidth ] = useState<'auto' | 'phone' | 'tablet'>( 'auto' );
   const [ sampleName, setSampleName ] = useState( '' );
+  const [ sampleEmail, setSampleEmail ] = useState( '' );
+  const [ sampleEmailTouched, setSampleEmailTouched ] = useState( false );
+  const emailFormatValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test( sampleEmail.trim() );
   const [ sampleNote, setSampleNote ] = useState( '' );
   const [ sampleDialog, setSampleDialog ] = useState( false );
   const [ sampleFile, setSampleFile ] = useState( 0 );
@@ -108,16 +112,22 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-form-title">
           <h3 id="ref-form-title">Submit Request form foundation</h3>
-          <p>Public forms use Material 3 outlined fields with floating labels and a lime active label. Home buttons and specialized controls remain unchanged.</p>
+          <p>Integrated V4 tonal labels and circular field accessories. Existing validation and provider states remain authoritative.</p>
           <div className="reference-form">
-            <div className="public-outlined-field">
+            <div className="public-outlined-field" data-public-integrated-field="">
               <label htmlFor="reference-name">Sample name</label>
               <input id="reference-name" placeholder=" " data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
             </div>
-            <div className="public-outlined-field">
+            <div className="public-outlined-field" data-public-integrated-field="">
               <label htmlFor="reference-note">Sample note</label>
               <textarea id="reference-note" placeholder=" " data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
             </div>
+            <FieldFeedbackFrame state={ sampleEmailTouched && sampleEmail ? emailFormatValid ? 'valid' : 'invalid' : undefined } message={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'Enter a valid email address.' : undefined } label={ emailFormatValid ? 'Email format valid' : undefined } id="reference-email-error">
+              <div className="public-outlined-field" data-public-integrated-field="">
+                <label htmlFor="reference-email">Sample email</label>
+                <input id="reference-email" data-public-form-field="" type="email" autoComplete="off" value={ sampleEmail } aria-invalid={ sampleEmailTouched && !!sampleEmail && !emailFormatValid } aria-describedby={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'reference-email-error' : undefined } onChange={ e => { setSampleEmail( e.currentTarget.value ); setSampleEmailTouched( false ); } } onBlur={ () => setSampleEmailTouched( true ) } />
+              </div>
+            </FieldFeedbackFrame>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
             <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
           </div>
@@ -149,8 +159,9 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>
-          <label htmlFor="reference-search">Search sample measurements</label>
+          <label className="sr-only" htmlFor="reference-search">Search sample measurements</label>
           <div className="reference-search" data-public-search-field="standard">
+              <PublicSearchLabel>{ 'Search sample measurements' }</PublicSearchLabel>
             <input id="reference-search" type="search" autoComplete="off" placeholder="Search measurements" value={ query } onChange={ e => setQuery( e.currentTarget.value ) } onKeyDown={ e => { if ( e.key === 'Escape' && !e.nativeEvent.isComposing ) setQuery( '' ); } } />
             <PublicSearchAccessories query={ query } onClear={ () => setQuery( '' ) } previewVoice />
           </div>

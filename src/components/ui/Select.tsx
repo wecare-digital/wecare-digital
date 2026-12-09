@@ -44,7 +44,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
-import SearchClearButton from '../SearchClearButton';
+import { PublicSearchAccessories, PublicSearchLabel } from '../PublicSearchControls';
 import { PublicLimeArrow } from '../PublicSearchDropdown';
 import { rankPickerOptions } from '../../lib/navigationSearch';
 
@@ -450,11 +450,12 @@ const Select: React.FC<SelectProps> = ( {
                      DANGLING reference - and a dangling reference computes to no name at all,
                      which UiSelect.test.tsx's last case demonstrates. */ }
                 { publicMenu && <div className="public-select-search" data-public-picker-search="">
+              <PublicSearchLabel>{ 'Search ' + ( label || ariaLabel || 'options' ).toLowerCase() }</PublicSearchLabel>
                     <input ref={ searchRef } type="text" role="combobox" aria-label={ 'Search ' + ( label || ariaLabel || 'options' ).toLowerCase() }
                         placeholder="Search options" autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list"
                         aria-controls={ listId } aria-activedescendant={ activeIndex >= 0 && visibleSet.has( activeIndex ) && flat[ activeIndex ] ? optionId( activeIndex ) : undefined }
                         value={ query } onChange={ event => changeSearch( event.currentTarget.value ) } onKeyDown={ onSearchKey } />
-                    <SearchClearButton query={ query } placement="inline" onClear={ () => changeSearch( '' ) } />
+                    <PublicSearchAccessories query={ query } inline onClear={ () => changeSearch( '' ) } onTranscript={ value => changeSearch( value.slice( 0, 120 ) ) } />
                 </div> }
                 <ul
                     className="ui-select-menu"

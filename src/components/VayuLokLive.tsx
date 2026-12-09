@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import Image from 'next/image';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -2674,6 +2674,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         <label className="vl-live-sr-only" htmlFor="vl-live-search">Search a city or place</label>
         <div className="vl-live-search">
           <div className="vl-live-search-field" data-public-search-field="compact">
+              <PublicSearchLabel>{ 'Search city, locality or PIN code' }</PublicSearchLabel>
             <input
               id="vl-live-search"
               type="search"
@@ -3615,6 +3616,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           <div className="vl-live-route-place">
                           <span>{ label }</span>
                           <div className="vl-live-utility-search" data-public-search-field="standard">
+              <PublicSearchLabel>{ 'Search city or PIN code' }</PublicSearchLabel>
                             <input
                               type="search"
                               role="combobox"

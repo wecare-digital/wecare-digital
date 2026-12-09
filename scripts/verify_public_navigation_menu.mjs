@@ -163,7 +163,7 @@ try{
         assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px','search-only radius');
         const field=nav.locator('.nav-search-field');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 249, 224)','Shared pale-lime idle search');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderRadius),'10px','Shared outer field radius');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderRadius),'13px','V4 integrated outer field radius');
         await search.focus();
         assert.equal(await field.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(235, 245, 210)','Shared tonal active field');
         assert.equal(await field.evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(209, 244, 112)','Shared active perimeter');
@@ -182,15 +182,15 @@ try{
         const visaResult=best.locator('a[href="/elsewhere/visa/"]');
         await visaResult.waitFor({state:'visible'});
         await page.mouse.move(0,0);
-        assert.equal(await visaResult.locator('svg').count(),0,'Search results omit decorative icons');
-        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['16px','600','rgb(255, 255, 255)'],'Language-widget-style white result even for best match');
-        assert.equal(await visaResult.locator('.nav-result-description').evaluate(el=>getComputedStyle(el).fontSize),'14px','Compact metadata');
+        assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use a circular arrow');
+        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['16px','600','rgb(235, 245, 210)'],'Exact result receives the V5 soft lime highlight');
+        assert.equal(await visaResult.locator('.nav-result-family').evaluate(el=>getComputedStyle(el).textAlign),'end','Aligned result family');
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
         await search.fill('Drafting');
         const compactResults=nav.locator('.nav-results[data-compact="true"]');
         await compactResults.locator('a[href="/dastavez/drafting/"]').waitFor({state:'visible'});
         assert.equal(await compactResults.locator('.nav-result-group-heading:visible').count(),0,'Small result sets have no visible category headings');
-        assert.match(await compactResults.locator('a[href="/dastavez/drafting/"] .nav-result-description').innerText(),/Dastavez/);
+        assert.match(await compactResults.locator('a[href="/dastavez/drafting/"] .nav-result-family').innerText(),/Dastavez/);
         await search.fill('Visa');
         await visaResult.waitFor({state:'visible'});
         assert.equal(await best.locator('mark.public-search-match').first().textContent(),'Visa','Literal search highlighting');

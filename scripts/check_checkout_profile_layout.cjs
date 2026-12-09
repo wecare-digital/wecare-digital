@@ -22,7 +22,7 @@ const root=path.resolve(__dirname,'..');
  const Profile=m.exports.default;
  function fields(initial,subscribeCopy=false,requireAllDetails=false){
   const html=renderToStaticMarkup(React.createElement(Profile,{accessToken:'synthetic-only',mode:'name',initial:{companyName:'QA',designation:'Tester',address:null,...initial},onReady:()=>{},subscribeCopy,requireAllDetails}));
-  return [...html.matchAll(/<label(?: class="([^"]+)")?><span>([^<]+)<\/span><input([^>]*)\/>/g)].map(m=>({label:m[2],span:m[1]||'',value:m[3].match(/value="([^"]*)"/)?.[1]||'',required:m[3].includes('aria-required="true"')}));
+  return [...html.matchAll(/<label(?: class="([^"]+)")?(?: data-public-integrated-field="")?><span>([^<]+)<\/span><input([^>]*)\/>/g)].map(m=>({label:m[2],span:m[1]||'',value:m[3].match(/value="([^"]*)"/)?.[1]||'',required:m[3].includes('aria-required="true"')}));
  }
  const expected=[['First name','','Mary Ann'],['Last name','','Das'],['WhatsApp username','span-2','qa'],['Organization','','QA'],['Job title','','Tester']];
  const names=fields({name:'Mary Ann Das',firstName:'Mary Ann',lastName:'Das',username:'qa'});

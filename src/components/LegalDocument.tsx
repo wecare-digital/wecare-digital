@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import { CONTENTS_ICON, CONTENTS_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX } from '../lib/publicNavigationIcons';
 
@@ -277,6 +277,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         {/* Keep the search and bounded, always-available clause index together. */}
         <div className="lgd-toc-search">
           <div className="lgd-search-field" data-public-search-field="compact">
+              <PublicSearchLabel>{ 'Search this page' }</PublicSearchLabel>
             <input id={ searchId } type="search" value={ sectionQuery } maxLength={ 120 } placeholder="Search" aria-label="Search this page"
               onChange={ event => applySectionQuery( event.target.value ) }
               onKeyDown={ event => { if ( event.nativeEvent.isComposing ) return; if ( event.key === 'Escape' && sectionQuery ) { event.preventDefault(); applySectionQuery( '' ); } } } />

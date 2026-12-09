@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import PublicNotice from './public/PublicNotice';
+import FieldFeedbackFrame from './ui/FieldFeedback';
 
 import { COUNTRY_OPTIONS, countryCodeForName, countryNameForCode } from '../config/countryOptions';
 import { INDIA_SUBDIVISION_NAMES } from '../config/indiaSubdivisions';
@@ -96,9 +96,10 @@ interface Props {
   disabled?: boolean;
   invalidField?: string;
   errorDescriptionId?: string;
+  fieldErrorMessage?: string;
 }
 
-const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId, required = true, requireEveryField = false } ) => {
+const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidField, errorDescriptionId, fieldErrorMessage, required = true, requireEveryField = false } ) => {
   const postalHelpId = useId();
   const patch = ( field: keyof AddressDraft, next: string ) =>
     onChange( { ...value, [ field ]: next } );
@@ -123,7 +124,8 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
       <legend className="sr-only">{ required ? 'Address details' : 'Address (optional)' }</legend>
 
       <div className="address-grid">
-        <label className="span-2">
+        <FieldFeedbackFrame wide state={ invalidField === 'addressLine1' ? 'invalid' : undefined } message={ invalidField === 'addressLine1' ? fieldErrorMessage : undefined } id={ invalidField === 'addressLine1' && fieldErrorMessage ? errorDescriptionId : undefined }>
+<label className="span-2" data-public-integrated-field="">
           <span>Street address</span>
           <input
             placeholder=" "
@@ -137,8 +139,10 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             aria-describedby={ invalidField === 'addressLine1' ? errorDescriptionId : undefined }
           />
         </label>
+</FieldFeedbackFrame>
 
-        <label className="span-2">
+        <FieldFeedbackFrame wide state={ invalidField === 'addressLine2' ? 'invalid' : undefined } message={ invalidField === 'addressLine2' ? fieldErrorMessage : undefined } id={ invalidField === 'addressLine2' && fieldErrorMessage ? errorDescriptionId : undefined }>
+<label className="span-2" data-public-integrated-field="">
           <span>Apartment / suite / unit</span>
           <input
             placeholder=" "
@@ -152,8 +156,10 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             aria-describedby={ invalidField === 'addressLine2' ? errorDescriptionId : undefined }
           />
         </label>
+</FieldFeedbackFrame>
 
-        <label className="span-2">
+        <FieldFeedbackFrame wide state={ invalidField === 'locality' ? 'invalid' : undefined } message={ invalidField === 'locality' ? fieldErrorMessage : undefined } id={ invalidField === 'locality' && fieldErrorMessage ? errorDescriptionId : undefined }>
+<label className="span-2" data-public-integrated-field="">
           <span>Landmark / neighborhood</span>
           <input
             placeholder=" "
@@ -167,8 +173,10 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             aria-describedby={ invalidField === 'locality' ? errorDescriptionId : undefined }
           />
         </label>
+</FieldFeedbackFrame>
 
-        <label>
+        <FieldFeedbackFrame state={ invalidField === 'city' ? 'invalid' : undefined } message={ invalidField === 'city' ? fieldErrorMessage : undefined } id={ invalidField === 'city' && fieldErrorMessage ? errorDescriptionId : undefined }>
+<label data-public-integrated-field="">
           <span>City</span>
           <input
             placeholder=" "
@@ -182,8 +190,10 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             aria-describedby={ invalidField === 'city' ? errorDescriptionId : undefined }
           />
         </label>
+</FieldFeedbackFrame>
 
         { india ? (
+          <FieldFeedbackFrame state={ invalidField === 'state' ? 'invalid' : undefined } message={ invalidField === 'state' ? fieldErrorMessage : undefined } id={ invalidField === 'state' && fieldErrorMessage ? errorDescriptionId : undefined }>
           <Select
             className="address-state"
             menuClassName="public-checkout-select"
@@ -192,14 +202,17 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             value={ value.state }
             onChange={ next => patch( 'state', next ) }
             invalid={ invalidField === 'state' }
+            describedBy={ invalidField === 'state' ? errorDescriptionId : undefined }
             required={ required }
             options={ [
               { value: '', label: 'Select a state' },
               ...INDIA_SUBDIVISION_NAMES.map( name => ( { value: name, label: name } ) ),
             ] }
           />
+          </FieldFeedbackFrame>
         ) : (
-          <label>
+          <FieldFeedbackFrame state={ invalidField === 'state' ? 'invalid' : undefined } message={ invalidField === 'state' ? fieldErrorMessage : undefined } id={ invalidField === 'state' && fieldErrorMessage ? errorDescriptionId : undefined }>
+<label data-public-integrated-field="">
             <span>State / region</span>
             <input
               placeholder=" "
@@ -213,9 +226,11 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             aria-describedby={ invalidField === 'state' ? errorDescriptionId : undefined }
             />
           </label>
+</FieldFeedbackFrame>
         ) }
 
-        <label>
+        <FieldFeedbackFrame state={ pinBad || invalidField === 'postalCode' ? 'invalid' : india && pinEntered ? 'valid' : undefined } label={ !pinBad && invalidField !== 'postalCode' ? 'PIN format valid' : undefined } message={ invalidField === 'postalCode' && fieldErrorMessage ? fieldErrorMessage : pinBad ? 'Enter a valid six-digit Indian PIN code.' : undefined } id={ invalidField === 'postalCode' && fieldErrorMessage ? errorDescriptionId : pinBad ? postalHelpId : undefined }>
+<label data-public-integrated-field="">
           <span>Postal code</span>
           <input
             placeholder=" "
@@ -232,10 +247,12 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             required={ required }
             aria-required={ required || undefined }
             aria-invalid={ pinBad || invalidField === 'postalCode' ? 'true' : undefined }
-            aria-describedby={ pinBad ? postalHelpId : invalidField === 'postalCode' ? errorDescriptionId : undefined }
+            aria-describedby={ invalidField === 'postalCode' && fieldErrorMessage ? errorDescriptionId : pinBad ? postalHelpId : invalidField === 'postalCode' ? errorDescriptionId : undefined }
           />
         </label>
+</FieldFeedbackFrame>
 
+        <FieldFeedbackFrame state={ invalidField === 'country' || invalidField === 'countryCode' ? 'invalid' : undefined } message={ invalidField === 'country' || invalidField === 'countryCode' ? fieldErrorMessage : undefined } id={ ( invalidField === 'country' || invalidField === 'countryCode' ) && fieldErrorMessage ? errorDescriptionId : undefined }>
         <Select
           className="address-country"
           menuClassName="public-checkout-select"
@@ -244,14 +261,13 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           value={ value.country }
           onChange={ chooseCountry }
           invalid={ invalidField === 'country' || invalidField === 'countryCode' }
+          describedBy={ invalidField === 'country' || invalidField === 'countryCode' ? errorDescriptionId : undefined }
           required={ required }
           options={ COUNTRY_OPTIONS.map( item => ( { value: item.name, label: item.name } ) ) }
         />
+        </FieldFeedbackFrame>
       </div>
 
-      { pinBad && (
-        <PublicNotice id={ postalHelpId } mode="inline" tone="error" message="Enter a valid six-digit Indian PIN code." />
-      ) }
 
       <style jsx>{`
         .address-fields{

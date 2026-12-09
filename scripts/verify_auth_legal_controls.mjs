@@ -75,6 +75,35 @@ export async function verifyAuthLegalControls (contextFor, origin) {
           console.log('LEGAL_CONTROL_PASS '+JSON.stringify({path,width:device.width,inputWidth:filled.inputWidth,headings:numbers.length}));
         } finally { await page.close(); }
       }
+
+      if ([280,390,1440].includes(device.width)) {
+        const page=await context.newPage();
+        try {
+          await page.goto(origin+'/',{waitUntil:'load'});
+          await page.locator('.nav-trigger').click();
+          const input=page.getByRole('searchbox',{name:'Search navigation'});
+          await input.waitFor({state:'visible'});
+          const frame=page.locator('.nav-search-field');
+          assert.equal(await frame.locator('[data-public-field-label]').innerText(),'Search products and services');
+          assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
+          await input.fill('visa');
+          const result=page.locator('.nav-results a').first();
+          await result.waitFor({state:'visible'});
+          assert.match(await result.getAttribute('href'),/elsewhere\/visa/);
+          await input.fill('elsewhere');
+          const rows=page.locator('.nav-results a');
+          await rows.first().waitFor({state:'visible'});
+          const geometry=await rows.evaluateAll(nodes=>nodes.map(el=>{
+            const r=el.getBoundingClientRect(),title=el.querySelector('.nav-result-title').getBoundingClientRect(),family=el.querySelector('.nav-result-family').getBoundingClientRect(),arrow=el.querySelector('.nav-result-arrow'),a=arrow.getBoundingClientRect();
+            return {height:r.height,contained:[title,family,a].every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1),circle:getComputedStyle(arrow).borderRadius,top:r.top,bottom:r.bottom};
+          }));
+          assert.ok(geometry.length>0&&geometry.every((r,i)=>r.height>=48&&r.contained&&r.circle==='50%'&&(!i||r.top>=geometry[i-1].bottom-1)),JSON.stringify(geometry));
+          await frame.getByRole('button',{name:'Clear search'}).click();
+          assert.equal(await input.inputValue(),'');
+          assert.ok(await input.evaluate(el=>el===document.activeElement));
+          console.log('V4_V5_NAVIGATION_PASS '+JSON.stringify({width:device.width,rows:geometry.length}));
+        } finally {await page.close();}
+      }
       // The auth bootstrap is synthetic; there is no real phone number or OTP.
       if ([390,768,1440].includes(device.width)) {
         const page = await context.newPage();

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
 import SearchMatchText from './SearchMatchText';
 import { rankPickerOptions } from '../lib/navigationSearch';
 
@@ -65,6 +65,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
       </button>
       { open && <div className="public-picker-panel" data-public-picker-panel="" data-public-form-picker-motion="" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search" data-public-picker-search="">
+                <PublicSearchLabel>{ searchPlaceholder || 'Search ' + label.toLowerCase() }</PublicSearchLabel>
           <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ searchPlaceholder || 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
             onChange={ event => { setQuery( event.currentTarget.value ); setActive( 0 ); } }
             onKeyDown={ event => {
@@ -75,7 +76,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
           <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
         </div>
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
-          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small></button> ) }
+          { hits.map( ( option, i ) => <button key={ option.key } type="button" id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small><PublicResultCheck selected={ option.key === value } /></button> ) }
         </div>
         { !hits.length && <p className="public-picker-empty">No results</p> }
         <div className="public-picker-footer" role="status" aria-live="polite">{ query.trim() ? hits.length + ' of ' + options.length : options.length } { options.length === 1 ? 'option' : 'options' }</div>
