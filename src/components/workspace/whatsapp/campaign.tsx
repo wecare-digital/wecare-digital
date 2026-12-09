@@ -253,7 +253,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
             <div className="contacts-grid">
               { filteredContacts.slice( 0, 100 ).map( c => (
                 <label key={ c.contactId } className={ 'contact-item' + ( selectedContacts.includes( c.contactId ) ? ' selected' : '' ) }>
-                  <input type="checkbox" checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
+                  <input type="checkbox" className="wc-check" checked={ selectedContacts.includes( c.contactId ) } onChange={ () => toggleContact( c.contactId ) } />
                   <span className="contact-name">{ c.name || c.phone || c.username || c.bsuid }</span>
                   <span className="contact-phone">{ c.phone || ( c.bsuid ? '🆔 ' + c.bsuid.slice( 0, 16 ) + '...' : '-' ) }</span>
                   { c.username && <span className="contact-username" style={ { fontSize: '0.75rem', color: '#888' } }>@{ c.username }</span> }

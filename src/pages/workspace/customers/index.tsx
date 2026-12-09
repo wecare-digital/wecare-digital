@@ -1419,7 +1419,7 @@ const Customers: React.FC<PageProps> = () => {
               <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, padding: 8, zIndex: 50, minWidth: 160, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
                 {ALL_COLUMNS.map(col => (
                   <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', fontSize: 'var(--text-sm)', cursor: 'pointer', borderRadius: 8 }}>
-                    <input type="checkbox" checked={colVisible(col.key)} onChange={() => toggleCol(col.key)} style={{ accentColor: 'var(--accent)' }} />
+                    <input type="checkbox" className="wc-check" checked={colVisible(col.key)} onChange={() => toggleCol(col.key)} />
                     {col.label}
                   </label>
                 ))}
@@ -1665,7 +1665,7 @@ const Customers: React.FC<PageProps> = () => {
                   <div key={c.contactId} className="contact-card" onClick={() => setDetailContact(c)}>
                     <div className="contact-card-header">
                       <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', marginRight: 8 }}>
-                        <input type="checkbox" checked={selectedIds.has(c.contactId)} onChange={() => toggleSelect(c.contactId)} style={{ accentColor: 'var(--accent)', width: 18, height: 18 }} />
+                        <input type="checkbox" className="wc-check" checked={selectedIds.has(c.contactId)} onChange={() => toggleSelect(c.contactId)} />
                       </div>
                       <div style={{ flex: 1 }}>
                         <div className="contact-card-name">{c.name || 'Unnamed'}</div>

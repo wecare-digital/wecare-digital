@@ -1251,7 +1251,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
             <div className="schedule-section">
               <label className="schedule-toggle">
                 <input
-                  type="checkbox"
+                  type="checkbox" className="wc-check"
                   checked={ scheduleMode }
                   onChange={ ( e ) => setScheduleMode( e.target.checked ) }
                 />

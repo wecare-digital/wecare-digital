@@ -525,12 +525,12 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </label>
 
             <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-              <input type="checkbox" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
+              <input type="checkbox" className="wc-check" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
               <span>Active (link redirects when enabled)</span>
             </label>
 
             <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-              <input type="checkbox" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
+              <input type="checkbox" className="wc-check" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
               <span>Enable Deep Link (iOS / Android)</span>
             </label>
 

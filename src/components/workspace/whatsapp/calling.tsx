@@ -1118,7 +1118,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   Refresh
                 </button>
                 <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
-                  <input type="checkbox" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
+                  <input type="checkbox" className="wc-check" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
                     style={ { width: '16px', height: '16px', accentColor: 'var(--accent)' } } />
                   Auto-pickup
                 </label>
@@ -1924,7 +1924,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { display: 'flex', gap: 16 } }>
                     { ( [ 'PCMA', 'PCMU' ] as const ).map( codec => (
                       <label key={ codec } style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                        <input type="checkbox" checked={ audioCodecs.includes( codec ) }
+                        <input type="checkbox" className="wc-check" checked={ audioCodecs.includes( codec ) }
                           onChange={ e => setAudioCodecs( prev => e.target.checked ? [ ...prev, codec ] : prev.filter( x => x !== codec ) ) }
                           style={ { accentColor: 'var(--accent)' } } />
                         <span>G.711 { codec }</span>

@@ -168,7 +168,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
             <>
               <h4>Junk candidates ({ candidates.length }{ scan.eligibleNextOffset !== null ? ', more after archiving this page' : '' })</h4>
               <label className="cleanup-check">
-                <input type="checkbox" checked={ allSelected }
+                <input type="checkbox" className="wc-check" checked={ allSelected }
                   onChange={ () => setSelected( allSelected ? new Set() : new Set( candidates.map( c => c.contactId ) ) ) } />
                 Select all
               </label>
@@ -176,7 +176,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 { candidates.map( c => (
                   <li key={ c.contactId }>
                     <label className="cleanup-check">
-                      <input type="checkbox" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
+                      <input type="checkbox" className="wc-check" checked={ selected.has( c.contactId ) } onChange={ () => toggle( c.contactId ) } />
                       <span>{ c.maskedPhone || 'No phone' } · { c.messageTotal } messages</span>
                     </label>
                   </li>

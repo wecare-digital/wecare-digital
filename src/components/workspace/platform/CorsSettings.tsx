@@ -127,7 +127,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                                 const on = selected.includes( o );
                                 return (
                                     <label key={ o } style={ { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: core ? 'default' : 'pointer' } }>
-                                        <input type="checkbox" checked={ on } disabled={ core } onChange={ () => toggleOrigin( o ) } style={ { width: 16, height: 16 } } />
+                                        <input type="checkbox" className="wc-check" checked={ on } disabled={ core } onChange={ () => toggleOrigin( o ) } />
                                         <span style={ { fontSize: 'var(--text-sm)', fontFamily: 'monospace', color: '#374151' } }>{ o }</span>
                                         { core && <span style={ { fontSize: 'var(--text-xs)', background: 'var(--accent)', color: '#fff', padding: '1px 6px', borderRadius: 8 } }>core</span> }
                                     </label>

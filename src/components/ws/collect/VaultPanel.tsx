@@ -446,7 +446,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
         <div className="vl-head">
           <h2 className="vl-h2">File, payment &amp; access Log</h2>
           <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Refresh Log</button>
-          <label className="vl-check"><input type="checkbox" checked={ history } disabled={ busy } onChange={ e => setHistory( e.target.checked ) } />Include retained history</label>
+          <label className="vl-check"><input type="checkbox" className="wc-check" checked={ history } disabled={ busy } onChange={ e => setHistory( e.target.checked ) } />Include retained history</label>
         </div>
         <p className="vl-help">{ rows.length } loaded records. Payment, template delivery and customer access are separate states.</p>
         <div className="vl-files">

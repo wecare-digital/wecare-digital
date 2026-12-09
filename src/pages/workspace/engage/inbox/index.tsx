@@ -20,6 +20,7 @@ import LocationSendComposer from '../../../../components/LocationSendComposer';
 import TemplateSender from '../../../../components/TemplateSender';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
 import Modal from '../../../../components/ui/Modal';
+import Button from '../../../../components/ui/Button';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../../hooks/useInboxData';
@@ -1668,8 +1669,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <div className="ui-pay-total">Subtotal ₹{ subtotal.toFixed( 2 ) } · GST ₹{ gst.toFixed( 2 ) } · <strong>Before checkout adjustments ₹{ grand.toFixed( 2 ) }</strong></div>
                                     <p className="ui-pay-label">The invoice calculates eligible Delight and fees. Physical goods need complete delivery details saved on the contact before payment.</p>
                                     <div className="ui-pay-actions">
-                                        <button className="ui-pay-cancel" onClick={ () => setComposer( null ) }>Cancel</button>
-                                        <button className="ui-pay-send" disabled={ sending || locked } onClick={ handleSendPayment }>{ sending ? 'Sending…' : 'Send payment request' }</button>
+                                        <Button type="button" variant="secondary" size="sm" onClick={ () => setComposer( null ) }>Cancel</Button>
+                                        <Button type="button" variant="primary" size="sm" disabled={ sending || locked } onClick={ handleSendPayment }>{ sending ? 'Sending…' : 'Send payment request' }</Button>
                                     </div>
                                 </div>
                             );
@@ -1716,8 +1717,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         </div>
                                     </div>
                                     <div className="ui-pay-actions">
-                                        <button className="ui-pay-cancel" onClick={ () => setComposer( null ) }>Cancel</button>
-                                        <button className="ui-pay-send" disabled={ sending || !ttsText.trim() } onClick={ handleSendTTS }>{ sending ? 'Sending…' : 'Send voice note' }</button>
+                                        <Button type="button" variant="secondary" size="sm" onClick={ () => setComposer( null ) }>Cancel</Button>
+                                        <Button type="button" variant="primary" size="sm" disabled={ sending || !ttsText.trim() } onClick={ handleSendTTS }>{ sending ? 'Sending…' : 'Send voice note' }</Button>
                                     </div>
                                 </div>
                             );
@@ -1879,9 +1880,6 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-pay-qty { max-width: 90px; }
         .ui-pay-total { font-size: var(--text-md); font-weight: 600; color: ${colors.primary}; }
         .ui-pay-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
-        .ui-pay-cancel { background: #fff; border: 1px solid ${colors.border}; border-radius: 10px; padding: 8px 16px; font-size: var(--text-sm); cursor: pointer; color: ${colors.textSecondary}; }
-        .ui-pay-send { background: ${colors.primary}; color: #fff; border: none; border-radius: 10px; padding: 8px 18px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-        .ui-pay-send:disabled { opacity: 0.5; cursor: not-allowed; }
         .ui-pay-label { font-size: var(--text-xs); font-weight: 600; color: ${colors.textMuted}; margin-top: 2px; }
         .ui-pay-lock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .ui-pay-lock .ui-pay-in { flex: 1; }

@@ -565,7 +565,7 @@ const CustomerList: React.FC = () => {
 
         {selecting && visible.length > 0 && (
           <div className={styles.selectionBar}>
-            <label><input type="checkbox" checked={allVisibleSelected} disabled={bulkBusy || batchVisible.length === 0}
+            <label><input type="checkbox" className="wc-check" checked={allVisibleSelected} disabled={bulkBusy || batchVisible.length === 0}
               onChange={selectAllVisible} />
               Select all {batchVisible.length} eligible shown{selectableVisible.length > MAX_BULK ? ' (first 100)' : ''}</label>
             <span>{selected.size} selected · {protectedVisible} protected</span>
@@ -600,7 +600,7 @@ const CustomerList: React.FC = () => {
                 className={selected.has(identityId(contact)) ? styles.selectedEntry : styles.entry}>
                 {selecting && (
                   <label className={styles.rowCheckbox}>
-                    <input type="checkbox" checked={selected.has(identityId(contact))}
+                    <input type="checkbox" className="wc-check" checked={selected.has(identityId(contact))}
                       disabled={bulkBusy || !isBulkEligible(contact)}
                       onChange={() => toggleSelected(identityId(contact))}
                       aria-label={'Select ' + displayName(contact)}
