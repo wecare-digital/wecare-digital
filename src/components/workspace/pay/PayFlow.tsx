@@ -1669,7 +1669,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
           ) }
 
           {/* EDIT INVOICE MODAL */ }
-          { editModal && <Modal isOpen={ true } onClose={ () => () => setEditModal( null ) } title="Edit Invoice" size="md" footer={ <>
+          { editModal && <Modal isOpen={ true } onClose={ () => setEditModal( null ) } title="Edit Invoice" size="md" footer={ <>
                   <Button variant="secondary" size="sm" onClick={ () => setEditModal( null ) }>Cancel</Button>
                   <Button variant="primary" size="sm" loading={ actionLoading === 'edit' } onClick={ submitEdit }>Save Changes</Button>
           </> }>
@@ -1705,7 +1705,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
           </Modal> }
 
           {/* REMARK / REFUND / CREDIT NOTE MODAL */ }
-          { remarkModal && <Modal isOpen={ true } onClose={ () => () => setRemarkModal( null ) } title={ remarkModal.type === 'remark' ? 'Add Remark' : remarkModal.type === 'refund' ? 'Reconcile Refund' : 'Record Credit Note' } size="md" footer={ <>
+          { remarkModal && <Modal isOpen={ true } onClose={ () => setRemarkModal( null ) } title={ remarkModal.type === 'remark' ? 'Add Remark' : remarkModal.type === 'refund' ? 'Reconcile Refund' : 'Record Credit Note' } size="md" footer={ <>
                   <Button variant="secondary" size="sm" onClick={ () => setRemarkModal( null ) }>Cancel</Button>
                   <Button variant={ remarkModal.type === 'refund' ? 'danger' : 'primary' } size="sm" loading={ actionLoading === 'remark' } onClick={ submitRemark }>
                     { remarkModal.type === 'remark' ? 'Save Remark' : remarkModal.type === 'refund' ? 'Verify & Record Refund' : 'Record Credit Note' }
