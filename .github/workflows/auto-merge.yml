@@ -2,7 +2,8 @@ name: Auto-merge
 # Squash-merge every same-repository PR into wecare.digital once its required
 # CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
-# - The only hold is the `do-not-merge` label.
+# - No holds (owner decision, 9 Dec 2026): a `do-not-merge` label is removed
+#   automatically and the PR is merged. Close a PR to stop it merging.
 # - PRs that change .github/workflows/ are merged manually (a PR must not be
 #   able to authorise changes to its own merge/CI workflows).
 # - A sweep every 15 minutes merges anything a completed CI run missed.
@@ -48,9 +49,6 @@ jobs:
             if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
               echo "#$number: fork PR; skipped"; continue
             fi
-            if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
-              echo "#$number: do-not-merge label; skipped"; continue
-            fi
             # Required check must have succeeded on the exact current head.
             conclusion="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
               --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.completed_at) | last | .conclusion // \"\"")"
@@ -61,6 +59,10 @@ jobs:
               --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
             if grep -q '^\.github/workflows/' /tmp/files.txt; then
               echo "::notice::#$number changes workflows; merge it manually."; continue
+            fi
+            if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
+              gh pr edit "$number" --repo "$repo" --remove-label do-not-merge >/dev/null
+              echo "#$number: do-not-merge label removed"
             fi
             if jq -e '.isDraft' <<<"$pr" >/dev/null; then
               gh pr ready "$number" --repo "$repo"
