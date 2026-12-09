@@ -555,7 +555,7 @@ try{
              controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;}),
              fields:fields.map(n=>getComputedStyle(n).backgroundColor),scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth};
          });
-         assert.deepEqual(geometry.surface,['rgba(209, 244, 112, 0.22)','0px','14px']);
+         assert.deepEqual(geometry.surface,['rgba(0, 0, 0, 0)','0px','0px']);
          assert.ok(geometry.separate&&geometry.fit&&geometry.controlsFit&&geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
          assert.ok(await primary.evaluate(el=>el.getBoundingClientRect().height>=52));
          // Only ordinary text inputs are asserted: native consent/file/choice controls retain their roles.
@@ -584,7 +584,7 @@ try{
       assert.equal(await page.locator('.osf-frame').count(),1);
     });
     await check('Referral uses the same checkout panel and tonal field surface',async()=>{
-      assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px']);
+      assert.deepEqual(await frame.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(0, 0, 0, 0)','0px','0px']);
       await frame.getByLabel('Their name',{exact:true}).waitFor();
       const fields=frame.locator('.osf-field input:not([type="checkbox"]),.osf-field textarea');
       assert.equal(await fields.count(),3);
@@ -647,9 +647,7 @@ try{
         hinge=await page.evaluate(()=>matchMedia('(horizontal-viewport-segments:2)').matches);
         assert.ok(hinge && await page.evaluate(()=>innerWidth)===width,'Book hinge must expose two actual viewport segments at the requested width');
       }
-      const home=page.locator('.home-close-panel');
-      await home.waitFor();
-      const surface=await home.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius];});
+      await page.locator('.home-close-panel').waitFor();
       const heroStyle = () => page.evaluate(()=>{
         const layout=document.querySelector('.home-layout,.rh-layout'),head=document.querySelector('h1.home-head,h1.rh-head'),sub=document.querySelector('.home-sub,.rh-sub');
         const a=getComputedStyle(layout),b=getComputedStyle(head),c=getComputedStyle(sub);
@@ -677,11 +675,12 @@ try{
           const controls=[...el.querySelectorAll('input:not([type="hidden"]),button,a,select')].filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden' && !n.closest('.country-panel'));
           return {surface:[s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius],width:r.width,left:r.left,right:r.right,
             parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
-            controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
+            padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
         });
-        assert.equal(geometry.surface[0],surface[0],'Panel tint matches Home');
+        assert.equal(geometry.surface[0],'rgba(0, 0, 0, 0)','Task layout has no outer background');
         assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
-        assert.equal(geometry.surface[3],surface[3],'Panel radius matches Home');
+        assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
+        assert.deepEqual(geometry.padding,['0px','0px','0px','0px'],'No outer card padding');
         assert.ok(geometry.width<=680&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
@@ -696,7 +695,7 @@ try{
       assert.ok(calls.slice(beforeAuth).some(c=>c.action==='auth-state'),'Signed-out layout must bootstrap the intercepted phone challenge');
       assert.ok(!calls.slice(beforeAuth).some(c=>c.path==='/api/ecommerce/customer-session'),'Layout Auth must not restore a seeded session');
       await page.getByLabel('WhatsApp number',{exact:true}).waitFor();
-      await check('Auth Home surface and responsive form',async()=>{
+      await check('Auth unboxed responsive form',async()=>{
         await checkPanel('.auth-card.public-auth-task-container');
         const phone=page.getByLabel('WhatsApp number',{exact:true});
         await phone.blur();
@@ -735,7 +734,7 @@ try{
       releaseQuote();
       await page.locator('.cart-profile-payment-actions .checkout-profile-primary').waitFor();
       await page.locator('.receipt-total dd').waitFor();
-      await check('Checkout Home surface, one item and responsive form',async()=>{
+      await check('Checkout unboxed surface, one item and responsive form',async()=>{
         await checkPanel('.cart-in.public-auth-task-container');
         await assertSharedHero();
         const fields=page.locator('.checkout-profile-grid input:not([type="hidden"]),.address-fields input:not([type="hidden"]),.address-fields .ui-select-trigger');

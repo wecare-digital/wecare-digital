@@ -613,7 +613,7 @@ async function runScenario(browser,width,mode) {
     const chooser=invoicePage.getByRole('region',{name:'Choose invoice'});
     const originalInvoice=chooser.getByRole('radio',{name:/Order invoice/});
     await originalInvoice.waitFor({state:'visible'});
-    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(209, 244, 112, 0.22)','0px','14px'],'Invoice chooser uses the borderless task panel');
+    assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(0, 0, 0, 0)','0px','0px'],'Invoice chooser uses the borderless task panel');
     assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
     assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
     assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
@@ -943,8 +943,8 @@ async function verifyPaidRequestJourney(amendment = false) {
           bodySize:s.fontSize, sectionSize:title.fontSize, sectionToken:s.getPropertyValue('--public-mobile-section-size').trim() };
       });
       assert.equal(formStyle.border, '0px', 'Request task panel has no perimeter border');
-      assert.equal(formStyle.background, 'rgba(209, 244, 112, 0.22)');
-      assert.equal(formStyle.radius, '14px');
+      assert.equal(formStyle.background, 'rgba(0, 0, 0, 0)');
+      assert.equal(formStyle.radius, '0px');
       assert.equal(formStyle.shadow, 'none');
       assert.match(formStyle.font, /Inter/i);
       assert.equal(formStyle.bodySize, '22px','Request panel uses the approved 390px narrative scale');

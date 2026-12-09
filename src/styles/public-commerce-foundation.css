@@ -264,28 +264,17 @@
 @media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
 @media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
 @media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
-/* Shared Home ClosingBand surface for public auth, checkout and requests.
- * Share its tint and 14px corner, with a readable form measure; task panels have no perimeter border.
- * Keep the existing public action theme and service-specific layouts intact. */
+/* Shared unboxed layout for public auth, checkout and requests.
+ * Keep the readable form measure and the existing field/action styling. */
 .public-auth-task-container,
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
   width:min(100%,680px); max-width:100%; min-width:0; margin:0;
-  padding:clamp(24px,4vw,40px);
-  border:0; border-radius:var(--public-home-surface-radius);
-  background:var(--public-home-surface); box-shadow:none;
+  padding:0;
+  border:0; border-radius:0;
+  background:transparent; box-shadow:none;
   box-sizing:border-box; overflow-wrap:anywhere; align-self:flex-start;
 }
 :root:has([data-public-auth-button-theme="active"]) .rh-shell:not(.uses-home-rhythm) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
-@media(max-width:767px){
-  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(14px,5vw,24px)}
-}
-@media(max-width:279px){
-  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:10px}
-}
-@media(horizontal-viewport-segments:2){
-  /* RotatingHero already keeps its layout within the active pane. */
-  :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container{padding:clamp(12px,2vw,24px)}
-}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .checkout-profile{margin-top:12px}
