@@ -74,7 +74,7 @@ jobs:
       - name: Audit pinned live public routes and accessibility
         env:
           PUBLIC_QA_BASE: https://wecare.digital/
-          PUBLIC_QA_REVISION: 92ff1978d15df8ba739af3e81e6fe13ac08237f1
+          PUBLIC_QA_REVISION: 9a63e6a91f1c1c73b5b6e9a56504cea79e0c85c9
           PUBLIC_QA_ENGINE: ${{ matrix.engine }}
           PUBLIC_QA_PROFILE: ${{ matrix.profile }}
           PUBLIC_QA_ROUTE_SUBSET: critical
