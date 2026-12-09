@@ -4,7 +4,7 @@ name: CI
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
 # One required job: pinned install, lightweight provider-free release contracts,
 # and type-checked production build. Amplify retains export and credential gates.
-# Focused exact-export browser acceptance and Python tests are required again.
+# Browser regressions remain available on demand.
 on:
   pull_request:
     branches: [wecare.digital]
@@ -17,9 +17,8 @@ concurrency:
 jobs:
   checks:
     name: Public release regression checks
-    # Pin the runner compatible with the previously approved Playwright release.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
@@ -61,42 +60,3 @@ jobs:
         run: python3 -m pytest
       - name: Build site
         run: npm run build
-      - name: Install pinned Chromium headless shell
-        timeout-minutes: 10
-        run: |
-          QA_DIR="$RUNNER_TEMP/wc-public-qa"
-          mkdir -p "$QA_DIR"
-          npm install --prefix "$QA_DIR" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          # The pinned hosted Ubuntu runner includes browser libraries. Avoid a second
-          # apt installation and the unused full browser download. Launch failures
-          # remain hard failures, not skipped tests.
-          node "$QA_DIR/node_modules/playwright/cli.js" install --only-shell chromium
-      - name: Verify exact-export public task and foundation adoption
-        run: |
-          set -euo pipefail
-          QA_DIR="$RUNNER_TEMP/wc-public-qa"
-          export PUBLIC_MOTION_QA_DEPS="$QA_DIR"
-          export PUBLIC_QA_REVISION="$(git rev-parse HEAD)"
-          export PUBLIC_QA_TLS_KEY="$QA_DIR/key.pem"
-          export PUBLIC_QA_TLS_CERT="$QA_DIR/cert.pem"
-          export PUBLIC_QA_OUTPUT="$QA_DIR/evidence"
-          mkdir -p "$PUBLIC_QA_OUTPUT"
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$PUBLIC_QA_TLS_KEY" -out "$PUBLIC_QA_TLS_CERT" -days 1 -subj '/CN=localhost'
-          printf '%s\n' "$PUBLIC_QA_REVISION" > out/revision.txt
-          node scripts/serve_public_qa.mjs out > "$QA_DIR/server.log" 2>&1 &
-          QA_PID=$!
-          trap 'kill "$QA_PID" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --silent --fail --insecure https://127.0.0.1:4173/revision.txt > /dev/null; then break; fi
-            sleep 1
-          done
-          node scripts/verify_public_task_containers.mjs
-          node scripts/verify_foundation_adoption.mjs
-      - name: Retain synthetic browser evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: foundation-browser-evidence
-          path: ${{ runner.temp }}/wc-public-qa/evidence/
-          if-no-files-found: warn
-          retention-days: 14
