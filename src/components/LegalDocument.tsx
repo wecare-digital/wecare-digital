@@ -604,6 +604,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
            only if the input can shrink rather than reserve a 64px flex basis.
            Reclaim up to 8px of the ordinary page gutter on each side, never a
            safe-area inset. Normal phone/desktop search geometry stays unchanged. */
+        @media(max-width:279px){
+          .lgd-toc-search .lgd-search-field > input[type="search"]{flex:1 1 0;min-width:0}
+        }
         @media(max-width:239px){
           .lgd-toc-slot{
             margin-left:max(-8px,calc(var(--safe-left,0px) - var(--public-safe-gutter-left)));

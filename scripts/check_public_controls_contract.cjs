@@ -97,6 +97,8 @@ console.log('Shared public controls contract passed.');
 
 // Legal search retains the actual clause index, not a second outer toggle or curved focus shadow.
 const legalSearch=read('src/components/LegalDocument.tsx');
+assert.match(legalSearch,/@media\(max-width:279px\)\s*\{\s*\.lgd-toc-search \.lgd-search-field > input\[type="search"\]\{flex:1 1 0;min-width:0\}/,'Prevent intermediate-width wrapping below the normal 280px fold layout');
+
 assert.match(legalSearch,/@media\(max-width:239px\)\s*\{[\s\S]*?\.lgd-toc\{--lgd-toc-pad-inline:2px\}[\s\S]*?\.lgd-toc-search \.lgd-search-field > input\[type="search"\]\{flex:1 1 0;min-width:0;padding-inline:2px\}/,'Ultra-narrow legal search keeps full-size accessories and shrinks its input without changing regular widths');
 assert.match(legalSearch,/margin-left:max\(-8px,calc\(var\(--safe-left,0px\) - var\(--public-safe-gutter-left\)\)\)/,'Legal reflow respects left safe area');
 assert.match(legalSearch,/margin-right:max\(-8px,calc\(var\(--safe-right,0px\) - var\(--public-safe-gutter-right\)\)\)/,'Legal reflow respects right safe area');
