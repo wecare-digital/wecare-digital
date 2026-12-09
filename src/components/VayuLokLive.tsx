@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
+import Button from './ui/Button';
 import Image from 'next/image';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
@@ -17,7 +18,6 @@ import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
-import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
@@ -3415,7 +3415,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   { previewPlace.addr && <span>{ previewPlace.addr }</span> }
                   <p>{ hasMapBrowserKey ? 'Could not load map' : 'Map unavailable' }</p>
                   { hasMapBrowserKey && mapFailed && (
-                    <Button variant="secondary" icon="refresh" style={ { marginBlockStart: 10 } } onClick={ retryMap }>Try again</Button>
+                    <Button variant="secondary" icon="refresh" className="vl-live-map-retry" onClick={ retryMap }>Try again</Button>
                   ) }
                 </div>
               ) : (
@@ -4128,6 +4128,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-wn3-provenance a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
         .vl-live-wn3-provenance a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
         @media(max-width:767px){.vl-live-wn3-outlook{padding:14px}.vl-live-wn3-metrics{grid-template-columns:1fr}.vl-live-wn3-metrics li{gap:3px}}
+        .vl-live-map-retry{margin-top:10px}
         .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
         .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
         @keyframes vl-live-map-pulse{to{opacity:.35;transform:scale(.72)}}

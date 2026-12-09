@@ -43,7 +43,6 @@ import VayuLokClimateClock from '../../components/VayuLokClimateClock';
 import type { ClimateClockSnapshot } from '../../components/VayuLokLive.types';
 import VayuLokLive from '../../components/VayuLokLive';
 import MetaCatalogView from '../../components/MetaCatalogView';
-import { productDisplaySku } from '../../content/productCommerce';
 
 /*
 - SOCIAL CARD. This page uses the sitewide square brand card from _app.tsx
@@ -130,7 +129,6 @@ const VayuLokPage: React.FC = () => {
               frame="Intelligence for" words={ cycleWords } pillKey={ mode }
               sub="Environmental data, real-time observations and predictive insights.">
               <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
-              <p className="vl-product-sku" data-wc-no-translate="true">SKU: { productDisplaySku( 'vayulok' ) }</p>
             </RotatingHero>
           }
           heroClock={ <div className="vl-hero-visual"><VayuLokClimateClock data={ clockData } /></div> } />
@@ -166,7 +164,6 @@ const VayuLokPage: React.FC = () => {
       <style jsx>{`
         /* Auth uses the same compact shared hero and public content measure.
            No climate application grid or reading tokens constrain this hero. */
-        .vl-product-sku{margin:0;font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-hero-visual{min-width:0;width:100%;display:flex;justify-content:center;align-items:center}
       `}</style>
     </>

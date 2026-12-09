@@ -37,8 +37,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import ActionGlyph from '../ui/ActionGlyph';
-import Spinner from '../ui/Spinner';
-import { FieldGlyph } from '../ui/FieldFeedback';
 import { Icons as ActionIcons } from '../ui/Button';
 import Link from 'next/link';
 import SEO from '../SEO';
@@ -479,12 +477,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     // The shared header/footer/support shell must not flash during redirects.
     // Shared progress only: no header, footer, support widget or notice region, so a redirect
     // never flashes the page shell. The spinner is decorative; main is aria-busy.
-    if ( stage === 'loading' && !error ) return (
-        <main className="sf-booting" aria-busy="true" aria-label="Vault">
-            <Spinner size="lg" tone="brand" />
-            <style jsx>{ `.sf-booting{min-block-size:60vh;display:grid;place-items:center;font-family:var(--font-sans)}` }</style>
-        </main>
-    );
+    if ( stage === 'loading' && !error ) return null;
 
     return (
         <CustomerVaultChrome>
@@ -602,11 +595,12 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 : 'Download file' }
                                                     >
                                                         <span>{ working === file.fileId ? 'Preparing…'
-                                                            : downloadFailed
-                                                                ? ( feedback?.label || 'Download failed, try again' ) : 'Download' }</span>
-                                                        { downloadFailed && working !== file.fileId
-                                                            ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state="invalid" /></span>
-                                                            : <ActionGlyph busy={ working === file.fileId }><ActionIcons.download size={ 18 } /></ActionGlyph> }
+                                                            : feedback?.source === 'download' && feedback.kind === 'error'
+                                                                ? 'Retry download' : 'Download' }</span>
+                                                        <ActionGlyph busy={ working === file.fileId }>
+                                                            { feedback?.source === 'download' && feedback.kind === 'error'
+                                                                ? <ActionIcons.refresh size={ 18 } /> : <ActionIcons.download size={ 18 } /> }
+                                                        </ActionGlyph>
                                                     </button>
                                                 </div>
                                             </>

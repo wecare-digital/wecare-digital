@@ -1,5 +1,5 @@
 import React from 'react';
-import ActionGlyph from './ui/ActionGlyph';
+import Button from './ui/Button';
 
 interface CheckoutActionProps {
   children: React.ReactNode;
@@ -9,32 +9,14 @@ interface CheckoutActionProps {
   ariaLabel?: string;
 }
 
-/** Shared checkout CTA: V6 action with the trailing circular glyph; appearance comes from public-interactions.css. */
+/** Shared V6 checkout action. Pricing and payment logic belong to callers. */
 const CheckoutAction: React.FC<CheckoutActionProps> = ( {
-  children,
-  disabled = false,
-  busy = false,
-  onClick,
-  ariaLabel,
+  children, disabled = false, busy = false, onClick, ariaLabel,
 } ) => (
-  <>
-    <button
-      type="button"
-      className="checkout-action" data-wc-action="secondary"
-      onClick={ onClick }
-      disabled={ disabled }
-      aria-busy={ busy }
-      aria-label={ busy ? undefined : ariaLabel }
-    >
-      <span>{ busy ? 'One moment…' : children }</span>
-      <ActionGlyph busy={ busy } />
-    </button>
-    <style jsx>{`
-      .checkout-action{gap:8px;width:max-content;max-width:100%}
-      .checkout-action > span{min-width:0;overflow-wrap:anywhere}
-      .checkout-action[aria-busy='true']{cursor:progress}
-    `}</style>
-  </>
+  <Button variant="secondary" className="checkout-action" style={ { width: 'max-content', maxWidth: '100%' } }
+    loading={ busy } disabled={ disabled } onClick={ onClick } ariaLabel={ busy ? undefined : ariaLabel }>
+    { busy ? 'One moment…' : children }
+  </Button>
 );
 
 export default CheckoutAction;

@@ -18,14 +18,14 @@ import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatus
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
 import WorkspaceSearchField from '../ui/WorkspaceSearchField';
+import PolicyDetails from '../public/PolicyDetails';
+import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
 import { useCustomerDues } from './CustomerDues';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
-import PolicyDetails from '../public/PolicyDetails';
-import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { FieldGlyph } from '../ui/FieldFeedback';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
@@ -746,13 +746,7 @@ export default function OrdersPage (): React.ReactElement {
               </div>
             </div>
           ) }
-
-          <PolicyDetails
-            shipping={ ORDERS_POLICY_DETAILS.shipping }
-            returns={ ORDERS_POLICY_DETAILS.returns }
-            refunds={ ORDERS_POLICY_DETAILS.refunds }
-            disclaimer={ ORDERS_POLICY_DETAILS.disclaimer }
-          />
+          <div className="ord-policy-section"><PolicyDetails { ...ORDERS_POLICY_DETAILS } /></div>
         </div>
 
         <style jsx>{`

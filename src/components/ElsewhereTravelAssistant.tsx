@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
 import IconButton from './ui/IconButton';
+import ActionGlyph from './ui/ActionGlyph';
 import { publicActionText } from '../lib/publicActionNotices';
 import { symbol, type MaterialSymbol } from '../config/materialSymbols';
 
@@ -424,6 +425,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
                           onClick={ () => continueWith( result ) }
                         >
                           <span className="eta-action-label">Checkout</span>
+                          <ActionGlyph />
                         </button>
                       ) }
                     </div>

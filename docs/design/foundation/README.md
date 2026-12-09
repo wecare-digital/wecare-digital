@@ -6,7 +6,7 @@
 | --- | --- |
 | [tokens/README.md](tokens/README.md) | Colour, type, spacing, radius, shadow, motion, layer and layout values from tokens.css and design-tokens.ts |
 | [component-inventory.md](component-inventory.md) | Version status (V6 to V13), PR tracking, remaining legacy components, gallery consolidation plan |
-| [samples/README.md](samples/README.md) | SVG archive with provenance |
+| [samples/README.md](samples/README.md) | Original PNGs and SVG archive with provenance |
 | [screenshots/README.md](screenshots/README.md) | Placeholder; screenshots must come from verified renders |
 | [acceptance/visual.md](acceptance/visual.md) | Visual checklist |
 | [acceptance/accessibility.md](acceptance/accessibility.md) | Desktop, mobile, foldable, RTL, keyboard and screen reader checklist |
@@ -48,4 +48,4 @@ See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/)
 
 ## Audit 9 Dec 2026 (fix/audit-ui-a11y-feedback)
 Fixed: Workspace legacy hover/active/focus rules no longer override V6 actions; disabled beats icon tones; checked checkbox keeps a 3:1 border and the selected tab has an underline; persistent errors are not replaced by later success/info; urgent feedback scrolls into view (reduced motion respected); shallow route changes keep results; one live region per notice; Tabs no longer point aria-controls at missing panels; Table headers align to start; PayFlow and Orders report failures they used to swallow; legal acceptance counts only for the contact's current owner.
-Open (owner decision): Vault file errors are only in aria-label because the owner removed Vault inline notices (#2294); dues payment and native WhatsApp cart are not legal-gated; post-payment Leave Review/Track/Referral are now legal-gated; Orders search covers loaded pages only (the orders API accepts only limit and cursor, so the control is labelled "Search loaded orders"; a server-side query needs an API change).
+Open (owner decision): Vault file errors are only in aria-label because the owner removed Vault inline notices (#2294); dues payment and native WhatsApp cart are not legal-gated; post-payment Leave Review/Track/Referral are no longer legal-gated (#3120); payment gates remain; Orders search covers loaded pages only (the orders API accepts only limit and cursor, so the control is labelled "Search loaded orders"; a server-side query needs an API change).

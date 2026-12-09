@@ -15,6 +15,7 @@ import Button from './ui/Button';
 import DataLoading from './ui/DataLoading';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
+import ContextualFeedback from './ui/ContextualFeedback';
 
 interface BlogIndexViewProps {
   posts: BlogCard[];
@@ -143,11 +144,12 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 } ) }
               </nav>
             ) }
-            { searching && indexState === 'loading' && <DataLoading className="blog-search-status" label="Searching available posts while the archive loads…" /> }
-            { indexState === 'failed' &&
-              <div className="blog-search-status" data-public-state="error" data-public-state-density="compact" role="status">
-                <p>The full archive is unavailable. You can still browse the available posts.</p>
-                <Button variant="secondary" size="sm" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button>
+            { ( searching && indexState === 'loading' || indexState === 'failed' ) &&
+              <div className="blog-search-status">
+                { indexState === 'loading'
+                  ? <ContextualFeedback kind="processing" title="Searching available posts" subtitle="Loading the full archive" />
+                  : <><ContextualFeedback kind="retry" title="The full archive is unavailable" subtitle="You can still browse the available posts." />
+                    <Button variant="secondary" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button></> }
               </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
