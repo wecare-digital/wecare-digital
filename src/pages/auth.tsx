@@ -525,7 +525,7 @@ const AuthPage: React.FC = () => {
         .country-arrow svg{display:block;flex:none}
         .country-trigger[aria-expanded='true'] .country-arrow{transform:rotate(180deg)}
         .country-trigger:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px;z-index:2}
-        .phone-control>input,.code-control{min-width:0;width:100%;min-height:54px;padding:0 2px 0 14px;border:0;border-radius:0;background:transparent;color:var(--public-text);font:var(--public-body-weight) var(--public-body-size)/1.2 var(--font-sans);letter-spacing:var(--public-body-tracking);text-overflow:ellipsis;box-shadow:none;outline:0;-webkit-appearance:none;appearance:none}
+        .phone-control>input,.code-control{min-width:0;width:100%;min-height:54px;padding:0 2px 0 14px;border:0;border-radius:0;background-color:transparent;color:var(--public-text);font:var(--public-body-weight) var(--public-body-size)/1.2 var(--font-sans);letter-spacing:var(--public-body-tracking);text-overflow:ellipsis;box-shadow:none;outline:0;-webkit-appearance:none;appearance:none}
         .phone-control>input::placeholder,.code-control::placeholder{color:var(--public-muted)}
         .phone-control>input:focus-visible,.code-control:focus-visible{outline:0}
         .country-row:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
