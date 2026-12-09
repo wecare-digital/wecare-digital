@@ -15,7 +15,7 @@ for (const selector of ['[data-public-search-field]', '[data-public-picker-searc
   const idle = block(selector);
   assert.match(idle, /border-radius:\s*var\(--public-search-field-radius\)/, selector + ' radius');
   assert.match(idle, /background:\s*var\(--public-search-field-surface\)/, selector + ' idle color');
-  assert.match(idle, /border:\s*2px solid var\(--public-control-boundary\)/, selector + ' stable border geometry');
+  assert.match(idle, /border:\s*2px solid transparent/, selector + ' stable border geometry');
   assert.match(idle, /box-shadow:\s*none/, selector + ' flat resting state');
   const active = block(selector + ':focus-within');
   assert.match(active, /border-color:\s*var\(--public-brand-lime\)/, selector + ' active lime border');
@@ -32,3 +32,9 @@ assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microp
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
+
+assert.match(read("src/components/PublicSearchDropdown.tsx"), /PublicSearchLabel/, "picker integrated label");
+assert.match(read("src/components/Header.tsx"), /className="nav-result-family"/, "aligned result context");
+assert.match(read("src/components/Header.tsx"), /className="nav-result-arrow"/, "circular navigation glyph");
+assert.match(read("src/styles/public-interactions.css"), /border:2px solid transparent;/, "transparent idle perimeter");
+assert.match(read("src/components/PublicSearchControls.tsx"), /showUnsupportedState/, "visible unavailable microphone");

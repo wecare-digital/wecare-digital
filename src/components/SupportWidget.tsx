@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
 import { planTranslationBatches, assembleTranslations } from '../lib/siteLanguageBatches';
 
@@ -1179,6 +1179,7 @@ const SupportWidget: React.FC = () => {
               That is what aria-activedescendant is for, and it is why a screen reader can
               announce the highlighted row while the user is still typing. */}
           <div className="wc-search" data-public-picker-search="">
+                <PublicSearchLabel>{ 'Search language' }</PublicSearchLabel>
             <input
               ref={ inputRef }
               type="text"

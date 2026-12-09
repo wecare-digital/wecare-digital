@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import BrandLockup from './BrandLockup';
 import HeaderCart from './HeaderCart';
 import { publicMenuGeometry } from '../lib/publicMenuGeometry';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { menuAuthHref, resolveMenuNavigation } from '../lib/customerMenuDestination';
 import { PUBLIC_NAV_COLUMNS as COLUMNS, type NavLink } from '../lib/publicNavigation';
@@ -482,6 +482,7 @@ const Header: React.FC = () => {
                   phone would cost more than it saves. */}
               <div className="nav-search-header">
               <div className="nav-search-field" data-public-search-field="compact">
+                <PublicSearchLabel>{ 'Search products and services' }</PublicSearchLabel>
                 <input
                   className="nav-search"
                   type="search"
@@ -508,8 +509,7 @@ const Header: React.FC = () => {
                     <p className="nav-result-group-heading">{ group.heading }</p>
                     { group.items.map( link => {
                       const resultId = PUBLIC_NAV_ID + '-result-' + filtered.indexOf( link );
-                      const showFamily = compactSearchResults || group.key === 'best';
-                      const hasMetadata = !!link.description || showFamily;
+                      const hasMetadata = Boolean( link.description );
                       return (
                     <a
                       key={ link.label + link.href }
@@ -518,16 +518,13 @@ const Header: React.FC = () => {
                       className={ `nav-item ${isActive( link ) ? 'active' : ''} ${group.key === 'best' ? 'nav-result-best' : ''}`.trim() }
                       aria-current={ isActive( link ) ? 'page' : undefined }
                       aria-labelledby={ resultId + '-title' }
-                      aria-describedby={ hasMetadata ? resultId + '-metadata' : undefined }
+                      aria-describedby={ resultId + '-family' + ( hasMetadata ? ' ' + resultId + '-metadata' : '' ) }
                       onClick={ event => handleNavClick( event, link ) }
                     >
-                      <span className="nav-item-label">
-                        <span className="nav-result-title" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
-                        { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>
-                          { link.description && <SearchMatchText text={ link.description } query={ query } /> }
-                          { showFamily && <>{ link.description ? ' · ' : '' }{ link.group }</> }
-                        </span> }
-                      </span>
+                      <span className="nav-result-title" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
+                      <span className="nav-result-family" id={ resultId + '-family' }>{ link.group }</span>
+                      <span className="nav-result-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>{ link.description }</span> }
                     </a>
                   ); } ) }</div> ) }
                   { !filtered.length && <div className="nav-empty" role="status"><p>No matching page.</p></div> }
@@ -959,7 +956,14 @@ const Header: React.FC = () => {
         .nav-results .nav-item:not(.active){background:var(--public-bg)}
         .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-brand-lime)}
         .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600}
-        .nav-results .nav-item-label{padding-block:0}
+        .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none}
+        .nav-results .nav-item.nav-result-best:not(.active){background:var(--public-search-active-surface)}
+        .nav-result-title,.nav-result-family{min-width:0;white-space:normal;overflow-wrap:anywhere}
+        .nav-result-family{font-size:var(--public-meta-size);font-weight:400;line-height:1.25;text-align:end}
+        .nav-result-arrow{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
+        .nav-result-arrow svg{width:18px;height:18px}
+        :global([dir='rtl']) .nav-result-arrow svg{transform:scaleX(-1)}
+        @media(max-width:239px){.nav-results .nav-item{grid-template-columns:minmax(0,1fr) 30px}.nav-result-family{grid-column:1;grid-row:2;text-align:start}.nav-result-arrow{grid-column:2;grid-row:1/3}}
         .nav-results .nav-item::before,.nav-results .nav-item::after{display:none}
         @media(forced-colors:none){
           .nav-results :global(.public-search-match){background:transparent;font-weight:600}
@@ -1119,7 +1123,7 @@ const Header: React.FC = () => {
         .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere}
         .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)}
         .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}
-        .nav-results .nav-result-description{display:block;font-size:14px;font-weight:400;color:inherit;opacity:.8;line-height:1.35;margin-top:2px}
+        .nav-results .nav-result-description{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
         .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}
 

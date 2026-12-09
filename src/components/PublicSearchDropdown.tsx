@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import SearchMatchText from './SearchMatchText';
 import { rankPickerOptions } from '../lib/navigationSearch';
 
@@ -65,6 +65,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
       </button>
       { open && <div className="public-picker-panel" data-public-picker-panel="" data-public-form-picker-motion="" onKeyDown={ event => { if ( event.key === 'Escape' ) { event.preventDefault(); event.stopPropagation(); close( true ); } } }>
         <div className="public-picker-search" data-public-picker-search="">
+                <PublicSearchLabel>{ searchPlaceholder || 'Search ' + label.toLowerCase() }</PublicSearchLabel>
           <input ref={ input } role="combobox" type="text" aria-label={ 'Search ' + label.toLowerCase() } placeholder={ searchPlaceholder || 'Search ' + label.toLowerCase() } autoComplete="off" spellCheck={ false } aria-expanded="true" aria-autocomplete="list" aria-controls={ id + '-list' } aria-activedescendant={ hits.length ? id + '-option-' + index : undefined } value={ query }
             onChange={ event => { setQuery( event.currentTarget.value ); setActive( 0 ); } }
             onKeyDown={ event => {
