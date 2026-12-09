@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { indiaDate } from '../../lib/appointmentPlan';
-import { clearSession, getSession, restoreSession } from '../../lib/customerAuth';
+import { clearSession, getSession, hasRestorableSessionHint, restoreSession } from '../../lib/customerAuth';
 import { appointmentDraftAction, AppointmentApiError } from '../../lib/arogyaBooking';
 import { HOSPITAL_CHOICES, REQUEST_TYPES, TIME_WINDOWS, isAssistanceReceipt,
   type HospitalAssistanceRequest, type AssistanceReceipt } from '../../lib/hospitalAssistance';
@@ -30,6 +30,7 @@ export default function AppointmentPlanner (): React.ReactElement {
   const [ nextAfter, setNextAfter ] = useState<string | null>( null );
   const [ uncertain, setUncertain ] = useState( false );
   const [ needsSignIn, setNeedsSignIn ] = useState( false );
+  const [ signInOpened, setSignInOpened ] = useState( false );
   const pending = useRef<{ accountKey: string; requestId: string; request: HospitalAssistanceRequest } | null>( null );
   const verifiedOwner = useRef( '' );
   const submitting = useRef( false );
@@ -55,22 +56,49 @@ export default function AppointmentPlanner (): React.ReactElement {
     setError( 'Your signed-in account changed. Enter the request details again before submitting.' );
   }
 
+  // Keep patient details in this tab's memory. Open the actual auth page
+  // directly during a customer gesture when there is no session to restore.
+  // A blocked popup (or late session expiry) retains the accessible link as
+  // a fallback; no patient details, request or token are put into its URL.
+  function requestSignIn (): void {
+    let tab: Window | null = null;
+    try {
+      tab = window.open( 'about:blank', '_blank' );
+      if ( tab ) {
+        tab.opener = null;
+        tab.location.replace( AUTH_URL );
+        setSignInOpened( true );
+        setNeedsSignIn( false );
+        return;
+      }
+    } catch { try { tab?.close(); } catch { /* Already closed. */ } }
+    setSignInOpened( false );
+    setNeedsSignIn( true );
+  }
+
+  function openSignInWhenSignedOut (): boolean {
+    if ( getSession() || hasRestorableSessionHint() ) return false;
+    requestSignIn();
+    return true;
+  }
+
   async function verifyAtAction () {
     const session = getSession() || await restoreSession();
-    if ( !session ) { setNeedsSignIn( true ); return null; }
+    if ( !session ) { requestSignIn(); return null; }
     const access = await appointmentDraftAction( bookingConfig.endpoint, session.accessToken, { action: 'access' } );
     if ( access.phoneVerified !== true || typeof access.accountKey !== 'string' || !/^[a-f0-9]{64}$/.test( access.accountKey ) ) throw new Error( 'Account verification is temporarily unavailable.' );
-    if ( getSession()?.accessToken !== session.accessToken ) { setNeedsSignIn( true ); return null; }
+    if ( getSession()?.accessToken !== session.accessToken ) { requestSignIn(); return null; }
     if ( verifiedOwner.current && verifiedOwner.current !== access.accountKey ) { accountChanged(); return null; }
     verifiedOwner.current = access.accountKey;
     setNeedsSignIn( false );
+    setSignInOpened( false );
     return { accessToken: session.accessToken, accountKey: access.accountKey };
   }
 
   function authenticationFailure ( failure: unknown ): boolean {
     if ( failure instanceof AppointmentApiError && failure.code === 'ACCOUNT_CHANGED' ) { accountChanged(); return true; }
     if ( failure instanceof AppointmentApiError && [ 401, 403 ].includes( failure.status ) ) {
-      clearSession(); setNeedsSignIn( true ); return true;
+      clearSession(); requestSignIn(); return true;
     }
     return false;
   }
@@ -87,6 +115,7 @@ export default function AppointmentPlanner (): React.ReactElement {
       setError( 'Choose valid hospital and appointment preferences.' ); return;
     }
     if ( !pending.current && form.preferredDate < indiaDate() ) { setError( 'Choose today or a future date in India Standard Time.' ); return; }
+    if ( openSignInWhenSignedOut() ) return;
     submitting.current = true; setBusy( true ); setError( '' );
     try {
       const access = await verifyAtAction();
@@ -115,6 +144,7 @@ export default function AppointmentPlanner (): React.ReactElement {
 
   async function loadHistory ( more = false ): Promise<void> {
     if ( busy ) return;
+    if ( openSignInWhenSignedOut() ) return;
     setBusy( true );
     try {
       const access = await verifyAtAction();
@@ -189,9 +219,10 @@ export default function AppointmentPlanner (): React.ReactElement {
         : <div className={ styles.actions }><button data-public-action="" type="submit" disabled={ busy }>{ busy ? 'Submitting…' : 'Submit request' }</button></div> }
       <p className={ styles.help }>Submission is free. We explain any service charges before you agree to paid assistance. Hospital acceptance is required for an appointment.</p>
     </form> }
+    { signInOpened && <p role="status" className={ styles.help }>Complete WhatsApp sign-in in the opened tab, then return here. Your form stays filled; you can submit your request or view history after signing in.</p> }
     { needsSignIn && <section className={ styles.panel } aria-labelledby="ay-signin-title">
       <h3 id="ay-signin-title" ref={ signInHeading } tabIndex={ -1 }>Sign in to submit your request</h3>
-      <p>Your form stays open here. Complete WhatsApp sign-in in a new tab, return to this tab, then press Submit request again.</p>
+      <p>If sign-in did not open, use the link below. Your form stays open here. Return after signing in to submit your request or view history.</p>
       <div className={ styles.actions }><a data-public-action="" className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer">Sign in with WhatsApp (new tab)</a></div>
     </section> }
     <section className={ styles.panel } aria-labelledby="ay-history">

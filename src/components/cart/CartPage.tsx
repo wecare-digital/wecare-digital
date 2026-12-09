@@ -435,6 +435,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ notice, setNotice ] = useState<Notice>( { kind: 'none' } );
   const [ showProfile, setShowProfile ] = useState<boolean>( false );
   const [ profileArrivalChecked, setProfileArrivalChecked ] = useState( false );
+  const [ arrivalSessionMissing, setArrivalSessionMissing ] = useState( false );
   const [ checkoutAccessToken, setCheckoutAccessToken ] = useState<string>( '' );
   const [ profile, setProfile ] = useState<CheckoutProfileValue | null>( null );
   const [ profileStatus, setProfileStatus ] = useState<ProfileStatus>( 'unknown' );
@@ -536,10 +537,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     void ( async () => {
       try {
         const session = getSession() || await restoreSession();
-        if ( !live || !session ) return;
+        if ( !live ) return;
+        if ( !session ) { setArrivalSessionMissing( true ); return; }
         const result = await readCustomerProfile( session.accessToken );
         if ( !live || getSession()?.accessToken !== session.accessToken ) return;
         if ( result.kind === 'expired' ) {
+          setArrivalSessionMissing( true );
           setCheckoutAccessToken( '' );
           setQuoteSignInRequired( true );
           try { clearSession(); } catch { /* Sign-in remains available. */ }
@@ -1844,7 +1847,14 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   } )();
   // The stored cart is only selection intent. Review, form and pricing require an
   // authenticated server profile or quote response; a local session hint is not enough.
-  const checkoutAuthenticated = profileArrivalChecked && Boolean( checkoutAccessToken ) && !quoteSignInRequired;
+  const checkoutAuthenticated = profileArrivalChecked && Boolean( checkoutAccessToken ) && !quoteSignInRequired && !arrivalSessionMissing;
+  // Persist the local selection first. A linked WhatsApp basket owns its own
+  // token handoff; do not race that claim or lose the token.
+  const redirectToSignIn = ready && !cartUnavailable && !contributionSelectionError && items.length > 0
+    && profileArrivalChecked && !basketClaimBusy && ( arrivalSessionMissing || quoteSignInRequired );
+  useEffect( () => {
+    if ( redirectToSignIn && !basketClaimBusyRef.current ) window.location.replace( SIGN_IN_PATH );
+  }, [ redirectToSignIn ] );
   const quoteReady = Boolean( checkoutAuthenticated && WEBSITE_FULL_CART_QUOTE_ENABLED && quote && !quoteLoading
     && quoteToken === checkoutAccessToken && quoteFor && quoteFor === reviewedBasketFingerprint
     && profileArrivalChecked && !basketClaimBusy && !contributionSelectionError && !needsSingleItem && !contributionQuoteMismatch && !contributionNeedsReview && !showProfile && !items.some( needsVariantSelection ) );
@@ -1926,13 +1936,14 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             </div>
           )}
 
-          {ready && !contributionSelectionError && items.length > 0 && profileArrivalChecked && !checkoutAuthenticated && (
-            <div className="cart-signin">
-              {/* Full document navigation keeps the existing private Auth flow and stored cart. */}
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a className="cart-auth-action cart-auth-primary" href="/auth?return=/checkout/">Sign in to continue</a>
-            </div>
-          )}
+          { redirectToSignIn && <p className="cart-status" role="status">Opening sign in…</p> }
+          { ready && !cartUnavailable && !contributionSelectionError && items.length > 0 && profileArrivalChecked
+            && !checkoutAuthenticated && !redirectToSignIn && !basketClaimBusy && !quoteLoading && (
+              <div>
+                <PublicNotice mode="inline" tone="error" message="Could not verify your checkout session. Try again." />
+                <button className="cart-auth-action" type="button" onClick={ () => window.location.reload() }>Try again</button>
+              </div>
+          ) }
 
           {ready && !contributionSelectionError && items.length > 0 && checkoutAuthenticated && (
             <>
@@ -2311,7 +2322,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
           .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:52px}
           .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px;width:100%}
-          .cart-signin{margin-top:16px}
           .cart-payment-panel .cart-actions{margin-top:0}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}
           @media(max-width:767px){

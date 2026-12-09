@@ -236,14 +236,17 @@ async function runScenario(browser,width,mode) {
     await page.evaluate(()=>sessionStorage.setItem('qa-contribution-storage-restored','1'));
     phase='contribution selection recovery';
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
+    await page.locator('#auth-code').waitFor({state:'visible'});
     const selectedBasket=await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]'));
     assert.deepEqual(selectedBasket.map(({productId,variantId,quantity})=>({productId,variantId,quantity})),[{productId,variantId,quantity:1}]);
     assert.equal(selectedBasket[0].name,'Contribute','New contribution selection stores the canonical name');
     const assertSignedOutReviewHidden=async()=>{
-      await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+      await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
+      await page.locator('#auth-code').waitFor({state:'visible'});
       for(const part of ['.cart-review-grid','.cart-customer-summary','.cart-order-summary','.cart-row','.cart-name','.cart-sku','.cart-quote','.cart-payment-panel','.cart-pay-website','.checkout-profile-grid'])assert.equal(await page.locator(part).count(),0,part+' must not mount before sign-in');
-      assert.doesNotMatch(await page.locator('.cart-in').innerText(),/₹|CNT5Q2M8|Amount payable/);
+      assert.equal(await page.locator('.cart-in').count(),0,'Checkout must not remain mounted as an intermediate sign-in screen');
+      assert.doesNotMatch(await page.locator('.auth-card').innerText(),/₹|CNT5Q2M8|Amount payable/);
       assert.equal(events.filter(action=>action==='profile'||action==='quote'||action==='prepare').length,0,'No profile, price or payment call before authentication');
     };
     await assertSignedOutReviewHidden();
@@ -260,18 +263,20 @@ async function runScenario(browser,width,mode) {
       basket[0].name='Contribute \u20b91';
       localStorage.setItem(key,JSON.stringify(basket));
     });
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
+    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
+    await page.locator('#auth-code').waitFor({state:'visible'});
     await assertSignedOutReviewHidden();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Legacy display repair must preserve selection and metadata');
     assert.equal(prepare,0,'Repairing the name must never prepare payment');
     // Synthetic storage clearing models a removed selection without exposing a signed-out remove control.
     await page.evaluate(()=>localStorage.removeItem('wecare.cart.v1'));
-    await page.reload({waitUntil:'domcontentloaded'});
+    await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
     await page.getByText('Your cart is empty.',{exact:true}).waitFor({state:'visible'});
     assert.equal(await page.locator('.cart-row').count(),0,'Consumed contribution must not reappear after removal');
     await page.goto(new URL('/checkout/?contribute=1',origin).href,{waitUntil:'domcontentloaded'});
-    await page.getByRole('link',{name:'Sign in to continue',exact:true}).waitFor({state:'visible'});
+    await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
+    await page.locator('#auth-code').waitFor({state:'visible'});
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket);
     assert.equal(prepare,0);
     await assertSignedOutReviewHidden();
@@ -279,7 +284,6 @@ async function runScenario(browser,width,mode) {
     assert.equal(await page.getByRole('button',{name:'Pay on WhatsApp',exact:true}).count(),0);
     assert.equal(await page.locator('.cart-pay-website').count(),0,'No Pay action without a verified quote');
     await captureSnapshot('signed-out');
-    await page.getByRole('link',{name:'Sign in to continue',exact:true}).click();
     await page.locator('#auth-code').waitFor({state:'visible'});
     await captureSnapshot('auth');
     await page.evaluate(()=>{sessionStorage.setItem('qa-sign-in','yes');localStorage.setItem('wecare.customer.sessionHint',JSON.stringify({csrfToken:'qa-csrf',expiresAt:Date.now()+3600000,persistent:false}));});
@@ -642,7 +646,7 @@ async function runScenario(browser,width,mode) {
 // Separate synthetic appointment request scenario; no hospital, patient or
 // provider data is sent anywhere. Since #2531 the form is public and sign-in is
 // checked only at submission, so a signed-out submit must keep the form filled,
-// make no booking call and offer WhatsApp sign-in in a new tab.
+// make no booking call and open the actual WhatsApp sign-in in a new tab.
 async function verifyAppointmentGate(){
   return withIsolatedBrowser(runAppointmentGate);
 }
@@ -729,11 +733,12 @@ async function runAppointmentGate(browser){
     await patient.fill('QA Synthetic');
     await page.locator('input[name="mobile"]').fill('919999999999');
     await page.locator('#ay-consent').check();
+    const opened=context.waitForEvent('page');
     await page.getByRole('button',{name:'Submit request',exact:true}).click();
-    await page.getByRole('heading',{name:'Sign in to submit your request',exact:true}).waitFor({state:'visible',timeout:20000});
-    const signIn=page.getByRole('link',{name:'Sign in with WhatsApp (new tab)',exact:true});
-    assert.equal(await signIn.getAttribute('href'),'/auth?return=%2Felsewhere%2Farogya-yatra%2F');
-    assert.equal(await signIn.getAttribute('target'),'_blank');
+    const signIn=await opened;
+    await signIn.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')===path,{waitUntil:'domcontentloaded'});
+    assert.equal(await page.getByRole('heading',{name:'Sign in to submit your request',exact:true}).count(),0,'No intermediate sign-in prompt unless the browser blocks opening a tab');
+    assert.equal(await signIn.evaluate(()=>window.opener===null),true,'The sign-in tab must not have access to the patient form');
     assert.equal(await patient.inputValue(),'QA Synthetic','the form stays filled while signing in');
     assert.equal(new URL(page.url()).pathname,path);
     assert.equal(bookingCalls,0);
