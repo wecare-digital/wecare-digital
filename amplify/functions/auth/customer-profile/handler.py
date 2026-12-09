@@ -929,6 +929,10 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
     if set(body) - allowed:
         return _no_store(cors_response(400, {"error": "UNEXPECTED_FIELD"}, origin))
     try:
+        legal_acceptance.validate_confirmations(body.get(legal_acceptance.CONFIRMATIONS_FIELD))
+    except legal_acceptance.StaleOrInvalidVersion:
+        return _no_store(cors_response(400, {"error": "CONFIRMATIONS_INVALID"}, origin))
+    try:
         phone = identity.normalize_phone_preserving_country(identity_session.phone)
     except identity.InvalidPhoneNumber:
         return _no_store(cors_response(400, {"error": "INVALID_SESSION_PHONE"}, origin))
@@ -949,10 +953,6 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
         return _no_store(cors_response(
             409, {"error": "LEGAL_VERSION_STALE", "legalVersions": legal_acceptance.current_versions(),
                   "reason": str(stale)}, origin))
-    try:
-        legal_acceptance.validate_confirmations(body.get(legal_acceptance.CONFIRMATIONS_FIELD))
-    except legal_acceptance.StaleOrInvalidVersion:
-        return _no_store(cors_response(400, {"error": "CONFIRMATIONS_INVALID"}, origin))
     if legal_acceptance.is_current(owned):
         return _no_store(cors_response(200, legal_acceptance.status_payload(owned), origin))
 
